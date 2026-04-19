@@ -134,7 +134,7 @@ serve(async (req) => {
         const scoped = ["dean", "vice_dean", "head_of_department", "curator", "teacher"].includes(role)
           ? { faculty_id: faculty!.id } : {};
         await admin.from("user_roles").insert({
-          user_id: uid, role, granted_by: user.id, ...scoped,
+          user_id: uid, role, granted_by: callerUid, ...scoped,
         });
       }
 
