@@ -1,10 +1,22 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import Index from "./pages/Index.tsx";
-import NotFound from "./pages/NotFound.tsx";
+import { AuthProvider } from "@/contexts/AuthContext";
+import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
+import { AppLayout } from "@/components/layout/AppLayout";
+import { PlaceholderPage } from "@/components/PlaceholderPage";
+
+import Login from "./pages/auth/Login";
+import ForgotPassword from "./pages/auth/ForgotPassword";
+import ResetPassword from "./pages/auth/ResetPassword";
+import ChangePassword from "./pages/auth/ChangePassword";
+import Dashboard from "./pages/Dashboard";
+import FacultiesPage from "./pages/admin/FacultiesPage";
+import UsersPage from "./pages/admin/UsersPage";
+import AuditLogsPage from "./pages/admin/AuditLogsPage";
+import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
 
@@ -12,13 +24,110 @@ const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
       <Toaster />
-      <Sonner />
+      <Sonner position="top-right" />
       <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Index />} />
-          {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-          <Route path="*" element={<NotFound />} />
-        </Routes>
+        <AuthProvider>
+          <Routes>
+            {/* Public auth routes */}
+            <Route path="/login" element={<Login />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
+
+            {/* Forced password change (still requires session) */}
+            <Route
+              path="/change-password"
+              element={
+                <ProtectedRoute>
+                  <ChangePassword />
+                </ProtectedRoute>
+              }
+            />
+
+            {/* Protected app */}
+            <Route
+              element={
+                <ProtectedRoute>
+                  <AppLayout />
+                </ProtectedRoute>
+              }
+            >
+              <Route path="/" element={<Navigate to="/dashboard" replace />} />
+              <Route path="/dashboard" element={<Dashboard />} />
+              <Route path="/notifications" element={<PlaceholderPage titleKey="nav.notifications" />} />
+              <Route path="/profile" element={<PlaceholderPage titleKey="common.profile" />} />
+
+              {/* Super admin */}
+              <Route
+                path="/admin/users"
+                element={
+                  <ProtectedRoute roles={["super_admin"]}>
+                    <UsersPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/admin/roles"
+                element={
+                  <ProtectedRoute roles={["super_admin"]}>
+                    <PlaceholderPage titleKey="nav.roles" />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/admin/faculties"
+                element={
+                  <ProtectedRoute roles={["super_admin", "rector"]}>
+                    <FacultiesPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/admin/departments"
+                element={
+                  <ProtectedRoute roles={["super_admin", "dean", "vice_dean"]}>
+                    <PlaceholderPage titleKey="nav.departments" />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/admin/groups"
+                element={
+                  <ProtectedRoute roles={["super_admin", "dean", "vice_dean"]}>
+                    <PlaceholderPage titleKey="nav.groups" />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/admin/audit-logs"
+                element={
+                  <ProtectedRoute roles={["super_admin"]}>
+                    <AuditLogsPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/admin/settings"
+                element={
+                  <ProtectedRoute roles={["super_admin"]}>
+                    <PlaceholderPage titleKey="common.settings" />
+                  </ProtectedRoute>
+                }
+              />
+
+              {/* Phase 1+ placeholders */}
+              <Route path="/schedule" element={<PlaceholderPage titleKey="nav.schedule" />} />
+              <Route path="/journal" element={<PlaceholderPage titleKey="nav.journal" />} />
+              <Route path="/ratings" element={<PlaceholderPage titleKey="nav.ratings" />} />
+              <Route path="/exams" element={<PlaceholderPage titleKey="nav.exams" />} />
+              <Route path="/results" element={<PlaceholderPage titleKey="nav.results" />} />
+              <Route path="/contracts" element={<PlaceholderPage titleKey="nav.contracts" />} />
+              <Route path="/library" element={<PlaceholderPage titleKey="nav.library" />} />
+              <Route path="/dormitory" element={<PlaceholderPage titleKey="nav.dormitory" />} />
+            </Route>
+
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </AuthProvider>
       </BrowserRouter>
     </TooltipProvider>
   </QueryClientProvider>
