@@ -22,30 +22,35 @@ serve(async (req) => {
     const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const ANON_KEY = Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ?? Deno.env.get("SUPABASE_ANON_KEY")!;
 
-    const authHeader = req.headers.get("Authorization") ?? "";
-    const userClient = createClient(SUPABASE_URL, ANON_KEY, {
-      global: { headers: { Authorization: authHeader } },
-    });
-    const { data: { user }, error: authErr } = await userClient.auth.getUser();
-    if (authErr || !user) {
-      return new Response(JSON.stringify({ error: "Unauthorized" }), {
-        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
     const admin = createClient(SUPABASE_URL, SERVICE_KEY);
 
-    // Caller must be super_admin (or be the very first user — bootstrap)
-    const { data: roleCheck } = await admin
-      .from("user_roles").select("role").eq("user_id", user.id).is("revoked_at", null);
-    const isSuperAdmin = (roleCheck ?? []).some((r) => r.role === "super_admin");
+    // Bootstrap mode: if no roles exist yet, anyone can seed.
+    // Otherwise, caller must be super_admin.
     const { count: roleCount } = await admin
       .from("user_roles").select("*", { count: "exact", head: true }).is("revoked_at", null);
     const bootstrap = (roleCount ?? 0) === 0;
-    if (!isSuperAdmin && !bootstrap) {
-      return new Response(JSON.stringify({ error: "Only super_admin can seed demo data" }), {
-        status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
+
+    let callerUid: string | null = null;
+    if (!bootstrap) {
+      const authHeader = req.headers.get("Authorization") ?? "";
+      const userClient = createClient(SUPABASE_URL, ANON_KEY, {
+        global: { headers: { Authorization: authHeader } },
       });
+      const { data: { user }, error: authErr } = await userClient.auth.getUser();
+      if (authErr || !user) {
+        return new Response(JSON.stringify({ error: "Unauthorized" }), {
+          status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      const { data: roleCheck } = await admin
+        .from("user_roles").select("role").eq("user_id", user.id).is("revoked_at", null);
+      const isSuperAdmin = (roleCheck ?? []).some((r) => r.role === "super_admin");
+      if (!isSuperAdmin) {
+        return new Response(JSON.stringify({ error: "Only super_admin can seed demo data" }), {
+          status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      callerUid = user.id;
     }
 
     const log: string[] = [];
