@@ -20,6 +20,8 @@ import ClassroomsPage from "./pages/admin/ClassroomsPage";
 import AcademicCalendarPage from "./pages/admin/AcademicCalendarPage";
 import StudentsPage from "./pages/admin/StudentsPage";
 import UsersPage from "./pages/admin/UsersPage";
+import SubjectsPage from "./pages/admin/SubjectsPage";
+import CurriculumPlansPage from "./pages/admin/CurriculumPlansPage";
 import AuditLogsPage from "./pages/admin/AuditLogsPage";
 import NotFound from "./pages/NotFound";
 
@@ -123,6 +125,22 @@ const App = () => (
                 element={
                   <ProtectedRoute roles={["super_admin", "rector", "registrar", "dean", "vice_dean", "head_of_department", "curator", "teacher"]}>
                     <StudentsPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/admin/subjects"
+                element={
+                  <ProtectedRoute roles={["super_admin", "rector", "academic_council", "dean", "head_of_department"]}>
+                    <SubjectsPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/admin/curriculum"
+                element={
+                  <ProtectedRoute roles={["super_admin", "rector", "academic_council", "dean", "vice_dean"]}>
+                    <CurriculumPlansPage />
                   </ProtectedRoute>
                 }
               />
