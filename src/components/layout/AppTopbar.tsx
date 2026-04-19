@@ -1,0 +1,132 @@
+import { useTranslation } from "react-i18next";
+import { Bell, LogOut, Moon, Sun, User as UserIcon } from "lucide-react";
+import { SidebarTrigger } from "@/components/ui/sidebar";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import { useAuth } from "@/contexts/AuthContext";
+import { useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import i18n from "@/i18n";
+
+export function AppTopbar() {
+  const { t } = useTranslation();
+  const { profile, primaryRole, signOut } = useAuth();
+  const navigate = useNavigate();
+  const [theme, setTheme] = useState<"light" | "dark">(() =>
+    (localStorage.getItem("ums-theme") as "light" | "dark") || "light",
+  );
+  const [lang, setLang] = useState<string>(i18n.language);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle("dark", theme === "dark");
+    localStorage.setItem("ums-theme", theme);
+  }, [theme]);
+
+  const fullName =
+    [profile?.last_name, profile?.first_name].filter(Boolean).join(" ") || profile?.email || "—";
+  const initials =
+    (profile?.first_name?.[0] ?? "") + (profile?.last_name?.[0] ?? "") || "U";
+
+  const handleSignOut = async () => {
+    await signOut();
+    navigate("/login", { replace: true });
+  };
+
+  const switchLang = (lng: string) => {
+    void i18n.changeLanguage(lng);
+    setLang(lng);
+  };
+
+  return (
+    <header className="h-16 border-b bg-background flex items-center justify-between px-4 sticky top-0 z-30">
+      <div className="flex items-center gap-2">
+        <SidebarTrigger />
+      </div>
+
+      <div className="flex items-center gap-2">
+        {/* Language switcher */}
+        <div className="flex items-center rounded-md border bg-card overflow-hidden">
+          <button
+            onClick={() => switchLang("tg")}
+            className={`px-2.5 py-1 text-xs font-medium transition ${
+              lang === "tg" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"
+            }`}
+          >
+            ТҶ
+          </button>
+          <button
+            onClick={() => switchLang("ru")}
+            className={`px-2.5 py-1 text-xs font-medium transition ${
+              lang === "ru" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"
+            }`}
+          >
+            РУ
+          </button>
+        </div>
+
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={() => setTheme(theme === "light" ? "dark" : "light")}
+          aria-label={t("common.theme")}
+        >
+          {theme === "light" ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
+        </Button>
+
+        <Button variant="ghost" size="icon" aria-label={t("nav.notifications")}>
+          <Bell className="h-4 w-4" />
+        </Button>
+
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" className="gap-2 px-2 h-10">
+              <Avatar className="h-7 w-7">
+                <AvatarImage src={profile?.avatar_url ?? undefined} />
+                <AvatarFallback className="bg-gradient-primary text-primary-foreground text-xs font-semibold">
+                  {initials.toUpperCase()}
+                </AvatarFallback>
+              </Avatar>
+              <div className="hidden md:flex flex-col items-start leading-tight">
+                <span className="text-xs font-semibold">{fullName}</span>
+                {primaryRole && (
+                  <span className="text-[10px] text-muted-foreground">
+                    {t(`roles.${primaryRole}`)}
+                  </span>
+                )}
+              </div>
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-56">
+            <DropdownMenuLabel className="flex flex-col gap-1">
+              <span className="text-sm">{fullName}</span>
+              {primaryRole && (
+                <Badge variant="secondary" className="w-fit text-[10px]">
+                  {t(`roles.${primaryRole}`)}
+                </Badge>
+              )}
+            </DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={() => navigate("/profile")}>
+              <UserIcon className="mr-2 h-4 w-4" />
+              {t("common.profile")}
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={handleSignOut} className="text-destructive">
+              <LogOut className="mr-2 h-4 w-4" />
+              {t("common.logout")}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+    </header>
+  );
+}
