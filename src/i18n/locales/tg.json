@@ -5,12 +5,15 @@
   },
   "common": {
     "loading": "Боркунӣ…",
+    "saving": "Захира карда мешавад…",
     "save": "Захира кардан",
     "cancel": "Бекор кардан",
     "delete": "Нест кардан",
     "edit": "Таҳрир",
     "create": "Эҷод кардан",
+    "add": "Илова кардан",
     "search": "Ҷустуҷӯ",
+    "filter": "Филтр",
     "actions": "Амалҳо",
     "status": "Ҳолат",
     "yes": "Ҳа",
@@ -24,7 +27,23 @@
     "theme": "Мавзӯъ",
     "logout": "Баромад",
     "profile": "Профил",
-    "settings": "Танзимот"
+    "settings": "Танзимот",
+    "name": "Ном",
+    "code": "Рамз",
+    "description": "Тавсиф",
+    "noData": "Маълумот нест",
+    "error": "Хатогӣ",
+    "success": "Муваффақият",
+    "view": "Намоиш",
+    "all": "Ҳама",
+    "select": "Интихоб кунед",
+    "today": "Имрӯз",
+    "date": "Сана",
+    "time": "Вақт",
+    "from": "Аз",
+    "to": "То",
+    "total": "Ҷамъ",
+    "required": "Ҳатмӣ"
   },
   "auth": {
     "login": "Воридшавӣ",
@@ -57,10 +76,15 @@
     "faculties": "Факултетҳо",
     "departments": "Кафедраҳо",
     "groups": "Гурӯҳҳо",
+    "classrooms": "Ҳуҷраҳои таълимӣ",
+    "academicYears": "Солҳои таҳсил",
+    "semesters": "Семестрҳо",
     "auditLogs": "Журнали амалиёт",
     "system": "Танзимоти система",
     "students": "Донишҷӯён",
     "teachers": "Омӯзгорон",
+    "subjects": "Фанҳо",
+    "curriculum": "Нақшаи таълимӣ",
     "schedule": "Ҷадвали дарсҳо",
     "journal": "Журнали электронӣ",
     "ratings": "Рейтингҳо",
@@ -72,7 +96,10 @@
     "dormitory": "Хобгоҳ",
     "contracts": "Шартномаҳо",
     "reports": "Ҳисоботҳо",
-    "notifications": "Огоҳиномаҳо"
+    "notifications": "Огоҳиномаҳо",
+    "academic": "Академӣ",
+    "education": "Ҷараёни таълим",
+    "organization": "Сохтори донишгоҳ"
   },
   "roles": {
     "super_admin": "Маъмури кулл",
@@ -106,5 +133,208 @@
     "blocked": "Манъ шуда",
     "archived": "Бойгонӣ",
     "pending": "Дар интизор"
+  },
+  "students": {
+    "title": "Донишҷӯён",
+    "addStudent": "Илова кардани донишҷӯ",
+    "studentId": "Рақами шиноснома",
+    "fullName": "Насаб ва ном",
+    "firstName": "Ном",
+    "lastName": "Насаб",
+    "middleName": "Номи падар",
+    "group": "Гурӯҳ",
+    "course": "Курс",
+    "faculty": "Факултет",
+    "studyForm": "Шакли таҳсил",
+    "fundingType": "Манбаи маблағгузорӣ",
+    "admissionYear": "Соли қабул",
+    "birthDate": "Санаи таваллуд",
+    "phone": "Телефон",
+    "address": "Суроға",
+    "passport": "Шиноснома",
+    "tempPassword": "Гузарвожаи муваққатӣ"
+  },
+  "studyForm": {
+    "full_time": "Рӯзона",
+    "part_time": "Ғоибона",
+    "evening": "Шомӣ",
+    "distance": "Аз масофа"
+  },
+  "fundingType": {
+    "budget": "Буҷетӣ",
+    "contract": "Шартномавӣ",
+    "grant": "Грант"
+  },
+  "studentStatus": {
+    "active": "Фаъол",
+    "academic_leave": "Таътили академӣ",
+    "expelled": "Хориҷ шуда",
+    "graduated": "Хатмкарда",
+    "transferred": "Гузарондашуда"
+  },
+  "classrooms": {
+    "title": "Ҳуҷраҳои таълимӣ",
+    "building": "Бино",
+    "number": "Рақам",
+    "capacity": "Ғунҷоиш",
+    "type": "Намуд"
+  },
+  "classroomType": {
+    "lecture": "Лексионӣ",
+    "seminar": "Семинарӣ",
+    "laboratory": "Лабораторӣ",
+    "computer": "Компютерӣ",
+    "sport": "Варзишӣ",
+    "other": "Дигар"
+  },
+  "academic": {
+    "yearName": "Соли таҳсил",
+    "isCurrent": "Ҷорӣ",
+    "startDate": "Санаи оғоз",
+    "endDate": "Санаи анҷом",
+    "addYear": "Илова кардани сол",
+    "addSemester": "Илова кардани семестр",
+    "type": "Намуд",
+    "r1Window": "Бозаи R1",
+    "r2Window": "Бозаи R2",
+    "examWindow": "Бозаи имтиҳон"
+  },
+  "semesterType": {
+    "autumn": "Тирамоҳ",
+    "spring": "Баҳор",
+    "summer": "Тобистон"
+  },
+  "subjects": {
+    "title": "Фанҳо",
+    "addSubject": "Илова кардани фан",
+    "department": "Кафедра"
+  },
+  "curriculum": {
+    "title": "Нақшаҳои таълимӣ",
+    "addPlan": "Илова кардани нақша",
+    "planName": "Номи нақша",
+    "totalCredits": "Ҷамъи кредитҳо",
+    "credits": "Кредитҳо",
+    "lectureHours": "Соатҳои лексия",
+    "seminarHours": "Соатҳои семинар",
+    "labHours": "Соатҳои лаборатория",
+    "srsHours": "Кори мустақилона",
+    "totalHours": "Ҷамъи соатҳо",
+    "weeks": "Ҳафтаҳо",
+    "examType": "Намуди имтиҳон",
+    "elective": "Интихобӣ",
+    "semesterNumber": "Семестр",
+    "subject": "Фан",
+    "addSubjectToPlan": "Илова кардани фан ба нақша"
+  },
+  "examType": {
+    "exam": "Имтиҳон",
+    "differentiated_credit": "Кредити дифференциалӣ",
+    "credit": "Кредит",
+    "coursework": "Кори курсӣ"
+  },
+  "curriculumStatus": {
+    "draft": "Лоиҳа",
+    "approved": "Тасдиқшуда",
+    "archived": "Бойгонӣ"
+  },
+  "schedule": {
+    "title": "Ҷадвали дарсҳо",
+    "addLesson": "Илова кардани дарс",
+    "weekday": "Рӯз",
+    "slot": "Ҷуфт",
+    "time": "Вақт",
+    "subject": "Фан",
+    "teacher": "Омӯзгор",
+    "group": "Гурӯҳ",
+    "classroom": "Ҳуҷра",
+    "lessonKind": "Намуди дарс",
+    "weekType": "Намуди ҳафта",
+    "subgroup": "Зергурӯҳ",
+    "noLessons": "Дарсҳо нестанд"
+  },
+  "weekday": {
+    "mon": "Душанбе",
+    "tue": "Сешанбе",
+    "wed": "Чоршанбе",
+    "thu": "Панҷшанбе",
+    "fri": "Ҷумъа",
+    "sat": "Шанбе"
+  },
+  "weekType": {
+    "weekly": "Ҳар ҳафта",
+    "odd": "Тоқ",
+    "even": "Ҷуфт"
+  },
+  "lessonKind": {
+    "lecture": "Лексия",
+    "seminar": "Семинар",
+    "lab": "Лаборатория",
+    "consultation": "Машварат"
+  },
+  "journal": {
+    "title": "Журнали электронӣ",
+    "selectGroup": "Гурӯҳро интихоб кунед",
+    "selectSubject": "Фанро интихоб кунед",
+    "topic": "Мавзӯи дарс",
+    "attendance": "Ҳозирӣ",
+    "grade": "Баҳо",
+    "addGrade": "Илова кардани баҳо",
+    "kind": "Намуди баҳо",
+    "saveAttendance": "Захираи ҳозирӣ"
+  },
+  "attendance": {
+    "present": "Омад",
+    "absent": "Наомад",
+    "late": "Дер",
+    "excused": "Узрнок"
+  },
+  "gradeKind": {
+    "oral": "Шифоҳӣ",
+    "written": "Хаттӣ",
+    "homework": "Кори хонагӣ",
+    "control": "Кори назоратӣ",
+    "lab": "Лаборатория",
+    "srs": "СРС"
+  },
+  "ratings": {
+    "title": "Рейтинги донишҷӯ",
+    "r1": "R1 (рейтинги 1)",
+    "r2": "R2 (рейтинги 2)",
+    "score": "Баҳо",
+    "lock": "Қулф кардан",
+    "unlock": "Кушодан",
+    "locked": "Қулф",
+    "saveRatings": "Захира кардани рейтингҳо"
+  },
+  "exams": {
+    "title": "Имтиҳонот",
+    "addExam": "Илова кардани имтиҳон",
+    "date": "Санаи имтиҳон",
+    "duration": "Давомнокӣ (дақ.)",
+    "session": "Сеанс",
+    "examiner": "Имтиҳонгир",
+    "results": "Натиҷаҳо",
+    "score": "Баҳо",
+    "absent": "Ғоиб",
+    "publish": "Нашр кардан",
+    "published": "Нашршуда"
+  },
+  "examSession": {
+    "regular": "Асосӣ",
+    "retake1": "Бозсупорӣ 1",
+    "retake2": "Бозсупорӣ 2",
+    "commission": "Комиссия"
+  },
+  "results": {
+    "title": "Натиҷаҳои ниҳоӣ",
+    "r1": "R1",
+    "r2": "R2",
+    "exam": "Имтиҳон",
+    "final": "Итог",
+    "letter": "Баҳои ҳарфӣ",
+    "passed": "Гузашт",
+    "failed": "Нагузашт",
+    "formula": "Формула: ((R1+R2)/4 − 1) + (E/2 + 1)"
   }
 }
