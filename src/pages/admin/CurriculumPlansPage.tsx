@@ -311,7 +311,7 @@ export default function CurriculumPlansPage() {
                 {t("common.back")}
               </Button>
               {activePlan.status === "draft" && (
-                <Button onClick={() => setPlanStatus(activePlan, "approved")} className="bg-emerald-600 hover:bg-emerald-600/90">
+                <Button onClick={() => setPlanStatus(activePlan, "approved")} className="bg-gradient-primary">
                   <CheckCircle2 className="h-4 w-4 mr-1" />
                   {labels.curriculumStatus("approved")}
                 </Button>
