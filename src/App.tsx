@@ -14,6 +14,11 @@ import ResetPassword from "./pages/auth/ResetPassword";
 import ChangePassword from "./pages/auth/ChangePassword";
 import Dashboard from "./pages/Dashboard";
 import FacultiesPage from "./pages/admin/FacultiesPage";
+import DepartmentsPage from "./pages/admin/DepartmentsPage";
+import GroupsPage from "./pages/admin/GroupsPage";
+import ClassroomsPage from "./pages/admin/ClassroomsPage";
+import AcademicCalendarPage from "./pages/admin/AcademicCalendarPage";
+import StudentsPage from "./pages/admin/StudentsPage";
 import UsersPage from "./pages/admin/UsersPage";
 import AuditLogsPage from "./pages/admin/AuditLogsPage";
 import NotFound from "./pages/NotFound";
@@ -84,16 +89,40 @@ const App = () => (
               <Route
                 path="/admin/departments"
                 element={
-                  <ProtectedRoute roles={["super_admin", "dean", "vice_dean"]}>
-                    <PlaceholderPage titleKey="nav.departments" />
+                  <ProtectedRoute roles={["super_admin", "rector", "dean", "vice_dean", "head_of_department"]}>
+                    <DepartmentsPage />
                   </ProtectedRoute>
                 }
               />
               <Route
                 path="/admin/groups"
                 element={
-                  <ProtectedRoute roles={["super_admin", "dean", "vice_dean"]}>
-                    <PlaceholderPage titleKey="nav.groups" />
+                  <ProtectedRoute roles={["super_admin", "rector", "dean", "vice_dean"]}>
+                    <GroupsPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/admin/classrooms"
+                element={
+                  <ProtectedRoute roles={["super_admin", "rector", "dean", "vice_dean"]}>
+                    <ClassroomsPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/admin/calendar"
+                element={
+                  <ProtectedRoute roles={["super_admin", "rector"]}>
+                    <AcademicCalendarPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/students"
+                element={
+                  <ProtectedRoute roles={["super_admin", "rector", "registrar", "dean", "vice_dean", "head_of_department", "curator", "teacher"]}>
+                    <StudentsPage />
                   </ProtectedRoute>
                 }
               />
