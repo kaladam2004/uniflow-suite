@@ -17,6 +17,8 @@ import {
   Library,
   Home as HomeIcon,
   Bell,
+  BookMarked,
+  ScrollText,
   type LucideIcon,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -120,6 +122,18 @@ export function AppSidebar() {
             url: "/admin/calendar",
             icon: CalendarDays,
             roles: ["super_admin", "rector"],
+          },
+          {
+            title: t("nav.subjects"),
+            url: "/admin/subjects",
+            icon: BookMarked,
+            roles: ["super_admin", "rector", "academic_council", "dean", "head_of_department"],
+          },
+          {
+            title: t("nav.curriculum"),
+            url: "/admin/curriculum",
+            icon: ScrollText,
+            roles: ["super_admin", "rector", "academic_council", "dean", "vice_dean"],
           },
           {
             title: t("nav.students"),
