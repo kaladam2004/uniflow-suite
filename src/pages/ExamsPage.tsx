@@ -313,7 +313,7 @@ export default function ExamsPage() {
                     <TableCell className="text-xs">{labels.examSession(e.session)}</TableCell>
                     <TableCell className="text-center">
                       {e.is_published
-                        ? <Badge className="bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/30 dark:text-emerald-400">{t("exams.published")}</Badge>
+                        ? <Badge className="bg-primary text-primary-foreground">{t("exams.published")}</Badge>
                         : <Badge variant="outline">{t("curriculumStatus.draft")}</Badge>}
                     </TableCell>
                     <TableCell className="text-right" onClick={(ev) => ev.stopPropagation()}>
