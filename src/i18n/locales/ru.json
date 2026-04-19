@@ -1,16 +1,19 @@
 {
   "app": {
     "name": "SMART UMS",
-    "tagline": "Умная система управления университетом"
+    "tagline": "Интеллектуальная система управления вузом"
   },
   "common": {
     "loading": "Загрузка…",
+    "saving": "Сохранение…",
     "save": "Сохранить",
     "cancel": "Отмена",
     "delete": "Удалить",
     "edit": "Изменить",
     "create": "Создать",
+    "add": "Добавить",
     "search": "Поиск",
+    "filter": "Фильтр",
     "actions": "Действия",
     "status": "Статус",
     "yes": "Да",
@@ -22,18 +25,34 @@
     "confirm": "Подтвердить",
     "language": "Язык",
     "theme": "Тема",
-    "logout": "Выйти",
+    "logout": "Выход",
     "profile": "Профиль",
-    "settings": "Настройки"
+    "settings": "Настройки",
+    "name": "Название",
+    "code": "Код",
+    "description": "Описание",
+    "noData": "Нет данных",
+    "error": "Ошибка",
+    "success": "Успешно",
+    "view": "Просмотр",
+    "all": "Все",
+    "select": "Выберите",
+    "today": "Сегодня",
+    "date": "Дата",
+    "time": "Время",
+    "from": "С",
+    "to": "По",
+    "total": "Итого",
+    "required": "Обязательно"
   },
   "auth": {
     "login": "Вход",
-    "loginTitle": "Войдите в систему",
-    "loginSubtitle": "Введите данные вашей учётной записи",
+    "loginTitle": "Войти в систему",
+    "loginSubtitle": "Введите данные учётной записи",
     "email": "Электронная почта",
     "password": "Пароль",
     "newPassword": "Новый пароль",
-    "confirmPassword": "Подтвердите пароль",
+    "confirmPassword": "Подтверждение пароля",
     "forgotPassword": "Забыли пароль?",
     "resetPassword": "Восстановить пароль",
     "resetPasswordTitle": "Восстановление пароля",
@@ -41,14 +60,14 @@
     "sendResetLink": "Отправить ссылку",
     "backToLogin": "Назад ко входу",
     "changePasswordTitle": "Смена пароля",
-    "changePasswordSubtitle": "Из соображений безопасности измените свой пароль",
+    "changePasswordSubtitle": "В целях безопасности измените свой пароль",
     "loginButton": "Войти",
     "loggingIn": "Вход…",
     "invalidCredentials": "Неверные данные",
-    "emailSent": "Ссылка отправлена на вашу почту",
+    "emailSent": "Ссылка отправлена на почту",
     "passwordChanged": "Пароль успешно изменён",
     "passwordsDoNotMatch": "Пароли не совпадают",
-    "passwordTooShort": "Пароль должен содержать минимум 8 символов"
+    "passwordTooShort": "Пароль должен быть не менее 8 символов"
   },
   "nav": {
     "dashboard": "Главная",
@@ -57,10 +76,15 @@
     "faculties": "Факультеты",
     "departments": "Кафедры",
     "groups": "Группы",
+    "classrooms": "Аудитории",
+    "academicYears": "Учебные годы",
+    "semesters": "Семестры",
     "auditLogs": "Журнал действий",
     "system": "Системные настройки",
     "students": "Студенты",
     "teachers": "Преподаватели",
+    "subjects": "Дисциплины",
+    "curriculum": "Учебный план",
     "schedule": "Расписание",
     "journal": "Электронный журнал",
     "ratings": "Рейтинги",
@@ -70,41 +94,247 @@
     "syllabus": "Силлабус",
     "library": "Библиотека",
     "dormitory": "Общежитие",
-    "contracts": "Контракты",
+    "contracts": "Договоры",
     "reports": "Отчёты",
-    "notifications": "Уведомления"
+    "notifications": "Уведомления",
+    "academic": "Академический",
+    "education": "Учебный процесс",
+    "organization": "Структура вуза"
   },
   "roles": {
-    "super_admin": "Супер-администратор",
+    "super_admin": "Суперадмин",
     "rector": "Ректор",
     "academic_council": "Учёный совет",
     "dean": "Декан",
-    "vice_dean": "Заместитель декана",
-    "head_of_department": "Заведующий кафедрой",
+    "vice_dean": "Зам. декана",
+    "head_of_department": "Зав. кафедрой",
     "teacher": "Преподаватель",
     "curator": "Куратор",
     "student": "Студент",
     "parent": "Родитель",
     "registrar": "Регистратор",
     "librarian": "Библиотекарь",
-    "dormitory_manager": "Менеджер общежития",
+    "dormitory_manager": "Комендант",
     "exam_manager": "Менеджер экзаменов",
-    "test_center_admin": "Тест-центр"
+    "test_center_admin": "Тестовый центр"
   },
   "dashboard": {
     "welcome": "Добро пожаловать",
     "overview": "Обзор",
-    "todayClasses": "Сегодняшние занятия",
+    "todayClasses": "Занятия сегодня",
     "totalStudents": "Всего студентов",
     "totalTeachers": "Всего преподавателей",
     "activeFaculties": "Активные факультеты",
     "noRoleTitle": "Вам не назначена роль",
-    "noRoleDescription": "Пожалуйста, свяжитесь с администратором, чтобы вам назначили роль."
+    "noRoleDescription": "Свяжитесь с администратором для назначения роли."
   },
   "status": {
-    "active": "Активный",
+    "active": "Активен",
     "blocked": "Заблокирован",
-    "archived": "В архиве",
+    "archived": "Архив",
     "pending": "Ожидает"
+  },
+  "students": {
+    "title": "Студенты",
+    "addStudent": "Добавить студента",
+    "studentId": "Номер студ. билета",
+    "fullName": "ФИО",
+    "firstName": "Имя",
+    "lastName": "Фамилия",
+    "middleName": "Отчество",
+    "group": "Группа",
+    "course": "Курс",
+    "faculty": "Факультет",
+    "studyForm": "Форма обучения",
+    "fundingType": "Источник финансирования",
+    "admissionYear": "Год поступления",
+    "birthDate": "Дата рождения",
+    "phone": "Телефон",
+    "address": "Адрес",
+    "passport": "Паспорт",
+    "tempPassword": "Временный пароль"
+  },
+  "studyForm": {
+    "full_time": "Очная",
+    "part_time": "Заочная",
+    "evening": "Вечерняя",
+    "distance": "Дистанционная"
+  },
+  "fundingType": {
+    "budget": "Бюджет",
+    "contract": "Контракт",
+    "grant": "Грант"
+  },
+  "studentStatus": {
+    "active": "Активен",
+    "academic_leave": "Академ. отпуск",
+    "expelled": "Отчислен",
+    "graduated": "Выпускник",
+    "transferred": "Переведён"
+  },
+  "classrooms": {
+    "title": "Аудитории",
+    "building": "Корпус",
+    "number": "Номер",
+    "capacity": "Вместимость",
+    "type": "Тип"
+  },
+  "classroomType": {
+    "lecture": "Лекционная",
+    "seminar": "Семинарская",
+    "laboratory": "Лаборатория",
+    "computer": "Компьютерная",
+    "sport": "Спортивная",
+    "other": "Другое"
+  },
+  "academic": {
+    "yearName": "Учебный год",
+    "isCurrent": "Текущий",
+    "startDate": "Дата начала",
+    "endDate": "Дата окончания",
+    "addYear": "Добавить год",
+    "addSemester": "Добавить семестр",
+    "type": "Тип",
+    "r1Window": "Окно R1",
+    "r2Window": "Окно R2",
+    "examWindow": "Сессия"
+  },
+  "semesterType": {
+    "autumn": "Осенний",
+    "spring": "Весенний",
+    "summer": "Летний"
+  },
+  "subjects": {
+    "title": "Дисциплины",
+    "addSubject": "Добавить дисциплину",
+    "department": "Кафедра"
+  },
+  "curriculum": {
+    "title": "Учебные планы",
+    "addPlan": "Добавить план",
+    "planName": "Название плана",
+    "totalCredits": "Всего кредитов",
+    "credits": "Кредиты",
+    "lectureHours": "Лекции",
+    "seminarHours": "Семинары",
+    "labHours": "Лабораторные",
+    "srsHours": "СРС",
+    "totalHours": "Всего часов",
+    "weeks": "Недели",
+    "examType": "Тип контроля",
+    "elective": "По выбору",
+    "semesterNumber": "Семестр",
+    "subject": "Дисциплина",
+    "addSubjectToPlan": "Добавить дисциплину в план"
+  },
+  "examType": {
+    "exam": "Экзамен",
+    "differentiated_credit": "Диф. зачёт",
+    "credit": "Зачёт",
+    "coursework": "Курсовая работа"
+  },
+  "curriculumStatus": {
+    "draft": "Черновик",
+    "approved": "Утверждён",
+    "archived": "Архив"
+  },
+  "schedule": {
+    "title": "Расписание",
+    "addLesson": "Добавить занятие",
+    "weekday": "День",
+    "slot": "Пара",
+    "time": "Время",
+    "subject": "Дисциплина",
+    "teacher": "Преподаватель",
+    "group": "Группа",
+    "classroom": "Аудитория",
+    "lessonKind": "Тип занятия",
+    "weekType": "Тип недели",
+    "subgroup": "Подгруппа",
+    "noLessons": "Занятий нет"
+  },
+  "weekday": {
+    "mon": "Понедельник",
+    "tue": "Вторник",
+    "wed": "Среда",
+    "thu": "Четверг",
+    "fri": "Пятница",
+    "sat": "Суббота"
+  },
+  "weekType": {
+    "weekly": "Каждую неделю",
+    "odd": "Нечётная",
+    "even": "Чётная"
+  },
+  "lessonKind": {
+    "lecture": "Лекция",
+    "seminar": "Семинар",
+    "lab": "Лабораторная",
+    "consultation": "Консультация"
+  },
+  "journal": {
+    "title": "Электронный журнал",
+    "selectGroup": "Выберите группу",
+    "selectSubject": "Выберите дисциплину",
+    "topic": "Тема занятия",
+    "attendance": "Посещаемость",
+    "grade": "Оценка",
+    "addGrade": "Добавить оценку",
+    "kind": "Вид оценки",
+    "saveAttendance": "Сохранить посещаемость"
+  },
+  "attendance": {
+    "present": "Присутствовал",
+    "absent": "Отсутствовал",
+    "late": "Опоздал",
+    "excused": "Уважительно"
+  },
+  "gradeKind": {
+    "oral": "Устный",
+    "written": "Письменный",
+    "homework": "Домашняя",
+    "control": "Контрольная",
+    "lab": "Лабораторная",
+    "srs": "СРС"
+  },
+  "ratings": {
+    "title": "Рейтинги студентов",
+    "r1": "R1 (рейтинг 1)",
+    "r2": "R2 (рейтинг 2)",
+    "score": "Балл",
+    "lock": "Заблокировать",
+    "unlock": "Разблокировать",
+    "locked": "Заблокирован",
+    "saveRatings": "Сохранить рейтинги"
+  },
+  "exams": {
+    "title": "Экзамены",
+    "addExam": "Добавить экзамен",
+    "date": "Дата экзамена",
+    "duration": "Длительность (мин)",
+    "session": "Сессия",
+    "examiner": "Экзаменатор",
+    "results": "Результаты",
+    "score": "Балл",
+    "absent": "Не явился",
+    "publish": "Опубликовать",
+    "published": "Опубликован"
+  },
+  "examSession": {
+    "regular": "Основная",
+    "retake1": "Пересдача 1",
+    "retake2": "Пересдача 2",
+    "commission": "Комиссия"
+  },
+  "results": {
+    "title": "Итоговые результаты",
+    "r1": "R1",
+    "r2": "R2",
+    "exam": "Экзамен",
+    "final": "Итог",
+    "letter": "Буквенная оценка",
+    "passed": "Сдал",
+    "failed": "Не сдал",
+    "formula": "Формула: ((R1+R2)/4 − 1) + (E/2 + 1)"
   }
 }
