@@ -1,1 +1,4 @@
 project_id = "nswmzmrfripnoaoktcus"
+
+[functions.admin-create-student]
+verify_jwt = true
