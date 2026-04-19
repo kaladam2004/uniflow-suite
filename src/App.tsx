@@ -23,6 +23,11 @@ import UsersPage from "./pages/admin/UsersPage";
 import SubjectsPage from "./pages/admin/SubjectsPage";
 import CurriculumPlansPage from "./pages/admin/CurriculumPlansPage";
 import AuditLogsPage from "./pages/admin/AuditLogsPage";
+import SchedulePage from "./pages/SchedulePage";
+import JournalPage from "./pages/JournalPage";
+import RatingsPage from "./pages/RatingsPage";
+import ExamsPage from "./pages/ExamsPage";
+import ResultsPage from "./pages/ResultsPage";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -161,12 +166,20 @@ const App = () => (
                 }
               />
 
-              {/* Phase 1+ placeholders */}
-              <Route path="/schedule" element={<PlaceholderPage titleKey="nav.schedule" />} />
-              <Route path="/journal" element={<PlaceholderPage titleKey="nav.journal" />} />
-              <Route path="/ratings" element={<PlaceholderPage titleKey="nav.ratings" />} />
-              <Route path="/exams" element={<PlaceholderPage titleKey="nav.exams" />} />
-              <Route path="/results" element={<PlaceholderPage titleKey="nav.results" />} />
+              {/* Phase 3-6 */}
+              <Route path="/schedule" element={<SchedulePage />} />
+              <Route path="/journal" element={
+                <ProtectedRoute roles={["super_admin", "teacher", "head_of_department", "dean", "vice_dean", "curator"]}>
+                  <JournalPage />
+                </ProtectedRoute>
+              } />
+              <Route path="/ratings" element={
+                <ProtectedRoute roles={["super_admin", "teacher", "vice_dean", "dean", "head_of_department", "curator"]}>
+                  <RatingsPage />
+                </ProtectedRoute>
+              } />
+              <Route path="/exams" element={<ExamsPage />} />
+              <Route path="/results" element={<ResultsPage />} />
               <Route path="/contracts" element={<PlaceholderPage titleKey="nav.contracts" />} />
               <Route path="/library" element={<PlaceholderPage titleKey="nav.library" />} />
               <Route path="/dormitory" element={<PlaceholderPage titleKey="nav.dormitory" />} />
