@@ -101,13 +101,31 @@ export function AppSidebar() {
             title: t("nav.departments"),
             url: "/admin/departments",
             icon: GitBranch,
-            roles: ["super_admin", "dean", "vice_dean"],
+            roles: ["super_admin", "rector", "dean", "vice_dean", "head_of_department"],
           },
           {
             title: t("nav.groups"),
             url: "/admin/groups",
             icon: UsersRound,
-            roles: ["super_admin", "dean", "vice_dean"],
+            roles: ["super_admin", "rector", "dean", "vice_dean"],
+          },
+          {
+            title: t("nav.classrooms"),
+            url: "/admin/classrooms",
+            icon: Building2,
+            roles: ["super_admin", "rector", "dean", "vice_dean"],
+          },
+          {
+            title: t("nav.academicYears"),
+            url: "/admin/calendar",
+            icon: CalendarDays,
+            roles: ["super_admin", "rector"],
+          },
+          {
+            title: t("nav.students"),
+            url: "/students",
+            icon: GraduationCap,
+            roles: ["super_admin", "rector", "registrar", "dean", "vice_dean", "head_of_department", "curator", "teacher"],
           },
           {
             title: t("nav.auditLogs"),
