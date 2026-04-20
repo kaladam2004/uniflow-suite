@@ -77,8 +77,8 @@ export default function RolesPage() {
         faculty_id: form.faculty_id || null,
         department_id: form.department_id || null,
         group_id: form.group_id || null,
-        assigned_by: currentUser!.id,
-      });
+        granted_by: currentUser!.id,
+      } as any);
       if (error) throw error;
     },
     onSuccess: () => {

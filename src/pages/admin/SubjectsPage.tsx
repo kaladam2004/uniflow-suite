@@ -12,6 +12,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { PageHeader, EmptyState } from "@/components/PageHeader";
+import { useAuth } from "@/contexts/AuthContext";
 
 interface Subject {
   id: string;
@@ -79,8 +80,8 @@ export default function SubjectsPage() {
     ]);
 
     if (s.error) toast.error(s.error.message);
-    setItems((s.data ?? []) as Subject[]);
-    setDepartments((d.data ?? []) as Department[]);
+    setItems(((s.data ?? []) as unknown) as Subject[]);
+    setDepartments(((d.data ?? []) as unknown) as Department[]);
     setLoading(false);
   };
 

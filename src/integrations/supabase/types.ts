@@ -1383,6 +1383,50 @@ export type Database = {
           },
         ]
       }
+      ledger_entries: {
+        Row: {
+          amount: number
+          contract_id: string
+          created_at: string
+          created_by: string | null
+          currency: string
+          description: string | null
+          id: string
+          reference_number: string | null
+          type: string
+        }
+        Insert: {
+          amount: number
+          contract_id: string
+          created_at?: string
+          created_by?: string | null
+          currency?: string
+          description?: string | null
+          id?: string
+          reference_number?: string | null
+          type: string
+        }
+        Update: {
+          amount?: number
+          contract_id?: string
+          created_at?: string
+          created_by?: string | null
+          currency?: string
+          description?: string | null
+          id?: string
+          reference_number?: string | null
+          type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ledger_entries_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "student_contracts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       lesson_instances: {
         Row: {
           cancelled_reason: string | null
@@ -2070,6 +2114,7 @@ export type Database = {
         Row: {
           academic_year_id: string
           amount: number | null
+          balance_amount: number
           contract_date: string | null
           contract_number: string | null
           created_at: string
@@ -2078,6 +2123,7 @@ export type Database = {
           file_url: string | null
           id: string
           notes: string | null
+          paid_amount: number
           status: Database["public"]["Enums"]["contract_status"]
           student_id: string
           updated_at: string
@@ -2085,6 +2131,7 @@ export type Database = {
         Insert: {
           academic_year_id: string
           amount?: number | null
+          balance_amount?: number
           contract_date?: string | null
           contract_number?: string | null
           created_at?: string
@@ -2093,6 +2140,7 @@ export type Database = {
           file_url?: string | null
           id?: string
           notes?: string | null
+          paid_amount?: number
           status?: Database["public"]["Enums"]["contract_status"]
           student_id: string
           updated_at?: string
@@ -2100,6 +2148,7 @@ export type Database = {
         Update: {
           academic_year_id?: string
           amount?: number | null
+          balance_amount?: number
           contract_date?: string | null
           contract_number?: string | null
           created_at?: string
@@ -2108,6 +2157,7 @@ export type Database = {
           file_url?: string | null
           id?: string
           notes?: string | null
+          paid_amount?: number
           status?: Database["public"]["Enums"]["contract_status"]
           student_id?: string
           updated_at?: string
@@ -2358,8 +2408,10 @@ export type Database = {
         Row: {
           created_at: string
           deleted_at: string | null
+          description: string | null
           group_id: string
           id: string
+          objectives: string | null
           review_notes: string | null
           reviewed_at: string | null
           reviewed_by: string | null
@@ -2375,8 +2427,10 @@ export type Database = {
         Insert: {
           created_at?: string
           deleted_at?: string | null
+          description?: string | null
           group_id: string
           id?: string
+          objectives?: string | null
           review_notes?: string | null
           reviewed_at?: string | null
           reviewed_by?: string | null
@@ -2392,8 +2446,10 @@ export type Database = {
         Update: {
           created_at?: string
           deleted_at?: string | null
+          description?: string | null
           group_id?: string
           id?: string
+          objectives?: string | null
           review_notes?: string | null
           reviewed_at?: string | null
           reviewed_by?: string | null
@@ -2490,6 +2546,36 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      system_settings: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          key: string
+          updated_at: string
+          updated_by: string | null
+          value: Json
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          key: string
+          updated_at?: string
+          updated_by?: string | null
+          value?: Json
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          key?: string
+          updated_at?: string
+          updated_by?: string | null
+          value?: Json
+        }
+        Relationships: []
       }
       teacher_awards: {
         Row: {
@@ -3007,6 +3093,85 @@ export type Database = {
           },
         ]
       }
+      tests: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          ends_at: string | null
+          group_id: string | null
+          id: string
+          notes: string | null
+          passing_score: number
+          semester_id: string | null
+          starts_at: string | null
+          status: Database["public"]["Enums"]["test_status"]
+          subject_id: string | null
+          time_limit_min: number
+          title: string
+          total_questions: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          ends_at?: string | null
+          group_id?: string | null
+          id?: string
+          notes?: string | null
+          passing_score?: number
+          semester_id?: string | null
+          starts_at?: string | null
+          status?: Database["public"]["Enums"]["test_status"]
+          subject_id?: string | null
+          time_limit_min?: number
+          title: string
+          total_questions?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          ends_at?: string | null
+          group_id?: string | null
+          id?: string
+          notes?: string | null
+          passing_score?: number
+          semester_id?: string | null
+          starts_at?: string | null
+          status?: Database["public"]["Enums"]["test_status"]
+          subject_id?: string | null
+          time_limit_min?: number
+          title?: string
+          total_questions?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tests_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tests_semester_id_fkey"
+            columns: ["semester_id"]
+            isOneToOne: false
+            referencedRelation: "semesters"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tests_subject_id_fkey"
+            columns: ["subject_id"]
+            isOneToOne: false
+            referencedRelation: "subjects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       time_slots: {
         Row: {
           end_time: string
@@ -3231,6 +3396,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      calculate_student_risk: {
+        Args: { p_semester_id: string; p_student_id: string }
+        Returns: Database["public"]["Enums"]["risk_level"]
+      }
       compute_letter_grade: { Args: { _score: number }; Returns: string }
       compute_numeric_grade: { Args: { _score: number }; Returns: number }
       compute_verbal_label: { Args: { _score: number }; Returns: string }
@@ -3328,7 +3497,7 @@ export type Database = {
       grade_kind: "oral" | "written" | "homework" | "control" | "lab" | "srs"
       homework_status: "draft" | "published" | "closed"
       notification_status: "unread" | "read" | "archived"
-      order_status: "draft" | "issued" | "archived"
+      order_status: "draft" | "issued" | "archived" | "executed"
       order_type:
         | "enroll"
         | "expel"
@@ -3361,7 +3530,13 @@ export type Database = {
         | "approved"
         | "rejected"
         | "archived"
-      transcript_status: "draft" | "issued" | "archived"
+      test_status: "draft" | "scheduled" | "active" | "completed" | "cancelled"
+      transcript_status:
+        | "draft"
+        | "issued"
+        | "archived"
+        | "submitted"
+        | "approved"
       user_status: "active" | "blocked" | "archived" | "pending"
       week_type: "weekly" | "odd" | "even"
       weekday: "mon" | "tue" | "wed" | "thu" | "fri" | "sat"
@@ -3571,7 +3746,7 @@ export const Constants = {
       grade_kind: ["oral", "written", "homework", "control", "lab", "srs"],
       homework_status: ["draft", "published", "closed"],
       notification_status: ["unread", "read", "archived"],
-      order_status: ["draft", "issued", "archived"],
+      order_status: ["draft", "issued", "archived", "executed"],
       order_type: [
         "enroll",
         "expel",
@@ -3608,7 +3783,14 @@ export const Constants = {
         "rejected",
         "archived",
       ],
-      transcript_status: ["draft", "issued", "archived"],
+      test_status: ["draft", "scheduled", "active", "completed", "cancelled"],
+      transcript_status: [
+        "draft",
+        "issued",
+        "archived",
+        "submitted",
+        "approved",
+      ],
       user_status: ["active", "blocked", "archived", "pending"],
       week_type: ["weekly", "odd", "even"],
       weekday: ["mon", "tue", "wed", "thu", "fri", "sat"],
