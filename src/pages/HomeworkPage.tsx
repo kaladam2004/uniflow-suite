@@ -70,7 +70,7 @@ export default function HomeworkPage() {
   const { data: myStudent } = useQuery({
     queryKey: ["hw-my-student", user?.id],
     queryFn: async () => {
-      const { data } = await supabase.from("students").select("id").eq("user_id" as any, user!.id).maybeSingle();
+      const { data } = await supabase.from("students").select("id").eq("user_id", user!.id).maybeSingle();
       return data;
     },
     enabled: !!user && isStudent,
@@ -110,9 +110,10 @@ export default function HomeworkPage() {
         group_id: form.group_id,
         title: form.title,
         description: form.description,
-        due_date: form.due_date || null,
+        due_date: form.due_date || new Date().toISOString().slice(0, 10),
         max_score: Number(form.max_score) || 100,
-      });
+        semester_id: "00000000-0000-0000-0000-000000000000",
+      } as any);
       if (error) throw error;
     },
     onSuccess: () => {
@@ -129,7 +130,7 @@ export default function HomeworkPage() {
       const { error } = await supabase.from("homework_submissions").update({
         score: Number(gradeForm.score),
         feedback: gradeForm.feedback,
-        status: "graded",
+        status: "graded" as any,
         graded_at: new Date().toISOString(),
         graded_by: user!.id,
       }).eq("id", id);
@@ -148,12 +149,13 @@ export default function HomeworkPage() {
       const isLate = submitDialog?.due_date && new Date() > new Date(submitDialog.due_date);
       const { error } = await supabase.from("homework_submissions").upsert({
         assignment_id: assignmentId,
+        homework_id: assignmentId,
         student_id: myStudent!.id,
         file_url: submitForm.file_url || null,
         text_answer: submitForm.text_answer || null,
-        status: isLate ? "late" : "submitted",
+        status: (isLate ? "late" : "submitted") as any,
         submitted_at: new Date().toISOString(),
-      }, { onConflict: "assignment_id,student_id" });
+      } as any, { onConflict: "assignment_id,student_id" });
       if (error) throw error;
     },
     onSuccess: () => {

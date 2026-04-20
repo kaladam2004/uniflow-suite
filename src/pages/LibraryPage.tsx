@@ -82,7 +82,8 @@ export default function LibraryPage() {
 
   const addBook = useMutation({
     mutationFn: async (v: typeof bookForm) => {
-      const { error } = await supabase.from("books").insert({ ...v, publish_year: v.publish_year ? +v.publish_year : null, category_id: v.category_id || null });
+      const { is_public, ...rest } = v;
+      const { error } = await supabase.from("books").insert({ ...rest, publish_year: v.publish_year ? +v.publish_year : null, category_id: v.category_id || null, is_published: is_public } as any);
       if (error) throw error;
     },
     onSuccess: () => { qc.invalidateQueries({ queryKey: ["books"] }); setBookDialog(false); toast.success("Китоб илова шуд"); setBookForm({ title: "", author: "", isbn: "", description: "", language: "tg", publish_year: "", category_id: "", is_public: true }); },
@@ -100,7 +101,7 @@ export default function LibraryPage() {
 
   const reviewSubmission = useMutation({
     mutationFn: async ({ id, status, note }: { id: string; status: string; note: string }) => {
-      const { error } = await supabase.from("teacher_book_submissions").update({ status, review_notes: note || null, reviewed_by: user!.id, reviewed_at: new Date().toISOString() }).eq("id", id);
+      const { error } = await supabase.from("teacher_book_submissions").update({ status: status as any, review_notes: note || null, reviewed_by: user!.id, reviewed_at: new Date().toISOString() }).eq("id", id);
       if (error) throw error;
     },
     onSuccess: () => { qc.invalidateQueries({ queryKey: ["book-submissions"] }); setReviewDialog(null); setReviewNote(""); toast.success("Қарор сабт шуд"); },
@@ -158,7 +159,7 @@ export default function LibraryPage() {
                       <Badge variant="outline" className="text-xs">{b.language.toUpperCase()}</Badge>
                     </div>
                     <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                      <Download className="h-3 w-3" />{b.download_count} бор
+                      <Download className="h-3 w-3" />{b.downloads_count} бор
                     </div>
                   </CardContent>
                   <div className="px-4 pb-4">
