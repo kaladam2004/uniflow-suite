@@ -62,11 +62,49 @@ export default function RegistrarPage() {
   const createOrder = useMutation({
     mutationFn: async (v: typeof orderForm) => {
       const { type, ...rest } = v;
-      const { error } = await supabase.from("student_orders").insert({ ...rest, order_type: type as any, created_by: user!.id, order_date: v.order_date || null, effective_date: v.effective_date || null } as any);
+      const { error } = await supabase.from("student_orders").insert({
+        ...rest,
+        type: type as any,
+        created_by: user!.id,
+        order_date: v.order_date || null,
+        effective_date: v.effective_date || null,
+      });
       if (error) throw error;
     },
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["student-orders"] }); setOrderDialog(false); toast.success("Буйруқ сохта шуд"); setOrderForm({ student_id: "", type: "admission", order_number: "", order_date: "", reason: "", effective_date: "", notes: "" }); },
-    onError: () => toast.error("Хато"),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["student-orders"] });
+      setOrderDialog(false);
+      toast.success("Буйруқ сохта шуд");
+      setOrderForm({
+        student_id: "",
+        type: "admission",
+        order_number: "",
+        order_date: "",
+        reason: "",
+        effective_date: "",
+        notes: "",
+      });
+    },
+    onError: (e: any) => toast.error(`Хато: ${e.message}`),
+  });
+
+
+  const [selectedOrders, setSelectedOrders] = useState<string[]>([]);
+
+  const bulkExecute = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase
+        .from("student_orders")
+        .update({ status: "executed" })
+        .in("id", selectedOrders);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["student-orders"] });
+      setSelectedOrders([]);
+      toast.success(`${selectedOrders.length} буйруқ иҷро шуд`);
+    },
+    onError: (e: any) => toast.error(`Хато: ${e.message}`),
   });
 
   const advanceOrder = useMutation({
@@ -75,9 +113,13 @@ export default function RegistrarPage() {
       const { error } = await supabase.from("student_orders").update(update).eq("id", id);
       if (error) throw error;
     },
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["student-orders"] }); toast.success("Ҳолат навсозӣ шуд"); },
-    onError: () => toast.error("Хато"),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["student-orders"] });
+      toast.success("Ҳолат навсозӣ шуд");
+    },
+    onError: (e: any) => toast.error(`Хато: ${e.message}`),
   });
+
 
   const statusLookup: Record<string, string> = { draft: "submitted", submitted: "approved", approved: "executed", executed: "archived" };
 
@@ -135,13 +177,40 @@ export default function RegistrarPage() {
 
         {/* ORDERS */}
         <TabsContent value="orders" className="space-y-4">
-          <div className="flex justify-end">
+          <div className="flex justify-between items-center">
+            <div className="flex gap-2">
+              {selectedOrders.length > 0 && (
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  className="bg-primary/5 border-primary/20 text-primary"
+                  onClick={() => bulkExecute.mutate()}
+                  disabled={bulkExecute.isPending}
+                >
+                  {bulkExecute.isPending ? "Иҷро шуда истодааст..." : `Иҷрои дастаҷамъона (${selectedOrders.length})`}
+                </Button>
+              )}
+            </div>
             <Button onClick={() => setOrderDialog(true)}><Plus className="h-4 w-4 mr-1" />Буйруқ сохтан</Button>
           </div>
           <Card>
             <Table>
               <TableHeader>
                 <TableRow>
+                  <TableHead className="w-10">
+                    <input 
+                      type="checkbox" 
+                      onChange={(e) => {
+                        if (e.target.checked) {
+                          const approvable = orders.filter((o: any) => o.status === "approved").map((o: any) => o.id);
+                          setSelectedOrders(approvable);
+                        } else {
+                          setSelectedOrders([]);
+                        }
+                      }}
+                      checked={selectedOrders.length > 0 && selectedOrders.length === orders.filter((o: any) => o.status === "approved").length}
+                    />
+                  </TableHead>
                   <TableHead>Рақам</TableHead>
                   <TableHead>Донишҷӯ</TableHead>
                   <TableHead>Намуд</TableHead>
@@ -152,9 +221,22 @@ export default function RegistrarPage() {
               </TableHeader>
               <TableBody>
                 {orders.length === 0 ? (
-                  <TableRow><TableCell colSpan={6} className="text-center py-6 text-muted-foreground">Буйруқ нест</TableCell></TableRow>
+                  <TableRow><TableCell colSpan={7} className="text-center py-6 text-muted-foreground">Буйруқ нест</TableCell></TableRow>
                 ) : orders.map((o: any) => (
                   <TableRow key={o.id}>
+                    <TableCell>
+                      {o.status === "approved" && (
+                        <input 
+                          type="checkbox" 
+                          checked={selectedOrders.includes(o.id)}
+                          onChange={() => {
+                            setSelectedOrders(prev => 
+                              prev.includes(o.id) ? prev.filter(id => id !== o.id) : [...prev, o.id]
+                            );
+                          }}
+                        />
+                      )}
+                    </TableCell>
                     <TableCell className="font-mono text-sm">{o.order_number || "—"}</TableCell>
                     <TableCell>
                       <p className="font-medium text-sm">{o.student?.profile?.last_name} {o.student?.profile?.first_name}</p>
@@ -176,6 +258,7 @@ export default function RegistrarPage() {
             </Table>
           </Card>
         </TabsContent>
+
 
         {/* ARCHIVE */}
         <TabsContent value="archive">

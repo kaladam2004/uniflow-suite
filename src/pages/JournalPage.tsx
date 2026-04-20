@@ -104,8 +104,44 @@ export default function JournalPage() {
     setStudents(merged);
   };
 
+  const [syllabusTopics, setSyllabusTopics] = useState<{ id: string; topic_tg: string; week_number: number }[]>([]);
+
   const loadOrCreateInstance = async () => {
     if (!lesson || !date) return;
+
+    // Fetch Syllabus Topics
+    const { data: loadData } = await supabase
+      .from("teacher_loads")
+      .select("id")
+      .eq("teacher_id", lesson.teacher_id)
+      .eq("subject_id", lesson.subject_id)
+      .eq("group_id", lesson.group_id)
+      .eq("semester_id", lesson.semester_id)
+      .is("deleted_at", null)
+      .maybeSingle();
+
+    if (loadData) {
+      const { data: syllData } = await supabase
+        .from("syllabi")
+        .select("id")
+        .eq("teacher_load_id", loadData.id)
+        .eq("status", "approved")
+        .maybeSingle();
+
+      if (syllData) {
+        const { data: topics } = await supabase
+          .from("syllabus_topics")
+          .select("id, topic_tg, week_number")
+          .eq("syllabus_id", syllData.id)
+          .order("week_number");
+        setSyllabusTopics(topics || []);
+      } else {
+        setSyllabusTopics([]);
+      }
+    } else {
+      setSyllabusTopics([]);
+    }
+
     const { data: ex } = await supabase
       .from("lesson_instances")
       .select("*")
@@ -115,12 +151,23 @@ export default function JournalPage() {
 
     let inst = ex as Instance | null;
     if (!inst) {
-      if (!canEdit) { toast.error(t("common.noData")); return; }
+      if (!canEdit) {
+        toast.error(t("common.noData"));
+        return;
+      }
       const { data, error } = await supabase
         .from("lesson_instances")
-        .insert({ schedule_lesson_id: lesson.id, lesson_date: date, topic: topic || null })
-        .select().single();
-      if (error) { toast.error(error.message); return; }
+        .insert({
+          schedule_lesson_id: lesson.id,
+          lesson_date: date,
+          topic: topic || null,
+        })
+        .select()
+        .single();
+      if (error) {
+        toast.error(error.message);
+        return;
+      }
       inst = data as Instance;
     }
     setInstance(inst);
@@ -132,12 +179,17 @@ export default function JournalPage() {
       supabase.from("current_grades").select("*").eq("lesson_instance_id", inst.id),
     ]);
     const attMap: Record<string, AttStatus> = {};
-    (att.data ?? []).forEach((a: any) => { attMap[a.student_id] = a.status; });
+    (att.data ?? []).forEach((a: any) => {
+      attMap[a.student_id] = a.status;
+    });
     setAttendance(attMap);
     const gMap: Record<string, { grade: string; kind: GradeKind }> = {};
-    (cg.data ?? []).forEach((g: any) => { gMap[g.student_id] = { grade: String(g.grade), kind: g.kind }; });
+    (cg.data ?? []).forEach((g: any) => {
+      gMap[g.student_id] = { grade: String(g.grade), kind: g.kind };
+    });
     setGrades(gMap);
   };
+
 
   useEffect(() => { loadLessons(); }, []);
   useEffect(() => { setInstance(null); setStudents([]); setAttendance({}); setGrades({}); }, [lessonId, date]);
@@ -215,9 +267,30 @@ export default function JournalPage() {
           {instance && (
             <div className="space-y-1.5">
               <Label>{t("journal.topic")}</Label>
-              <Input value={topic} onChange={e => setTopic(e.target.value)} readOnly={!canEdit} />
+              {syllabusTopics.length > 0 && canEdit ? (
+                <Select value={topic} onValueChange={setTopic}>
+                  <SelectTrigger>
+                    <SelectValue placeholder={t("journal.selectTopic")} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {syllabusTopics.map((t) => (
+                      <SelectItem key={t.id} value={t.topic_tg}>
+                        Week {t.week_number}: {t.topic_tg}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              ) : (
+                <Input
+                  value={topic}
+                  onChange={(e) => setTopic(e.target.value)}
+                  readOnly={!canEdit}
+                  placeholder={t("journal.topicPlaceholder")}
+                />
+              )}
             </div>
           )}
+
         </CardContent>
       </Card>
 

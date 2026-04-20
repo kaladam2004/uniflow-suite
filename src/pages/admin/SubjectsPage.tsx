@@ -44,12 +44,40 @@ export default function SubjectsPage() {
     department_id: "",
   });
 
+  const { profile, roles, hasAnyRole } = useAuth();
+
   const load = async () => {
     setLoading(true);
+
+    // Identify user scope
+    const isGlobal = hasAnyRole(["super_admin", "rector", "academic_council"]);
+    const userRoleWithScope = roles.find((r) => ["dean", "vice_dean", "head_of_department"].includes(r.role));
+    
+    let subjectsQuery = supabase.from("subjects").select("*").is("deleted_at", null);
+    let deptsQuery = supabase.from("departments").select("id, name_tg, name_ru, faculty_id" as any).is("deleted_at", null);
+
+    if (!isGlobal && userRoleWithScope) {
+      if (userRoleWithScope.department_id) {
+        subjectsQuery = subjectsQuery.eq("department_id", userRoleWithScope.department_id);
+        deptsQuery = deptsQuery.eq("id", userRoleWithScope.department_id);
+      } else if (userRoleWithScope.faculty_id) {
+        // Find depts in faculty first
+        const { data: facultyDepts } = await supabase
+          .from("departments")
+          .select("id")
+          .eq("faculty_id", userRoleWithScope.faculty_id);
+        
+        const deptIds = (facultyDepts ?? []).map(d => d.id);
+        subjectsQuery = subjectsQuery.in("department_id", deptIds);
+        deptsQuery = deptsQuery.eq("faculty_id", userRoleWithScope.faculty_id);
+      }
+    }
+
     const [s, d] = await Promise.all([
-      supabase.from("subjects").select("*").is("deleted_at", null).order("code"),
-      supabase.from("departments").select("id, name_tg, name_ru").is("deleted_at", null).order("name_tg"),
+      subjectsQuery.order("code"),
+      deptsQuery.order("name_tg"),
     ]);
+
     if (s.error) toast.error(s.error.message);
     setItems((s.data ?? []) as Subject[]);
     setDepartments((d.data ?? []) as Department[]);
@@ -57,8 +85,9 @@ export default function SubjectsPage() {
   };
 
   useEffect(() => {
-    void load();
-  }, []);
+    if (roles.length > 0) void load();
+  }, [roles]);
+
 
   const openCreate = () => {
     setEditing(null);

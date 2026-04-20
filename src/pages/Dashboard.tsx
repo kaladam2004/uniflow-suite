@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
+import { InsightWidgets } from "@/components/dashboard/InsightWidgets";
 
 interface Stats {
   faculties: number;
@@ -56,17 +57,25 @@ export default function Dashboard() {
       const weekdays = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const;
       const todayWeekday = weekdays[today.getDay()];
 
-      const [{ count: facCount }, { count: depCount }, { count: grpCount }, { count: todayCount }] = await Promise.all([
+      const [
+        { count: facCount },
+        { count: depCount },
+        { count: riskCount },
+        { data: financeData }
+      ] = await Promise.all([
         supabase.from("faculties").select("*", { count: "exact", head: true }).is("deleted_at", null),
         supabase.from("departments").select("*", { count: "exact", head: true }).is("deleted_at", null),
-        supabase.from("groups").select("*", { count: "exact", head: true }).is("deleted_at", null),
-        supabase.from("schedule_lessons").select("*", { count: "exact", head: true }).is("deleted_at", null).eq("weekday", todayWeekday),
+        supabase.from("risk_alerts").select("*", { count: "exact", head: true }).eq("is_resolved", false),
+        supabase.from("student_contracts").select("balance_amount").is("deleted_at", null),
       ]);
+
+      const totalDebt = financeData?.reduce((acc, c) => acc + (Number(c.balance_amount) || 0), 0) ?? 0;
+
       setStats({
         faculties: facCount ?? 0,
         departments: depCount ?? 0,
-        groups: grpCount ?? 0,
-        users: todayCount ?? 0,
+        groups: riskCount ?? 0, // Reusing 'groups' state for risk count for now
+        users: totalDebt, // Reusing 'users' state for total debt for now
       });
     })();
   }, [primaryRole, navigate]);
@@ -109,20 +118,21 @@ export default function Dashboard() {
       iconColor: "text-secondary",
     },
     {
-      label: t("nav.groups"),
+      label: "Донишҷӯён дар хатар",
       value: stats.groups,
       icon: Users,
-      gradient: "from-accent/15 to-accent/5",
-      iconColor: "text-accent-foreground",
+      gradient: "from-destructive/10 to-destructive/5",
+      iconColor: "text-destructive",
     },
     {
-      label: t("dashboard.todayClasses"),
-      value: stats.users,
+      label: "Қарзи умумӣ (TJS)",
+      value: stats.users.toLocaleString(),
       icon: TrendingUp,
       gradient: "from-success/10 to-success/5",
       iconColor: "text-success",
     },
   ];
+
 
   return (
     <div className="space-y-6 max-w-7xl">
@@ -149,6 +159,9 @@ export default function Dashboard() {
         </div>
         <div className="absolute -right-12 -bottom-12 h-48 w-48 rounded-full bg-primary-glow/20 blur-3xl" />
       </div>
+
+      {/* Insight Widgets */}
+      <InsightWidgets />
 
       {/* Stat cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -189,3 +202,4 @@ export default function Dashboard() {
     </div>
   );
 }
+

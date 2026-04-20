@@ -110,7 +110,8 @@
     "registrar": "Регистратура",
     "curatorDashboard": "Лавҳаи куратор",
     "headOfDepartment": "Мудири кафедра",
-    "testCenter": "Маркази тестӣ"
+    "testCenter": "Маркази тестӣ",
+    "approvalInbox": "Барои тасдиқ"
   },
   "testCenter": {
     "activeTests": "Тестҳои фаъол",

@@ -84,6 +84,13 @@ export function AppSidebar() {
             roles: [],
           },
           {
+            title: t("nav.approvalInbox"),
+            url: "/admin/approval-inbox",
+            icon: GitBranch,
+            roles: ["dean", "vice_dean", "super_admin"],
+          },
+
+          {
             title: t("nav.teacherProfile"),
             url: "/teacher-profile",
             icon: UserCircle,

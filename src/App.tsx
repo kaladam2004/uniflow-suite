@@ -47,13 +47,14 @@ import NotificationsPage from "./pages/NotificationsPage";
 import ProfilePage from "./pages/ProfilePage";
 import RolesPage from "./pages/admin/RolesPage";
 import SettingsPage from "./pages/admin/SettingsPage";
+import ApprovalInboxPage from "./pages/admin/ApprovalInboxPage";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
-    <BrowserRouter>
+    <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <AuthProvider>
         <TooltipProvider>
           <Routes>
@@ -255,6 +256,11 @@ const App = () => (
               <Route path="/head-of-department" element={
                 <ProtectedRoute roles={["head_of_department"]}>
                   <HeadOfDepartmentPage />
+                </ProtectedRoute>
+              } />
+              <Route path="/admin/approval-inbox" element={
+                <ProtectedRoute roles={["super_admin", "dean", "vice_dean"]}>
+                  <ApprovalInboxPage />
                 </ProtectedRoute>
               } />
               <Route path="/test-center" element={

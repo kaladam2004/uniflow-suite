@@ -149,22 +149,43 @@ export default function ExamsPage() {
     setActiveExam(e);
     const { data: studs } = await supabase
       .from("students")
-      .select("id, user_id, student_id_number")
+      .select("id, user_id, student_id_number, faculty_id")
       .eq("group_id", e.group_id).is("deleted_at", null);
+      
     const userIds = (studs ?? []).map((s: any) => s.user_id);
-    const { data: profs } = userIds.length
-      ? await supabase.from("profiles").select("user_id, first_name, last_name").in("user_id", userIds)
-      : { data: [] as any };
-    const merged = (studs ?? []).map((s: any) => {
-      const p = (profs ?? []).find((p: any) => p.user_id === s.user_id);
-      return { id: s.id, student_id_number: s.student_id_number, first_name: p?.first_name, last_name: p?.last_name };
-    }) as Student[];
-    merged.sort((a, b) => (a.last_name ?? "").localeCompare(b.last_name ?? ""));
-    setStudents(merged);
+    const studentIds = (studs ?? []).map((s: any) => s.id);
 
-    const { data: rs } = await supabase.from("exam_results").select("*").eq("exam_id", e.id);
+    const [profs, rs, nbs, rScores] = await Promise.all([
+      userIds.length ? supabase.from("profiles").select("user_id, first_name, last_name").in("user_id", userIds) : { data: [] },
+      supabase.from("exam_results").select("*").eq("exam_id", e.id),
+      supabase.from("nb_records").select("*").in("student_id", studentIds).eq("semester_id", e.semester_id),
+      supabase.from("risk_scores").select("*").in("student_id", studentIds).eq("semester_id", e.semester_id),
+    ]);
+
+    const merged = (studs ?? []).map((s: any) => {
+      const p = (profs.data ?? []).find((p: any) => p.user_id === s.user_id);
+      const nb = (nbs.data ?? []).find((n: any) => n.student_id === s.id);
+      const risk = (rScores.data ?? []).find((r: any) => r.student_id === s.id);
+      
+      // Admission Logic: Attendance > 50% AND not in critical risk
+      const isAdmitted = (nb ? Number(nb.attendance_pct) <= 50 : true) && (risk ? risk.risk_level !== 'critical' : true);
+
+      return { 
+        id: s.id, 
+        student_id_number: s.student_id_number, 
+        first_name: p?.first_name, 
+        last_name: p?.last_name,
+        isAdmitted,
+        nb_pct: nb?.attendance_pct ?? 0,
+        risk_level: risk?.risk_level ?? 'low'
+      };
+    }) as (Student & { isAdmitted: boolean; nb_pct: number; risk_level: string })[];
+    
+    merged.sort((a, b) => (a.last_name ?? "").localeCompare(b.last_name ?? ""));
+    setStudents(merged as any);
+
     const map: Record<string, { score: string; absent: boolean; reason: string }> = {};
-    (rs ?? []).forEach((r: any) => {
+    (rs.data ?? []).forEach((r: any) => {
       map[r.student_id] = {
         score: r.score !== null ? String(r.score) : "",
         absent: r.is_absent,
@@ -173,6 +194,7 @@ export default function ExamsPage() {
     });
     setResults(map);
   };
+
 
   const saveResults = async () => {
     if (!activeExam) return;
@@ -223,38 +245,48 @@ export default function ExamsPage() {
                     <TableRow>
                       <TableHead className="w-[60px]">№</TableHead>
                       <TableHead>{t("students.fullName")}</TableHead>
+                      <TableHead>Иҷозат</TableHead>
                       <TableHead className="w-[140px]">{t("exams.score")} (0-100)</TableHead>
                       <TableHead className="w-[100px] text-center">{t("exams.absent")}</TableHead>
                       <TableHead>Сабаб</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {students.map((s, i) => {
+                    {students.map((s: any, i) => {
                       const r = results[s.id] ?? { score: "", absent: false, reason: "" };
                       return (
-                        <TableRow key={s.id}>
+                        <TableRow key={s.id} className={!s.isAdmitted ? "bg-destructive/5" : ""}>
                           <TableCell className="text-xs text-muted-foreground">{i + 1}</TableCell>
                           <TableCell className="font-medium text-sm">
                             {s.last_name} {s.first_name}
                             <div className="text-[10px] text-muted-foreground font-mono">{s.student_id_number}</div>
                           </TableCell>
                           <TableCell>
+                            {s.isAdmitted ? (
+                              <Badge className="bg-success text-success-foreground text-[10px]">Роҳ дода шуд</Badge>
+                            ) : (
+                              <Badge variant="destructive" className="text-[10px]">Роҳ дода нашуд</Badge>
+                            )}
+                          </TableCell>
+                          <TableCell>
                             <Input
                               type="number" min={0} max={100} step="0.5"
-                              disabled={r.absent}
+                              disabled={r.absent || !s.isAdmitted}
                               value={r.score}
                               onChange={(e) => setResults({ ...results, [s.id]: { ...r, score: e.target.value } })}
+                              className={!s.isAdmitted ? "opacity-30" : ""}
                             />
                           </TableCell>
                           <TableCell className="text-center">
                             <Checkbox
                               checked={r.absent}
+                              disabled={!s.isAdmitted}
                               onCheckedChange={(v) => setResults({ ...results, [s.id]: { ...r, absent: v === true } })}
                             />
                           </TableCell>
                           <TableCell>
                             <Input
-                              disabled={!r.absent}
+                              disabled={!r.absent || !s.isAdmitted}
                               value={r.reason}
                               onChange={(e) => setResults({ ...results, [s.id]: { ...r, reason: e.target.value } })}
                             />
@@ -263,6 +295,7 @@ export default function ExamsPage() {
                       );
                     })}
                   </TableBody>
+
                 </Table>
               </div>
             )}

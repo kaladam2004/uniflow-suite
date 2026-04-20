@@ -111,7 +111,8 @@
     "registrar": "Регистратура",
     "curatorDashboard": "Панель куратора",
     "headOfDepartment": "Зав. кафедрой",
-    "testCenter": "Тест-центр"
+    "testCenter": "Тест-центр",
+    "approvalInbox": "На утверждение"
   },
   "testCenter": {
     "activeTests": "Активные тесты",
