@@ -95,7 +95,7 @@ export default function HomeworkPage() {
     queryFn: async () => {
       const { data } = await supabase
         .from("homework_submissions")
-        .select("*, student:students(student_id_number, profile:profiles!students_user_id_fkey(first_name, last_name))")
+        .select("*, student:students(student_id_number, profile:profiles!students_profile_fkey(first_name, last_name))")
         .eq("assignment_id", selectedHw!);
       return data ?? [];
     },

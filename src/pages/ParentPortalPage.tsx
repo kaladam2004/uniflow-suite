@@ -55,7 +55,7 @@ export default function ParentPortalPage() {
         .select(`
           student:students(
             id, student_id_number, course,
-            profile:profiles!students_user_id_fkey(first_name, last_name, email),
+            profile:profiles!students_profile_fkey(first_name, last_name, email),
             group:groups(name), faculty:faculties(name_tg)
           )
         `)

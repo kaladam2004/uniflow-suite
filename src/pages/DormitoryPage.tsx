@@ -68,7 +68,7 @@ export default function DormitoryPage() {
           *,
           student:students(
             id, student_id_number,
-            profile:profiles!students_user_id_fkey(first_name, last_name),
+            profile:profiles!students_profile_fkey(first_name, last_name),
             group:groups(name),
             faculty:faculties(name_tg)
           )

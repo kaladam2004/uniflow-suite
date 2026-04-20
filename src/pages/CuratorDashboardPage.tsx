@@ -42,7 +42,7 @@ export default function CuratorDashboardPage() {
         .from("students")
         .select(`
           id, student_id_number, status, course,
-          profile:profiles!students_user_id_fkey(first_name, last_name, email, phone)
+          profile:profiles!students_profile_fkey(first_name, last_name, email, phone)
         `)
         .eq("group_id", curatorRole!.group_id!)
         .is("deleted_at", null)

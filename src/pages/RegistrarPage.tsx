@@ -36,7 +36,7 @@ export default function RegistrarPage() {
   const { data: students = [] } = useQuery({
     queryKey: ["registrar-students", search],
     queryFn: async () => {
-      let q = supabase.from("students").select(`id, student_id_number, profile:profiles!students_user_id_fkey(first_name, last_name), group:groups(name), faculty:faculties(name_tg), status`).is("deleted_at", null).order("created_at", { ascending: false }).limit(50);
+      let q = supabase.from("students").select(`id, student_id_number, profile:profiles!students_profile_fkey(first_name, last_name), group:groups(name), faculty:faculties(name_tg), status`).is("deleted_at", null).order("created_at", { ascending: false }).limit(50);
       if (search) q = q.ilike("student_id_number", `%${search}%`);
       const { data } = await q;
       return data ?? [];
@@ -46,7 +46,7 @@ export default function RegistrarPage() {
   const { data: orders = [] } = useQuery({
     queryKey: ["student-orders"],
     queryFn: async () => {
-      const { data } = await supabase.from("student_orders").select(`*, student:students(student_id_number, profile:profiles!students_user_id_fkey(first_name, last_name))`).is("deleted_at", null).order("created_at", { ascending: false }).limit(100);
+      const { data } = await supabase.from("student_orders").select(`*, student:students(student_id_number, profile:profiles!students_profile_fkey(first_name, last_name))`).is("deleted_at", null).order("created_at", { ascending: false }).limit(100);
       return data ?? [];
     },
   });
@@ -54,7 +54,7 @@ export default function RegistrarPage() {
   const { data: archives = [] } = useQuery({
     queryKey: ["archive-records"],
     queryFn: async () => {
-      const { data } = await supabase.from("archive_records").select(`*, student:students(student_id_number, profile:profiles!students_user_id_fkey(first_name, last_name))`).order("archived_at", { ascending: false }).limit(50);
+      const { data } = await supabase.from("archive_records").select(`*, student:students(student_id_number, profile:profiles!students_profile_fkey(first_name, last_name))`).order("archived_at", { ascending: false }).limit(50);
       return data ?? [];
     },
   });
