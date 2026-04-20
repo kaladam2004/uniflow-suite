@@ -38,7 +38,7 @@ export default function TranscriptPage() {
   const { data: myStudent } = useQuery({
     queryKey: ["transcript-my-student", user?.id],
     queryFn: async () => {
-      const { data } = await supabase.from("students").select("id, student_id_number, course, profile:profiles!students_user_id_fkey(first_name, last_name), group:groups(name), faculty:faculties(name_tg)").eq("user_id" as any, user!.id).maybeSingle();
+      const { data } = await supabase.from("students").select("id, student_id_number, course, profile:profiles!students_profile_fkey(first_name, last_name), group:groups(name), faculty:faculties(name_tg)").eq("user_id" as any, user!.id).maybeSingle();
       return data;
     },
     enabled: !!user && isStudent,
@@ -66,7 +66,7 @@ export default function TranscriptPage() {
   const { data: students = [] } = useQuery({
     queryKey: ["transcript-students", search],
     queryFn: async () => {
-      let q = supabase.from("students").select("id, student_id_number, profile:profiles!students_user_id_fkey(first_name, last_name), group:groups(name), faculty:faculties(name_tg)").is("deleted_at", null).order("created_at", { ascending: false }).limit(30);
+      let q = supabase.from("students").select("id, student_id_number, profile:profiles!students_profile_fkey(first_name, last_name), group:groups(name), faculty:faculties(name_tg)").is("deleted_at", null).order("created_at", { ascending: false }).limit(30);
       if (search) q = q.or(`student_id_number.ilike.%${search}%`);
       const { data } = await q;
       return data ?? [];
@@ -77,7 +77,7 @@ export default function TranscriptPage() {
   const { data: transcripts = [] } = useQuery({
     queryKey: ["all-transcripts"],
     queryFn: async () => {
-      const { data } = await supabase.from("transcripts").select("*, student:students(student_id_number, profile:profiles!students_user_id_fkey(first_name, last_name)), issuer:profiles!transcripts_issued_by_fkey(first_name, last_name)").order("created_at", { ascending: false }).limit(100);
+      const { data } = await supabase.from("transcripts").select("*, student:students(student_id_number, profile:profiles!students_profile_fkey(first_name, last_name)), issuer:profiles!transcripts_issued_by_fkey(first_name, last_name)").order("created_at", { ascending: false }).limit(100);
       return data ?? [];
     },
     enabled: canIssue,

@@ -49,11 +49,12 @@ export default function AnnouncementsPage() {
       const { error } = await supabase.from("announcements").insert({
         title: form.title,
         body: form.body,
-        audience: form.audience,
+        audience: form.audience as any,
         is_pinned: form.is_pinned,
         author_id: user!.id,
         expires_at: form.expires_at || null,
-      });
+        is_published: true,
+      } as any);
       if (error) throw error;
     },
     onSuccess: () => {

@@ -68,7 +68,7 @@ export default function DormitoryPage() {
           *,
           student:students(
             id, student_id_number,
-            profile:profiles!students_user_id_fkey(first_name, last_name),
+            profile:profiles!students_profile_fkey(first_name, last_name),
             group:groups(name),
             faculty:faculties(name_tg)
           )
@@ -146,7 +146,7 @@ export default function DormitoryPage() {
 
   const updateApp = useMutation({
     mutationFn: async ({ id, status, note }: { id: string; status: string; note: string }) => {
-      const { error } = await supabase.from("dorm_applications").update({ status, review_notes: note || null, reviewed_by: user!.id, reviewed_at: new Date().toISOString() }).eq("id", id);
+      const { error } = await supabase.from("dorm_applications").update({ status: status as any, review_notes: note || null, reviewed_by: user!.id, reviewed_at: new Date().toISOString() }).eq("id", id);
       if (error) throw error;
     },
     onSuccess: () => { qc.invalidateQueries({ queryKey: ["dorm-applications"] }); setReviewDialog(null); toast.success("Ҳолат навсозӣ шуд"); },
@@ -157,9 +157,9 @@ export default function DormitoryPage() {
     mutationFn: async ({ appId, studentId, bedId }: { appId: string; studentId: string; bedId: string }) => {
       const { error: e1 } = await supabase.from("dorm_allocations").insert({ application_id: appId, student_id: studentId, bed_id: bedId, start_date: new Date().toISOString().slice(0, 10) });
       if (e1) throw e1;
-      const { error: e2 } = await supabase.from("dorm_beds").update({ status: "occupied" }).eq("id", bedId);
+      const { error: e2 } = await supabase.from("dorm_beds").update({ status: "occupied" as any }).eq("id", bedId);
       if (e2) throw e2;
-      await supabase.from("dorm_applications").update({ status: "allocated" }).eq("id", appId);
+      await supabase.from("dorm_applications").update({ status: "allocated" as any }).eq("id", appId);
     },
     onSuccess: () => { qc.invalidateQueries({ queryKey: ["dorm-applications", "free-beds", "dorm-room-stats"] }); setAllocDialog(null); toast.success("Ҷой таъин шуд"); },
     onError: (e: any) => toast.error(e.message),
@@ -290,8 +290,8 @@ export default function DormitoryPage() {
                   return (
                     <TableRow key={a.id}>
                       <TableCell>
-                        <p className="font-medium">{a.student?.profile?.last_name} {a.student?.profile?.first_name}</p>
-                        <p className="text-xs text-muted-foreground font-mono">{a.student?.student_id_number}</p>
+                        <p className="font-medium">{(a.student as any)?.profile?.last_name} {(a.student as any)?.profile?.first_name}</p>
+                        <p className="text-xs text-muted-foreground font-mono">{(a.student as any)?.student_id_number}</p>
                       </TableCell>
                       <TableCell className="text-sm">{a.student?.faculty?.name_tg} / {a.student?.group?.name}</TableCell>
                       <TableCell><Badge variant={st?.variant ?? "secondary"} className="text-xs">{st?.label}</Badge></TableCell>
@@ -335,7 +335,7 @@ export default function DormitoryPage() {
           {reviewDialog && (
             <div className="space-y-3">
               <div className="p-3 rounded bg-muted/40 text-sm">
-                <p className="font-medium">{reviewDialog.student?.profile?.last_name} {reviewDialog.student?.profile?.first_name}</p>
+                <p className="font-medium">{(reviewDialog.student as any)?.profile?.last_name} {(reviewDialog.student as any)?.profile?.first_name}</p>
                 {reviewDialog.reason && <p className="text-muted-foreground mt-1">{reviewDialog.reason}</p>}
               </div>
               <Select value={newStatus} onValueChange={setNewStatus}>
@@ -363,7 +363,7 @@ export default function DormitoryPage() {
           <DialogHeader><DialogTitle>Ҷой таъин кардан</DialogTitle></DialogHeader>
           {allocDialog && (
             <div className="space-y-3">
-              <p className="text-sm font-medium">{allocDialog.student?.profile?.last_name} {allocDialog.student?.profile?.first_name}</p>
+              <p className="text-sm font-medium">{(allocDialog.student as any)?.profile?.last_name} {(allocDialog.student as any)?.profile?.first_name}</p>
               <div>
                 <Label>Кат интихоб кунед</Label>
                 <Select value={selectedBed} onValueChange={setSelectedBed}>
