@@ -34,7 +34,7 @@ export default function TestCenterDashboard() {
   const handleStatusChange = async (testId: string, newStatus: string) => {
     const { error } = await supabase
       .from("tests")
-      .update({ status: newStatus })
+      .update({ status: newStatus as any })
       .eq("id", testId);
 
     if (error) {
@@ -45,8 +45,8 @@ export default function TestCenterDashboard() {
     }
   };
 
-  const activeTests = tests.filter(t => t.status === "active");
-  const pendingTests = tests.filter(t => t.status === "sent");
+  const activeTests = tests.filter((tt: any) => tt.status === "active");
+  const pendingTests = tests.filter((tt: any) => tt.status === "scheduled");
 
   return (
     <div className="p-6 space-y-6 max-w-7xl">
@@ -106,14 +106,14 @@ export default function TestCenterDashboard() {
                   </TableCell>
                 </TableRow>
               ) : (
-                tests.map((test) => (
+                tests.map((test: any) => (
                   <TableRow key={test.id}>
                     <TableCell className="font-medium">{test.subject?.name_tg}</TableCell>
                     <TableCell>{test.group?.name}</TableCell>
                     <TableCell>
                       <Badge 
                         variant={test.status === "active" ? "default" : test.status === "completed" ? "secondary" : "outline"}
-                        className={test.status === "sent" ? "bg-yellow-100 text-yellow-800 border-yellow-200" : ""}
+                        className={test.status === "scheduled" ? "bg-yellow-100 text-yellow-800 border-yellow-200" : ""}
                       >
                         {test.status}
                       </Badge>
@@ -124,7 +124,7 @@ export default function TestCenterDashboard() {
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-2">
-                        {test.status === "sent" && (
+                        {test.status === "scheduled" && (
                           <Button size="sm" onClick={() => handleStatusChange(test.id, "active")}>
                             {t("testCenter.activate")}
                           </Button>

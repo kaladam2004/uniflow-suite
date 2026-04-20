@@ -39,21 +39,21 @@ export function InsightWidgets() {
         }
       }
 
-      // 2. Risk Count
+      // 2. Risk Count (unresolved high/critical)
       const { count: riskCount } = await supabase
         .from("risk_alerts")
         .select("*", { count: "exact", head: true })
-        .eq("status", "active");
+        .eq("is_resolved", false);
 
-      // 3. Contract/Revenue Progress (Mocked or based on contracts)
+      // 3. Contract/Revenue Progress (based on amount + paid_amount)
       const { data: contracts } = await supabase
         .from("student_contracts")
-        .select("total_amount, paid_amount");
+        .select("amount, paid_amount");
       
       let contractProgress = 0;
       if (contracts && contracts.length > 0) {
-        const total = contracts.reduce((acc, c) => acc + (Number(c.total_amount) || 0), 0);
-        const paid = contracts.reduce((acc, c) => acc + (Number(c.paid_amount) || 0), 0);
+        const total = contracts.reduce((acc: number, c: any) => acc + (Number(c.amount) || 0), 0);
+        const paid = contracts.reduce((acc: number, c: any) => acc + (Number(c.paid_amount) || 0), 0);
         contractProgress = total > 0 ? Math.round((paid / total) * 100) : 0;
       }
 

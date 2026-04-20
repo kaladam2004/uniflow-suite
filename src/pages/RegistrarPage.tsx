@@ -64,11 +64,11 @@ export default function RegistrarPage() {
       const { type, ...rest } = v;
       const { error } = await supabase.from("student_orders").insert({
         ...rest,
-        type: type as any,
+        order_type: type as any,
         created_by: user!.id,
         order_date: v.order_date || null,
         effective_date: v.effective_date || null,
-      });
+      } as any);
       if (error) throw error;
     },
     onSuccess: () => {
@@ -95,7 +95,7 @@ export default function RegistrarPage() {
     mutationFn: async () => {
       const { error } = await supabase
         .from("student_orders")
-        .update({ status: "executed" })
+        .update({ status: "executed" as any })
         .in("id", selectedOrders);
       if (error) throw error;
     },

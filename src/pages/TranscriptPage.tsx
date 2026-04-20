@@ -108,14 +108,15 @@ export default function TranscriptPage() {
         status: "issued",
         issued_by: user!.id,
         issued_at: new Date().toISOString(),
-        transcript_number: `TR-${Date.now()}`,
-      }).select("id").single();
+        document_number: `TR-${Date.now()}`,
+      } as any).select("id").single();
       if (trErr) throw trErr;
 
       if (studentResults.length > 0) {
-        const items = studentResults.map((r: any) => ({
-          transcript_id: tr.id,
+        const items = (studentResults as any[]).map((r: any) => ({
+          transcript_id: (tr as any).id,
           subject_id: r.subject_id,
+          semester_id: r.semester_id,
           credits: r.subject?.credits ?? 0,
           r1_score: r.r1_score,
           r2_score: r.r2_score,
@@ -125,7 +126,7 @@ export default function TranscriptPage() {
           numeric_grade: r.numeric_grade,
           is_passed: r.is_passed,
         }));
-        const { error: itErr } = await supabase.from("transcript_items").insert(items);
+        const { error: itErr } = await supabase.from("transcript_items").insert(items as any);
         if (itErr) throw itErr;
       }
     },

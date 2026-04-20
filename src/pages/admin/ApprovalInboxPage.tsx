@@ -38,7 +38,7 @@ export default function ApprovalInboxPage() {
             profile:profiles!students_profile_fkey(first_name, last_name)
           )
         `)
-        .eq("status", "submitted")
+        .eq("status", "draft" as any)
         .eq("student.faculty_id", deanRole.faculty_id);
 
       if (error) throw error;
@@ -48,10 +48,10 @@ export default function ApprovalInboxPage() {
   });
 
   const processOrder = useMutation({
-    mutationFn: async ({ id, status }: { id: string; status: "approved" | "draft" }) => {
+    mutationFn: async ({ id, status }: { id: string; status: string }) => {
       const { error } = await supabase
         .from("student_orders")
-        .update({ status })
+        .update({ status: status as any })
         .eq("id", id);
       if (error) throw error;
     },
@@ -87,7 +87,7 @@ export default function ApprovalInboxPage() {
                 {isLoading ? (
                   <TableRow><TableCell colSpan={6} className="text-center py-10 text-muted-foreground">{t("common.loading")}</TableCell></TableRow>
                 ) : orders.length === 0 ? (
-                  <TableRow><TableCell colSpan={6}><EmptyState description={t("common.noPendingApprovals") || "No pending orders to approve."} /></TableCell></TableRow>
+                  <TableRow><TableCell colSpan={6}><EmptyState message={t("common.noPendingApprovals") || "No pending orders to approve."} /></TableCell></TableRow>
                 ) : (
                   orders.map((o: any) => (
                     <TableRow key={o.id}>
@@ -97,7 +97,7 @@ export default function ApprovalInboxPage() {
                         <div className="text-xs text-muted-foreground">{o.student?.student_id_number}</div>
                       </TableCell>
                       <TableCell>
-                        <Badge variant="outline" className="capitalize">{o.type.replace('_', ' ')}</Badge>
+                        <Badge variant="outline" className="capitalize">{(o.order_type || o.type || "").replace('_', ' ')}</Badge>
                       </TableCell>
                       <TableCell className="text-sm">
                         {o.order_date ? new Date(o.order_date).toLocaleDateString() : "—"}
