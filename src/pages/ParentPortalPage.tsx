@@ -1,3 +1,4 @@
+import { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
@@ -34,7 +35,7 @@ function StudentCard({ student, isSelected, onClick }: { student: any; isSelecte
 
 export default function ParentPortalPage() {
   const { user } = useAuth();
-  const [selectedStudentId, setSelectedStudentId] = require("react").useState<string | null>(null);
+  const [selectedStudentId, setSelectedStudentId] = useState<string | null>(null);
 
   // ── parent profile ─────────────────────────────────────────
   const { data: parentProfile } = useQuery({
@@ -67,7 +68,7 @@ export default function ParentPortalPage() {
 
   const student = children.find(c => c?.id === selectedStudentId) ?? children[0];
 
-  require("react").useEffect(() => {
+  useEffect(() => {
     if (children.length > 0 && !selectedStudentId) setSelectedStudentId(children[0]?.id ?? null);
   }, [children]);
 

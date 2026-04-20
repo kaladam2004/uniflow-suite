@@ -61,7 +61,8 @@ export default function RegistrarPage() {
 
   const createOrder = useMutation({
     mutationFn: async (v: typeof orderForm) => {
-      const { error } = await supabase.from("student_orders").insert({ ...v, created_by: user!.id, order_date: v.order_date || null, effective_date: v.effective_date || null });
+      const { type, ...rest } = v;
+      const { error } = await supabase.from("student_orders").insert({ ...rest, order_type: type as any, created_by: user!.id, order_date: v.order_date || null, effective_date: v.effective_date || null } as any);
       if (error) throw error;
     },
     onSuccess: () => { qc.invalidateQueries({ queryKey: ["student-orders"] }); setOrderDialog(false); toast.success("Буйруқ сохта шуд"); setOrderForm({ student_id: "", type: "admission", order_number: "", order_date: "", reason: "", effective_date: "", notes: "" }); },
@@ -71,8 +72,6 @@ export default function RegistrarPage() {
   const advanceOrder = useMutation({
     mutationFn: async ({ id, status }: { id: string; status: string }) => {
       const update: any = { status };
-      if (status === "approved") { update.approved_by = user!.id; update.approved_at = new Date().toISOString(); }
-      if (status === "executed") { update.executed_by = user!.id; update.executed_at = new Date().toISOString(); }
       const { error } = await supabase.from("student_orders").update(update).eq("id", id);
       if (error) throw error;
     },
@@ -82,7 +81,7 @@ export default function RegistrarPage() {
 
   const statusLookup: Record<string, string> = { draft: "submitted", submitted: "approved", approved: "executed", executed: "archived" };
 
-  const filteredStudents = students.filter(s => {
+  const filteredStudents = (students as any[]).filter((s: any) => {
     const name = `${s.profile?.last_name ?? ""} ${s.profile?.first_name ?? ""} ${s.student_id_number ?? ""}`.toLowerCase();
     return !search || name.includes(search.toLowerCase());
   });
@@ -119,7 +118,7 @@ export default function RegistrarPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredStudents.map(s => (
+                {filteredStudents.map((s: any) => (
                   <TableRow key={s.id}>
                     <TableCell className="font-mono text-sm">{s.student_id_number}</TableCell>
                     <TableCell className="font-medium">{s.profile?.last_name} {s.profile?.first_name}</TableCell>
@@ -161,8 +160,8 @@ export default function RegistrarPage() {
                       <p className="font-medium text-sm">{o.student?.profile?.last_name} {o.student?.profile?.first_name}</p>
                       <p className="text-xs text-muted-foreground">{o.student?.student_id_number}</p>
                     </TableCell>
-                    <TableCell><Badge variant="outline" className="text-xs">{ORDER_TYPE_LABELS[o.type]}</Badge></TableCell>
-                    <TableCell><Badge variant={ORDER_STATUS_VARIANTS[o.status] ?? "secondary"} className="text-xs">{ORDER_STATUS_LABELS[o.status]}</Badge></TableCell>
+                    <TableCell><Badge variant="outline" className="text-xs">{ORDER_TYPE_LABELS[o.order_type] ?? o.order_type}</Badge></TableCell>
+                    <TableCell><Badge variant={ORDER_STATUS_VARIANTS[o.status] ?? "secondary"} className="text-xs">{ORDER_STATUS_LABELS[o.status] ?? o.status}</Badge></TableCell>
                     <TableCell className="text-xs text-muted-foreground">{o.order_date || new Date(o.created_at).toLocaleDateString("tg-TJ")}</TableCell>
                     <TableCell>
                       {o.status !== "archived" && o.status !== "executed" && (
@@ -195,13 +194,13 @@ export default function RegistrarPage() {
                   <TableRow><TableCell colSpan={4} className="text-center py-6 text-muted-foreground">Бойгонӣ холӣ</TableCell></TableRow>
                 ) : archives.map((a: any) => (
                   <TableRow key={a.id}>
-                    <TableCell className="font-mono text-sm">{a.archive_number || "—"}</TableCell>
+                    <TableCell className="font-mono text-sm">{a.id?.slice(0,8) ?? "—"}</TableCell>
                     <TableCell>
                       <p className="font-medium text-sm">{a.student?.profile?.last_name} {a.student?.profile?.first_name}</p>
                       <p className="text-xs text-muted-foreground">{a.student?.student_id_number}</p>
                     </TableCell>
                     <TableCell className="text-sm">{new Date(a.archived_at).toLocaleDateString("tg-TJ")}</TableCell>
-                    <TableCell className="text-sm">{a.storage_location || "—"}</TableCell>
+                    <TableCell className="text-sm">{a.archive_type ?? "—"}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -220,7 +219,7 @@ export default function RegistrarPage() {
               <Select value={orderForm.student_id} onValueChange={v => setOrderForm(p => ({ ...p, student_id: v }))}>
                 <SelectTrigger><SelectValue placeholder="Интихоб кунед…" /></SelectTrigger>
                 <SelectContent>
-                  {students.slice(0, 30).map(s => (
+                  {(students as any[]).slice(0, 30).map((s: any) => (
                     <SelectItem key={s.id} value={s.id}>{s.profile?.last_name} {s.profile?.first_name} ({s.student_id_number})</SelectItem>
                   ))}
                 </SelectContent>
