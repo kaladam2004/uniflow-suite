@@ -30,6 +30,18 @@ import ExamsPage from "./pages/ExamsPage";
 import ResultsPage from "./pages/ResultsPage";
 import TeacherProfilePage from "./pages/TeacherProfilePage";
 import StudentProfilePage from "./pages/StudentProfilePage";
+import ContractsPage from "./pages/ContractsPage";
+import LibraryPage from "./pages/LibraryPage";
+import DormitoryPage from "./pages/DormitoryPage";
+import ParentPortalPage from "./pages/ParentPortalPage";
+import RegistrarPage from "./pages/RegistrarPage";
+import RatingPeriodsPage from "./pages/RatingPeriodsPage";
+import CuratorDashboardPage from "./pages/CuratorDashboardPage";
+import AnnouncementsPage from "./pages/AnnouncementsPage";
+import HomeworkPage from "./pages/HomeworkPage";
+import SyllabusPage from "./pages/SyllabusPage";
+import TranscriptPage from "./pages/TranscriptPage";
+import HeadOfDepartmentPage from "./pages/HeadOfDepartmentPage";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -198,9 +210,50 @@ const App = () => (
               } />
               <Route path="/exams" element={<ExamsPage />} />
               <Route path="/results" element={<ResultsPage />} />
-              <Route path="/contracts" element={<PlaceholderPage titleKey="nav.contracts" />} />
-              <Route path="/library" element={<PlaceholderPage titleKey="nav.library" />} />
-              <Route path="/dormitory" element={<PlaceholderPage titleKey="nav.dormitory" />} />
+              <Route path="/contracts" element={<ContractsPage />} />
+              <Route path="/library" element={<LibraryPage />} />
+              <Route path="/dormitory" element={<DormitoryPage />} />
+              <Route path="/parent-portal" element={
+                <ProtectedRoute roles={["parent"]}>
+                  <ParentPortalPage />
+                </ProtectedRoute>
+              } />
+              <Route path="/registrar" element={
+                <ProtectedRoute roles={["super_admin", "registrar"]}>
+                  <RegistrarPage />
+                </ProtectedRoute>
+              } />
+              <Route path="/rating-periods" element={
+                <ProtectedRoute roles={["super_admin", "dean", "vice_dean", "rector", "academic_council"]}>
+                  <RatingPeriodsPage />
+                </ProtectedRoute>
+              } />
+              <Route path="/curator-dashboard" element={
+                <ProtectedRoute roles={["curator"]}>
+                  <CuratorDashboardPage />
+                </ProtectedRoute>
+              } />
+              <Route path="/announcements" element={<AnnouncementsPage />} />
+              <Route path="/homework" element={
+                <ProtectedRoute roles={["super_admin", "teacher", "head_of_department", "dean", "vice_dean", "student"]}>
+                  <HomeworkPage />
+                </ProtectedRoute>
+              } />
+              <Route path="/syllabus" element={
+                <ProtectedRoute roles={["super_admin", "teacher", "head_of_department", "dean", "vice_dean"]}>
+                  <SyllabusPage />
+                </ProtectedRoute>
+              } />
+              <Route path="/transcript" element={
+                <ProtectedRoute roles={["super_admin", "student", "registrar", "dean", "vice_dean", "rector"]}>
+                  <TranscriptPage />
+                </ProtectedRoute>
+              } />
+              <Route path="/head-of-department" element={
+                <ProtectedRoute roles={["head_of_department"]}>
+                  <HeadOfDepartmentPage />
+                </ProtectedRoute>
+              } />
             </Route>
 
             <Route path="*" element={<NotFound />} />

@@ -104,10 +104,12 @@
     "studentProfile": "Профиль студента",
     "homework": "Домашние задания",
     "ratingPeriods": "Рейтинговый период",
-    "syllabi": "Силлабусы",
-    "contracts": "Договоры",
+    "syllabus": "Силлабусы",
     "parentPortal": "Портал родителей",
-    "announcements": "Объявления"
+    "announcements": "Объявления",
+    "registrar": "Регистратура",
+    "curatorDashboard": "Панель куратора",
+    "headOfDepartment": "Зав. кафедрой"
   },
   "roles": {
     "super_admin": "Суперадмин",

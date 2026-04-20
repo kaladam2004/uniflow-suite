@@ -1,0 +1,271 @@
+import { useAuth } from "@/contexts/AuthContext";
+import { supabase } from "@/integrations/supabase/client";
+import { useQuery } from "@tanstack/react-query";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
+import { Separator } from "@/components/ui/separator";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Users, TrendingUp, GraduationCap, CalendarDays, FileCheck, ScrollText, AlertTriangle } from "lucide-react";
+
+const gradeColor: Record<string, string> = {
+  A: "bg-green-100 text-green-800", B: "bg-blue-100 text-blue-800",
+  C: "bg-yellow-100 text-yellow-800", D: "bg-orange-100 text-orange-800", F: "bg-red-100 text-red-800",
+};
+const contractLabel: Record<string, string> = {
+  not_submitted: "Ирсол нашуд", submitted: "Дар коркард", verified: "Тасдиқ шуд", rejected: "Рад шуд",
+};
+
+function StudentCard({ student, isSelected, onClick }: { student: any; isSelected: boolean; onClick: () => void }) {
+  const initials = `${student.profile?.first_name?.[0] ?? ""}${student.profile?.last_name?.[0] ?? ""}`.toUpperCase();
+  return (
+    <button onClick={onClick} className={`flex items-center gap-3 p-3 rounded-lg border w-full text-left transition-colors ${isSelected ? "border-primary bg-primary/5" : "hover:bg-muted/50"}`}>
+      <Avatar className="h-10 w-10">
+        <AvatarFallback className="bg-primary text-primary-foreground text-sm">{initials}</AvatarFallback>
+      </Avatar>
+      <div>
+        <p className="font-medium text-sm">{student.profile?.last_name} {student.profile?.first_name}</p>
+        <p className="text-xs text-muted-foreground">{student.group?.name} • {student.course}-курс</p>
+      </div>
+    </button>
+  );
+}
+
+export default function ParentPortalPage() {
+  const { user } = useAuth();
+  const [selectedStudentId, setSelectedStudentId] = require("react").useState<string | null>(null);
+
+  // ── parent profile ─────────────────────────────────────────
+  const { data: parentProfile } = useQuery({
+    queryKey: ["parent-profile", user?.id],
+    queryFn: async () => {
+      const { data } = await supabase.from("parent_profiles").select("id").eq("user_id", user!.id).maybeSingle();
+      return data;
+    },
+    enabled: !!user,
+  });
+
+  // ── linked children ────────────────────────────────────────
+  const { data: children = [] } = useQuery({
+    queryKey: ["parent-children", parentProfile?.id],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("parent_students")
+        .select(`
+          student:students(
+            id, student_id_number, course,
+            profile:profiles!students_user_id_fkey(first_name, last_name, email),
+            group:groups(name), faculty:faculties(name_tg)
+          )
+        `)
+        .eq("parent_id", parentProfile!.id);
+      return (data ?? []).map(d => d.student).filter(Boolean);
+    },
+    enabled: !!parentProfile,
+  });
+
+  const student = children.find(c => c?.id === selectedStudentId) ?? children[0];
+
+  require("react").useEffect(() => {
+    if (children.length > 0 && !selectedStudentId) setSelectedStudentId(children[0]?.id ?? null);
+  }, [children]);
+
+  // ── student data ───────────────────────────────────────────
+  const { data: attendance = [] } = useQuery({
+    queryKey: ["parent-att", student?.id],
+    queryFn: async () => {
+      const { data } = await supabase.from("attendance").select("status").eq("student_id", student!.id);
+      return data ?? [];
+    },
+    enabled: !!student?.id,
+  });
+
+  const { data: ratings = [] } = useQuery({
+    queryKey: ["parent-ratings", student?.id],
+    queryFn: async () => {
+      const { data } = await supabase.from("ratings").select("*, subject:subjects(name_tg)").eq("student_id", student!.id);
+      return data ?? [];
+    },
+    enabled: !!student?.id,
+  });
+
+  const { data: results = [] } = useQuery({
+    queryKey: ["parent-results", student?.id],
+    queryFn: async () => {
+      const { data } = await supabase.from("final_results").select("*, subject:subjects(name_tg)").eq("student_id", student!.id).order("created_at", { ascending: false });
+      return data ?? [];
+    },
+    enabled: !!student?.id,
+  });
+
+  const { data: contract } = useQuery({
+    queryKey: ["parent-contract", student?.id],
+    queryFn: async () => {
+      const { data } = await supabase.from("student_contracts").select("*").eq("student_id", student!.id).order("created_at", { ascending: false }).limit(1).maybeSingle();
+      return data;
+    },
+    enabled: !!student?.id,
+  });
+
+  const { data: nbRecords = [] } = useQuery({
+    queryKey: ["parent-nb", student?.id],
+    queryFn: async () => {
+      const { data } = await supabase.from("nb_records").select("*, subject:subjects(name_tg)").eq("student_id", student!.id).eq("is_nb", true);
+      return data ?? [];
+    },
+    enabled: !!student?.id,
+  });
+
+  const present  = attendance.filter(a => a.status === "present").length;
+  const total    = attendance.length;
+  const pct      = total > 0 ? Math.round(present / total * 100) : 0;
+  const passed   = results.filter(r => r.is_passed).length;
+  const failed   = results.filter(r => r.is_passed === false).length;
+
+  if (!parentProfile && children.length === 0) {
+    return (
+      <div className="p-6 text-center text-muted-foreground">
+        <Users className="h-12 w-12 mx-auto mb-3 opacity-30" />
+        <p>Ҳисоби шумо ба ягон донишҷӯ пайваст нест. Бо регистратура тамос гиред.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="p-6 max-w-6xl space-y-6">
+      <div className="flex items-center gap-3">
+        <Users className="h-6 w-6 text-primary" />
+        <h1 className="text-2xl font-bold">Портали волидайн</h1>
+      </div>
+
+      <div className="grid lg:grid-cols-4 gap-6">
+        {/* Children list */}
+        <div className="space-y-2">
+          <p className="text-xs font-semibold text-muted-foreground uppercase">Фарзандон</p>
+          {children.map(c => c && (
+            <StudentCard key={c.id} student={c} isSelected={c.id === selectedStudentId} onClick={() => setSelectedStudentId(c.id)} />
+          ))}
+        </div>
+
+        {/* Student detail */}
+        <div className="lg:col-span-3 space-y-4">
+          {!student ? <p className="text-muted-foreground">Донишҷӯ интихоб нашудааст</p> : (
+            <>
+              {/* Quick stats */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div className={`rounded-lg p-3 ${pct >= 75 ? "bg-green-50" : pct >= 50 ? "bg-yellow-50" : "bg-red-50"}`}>
+                  <p className="text-xs text-muted-foreground">Иштирок</p>
+                  <p className="text-2xl font-bold">{pct}%</p>
+                </div>
+                <div className="rounded-lg p-3 bg-muted/40">
+                  <p className="text-xs text-muted-foreground">Дарс</p>
+                  <p className="text-2xl font-bold">{total}</p>
+                </div>
+                <div className="rounded-lg p-3 bg-green-50">
+                  <p className="text-xs text-muted-foreground">Ба аъло</p>
+                  <p className="text-2xl font-bold">{passed}</p>
+                </div>
+                <div className={`rounded-lg p-3 ${failed > 0 ? "bg-red-50" : "bg-muted/40"}`}>
+                  <p className="text-xs text-muted-foreground">Нагузашт</p>
+                  <p className="text-2xl font-bold">{failed}</p>
+                </div>
+              </div>
+
+              {nbRecords.length > 0 && (
+                <Card className="border-red-200 bg-red-50 dark:bg-red-950">
+                  <CardContent className="pt-4 space-y-1">
+                    <div className="flex items-center gap-2 text-red-700 font-medium text-sm"><AlertTriangle className="h-4 w-4" />НБ эълон шудааст</div>
+                    {nbRecords.map((nb: any) => <p key={nb.id} className="text-xs text-red-600">• {nb.subject?.name_tg} — {nb.absence_count} ғоибӣ</p>)}
+                  </CardContent>
+                </Card>
+              )}
+
+              <Tabs defaultValue="ratings">
+                <TabsList>
+                  <TabsTrigger value="ratings"><TrendingUp className="h-3.5 w-3.5 mr-1" />Рейтинг</TabsTrigger>
+                  <TabsTrigger value="results"><ScrollText className="h-3.5 w-3.5 mr-1" />Натиҷа</TabsTrigger>
+                  <TabsTrigger value="attendance"><CalendarDays className="h-3.5 w-3.5 mr-1" />Иштирок</TabsTrigger>
+                  <TabsTrigger value="contract"><FileCheck className="h-3.5 w-3.5 mr-1" />Шартнома</TabsTrigger>
+                </TabsList>
+
+                <TabsContent value="ratings">
+                  <Card><CardContent className="pt-4">
+                    {ratings.length === 0 ? <p className="text-muted-foreground text-sm py-2">Рейтинг нест</p> : (
+                      <table className="w-full text-sm">
+                        <thead><tr className="border-b text-xs text-muted-foreground uppercase"><th className="text-left py-2">Фан</th><th className="text-center">R1</th><th className="text-center">R2</th></tr></thead>
+                        <tbody>
+                          {Object.entries(ratings.reduce<Record<string, any>>((a, r) => {
+                            if (!a[r.subject_id]) a[r.subject_id] = { name: r.subject?.name_tg };
+                            a[r.subject_id][r.kind] = r.score; return a;
+                          }, {})).map(([k, row]) => (
+                            <tr key={k} className="border-b last:border-0">
+                              <td className="py-2">{row.name}</td>
+                              <td className="text-center"><Badge variant={row.R1 >= 60 ? "default" : "destructive"} className="text-xs">{row.R1 ?? "—"}</Badge></td>
+                              <td className="text-center"><Badge variant={row.R2 >= 60 ? "default" : "destructive"} className="text-xs">{row.R2 ?? "—"}</Badge></td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    )}
+                  </CardContent></Card>
+                </TabsContent>
+
+                <TabsContent value="results">
+                  <Card><CardContent className="pt-4">
+                    {results.length === 0 ? <p className="text-muted-foreground text-sm py-2">Натиҷа нест</p> : (
+                      <table className="w-full text-sm">
+                        <thead><tr className="border-b text-xs text-muted-foreground uppercase"><th className="text-left py-2">Фан</th><th className="text-center">Баҳо</th><th className="text-center">Ҳолат</th></tr></thead>
+                        <tbody>
+                          {results.map(r => (
+                            <tr key={r.id} className="border-b last:border-0">
+                              <td className="py-2">{r.subject?.name_tg}</td>
+                              <td className="text-center">
+                                {r.letter_grade ? <span className={`px-2 py-0.5 rounded text-xs font-bold ${gradeColor[r.letter_grade] ?? ""}`}>{r.letter_grade} ({r.numeric_grade})</span> : "—"}
+                              </td>
+                              <td className="text-center">
+                                {r.is_passed === true ? <Badge className="text-xs bg-green-600">✓</Badge> : r.is_passed === false ? <Badge variant="destructive" className="text-xs">✗</Badge> : <Badge variant="secondary" className="text-xs">—</Badge>}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    )}
+                  </CardContent></Card>
+                </TabsContent>
+
+                <TabsContent value="attendance">
+                  <Card><CardContent className="pt-4 space-y-4">
+                    <div>
+                      <div className="flex justify-between text-sm mb-1"><span>Умумӣ иштирок</span><span className="font-bold">{pct}%</span></div>
+                      <Progress value={pct} className="h-3" />
+                    </div>
+                    <div className="grid grid-cols-3 gap-3 text-center text-sm">
+                      <div className="p-3 rounded bg-green-50"><p className="text-xl font-bold text-green-700">{present}</p><p className="text-muted-foreground">Иштирок</p></div>
+                      <div className="p-3 rounded bg-red-50"><p className="text-xl font-bold text-red-700">{attendance.filter(a => a.status === "absent").length}</p><p className="text-muted-foreground">Ғоиб</p></div>
+                      <div className="p-3 rounded bg-yellow-50"><p className="text-xl font-bold text-yellow-700">{attendance.filter(a => a.status === "late").length}</p><p className="text-muted-foreground">Дер</p></div>
+                    </div>
+                  </CardContent></Card>
+                </TabsContent>
+
+                <TabsContent value="contract">
+                  <Card><CardContent className="pt-4 space-y-3">
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground text-sm">Ҳолат</span>
+                      <Badge variant={contract?.status === "verified" ? "default" : contract?.status === "rejected" ? "destructive" : "secondary"}>
+                        {contractLabel[contract?.status ?? "not_submitted"]}
+                      </Badge>
+                    </div>
+                    {contract?.contract_number && <div className="flex justify-between text-sm"><span className="text-muted-foreground">Рақам</span><span className="font-mono">{contract.contract_number}</span></div>}
+                    {contract?.amount && <div className="flex justify-between text-sm"><span className="text-muted-foreground">Маблағ</span><span>{contract.amount} {contract.currency}</span></div>}
+                    {!contract && <p className="text-sm text-muted-foreground italic">Шартнома ирсол нашудааст</p>}
+                  </CardContent></Card>
+                </TabsContent>
+              </Tabs>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
