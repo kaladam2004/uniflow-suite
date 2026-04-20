@@ -51,9 +51,11 @@ export type Database = {
           body: string
           created_at: string
           deleted_at: string | null
+          expires_at: string | null
           faculty_id: string | null
           group_id: string | null
           id: string
+          is_pinned: boolean
           is_published: boolean
           published_at: string | null
           target_role: Database["public"]["Enums"]["app_role"] | null
@@ -66,9 +68,11 @@ export type Database = {
           body: string
           created_at?: string
           deleted_at?: string | null
+          expires_at?: string | null
           faculty_id?: string | null
           group_id?: string | null
           id?: string
+          is_pinned?: boolean
           is_published?: boolean
           published_at?: string | null
           target_role?: Database["public"]["Enums"]["app_role"] | null
@@ -81,9 +85,11 @@ export type Database = {
           body?: string
           created_at?: string
           deleted_at?: string | null
+          expires_at?: string | null
           faculty_id?: string | null
           group_id?: string | null
           id?: string
+          is_pinned?: boolean
           is_published?: boolean
           published_at?: string | null
           target_role?: Database["public"]["Enums"]["app_role"] | null
@@ -103,6 +109,47 @@ export type Database = {
             columns: ["group_id"]
             isOneToOne: false
             referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      archive_records: {
+        Row: {
+          archive_type: string
+          archived_at: string
+          archived_by: string | null
+          created_at: string
+          id: string
+          metadata: Json | null
+          notes: string | null
+          student_id: string
+        }
+        Insert: {
+          archive_type: string
+          archived_at?: string
+          archived_by?: string | null
+          created_at?: string
+          id?: string
+          metadata?: Json | null
+          notes?: string | null
+          student_id: string
+        }
+        Update: {
+          archive_type?: string
+          archived_at?: string
+          archived_by?: string | null
+          created_at?: string
+          id?: string
+          metadata?: Json | null
+          notes?: string | null
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "archive_records_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
             referencedColumns: ["id"]
           },
         ]
@@ -196,6 +243,144 @@ export type Database = {
           user_agent?: string | null
         }
         Relationships: []
+      }
+      book_categories: {
+        Row: {
+          created_at: string
+          id: string
+          name_ru: string | null
+          name_tg: string
+          parent_id: string | null
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name_ru?: string | null
+          name_tg: string
+          parent_id?: string | null
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name_ru?: string | null
+          name_tg?: string
+          parent_id?: string | null
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "book_categories_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "book_categories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      book_download_logs: {
+        Row: {
+          book_id: string
+          downloaded_at: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          book_id: string
+          downloaded_at?: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          book_id?: string
+          downloaded_at?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "book_download_logs_book_id_fkey"
+            columns: ["book_id"]
+            isOneToOne: false
+            referencedRelation: "books"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      books: {
+        Row: {
+          author: string | null
+          category_id: string | null
+          cover_url: string | null
+          created_at: string
+          deleted_at: string | null
+          description: string | null
+          downloads_count: number
+          file_url: string | null
+          id: string
+          is_published: boolean
+          isbn: string | null
+          language: string
+          pages: number | null
+          publish_year: number | null
+          publisher: string | null
+          title: string
+          updated_at: string
+          uploaded_by: string | null
+        }
+        Insert: {
+          author?: string | null
+          category_id?: string | null
+          cover_url?: string | null
+          created_at?: string
+          deleted_at?: string | null
+          description?: string | null
+          downloads_count?: number
+          file_url?: string | null
+          id?: string
+          is_published?: boolean
+          isbn?: string | null
+          language?: string
+          pages?: number | null
+          publish_year?: number | null
+          publisher?: string | null
+          title: string
+          updated_at?: string
+          uploaded_by?: string | null
+        }
+        Update: {
+          author?: string | null
+          category_id?: string | null
+          cover_url?: string | null
+          created_at?: string
+          deleted_at?: string | null
+          description?: string | null
+          downloads_count?: number
+          file_url?: string | null
+          id?: string
+          is_published?: boolean
+          isbn?: string | null
+          language?: string
+          pages?: number | null
+          publish_year?: number | null
+          publisher?: string | null
+          title?: string
+          updated_at?: string
+          uploaded_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "books_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "book_categories"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       classrooms: {
         Row: {
@@ -507,6 +692,239 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      dorm_allocations: {
+        Row: {
+          application_id: string | null
+          bed_id: string
+          created_at: string
+          end_date: string | null
+          id: string
+          is_active: boolean
+          notes: string | null
+          start_date: string
+          student_id: string
+          updated_at: string
+        }
+        Insert: {
+          application_id?: string | null
+          bed_id: string
+          created_at?: string
+          end_date?: string | null
+          id?: string
+          is_active?: boolean
+          notes?: string | null
+          start_date?: string
+          student_id: string
+          updated_at?: string
+        }
+        Update: {
+          application_id?: string | null
+          bed_id?: string
+          created_at?: string
+          end_date?: string | null
+          id?: string
+          is_active?: boolean
+          notes?: string | null
+          start_date?: string
+          student_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dorm_allocations_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "dorm_applications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dorm_allocations_bed_id_fkey"
+            columns: ["bed_id"]
+            isOneToOne: false
+            referencedRelation: "dorm_beds"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dorm_allocations_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      dorm_applications: {
+        Row: {
+          academic_year_id: string | null
+          created_at: string
+          deleted_at: string | null
+          id: string
+          reason: string | null
+          review_notes: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: Database["public"]["Enums"]["dorm_app_status"]
+          student_id: string
+          updated_at: string
+        }
+        Insert: {
+          academic_year_id?: string | null
+          created_at?: string
+          deleted_at?: string | null
+          id?: string
+          reason?: string | null
+          review_notes?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: Database["public"]["Enums"]["dorm_app_status"]
+          student_id: string
+          updated_at?: string
+        }
+        Update: {
+          academic_year_id?: string | null
+          created_at?: string
+          deleted_at?: string | null
+          id?: string
+          reason?: string | null
+          review_notes?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: Database["public"]["Enums"]["dorm_app_status"]
+          student_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dorm_applications_academic_year_id_fkey"
+            columns: ["academic_year_id"]
+            isOneToOne: false
+            referencedRelation: "academic_years"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dorm_applications_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      dorm_beds: {
+        Row: {
+          bed_number: string
+          created_at: string
+          id: string
+          notes: string | null
+          room_id: string
+          status: Database["public"]["Enums"]["bed_status"]
+          updated_at: string
+        }
+        Insert: {
+          bed_number: string
+          created_at?: string
+          id?: string
+          notes?: string | null
+          room_id: string
+          status?: Database["public"]["Enums"]["bed_status"]
+          updated_at?: string
+        }
+        Update: {
+          bed_number?: string
+          created_at?: string
+          id?: string
+          notes?: string | null
+          room_id?: string
+          status?: Database["public"]["Enums"]["bed_status"]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dorm_beds_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "dorm_rooms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      dorm_rooms: {
+        Row: {
+          capacity: number
+          created_at: string
+          dormitory_id: string
+          floor: number | null
+          id: string
+          notes: string | null
+          room_number: string
+          updated_at: string
+        }
+        Insert: {
+          capacity?: number
+          created_at?: string
+          dormitory_id: string
+          floor?: number | null
+          id?: string
+          notes?: string | null
+          room_number: string
+          updated_at?: string
+        }
+        Update: {
+          capacity?: number
+          created_at?: string
+          dormitory_id?: string
+          floor?: number | null
+          id?: string
+          notes?: string | null
+          room_number?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dorm_rooms_dormitory_id_fkey"
+            columns: ["dormitory_id"]
+            isOneToOne: false
+            referencedRelation: "dormitories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      dormitories: {
+        Row: {
+          address: string | null
+          created_at: string
+          deleted_at: string | null
+          id: string
+          is_active: boolean
+          manager_id: string | null
+          name: string
+          total_rooms: number
+          updated_at: string
+        }
+        Insert: {
+          address?: string | null
+          created_at?: string
+          deleted_at?: string | null
+          id?: string
+          is_active?: boolean
+          manager_id?: string | null
+          name: string
+          total_rooms?: number
+          updated_at?: string
+        }
+        Update: {
+          address?: string | null
+          created_at?: string
+          deleted_at?: string | null
+          id?: string
+          is_active?: boolean
+          manager_id?: string | null
+          name?: string
+          total_rooms?: number
+          updated_at?: string
+        }
+        Relationships: []
       }
       exam_results: {
         Row: {
@@ -1069,6 +1487,42 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      notifications: {
+        Row: {
+          body: string | null
+          created_at: string
+          id: string
+          link: string | null
+          status: Database["public"]["Enums"]["notification_status"]
+          title: string
+          type: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          body?: string | null
+          created_at?: string
+          id?: string
+          link?: string | null
+          status?: Database["public"]["Enums"]["notification_status"]
+          title: string
+          type?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          body?: string | null
+          created_at?: string
+          id?: string
+          link?: string | null
+          status?: Database["public"]["Enums"]["notification_status"]
+          title?: string
+          type?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       parent_profiles: {
         Row: {
@@ -1662,6 +2116,71 @@ export type Database = {
           },
         ]
       }
+      student_orders: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          effective_date: string | null
+          file_url: string | null
+          id: string
+          issued_at: string | null
+          issued_by: string | null
+          notes: string | null
+          order_date: string | null
+          order_number: string | null
+          order_type: Database["public"]["Enums"]["order_type"]
+          reason: string | null
+          status: Database["public"]["Enums"]["order_status"]
+          student_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          effective_date?: string | null
+          file_url?: string | null
+          id?: string
+          issued_at?: string | null
+          issued_by?: string | null
+          notes?: string | null
+          order_date?: string | null
+          order_number?: string | null
+          order_type: Database["public"]["Enums"]["order_type"]
+          reason?: string | null
+          status?: Database["public"]["Enums"]["order_status"]
+          student_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          effective_date?: string | null
+          file_url?: string | null
+          id?: string
+          issued_at?: string | null
+          issued_by?: string | null
+          notes?: string | null
+          order_date?: string | null
+          order_number?: string | null
+          order_type?: Database["public"]["Enums"]["order_type"]
+          reason?: string | null
+          status?: Database["public"]["Enums"]["order_status"]
+          student_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_orders_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       students: {
         Row: {
           address: string | null
@@ -1968,6 +2487,72 @@ export type Database = {
           },
         ]
       }
+      teacher_book_submissions: {
+        Row: {
+          author: string | null
+          book_id: string | null
+          category_id: string | null
+          created_at: string
+          description: string | null
+          file_url: string | null
+          id: string
+          review_notes: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: Database["public"]["Enums"]["book_submission_status"]
+          teacher_id: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          author?: string | null
+          book_id?: string | null
+          category_id?: string | null
+          created_at?: string
+          description?: string | null
+          file_url?: string | null
+          id?: string
+          review_notes?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: Database["public"]["Enums"]["book_submission_status"]
+          teacher_id: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          author?: string | null
+          book_id?: string | null
+          category_id?: string | null
+          created_at?: string
+          description?: string | null
+          file_url?: string | null
+          id?: string
+          review_notes?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: Database["public"]["Enums"]["book_submission_status"]
+          teacher_id?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "teacher_book_submissions_book_id_fkey"
+            columns: ["book_id"]
+            isOneToOne: false
+            referencedRelation: "books"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "teacher_book_submissions_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "book_categories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       teacher_educations: {
         Row: {
           created_at: string
@@ -2123,6 +2708,7 @@ export type Database = {
       teacher_loads: {
         Row: {
           created_at: string
+          deleted_at: string | null
           group_id: string
           id: string
           lab_hours: number
@@ -2136,6 +2722,7 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          deleted_at?: string | null
           group_id: string
           id?: string
           lab_hours?: number
@@ -2149,6 +2736,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          deleted_at?: string | null
           group_id?: string
           id?: string
           lab_hours?: number
@@ -2617,7 +3205,15 @@ export type Database = {
         | "master"
         | "phd"
         | "professor"
-      announcement_audience: "all" | "faculty" | "group" | "role"
+      announcement_audience:
+        | "all"
+        | "faculty"
+        | "group"
+        | "role"
+        | "students"
+        | "teachers"
+        | "parents"
+        | "staff"
       app_role:
         | "super_admin"
         | "rector"
@@ -2636,6 +3232,8 @@ export type Database = {
         | "test_center_admin"
       assignment_status: "draft" | "confirmed" | "archived"
       attendance_status: "present" | "absent" | "late" | "excused"
+      bed_status: "free" | "occupied" | "reserved" | "maintenance"
+      book_submission_status: "pending" | "approved" | "rejected"
       classroom_type:
         | "lecture"
         | "seminar"
@@ -2643,8 +3241,21 @@ export type Database = {
         | "computer"
         | "sport"
         | "other"
-      contract_status: "not_submitted" | "submitted" | "verified" | "rejected"
+      contract_status:
+        | "not_submitted"
+        | "submitted"
+        | "verified"
+        | "rejected"
+        | "pending"
+        | "paid"
       curriculum_status: "draft" | "approved" | "archived"
+      dorm_app_status:
+        | "submitted"
+        | "under_review"
+        | "approved"
+        | "rejected"
+        | "waitlisted"
+        | "allocated"
       education_level: "bachelor" | "specialist" | "master" | "phd"
       exam_session: "regular" | "retake1" | "retake2" | "commission"
       exam_status:
@@ -2658,6 +3269,16 @@ export type Database = {
       funding_type: "budget" | "contract" | "grant"
       grade_kind: "oral" | "written" | "homework" | "control" | "lab" | "srs"
       homework_status: "draft" | "published" | "closed"
+      notification_status: "unread" | "read" | "archived"
+      order_status: "draft" | "issued" | "archived"
+      order_type:
+        | "enroll"
+        | "expel"
+        | "academic_leave"
+        | "reinstate"
+        | "transfer"
+        | "graduate"
+        | "other"
       rating_kind: "R1" | "R2"
       rating_period_status: "draft" | "active" | "closed" | "archived"
       risk_level: "low" | "medium" | "high" | "critical"
@@ -2670,7 +3291,12 @@ export type Database = {
         | "graduated"
         | "transferred"
       study_form: "full_time" | "part_time" | "evening" | "distance"
-      submission_status: "submitted" | "late" | "graded" | "rejected"
+      submission_status:
+        | "submitted"
+        | "late"
+        | "graded"
+        | "rejected"
+        | "not_submitted"
       syllabus_status:
         | "draft"
         | "submitted"
@@ -2816,7 +3442,16 @@ export const Constants = {
         "phd",
         "professor",
       ],
-      announcement_audience: ["all", "faculty", "group", "role"],
+      announcement_audience: [
+        "all",
+        "faculty",
+        "group",
+        "role",
+        "students",
+        "teachers",
+        "parents",
+        "staff",
+      ],
       app_role: [
         "super_admin",
         "rector",
@@ -2836,6 +3471,8 @@ export const Constants = {
       ],
       assignment_status: ["draft", "confirmed", "archived"],
       attendance_status: ["present", "absent", "late", "excused"],
+      bed_status: ["free", "occupied", "reserved", "maintenance"],
+      book_submission_status: ["pending", "approved", "rejected"],
       classroom_type: [
         "lecture",
         "seminar",
@@ -2844,8 +3481,23 @@ export const Constants = {
         "sport",
         "other",
       ],
-      contract_status: ["not_submitted", "submitted", "verified", "rejected"],
+      contract_status: [
+        "not_submitted",
+        "submitted",
+        "verified",
+        "rejected",
+        "pending",
+        "paid",
+      ],
       curriculum_status: ["draft", "approved", "archived"],
+      dorm_app_status: [
+        "submitted",
+        "under_review",
+        "approved",
+        "rejected",
+        "waitlisted",
+        "allocated",
+      ],
       education_level: ["bachelor", "specialist", "master", "phd"],
       exam_session: ["regular", "retake1", "retake2", "commission"],
       exam_status: [
@@ -2860,6 +3512,17 @@ export const Constants = {
       funding_type: ["budget", "contract", "grant"],
       grade_kind: ["oral", "written", "homework", "control", "lab", "srs"],
       homework_status: ["draft", "published", "closed"],
+      notification_status: ["unread", "read", "archived"],
+      order_status: ["draft", "issued", "archived"],
+      order_type: [
+        "enroll",
+        "expel",
+        "academic_leave",
+        "reinstate",
+        "transfer",
+        "graduate",
+        "other",
+      ],
       rating_kind: ["R1", "R2"],
       rating_period_status: ["draft", "active", "closed", "archived"],
       risk_level: ["low", "medium", "high", "critical"],
@@ -2873,7 +3536,13 @@ export const Constants = {
         "transferred",
       ],
       study_form: ["full_time", "part_time", "evening", "distance"],
-      submission_status: ["submitted", "late", "graded", "rejected"],
+      submission_status: [
+        "submitted",
+        "late",
+        "graded",
+        "rejected",
+        "not_submitted",
+      ],
       syllabus_status: [
         "draft",
         "submitted",
