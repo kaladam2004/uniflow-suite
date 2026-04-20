@@ -19,6 +19,7 @@ import {
   Bell,
   BookMarked,
   ScrollText,
+  UserCircle,
   type LucideIcon,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -75,6 +76,18 @@ export function AppSidebar() {
             url: "/notifications",
             icon: Bell,
             roles: [],
+          },
+          {
+            title: t("nav.teacherProfile"),
+            url: "/teacher-profile",
+            icon: UserCircle,
+            roles: ["teacher", "head_of_department", "dean", "vice_dean", "curator"],
+          },
+          {
+            title: t("nav.studentProfile"),
+            url: "/student-profile",
+            icon: UserCircle,
+            roles: ["student"],
           },
         ],
       },

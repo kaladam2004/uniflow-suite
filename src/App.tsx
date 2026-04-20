@@ -28,6 +28,8 @@ import JournalPage from "./pages/JournalPage";
 import RatingsPage from "./pages/RatingsPage";
 import ExamsPage from "./pages/ExamsPage";
 import ResultsPage from "./pages/ResultsPage";
+import TeacherProfilePage from "./pages/TeacherProfilePage";
+import StudentProfilePage from "./pages/StudentProfilePage";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -67,6 +69,22 @@ const App = () => (
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/notifications" element={<PlaceholderPage titleKey="nav.notifications" />} />
               <Route path="/profile" element={<PlaceholderPage titleKey="common.profile" />} />
+              <Route
+                path="/teacher-profile"
+                element={
+                  <ProtectedRoute roles={["teacher", "head_of_department", "dean", "vice_dean", "curator", "super_admin"]}>
+                    <TeacherProfilePage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/student-profile"
+                element={
+                  <ProtectedRoute roles={["student"]}>
+                    <StudentProfilePage />
+                  </ProtectedRoute>
+                }
+              />
 
               {/* Super admin */}
               <Route

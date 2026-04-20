@@ -99,7 +99,15 @@
     "notifications": "Уведомления",
     "academic": "Академический",
     "education": "Учебный процесс",
-    "organization": "Структура вуза"
+    "organization": "Структура вуза",
+    "teacherProfile": "Профиль преподавателя",
+    "studentProfile": "Профиль студента",
+    "homework": "Домашние задания",
+    "ratingPeriods": "Рейтинговый период",
+    "syllabi": "Силлабусы",
+    "contracts": "Договоры",
+    "parentPortal": "Портал родителей",
+    "announcements": "Объявления"
   },
   "roles": {
     "super_admin": "Суперадмин",

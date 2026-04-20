@@ -99,7 +99,15 @@
     "notifications": "Огоҳиномаҳо",
     "academic": "Академӣ",
     "education": "Ҷараёни таълим",
-    "organization": "Сохтори донишгоҳ"
+    "organization": "Сохтори донишгоҳ",
+    "teacherProfile": "Профили омӯзгор",
+    "studentProfile": "Профили донишҷӯ",
+    "homework": "Вазифаи хонагӣ",
+    "ratingPeriods": "Давраи рейтинг",
+    "syllabi": "Силлабусҳо",
+    "contracts": "Шартномаҳо",
+    "parentPortal": "Портали волидайн",
+    "announcements": "Эъломияҳо"
   },
   "roles": {
     "super_admin": "Маъмури кулл",
