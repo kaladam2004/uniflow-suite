@@ -51,9 +51,11 @@ export type Database = {
           body: string
           created_at: string
           deleted_at: string | null
+          expires_at: string | null
           faculty_id: string | null
           group_id: string | null
           id: string
+          is_pinned: boolean
           is_published: boolean
           published_at: string | null
           target_role: Database["public"]["Enums"]["app_role"] | null
@@ -66,9 +68,11 @@ export type Database = {
           body: string
           created_at?: string
           deleted_at?: string | null
+          expires_at?: string | null
           faculty_id?: string | null
           group_id?: string | null
           id?: string
+          is_pinned?: boolean
           is_published?: boolean
           published_at?: string | null
           target_role?: Database["public"]["Enums"]["app_role"] | null
@@ -81,9 +85,11 @@ export type Database = {
           body?: string
           created_at?: string
           deleted_at?: string | null
+          expires_at?: string | null
           faculty_id?: string | null
           group_id?: string | null
           id?: string
+          is_pinned?: boolean
           is_published?: boolean
           published_at?: string | null
           target_role?: Database["public"]["Enums"]["app_role"] | null
@@ -507,6 +513,239 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      dorm_allocations: {
+        Row: {
+          application_id: string | null
+          bed_id: string
+          created_at: string
+          end_date: string | null
+          id: string
+          is_active: boolean
+          notes: string | null
+          start_date: string
+          student_id: string
+          updated_at: string
+        }
+        Insert: {
+          application_id?: string | null
+          bed_id: string
+          created_at?: string
+          end_date?: string | null
+          id?: string
+          is_active?: boolean
+          notes?: string | null
+          start_date?: string
+          student_id: string
+          updated_at?: string
+        }
+        Update: {
+          application_id?: string | null
+          bed_id?: string
+          created_at?: string
+          end_date?: string | null
+          id?: string
+          is_active?: boolean
+          notes?: string | null
+          start_date?: string
+          student_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dorm_allocations_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "dorm_applications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dorm_allocations_bed_id_fkey"
+            columns: ["bed_id"]
+            isOneToOne: false
+            referencedRelation: "dorm_beds"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dorm_allocations_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      dorm_applications: {
+        Row: {
+          academic_year_id: string | null
+          created_at: string
+          deleted_at: string | null
+          id: string
+          reason: string | null
+          review_notes: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: Database["public"]["Enums"]["dorm_app_status"]
+          student_id: string
+          updated_at: string
+        }
+        Insert: {
+          academic_year_id?: string | null
+          created_at?: string
+          deleted_at?: string | null
+          id?: string
+          reason?: string | null
+          review_notes?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: Database["public"]["Enums"]["dorm_app_status"]
+          student_id: string
+          updated_at?: string
+        }
+        Update: {
+          academic_year_id?: string | null
+          created_at?: string
+          deleted_at?: string | null
+          id?: string
+          reason?: string | null
+          review_notes?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: Database["public"]["Enums"]["dorm_app_status"]
+          student_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dorm_applications_academic_year_id_fkey"
+            columns: ["academic_year_id"]
+            isOneToOne: false
+            referencedRelation: "academic_years"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dorm_applications_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      dorm_beds: {
+        Row: {
+          bed_number: string
+          created_at: string
+          id: string
+          notes: string | null
+          room_id: string
+          status: Database["public"]["Enums"]["bed_status"]
+          updated_at: string
+        }
+        Insert: {
+          bed_number: string
+          created_at?: string
+          id?: string
+          notes?: string | null
+          room_id: string
+          status?: Database["public"]["Enums"]["bed_status"]
+          updated_at?: string
+        }
+        Update: {
+          bed_number?: string
+          created_at?: string
+          id?: string
+          notes?: string | null
+          room_id?: string
+          status?: Database["public"]["Enums"]["bed_status"]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dorm_beds_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "dorm_rooms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      dorm_rooms: {
+        Row: {
+          capacity: number
+          created_at: string
+          dormitory_id: string
+          floor: number | null
+          id: string
+          notes: string | null
+          room_number: string
+          updated_at: string
+        }
+        Insert: {
+          capacity?: number
+          created_at?: string
+          dormitory_id: string
+          floor?: number | null
+          id?: string
+          notes?: string | null
+          room_number: string
+          updated_at?: string
+        }
+        Update: {
+          capacity?: number
+          created_at?: string
+          dormitory_id?: string
+          floor?: number | null
+          id?: string
+          notes?: string | null
+          room_number?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dorm_rooms_dormitory_id_fkey"
+            columns: ["dormitory_id"]
+            isOneToOne: false
+            referencedRelation: "dormitories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      dormitories: {
+        Row: {
+          address: string | null
+          created_at: string
+          deleted_at: string | null
+          id: string
+          is_active: boolean
+          manager_id: string | null
+          name: string
+          total_rooms: number
+          updated_at: string
+        }
+        Insert: {
+          address?: string | null
+          created_at?: string
+          deleted_at?: string | null
+          id?: string
+          is_active?: boolean
+          manager_id?: string | null
+          name: string
+          total_rooms?: number
+          updated_at?: string
+        }
+        Update: {
+          address?: string | null
+          created_at?: string
+          deleted_at?: string | null
+          id?: string
+          is_active?: boolean
+          manager_id?: string | null
+          name?: string
+          total_rooms?: number
+          updated_at?: string
+        }
+        Relationships: []
       }
       exam_results: {
         Row: {
@@ -2617,7 +2856,15 @@ export type Database = {
         | "master"
         | "phd"
         | "professor"
-      announcement_audience: "all" | "faculty" | "group" | "role"
+      announcement_audience:
+        | "all"
+        | "faculty"
+        | "group"
+        | "role"
+        | "students"
+        | "teachers"
+        | "parents"
+        | "staff"
       app_role:
         | "super_admin"
         | "rector"
@@ -2636,6 +2883,7 @@ export type Database = {
         | "test_center_admin"
       assignment_status: "draft" | "confirmed" | "archived"
       attendance_status: "present" | "absent" | "late" | "excused"
+      bed_status: "free" | "occupied" | "reserved" | "maintenance"
       classroom_type:
         | "lecture"
         | "seminar"
@@ -2645,6 +2893,13 @@ export type Database = {
         | "other"
       contract_status: "not_submitted" | "submitted" | "verified" | "rejected"
       curriculum_status: "draft" | "approved" | "archived"
+      dorm_app_status:
+        | "submitted"
+        | "under_review"
+        | "approved"
+        | "rejected"
+        | "waitlisted"
+        | "allocated"
       education_level: "bachelor" | "specialist" | "master" | "phd"
       exam_session: "regular" | "retake1" | "retake2" | "commission"
       exam_status:
@@ -2816,7 +3071,16 @@ export const Constants = {
         "phd",
         "professor",
       ],
-      announcement_audience: ["all", "faculty", "group", "role"],
+      announcement_audience: [
+        "all",
+        "faculty",
+        "group",
+        "role",
+        "students",
+        "teachers",
+        "parents",
+        "staff",
+      ],
       app_role: [
         "super_admin",
         "rector",
@@ -2836,6 +3100,7 @@ export const Constants = {
       ],
       assignment_status: ["draft", "confirmed", "archived"],
       attendance_status: ["present", "absent", "late", "excused"],
+      bed_status: ["free", "occupied", "reserved", "maintenance"],
       classroom_type: [
         "lecture",
         "seminar",
@@ -2846,6 +3111,14 @@ export const Constants = {
       ],
       contract_status: ["not_submitted", "submitted", "verified", "rejected"],
       curriculum_status: ["draft", "approved", "archived"],
+      dorm_app_status: [
+        "submitted",
+        "under_review",
+        "approved",
+        "rejected",
+        "waitlisted",
+        "allocated",
+      ],
       education_level: ["bachelor", "specialist", "master", "phd"],
       exam_session: ["regular", "retake1", "retake2", "commission"],
       exam_status: [
