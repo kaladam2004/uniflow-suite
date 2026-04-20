@@ -38,7 +38,7 @@ export default function TranscriptPage() {
   const { data: myStudent } = useQuery({
     queryKey: ["transcript-my-student", user?.id],
     queryFn: async () => {
-      const { data } = await supabase.from("students").select("id, student_id_number, course, profile:profiles!students_profile_fkey(first_name, last_name), group:groups(name), faculty:faculties(name_tg)").eq("user_id" as any, user!.id).maybeSingle();
+      const { data } = await (supabase.from("students") as any).select("id, student_id_number, course, profile:profiles!students_profile_fkey(first_name, last_name), group:groups(name), faculty:faculties(name_tg)").eq("user_id", user!.id).maybeSingle();
       return data;
     },
     enabled: !!user && isStudent,
