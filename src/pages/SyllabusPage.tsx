@@ -66,14 +66,14 @@ export default function SyllabusPage() {
 
   const createSyllabus = useMutation({
     mutationFn: async () => {
-      const { error } = await supabase.from("syllabi").insert({
+      const firstLoad = (teacherLoads as any[])[0];
+      const { error } = await (supabase.from("syllabi") as any).insert({
         teacher_id: user!.id,
+        teacher_load_id: firstLoad?.id,
         subject_id: form.subject_id,
         semester_id: form.semester_id,
+        group_id: firstLoad?.group?.id ?? "00000000-0000-0000-0000-000000000000",
         title: form.title,
-        description: form.description || null,
-        objectives: form.objectives || null,
-        total_hours: Number(form.total_hours) || null,
         status: "draft",
       });
       if (error) throw error;
@@ -89,15 +89,11 @@ export default function SyllabusPage() {
 
   const addTopic = useMutation({
     mutationFn: async () => {
-      const { error } = await supabase.from("syllabus_topics").insert({
+      const { error } = await (supabase.from("syllabus_topics") as any).insert({
         syllabus_id: selectedSyllabus,
         week_number: Number(topicForm.week_number),
-        topic: topicForm.topic,
-        description: topicForm.description || null,
-        lecture_hours: Number(topicForm.lecture_hours) || 0,
-        seminar_hours: Number(topicForm.seminar_hours) || 0,
-        lab_hours: Number(topicForm.lab_hours) || 0,
-        srs_hours: Number(topicForm.srs_hours) || 0,
+        topic_tg: topicForm.topic,
+        hours: (Number(topicForm.lecture_hours) || 0) + (Number(topicForm.seminar_hours) || 0) + (Number(topicForm.lab_hours) || 0) + (Number(topicForm.srs_hours) || 0) || 2,
       });
       if (error) throw error;
     },
@@ -113,7 +109,6 @@ export default function SyllabusPage() {
   const updateStatus = useMutation({
     mutationFn: async ({ id, status, notes }: { id: string; status: string; notes?: string }) => {
       const update: any = { status };
-      if (status === "approved") { update.approved_by = user!.id; update.approved_at = new Date().toISOString(); }
       if (notes) update.review_notes = notes;
       const { error } = await supabase.from("syllabi").update(update).eq("id", id);
       if (error) throw error;
@@ -182,16 +177,16 @@ export default function SyllabusPage() {
                     </div>
                     <div className="flex gap-2">
                       {isTeacher && selected.status === "draft" && (
-                        <Button size="sm" onClick={() => updateStatus.mutate({ id: selected.id, status: "submitted" })}>
+                        <Button size="sm" onClick={() => updateStatus.mutate({ id: selected.id, status: "submitted" as any })}>
                           <Send className="h-3.5 w-3.5 mr-1" />Ирсол кардан
                         </Button>
                       )}
                       {isHead && selected.status === "submitted" && (
                         <>
-                          <Button size="sm" className="bg-green-600 hover:bg-green-700" onClick={() => updateStatus.mutate({ id: selected.id, status: "approved" })}>
+                          <Button size="sm" className="bg-green-600 hover:bg-green-700" onClick={() => updateStatus.mutate({ id: selected.id, status: "approved" as any })}>
                             <CheckCircle className="h-3.5 w-3.5 mr-1" />Тасдиқ
                           </Button>
-                          <Button size="sm" variant="destructive" onClick={() => updateStatus.mutate({ id: selected.id, status: "rejected" })}>
+                          <Button size="sm" variant="destructive" onClick={() => updateStatus.mutate({ id: selected.id, status: "rejected" as any })}>
                             <XCircle className="h-3.5 w-3.5 mr-1" />Рад
                           </Button>
                         </>
@@ -200,9 +195,9 @@ export default function SyllabusPage() {
                   </div>
                 </CardHeader>
                 <CardContent className="space-y-2 text-sm">
-                  {selected.objectives && <p><span className="font-medium">Мақсадҳо: </span>{selected.objectives}</p>}
-                  {selected.description && <p className="text-muted-foreground">{selected.description}</p>}
-                  {selected.total_hours && <p><span className="font-medium">Ҷамъи соатҳо: </span>{selected.total_hours}</p>}
+                  {(selected as any).objectives && <p><span className="font-medium">Мақсадҳо: </span>{(selected as any).objectives}</p>}
+                  {(selected as any).description && <p className="text-muted-foreground">{(selected as any).description}</p>}
+                  {(selected as any).total_hours && <p><span className="font-medium">Ҷамъи соатҳо: </span>{(selected as any).total_hours}</p>}
                   {selected.review_notes && (
                     <div className="p-2 rounded bg-yellow-50 text-yellow-800 text-xs">{selected.review_notes}</div>
                   )}
@@ -238,13 +233,10 @@ export default function SyllabusPage() {
                       <TableRow key={t.id}>
                         <TableCell className="text-center font-medium">{t.week_number}</TableCell>
                         <TableCell>
-                          <p className="font-medium text-sm">{t.topic}</p>
-                          {t.description && <p className="text-xs text-muted-foreground">{t.description}</p>}
+                          <p className="font-medium text-sm">{t.topic_tg ?? t.topic}</p>
+                          {t.topic_ru && <p className="text-xs text-muted-foreground">{t.topic_ru}</p>}
                         </TableCell>
-                        <TableCell className="text-center text-sm">{t.lecture_hours || "—"}</TableCell>
-                        <TableCell className="text-center text-sm">{t.seminar_hours || "—"}</TableCell>
-                        <TableCell className="text-center text-sm">{t.lab_hours || "—"}</TableCell>
-                        <TableCell className="text-center text-sm">{t.srs_hours || "—"}</TableCell>
+                        <TableCell className="text-center text-sm" colSpan={4}>{t.hours} соат</TableCell>
                         {isTeacher && selected.status === "draft" && (
                           <TableCell>
                             <button onClick={() => deleteTopic.mutate(t.id)} className="text-red-500 hover:text-red-700 text-xs">Ҳазф</button>
