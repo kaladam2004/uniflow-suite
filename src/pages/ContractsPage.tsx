@@ -61,7 +61,7 @@ export default function ContractsPage() {
         .is("deleted_at", null)
         .order("updated_at", { ascending: false });
 
-      if (statusFilter !== "all") q = q.eq("status", statusFilter);
+      if (statusFilter !== "all") q = q.eq("status", statusFilter as any);
       if (currentYear?.id) q = q.eq("academic_year_id", currentYear.id);
 
       const { data } = await q;
@@ -108,7 +108,7 @@ export default function ContractsPage() {
     mutationFn: async ({ id, status, notes }: { id: string; status: string; notes: string }) => {
       const { error } = await supabase
         .from("student_contracts")
-        .update({ status, notes: notes || null })
+        .update({ status: status as any, notes: notes || null })
         .eq("id", id);
       if (error) throw error;
     },
@@ -122,7 +122,8 @@ export default function ContractsPage() {
   });
 
   const filtered = contracts.filter(c => {
-    const name = `${c.student?.profile?.last_name ?? ""} ${c.student?.profile?.first_name ?? ""} ${c.student?.student_id_number ?? ""}`.toLowerCase();
+    const p = (c.student as any)?.profile;
+    const name = `${p?.last_name ?? ""} ${p?.first_name ?? ""} ${(c.student as any)?.student_id_number ?? ""}`.toLowerCase();
     return name.includes(search.toLowerCase());
   });
 
@@ -278,8 +279,8 @@ export default function ContractsPage() {
                 <TableRow key={c.id}>
                   <TableCell>
                     <div>
-                      <p className="font-medium">{c.student?.profile?.last_name} {c.student?.profile?.first_name}</p>
-                      <p className="text-xs text-muted-foreground font-mono">{c.student?.student_id_number}</p>
+                      <p className="font-medium">{(c.student as any)?.profile?.last_name} {(c.student as any)?.profile?.first_name}</p>
+                      <p className="text-xs text-muted-foreground font-mono">{(c.student as any)?.student_id_number}</p>
                     </div>
                   </TableCell>
                   <TableCell>{c.student?.group?.name ?? "—"}</TableCell>
