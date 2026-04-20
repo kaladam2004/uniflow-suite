@@ -44,6 +44,69 @@ export type Database = {
         }
         Relationships: []
       }
+      announcements: {
+        Row: {
+          audience: Database["public"]["Enums"]["announcement_audience"]
+          author_id: string
+          body: string
+          created_at: string
+          deleted_at: string | null
+          faculty_id: string | null
+          group_id: string | null
+          id: string
+          is_published: boolean
+          published_at: string | null
+          target_role: Database["public"]["Enums"]["app_role"] | null
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          audience?: Database["public"]["Enums"]["announcement_audience"]
+          author_id: string
+          body: string
+          created_at?: string
+          deleted_at?: string | null
+          faculty_id?: string | null
+          group_id?: string | null
+          id?: string
+          is_published?: boolean
+          published_at?: string | null
+          target_role?: Database["public"]["Enums"]["app_role"] | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          audience?: Database["public"]["Enums"]["announcement_audience"]
+          author_id?: string
+          body?: string
+          created_at?: string
+          deleted_at?: string | null
+          faculty_id?: string | null
+          group_id?: string | null
+          id?: string
+          is_published?: boolean
+          published_at?: string | null
+          target_role?: Database["public"]["Enums"]["app_role"] | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "announcements_faculty_id_fkey"
+            columns: ["faculty_id"]
+            isOneToOne: false
+            referencedRelation: "faculties"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "announcements_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       attendance: {
         Row: {
           created_at: string
@@ -180,6 +243,44 @@ export type Database = {
             columns: ["faculty_id"]
             isOneToOne: false
             referencedRelation: "faculties"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      contract_status_history: {
+        Row: {
+          changed_by: string | null
+          contract_id: string
+          created_at: string
+          from_status: Database["public"]["Enums"]["contract_status"] | null
+          id: string
+          notes: string | null
+          to_status: Database["public"]["Enums"]["contract_status"]
+        }
+        Insert: {
+          changed_by?: string | null
+          contract_id: string
+          created_at?: string
+          from_status?: Database["public"]["Enums"]["contract_status"] | null
+          id?: string
+          notes?: string | null
+          to_status: Database["public"]["Enums"]["contract_status"]
+        }
+        Update: {
+          changed_by?: string | null
+          contract_id?: string
+          created_at?: string
+          from_status?: Database["public"]["Enums"]["contract_status"] | null
+          id?: string
+          notes?: string | null
+          to_status?: Database["public"]["Enums"]["contract_status"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contract_status_history_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "student_contracts"
             referencedColumns: ["id"]
           },
         ]
@@ -483,6 +584,7 @@ export type Database = {
           notes: string | null
           semester_id: string
           session: Database["public"]["Enums"]["exam_session"]
+          status: Database["public"]["Enums"]["exam_status"]
           subject_id: string
           updated_at: string
         }
@@ -498,6 +600,7 @@ export type Database = {
           notes?: string | null
           semester_id: string
           session?: Database["public"]["Enums"]["exam_session"]
+          status?: Database["public"]["Enums"]["exam_status"]
           subject_id: string
           updated_at?: string
         }
@@ -513,6 +616,7 @@ export type Database = {
           notes?: string | null
           semester_id?: string
           session?: Database["public"]["Enums"]["exam_session"]
+          status?: Database["public"]["Enums"]["exam_status"]
           subject_id?: string
           updated_at?: string
         }
@@ -589,12 +693,17 @@ export type Database = {
           id: string
           is_passed: boolean | null
           letter_grade: string | null
+          numeric_grade: number | null
           r1_score: number | null
           r2_score: number | null
+          recalculated_at: string | null
+          recalculated_by: string | null
+          recalculated_count: number
           semester_id: string
           student_id: string
           subject_id: string
           updated_at: string
+          verbal_label: string | null
         }
         Insert: {
           computed_at?: string
@@ -604,12 +713,17 @@ export type Database = {
           id?: string
           is_passed?: boolean | null
           letter_grade?: string | null
+          numeric_grade?: number | null
           r1_score?: number | null
           r2_score?: number | null
+          recalculated_at?: string | null
+          recalculated_by?: string | null
+          recalculated_count?: number
           semester_id: string
           student_id: string
           subject_id: string
           updated_at?: string
+          verbal_label?: string | null
         }
         Update: {
           computed_at?: string
@@ -619,12 +733,17 @@ export type Database = {
           id?: string
           is_passed?: boolean | null
           letter_grade?: string | null
+          numeric_grade?: number | null
           r1_score?: number | null
           r2_score?: number | null
+          recalculated_at?: string | null
+          recalculated_by?: string | null
+          recalculated_count?: number
           semester_id?: string
           student_id?: string
           subject_id?: string
           updated_at?: string
+          verbal_label?: string | null
         }
         Relationships: [
           {
@@ -655,6 +774,7 @@ export type Database = {
           code: string
           course: number
           created_at: string
+          curator_id: string | null
           deleted_at: string | null
           enrollment_year: number | null
           faculty_id: string
@@ -667,6 +787,7 @@ export type Database = {
           code: string
           course: number
           created_at?: string
+          curator_id?: string | null
           deleted_at?: string | null
           enrollment_year?: number | null
           faculty_id: string
@@ -679,6 +800,7 @@ export type Database = {
           code?: string
           course?: number
           created_at?: string
+          curator_id?: string | null
           deleted_at?: string | null
           enrollment_year?: number | null
           faculty_id?: string
@@ -693,6 +815,149 @@ export type Database = {
             columns: ["faculty_id"]
             isOneToOne: false
             referencedRelation: "faculties"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      homework_assignments: {
+        Row: {
+          created_at: string
+          description: string | null
+          due_date: string
+          file_url: string | null
+          group_id: string
+          id: string
+          lesson_instance_id: string | null
+          max_score: number
+          semester_id: string
+          status: Database["public"]["Enums"]["homework_status"]
+          subject_id: string
+          teacher_id: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          due_date: string
+          file_url?: string | null
+          group_id: string
+          id?: string
+          lesson_instance_id?: string | null
+          max_score?: number
+          semester_id: string
+          status?: Database["public"]["Enums"]["homework_status"]
+          subject_id: string
+          teacher_id: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          due_date?: string
+          file_url?: string | null
+          group_id?: string
+          id?: string
+          lesson_instance_id?: string | null
+          max_score?: number
+          semester_id?: string
+          status?: Database["public"]["Enums"]["homework_status"]
+          subject_id?: string
+          teacher_id?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "homework_assignments_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "homework_assignments_lesson_instance_id_fkey"
+            columns: ["lesson_instance_id"]
+            isOneToOne: false
+            referencedRelation: "lesson_instances"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "homework_assignments_semester_id_fkey"
+            columns: ["semester_id"]
+            isOneToOne: false
+            referencedRelation: "semesters"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "homework_assignments_subject_id_fkey"
+            columns: ["subject_id"]
+            isOneToOne: false
+            referencedRelation: "subjects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      homework_submissions: {
+        Row: {
+          created_at: string
+          feedback: string | null
+          file_url: string | null
+          graded_at: string | null
+          graded_by: string | null
+          homework_id: string
+          id: string
+          score: number | null
+          status: Database["public"]["Enums"]["submission_status"]
+          student_id: string
+          submitted_at: string
+          text_answer: string | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          feedback?: string | null
+          file_url?: string | null
+          graded_at?: string | null
+          graded_by?: string | null
+          homework_id: string
+          id?: string
+          score?: number | null
+          status?: Database["public"]["Enums"]["submission_status"]
+          student_id: string
+          submitted_at?: string
+          text_answer?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          feedback?: string | null
+          file_url?: string | null
+          graded_at?: string | null
+          graded_by?: string | null
+          homework_id?: string
+          id?: string
+          score?: number | null
+          status?: Database["public"]["Enums"]["submission_status"]
+          student_id?: string
+          submitted_at?: string
+          text_answer?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "homework_submissions_homework_id_fkey"
+            columns: ["homework_id"]
+            isOneToOne: false
+            referencedRelation: "homework_assignments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "homework_submissions_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
             referencedColumns: ["id"]
           },
         ]
@@ -734,6 +999,148 @@ export type Database = {
             columns: ["schedule_lesson_id"]
             isOneToOne: false
             referencedRelation: "schedule_lessons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      nb_records: {
+        Row: {
+          absence_count: number
+          attendance_pct: number | null
+          created_at: string
+          id: string
+          is_nb: boolean
+          nb_declared_at: string | null
+          nb_declared_by: string | null
+          semester_id: string
+          student_id: string
+          subject_id: string
+          total_lessons: number
+          updated_at: string
+        }
+        Insert: {
+          absence_count?: number
+          attendance_pct?: number | null
+          created_at?: string
+          id?: string
+          is_nb?: boolean
+          nb_declared_at?: string | null
+          nb_declared_by?: string | null
+          semester_id: string
+          student_id: string
+          subject_id: string
+          total_lessons?: number
+          updated_at?: string
+        }
+        Update: {
+          absence_count?: number
+          attendance_pct?: number | null
+          created_at?: string
+          id?: string
+          is_nb?: boolean
+          nb_declared_at?: string | null
+          nb_declared_by?: string | null
+          semester_id?: string
+          student_id?: string
+          subject_id?: string
+          total_lessons?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nb_records_semester_id_fkey"
+            columns: ["semester_id"]
+            isOneToOne: false
+            referencedRelation: "semesters"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nb_records_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nb_records_subject_id_fkey"
+            columns: ["subject_id"]
+            isOneToOne: false
+            referencedRelation: "subjects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      parent_profiles: {
+        Row: {
+          created_at: string
+          deleted_at: string | null
+          id: string
+          notes: string | null
+          phone_alt: string | null
+          relation: string
+          updated_at: string
+          user_id: string
+          workplace: string | null
+        }
+        Insert: {
+          created_at?: string
+          deleted_at?: string | null
+          id?: string
+          notes?: string | null
+          phone_alt?: string | null
+          relation?: string
+          updated_at?: string
+          user_id: string
+          workplace?: string | null
+        }
+        Update: {
+          created_at?: string
+          deleted_at?: string | null
+          id?: string
+          notes?: string | null
+          phone_alt?: string | null
+          relation?: string
+          updated_at?: string
+          user_id?: string
+          workplace?: string | null
+        }
+        Relationships: []
+      }
+      parent_students: {
+        Row: {
+          created_at: string
+          id: string
+          is_primary: boolean
+          parent_id: string
+          student_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_primary?: boolean
+          parent_id: string
+          student_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_primary?: boolean
+          parent_id?: string
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "parent_students_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "parent_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "parent_students_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
             referencedColumns: ["id"]
           },
         ]
@@ -792,6 +1199,62 @@ export type Database = {
         }
         Relationships: []
       }
+      rating_periods: {
+        Row: {
+          activated_at: string | null
+          activated_by: string | null
+          closed_at: string | null
+          closed_by: string | null
+          created_at: string
+          end_date: string
+          id: string
+          kind: Database["public"]["Enums"]["rating_kind"]
+          notes: string | null
+          semester_id: string
+          start_date: string
+          status: Database["public"]["Enums"]["rating_period_status"]
+          updated_at: string
+        }
+        Insert: {
+          activated_at?: string | null
+          activated_by?: string | null
+          closed_at?: string | null
+          closed_by?: string | null
+          created_at?: string
+          end_date: string
+          id?: string
+          kind: Database["public"]["Enums"]["rating_kind"]
+          notes?: string | null
+          semester_id: string
+          start_date: string
+          status?: Database["public"]["Enums"]["rating_period_status"]
+          updated_at?: string
+        }
+        Update: {
+          activated_at?: string | null
+          activated_by?: string | null
+          closed_at?: string | null
+          closed_by?: string | null
+          created_at?: string
+          end_date?: string
+          id?: string
+          kind?: Database["public"]["Enums"]["rating_kind"]
+          notes?: string | null
+          semester_id?: string
+          start_date?: string
+          status?: Database["public"]["Enums"]["rating_period_status"]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rating_periods_semester_id_fkey"
+            columns: ["semester_id"]
+            isOneToOne: false
+            referencedRelation: "semesters"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       ratings: {
         Row: {
           created_at: string
@@ -802,6 +1265,7 @@ export type Database = {
           locked_at: string | null
           locked_by: string | null
           notes: string | null
+          rating_period_id: string | null
           score: number
           semester_id: string
           student_id: string
@@ -818,6 +1282,7 @@ export type Database = {
           locked_at?: string | null
           locked_by?: string | null
           notes?: string | null
+          rating_period_id?: string | null
           score: number
           semester_id: string
           student_id: string
@@ -834,6 +1299,7 @@ export type Database = {
           locked_at?: string | null
           locked_by?: string | null
           notes?: string | null
+          rating_period_id?: string | null
           score?: number
           semester_id?: string
           student_id?: string
@@ -847,6 +1313,13 @@ export type Database = {
             columns: ["group_id"]
             isOneToOne: false
             referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ratings_rating_period_id_fkey"
+            columns: ["rating_period_id"]
+            isOneToOne: false
+            referencedRelation: "rating_periods"
             referencedColumns: ["id"]
           },
           {
@@ -868,6 +1341,114 @@ export type Database = {
             columns: ["subject_id"]
             isOneToOne: false
             referencedRelation: "subjects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      risk_alerts: {
+        Row: {
+          created_at: string
+          id: string
+          is_resolved: boolean
+          reason: string
+          resolved_at: string | null
+          resolved_by: string | null
+          risk_level: Database["public"]["Enums"]["risk_level"]
+          semester_id: string
+          student_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_resolved?: boolean
+          reason: string
+          resolved_at?: string | null
+          resolved_by?: string | null
+          risk_level: Database["public"]["Enums"]["risk_level"]
+          semester_id: string
+          student_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_resolved?: boolean
+          reason?: string
+          resolved_at?: string | null
+          resolved_by?: string | null
+          risk_level?: Database["public"]["Enums"]["risk_level"]
+          semester_id?: string
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "risk_alerts_semester_id_fkey"
+            columns: ["semester_id"]
+            isOneToOne: false
+            referencedRelation: "semesters"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "risk_alerts_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      risk_scores: {
+        Row: {
+          attendance_score: number
+          composite_score: number
+          computed_at: string
+          created_at: string
+          exam_score_val: number
+          id: string
+          rating_score: number
+          risk_level: Database["public"]["Enums"]["risk_level"]
+          semester_id: string
+          student_id: string
+          updated_at: string
+        }
+        Insert: {
+          attendance_score?: number
+          composite_score?: number
+          computed_at?: string
+          created_at?: string
+          exam_score_val?: number
+          id?: string
+          rating_score?: number
+          risk_level?: Database["public"]["Enums"]["risk_level"]
+          semester_id: string
+          student_id: string
+          updated_at?: string
+        }
+        Update: {
+          attendance_score?: number
+          composite_score?: number
+          computed_at?: string
+          created_at?: string
+          exam_score_val?: number
+          id?: string
+          rating_score?: number
+          risk_level?: Database["public"]["Enums"]["risk_level"]
+          semester_id?: string
+          student_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "risk_scores_semester_id_fkey"
+            columns: ["semester_id"]
+            isOneToOne: false
+            referencedRelation: "semesters"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "risk_scores_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
             referencedColumns: ["id"]
           },
         ]
@@ -1018,6 +1599,69 @@ export type Database = {
           },
         ]
       }
+      student_contracts: {
+        Row: {
+          academic_year_id: string
+          amount: number | null
+          contract_date: string | null
+          contract_number: string | null
+          created_at: string
+          currency: string
+          deleted_at: string | null
+          file_url: string | null
+          id: string
+          notes: string | null
+          status: Database["public"]["Enums"]["contract_status"]
+          student_id: string
+          updated_at: string
+        }
+        Insert: {
+          academic_year_id: string
+          amount?: number | null
+          contract_date?: string | null
+          contract_number?: string | null
+          created_at?: string
+          currency?: string
+          deleted_at?: string | null
+          file_url?: string | null
+          id?: string
+          notes?: string | null
+          status?: Database["public"]["Enums"]["contract_status"]
+          student_id: string
+          updated_at?: string
+        }
+        Update: {
+          academic_year_id?: string
+          amount?: number | null
+          contract_date?: string | null
+          contract_number?: string | null
+          created_at?: string
+          currency?: string
+          deleted_at?: string | null
+          file_url?: string | null
+          id?: string
+          notes?: string | null
+          status?: Database["public"]["Enums"]["contract_status"]
+          student_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_contracts_academic_year_id_fkey"
+            columns: ["academic_year_id"]
+            isOneToOne: false
+            referencedRelation: "academic_years"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_contracts_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       students: {
         Row: {
           address: string | null
@@ -1027,12 +1671,17 @@ export type Database = {
           course: number
           created_at: string
           deleted_at: string | null
+          department_id: string | null
+          education_level: Database["public"]["Enums"]["education_level"]
           faculty_id: string
           funding_type: Database["public"]["Enums"]["funding_type"]
+          graduation_year: number | null
           group_id: string
           id: string
           notes: string | null
           passport_number: string | null
+          pin: string | null
+          specialty: string | null
           status: Database["public"]["Enums"]["student_status"]
           student_id_number: string
           study_form: Database["public"]["Enums"]["study_form"]
@@ -1047,12 +1696,17 @@ export type Database = {
           course: number
           created_at?: string
           deleted_at?: string | null
+          department_id?: string | null
+          education_level?: Database["public"]["Enums"]["education_level"]
           faculty_id: string
           funding_type?: Database["public"]["Enums"]["funding_type"]
+          graduation_year?: number | null
           group_id: string
           id?: string
           notes?: string | null
           passport_number?: string | null
+          pin?: string | null
+          specialty?: string | null
           status?: Database["public"]["Enums"]["student_status"]
           student_id_number: string
           study_form?: Database["public"]["Enums"]["study_form"]
@@ -1067,12 +1721,17 @@ export type Database = {
           course?: number
           created_at?: string
           deleted_at?: string | null
+          department_id?: string | null
+          education_level?: Database["public"]["Enums"]["education_level"]
           faculty_id?: string
           funding_type?: Database["public"]["Enums"]["funding_type"]
+          graduation_year?: number | null
           group_id?: string
           id?: string
           notes?: string | null
           passport_number?: string | null
+          pin?: string | null
+          specialty?: string | null
           status?: Database["public"]["Enums"]["student_status"]
           student_id_number?: string
           study_form?: Database["public"]["Enums"]["study_form"]
@@ -1080,6 +1739,13 @@ export type Database = {
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "students_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "departments"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "students_faculty_id_fkey"
             columns: ["faculty_id"]
@@ -1140,6 +1806,320 @@ export type Database = {
           },
         ]
       }
+      syllabi: {
+        Row: {
+          created_at: string
+          deleted_at: string | null
+          group_id: string
+          id: string
+          review_notes: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          semester_id: string
+          status: Database["public"]["Enums"]["syllabus_status"]
+          subject_id: string
+          submitted_at: string | null
+          teacher_load_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          deleted_at?: string | null
+          group_id: string
+          id?: string
+          review_notes?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          semester_id: string
+          status?: Database["public"]["Enums"]["syllabus_status"]
+          subject_id: string
+          submitted_at?: string | null
+          teacher_load_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          deleted_at?: string | null
+          group_id?: string
+          id?: string
+          review_notes?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          semester_id?: string
+          status?: Database["public"]["Enums"]["syllabus_status"]
+          subject_id?: string
+          submitted_at?: string | null
+          teacher_load_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "syllabi_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "syllabi_semester_id_fkey"
+            columns: ["semester_id"]
+            isOneToOne: false
+            referencedRelation: "semesters"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "syllabi_subject_id_fkey"
+            columns: ["subject_id"]
+            isOneToOne: false
+            referencedRelation: "subjects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "syllabi_teacher_load_id_fkey"
+            columns: ["teacher_load_id"]
+            isOneToOne: true
+            referencedRelation: "teacher_loads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      syllabus_topics: {
+        Row: {
+          created_at: string
+          hours: number
+          id: string
+          lesson_kind: string
+          sort_order: number
+          syllabus_id: string
+          topic_ru: string | null
+          topic_tg: string
+          updated_at: string
+          week_number: number
+        }
+        Insert: {
+          created_at?: string
+          hours?: number
+          id?: string
+          lesson_kind?: string
+          sort_order?: number
+          syllabus_id: string
+          topic_ru?: string | null
+          topic_tg: string
+          updated_at?: string
+          week_number: number
+        }
+        Update: {
+          created_at?: string
+          hours?: number
+          id?: string
+          lesson_kind?: string
+          sort_order?: number
+          syllabus_id?: string
+          topic_ru?: string | null
+          topic_tg?: string
+          updated_at?: string
+          week_number?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "syllabus_topics_syllabus_id_fkey"
+            columns: ["syllabus_id"]
+            isOneToOne: false
+            referencedRelation: "syllabi"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      teacher_awards: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          issuer: string | null
+          teacher_id: string
+          title: string
+          year: number | null
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          issuer?: string | null
+          teacher_id: string
+          title: string
+          year?: number | null
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          issuer?: string | null
+          teacher_id?: string
+          title?: string
+          year?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "teacher_awards_teacher_id_fkey"
+            columns: ["teacher_id"]
+            isOneToOne: false
+            referencedRelation: "teacher_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      teacher_educations: {
+        Row: {
+          created_at: string
+          degree: string
+          diploma_number: string | null
+          end_year: number | null
+          field: string | null
+          id: string
+          institution: string
+          start_year: number | null
+          teacher_id: string
+        }
+        Insert: {
+          created_at?: string
+          degree: string
+          diploma_number?: string | null
+          end_year?: number | null
+          field?: string | null
+          id?: string
+          institution: string
+          start_year?: number | null
+          teacher_id: string
+        }
+        Update: {
+          created_at?: string
+          degree?: string
+          diploma_number?: string | null
+          end_year?: number | null
+          field?: string | null
+          id?: string
+          institution?: string
+          start_year?: number | null
+          teacher_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "teacher_educations_teacher_id_fkey"
+            columns: ["teacher_id"]
+            isOneToOne: false
+            referencedRelation: "teacher_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      teacher_experiences: {
+        Row: {
+          created_at: string
+          description: string | null
+          end_date: string | null
+          id: string
+          is_current: boolean
+          organization: string
+          position: string
+          start_date: string | null
+          teacher_id: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          end_date?: string | null
+          id?: string
+          is_current?: boolean
+          organization: string
+          position: string
+          start_date?: string | null
+          teacher_id: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          end_date?: string | null
+          id?: string
+          is_current?: boolean
+          organization?: string
+          position?: string
+          start_date?: string | null
+          teacher_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "teacher_experiences_teacher_id_fkey"
+            columns: ["teacher_id"]
+            isOneToOne: false
+            referencedRelation: "teacher_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      teacher_languages: {
+        Row: {
+          created_at: string
+          id: string
+          language: string
+          proficiency: string
+          teacher_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          language: string
+          proficiency?: string
+          teacher_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          language?: string
+          proficiency?: string
+          teacher_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "teacher_languages_teacher_id_fkey"
+            columns: ["teacher_id"]
+            isOneToOne: false
+            referencedRelation: "teacher_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      teacher_links: {
+        Row: {
+          created_at: string
+          id: string
+          platform: string
+          teacher_id: string
+          url: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          platform: string
+          teacher_id: string
+          url: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          platform?: string
+          teacher_id?: string
+          url?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "teacher_links_teacher_id_fkey"
+            columns: ["teacher_id"]
+            isOneToOne: false
+            referencedRelation: "teacher_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       teacher_loads: {
         Row: {
           created_at: string
@@ -1149,6 +2129,7 @@ export type Database = {
           lecture_hours: number
           semester_id: string
           seminar_hours: number
+          status: Database["public"]["Enums"]["assignment_status"]
           subject_id: string
           teacher_id: string
           updated_at: string
@@ -1161,6 +2142,7 @@ export type Database = {
           lecture_hours?: number
           semester_id: string
           seminar_hours?: number
+          status?: Database["public"]["Enums"]["assignment_status"]
           subject_id: string
           teacher_id: string
           updated_at?: string
@@ -1173,6 +2155,7 @@ export type Database = {
           lecture_hours?: number
           semester_id?: string
           seminar_hours?: number
+          status?: Database["public"]["Enums"]["assignment_status"]
           subject_id?: string
           teacher_id?: string
           updated_at?: string
@@ -1201,6 +2184,186 @@ export type Database = {
           },
         ]
       }
+      teacher_profiles: {
+        Row: {
+          academic_degree: Database["public"]["Enums"]["academic_degree"]
+          created_at: string
+          deleted_at: string | null
+          department_id: string | null
+          faculty_id: string | null
+          id: string
+          is_full_time: boolean
+          notes: string | null
+          position: string | null
+          specialization: string | null
+          updated_at: string
+          user_id: string
+          weekly_hours_limit: number
+          work_start_date: string | null
+        }
+        Insert: {
+          academic_degree?: Database["public"]["Enums"]["academic_degree"]
+          created_at?: string
+          deleted_at?: string | null
+          department_id?: string | null
+          faculty_id?: string | null
+          id?: string
+          is_full_time?: boolean
+          notes?: string | null
+          position?: string | null
+          specialization?: string | null
+          updated_at?: string
+          user_id: string
+          weekly_hours_limit?: number
+          work_start_date?: string | null
+        }
+        Update: {
+          academic_degree?: Database["public"]["Enums"]["academic_degree"]
+          created_at?: string
+          deleted_at?: string | null
+          department_id?: string | null
+          faculty_id?: string | null
+          id?: string
+          is_full_time?: boolean
+          notes?: string | null
+          position?: string | null
+          specialization?: string | null
+          updated_at?: string
+          user_id?: string
+          weekly_hours_limit?: number
+          work_start_date?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "teacher_profiles_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "departments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "teacher_profiles_faculty_id_fkey"
+            columns: ["faculty_id"]
+            isOneToOne: false
+            referencedRelation: "faculties"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      teacher_projects: {
+        Row: {
+          created_at: string
+          description: string | null
+          end_date: string | null
+          id: string
+          role: string | null
+          start_date: string | null
+          teacher_id: string
+          title: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          end_date?: string | null
+          id?: string
+          role?: string | null
+          start_date?: string | null
+          teacher_id: string
+          title: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          end_date?: string | null
+          id?: string
+          role?: string | null
+          start_date?: string | null
+          teacher_id?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "teacher_projects_teacher_id_fkey"
+            columns: ["teacher_id"]
+            isOneToOne: false
+            referencedRelation: "teacher_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      teacher_publications: {
+        Row: {
+          created_at: string
+          doi: string | null
+          id: string
+          journal: string | null
+          teacher_id: string
+          title: string
+          url: string | null
+          year: number | null
+        }
+        Insert: {
+          created_at?: string
+          doi?: string | null
+          id?: string
+          journal?: string | null
+          teacher_id: string
+          title: string
+          url?: string | null
+          year?: number | null
+        }
+        Update: {
+          created_at?: string
+          doi?: string | null
+          id?: string
+          journal?: string | null
+          teacher_id?: string
+          title?: string
+          url?: string | null
+          year?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "teacher_publications_teacher_id_fkey"
+            columns: ["teacher_id"]
+            isOneToOne: false
+            referencedRelation: "teacher_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      teacher_skills: {
+        Row: {
+          created_at: string
+          id: string
+          level: string | null
+          skill: string
+          teacher_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          level?: string | null
+          skill: string
+          teacher_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          level?: string | null
+          skill?: string
+          teacher_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "teacher_skills_teacher_id_fkey"
+            columns: ["teacher_id"]
+            isOneToOne: false
+            referencedRelation: "teacher_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       time_slots: {
         Row: {
           end_time: string
@@ -1221,6 +2384,143 @@ export type Database = {
           start_time?: string
         }
         Relationships: []
+      }
+      transcript_items: {
+        Row: {
+          created_at: string
+          credits: number | null
+          exam_score: number | null
+          final_result_id: string | null
+          final_score: number | null
+          id: string
+          is_passed: boolean | null
+          letter_grade: string | null
+          numeric_grade: number | null
+          r1_score: number | null
+          r2_score: number | null
+          semester_id: string
+          subject_id: string
+          transcript_id: string
+          verbal_label: string | null
+        }
+        Insert: {
+          created_at?: string
+          credits?: number | null
+          exam_score?: number | null
+          final_result_id?: string | null
+          final_score?: number | null
+          id?: string
+          is_passed?: boolean | null
+          letter_grade?: string | null
+          numeric_grade?: number | null
+          r1_score?: number | null
+          r2_score?: number | null
+          semester_id: string
+          subject_id: string
+          transcript_id: string
+          verbal_label?: string | null
+        }
+        Update: {
+          created_at?: string
+          credits?: number | null
+          exam_score?: number | null
+          final_result_id?: string | null
+          final_score?: number | null
+          id?: string
+          is_passed?: boolean | null
+          letter_grade?: string | null
+          numeric_grade?: number | null
+          r1_score?: number | null
+          r2_score?: number | null
+          semester_id?: string
+          subject_id?: string
+          transcript_id?: string
+          verbal_label?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "transcript_items_final_result_id_fkey"
+            columns: ["final_result_id"]
+            isOneToOne: false
+            referencedRelation: "final_results"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "transcript_items_semester_id_fkey"
+            columns: ["semester_id"]
+            isOneToOne: false
+            referencedRelation: "semesters"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "transcript_items_subject_id_fkey"
+            columns: ["subject_id"]
+            isOneToOne: false
+            referencedRelation: "subjects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "transcript_items_transcript_id_fkey"
+            columns: ["transcript_id"]
+            isOneToOne: false
+            referencedRelation: "transcripts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      transcripts: {
+        Row: {
+          academic_year_id: string | null
+          created_at: string
+          document_number: string | null
+          id: string
+          issued_at: string | null
+          issued_by: string | null
+          notes: string | null
+          status: Database["public"]["Enums"]["transcript_status"]
+          student_id: string
+          updated_at: string
+        }
+        Insert: {
+          academic_year_id?: string | null
+          created_at?: string
+          document_number?: string | null
+          id?: string
+          issued_at?: string | null
+          issued_by?: string | null
+          notes?: string | null
+          status?: Database["public"]["Enums"]["transcript_status"]
+          student_id: string
+          updated_at?: string
+        }
+        Update: {
+          academic_year_id?: string | null
+          created_at?: string
+          document_number?: string | null
+          id?: string
+          issued_at?: string | null
+          issued_by?: string | null
+          notes?: string | null
+          status?: Database["public"]["Enums"]["transcript_status"]
+          student_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "transcripts_academic_year_id_fkey"
+            columns: ["academic_year_id"]
+            isOneToOne: false
+            referencedRelation: "academic_years"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "transcripts_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       user_roles: {
         Row: {
@@ -1286,6 +2586,8 @@ export type Database = {
     }
     Functions: {
       compute_letter_grade: { Args: { _score: number }; Returns: string }
+      compute_numeric_grade: { Args: { _score: number }; Returns: number }
+      compute_verbal_label: { Args: { _score: number }; Returns: string }
       current_user_is_super_admin: { Args: never; Returns: boolean }
       has_any_role: {
         Args: {
@@ -1308,6 +2610,14 @@ export type Database = {
       user_can_view_student: { Args: { _student_id: string }; Returns: boolean }
     }
     Enums: {
+      academic_degree:
+        | "none"
+        | "bachelor"
+        | "specialist"
+        | "master"
+        | "phd"
+        | "professor"
+      announcement_audience: "all" | "faculty" | "group" | "role"
       app_role:
         | "super_admin"
         | "rector"
@@ -1324,6 +2634,7 @@ export type Database = {
         | "dormitory_manager"
         | "exam_manager"
         | "test_center_admin"
+      assignment_status: "draft" | "confirmed" | "archived"
       attendance_status: "present" | "absent" | "late" | "excused"
       classroom_type:
         | "lecture"
@@ -1332,20 +2643,41 @@ export type Database = {
         | "computer"
         | "sport"
         | "other"
+      contract_status: "not_submitted" | "submitted" | "verified" | "rejected"
       curriculum_status: "draft" | "approved" | "archived"
+      education_level: "bachelor" | "specialist" | "master" | "phd"
       exam_session: "regular" | "retake1" | "retake2" | "commission"
+      exam_status:
+        | "draft"
+        | "scheduled"
+        | "active"
+        | "completed"
+        | "retake"
+        | "archived"
       exam_type: "exam" | "differentiated_credit" | "credit" | "coursework"
       funding_type: "budget" | "contract" | "grant"
       grade_kind: "oral" | "written" | "homework" | "control" | "lab" | "srs"
+      homework_status: "draft" | "published" | "closed"
       rating_kind: "R1" | "R2"
+      rating_period_status: "draft" | "active" | "closed" | "archived"
+      risk_level: "low" | "medium" | "high" | "critical"
       semester_type: "autumn" | "spring" | "summer"
       student_status:
+        | "applicant"
         | "active"
         | "academic_leave"
         | "expelled"
         | "graduated"
         | "transferred"
       study_form: "full_time" | "part_time" | "evening" | "distance"
+      submission_status: "submitted" | "late" | "graded" | "rejected"
+      syllabus_status:
+        | "draft"
+        | "submitted"
+        | "approved"
+        | "rejected"
+        | "archived"
+      transcript_status: "draft" | "issued" | "archived"
       user_status: "active" | "blocked" | "archived" | "pending"
       week_type: "weekly" | "odd" | "even"
       weekday: "mon" | "tue" | "wed" | "thu" | "fri" | "sat"
@@ -1476,6 +2808,15 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      academic_degree: [
+        "none",
+        "bachelor",
+        "specialist",
+        "master",
+        "phd",
+        "professor",
+      ],
+      announcement_audience: ["all", "faculty", "group", "role"],
       app_role: [
         "super_admin",
         "rector",
@@ -1493,6 +2834,7 @@ export const Constants = {
         "exam_manager",
         "test_center_admin",
       ],
+      assignment_status: ["draft", "confirmed", "archived"],
       attendance_status: ["present", "absent", "late", "excused"],
       classroom_type: [
         "lecture",
@@ -1502,14 +2844,28 @@ export const Constants = {
         "sport",
         "other",
       ],
+      contract_status: ["not_submitted", "submitted", "verified", "rejected"],
       curriculum_status: ["draft", "approved", "archived"],
+      education_level: ["bachelor", "specialist", "master", "phd"],
       exam_session: ["regular", "retake1", "retake2", "commission"],
+      exam_status: [
+        "draft",
+        "scheduled",
+        "active",
+        "completed",
+        "retake",
+        "archived",
+      ],
       exam_type: ["exam", "differentiated_credit", "credit", "coursework"],
       funding_type: ["budget", "contract", "grant"],
       grade_kind: ["oral", "written", "homework", "control", "lab", "srs"],
+      homework_status: ["draft", "published", "closed"],
       rating_kind: ["R1", "R2"],
+      rating_period_status: ["draft", "active", "closed", "archived"],
+      risk_level: ["low", "medium", "high", "critical"],
       semester_type: ["autumn", "spring", "summer"],
       student_status: [
+        "applicant",
         "active",
         "academic_leave",
         "expelled",
@@ -1517,6 +2873,15 @@ export const Constants = {
         "transferred",
       ],
       study_form: ["full_time", "part_time", "evening", "distance"],
+      submission_status: ["submitted", "late", "graded", "rejected"],
+      syllabus_status: [
+        "draft",
+        "submitted",
+        "approved",
+        "rejected",
+        "archived",
+      ],
+      transcript_status: ["draft", "issued", "archived"],
       user_status: ["active", "blocked", "archived", "pending"],
       week_type: ["weekly", "odd", "even"],
       weekday: ["mon", "tue", "wed", "thu", "fri", "sat"],
