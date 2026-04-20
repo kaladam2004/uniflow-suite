@@ -16,15 +16,27 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import i18n from "@/i18n";
+import { supabase } from "@/integrations/supabase/client";
 
 export function AppTopbar() {
   const { t } = useTranslation();
-  const { profile, primaryRole, signOut } = useAuth();
+  const { profile, primaryRole, signOut, user } = useAuth();
   const navigate = useNavigate();
   const [theme, setTheme] = useState<"light" | "dark">(() =>
     (localStorage.getItem("ums-theme") as "light" | "dark") || "light",
   );
   const [lang, setLang] = useState<string>(i18n.language);
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  useEffect(() => {
+    if (!user) return;
+    void supabase
+      .from("notifications")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", user.id)
+      .eq("status", "unread")
+      .then(({ count }) => setUnreadCount(count ?? 0));
+  }, [user]);
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", theme === "dark");
@@ -82,8 +94,19 @@ export function AppTopbar() {
           {theme === "light" ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
         </Button>
 
-        <Button variant="ghost" size="icon" aria-label={t("nav.notifications")}>
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={t("nav.notifications")}
+          onClick={() => navigate("/notifications")}
+          className="relative"
+        >
           <Bell className="h-4 w-4" />
+          {unreadCount > 0 && (
+            <span className="absolute -top-0.5 -right-0.5 h-4 w-4 rounded-full bg-destructive text-[10px] font-bold text-destructive-foreground flex items-center justify-center leading-none">
+              {unreadCount > 9 ? "9+" : unreadCount}
+            </span>
+          )}
         </Button>
 
         <DropdownMenu>

@@ -326,7 +326,11 @@
     "lock": "Заблокировать",
     "unlock": "Разблокировать",
     "locked": "Заблокирован",
-    "saveRatings": "Сохранить рейтинги"
+    "saveRatings": "Сохранить рейтинги",
+    "ratingType": "Вид рейтинга",
+    "semester": "Семестр",
+    "nb": "НБ",
+    "nbTooltip": "Не допущен — экзамен для этого студента заблокирован"
   },
   "exams": {
     "title": "Экзамены",
@@ -357,5 +361,32 @@
     "passed": "Сдал",
     "failed": "Не сдал",
     "formula": "Формула: ((R1+R2)/4 − 1) + (E/2 + 1)"
+  },
+  "journal": {
+    "title": "Электронный журнал",
+    "selectGroup": "Выберите группу",
+    "selectSubject": "Выберите предмет",
+    "topic": "Тема занятия",
+    "attendance": "Посещаемость",
+    "grade": "Оценка",
+    "addGrade": "Добавить оценку",
+    "kind": "Вид оценки",
+    "saveAttendance": "Сохранить посещаемость",
+    "lesson": "Занятие",
+    "openOrCreate": "Открыть / Создать",
+    "view": "Просмотр"
+  },
+  "contractStatus": {
+    "not_submitted": "Не подан",
+    "submitted": "На проверке",
+    "verified": "Подтверждён",
+    "rejected": "Отклонён"
+  },
+  "notifications": {
+    "title": "Уведомления",
+    "markRead": "Прочитано",
+    "markAllRead": "Все прочитаны",
+    "noNotifications": "Нет уведомлений",
+    "unread": "Непрочитанные"
   }
 }

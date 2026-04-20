@@ -202,7 +202,7 @@ const App = () => (
               {/* Phase 3-6 */}
               <Route path="/schedule" element={<SchedulePage />} />
               <Route path="/journal" element={
-                <ProtectedRoute roles={["super_admin", "teacher", "head_of_department", "dean", "vice_dean", "curator"]}>
+                <ProtectedRoute roles={["super_admin", "teacher", "head_of_department", "dean", "vice_dean", "curator", "student"]}>
                   <JournalPage />
                 </ProtectedRoute>
               } />

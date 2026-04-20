@@ -69,8 +69,13 @@ export default function JournalPage() {
   const lesson = lessons.find(l => l.id === lessonId) ?? null;
 
   const loadLessons = async () => {
+    let lessonsQ = supabase.from("schedule_lessons").select("*").is("deleted_at", null);
+    // Омӯзгор танҳо дарсҳои худро мебинад
+    if (hasAnyRole(["teacher"]) && !hasAnyRole(["super_admin", "dean", "vice_dean", "head_of_department", "curator"]) && user) {
+      lessonsQ = lessonsQ.eq("teacher_id", user.id);
+    }
     const [lessonsRes, slotsRes, subjectsRes, groupsRes] = await Promise.all([
-      supabase.from("schedule_lessons").select("*"),
+      lessonsQ,
       supabase.from("time_slots").select("*").order("slot_number"),
       supabase.from("subjects").select("id, code, name_tg, name_ru").is("deleted_at", null),
       supabase.from("groups").select("id, name, code").is("deleted_at", null),
@@ -110,7 +115,7 @@ export default function JournalPage() {
 
     let inst = ex as Instance | null;
     if (!inst) {
-      if (!canEdit) { toast.error("Дарс ёфт нашуд"); return; }
+      if (!canEdit) { toast.error(t("common.noData")); return; }
       const { data, error } = await supabase
         .from("lesson_instances")
         .insert({ schedule_lesson_id: lesson.id, lesson_date: date, topic: topic || null })
@@ -179,7 +184,7 @@ export default function JournalPage() {
         <CardContent className="pt-6 space-y-4">
           <div className="grid md:grid-cols-3 gap-3">
             <div className="space-y-1.5 md:col-span-2">
-              <Label className="text-xs">Дарс</Label>
+              <Label className="text-xs">{t("journal.lesson")}</Label>
               <Select value={lessonId} onValueChange={setLessonId}>
                 <SelectTrigger><SelectValue placeholder={t("common.select")} /></SelectTrigger>
                 <SelectContent>
@@ -196,7 +201,7 @@ export default function JournalPage() {
           {lesson && date && (
             <div className="flex gap-2 flex-wrap">
               <Button onClick={loadOrCreateInstance} variant="outline">
-                {canEdit ? "Кушодан/Эҷоди дарс" : "Намоиш"}
+                {canEdit ? t("journal.openOrCreate") : t("journal.view")}
               </Button>
               {instance && canEdit && (
                 <Button onClick={saveAll} disabled={saving} className="bg-gradient-primary">

@@ -105,7 +105,6 @@
     "studentProfile": "Профили донишҷӯ",
     "homework": "Вазифаи хонагӣ",
     "ratingPeriods": "Давраи рейтинг",
-    "syllabus": "Силлабусҳо",
     "parentPortal": "Портали волидайн",
     "announcements": "Эъломияҳо",
     "registrar": "Регистратура",
@@ -326,7 +325,11 @@
     "lock": "Қулф кардан",
     "unlock": "Кушодан",
     "locked": "Қулф",
-    "saveRatings": "Захира кардани рейтингҳо"
+    "saveRatings": "Захира кардани рейтингҳо",
+    "ratingType": "Намуди рейтинг",
+    "semester": "Семестр",
+    "nb": "НБ",
+    "nbTooltip": "Набуди иҷозат — имтиҳон барои ин донишҷӯ манъ аст"
   },
   "exams": {
     "title": "Имтиҳонот",
@@ -357,5 +360,32 @@
     "passed": "Гузашт",
     "failed": "Нагузашт",
     "formula": "Формула: ((R1+R2)/4 − 1) + (E/2 + 1)"
+  },
+  "journal": {
+    "title": "Журнали электронӣ",
+    "selectGroup": "Гурӯҳро интихоб кунед",
+    "selectSubject": "Фанро интихоб кунед",
+    "topic": "Мавзӯи дарс",
+    "attendance": "Ҳозирӣ",
+    "grade": "Баҳо",
+    "addGrade": "Илова кардани баҳо",
+    "kind": "Намуди баҳо",
+    "saveAttendance": "Захираи ҳозирӣ",
+    "lesson": "Дарс",
+    "openOrCreate": "Кушодан / Эҷод кардан",
+    "view": "Намоиш"
+  },
+  "contractStatus": {
+    "not_submitted": "Ирсол нашудааст",
+    "submitted": "Дар коркард",
+    "verified": "Тасдиқ шуд",
+    "rejected": "Рад шуд"
+  },
+  "notifications": {
+    "title": "Огоҳиномаҳо",
+    "markRead": "Хонда шуд",
+    "markAllRead": "Ҳама хонда",
+    "noNotifications": "Огоҳиномае нест",
+    "unread": "Нохонда"
   }
 }

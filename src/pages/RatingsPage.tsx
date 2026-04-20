@@ -168,7 +168,7 @@ export default function RatingsPage() {
               </Select>
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs">Семестр</Label>
+              <Label className="text-xs">{t("ratings.semester")}</Label>
               <Select value={semesterId} onValueChange={setSemesterId}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
@@ -181,7 +181,7 @@ export default function RatingsPage() {
               </Select>
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs">Намуди рейтинг</Label>
+              <Label className="text-xs">{t("ratings.ratingType")}</Label>
               <Select value={kind} onValueChange={(v) => setKind(v as any)}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
@@ -237,20 +237,42 @@ export default function RatingsPage() {
                             <div className="text-[10px] text-muted-foreground font-mono">{s.student_id_number}</div>
                           </TableCell>
                           <TableCell>
-                            <Input
-                              type="number" min={0} max={100} step="0.5"
-                              disabled={isAnyLocked}
-                              value={scores[s.id] ?? ""}
-                              onChange={(e) => setScores({ ...scores, [s.id]: e.target.value })}
-                            />
+                            <div className="flex items-center gap-1.5">
+                              <Input
+                                type="number" min={-1} max={100} step="0.5"
+                                disabled={isAnyLocked}
+                                value={scores[s.id] ?? ""}
+                                onChange={(e) => setScores({ ...scores, [s.id]: e.target.value })}
+                                className="w-24"
+                              />
+                              <button
+                                type="button"
+                                disabled={isAnyLocked}
+                                title={t("ratings.nbTooltip")}
+                                onClick={() => setScores({ ...scores, [s.id]: "-1" })}
+                                className={`shrink-0 px-2 py-1 rounded text-xs font-bold border transition-colors ${
+                                  scores[s.id] === "-1"
+                                    ? "bg-destructive text-destructive-foreground border-destructive"
+                                    : "border-input text-muted-foreground hover:bg-destructive/10 hover:text-destructive hover:border-destructive/40"
+                                } disabled:opacity-40 disabled:cursor-not-allowed`}
+                              >
+                                {t("ratings.nb")}
+                              </button>
+                            </div>
                           </TableCell>
                           <TableCell className="text-center font-mono text-sm">
-                            {r1 ? r1.score : "—"}
-                            {r1?.is_locked && <Lock className="h-3 w-3 inline ml-1 text-muted-foreground" />}
+                            {r1
+                              ? r1.score === -1
+                                ? <Badge variant="destructive" className="text-[10px] px-1.5">{t("ratings.nb")}</Badge>
+                                : <span>{r1.score}{r1.is_locked && <Lock className="h-3 w-3 inline ml-1 text-muted-foreground" />}</span>
+                              : "—"}
                           </TableCell>
                           <TableCell className="text-center font-mono text-sm">
-                            {r2 ? r2.score : "—"}
-                            {r2?.is_locked && <Lock className="h-3 w-3 inline ml-1 text-muted-foreground" />}
+                            {r2
+                              ? r2.score === -1
+                                ? <Badge variant="destructive" className="text-[10px] px-1.5">{t("ratings.nb")}</Badge>
+                                : <span>{r2.score}{r2.is_locked && <Lock className="h-3 w-3 inline ml-1 text-muted-foreground" />}</span>
+                              : "—"}
                           </TableCell>
                         </TableRow>
                       );

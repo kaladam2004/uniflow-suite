@@ -4,6 +4,7 @@ import {
   Users,
   Shield,
   Building2,
+  DoorOpen,
   GitBranch,
   UsersRound,
   ClipboardList,
@@ -156,7 +157,7 @@ export function AppSidebar() {
           {
             title: t("nav.classrooms"),
             url: "/admin/classrooms",
-            icon: Building2,
+            icon: DoorOpen,
             roles: ["super_admin", "rector", "dean", "vice_dean"],
           },
           {

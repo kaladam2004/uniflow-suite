@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -11,19 +12,23 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { FileCheck, CheckCircle, XCircle, Clock, AlertTriangle, Download, Search } from "lucide-react";
+import { FileCheck, CheckCircle, XCircle, Clock, AlertTriangle, Search } from "lucide-react";
 import { toast } from "sonner";
 
-const STATUS_LABELS: Record<string, { label: string; variant: "default"|"secondary"|"destructive"|"outline"; icon: React.ElementType }> = {
-  not_submitted: { label: "Ирсол нашудааст", variant: "secondary",    icon: Clock },
-  submitted:     { label: "Дар коркард",     variant: "outline",      icon: Clock },
-  verified:      { label: "Тасдиқ шуд",      variant: "default",      icon: CheckCircle },
-  rejected:      { label: "Рад шуд",         variant: "destructive",  icon: XCircle },
+const CONTRACT_STATUS_META: Record<string, { variant: "default"|"secondary"|"destructive"|"outline"; icon: React.ElementType }> = {
+  not_submitted: { variant: "secondary",    icon: Clock },
+  submitted:     { variant: "outline",      icon: Clock },
+  verified:      { variant: "default",      icon: CheckCircle },
+  rejected:      { variant: "destructive",  icon: XCircle },
 };
 
 export default function ContractsPage() {
+  const { t } = useTranslation();
   const { user, hasAnyRole } = useAuth();
   const qc = useQueryClient();
+
+  const statusLabel = (status: string) => t(`contractStatus.${status}`, status);
+  const statusMeta = (status: string) => CONTRACT_STATUS_META[status] ?? { variant: "secondary" as const, icon: Clock };
 
   const canManage = hasAnyRole(["super_admin", "rector", "dean", "vice_dean", "registrar"]);
   const isStudent = hasAnyRole(["student"]);
@@ -114,11 +119,11 @@ export default function ContractsPage() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["contracts"] });
-      toast.success("Ҳолат навсозӣ шуд");
+      toast.success(t("common.success"));
       setReviewDialog(null);
       setReviewNote("");
     },
-    onError: () => toast.error("Хато рӯй дод"),
+    onError: () => toast.error(t("common.error")),
   });
 
   const filtered = contracts.filter(c => {
@@ -130,7 +135,7 @@ export default function ContractsPage() {
   // ─────────────────────────────────────────────────────────
   // STUDENT VIEW
   if (isStudent) {
-    const s = STATUS_LABELS[myContract?.status ?? "not_submitted"];
+    const s = statusMeta(myContract?.status ?? "not_submitted");
     const Icon = s?.icon ?? Clock;
     return (
       <div className="max-w-2xl mx-auto p-6 space-y-6">
@@ -149,7 +154,7 @@ export default function ContractsPage() {
               <span className="text-muted-foreground">Ҳолат</span>
               <Badge variant={s?.variant ?? "secondary"}>
                 <Icon className="h-3 w-3 mr-1" />
-                {s?.label ?? "Маълум нест"}
+                {statusLabel(myContract?.status ?? "not_submitted")}
               </Badge>
             </div>
             {myContract?.contract_number && (
@@ -194,9 +199,9 @@ export default function ContractsPage() {
             <CardContent className="space-y-2">
               {myContract.history.map((h: any) => (
                 <div key={h.id} className="flex items-center gap-2 text-sm">
-                  <Badge variant="outline" className="text-xs">{STATUS_LABELS[h.from_status ?? ""]?.label ?? "—"}</Badge>
+                  <Badge variant="outline" className="text-xs">{h.from_status ? statusLabel(h.from_status) : "—"}</Badge>
                   <span className="text-muted-foreground">→</span>
-                  <Badge className="text-xs">{STATUS_LABELS[h.to_status]?.label}</Badge>
+                  <Badge className="text-xs">{statusLabel(h.to_status)}</Badge>
                   <span className="text-xs text-muted-foreground ml-auto">
                     {new Date(h.created_at).toLocaleDateString("tg-TJ")}
                   </span>
@@ -222,10 +227,10 @@ export default function ContractsPage() {
       {/* Stats */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {[
-          { label: "Ҳама",           value: stats.total,         color: "bg-muted/40" },
-          { label: "Тасдиқ шуд",     value: stats.verified,      color: "bg-green-50 dark:bg-green-950" },
-          { label: "Дар коркард",    value: stats.submitted,     color: "bg-blue-50 dark:bg-blue-950" },
-          { label: "Ирсол нашуд",    value: stats.not_submitted, color: "bg-yellow-50 dark:bg-yellow-950" },
+          { label: t("common.all"),                          value: stats.total,         color: "bg-muted/40" },
+          { label: t("contractStatus.verified"),             value: stats.verified,      color: "bg-green-50 dark:bg-green-950" },
+          { label: t("contractStatus.submitted"),            value: stats.submitted,     color: "bg-blue-50 dark:bg-blue-950" },
+          { label: t("contractStatus.not_submitted"),        value: stats.not_submitted, color: "bg-yellow-50 dark:bg-yellow-950" },
         ].map(s => (
           <div key={s.label} className={`rounded-lg p-4 ${s.color}`}>
             <p className="text-xs text-muted-foreground">{s.label}</p>
@@ -242,12 +247,12 @@ export default function ContractsPage() {
         </div>
         <Select value={statusFilter} onValueChange={setStatusFilter}>
           <SelectTrigger className="w-48">
-            <SelectValue placeholder="Ҳолат" />
+            <SelectValue placeholder={t("common.status")} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">Ҳама</SelectItem>
-            {Object.entries(STATUS_LABELS).map(([k, v]) => (
-              <SelectItem key={k} value={k}>{v.label}</SelectItem>
+            <SelectItem value="all">{t("common.all")}</SelectItem>
+            {Object.keys(CONTRACT_STATUS_META).map((k) => (
+              <SelectItem key={k} value={k}>{statusLabel(k)}</SelectItem>
             ))}
           </SelectContent>
         </Select>
@@ -258,22 +263,22 @@ export default function ContractsPage() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Донишҷӯ</TableHead>
-              <TableHead>Гурӯҳ</TableHead>
-              <TableHead>Факулта</TableHead>
-              <TableHead>Шартнома №</TableHead>
-              <TableHead>Маблағ</TableHead>
-              <TableHead>Ҳолат</TableHead>
-              <TableHead>Амалҳо</TableHead>
+              <TableHead>{t("students.fullName")}</TableHead>
+              <TableHead>{t("students.group")}</TableHead>
+              <TableHead>{t("students.faculty")}</TableHead>
+              <TableHead>{t("nav.contracts")} №</TableHead>
+              <TableHead>{t("common.total")}</TableHead>
+              <TableHead>{t("common.status")}</TableHead>
+              <TableHead>{t("common.actions")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {isLoading ? (
-              <TableRow><TableCell colSpan={7} className="text-center py-8 text-muted-foreground">Боркунӣ…</TableCell></TableRow>
+              <TableRow><TableCell colSpan={7} className="text-center py-8 text-muted-foreground">{t("common.loading")}</TableCell></TableRow>
             ) : filtered.length === 0 ? (
-              <TableRow><TableCell colSpan={7} className="text-center py-8 text-muted-foreground">Маълумот нест</TableCell></TableRow>
+              <TableRow><TableCell colSpan={7} className="text-center py-8 text-muted-foreground">{t("common.noData")}</TableCell></TableRow>
             ) : filtered.map(c => {
-              const s = STATUS_LABELS[c.status];
+              const s = statusMeta(c.status);
               const Icon = s?.icon ?? Clock;
               return (
                 <TableRow key={c.id}>
@@ -290,18 +295,18 @@ export default function ContractsPage() {
                   <TableCell>
                     <Badge variant={s?.variant ?? "secondary"} className="text-xs">
                       <Icon className="h-3 w-3 mr-1" />
-                      {s?.label}
+                      {statusLabel(c.status)}
                     </Badge>
                   </TableCell>
                   <TableCell>
                     {canManage && c.status === "submitted" && (
                       <Button size="sm" variant="outline" onClick={() => { setReviewDialog(c); setNewStatus("verified"); }}>
-                        Кӯрас кардан
+                        {t("common.view")}
                       </Button>
                     )}
                     {canManage && c.status !== "submitted" && c.status !== "not_submitted" && (
                       <Button size="sm" variant="ghost" onClick={() => { setReviewDialog(c); setNewStatus(c.status); }}>
-                        Тағйир
+                        {t("common.edit")}
                       </Button>
                     )}
                   </TableCell>
@@ -316,7 +321,7 @@ export default function ContractsPage() {
       <Dialog open={!!reviewDialog} onOpenChange={() => setReviewDialog(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Шартнома кӯрас кардан</DialogTitle>
+            <DialogTitle>{t("nav.contracts")} — {t("common.view")}</DialogTitle>
           </DialogHeader>
           {reviewDialog && (
             <div className="space-y-4">
@@ -325,27 +330,27 @@ export default function ContractsPage() {
                 <p className="text-muted-foreground">{reviewDialog.student?.student_id_number} • {reviewDialog.student?.group?.name}</p>
               </div>
               <div>
-                <Label>Ҳолати нав</Label>
+                <Label>{t("common.status")}</Label>
                 <Select value={newStatus} onValueChange={setNewStatus}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="verified">Тасдиқ кардан</SelectItem>
-                    <SelectItem value="rejected">Рад кардан</SelectItem>
-                    <SelectItem value="submitted">Баргардондан</SelectItem>
+                    <SelectItem value="verified">{t("contractStatus.verified")}</SelectItem>
+                    <SelectItem value="rejected">{t("contractStatus.rejected")}</SelectItem>
+                    <SelectItem value="submitted">{t("contractStatus.submitted")}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
               <div>
-                <Label>Изоҳ</Label>
-                <Textarea value={reviewNote} onChange={e => setReviewNote(e.target.value)} placeholder="Сабаб ё изоҳ…" rows={3} />
+                <Label>{t("common.description")}</Label>
+                <Textarea value={reviewNote} onChange={e => setReviewNote(e.target.value)} placeholder="…" rows={3} />
               </div>
             </div>
           )}
           <DialogFooter>
-            <Button variant="outline" onClick={() => setReviewDialog(null)}>Бекор</Button>
+            <Button variant="outline" onClick={() => setReviewDialog(null)}>{t("common.cancel")}</Button>
             <Button onClick={() => updateStatus.mutate({ id: reviewDialog.id, status: newStatus, notes: reviewNote })}
               className={newStatus === "verified" ? "bg-green-600 hover:bg-green-700" : newStatus === "rejected" ? "bg-destructive hover:bg-destructive/90" : ""}>
-              Тасдиқ
+              {t("common.confirm")}
             </Button>
           </DialogFooter>
         </DialogContent>

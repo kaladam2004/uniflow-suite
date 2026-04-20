@@ -52,16 +52,21 @@ export default function Dashboard() {
     }
 
     void (async () => {
-      const [{ count: facCount }, { count: depCount }, { count: grpCount }] = await Promise.all([
+      const today = new Date();
+      const weekdays = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const;
+      const todayWeekday = weekdays[today.getDay()];
+
+      const [{ count: facCount }, { count: depCount }, { count: grpCount }, { count: todayCount }] = await Promise.all([
         supabase.from("faculties").select("*", { count: "exact", head: true }).is("deleted_at", null),
         supabase.from("departments").select("*", { count: "exact", head: true }).is("deleted_at", null),
         supabase.from("groups").select("*", { count: "exact", head: true }).is("deleted_at", null),
+        supabase.from("schedule_lessons").select("*", { count: "exact", head: true }).is("deleted_at", null).eq("weekday", todayWeekday),
       ]);
       setStats({
         faculties: facCount ?? 0,
         departments: depCount ?? 0,
         groups: grpCount ?? 0,
-        users: 0,
+        users: todayCount ?? 0,
       });
     })();
   }, [primaryRole, navigate]);
@@ -112,7 +117,7 @@ export default function Dashboard() {
     },
     {
       label: t("dashboard.todayClasses"),
-      value: 0,
+      value: stats.users,
       icon: TrendingUp,
       gradient: "from-success/10 to-success/5",
       iconColor: "text-success",
