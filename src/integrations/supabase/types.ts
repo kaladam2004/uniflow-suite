@@ -113,6 +113,47 @@ export type Database = {
           },
         ]
       }
+      archive_records: {
+        Row: {
+          archive_type: string
+          archived_at: string
+          archived_by: string | null
+          created_at: string
+          id: string
+          metadata: Json | null
+          notes: string | null
+          student_id: string
+        }
+        Insert: {
+          archive_type: string
+          archived_at?: string
+          archived_by?: string | null
+          created_at?: string
+          id?: string
+          metadata?: Json | null
+          notes?: string | null
+          student_id: string
+        }
+        Update: {
+          archive_type?: string
+          archived_at?: string
+          archived_by?: string | null
+          created_at?: string
+          id?: string
+          metadata?: Json | null
+          notes?: string | null
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "archive_records_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       attendance: {
         Row: {
           created_at: string
@@ -1447,6 +1488,42 @@ export type Database = {
           },
         ]
       }
+      notifications: {
+        Row: {
+          body: string | null
+          created_at: string
+          id: string
+          link: string | null
+          status: Database["public"]["Enums"]["notification_status"]
+          title: string
+          type: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          body?: string | null
+          created_at?: string
+          id?: string
+          link?: string | null
+          status?: Database["public"]["Enums"]["notification_status"]
+          title: string
+          type?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          body?: string | null
+          created_at?: string
+          id?: string
+          link?: string | null
+          status?: Database["public"]["Enums"]["notification_status"]
+          title?: string
+          type?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       parent_profiles: {
         Row: {
           created_at: string
@@ -2032,6 +2109,71 @@ export type Database = {
           },
           {
             foreignKeyName: "student_contracts_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      student_orders: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          effective_date: string | null
+          file_url: string | null
+          id: string
+          issued_at: string | null
+          issued_by: string | null
+          notes: string | null
+          order_date: string | null
+          order_number: string | null
+          order_type: Database["public"]["Enums"]["order_type"]
+          reason: string | null
+          status: Database["public"]["Enums"]["order_status"]
+          student_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          effective_date?: string | null
+          file_url?: string | null
+          id?: string
+          issued_at?: string | null
+          issued_by?: string | null
+          notes?: string | null
+          order_date?: string | null
+          order_number?: string | null
+          order_type: Database["public"]["Enums"]["order_type"]
+          reason?: string | null
+          status?: Database["public"]["Enums"]["order_status"]
+          student_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          effective_date?: string | null
+          file_url?: string | null
+          id?: string
+          issued_at?: string | null
+          issued_by?: string | null
+          notes?: string | null
+          order_date?: string | null
+          order_number?: string | null
+          order_type?: Database["public"]["Enums"]["order_type"]
+          reason?: string | null
+          status?: Database["public"]["Enums"]["order_status"]
+          student_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_orders_student_id_fkey"
             columns: ["student_id"]
             isOneToOne: false
             referencedRelation: "students"
@@ -3127,6 +3269,16 @@ export type Database = {
       funding_type: "budget" | "contract" | "grant"
       grade_kind: "oral" | "written" | "homework" | "control" | "lab" | "srs"
       homework_status: "draft" | "published" | "closed"
+      notification_status: "unread" | "read" | "archived"
+      order_status: "draft" | "issued" | "archived"
+      order_type:
+        | "enroll"
+        | "expel"
+        | "academic_leave"
+        | "reinstate"
+        | "transfer"
+        | "graduate"
+        | "other"
       rating_kind: "R1" | "R2"
       rating_period_status: "draft" | "active" | "closed" | "archived"
       risk_level: "low" | "medium" | "high" | "critical"
@@ -3360,6 +3512,17 @@ export const Constants = {
       funding_type: ["budget", "contract", "grant"],
       grade_kind: ["oral", "written", "homework", "control", "lab", "srs"],
       homework_status: ["draft", "published", "closed"],
+      notification_status: ["unread", "read", "archived"],
+      order_status: ["draft", "issued", "archived"],
+      order_type: [
+        "enroll",
+        "expel",
+        "academic_leave",
+        "reinstate",
+        "transfer",
+        "graduate",
+        "other",
+      ],
       rating_kind: ["R1", "R2"],
       rating_period_status: ["draft", "active", "closed", "archived"],
       risk_level: ["low", "medium", "high", "critical"],
