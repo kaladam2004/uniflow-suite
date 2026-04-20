@@ -1383,6 +1383,50 @@ export type Database = {
           },
         ]
       }
+      ledger_entries: {
+        Row: {
+          amount: number
+          contract_id: string
+          created_at: string
+          created_by: string | null
+          currency: string
+          description: string | null
+          id: string
+          reference_number: string | null
+          type: string
+        }
+        Insert: {
+          amount: number
+          contract_id: string
+          created_at?: string
+          created_by?: string | null
+          currency?: string
+          description?: string | null
+          id?: string
+          reference_number?: string | null
+          type: string
+        }
+        Update: {
+          amount?: number
+          contract_id?: string
+          created_at?: string
+          created_by?: string | null
+          currency?: string
+          description?: string | null
+          id?: string
+          reference_number?: string | null
+          type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ledger_entries_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "student_contracts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       lesson_instances: {
         Row: {
           cancelled_reason: string | null
@@ -2070,6 +2114,7 @@ export type Database = {
         Row: {
           academic_year_id: string
           amount: number | null
+          balance_amount: number
           contract_date: string | null
           contract_number: string | null
           created_at: string
@@ -2078,6 +2123,7 @@ export type Database = {
           file_url: string | null
           id: string
           notes: string | null
+          paid_amount: number
           status: Database["public"]["Enums"]["contract_status"]
           student_id: string
           updated_at: string
@@ -2085,6 +2131,7 @@ export type Database = {
         Insert: {
           academic_year_id: string
           amount?: number | null
+          balance_amount?: number
           contract_date?: string | null
           contract_number?: string | null
           created_at?: string
@@ -2093,6 +2140,7 @@ export type Database = {
           file_url?: string | null
           id?: string
           notes?: string | null
+          paid_amount?: number
           status?: Database["public"]["Enums"]["contract_status"]
           student_id: string
           updated_at?: string
@@ -2100,6 +2148,7 @@ export type Database = {
         Update: {
           academic_year_id?: string
           amount?: number | null
+          balance_amount?: number
           contract_date?: string | null
           contract_number?: string | null
           created_at?: string
@@ -2108,6 +2157,7 @@ export type Database = {
           file_url?: string | null
           id?: string
           notes?: string | null
+          paid_amount?: number
           status?: Database["public"]["Enums"]["contract_status"]
           student_id?: string
           updated_at?: string
@@ -3231,6 +3281,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      calculate_student_risk: {
+        Args: { p_semester_id: string; p_student_id: string }
+        Returns: Database["public"]["Enums"]["risk_level"]
+      }
       compute_letter_grade: { Args: { _score: number }; Returns: string }
       compute_numeric_grade: { Args: { _score: number }; Returns: number }
       compute_verbal_label: { Args: { _score: number }; Returns: string }
