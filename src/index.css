@@ -194,3 +194,11 @@
     height: 3px;
   }
 }
+
+/* ── Print styles ──────────────────────────────────────── */
+@media print {
+  .no-print { display: none !important; }
+  nav, aside, header, [data-sidebar], [data-radix-popper-content-wrapper] { display: none !important; }
+  body { background: white !important; }
+  .shadow-elegant, .shadow-lg, .shadow-2xl { box-shadow: none !important; }
+}

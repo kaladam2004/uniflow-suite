@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
@@ -11,6 +12,7 @@ import { Progress } from "@/components/ui/progress";
 import {
   User, CalendarDays, BookOpen, TrendingUp,
   GraduationCap, FileCheck, Home, AlertTriangle, ScrollText,
+  Printer, CalendarClock, Library,
 } from "lucide-react";
 
 function initials(first?: string | null, last?: string | null) {
@@ -208,6 +210,43 @@ export default function StudentProfilePage() {
     enabled: !!student?.group_id,
   });
 
+  // ── schedule ──────────────────────────────────────────────
+  const { data: schedule = [] } = useQuery({
+    queryKey: ["student-schedule", student?.group_id],
+    queryFn: async () => {
+      if (!student?.group_id) return [];
+      const { data } = await supabase
+        .from("schedule_lessons")
+        .select(`
+          id, weekday, week_type, lesson_kind, subgroup,
+          slot:time_slots(slot_number, start_time, end_time),
+          subject:subjects(name_tg, code),
+          classroom:classrooms(building, number),
+          teacher:profiles!schedule_lessons_teacher_id_fkey(first_name, last_name)
+        `)
+        .eq("group_id", student.group_id)
+        .order("weekday").order("time_slot_id");
+      return data ?? [];
+    },
+    enabled: !!student?.group_id,
+  });
+
+  // ── syllabi ───────────────────────────────────────────────
+  const { data: syllabi = [] } = useQuery({
+    queryKey: ["student-syllabi", student?.group_id],
+    queryFn: async () => {
+      if (!student?.group_id) return [];
+      const { data } = await supabase
+        .from("syllabi")
+        .select("id, title, status, subject:subjects(name_tg), teacher:profiles!syllabi_teacher_id_fkey(first_name, last_name)")
+        .eq("group_id", student.group_id)
+        .eq("status", "approved")
+        .order("created_at", { ascending: false });
+      return data ?? [];
+    },
+    enabled: !!student?.group_id,
+  });
+
   // ── NB records ────────────────────────────────────────────
   const { data: nbRecords = [] } = useQuery({
     queryKey: ["student-nb", student?.id],
@@ -240,6 +279,10 @@ export default function StudentProfilePage() {
     applicant: "Довталаб", active: "Фаъол",
     academic_leave: "Таътили академӣ", expelled: "Ихроҷ",
     graduated: "Хатмкарда", transferred: "Кӯчонда шуд",
+  };
+
+  const handlePrint = () => {
+    window.print();
   };
 
   // ─────────────────────────────────────────────────────────
@@ -279,18 +322,28 @@ export default function StudentProfilePage() {
                 <Badge variant="secondary">{educationLevelMap[student.education_level] ?? student.education_level}</Badge>
               )}
             </div>
+            <div className="pt-4 no-print">
+              <Button variant="outline" size="sm" onClick={handlePrint}>
+                <Printer className="h-4 w-4 mr-2" />
+                Чопи профил
+              </Button>
+            </div>
           </div>
 
           {/* quick stats */}
           <div className="grid grid-cols-2 gap-2 shrink-0">
+            <StatCard
+              label="GPA"
+              value={student?.gpa?.toFixed(2) ?? "0.00"}
+              color={(student?.gpa ?? 0) >= 3 ? "green" : (student?.gpa ?? 0) >= 2 ? "yellow" : "red"}
+            />
+            <StatCard label="Қарзҳо (Credits)" value={student?.total_credits ?? "0"} />
             <StatCard
               label="Иштирок"
               value={`${attendancePct}%`}
               color={attendancePct >= 75 ? "green" : attendancePct >= 50 ? "yellow" : "red"}
             />
             <StatCard label="Дарс" value={totalLessons} />
-            <StatCard label="Супорида" value={passedCount} color="green" />
-            <StatCard label="Нагузашт" value={failedCount} color={failedCount > 0 ? "red" : "default"} />
           </div>
         </CardContent>
       </Card>
@@ -299,11 +352,13 @@ export default function StudentProfilePage() {
       <Tabs defaultValue="info">
         <TabsList className="flex-wrap h-auto gap-1">
           <TabsTrigger value="info"><User className="h-3.5 w-3.5 mr-1" />Маълумот</TabsTrigger>
+          <TabsTrigger value="schedule"><CalendarClock className="h-3.5 w-3.5 mr-1" />Ҷадвал</TabsTrigger>
           <TabsTrigger value="attendance"><CalendarDays className="h-3.5 w-3.5 mr-1" />Иштирок</TabsTrigger>
           <TabsTrigger value="ratings"><TrendingUp className="h-3.5 w-3.5 mr-1" />Рейтинг</TabsTrigger>
           <TabsTrigger value="exams"><GraduationCap className="h-3.5 w-3.5 mr-1" />Имтиҳонҳо</TabsTrigger>
           <TabsTrigger value="results"><ScrollText className="h-3.5 w-3.5 mr-1" />Натиҷаҳо</TabsTrigger>
           <TabsTrigger value="homework"><BookOpen className="h-3.5 w-3.5 mr-1" />Вазифа</TabsTrigger>
+          <TabsTrigger value="syllabus"><Library className="h-3.5 w-3.5 mr-1" />Силлабус</TabsTrigger>
           <TabsTrigger value="contract"><FileCheck className="h-3.5 w-3.5 mr-1" />Шартнома</TabsTrigger>
           {nbRecords.length > 0 && (
             <TabsTrigger value="nb"><AlertTriangle className="h-3.5 w-3.5 mr-1 text-red-500" />НБ</TabsTrigger>
@@ -341,6 +396,49 @@ export default function StudentProfilePage() {
                 <InfoRow label="Соли хатм" value={student?.graduation_year?.toString() ?? undefined} />
                 <InfoRow label="Манбаи маблағгузорӣ" value={student?.funding_type === "budget" ? "Буҷет" : student?.funding_type === "contract" ? "Шартнома" : student?.funding_type ?? undefined} />
               </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* ── SCHEDULE ── */}
+        <TabsContent value="schedule">
+          <Card>
+            <CardHeader><CardTitle className="text-base">Ҷадвали дарсӣ</CardTitle></CardHeader>
+            <CardContent>
+              {schedule.length === 0 ? (
+                <p className="text-sm text-muted-foreground italic py-4 text-center">Ҷадвал нест</p>
+              ) : (
+                <div className="space-y-4">
+                  {["mon","tue","wed","thu","fri","sat"].map(day => {
+                    const dayLessons = (schedule as any[]).filter(l => l.weekday === day);
+                    if (!dayLessons.length) return null;
+                    const dayNames: Record<string,string> = { mon:"Душанбе", tue:"Сешанбе", wed:"Чоршанбе", thu:"Панҷшанбе", fri:"Ҷумъа", sat:"Шанбе" };
+                    return (
+                      <div key={day}>
+                        <p className="text-xs font-bold uppercase text-muted-foreground mb-2">{dayNames[day]}</p>
+                        <div className="space-y-2">
+                          {dayLessons.sort((a:any,b:any) => (a.slot?.slot_number ?? 0) - (b.slot?.slot_number ?? 0)).map((l:any) => (
+                            <div key={l.id} className="flex items-center gap-3 p-3 rounded-md border">
+                              <div className="text-center shrink-0 w-14">
+                                <p className="text-xs font-bold">{l.slot?.start_time?.slice(0,5)}</p>
+                                <p className="text-xs text-muted-foreground">{l.slot?.end_time?.slice(0,5)}</p>
+                              </div>
+                              <div className="flex-1">
+                                <p className="font-medium text-sm">{l.subject?.name_tg}</p>
+                                <p className="text-xs text-muted-foreground">
+                                  {l.teacher?.last_name} {l.teacher?.first_name}
+                                  {l.classroom && ` • ${l.classroom.building}-${l.classroom.number}`}
+                                </p>
+                              </div>
+                              <Badge variant="outline" className="text-xs capitalize shrink-0">{l.lesson_kind}</Badge>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </CardContent>
           </Card>
         </TabsContent>
@@ -584,6 +682,32 @@ export default function StudentProfilePage() {
                       </div>
                     );
                   })}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* ── SYLLABUS ── */}
+        <TabsContent value="syllabus">
+          <Card>
+            <CardHeader><CardTitle className="text-base">Силлабусҳо</CardTitle></CardHeader>
+            <CardContent>
+              {syllabi.length === 0 ? (
+                <p className="text-sm text-muted-foreground italic py-4 text-center">Силлабус нест</p>
+              ) : (
+                <div className="space-y-3">
+                  {(syllabi as any[]).map(s => (
+                    <div key={s.id} className="p-3 rounded-md border flex items-center justify-between">
+                      <div>
+                        <p className="font-medium text-sm">{s.title}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {s.subject?.name_tg} • {s.teacher?.last_name} {s.teacher?.first_name}
+                        </p>
+                      </div>
+                      <Badge className="text-xs bg-green-600">Тасдиқ шуд</Badge>
+                    </div>
+                  ))}
                 </div>
               )}
             </CardContent>

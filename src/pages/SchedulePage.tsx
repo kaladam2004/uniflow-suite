@@ -235,6 +235,18 @@ export default function SchedulePage() {
                 </SelectContent>
               </Select>
             </div>
+            {canEdit && (
+              <div className="flex items-end">
+                <Button 
+                  variant="outline" 
+                  className="bg-primary/5 hover:bg-primary/10 border-primary/20 text-primary gap-2"
+                  onClick={() => toast.info("AI Генератсия дар версияҳои оянда дастрас мешавад")}
+                >
+                  <Plus className="h-4 w-4" />
+                  AI Generate
+                </Button>
+              </div>
+            )}
           </div>
 
           {!groupId || !semesterId ? (

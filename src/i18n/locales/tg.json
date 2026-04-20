@@ -43,7 +43,8 @@
     "from": "Аз",
     "to": "То",
     "total": "Ҷамъ",
-    "required": "Ҳатмӣ"
+    "required": "Ҳатмӣ",
+    "subject": "Фан"
   },
   "auth": {
     "login": "Воридшавӣ",
@@ -109,7 +110,17 @@
     "announcements": "Эъломияҳо",
     "registrar": "Регистратура",
     "curatorDashboard": "Лавҳаи куратор",
-    "headOfDepartment": "Мудири кафедра"
+    "headOfDepartment": "Мудири кафедра",
+    "testCenter": "Маркази тестӣ"
+  },
+  "testCenter": {
+    "activeTests": "Тестҳои фаъол",
+    "pendingApproval": "Дар интизор",
+    "totalTests": "Ҷамъи тестҳо",
+    "testManagement": "Идораи тестҳо",
+    "duration": "Давомнокӣ",
+    "activate": "Фаъол кардан",
+    "stop": "Қатъ кардан"
   },
   "roles": {
     "super_admin": "Маъмури кулл",

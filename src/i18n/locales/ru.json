@@ -43,7 +43,8 @@
     "from": "С",
     "to": "По",
     "total": "Итого",
-    "required": "Обязательно"
+    "required": "Обязательно",
+    "subject": "Предмет"
   },
   "auth": {
     "login": "Вход",
@@ -109,7 +110,17 @@
     "announcements": "Объявления",
     "registrar": "Регистратура",
     "curatorDashboard": "Панель куратора",
-    "headOfDepartment": "Зав. кафедрой"
+    "headOfDepartment": "Зав. кафедрой",
+    "testCenter": "Тест-центр"
+  },
+  "testCenter": {
+    "activeTests": "Активные тесты",
+    "pendingApproval": "Ожидают",
+    "totalTests": "Всего тестов",
+    "testManagement": "Управление тестами",
+    "duration": "Длительность",
+    "activate": "Активировать",
+    "stop": "Остановить"
   },
   "roles": {
     "super_admin": "Суперадмин",

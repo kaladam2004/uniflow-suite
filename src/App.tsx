@@ -6,7 +6,6 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { AppLayout } from "@/components/layout/AppLayout";
-import { PlaceholderPage } from "@/components/PlaceholderPage";
 
 import Login from "./pages/auth/Login";
 import ForgotPassword from "./pages/auth/ForgotPassword";
@@ -42,17 +41,21 @@ import HomeworkPage from "./pages/HomeworkPage";
 import SyllabusPage from "./pages/SyllabusPage";
 import TranscriptPage from "./pages/TranscriptPage";
 import HeadOfDepartmentPage from "./pages/HeadOfDepartmentPage";
+import TestCenterDashboard from "./pages/TestCenterDashboard";
+import { KnowledgeAI } from "./components/ai/KnowledgeAI";
+import NotificationsPage from "./pages/NotificationsPage";
+import ProfilePage from "./pages/ProfilePage";
+import RolesPage from "./pages/admin/RolesPage";
+import SettingsPage from "./pages/admin/SettingsPage";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
-    <TooltipProvider>
-      <Toaster />
-      <Sonner position="top-right" />
-      <BrowserRouter>
-        <AuthProvider>
+    <BrowserRouter>
+      <AuthProvider>
+        <TooltipProvider>
           <Routes>
             {/* Public auth routes */}
             <Route path="/login" element={<Login />} />
@@ -79,8 +82,8 @@ const App = () => (
             >
               <Route path="/" element={<Navigate to="/dashboard" replace />} />
               <Route path="/dashboard" element={<Dashboard />} />
-              <Route path="/notifications" element={<PlaceholderPage titleKey="nav.notifications" />} />
-              <Route path="/profile" element={<PlaceholderPage titleKey="common.profile" />} />
+              <Route path="/notifications" element={<NotificationsPage />} />
+              <Route path="/profile" element={<ProfilePage />} />
               <Route
                 path="/teacher-profile"
                 element={
@@ -111,7 +114,7 @@ const App = () => (
                 path="/admin/roles"
                 element={
                   <ProtectedRoute roles={["super_admin"]}>
-                    <PlaceholderPage titleKey="nav.roles" />
+                    <RolesPage />
                   </ProtectedRoute>
                 }
               />
@@ -191,7 +194,7 @@ const App = () => (
                 path="/admin/settings"
                 element={
                   <ProtectedRoute roles={["super_admin"]}>
-                    <PlaceholderPage titleKey="common.settings" />
+                    <SettingsPage />
                   </ProtectedRoute>
                 }
               />
@@ -254,13 +257,21 @@ const App = () => (
                   <HeadOfDepartmentPage />
                 </ProtectedRoute>
               } />
+              <Route path="/test-center" element={
+                <ProtectedRoute roles={["test_center_admin", "super_admin"]}>
+                  <TestCenterDashboard />
+                </ProtectedRoute>
+              } />
             </Route>
 
             <Route path="*" element={<NotFound />} />
           </Routes>
-        </AuthProvider>
-      </BrowserRouter>
-    </TooltipProvider>
+          <KnowledgeAI />
+          <Toaster />
+          <Sonner position="top-right" />
+        </TooltipProvider>
+      </AuthProvider>
+    </BrowserRouter>
   </QueryClientProvider>
 );
 

@@ -1,11 +1,8 @@
 import { useState } from "react";
-import { useTranslation } from "react-i18next";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import {
-  Card, CardContent, CardHeader, CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,35 +11,25 @@ import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
-} from "@/components/ui/dialog";
-import {
-  User, BookOpen, Briefcase, Award, Globe, Link2,
-  Plus, Pencil, Trash2, GraduationCap, FlaskConical,
+  BookOpen, Briefcase, Award, Globe, Link2,
+  Plus, Trash2, GraduationCap, FlaskConical, Printer, FileSpreadsheet,
 } from "lucide-react";
 import { toast } from "sonner";
 
-// ── helpers ──────────────────────────────────────────────────
 function initials(first?: string | null, last?: string | null) {
   return `${first?.[0] ?? ""}${last?.[0] ?? ""}`.toUpperCase() || "?";
 }
 
-// ── sub-section wrapper ───────────────────────────────────────
-function Section({
-  title, icon: Icon, children, action,
-}: {
-  title: string;
-  icon: React.ElementType;
-  children: React.ReactNode;
-  action?: React.ReactNode;
+function Section({ title, icon: Icon, children, action }: {
+  title: string; icon: React.ElementType; children: React.ReactNode; action?: React.ReactNode;
 }) {
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2 text-sm font-semibold text-muted-foreground uppercase tracking-wider">
-          <Icon className="h-4 w-4" />
-          {title}
+          <Icon className="h-4 w-4" />{title}
         </div>
         {action}
       </div>
@@ -52,41 +39,34 @@ function Section({
   );
 }
 
-// ── empty placeholder ─────────────────────────────────────────
 function Empty({ label }: { label: string }) {
   return <p className="text-sm text-muted-foreground italic py-2">{label}</p>;
 }
 
-// ═════════════════════════════════════════════════════════════
+const degreeLabel: Record<string, string> = {
+  none: "—", candidate: "Номзад", doctor: "Доктор",
+  associate_professor: "Дотсент", professor: "Профессор",
+};
+
 export default function TeacherProfilePage() {
-  const { t } = useTranslation();
-  const { user } = useAuth();
+  const { user, hasAnyRole } = useAuth();
   const qc = useQueryClient();
 
-  // ── profile data ──────────────────────────────────────────
   const { data: profile } = useQuery({
-    queryKey: ["teacher-profile", user?.id],
+    queryKey: ["profile", user?.id],
     queryFn: async () => {
-      const { data } = await supabase
-        .from("profiles")
-        .select("*")
-        .eq("user_id", user!.id)
-        .single();
+      const { data } = await supabase.from("profiles").select("*").eq("user_id", user!.id).single();
       return data;
     },
     enabled: !!user,
   });
 
   const { data: teacherProfile } = useQuery({
-    queryKey: ["teacher-profile-ext", user?.id],
+    queryKey: ["teacher-profile", user?.id],
     queryFn: async () => {
       const { data } = await supabase
         .from("teacher_profiles")
-        .select(`
-          *,
-          faculty:faculties(id, name_tg, name_ru),
-          department:departments(id, name_tg, name_ru)
-        `)
+        .select("*, faculty:faculties(name_tg), department:departments(name_tg)")
         .eq("user_id", user!.id)
         .maybeSingle();
       return data;
@@ -97,11 +77,7 @@ export default function TeacherProfilePage() {
   const { data: educations = [] } = useQuery({
     queryKey: ["teacher-educations", teacherProfile?.id],
     queryFn: async () => {
-      const { data } = await supabase
-        .from("teacher_educations")
-        .select("*")
-        .eq("teacher_id", teacherProfile!.id)
-        .order("end_year", { ascending: false });
+      const { data } = await supabase.from("teacher_educations").select("*").eq("teacher_id", teacherProfile!.id).order("start_year", { ascending: false });
       return data ?? [];
     },
     enabled: !!teacherProfile?.id,
@@ -110,11 +86,7 @@ export default function TeacherProfilePage() {
   const { data: experiences = [] } = useQuery({
     queryKey: ["teacher-experiences", teacherProfile?.id],
     queryFn: async () => {
-      const { data } = await supabase
-        .from("teacher_experiences")
-        .select("*")
-        .eq("teacher_id", teacherProfile!.id)
-        .order("start_date", { ascending: false });
+      const { data } = await supabase.from("teacher_experiences").select("*").eq("teacher_id", teacherProfile!.id).order("start_date", { ascending: false });
       return data ?? [];
     },
     enabled: !!teacherProfile?.id,
@@ -123,11 +95,7 @@ export default function TeacherProfilePage() {
   const { data: publications = [] } = useQuery({
     queryKey: ["teacher-publications", teacherProfile?.id],
     queryFn: async () => {
-      const { data } = await supabase
-        .from("teacher_publications")
-        .select("*")
-        .eq("teacher_id", teacherProfile!.id)
-        .order("year", { ascending: false });
+      const { data } = await supabase.from("teacher_publications").select("*").eq("teacher_id", teacherProfile!.id).order("year", { ascending: false });
       return data ?? [];
     },
     enabled: !!teacherProfile?.id,
@@ -136,11 +104,7 @@ export default function TeacherProfilePage() {
   const { data: awards = [] } = useQuery({
     queryKey: ["teacher-awards", teacherProfile?.id],
     queryFn: async () => {
-      const { data } = await supabase
-        .from("teacher_awards")
-        .select("*")
-        .eq("teacher_id", teacherProfile!.id)
-        .order("year", { ascending: false });
+      const { data } = await supabase.from("teacher_awards").select("*").eq("teacher_id", teacherProfile!.id);
       return data ?? [];
     },
     enabled: !!teacherProfile?.id,
@@ -149,10 +113,7 @@ export default function TeacherProfilePage() {
   const { data: skills = [] } = useQuery({
     queryKey: ["teacher-skills", teacherProfile?.id],
     queryFn: async () => {
-      const { data } = await supabase
-        .from("teacher_skills")
-        .select("*")
-        .eq("teacher_id", teacherProfile!.id);
+      const { data } = await supabase.from("teacher_skills").select("*").eq("teacher_id", teacherProfile!.id);
       return data ?? [];
     },
     enabled: !!teacherProfile?.id,
@@ -161,10 +122,7 @@ export default function TeacherProfilePage() {
   const { data: languages = [] } = useQuery({
     queryKey: ["teacher-languages", teacherProfile?.id],
     queryFn: async () => {
-      const { data } = await supabase
-        .from("teacher_languages")
-        .select("*")
-        .eq("teacher_id", teacherProfile!.id);
+      const { data } = await supabase.from("teacher_languages").select("*").eq("teacher_id", teacherProfile!.id);
       return data ?? [];
     },
     enabled: !!teacherProfile?.id,
@@ -173,16 +131,17 @@ export default function TeacherProfilePage() {
   const { data: links = [] } = useQuery({
     queryKey: ["teacher-links", teacherProfile?.id],
     queryFn: async () => {
-      const { data } = await supabase
-        .from("teacher_links")
-        .select("*")
-        .eq("teacher_id", teacherProfile!.id);
+      const { data } = await supabase.from("teacher_links").select("*").eq("teacher_id", teacherProfile!.id);
       return data ?? [];
     },
     enabled: !!teacherProfile?.id,
   });
 
-  // ── dialog states ─────────────────────────────────────────
+  const isOwner = user?.id === profile?.user_id;
+  const isAdmin = hasAnyRole(["super_admin", "rector", "dean", "head_of_department"]);
+  const canEdit = isOwner || isAdmin;
+
+  // ── dialogs ──────────────────────────────────────────────
   const [eduDialog, setEduDialog] = useState(false);
   const [expDialog, setExpDialog] = useState(false);
   const [pubDialog, setPubDialog] = useState(false);
@@ -191,108 +150,79 @@ export default function TeacherProfilePage() {
   const [langDialog, setLangDialog] = useState(false);
   const [linkDialog, setLinkDialog] = useState(false);
 
-  // ── upsert teacher_profile if not exists ──────────────────
-  const ensureProfile = async () => {
-    if (teacherProfile?.id) return teacherProfile.id;
-    const { data, error } = await supabase
-      .from("teacher_profiles")
-      .insert({ user_id: user!.id })
-      .select("id")
-      .single();
-    if (error) throw error;
-    qc.invalidateQueries({ queryKey: ["teacher-profile-ext"] });
-    return data.id;
-  };
-
-  // ── mutations ─────────────────────────────────────────────
-  function useInsertMutation(table: string, queryKey: string) {
-    return useMutation({
-      mutationFn: async (values: Record<string, unknown>) => {
-        const tpId = await ensureProfile();
-        const { error } = await supabase.from(table).insert({ teacher_id: tpId, ...values });
-        if (error) throw error;
-      },
-      onSuccess: () => {
-        qc.invalidateQueries({ queryKey: [queryKey] });
-        toast.success(t("common.success"));
-      },
-      onError: () => toast.error(t("common.error")),
-    });
-  }
-
-  function useDeleteMutation(table: string, queryKey: string) {
-    return useMutation({
-      mutationFn: async (id: string) => {
-        const { error } = await supabase.from(table).delete().eq("id", id);
-        if (error) throw error;
-      },
-      onSuccess: () => qc.invalidateQueries({ queryKey: [queryKey] }),
-      onError: () => toast.error(t("common.error")),
-    });
-  }
-
-  const addEdu    = useInsertMutation("teacher_educations",    "teacher-educations");
-  const delEdu    = useDeleteMutation("teacher_educations",    "teacher-educations");
-  const addExp    = useInsertMutation("teacher_experiences",   "teacher-experiences");
-  const delExp    = useDeleteMutation("teacher_experiences",   "teacher-experiences");
-  const addPub    = useInsertMutation("teacher_publications",  "teacher-publications");
-  const delPub    = useDeleteMutation("teacher_publications",  "teacher-publications");
-  const addAward  = useInsertMutation("teacher_awards",        "teacher-awards");
-  const delAward  = useDeleteMutation("teacher_awards",        "teacher-awards");
-  const addSkill  = useInsertMutation("teacher_skills",        "teacher-skills");
-  const delSkill  = useDeleteMutation("teacher_skills",        "teacher-skills");
-  const addLang   = useInsertMutation("teacher_languages",     "teacher-languages");
-  const delLang   = useDeleteMutation("teacher_languages",     "teacher-languages");
-  const addLink   = useInsertMutation("teacher_links",         "teacher-links");
-  const delLink   = useDeleteMutation("teacher_links",         "teacher-links");
-
-  // ── form states ───────────────────────────────────────────
-  const [eduForm, setEduForm]   = useState({ institution: "", degree: "", field: "", start_year: "", end_year: "" });
-  const [expForm, setExpForm]   = useState({ organization: "", position: "", start_date: "", end_date: "", description: "" });
-  const [pubForm, setPubForm]   = useState({ title: "", journal: "", year: "", doi: "", url: "" });
+  const [eduForm, setEduForm] = useState({ institution: "", degree: "", field: "", start_year: "", end_year: "" });
+  const [expForm, setExpForm] = useState({ organization: "", position: "", start_date: "", end_date: "", description: "" });
+  const [pubForm, setPubForm] = useState({ title: "", journal: "", year: "", doi: "", url: "" });
   const [awardForm, setAwardForm] = useState({ title: "", issuer: "", year: "", description: "" });
   const [skillForm, setSkillForm] = useState({ skill: "", level: "intermediate" });
-  const [langForm, setLangForm]   = useState({ language: "", proficiency: "B2" });
-  const [linkForm, setLinkForm]   = useState({ platform: "linkedin", url: "" });
+  const [langForm, setLangForm] = useState({ language: "", proficiency: "B2" });
+  const [linkForm, setLinkForm] = useState({ platform: "linkedin", url: "" });
 
-  const degreeLabel: Record<string, string> = {
-    none: "—", bachelor: "Бакалавр", specialist: "Мутахассис",
-    master: "Магистр", phd: "PhD / Номзад", professor: "Профессор",
-  };
+  const mutation = (table: string, invalidate: string[]) => ({
+    mutationFn: async (payload: any) => {
+      const { error } = await supabase.from(table as any).insert({ ...payload, teacher_id: teacherProfile!.id });
+      if (error) throw error;
+    },
+    onSuccess: () => { invalidate.forEach(k => qc.invalidateQueries({ queryKey: [k, teacherProfile?.id] })); toast.success("Захира шуд"); },
+    onError: (e: any) => toast.error(e.message),
+  });
 
-  // ─────────────────────────────────────────────────────────
+  const delMutation = (table: string, invalidate: string) => ({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from(table as any).delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: [invalidate, teacherProfile?.id] }),
+  });
+
+  const addEdu = useMutation(mutation("teacher_educations", ["teacher-educations"]));
+  const delEdu = useMutation(delMutation("teacher_educations", "teacher-educations"));
+  const addExp = useMutation(mutation("teacher_experiences", ["teacher-experiences"]));
+  const delExp = useMutation(delMutation("teacher_experiences", "teacher-experiences"));
+  const addPub = useMutation(mutation("teacher_publications", ["teacher-publications"]));
+  const delPub = useMutation(delMutation("teacher_publications", "teacher-publications"));
+  const addAward = useMutation(mutation("teacher_awards", ["teacher-awards"]));
+  const delAward = useMutation(delMutation("teacher_awards", "teacher-awards"));
+  const addSkill = useMutation(mutation("teacher_skills", ["teacher-skills"]));
+  const delSkill = useMutation(delMutation("teacher_skills", "teacher-skills"));
+  const addLang = useMutation(mutation("teacher_languages", ["teacher-languages"]));
+  const delLang = useMutation(delMutation("teacher_languages", "teacher-languages"));
+  const addLink = useMutation(mutation("teacher_links", ["teacher-links"]));
+  const delLink = useMutation(delMutation("teacher_links", "teacher-links"));
+
+  const handlePrint = () => window.print();
+
   return (
     <div className="max-w-5xl mx-auto p-6 space-y-6">
       {/* ── HEADER ── */}
       <Card>
         <CardContent className="flex flex-col sm:flex-row items-center sm:items-start gap-6 pt-6">
           <Avatar className="h-24 w-24 text-2xl">
-            <AvatarImage src={profile?.avatar_url ?? undefined} />
+            <AvatarImage src={(profile as any)?.avatar_url ?? undefined} />
             <AvatarFallback className="bg-primary text-primary-foreground">
               {initials(profile?.first_name, profile?.last_name)}
             </AvatarFallback>
           </Avatar>
-
           <div className="flex-1 space-y-1 text-center sm:text-left">
-            <h1 className="text-2xl font-bold">
-              {profile?.last_name} {profile?.first_name} {profile?.middle_name}
-            </h1>
+            <div className="flex items-center justify-between flex-wrap gap-2">
+              <h1 className="text-2xl font-bold">
+                {profile?.last_name} {profile?.first_name} {(profile as any)?.middle_name}
+              </h1>
+              <div className="no-print">
+                <Button variant="outline" size="sm" onClick={handlePrint}>
+                  <Printer className="h-4 w-4 mr-2" />Чопи CV
+                </Button>
+              </div>
+            </div>
             <p className="text-muted-foreground">{profile?.email}</p>
-            {profile?.phone && <p className="text-sm text-muted-foreground">{profile.phone}</p>}
-
+            {(profile as any)?.phone && <p className="text-sm text-muted-foreground">{(profile as any).phone}</p>}
             <div className="flex flex-wrap gap-2 justify-center sm:justify-start pt-2">
-              {teacherProfile?.position && (
-                <Badge variant="secondary">{teacherProfile.position}</Badge>
-              )}
+              {teacherProfile?.position && <Badge variant="secondary">{teacherProfile.position}</Badge>}
               {teacherProfile?.academic_degree && teacherProfile.academic_degree !== "none" && (
                 <Badge>{degreeLabel[teacherProfile.academic_degree] ?? teacherProfile.academic_degree}</Badge>
               )}
-              {teacherProfile?.faculty && (
-                <Badge variant="outline">{teacherProfile.faculty.name_tg}</Badge>
-              )}
-              {teacherProfile?.department && (
-                <Badge variant="outline">{teacherProfile.department.name_tg}</Badge>
-              )}
+              {(teacherProfile as any)?.faculty && <Badge variant="outline">{(teacherProfile as any).faculty.name_tg}</Badge>}
+              {(teacherProfile as any)?.department && <Badge variant="outline">{(teacherProfile as any).department.name_tg}</Badge>}
             </div>
           </div>
         </CardContent>
@@ -310,64 +240,57 @@ export default function TeacherProfilePage() {
           <TabsTrigger value="links"><Link2 className="h-3.5 w-3.5 mr-1" />Ҳаволаҳо</TabsTrigger>
         </TabsList>
 
-        {/* EDUCATION */}
         <TabsContent value="education">
           <Card><CardContent className="pt-6">
             <Section title="Таҳсилот" icon={GraduationCap}
-              action={<Button size="sm" variant="outline" onClick={() => setEduDialog(true)}><Plus className="h-3.5 w-3.5 mr-1" />Илова</Button>}>
+              action={canEdit && <Button size="sm" variant="outline" onClick={() => setEduDialog(true)}><Plus className="h-3.5 w-3.5 mr-1" />Илова</Button>}>
               {educations.length === 0 ? <Empty label="Маълумот илова нашудааст" /> :
                 <div className="space-y-3">
-                  {educations.map((e) => (
+                  {(educations as any[]).map(e => (
                     <div key={e.id} className="flex items-start justify-between p-3 rounded-md border bg-muted/30">
                       <div>
                         <p className="font-medium">{e.degree} — {e.institution}</p>
                         {e.field && <p className="text-sm text-muted-foreground">{e.field}</p>}
                         <p className="text-xs text-muted-foreground">{e.start_year} – {e.end_year ?? "…"}</p>
                       </div>
-                      <Button size="icon" variant="ghost" className="text-destructive h-7 w-7"
-                        onClick={() => delEdu.mutate(e.id)}><Trash2 className="h-3.5 w-3.5" /></Button>
+                      {canEdit && <Button size="icon" variant="ghost" className="text-destructive h-7 w-7 no-print"
+                        onClick={() => delEdu.mutate(e.id)}><Trash2 className="h-3.5 w-3.5" /></Button>}
                     </div>
                   ))}
-                </div>
-              }
+                </div>}
             </Section>
           </CardContent></Card>
         </TabsContent>
 
-        {/* EXPERIENCE */}
         <TabsContent value="experience">
           <Card><CardContent className="pt-6">
             <Section title="Таҷрибаи кор" icon={Briefcase}
-              action={<Button size="sm" variant="outline" onClick={() => setExpDialog(true)}><Plus className="h-3.5 w-3.5 mr-1" />Илова</Button>}>
+              action={canEdit && <Button size="sm" variant="outline" onClick={() => setExpDialog(true)}><Plus className="h-3.5 w-3.5 mr-1" />Илова</Button>}>
               {experiences.length === 0 ? <Empty label="Таҷриба илова нашудааст" /> :
                 <div className="space-y-3">
-                  {experiences.map((e) => (
+                  {(experiences as any[]).map(e => (
                     <div key={e.id} className="flex items-start justify-between p-3 rounded-md border bg-muted/30">
                       <div>
                         <p className="font-medium">{e.position} — {e.organization}</p>
                         {e.description && <p className="text-sm text-muted-foreground">{e.description}</p>}
-                        <p className="text-xs text-muted-foreground">
-                          {e.start_date?.slice(0, 7)} – {e.is_current ? "ҳозир" : e.end_date?.slice(0, 7) ?? "—"}
-                        </p>
+                        <p className="text-xs text-muted-foreground">{e.start_date?.slice(0,7)} – {e.is_current ? "ҳозир" : e.end_date?.slice(0,7) ?? "—"}</p>
                       </div>
-                      <Button size="icon" variant="ghost" className="text-destructive h-7 w-7"
-                        onClick={() => delExp.mutate(e.id)}><Trash2 className="h-3.5 w-3.5" /></Button>
+                      {canEdit && <Button size="icon" variant="ghost" className="text-destructive h-7 w-7 no-print"
+                        onClick={() => delExp.mutate(e.id)}><Trash2 className="h-3.5 w-3.5" /></Button>}
                     </div>
                   ))}
-                </div>
-              }
+                </div>}
             </Section>
           </CardContent></Card>
         </TabsContent>
 
-        {/* PUBLICATIONS */}
         <TabsContent value="publications">
           <Card><CardContent className="pt-6">
             <Section title="Нашрияҳо" icon={BookOpen}
-              action={<Button size="sm" variant="outline" onClick={() => setPubDialog(true)}><Plus className="h-3.5 w-3.5 mr-1" />Илова</Button>}>
+              action={canEdit && <Button size="sm" variant="outline" onClick={() => setPubDialog(true)}><Plus className="h-3.5 w-3.5 mr-1" />Илова</Button>}>
               {publications.length === 0 ? <Empty label="Нашрия илова нашудааст" /> :
                 <div className="space-y-3">
-                  {publications.map((p) => (
+                  {(publications as any[]).map(p => (
                     <div key={p.id} className="flex items-start justify-between p-3 rounded-md border bg-muted/30">
                       <div>
                         <p className="font-medium">{p.title}</p>
@@ -378,98 +301,89 @@ export default function TeacherProfilePage() {
                           {p.url && <a href={p.url} target="_blank" rel="noreferrer" className="text-primary underline">Ҳавола</a>}
                         </div>
                       </div>
-                      <Button size="icon" variant="ghost" className="text-destructive h-7 w-7"
-                        onClick={() => delPub.mutate(p.id)}><Trash2 className="h-3.5 w-3.5" /></Button>
+                      {canEdit && <Button size="icon" variant="ghost" className="text-destructive h-7 w-7 no-print"
+                        onClick={() => delPub.mutate(p.id)}><Trash2 className="h-3.5 w-3.5" /></Button>}
                     </div>
                   ))}
-                </div>
-              }
+                </div>}
             </Section>
           </CardContent></Card>
         </TabsContent>
 
-        {/* AWARDS */}
         <TabsContent value="awards">
           <Card><CardContent className="pt-6">
             <Section title="Мукофотҳо" icon={Award}
-              action={<Button size="sm" variant="outline" onClick={() => setAwardsDialog(true)}><Plus className="h-3.5 w-3.5 mr-1" />Илова</Button>}>
+              action={canEdit && <Button size="sm" variant="outline" onClick={() => setAwardsDialog(true)}><Plus className="h-3.5 w-3.5 mr-1" />Илова</Button>}>
               {awards.length === 0 ? <Empty label="Мукофот илова нашудааст" /> :
                 <div className="space-y-3">
-                  {awards.map((a) => (
+                  {(awards as any[]).map(a => (
                     <div key={a.id} className="flex items-start justify-between p-3 rounded-md border bg-muted/30">
                       <div>
                         <p className="font-medium">{a.title}</p>
                         {a.issuer && <p className="text-sm text-muted-foreground">{a.issuer}</p>}
                         {a.year && <p className="text-xs text-muted-foreground">{a.year}</p>}
                       </div>
-                      <Button size="icon" variant="ghost" className="text-destructive h-7 w-7"
-                        onClick={() => delAward.mutate(a.id)}><Trash2 className="h-3.5 w-3.5" /></Button>
+                      {canEdit && <Button size="icon" variant="ghost" className="text-destructive h-7 w-7 no-print"
+                        onClick={() => delAward.mutate(a.id)}><Trash2 className="h-3.5 w-3.5" /></Button>}
                     </div>
                   ))}
-                </div>
-              }
+                </div>}
             </Section>
           </CardContent></Card>
         </TabsContent>
 
-        {/* SKILLS */}
         <TabsContent value="skills">
           <Card><CardContent className="pt-6">
             <Section title="Малакаҳо" icon={FlaskConical}
-              action={<Button size="sm" variant="outline" onClick={() => setSkillDialog(true)}><Plus className="h-3.5 w-3.5 mr-1" />Илова</Button>}>
+              action={canEdit && <Button size="sm" variant="outline" onClick={() => setSkillDialog(true)}><Plus className="h-3.5 w-3.5 mr-1" />Илова</Button>}>
               {skills.length === 0 ? <Empty label="Малака илова нашудааст" /> :
                 <div className="flex flex-wrap gap-2">
-                  {skills.map((s) => (
+                  {(skills as any[]).map(s => (
                     <Badge key={s.id} variant="secondary" className="gap-1 pr-1">
                       {s.skill}
                       {s.level && <span className="text-muted-foreground text-xs">({s.level})</span>}
-                      <button onClick={() => delSkill.mutate(s.id)} className="ml-1 text-destructive hover:opacity-70">×</button>
+                      {canEdit && <button onClick={() => delSkill.mutate(s.id)} className="ml-1 text-destructive hover:opacity-70 no-print">×</button>}
                     </Badge>
                   ))}
-                </div>
-              }
+                </div>}
             </Section>
           </CardContent></Card>
         </TabsContent>
 
-        {/* LANGUAGES */}
         <TabsContent value="languages">
           <Card><CardContent className="pt-6">
             <Section title="Забонҳо" icon={Globe}
-              action={<Button size="sm" variant="outline" onClick={() => setLangDialog(true)}><Plus className="h-3.5 w-3.5 mr-1" />Илова</Button>}>
+              action={canEdit && <Button size="sm" variant="outline" onClick={() => setLangDialog(true)}><Plus className="h-3.5 w-3.5 mr-1" />Илова</Button>}>
               {languages.length === 0 ? <Empty label="Забон илова нашудааст" /> :
                 <div className="flex flex-wrap gap-2">
-                  {languages.map((l) => (
+                  {(languages as any[]).map(l => (
                     <Badge key={l.id} variant="outline" className="gap-1 pr-1">
                       {l.language} <span className="text-muted-foreground text-xs">({l.proficiency})</span>
-                      <button onClick={() => delLang.mutate(l.id)} className="ml-1 text-destructive hover:opacity-70">×</button>
+                      {canEdit && <button onClick={() => delLang.mutate(l.id)} className="ml-1 text-destructive hover:opacity-70 no-print">×</button>}
                     </Badge>
                   ))}
-                </div>
-              }
+                </div>}
             </Section>
           </CardContent></Card>
         </TabsContent>
 
-        {/* LINKS */}
         <TabsContent value="links">
           <Card><CardContent className="pt-6">
             <Section title="Ҳаволаҳо" icon={Link2}
-              action={<Button size="sm" variant="outline" onClick={() => setLinkDialog(true)}><Plus className="h-3.5 w-3.5 mr-1" />Илова</Button>}>
+              action={canEdit && <Button size="sm" variant="outline" onClick={() => setLinkDialog(true)}><Plus className="h-3.5 w-3.5 mr-1" />Илова</Button>}>
               {links.length === 0 ? <Empty label="Ҳавола илова нашудааст" /> :
                 <div className="space-y-2">
-                  {links.map((l) => (
+                  {(links as any[]).map(l => (
                     <div key={l.id} className="flex items-center justify-between p-2 rounded border">
                       <div className="flex items-center gap-2">
                         <Badge variant="outline" className="capitalize">{l.platform}</Badge>
                         <a href={l.url} target="_blank" rel="noreferrer" className="text-sm text-primary underline truncate max-w-xs">{l.url}</a>
                       </div>
-                      <Button size="icon" variant="ghost" className="text-destructive h-7 w-7"
-                        onClick={() => delLink.mutate(l.id)}><Trash2 className="h-3.5 w-3.5" /></Button>
+                      {canEdit && <Button size="icon" variant="ghost" className="text-destructive h-7 w-7 no-print"
+                        onClick={() => delLink.mutate(l.id)}><Trash2 className="h-3.5 w-3.5" /></Button>}
                     </div>
                   ))}
-                </div>
-              }
+                </div>}
             </Section>
           </CardContent></Card>
         </TabsContent>
@@ -477,7 +391,6 @@ export default function TeacherProfilePage() {
 
       {/* ═══════════════ DIALOGS ═══════════════ */}
 
-      {/* Education */}
       <Dialog open={eduDialog} onOpenChange={setEduDialog}>
         <DialogContent>
           <DialogHeader><DialogTitle>Таҳсилот илова кардан</DialogTitle></DialogHeader>
@@ -502,7 +415,6 @@ export default function TeacherProfilePage() {
         </DialogContent>
       </Dialog>
 
-      {/* Experience */}
       <Dialog open={expDialog} onOpenChange={setExpDialog}>
         <DialogContent>
           <DialogHeader><DialogTitle>Таҷриба илова кардан</DialogTitle></DialogHeader>
@@ -527,7 +439,6 @@ export default function TeacherProfilePage() {
         </DialogContent>
       </Dialog>
 
-      {/* Publication */}
       <Dialog open={pubDialog} onOpenChange={setPubDialog}>
         <DialogContent>
           <DialogHeader><DialogTitle>Нашрия илова кардан</DialogTitle></DialogHeader>
@@ -552,7 +463,6 @@ export default function TeacherProfilePage() {
         </DialogContent>
       </Dialog>
 
-      {/* Award */}
       <Dialog open={awardsDialog} onOpenChange={setAwardsDialog}>
         <DialogContent>
           <DialogHeader><DialogTitle>Мукофот илова кардан</DialogTitle></DialogHeader>
@@ -574,12 +484,11 @@ export default function TeacherProfilePage() {
         </DialogContent>
       </Dialog>
 
-      {/* Skill */}
       <Dialog open={skillDialog} onOpenChange={setSkillDialog}>
         <DialogContent>
           <DialogHeader><DialogTitle>Малака илова кардан</DialogTitle></DialogHeader>
           <div className="space-y-3">
-            <div><Label>Малака *</Label><Input value={skillForm.skill} onChange={e => setSkillForm(p => ({ ...p, skill: e.target.value }))} placeholder="Python, LaTeX, MATLAB…" /></div>
+            <div><Label>Малака *</Label><Input value={skillForm.skill} onChange={e => setSkillForm(p => ({ ...p, skill: e.target.value }))} placeholder="Python, LaTeX…" /></div>
             <div>
               <Label>Сатҳ</Label>
               <select className="w-full mt-1 border rounded-md px-3 py-2 text-sm bg-background"
@@ -603,12 +512,11 @@ export default function TeacherProfilePage() {
         </DialogContent>
       </Dialog>
 
-      {/* Language */}
       <Dialog open={langDialog} onOpenChange={setLangDialog}>
         <DialogContent>
           <DialogHeader><DialogTitle>Забон илова кардан</DialogTitle></DialogHeader>
           <div className="space-y-3">
-            <div><Label>Забон *</Label><Input value={langForm.language} onChange={e => setLangForm(p => ({ ...p, language: e.target.value }))} placeholder="Тоҷикӣ, Русӣ, Англисӣ…" /></div>
+            <div><Label>Забон *</Label><Input value={langForm.language} onChange={e => setLangForm(p => ({ ...p, language: e.target.value }))} placeholder="Тоҷикӣ, Русӣ…" /></div>
             <div>
               <Label>Сатҳ</Label>
               <select className="w-full mt-1 border rounded-md px-3 py-2 text-sm bg-background"
@@ -629,7 +537,6 @@ export default function TeacherProfilePage() {
         </DialogContent>
       </Dialog>
 
-      {/* Link */}
       <Dialog open={linkDialog} onOpenChange={setLinkDialog}>
         <DialogContent>
           <DialogHeader><DialogTitle>Ҳавола илова кардан</DialogTitle></DialogHeader>

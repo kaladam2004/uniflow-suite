@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -22,10 +23,34 @@ interface Stats {
 
 export default function Dashboard() {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const { profile, primaryRole, roles } = useAuth();
   const [stats, setStats] = useState<Stats>({ faculties: 0, departments: 0, groups: 0, users: 0 });
 
   useEffect(() => {
+    // Role-based redirection logic
+    if (primaryRole) {
+      const redirectMap: Record<string, string> = {
+        student: "/student-profile",
+        teacher: "/teacher-profile",
+        curator: "/curator-dashboard",
+        parent: "/parent-portal",
+        head_of_department: "/head-of-department",
+        registrar: "/registrar",
+        librarian: "/library",
+        dormitory_manager: "/dormitory",
+        exam_manager: "/exams",
+        test_center_admin: "/test-center",
+      };
+
+      const redirectPath = redirectMap[primaryRole];
+      // Only redirect if NOT a super_admin or rector (they use the overview)
+      if (redirectPath && !["super_admin", "rector", "academic_council"].includes(primaryRole)) {
+        navigate(redirectPath, { replace: true });
+        return;
+      }
+    }
+
     void (async () => {
       const [{ count: facCount }, { count: depCount }, { count: grpCount }] = await Promise.all([
         supabase.from("faculties").select("*", { count: "exact", head: true }).is("deleted_at", null),
@@ -39,7 +64,7 @@ export default function Dashboard() {
         users: 0,
       });
     })();
-  }, []);
+  }, [primaryRole, navigate]);
 
   const fullName = [profile?.last_name, profile?.first_name].filter(Boolean).join(" ") || profile?.email;
 

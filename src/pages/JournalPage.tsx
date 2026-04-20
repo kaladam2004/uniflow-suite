@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { PageHeader, EmptyState } from "@/components/PageHeader";
@@ -46,6 +47,10 @@ export default function JournalPage() {
   const labels = useEnumLabels();
   const { user, hasAnyRole } = useAuth();
 
+  const isManager = hasAnyRole(["super_admin", "teacher", "head_of_department", "dean", "vice_dean"]);
+  const isStudent = hasAnyRole(["student"]);
+  const canEdit = isManager;
+
   const [lessons, setLessons] = useState<Lesson[]>([]);
   const [slots, setSlots] = useState<Slot[]>([]);
   const [subjects, setSubjects] = useState<Subject[]>([]);
@@ -61,33 +66,27 @@ export default function JournalPage() {
   const [grades, setGrades] = useState<Record<string, { grade: string; kind: GradeKind }>>({});
   const [saving, setSaving] = useState(false);
 
-  const loadLessons = async () => {
-    const isTeacherOnly = hasAnyRole(["teacher"]) && !hasAnyRole(["super_admin", "dean", "vice_dean", "head_of_department"]);
-    let q = supabase.from("schedule_lessons").select("*");
-    if (isTeacherOnly && user) q = q.eq("teacher_id", user.id);
-    const { data, error } = await q;
-    if (error) toast.error(error.message);
-    setLessons((data ?? []) as Lesson[]);
+  const lesson = lessons.find(l => l.id === lessonId) ?? null;
 
-    const [sl, sub, gr] = await Promise.all([
+  const loadLessons = async () => {
+    const [lessonsRes, slotsRes, subjectsRes, groupsRes] = await Promise.all([
+      supabase.from("schedule_lessons").select("*"),
       supabase.from("time_slots").select("*").order("slot_number"),
       supabase.from("subjects").select("id, code, name_tg, name_ru").is("deleted_at", null),
-      supabase.from("groups").select("id, name").is("deleted_at", null),
+      supabase.from("groups").select("id, name, code").is("deleted_at", null),
     ]);
-    setSlots((sl.data ?? []) as Slot[]);
-    setSubjects((sub.data ?? []) as Subject[]);
-    setGroups((gr.data ?? []) as Group[]);
+    setLessons((lessonsRes.data ?? []) as Lesson[]);
+    setSlots((slotsRes.data ?? []) as Slot[]);
+    setSubjects((subjectsRes.data ?? []) as Subject[]);
+    setGroups((groupsRes.data ?? []) as Group[]);
   };
 
-  useEffect(() => { void loadLessons(); }, [user]);
-
-  const lesson = useMemo(() => lessons.find((l) => l.id === lessonId), [lessons, lessonId]);
-
   const loadStudents = async (groupId: string) => {
-    const { data: studs } = await supabase
-      .from("students")
-      .select("id, user_id, student_id_number")
-      .eq("group_id", groupId).is("deleted_at", null);
+    let q = supabase.from("students").select("id, user_id, student_id_number").eq("group_id", groupId).is("deleted_at", null);
+    if (isStudent && user) {
+      q = q.eq("user_id", user.id);
+    }
+    const { data: studs } = await q;
     const userIds = (studs ?? []).map((s: any) => s.user_id);
     const { data: profs } = userIds.length
       ? await supabase.from("profiles").select("user_id, first_name, last_name").in("user_id", userIds)
@@ -108,8 +107,10 @@ export default function JournalPage() {
       .eq("schedule_lesson_id", lesson.id)
       .eq("lesson_date", date)
       .maybeSingle();
+
     let inst = ex as Instance | null;
     if (!inst) {
+      if (!canEdit) { toast.error("Дарс ёфт нашуд"); return; }
       const { data, error } = await supabase
         .from("lesson_instances")
         .insert({ schedule_lesson_id: lesson.id, lesson_date: date, topic: topic || null })
@@ -121,7 +122,6 @@ export default function JournalPage() {
     setTopic(inst.topic ?? "");
     await loadStudents(lesson.group_id);
 
-    // Load existing attendance + grades
     const [att, cg] = await Promise.all([
       supabase.from("attendance").select("*").eq("lesson_instance_id", inst.id),
       supabase.from("current_grades").select("*").eq("lesson_instance_id", inst.id),
@@ -134,33 +134,25 @@ export default function JournalPage() {
     setGrades(gMap);
   };
 
+  useEffect(() => { loadLessons(); }, []);
   useEffect(() => { setInstance(null); setStudents([]); setAttendance({}); setGrades({}); }, [lessonId, date]);
 
   const saveAll = async () => {
-    if (!instance) return;
+    if (!instance || !canEdit) return;
     setSaving(true);
-    // Update topic
     if (topic !== (instance.topic ?? "")) {
       await supabase.from("lesson_instances").update({ topic: topic || null }).eq("id", instance.id);
     }
-    // Upsert attendance
-    const attRows = students
-      .filter((s) => attendance[s.id])
-      .map((s) => ({ lesson_instance_id: instance.id, student_id: s.id, status: attendance[s.id] }));
+    const attRows = students.filter(s => attendance[s.id]).map(s => ({
+      lesson_instance_id: instance.id, student_id: s.id, status: attendance[s.id],
+    }));
     if (attRows.length) {
       const { error } = await supabase.from("attendance").upsert(attRows, { onConflict: "lesson_instance_id,student_id" });
       if (error) toast.error(error.message);
     }
-    // Insert grades for filled cells (skip empty)
-    const gradeRows = students
-      .filter((s) => grades[s.id]?.grade)
-      .map((s) => ({
-        lesson_instance_id: instance.id,
-        student_id: s.id,
-        grade: Number(grades[s.id].grade),
-        kind: grades[s.id].kind,
-      }));
-    // Replace grades for this lesson by deleting then inserting
+    const gradeRows = students.filter(s => grades[s.id]?.grade).map(s => ({
+      lesson_instance_id: instance.id, student_id: s.id, grade: Number(grades[s.id].grade), kind: grades[s.id].kind,
+    }));
     await supabase.from("current_grades").delete().eq("lesson_instance_id", instance.id);
     if (gradeRows.length) {
       const { error } = await supabase.from("current_grades").insert(gradeRows);
@@ -171,11 +163,13 @@ export default function JournalPage() {
   };
 
   const lessonLabel = (l: Lesson) => {
-    const sub = subjects.find((x) => x.id === l.subject_id);
-    const grp = groups.find((x) => x.id === l.group_id);
-    const sl = slots.find((x) => x.id === l.time_slot_id);
+    const sub = subjects.find(x => x.id === l.subject_id);
+    const grp = groups.find(x => x.id === l.group_id);
+    const sl = slots.find(x => x.id === l.time_slot_id);
     return `${grp?.name ?? "?"} • ${sub ? (i18n.language === "ru" ? sub.name_ru : sub.name_tg) : "?"} • ${labels.weekday(l.weekday as any)} ${sl?.slot_number ?? ""}`;
   };
+
+  const filteredLessons = useMemo(() => lessons, [lessons, isStudent]);
 
   return (
     <div className="space-y-4 max-w-[1400px]">
@@ -189,20 +183,22 @@ export default function JournalPage() {
               <Select value={lessonId} onValueChange={setLessonId}>
                 <SelectTrigger><SelectValue placeholder={t("common.select")} /></SelectTrigger>
                 <SelectContent>
-                  {lessons.map((l) => <SelectItem key={l.id} value={l.id}>{lessonLabel(l)}</SelectItem>)}
+                  {filteredLessons.map(l => <SelectItem key={l.id} value={l.id}>{lessonLabel(l)}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-1.5">
               <Label className="text-xs">{t("common.date")}</Label>
-              <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+              <Input type="date" value={date} onChange={e => setDate(e.target.value)} />
             </div>
           </div>
 
           {lesson && date && (
             <div className="flex gap-2 flex-wrap">
-              <Button onClick={loadOrCreateInstance} variant="outline">Кушодан/Эҷоди дарс</Button>
-              {instance && (
+              <Button onClick={loadOrCreateInstance} variant="outline">
+                {canEdit ? "Кушодан/Эҷоди дарс" : "Намоиш"}
+              </Button>
+              {instance && canEdit && (
                 <Button onClick={saveAll} disabled={saving} className="bg-gradient-primary">
                   <Save className="h-4 w-4 mr-1" />
                   {saving ? t("common.saving") : t("common.save")}
@@ -214,7 +210,7 @@ export default function JournalPage() {
           {instance && (
             <div className="space-y-1.5">
               <Label>{t("journal.topic")}</Label>
-              <Input value={topic} onChange={(e) => setTopic(e.target.value)} />
+              <Input value={topic} onChange={e => setTopic(e.target.value)} readOnly={!canEdit} />
             </div>
           )}
         </CardContent>
@@ -245,43 +241,52 @@ export default function JournalPage() {
                         </TableCell>
                         <TableCell>
                           <div className="flex gap-1">
-                            {ATTENDANCE_STATUSES.map((st) => (
+                            {ATTENDANCE_STATUSES.map(st => (
                               <button
                                 key={st}
+                                disabled={!canEdit}
                                 title={labels.attendance(st)}
                                 onClick={() => setAttendance({ ...attendance, [s.id]: st })}
                                 className={`h-8 w-8 rounded border text-sm font-bold transition-all ${
                                   attendance[s.id] === st
-                                    ? ATT_COLOR[st] + " ring-2 ring-offset-1 ring-primary/40"
+                                    ? ATT_COLOR[st] + (canEdit ? " ring-2 ring-offset-1 ring-primary/40" : "")
                                     : "border-input hover:bg-muted text-muted-foreground"
-                                }`}
+                                } ${!canEdit && "cursor-default"}`}
                               >{ATT_SHORT[st]}</button>
                             ))}
                           </div>
                         </TableCell>
                         <TableCell>
-                          <Input
-                            type="number" min={0} max={100} step="0.5"
-                            value={grades[s.id]?.grade ?? ""}
-                            onChange={(e) => setGrades({
-                              ...grades,
-                              [s.id]: { grade: e.target.value, kind: grades[s.id]?.kind ?? "oral" },
-                            })}
-                          />
+                          {canEdit ? (
+                            <Input
+                              type="number" min={0} max={100} step="0.5"
+                              value={grades[s.id]?.grade ?? ""}
+                              onChange={e => setGrades({
+                                ...grades,
+                                [s.id]: { grade: e.target.value, kind: grades[s.id]?.kind ?? "oral" },
+                              })}
+                            />
+                          ) : (
+                            <span className="font-bold">{grades[s.id]?.grade ?? "—"}</span>
+                          )}
                         </TableCell>
                         <TableCell>
-                          <Select
-                            value={grades[s.id]?.kind ?? "oral"}
-                            onValueChange={(v) => setGrades({
-                              ...grades,
-                              [s.id]: { grade: grades[s.id]?.grade ?? "", kind: v as GradeKind },
-                            })}
-                          >
-                            <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
-                            <SelectContent>
-                              {GRADE_KINDS.map((k) => <SelectItem key={k} value={k}>{labels.gradeKind(k)}</SelectItem>)}
-                            </SelectContent>
-                          </Select>
+                          {canEdit ? (
+                            <Select
+                              value={grades[s.id]?.kind ?? "oral"}
+                              onValueChange={v => setGrades({
+                                ...grades,
+                                [s.id]: { grade: grades[s.id]?.grade ?? "", kind: v as GradeKind },
+                              })}
+                            >
+                              <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+                              <SelectContent>
+                                {GRADE_KINDS.map(k => <SelectItem key={k} value={k}>{labels.gradeKind(k)}</SelectItem>)}
+                              </SelectContent>
+                            </Select>
+                          ) : (
+                            <Badge variant="outline">{labels.gradeKind(grades[s.id]?.kind ?? "oral")}</Badge>
+                          )}
                         </TableCell>
                       </TableRow>
                     ))}

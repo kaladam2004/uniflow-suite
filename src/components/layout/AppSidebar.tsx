@@ -21,9 +21,10 @@ import {
   ScrollText,
   UserCircle,
   Megaphone,
-  Briefcase,
   BookCopy,
   Users2,
+  Microscope,
+  Briefcase,
   type LucideIcon,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -217,7 +218,7 @@ export function AppSidebar() {
             title: t("nav.journal"),
             url: "/journal",
             icon: BookOpen,
-            roles: ["super_admin", "teacher", "head_of_department", "dean", "vice_dean", "curator"],
+            roles: ["super_admin", "teacher", "head_of_department", "dean", "vice_dean", "curator", "student"],
           },
           {
             title: t("nav.ratings"),
@@ -283,6 +284,12 @@ export function AppSidebar() {
             url: "/dormitory",
             icon: HomeIcon,
             roles: ["super_admin", "dormitory_manager", "student", "curator"],
+          },
+          {
+            title: t("nav.testCenter"),
+            url: "/test-center",
+            icon: Microscope,
+            roles: ["super_admin", "test_center_admin"],
           },
           {
             title: t("nav.registrar"),
