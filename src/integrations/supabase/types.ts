@@ -1319,6 +1319,7 @@ export type Database = {
       }
       homework_submissions: {
         Row: {
+          assignment_id: string | null
           created_at: string
           feedback: string | null
           file_url: string | null
@@ -1334,6 +1335,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          assignment_id?: string | null
           created_at?: string
           feedback?: string | null
           file_url?: string | null
@@ -1349,6 +1351,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          assignment_id?: string | null
           created_at?: string
           feedback?: string | null
           file_url?: string | null
@@ -1494,6 +1497,7 @@ export type Database = {
           created_at: string
           id: string
           link: string | null
+          read_at: string | null
           status: Database["public"]["Enums"]["notification_status"]
           title: string
           type: string
@@ -1505,6 +1509,7 @@ export type Database = {
           created_at?: string
           id?: string
           link?: string | null
+          read_at?: string | null
           status?: Database["public"]["Enums"]["notification_status"]
           title: string
           type?: string
@@ -1516,6 +1521,7 @@ export type Database = {
           created_at?: string
           id?: string
           link?: string | null
+          read_at?: string | null
           status?: Database["public"]["Enums"]["notification_status"]
           title?: string
           type?: string
@@ -1986,6 +1992,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "schedule_lessons_teacher_id_fkey"
+            columns: ["teacher_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+          {
             foreignKeyName: "schedule_lessons_time_slot_id_fkey"
             columns: ["time_slot_id"]
             isOneToOne: false
@@ -2194,6 +2207,7 @@ export type Database = {
           education_level: Database["public"]["Enums"]["education_level"]
           faculty_id: string
           funding_type: Database["public"]["Enums"]["funding_type"]
+          gpa: number | null
           graduation_year: number | null
           group_id: string
           id: string
@@ -2204,6 +2218,8 @@ export type Database = {
           status: Database["public"]["Enums"]["student_status"]
           student_id_number: string
           study_form: Database["public"]["Enums"]["study_form"]
+          total_credits: number
+          total_credits_earned: number
           updated_at: string
           user_id: string
         }
@@ -2219,6 +2235,7 @@ export type Database = {
           education_level?: Database["public"]["Enums"]["education_level"]
           faculty_id: string
           funding_type?: Database["public"]["Enums"]["funding_type"]
+          gpa?: number | null
           graduation_year?: number | null
           group_id: string
           id?: string
@@ -2229,6 +2246,8 @@ export type Database = {
           status?: Database["public"]["Enums"]["student_status"]
           student_id_number: string
           study_form?: Database["public"]["Enums"]["study_form"]
+          total_credits?: number
+          total_credits_earned?: number
           updated_at?: string
           user_id: string
         }
@@ -2244,6 +2263,7 @@ export type Database = {
           education_level?: Database["public"]["Enums"]["education_level"]
           faculty_id?: string
           funding_type?: Database["public"]["Enums"]["funding_type"]
+          gpa?: number | null
           graduation_year?: number | null
           group_id?: string
           id?: string
@@ -2254,6 +2274,8 @@ export type Database = {
           status?: Database["public"]["Enums"]["student_status"]
           student_id_number?: string
           study_form?: Database["public"]["Enums"]["study_form"]
+          total_credits?: number
+          total_credits_earned?: number
           updated_at?: string
           user_id?: string
         }
@@ -2278,6 +2300,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "groups"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "students_profile_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
           },
         ]
       }
@@ -2338,7 +2367,9 @@ export type Database = {
           status: Database["public"]["Enums"]["syllabus_status"]
           subject_id: string
           submitted_at: string | null
+          teacher_id: string | null
           teacher_load_id: string
+          title: string | null
           updated_at: string
         }
         Insert: {
@@ -2353,7 +2384,9 @@ export type Database = {
           status?: Database["public"]["Enums"]["syllabus_status"]
           subject_id: string
           submitted_at?: string | null
+          teacher_id?: string | null
           teacher_load_id: string
+          title?: string | null
           updated_at?: string
         }
         Update: {
@@ -2368,7 +2401,9 @@ export type Database = {
           status?: Database["public"]["Enums"]["syllabus_status"]
           subject_id?: string
           submitted_at?: string | null
+          teacher_id?: string | null
           teacher_load_id?: string
+          title?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -2392,6 +2427,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "subjects"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "syllabi_teacher_id_fkey"
+            columns: ["teacher_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
           },
           {
             foreignKeyName: "syllabi_teacher_load_id_fkey"
@@ -2551,6 +2593,13 @@ export type Database = {
             referencedRelation: "book_categories"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "teacher_book_submissions_teacher_id_fkey"
+            columns: ["teacher_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
         ]
       }
       teacher_educations: {
@@ -2707,9 +2756,11 @@ export type Database = {
       }
       teacher_loads: {
         Row: {
+          assigned_by: string | null
           created_at: string
           deleted_at: string | null
           group_id: string
+          hours_per_week: number
           id: string
           lab_hours: number
           lecture_hours: number
@@ -2721,9 +2772,11 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          assigned_by?: string | null
           created_at?: string
           deleted_at?: string | null
           group_id: string
+          hours_per_week?: number
           id?: string
           lab_hours?: number
           lecture_hours?: number
@@ -2735,9 +2788,11 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          assigned_by?: string | null
           created_at?: string
           deleted_at?: string | null
           group_id?: string
+          hours_per_week?: number
           id?: string
           lab_hours?: number
           lecture_hours?: number
@@ -3060,6 +3115,7 @@ export type Database = {
         Row: {
           academic_year_id: string | null
           created_at: string
+          created_by: string | null
           document_number: string | null
           id: string
           issued_at: string | null
@@ -3072,6 +3128,7 @@ export type Database = {
         Insert: {
           academic_year_id?: string | null
           created_at?: string
+          created_by?: string | null
           document_number?: string | null
           id?: string
           issued_at?: string | null
@@ -3084,6 +3141,7 @@ export type Database = {
         Update: {
           academic_year_id?: string | null
           created_at?: string
+          created_by?: string | null
           document_number?: string | null
           id?: string
           issued_at?: string | null
