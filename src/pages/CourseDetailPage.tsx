@@ -91,8 +91,9 @@ export default function CourseDetailPage() {
 
   if (!course) return <div className="p-12 text-center">Боркунӣ...</div>;
 
-  const teacher = course.teacher_loads?.[0]?.teacher;
-  const teacherName = teacher ? `${teacher.last_name} ${teacher.first_name}` : "Номаълум";
+  const teacherRaw = course.teacher_loads?.[0]?.teacher as any;
+  const teacher = Array.isArray(teacherRaw) ? teacherRaw[0] : teacherRaw;
+  const teacherName = teacher ? `${teacher.last_name ?? ""} ${teacher.first_name ?? ""}`.trim() || "Номаълум" : "Номаълум";
 
   return (
     <div className="p-6 space-y-6 max-w-5xl mx-auto">

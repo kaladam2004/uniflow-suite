@@ -75,7 +75,11 @@ export default function MyCoursesPage() {
         .eq("student_id", student.id);
 
       return loads.map(load => {
-        const subId = load.subject?.id;
+        const subjectRaw = load.subject as any;
+        const subject = Array.isArray(subjectRaw) ? subjectRaw[0] : subjectRaw;
+        const teacherRaw = load.teacher as any;
+        const teacher = Array.isArray(teacherRaw) ? teacherRaw[0] : teacherRaw;
+        const subId = subject?.id;
         
         // Attendance calculation
         const subAtt = attendance?.filter(a => (a.lesson_instance as any)?.schedule_lesson?.subject_id === subId) || [];
@@ -94,10 +98,10 @@ export default function MyCoursesPage() {
 
         return {
           id: subId,
-          name: load.subject?.name_tg,
-          code: load.subject?.code,
-          teacher: `${load.teacher?.last_name} ${load.teacher?.first_name}`,
-          avatar: load.teacher?.avatar_url,
+          name: subject?.name_tg,
+          code: subject?.code,
+          teacher: teacher ? `${teacher.last_name ?? ""} ${teacher.first_name ?? ""}`.trim() : "Номаълум",
+          avatar: teacher?.avatar_url,
           progress: Math.min(progress, 100),
         };
       });

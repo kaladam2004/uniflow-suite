@@ -325,7 +325,7 @@ export default function Dashboard() {
                       <div className="h-2 w-2 rounded-full bg-blue-500 mt-1.5 shrink-0" />
                       <div className="space-y-0.5">
                         <p className="font-medium leading-none line-clamp-1">{n.title}</p>
-                        <p className="text-xs text-muted-foreground line-clamp-2">{n.content}</p>
+                        <p className="text-xs text-muted-foreground line-clamp-2">{n.body}</p>
                       </div>
                     </div>
                   ))
