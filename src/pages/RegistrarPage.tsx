@@ -12,8 +12,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Checkbox } from "@/components/ui/checkbox";
 import { ClipboardList, Plus, Search, Archive, FileText, GraduationCap } from "lucide-react";
 import { toast } from "sonner";
+
+const STUDENT_STATUS_LABELS: Record<string, string> = {
+  applicant: "Довталаб", active: "Фаъол", academic_leave: "Таътили академӣ",
+  expelled: "Ихроҷ", graduated: "Хатмкарда", transferred: "Кӯчонда шуд",
+};
 
 const ORDER_TYPE_LABELS: Record<string, string> = {
   admission: "Қабул", expulsion: "Ихроҷ", transfer: "Кӯчондан",
@@ -129,7 +135,7 @@ export default function RegistrarPage() {
   });
 
   return (
-    <div className="p-6 space-y-6 max-w-7xl">
+    <div className="space-y-6 max-w-7xl">
       <div className="flex items-center gap-3">
         <ClipboardList className="h-6 w-6 text-primary" />
         <h1 className="text-2xl font-bold">Регистратура</h1>
@@ -166,7 +172,7 @@ export default function RegistrarPage() {
                     <TableCell className="font-medium">{s.profile?.last_name} {s.profile?.first_name}</TableCell>
                     <TableCell className="text-sm">{s.faculty?.name_tg}</TableCell>
                     <TableCell className="text-sm">{s.group?.name}</TableCell>
-                    <TableCell><Badge variant="outline" className="text-xs">{s.status}</Badge></TableCell>
+                    <TableCell><Badge variant={s.status === "active" ? "default" : "secondary"} className="text-xs">{STUDENT_STATUS_LABELS[s.status] ?? s.status}</Badge></TableCell>
                   </TableRow>
                 ))}
                 {filteredStudents.length === 0 && <TableRow><TableCell colSpan={5} className="text-center py-6 text-muted-foreground">Донишҷӯ нест</TableCell></TableRow>}
@@ -198,10 +204,9 @@ export default function RegistrarPage() {
               <TableHeader>
                 <TableRow>
                   <TableHead className="w-10">
-                    <input 
-                      type="checkbox" 
-                      onChange={(e) => {
-                        if (e.target.checked) {
+                    <Checkbox
+                      onCheckedChange={(checked) => {
+                        if (checked) {
                           const approvable = orders.filter((o: any) => o.status === "approved").map((o: any) => o.id);
                           setSelectedOrders(approvable);
                         } else {
@@ -226,11 +231,10 @@ export default function RegistrarPage() {
                   <TableRow key={o.id}>
                     <TableCell>
                       {o.status === "approved" && (
-                        <input 
-                          type="checkbox" 
+                        <Checkbox
                           checked={selectedOrders.includes(o.id)}
-                          onChange={() => {
-                            setSelectedOrders(prev => 
+                          onCheckedChange={() => {
+                            setSelectedOrders(prev =>
                               prev.includes(o.id) ? prev.filter(id => id !== o.id) : [...prev, o.id]
                             );
                           }}

@@ -48,6 +48,8 @@ import ProfilePage from "./pages/ProfilePage";
 import RolesPage from "./pages/admin/RolesPage";
 import SettingsPage from "./pages/admin/SettingsPage";
 import ApprovalInboxPage from "./pages/admin/ApprovalInboxPage";
+import MyCoursesPage from "./pages/MyCoursesPage";
+import CourseDetailPage from "./pages/CourseDetailPage";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -201,6 +203,16 @@ const App = () => (
               />
 
               {/* Phase 3-6 */}
+              <Route path="/my-courses" element={
+                <ProtectedRoute roles={["student"]}>
+                  <MyCoursesPage />
+                </ProtectedRoute>
+              } />
+              <Route path="/course-detail/:id" element={
+                <ProtectedRoute roles={["student", "teacher", "head_of_department", "dean", "vice_dean"]}>
+                  <CourseDetailPage />
+                </ProtectedRoute>
+              } />
               <Route path="/schedule" element={<SchedulePage />} />
               <Route path="/journal" element={
                 <ProtectedRoute roles={["super_admin", "teacher", "head_of_department", "dean", "vice_dean", "curator", "student"]}>
@@ -238,6 +250,7 @@ const App = () => (
                 </ProtectedRoute>
               } />
               <Route path="/announcements" element={<AnnouncementsPage />} />
+              <Route path="/notifications/announcements" element={<Navigate to="/notifications" replace />} />
               <Route path="/homework" element={
                 <ProtectedRoute roles={["super_admin", "teacher", "head_of_department", "dean", "vice_dean", "student"]}>
                   <HomeworkPage />

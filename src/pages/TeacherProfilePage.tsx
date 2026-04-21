@@ -8,19 +8,17 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import {
   BookOpen, Briefcase, Award, Globe, Link2,
-  Plus, Trash2, GraduationCap, FlaskConical, Printer, FileSpreadsheet,
+  Plus, Trash2, GraduationCap, FlaskConical, Printer, User,
 } from "lucide-react";
 import { toast } from "sonner";
-
-function initials(first?: string | null, last?: string | null) {
-  return `${first?.[0] ?? ""}${last?.[0] ?? ""}`.toUpperCase() || "?";
-}
+import { initials } from "@/lib/utils";
 
 function Section({ title, icon: Icon, children, action }: {
   title: string; icon: React.ElementType; children: React.ReactNode; action?: React.ReactNode;
@@ -193,7 +191,7 @@ export default function TeacherProfilePage() {
   const handlePrint = () => window.print();
 
   return (
-    <div className="max-w-5xl mx-auto p-6 space-y-6">
+    <div className="max-w-5xl mx-auto space-y-6">
       {/* ── HEADER ── */}
       <Card>
         <CardContent className="flex flex-col sm:flex-row items-center sm:items-start gap-6 pt-6">
@@ -229,8 +227,9 @@ export default function TeacherProfilePage() {
       </Card>
 
       {/* ── TABS ── */}
-      <Tabs defaultValue="education">
+      <Tabs defaultValue="overview">
         <TabsList className="flex-wrap h-auto gap-1">
+          <TabsTrigger value="overview"><User className="h-3.5 w-3.5 mr-1" />Умумӣ</TabsTrigger>
           <TabsTrigger value="education"><GraduationCap className="h-3.5 w-3.5 mr-1" />Таҳсилот</TabsTrigger>
           <TabsTrigger value="experience"><Briefcase className="h-3.5 w-3.5 mr-1" />Таҷриба</TabsTrigger>
           <TabsTrigger value="publications"><BookOpen className="h-3.5 w-3.5 mr-1" />Нашрияҳо</TabsTrigger>
@@ -239,6 +238,35 @@ export default function TeacherProfilePage() {
           <TabsTrigger value="languages"><Globe className="h-3.5 w-3.5 mr-1" />Забонҳо</TabsTrigger>
           <TabsTrigger value="links"><Link2 className="h-3.5 w-3.5 mr-1" />Ҳаволаҳо</TabsTrigger>
         </TabsList>
+
+        <TabsContent value="overview">
+          <Card><CardContent className="pt-6 space-y-3">
+            <div className="grid sm:grid-cols-2 gap-x-8 gap-y-1">
+              {profile?.email && <div className="flex justify-between py-1.5 text-sm border-b"><span className="text-muted-foreground">Почта</span><span className="font-medium">{profile.email}</span></div>}
+              {(profile as any)?.phone && <div className="flex justify-between py-1.5 text-sm border-b"><span className="text-muted-foreground">Телефон</span><span className="font-medium">{(profile as any).phone}</span></div>}
+              {teacherProfile?.position && <div className="flex justify-between py-1.5 text-sm border-b"><span className="text-muted-foreground">Вазифа</span><span className="font-medium">{teacherProfile.position}</span></div>}
+              {teacherProfile?.academic_degree && teacherProfile.academic_degree !== "none" && <div className="flex justify-between py-1.5 text-sm border-b"><span className="text-muted-foreground">Дараҷа</span><span className="font-medium">{degreeLabel[teacherProfile.academic_degree] ?? teacherProfile.academic_degree}</span></div>}
+              {(teacherProfile as any)?.faculty?.name_tg && <div className="flex justify-between py-1.5 text-sm border-b"><span className="text-muted-foreground">Факулта</span><span className="font-medium">{(teacherProfile as any).faculty.name_tg}</span></div>}
+              {(teacherProfile as any)?.department?.name_tg && <div className="flex justify-between py-1.5 text-sm border-b"><span className="text-muted-foreground">Кафедра</span><span className="font-medium">{(teacherProfile as any).department.name_tg}</span></div>}
+            </div>
+            {skills.length > 0 && (
+              <div className="pt-2">
+                <p className="text-xs text-muted-foreground uppercase mb-2">Малакаҳо</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {(skills as any[]).map(s => <Badge key={s.id} variant="secondary" className="text-xs">{s.skill}</Badge>)}
+                </div>
+              </div>
+            )}
+            {languages.length > 0 && (
+              <div>
+                <p className="text-xs text-muted-foreground uppercase mb-2">Забонҳо</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {(languages as any[]).map(l => <Badge key={l.id} variant="outline" className="text-xs">{l.language} ({l.proficiency})</Badge>)}
+                </div>
+              </div>
+            )}
+          </CardContent></Card>
+        </TabsContent>
 
         <TabsContent value="education">
           <Card><CardContent className="pt-6">
@@ -491,13 +519,15 @@ export default function TeacherProfilePage() {
             <div><Label>Малака *</Label><Input value={skillForm.skill} onChange={e => setSkillForm(p => ({ ...p, skill: e.target.value }))} placeholder="Python, LaTeX…" /></div>
             <div>
               <Label>Сатҳ</Label>
-              <select className="w-full mt-1 border rounded-md px-3 py-2 text-sm bg-background"
-                value={skillForm.level} onChange={e => setSkillForm(p => ({ ...p, level: e.target.value }))}>
-                <option value="beginner">Навомӯз</option>
-                <option value="intermediate">Миёна</option>
-                <option value="advanced">Баланд</option>
-                <option value="expert">Коршинос</option>
-              </select>
+              <Select value={skillForm.level} onValueChange={v => setSkillForm(p => ({ ...p, level: v }))}>
+                <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="beginner">Навомӯз</SelectItem>
+                  <SelectItem value="intermediate">Миёна</SelectItem>
+                  <SelectItem value="advanced">Баланд</SelectItem>
+                  <SelectItem value="expert">Коршинос</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
           </div>
           <DialogFooter>
@@ -519,10 +549,12 @@ export default function TeacherProfilePage() {
             <div><Label>Забон *</Label><Input value={langForm.language} onChange={e => setLangForm(p => ({ ...p, language: e.target.value }))} placeholder="Тоҷикӣ, Русӣ…" /></div>
             <div>
               <Label>Сатҳ</Label>
-              <select className="w-full mt-1 border rounded-md px-3 py-2 text-sm bg-background"
-                value={langForm.proficiency} onChange={e => setLangForm(p => ({ ...p, proficiency: e.target.value }))}>
-                {["A1","A2","B1","B2","C1","C2","native"].map(l => <option key={l} value={l}>{l}</option>)}
-              </select>
+              <Select value={langForm.proficiency} onValueChange={v => setLangForm(p => ({ ...p, proficiency: v }))}>
+                <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {["A1","A2","B1","B2","C1","C2","native"].map(l => <SelectItem key={l} value={l}>{l}</SelectItem>)}
+                </SelectContent>
+              </Select>
             </div>
           </div>
           <DialogFooter>
@@ -543,11 +575,13 @@ export default function TeacherProfilePage() {
           <div className="space-y-3">
             <div>
               <Label>Платформа</Label>
-              <select className="w-full mt-1 border rounded-md px-3 py-2 text-sm bg-background"
-                value={linkForm.platform} onChange={e => setLinkForm(p => ({ ...p, platform: e.target.value }))}>
-                {["linkedin","orcid","researchgate","github","google_scholar","other"].map(pl =>
-                  <option key={pl} value={pl}>{pl}</option>)}
-              </select>
+              <Select value={linkForm.platform} onValueChange={v => setLinkForm(p => ({ ...p, platform: v }))}>
+                <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {["linkedin","orcid","researchgate","github","google_scholar","other"].map(pl =>
+                    <SelectItem key={pl} value={pl}>{pl}</SelectItem>)}
+                </SelectContent>
+              </Select>
             </div>
             <div><Label>URL *</Label><Input value={linkForm.url} onChange={e => setLinkForm(p => ({ ...p, url: e.target.value }))} placeholder="https://…" /></div>
           </div>

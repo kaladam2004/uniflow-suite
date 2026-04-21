@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Separator } from "@/components/ui/separator";
@@ -125,7 +125,7 @@ export default function ParentPortalPage() {
 
   if (!parentProfile && children.length === 0) {
     return (
-      <div className="p-6 text-center text-muted-foreground">
+      <div className="text-center text-muted-foreground py-12">
         <Users className="h-12 w-12 mx-auto mb-3 opacity-30" />
         <p>{t("parentPortal.noChild")}</p>
       </div>
@@ -133,7 +133,7 @@ export default function ParentPortalPage() {
   }
 
   return (
-    <div className="p-6 max-w-6xl space-y-6">
+    <div className="max-w-6xl space-y-6">
       <div className="flex items-center gap-3">
         <Users className="h-6 w-6 text-primary" />
         <h1 className="text-2xl font-bold">{t("parentPortal.title")}</h1>
@@ -154,22 +154,30 @@ export default function ParentPortalPage() {
             <>
               {/* Quick stats */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <div className={`rounded-lg p-3 ${pct >= 75 ? "bg-green-50" : pct >= 50 ? "bg-yellow-50" : "bg-red-50"}`}>
-                  <p className="text-xs text-muted-foreground">{t("parentPortal.attendanceTab")}</p>
-                  <p className="text-2xl font-bold">{pct}%</p>
-                </div>
-                <div className="rounded-lg p-3 bg-muted/40">
-                  <p className="text-xs text-muted-foreground">{t("common.total")}</p>
-                  <p className="text-2xl font-bold">{total}</p>
-                </div>
-                <div className="rounded-lg p-3 bg-green-50">
-                  <p className="text-xs text-muted-foreground">{t("results.passed")}</p>
-                  <p className="text-2xl font-bold">{passed}</p>
-                </div>
-                <div className={`rounded-lg p-3 ${failed > 0 ? "bg-red-50" : "bg-muted/40"}`}>
-                  <p className="text-xs text-muted-foreground">{t("results.failed")}</p>
-                  <p className="text-2xl font-bold">{failed}</p>
-                </div>
+                <Card className={pct >= 75 ? "border-green-300 dark:border-green-700" : pct >= 50 ? "border-yellow-300 dark:border-yellow-700" : "border-red-300 dark:border-red-700"}>
+                  <CardContent className="p-3">
+                    <p className="text-xs text-muted-foreground uppercase tracking-wide">{t("parentPortal.attendanceTab")}</p>
+                    <p className="text-2xl font-bold mt-0.5">{pct}%</p>
+                  </CardContent>
+                </Card>
+                <Card>
+                  <CardContent className="p-3">
+                    <p className="text-xs text-muted-foreground uppercase tracking-wide">{t("common.total")}</p>
+                    <p className="text-2xl font-bold mt-0.5">{total}</p>
+                  </CardContent>
+                </Card>
+                <Card className="border-green-300 dark:border-green-700">
+                  <CardContent className="p-3">
+                    <p className="text-xs text-muted-foreground uppercase tracking-wide">{t("results.passed")}</p>
+                    <p className="text-2xl font-bold mt-0.5">{passed}</p>
+                  </CardContent>
+                </Card>
+                <Card className={failed > 0 ? "border-red-300 dark:border-red-700" : ""}>
+                  <CardContent className="p-3">
+                    <p className="text-xs text-muted-foreground uppercase tracking-wide">{t("results.failed")}</p>
+                    <p className="text-2xl font-bold mt-0.5">{failed}</p>
+                  </CardContent>
+                </Card>
               </div>
 
               {nbRecords.length > 0 && (
@@ -241,9 +249,9 @@ export default function ParentPortalPage() {
                       <Progress value={pct} className="h-3" />
                     </div>
                     <div className="grid grid-cols-3 gap-3 text-center text-sm">
-                      <div className="p-3 rounded bg-green-50"><p className="text-xl font-bold text-green-700">{present}</p><p className="text-muted-foreground">{t("parentPortal.present")}</p></div>
-                      <div className="p-3 rounded bg-red-50"><p className="text-xl font-bold text-red-700">{attendance.filter(a => a.status === "absent").length}</p><p className="text-muted-foreground">{t("parentPortal.absent")}</p></div>
-                      <div className="p-3 rounded bg-yellow-50"><p className="text-xl font-bold text-yellow-700">{attendance.filter(a => a.status === "late").length}</p><p className="text-muted-foreground">{t("parentPortal.late")}</p></div>
+                      <div className="p-3 rounded-lg border border-green-200 dark:border-green-800 bg-green-50 dark:bg-green-950"><p className="text-xl font-bold text-green-700 dark:text-green-300">{present}</p><p className="text-muted-foreground">{t("parentPortal.present")}</p></div>
+                      <div className="p-3 rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950"><p className="text-xl font-bold text-red-700 dark:text-red-300">{attendance.filter(a => a.status === "absent").length}</p><p className="text-muted-foreground">{t("parentPortal.absent")}</p></div>
+                      <div className="p-3 rounded-lg border border-yellow-200 dark:border-yellow-800 bg-yellow-50 dark:bg-yellow-950"><p className="text-xl font-bold text-yellow-700 dark:text-yellow-300">{attendance.filter(a => a.status === "late").length}</p><p className="text-muted-foreground">{t("parentPortal.late")}</p></div>
                     </div>
                   </CardContent></Card>
                 </TabsContent>

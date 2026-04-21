@@ -60,9 +60,9 @@ export function CommandPalette() {
             <LayoutDashboard className="mr-2 h-4 w-4" />
             <span>{t("nav.dashboard")}</span>
           </CommandItem>
-          <CommandItem onSelect={() => runCommand(() => navigate(primaryRole === "student" ? "/student-profile" : "/teacher-profile"))}>
+          <CommandItem onSelect={() => runCommand(() => navigate(primaryRole === "student" ? "/student-profile" : "/profile"))}>
             <User className="mr-2 h-4 w-4" />
-            <span>{t("nav.profile")}</span>
+            <span>{primaryRole === "student" ? "Корти донишҷӯ" : t("nav.profile")}</span>
           </CommandItem>
         </CommandGroup>
 

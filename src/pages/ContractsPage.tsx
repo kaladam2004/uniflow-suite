@@ -12,8 +12,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { FileCheck, CheckCircle, XCircle, Clock, AlertTriangle, Search, CreditCard } from "lucide-react";
+import { FileCheck, CheckCircle, XCircle, Clock, AlertTriangle, Search, CreditCard, History, Printer } from "lucide-react";
 import { toast } from "sonner";
+import { Progress } from "@/components/ui/progress";
 import { PaymentDialog } from "@/components/finance/PaymentDialog";
 
 const CONTRACT_STATUS_META: Record<string, { variant: "default"|"secondary"|"destructive"|"outline"; icon: React.ElementType }> = {
@@ -136,38 +137,165 @@ export default function ContractsPage() {
 
   // ─────────────────────────────────────────────────────────
   // STUDENT VIEW (Truncated for brevity, normally goes here)
+  const printContract = () => {
+    const printContent = document.getElementById("contract-print-area");
+    if (!printContent) return;
+    const win = window.open("", "_blank", "width=800,height=600");
+    if (!win) return;
+    win.document.write(`
+      <html><head><title>Шартномаи таҳсил</title>
+      <style>
+        body { font-family: Arial, sans-serif; padding: 40px; color: #111; }
+        .header { text-align: center; border-bottom: 2px solid #4f46e5; padding-bottom: 20px; margin-bottom: 30px; }
+        .header h1 { font-size: 22px; font-weight: bold; color: #4f46e5; margin: 0; }
+        .header p { font-size: 13px; color: #666; margin: 4px 0; }
+        .badge { display: inline-block; padding: 4px 12px; border-radius: 20px; background: #e0e7ff; color: #4f46e5; font-size: 12px; font-weight: bold; }
+        .row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #f0f0f0; font-size: 14px; }
+        .label { color: #666; }
+        .value { font-weight: bold; }
+        .footer { margin-top: 40px; text-align: center; font-size: 11px; color: #999; }
+        .stamp { margin: 30px auto; width: 120px; height: 120px; border: 3px dashed #4f46e5; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #4f46e5; font-weight: bold; font-size: 11px; text-align: center; }
+      </style></head><body>
+      ${printContent.innerHTML}
+      </body></html>
+    `);
+    win.document.close();
+    win.focus();
+    setTimeout(() => { win.print(); win.close(); }, 500);
+  };
+
   if (isStudent) {
     const s = statusMeta(myContract?.status ?? "not_submitted");
     const Icon = s?.icon ?? Clock;
+
     return (
-      <div className="max-w-2xl mx-auto p-6 space-y-6">
-        <div className="flex items-center gap-3">
-          <FileCheck className="h-6 w-6 text-primary" />
-          <h1 className="text-2xl font-bold">Шартномаи таҳсил</h1>
+      <div className="max-w-4xl mx-auto p-6 space-y-8">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="h-12 w-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center">
+              <CreditCard className="h-6 w-6" />
+            </div>
+            <div>
+              <h1 className="text-2xl font-extrabold tracking-tight">Шартномаи таҳсил</h1>
+              <p className="text-sm text-muted-foreground">Назорати пардохтҳо ва ҳолати молиявӣ</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-3">
+            <Badge variant={s?.variant} className="h-8 px-4 text-sm font-bold shadow-sm">
+              <Icon className="h-4 w-4 mr-2" />
+              {statusLabel(myContract?.status ?? "not_submitted")}
+            </Badge>
+            {myContract && (
+              <Button variant="outline" size="sm" onClick={printContract} className="gap-2 border-indigo-200 text-indigo-600 hover:bg-indigo-50">
+                <Printer className="h-4 w-4" /> Барои замдекан
+              </Button>
+            )}
+          </div>
         </div>
-        <Card>
-          <CardContent className="pt-6 space-y-4 text-sm">
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">Ҳолат</span>
-              <Badge variant={s?.variant}>{statusLabel(myContract?.status ?? "not_submitted")}</Badge>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">Маблағи умумӣ</span>
-              <span className="font-semibold">{myContract?.amount} {myContract?.currency}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">Пардохт шудааст</span>
-              <span className="font-semibold text-success">{myContract?.paid_amount} {myContract?.currency}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">Қарзи боқимонда</span>
-              <span className="font-semibold text-destructive">{myContract?.balance_amount} {myContract?.currency}</span>
-            </div>
+
+        {/* Hidden printable contract card */}
+        <div id="contract-print-area" style={{ display: "none" }}>
+          <div className="header">
+            <h1>ШАРТНОМАИ ТАҲСИЛ</h1>
+            <p>Донишгоҳи давлатӣ • Шӯъбаи молия</p>
+            {myContract?.contract_number && <p>Рақами шартнома: <strong>{myContract.contract_number}</strong></p>}
+          </div>
+          <div className="row"><span className="label">Ҳолати шартнома:</span><span className="value">{statusLabel(myContract?.status ?? "not_submitted")}</span></div>
+          <div className="row"><span className="label">Маблағи умумӣ:</span><span className="value">{myContract?.amount?.toLocaleString() || "0"} {myContract?.currency}</span></div>
+          <div className="row"><span className="label">Пардохт шудааст:</span><span className="value">{myContract?.paid_amount?.toLocaleString() || "0"} {myContract?.currency}</span></div>
+          <div className="row"><span className="label">Қарзи боқимонда:</span><span className="value">{myContract?.balance_amount?.toLocaleString() || "0"} {myContract?.currency}</span></div>
+          <div className="stamp">ТАСДИҚ<br/>ЗАМДЕКАН</div>
+          <div className="footer">Санаи чоп: {new Date().toLocaleDateString("tg-TJ")} • Smart UMS</div>
+        </div>
+
+        {/* Financial Summary Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <Card className="border-none shadow-premium bg-gradient-to-br from-indigo-600 to-blue-700 text-white">
+            <CardContent className="p-6">
+              <p className="text-indigo-100 text-xs font-bold uppercase tracking-wider mb-1">Маблағи умумӣ</p>
+              <h3 className="text-3xl font-black">{myContract?.amount?.toLocaleString() || "0"} <span className="text-sm font-normal opacity-80">{myContract?.currency}</span></h3>
+              <div className="mt-4 flex items-center gap-2 text-indigo-100 text-[10px]">
+                <FileCheck className="h-3 w-3" /> Рақами: {myContract?.contract_number || "—"}
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="border-none shadow-premium bg-white">
+            <CardContent className="p-6">
+              <p className="text-muted-foreground text-xs font-bold uppercase tracking-wider mb-1 text-green-600">Пардохт шудааст</p>
+              <h3 className="text-3xl font-black text-gray-800">{myContract?.paid_amount?.toLocaleString() || "0"} <span className="text-sm font-normal text-muted-foreground">{myContract?.currency}</span></h3>
+              <div className="mt-4">
+                <Progress value={(myContract?.paid_amount / myContract?.amount) * 100 || 0} className="h-1.5 bg-green-50" />
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="border-none shadow-premium bg-white">
+            <CardContent className="p-6">
+              <p className="text-muted-foreground text-xs font-bold uppercase tracking-wider mb-1 text-rose-600">Қарзи боқимонда</p>
+              <h3 className="text-3xl font-black text-gray-800">{myContract?.balance_amount?.toLocaleString() || "0"} <span className="text-sm font-normal text-muted-foreground">{myContract?.currency}</span></h3>
+              <div className="mt-4 flex items-center gap-1.5 text-rose-600 font-bold text-xs">
+                <AlertTriangle className="h-3.5 w-3.5" /> Лутфан сари вақт пардохт кунед
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Transaction History (Simplified for now) */}
+        <Card className="border-none shadow-premium bg-white overflow-hidden">
+          <CardHeader className="bg-gray-50/50 border-b border-gray-100 px-6 py-4">
+            <CardTitle className="text-lg font-bold flex items-center gap-2">
+              <History className="h-5 w-5 text-indigo-600" /> Таърихи ҳолат ва пардохтҳо
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="p-0">
+            {(!myContract?.history || myContract.history.length === 0) ? (
+              <div className="p-12 text-center text-muted-foreground italic">
+                Таърихи пардохтҳо мавҷуд нест.
+              </div>
+            ) : (
+              <div className="divide-y divide-gray-50">
+                {myContract.history.map((h: any) => (
+                  <div key={h.id} className="p-4 flex items-center justify-between hover:bg-gray-50/30 transition-colors">
+                    <div className="flex items-center gap-4">
+                      <div className="h-10 w-10 rounded-full bg-muted flex items-center justify-center font-bold text-xs uppercase">
+                        {h.new_status?.charAt(0)}
+                      </div>
+                      <div>
+                        <p className="text-sm font-bold text-gray-800">Тағйири ҳолат ба "{statusLabel(h.new_status)}"</p>
+                        <p className="text-xs text-muted-foreground">{new Date(h.changed_at).toLocaleString("tg-TJ")}</p>
+                      </div>
+                    </div>
+                    {h.notes && (
+                      <Badge variant="outline" className="max-w-[200px] truncate text-[10px]">
+                        {h.notes}
+                      </Badge>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
           </CardContent>
         </Card>
+        
+        <div className="bg-indigo-50 border border-indigo-100 rounded-2xl p-6 flex flex-col md:flex-row items-center justify-between gap-6">
+          <div className="flex items-center gap-4">
+            <div className="h-12 w-12 rounded-full bg-indigo-600 text-white flex items-center justify-center shrink-0">
+              <CreditCard className="h-6 w-6" />
+            </div>
+            <div>
+              <h4 className="font-bold text-indigo-900">Пардохти фаврӣ</h4>
+              <p className="text-sm text-indigo-700/80">Шумо метавонед маблағи таҳсилро тавассути корти бонкӣ ё QR пардохт кунед.</p>
+            </div>
+          </div>
+          <Button className="bg-indigo-600 hover:bg-indigo-700 w-full md:w-auto shadow-lg shadow-indigo-200">
+            Ҳозир пардохт кунед
+          </Button>
+        </div>
       </div>
     );
   }
+
 
   // ─────────────────────────────────────────────────────────
   // MANAGER VIEW

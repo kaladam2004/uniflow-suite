@@ -78,7 +78,13 @@ export function AppSidebar() {
             roles: [],
           },
           {
-            title: t("nav.notifications"),
+            title: "Курсҳои ман",
+            url: "/my-courses",
+            icon: BookMarked,
+            roles: ["student"],
+          },
+          {
+            title: "Эъломияҳо ва Огоҳиномаҳо",
             url: "/notifications",
             icon: Bell,
             roles: [],
@@ -97,16 +103,16 @@ export function AppSidebar() {
             roles: ["teacher", "head_of_department", "dean", "vice_dean", "curator"],
           },
           {
-            title: t("nav.studentProfile"),
+            title: "Корти донишҷӯ",
             url: "/student-profile",
-            icon: UserCircle,
+            icon: GraduationCap,
             roles: ["student"],
           },
           {
             title: t("nav.announcements"),
             url: "/announcements",
             icon: Megaphone,
-            roles: [],
+            roles: ["super_admin", "rector", "dean", "vice_dean", "head_of_department", "registrar", "curator", "teacher"],
           },
           {
             title: t("nav.curatorDashboard"),
@@ -232,19 +238,19 @@ export function AppSidebar() {
             title: t("nav.ratings"),
             url: "/ratings",
             icon: TrendingUp,
-            roles: ["super_admin", "teacher", "vice_dean", "dean", "student", "parent", "curator"],
+            roles: ["super_admin", "teacher", "vice_dean", "dean", "parent", "curator"],
           },
           {
             title: t("nav.exams"),
             url: "/exams",
             icon: GraduationCap,
-            roles: ["super_admin", "exam_manager", "vice_dean", "dean", "teacher", "student", "parent"],
+            roles: ["super_admin", "exam_manager", "vice_dean", "dean", "teacher", "parent"],
           },
           {
             title: t("nav.results"),
             url: "/results",
             icon: FileSpreadsheet,
-            roles: ["super_admin", "student", "parent", "dean", "vice_dean", "curator", "teacher"],
+            roles: ["super_admin", "parent", "dean", "vice_dean", "curator", "teacher"],
           },
           {
             title: t("nav.transcript"),

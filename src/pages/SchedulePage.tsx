@@ -51,7 +51,7 @@ const lessonKindColor = (k: string) => {
 export default function SchedulePage() {
   const { t, i18n } = useTranslation();
   const labels = useEnumLabels();
-  const { hasAnyRole } = useAuth();
+  const { user, hasAnyRole } = useAuth();
   const canEdit = hasAnyRole(["super_admin", "dean", "vice_dean", "registrar"]);
 
   const [slots, setSlots] = useState<Slot[]>([]);
@@ -66,10 +66,22 @@ export default function SchedulePage() {
   const [groupId, setGroupId] = useState<string>("");
   const [semesterId, setSemesterId] = useState<string>("");
 
+  const [studentProfile, setStudentProfile] = useState<any>(null);
+
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<Lesson | null>(null);
-  const [form, setForm] = useState({
-    weekday: "mon" as Weekday,
+  const [form, setForm] = useState<{
+    weekday: Weekday;
+    week_type: WeekType;
+    time_slot_id: string;
+    subject_id: string;
+    teacher_id: string;
+    classroom_id: string;
+    lesson_kind: string;
+    subgroup: string;
+    notes: string;
+  }>({
+    weekday: "monday" as Weekday,
     week_type: "weekly" as WeekType,
     time_slot_id: "",
     subject_id: "",
@@ -81,7 +93,7 @@ export default function SchedulePage() {
   });
 
   const loadBase = async () => {
-    const [sl, g, sub, cl, sem, prof, ur] = await Promise.all([
+    const [sl, g, sub, cl, sem, prof, ur, std] = await Promise.all([
       supabase.from("time_slots").select("*").order("slot_number"),
       supabase.from("groups").select("id, name, code, faculty_id").is("deleted_at", null).eq("is_active", true).order("name"),
       supabase.from("subjects").select("id, code, name_tg, name_ru").is("deleted_at", null).order("code"),
@@ -89,6 +101,7 @@ export default function SchedulePage() {
       supabase.from("semesters").select("id, type, is_current").order("start_date", { ascending: false }),
       supabase.from("profiles").select("user_id, first_name, last_name").is("deleted_at", null),
       supabase.from("user_roles").select("user_id").in("role", ["teacher", "head_of_department"]).is("revoked_at", null),
+      hasAnyRole(["student"]) ? supabase.from("students").select("id, group_id").eq("user_id", user!.id).maybeSingle() : Promise.resolve({ data: null }),
     ]);
     setSlots((sl.data ?? []) as Slot[]);
     setGroups((g.data ?? []) as Group[]);
@@ -98,8 +111,16 @@ export default function SchedulePage() {
     setSemesters(sems);
     const teacherIds = new Set((ur.data ?? []).map((r: any) => r.user_id));
     setTeachers(((prof.data ?? []) as Teacher[]).filter((p) => teacherIds.has(p.user_id)));
-    if (!semesterId) setSemesterId(sems.find((s) => s.is_current)?.id ?? sems[0]?.id ?? "");
-    if (!groupId) setGroupId((g.data ?? [])[0]?.id ?? "");
+    
+    const curSemId = sems.find((s) => s.is_current)?.id ?? sems[0]?.id ?? "";
+    setSemesterId(curSemId);
+
+    if (std?.data) {
+      setStudentProfile(std.data);
+      setGroupId(std.data.group_id);
+    } else {
+      setGroupId((g.data ?? [])[0]?.id ?? "");
+    }
   };
 
   const loadLessons = async () => {
@@ -212,16 +233,18 @@ export default function SchedulePage() {
 
       <Card>
         <CardContent className="pt-6 space-y-4">
-          <div className="flex gap-3 flex-wrap">
-            <div className="space-y-1.5 min-w-[220px]">
-              <Label className="text-xs">{t("schedule.group")}</Label>
-              <Select value={groupId} onValueChange={setGroupId}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {groups.map((g) => <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            </div>
+          <div className="flex gap-3 flex-wrap items-center">
+            {!hasAnyRole(["student"]) && (
+              <div className="space-y-1.5 min-w-[220px]">
+                <Label className="text-xs">{t("schedule.group")}</Label>
+                <Select value={groupId} onValueChange={setGroupId}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {groups.map((g) => <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
             <div className="space-y-1.5 min-w-[220px]">
               <Label className="text-xs">Семестр</Label>
               <Select value={semesterId} onValueChange={setSemesterId}>
@@ -235,6 +258,11 @@ export default function SchedulePage() {
                 </SelectContent>
               </Select>
             </div>
+            {hasAnyRole(["student"]) && (
+              <Badge variant="outline" className="h-10 px-4 bg-primary/5 border-primary/20 text-primary font-medium">
+                Гурӯҳи шумо: {groups.find(g => g.id === groupId)?.name || "—"}
+              </Badge>
+            )}
             {canEdit && (
               <div className="flex items-end">
                 <Button 

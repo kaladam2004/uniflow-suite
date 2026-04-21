@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -143,7 +143,7 @@ export default function HeadOfDepartmentPage() {
   });
 
   return (
-    <div className="p-6 space-y-6 max-w-6xl">
+    <div className="space-y-6 max-w-6xl">
       <div className="flex items-center gap-3">
         <Briefcase className="h-6 w-6 text-primary" />
         <div>
@@ -154,12 +154,24 @@ export default function HeadOfDepartmentPage() {
 
       {/* Stats */}
       <div className="grid grid-cols-3 gap-4">
-        <div className="p-4 rounded-lg bg-muted/40"><p className="text-xs text-muted-foreground">Омӯзгорон</p><p className="text-3xl font-bold">{teachers.length}</p></div>
-        <div className="p-4 rounded-lg bg-muted/40"><p className="text-xs text-muted-foreground">Юкламаҳо</p><p className="text-3xl font-bold">{loads.length}</p></div>
-        <div className={`p-4 rounded-lg ${pendingSyllabi.length > 0 ? "bg-yellow-50 dark:bg-yellow-950" : "bg-muted/40"}`}>
-          <p className="text-xs text-muted-foreground">Силлабусҳо дар интизор</p>
-          <p className={`text-3xl font-bold ${pendingSyllabi.length > 0 ? "text-yellow-600" : ""}`}>{pendingSyllabi.length}</p>
-        </div>
+        <Card>
+          <CardContent className="p-4">
+            <p className="text-xs text-muted-foreground uppercase tracking-wide">Омӯзгорон</p>
+            <p className="text-3xl font-bold mt-1">{teachers.length}</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-4">
+            <p className="text-xs text-muted-foreground uppercase tracking-wide">Юкламаҳо</p>
+            <p className="text-3xl font-bold mt-1">{loads.length}</p>
+          </CardContent>
+        </Card>
+        <Card className={pendingSyllabi.length > 0 ? "border-yellow-300 dark:border-yellow-700" : ""}>
+          <CardContent className="p-4">
+            <p className="text-xs text-muted-foreground uppercase tracking-wide">Силлабус дар интизор</p>
+            <p className={`text-3xl font-bold mt-1 ${pendingSyllabi.length > 0 ? "text-yellow-600" : ""}`}>{pendingSyllabi.length}</p>
+          </CardContent>
+        </Card>
       </div>
 
       <Tabs defaultValue="teachers">
@@ -231,7 +243,7 @@ export default function HeadOfDepartmentPage() {
                     <TableCell className="text-sm text-muted-foreground">{l.semester?.academic_year?.name} — {l.semester?.type}</TableCell>
                     <TableCell className="text-center text-sm">{l.hours_per_week}</TableCell>
                     <TableCell>
-                      <button onClick={() => removeLoad.mutate(l.id)} className="text-red-500 hover:text-red-700 text-xs">Ҳазф</button>
+                      <Button size="sm" variant="ghost" className="text-destructive hover:text-destructive h-7 text-xs px-2" onClick={() => removeLoad.mutate(l.id)}>Ҳазф</Button>
                     </TableCell>
                   </TableRow>
                 ))}

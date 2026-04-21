@@ -1,17 +1,14 @@
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Users, TrendingUp, AlertTriangle, FileCheck, GraduationCap } from "lucide-react";
-
-function initials(first?: string|null, last?: string|null) {
-  return `${first?.[0]??""} ${last?.[0]??""}`.trim().toUpperCase() || "?";
-}
+import { initials } from "@/lib/utils";
 
 export default function CuratorDashboardPage() {
   const { user } = useAuth();
@@ -125,7 +122,7 @@ export default function CuratorDashboardPage() {
   }
 
   return (
-    <div className="p-6 space-y-6 max-w-6xl">
+    <div className="space-y-6 max-w-6xl">
       <div className="flex items-center gap-3">
         <Users className="h-6 w-6 text-primary" />
         <div>
@@ -136,19 +133,30 @@ export default function CuratorDashboardPage() {
 
       {/* Stats */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <div className="p-4 rounded-lg bg-muted/40"><p className="text-xs text-muted-foreground">Донишҷӯён</p><p className="text-3xl font-bold">{students.length}</p></div>
-        <div className={`p-4 rounded-lg ${verified === students.length ? "bg-green-50 dark:bg-green-950" : "bg-yellow-50 dark:bg-yellow-950"}`}>
-          <p className="text-xs text-muted-foreground">Шартнома ✓</p>
-          <p className="text-3xl font-bold">{verified} / {students.length}</p>
-        </div>
-        <div className={`p-4 rounded-lg ${nbCount > 0 ? "bg-red-50 dark:bg-red-950" : "bg-muted/40"}`}>
-          <p className="text-xs text-muted-foreground">НБ</p>
-          <p className="text-3xl font-bold text-red-600">{nbCount}</p>
-        </div>
-        <div className={`p-4 rounded-lg ${highRisk > 0 ? "bg-orange-50 dark:bg-orange-950" : "bg-muted/40"}`}>
-          <p className="text-xs text-muted-foreground">Хавфи баланд</p>
-          <p className="text-3xl font-bold text-orange-600">{highRisk}</p>
-        </div>
+        <Card>
+          <CardContent className="p-4">
+            <p className="text-xs text-muted-foreground uppercase tracking-wide">Донишҷӯён</p>
+            <p className="text-3xl font-bold mt-1">{students.length}</p>
+          </CardContent>
+        </Card>
+        <Card className={verified === students.length ? "border-green-300 dark:border-green-700" : "border-yellow-300 dark:border-yellow-700"}>
+          <CardContent className="p-4">
+            <p className="text-xs text-muted-foreground uppercase tracking-wide">Шартнома</p>
+            <p className="text-3xl font-bold mt-1">{verified} / {students.length}</p>
+          </CardContent>
+        </Card>
+        <Card className={nbCount > 0 ? "border-red-300 dark:border-red-700" : ""}>
+          <CardContent className="p-4">
+            <p className="text-xs text-muted-foreground uppercase tracking-wide">НБ</p>
+            <p className={`text-3xl font-bold mt-1 ${nbCount > 0 ? "text-destructive" : ""}`}>{nbCount}</p>
+          </CardContent>
+        </Card>
+        <Card className={highRisk > 0 ? "border-orange-300 dark:border-orange-700" : ""}>
+          <CardContent className="p-4">
+            <p className="text-xs text-muted-foreground uppercase tracking-wide">Хавфи баланд</p>
+            <p className={`text-3xl font-bold mt-1 ${highRisk > 0 ? "text-orange-600" : ""}`}>{highRisk}</p>
+          </CardContent>
+        </Card>
       </div>
 
       <Tabs defaultValue="students">

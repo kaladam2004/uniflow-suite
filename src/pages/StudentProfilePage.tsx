@@ -14,10 +14,7 @@ import {
   GraduationCap, FileCheck, Home, AlertTriangle, ScrollText,
   Printer, CalendarClock, Library,
 } from "lucide-react";
-
-function initials(first?: string | null, last?: string | null) {
-  return `${first?.[0] ?? ""}${last?.[0] ?? ""}`.toUpperCase() || "?";
-}
+import { initials } from "@/lib/utils";
 
 function InfoRow({ label, value }: { label: string; value?: string | null }) {
   if (!value) return null;
@@ -349,20 +346,20 @@ export default function StudentProfilePage() {
       </Card>
 
       {/* ── TABS ── */}
-      <Tabs defaultValue="info">
+      <Tabs defaultValue="schedule">
         <TabsList className="flex-wrap h-auto gap-1">
-          <TabsTrigger value="info"><User className="h-3.5 w-3.5 mr-1" />Маълумот</TabsTrigger>
           <TabsTrigger value="schedule"><CalendarClock className="h-3.5 w-3.5 mr-1" />Ҷадвал</TabsTrigger>
-          <TabsTrigger value="attendance"><CalendarDays className="h-3.5 w-3.5 mr-1" />Иштирок</TabsTrigger>
+          <TabsTrigger value="attendance">
+            <CalendarDays className="h-3.5 w-3.5 mr-1" />Иштирок
+            {nbRecords.length > 0 && <Badge variant="destructive" className="ml-1 h-4 px-1 text-[10px]">{nbRecords.length}</Badge>}
+          </TabsTrigger>
           <TabsTrigger value="ratings"><TrendingUp className="h-3.5 w-3.5 mr-1" />Рейтинг</TabsTrigger>
-          <TabsTrigger value="exams"><GraduationCap className="h-3.5 w-3.5 mr-1" />Имтиҳонҳо</TabsTrigger>
           <TabsTrigger value="results"><ScrollText className="h-3.5 w-3.5 mr-1" />Натиҷаҳо</TabsTrigger>
+          <TabsTrigger value="exams"><GraduationCap className="h-3.5 w-3.5 mr-1" />Имтиҳонҳо</TabsTrigger>
           <TabsTrigger value="homework"><BookOpen className="h-3.5 w-3.5 mr-1" />Вазифа</TabsTrigger>
-          <TabsTrigger value="syllabus"><Library className="h-3.5 w-3.5 mr-1" />Силлабус</TabsTrigger>
           <TabsTrigger value="contract"><FileCheck className="h-3.5 w-3.5 mr-1" />Шартнома</TabsTrigger>
-          {nbRecords.length > 0 && (
-            <TabsTrigger value="nb"><AlertTriangle className="h-3.5 w-3.5 mr-1 text-red-500" />НБ</TabsTrigger>
-          )}
+          <TabsTrigger value="syllabus"><Library className="h-3.5 w-3.5 mr-1" />Силлабус</TabsTrigger>
+          <TabsTrigger value="info"><User className="h-3.5 w-3.5 mr-1" />Маълумот</TabsTrigger>
           {dormApp && (
             <TabsTrigger value="dorm"><Home className="h-3.5 w-3.5 mr-1" />Хобгоҳ</TabsTrigger>
           )}
@@ -489,9 +486,10 @@ export default function StudentProfilePage() {
                     НБ эълон шудааст ({nbRecords.length} фан)
                   </div>
                   {nbRecords.map(nb => (
-                    <p key={nb.id} className="text-sm text-red-600 dark:text-red-400">
-                      • {nb.subject?.name_tg} — {nb.absence_count} дарс ғоибӣ
-                    </p>
+                    <div key={nb.id} className="flex justify-between items-start text-sm text-red-600 dark:text-red-400 py-1 border-t border-red-200/50 first:border-0">
+                      <span>• {nb.subject?.name_tg}</span>
+                      <span className="font-bold shrink-0 ml-2">{nb.absence_count}/{nb.total_lessons} ғоибӣ</span>
+                    </div>
                   ))}
                 </div>
               )}
@@ -760,40 +758,6 @@ export default function StudentProfilePage() {
             </CardContent>
           </Card>
         </TabsContent>
-
-        {/* ── NB ── */}
-        {nbRecords.length > 0 && (
-          <TabsContent value="nb">
-            <Card>
-              <CardHeader><CardTitle className="text-base flex items-center gap-2 text-red-600">
-                <AlertTriangle className="h-4 w-4" />НБ — Нарасидан ба миёна
-              </CardTitle></CardHeader>
-              <CardContent>
-                <div className="space-y-3">
-                  {nbRecords.map(nb => (
-                    <div key={nb.id} className="p-3 rounded-md border border-red-200 bg-red-50 dark:bg-red-950 dark:border-red-800">
-                      <div className="flex justify-between items-start">
-                        <div>
-                          <p className="font-medium text-sm">{nb.subject?.name_tg}</p>
-                          <p className="text-xs text-muted-foreground">{nb.subject?.code}</p>
-                        </div>
-                        <div className="text-right text-sm">
-                          <p className="text-red-700 dark:text-red-300 font-bold">{nb.absence_count} / {nb.total_lessons}</p>
-                          <p className="text-xs text-muted-foreground">ғоибӣ</p>
-                        </div>
-                      </div>
-                      {nb.nb_declared_at && (
-                        <p className="text-xs text-muted-foreground mt-1">
-                          НБ эълон: {new Date(nb.nb_declared_at).toLocaleDateString("tg-TJ")}
-                        </p>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-          </TabsContent>
-        )}
 
         {/* ── DORM ── */}
         {dormApp && (

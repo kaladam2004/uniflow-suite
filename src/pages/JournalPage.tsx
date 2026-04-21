@@ -55,6 +55,8 @@ export default function JournalPage() {
   const [slots, setSlots] = useState<Slot[]>([]);
   const [subjects, setSubjects] = useState<Subject[]>([]);
   const [groups, setGroups] = useState<Group[]>([]);
+  const [studentGroupId, setStudentGroupId] = useState<string | null>(null);
+  const [studentId, setStudentId] = useState<string | null>(null);
 
   const [lessonId, setLessonId] = useState("");
   const [date, setDate] = useState<string>(new Date().toISOString().slice(0, 10));
@@ -70,20 +72,39 @@ export default function JournalPage() {
 
   const loadLessons = async () => {
     let lessonsQ = supabase.from("schedule_lessons").select("*").is("deleted_at", null);
-    // Омӯзгор танҳо дарсҳои худро мебинад
-    if (hasAnyRole(["teacher"]) && !hasAnyRole(["super_admin", "dean", "vice_dean", "head_of_department", "curator"]) && user) {
+
+    if (isStudent && user) {
+      // Студент танҳо дарсҳои гурӯҳи худро мебинад
+      const { data: stdData } = await supabase
+        .from("students")
+        .select("id, group_id")
+        .eq("user_id", user.id)
+        .maybeSingle();
+      if (stdData?.group_id) {
+        setStudentGroupId(stdData.group_id);
+        setStudentId(stdData.id);
+        lessonsQ = lessonsQ.eq("group_id", stdData.group_id);
+      }
+    } else if (hasAnyRole(["teacher"]) && !hasAnyRole(["super_admin", "dean", "vice_dean", "head_of_department", "curator"]) && user) {
+      // Омӯзгор танҳо дарсҳои худро мебинад
       lessonsQ = lessonsQ.eq("teacher_id", user.id);
     }
+
     const [lessonsRes, slotsRes, subjectsRes, groupsRes] = await Promise.all([
       lessonsQ,
       supabase.from("time_slots").select("*").order("slot_number"),
       supabase.from("subjects").select("id, code, name_tg, name_ru").is("deleted_at", null),
       supabase.from("groups").select("id, name, code").is("deleted_at", null),
     ]);
-    setLessons((lessonsRes.data ?? []) as Lesson[]);
+    const loadedLessons = (lessonsRes.data ?? []) as Lesson[];
+    setLessons(loadedLessons);
     setSlots((slotsRes.data ?? []) as Slot[]);
     setSubjects((subjectsRes.data ?? []) as Subject[]);
     setGroups((groupsRes.data ?? []) as Group[]);
+    // Студент учун аввалин дарсро автоматик интихоб кун
+    if (isStudent && loadedLessons.length > 0 && !lessonId) {
+      setLessonId(loadedLessons[0].id);
+    }
   };
 
   const loadStudents = async (groupId: string) => {

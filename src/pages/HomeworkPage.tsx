@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,12 +11,13 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { BookOpen, Plus, Clock, CheckCircle, AlertCircle } from "lucide-react";
+import { BookOpen, Plus, Clock, CheckCircle, AlertCircle, Send, FileUp, ListChecks, History, FileText } from "lucide-react";
 import { toast } from "sonner";
 
 const STATUS_BADGES: Record<string, { label: string; variant: "default" | "secondary" | "destructive" | "outline" }> = {
-  not_submitted: { label: "Ирсол нашуд", variant: "secondary" },
+  pending: { label: "Ирсол нашуд", variant: "secondary" },
   submitted: { label: "Ирсол шуд", variant: "outline" },
   graded: { label: "Баҳогузорӣ шуд", variant: "default" },
   late: { label: "Дер", variant: "destructive" },
@@ -29,7 +30,7 @@ export default function HomeworkPage() {
   const isStudent = hasAnyRole(["student"]);
   const [createDialog, setCreateDialog] = useState(false);
   const [gradeDialog, setGradeDialog] = useState<any>(null);
-  const [submitDialog, setSubmitDialog] = useState<any>(null);
+  const [submitSheet, setSubmitSheet] = useState<any>(null);
   const [form, setForm] = useState({ subject_id: "", group_id: "", title: "", description: "", due_date: "", max_score: "100" });
   const [gradeForm, setGradeForm] = useState({ score: "", feedback: "" });
   const [submitForm, setSubmitForm] = useState({ file_url: "", text_answer: "" });
@@ -146,7 +147,7 @@ export default function HomeworkPage() {
 
   const submitHw = useMutation({
     mutationFn: async (assignmentId: string) => {
-      const isLate = submitDialog?.due_date && new Date() > new Date(submitDialog.due_date);
+      const isLate = submitSheet?.due_date && new Date() > new Date(submitSheet.due_date);
       const { error } = await supabase.from("homework_submissions").upsert({
         assignment_id: assignmentId,
         homework_id: assignmentId,
@@ -160,7 +161,7 @@ export default function HomeworkPage() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["my-submissions"] });
-      setSubmitDialog(null);
+      setSubmitSheet(null);
       setSubmitForm({ file_url: "", text_answer: "" });
       toast.success("Вазифа ирсол шуд");
     },
@@ -294,81 +295,115 @@ export default function HomeworkPage() {
 
   // Student view
   return (
-    <div className="p-6 space-y-6 max-w-5xl">
+    <div className="p-6 space-y-6 max-w-5xl mx-auto">
       <div className="flex items-center gap-3">
-        <BookOpen className="h-6 w-6 text-primary" />
-        <h1 className="text-2xl font-bold">Вазифаҳои хонагӣ</h1>
+        <BookOpen className="h-8 w-8 text-indigo-600" />
+        <div>
+          <h1 className="text-2xl font-extrabold tracking-tight">Вазифаҳои хонагӣ</h1>
+          <p className="text-sm text-muted-foreground">Идоракунии супоришҳо ва ирсоли ҷавобҳо</p>
+        </div>
       </div>
 
-      <Tabs defaultValue="active">
-        <TabsList>
-          <TabsTrigger value="active"><Clock className="h-3.5 w-3.5 mr-1" />Ҷорӣ</TabsTrigger>
-          <TabsTrigger value="submitted"><CheckCircle className="h-3.5 w-3.5 mr-1" />Ирсолшуда</TabsTrigger>
+      <Tabs defaultValue="active" className="w-full">
+        <TabsList className="bg-muted/50 p-1 mb-4">
+          <TabsTrigger value="active" className="data-[state=active]:bg-white data-[state=active]:shadow-sm">
+            <ListChecks className="h-4 w-4 mr-2" />Ҷорӣ
+          </TabsTrigger>
+          <TabsTrigger value="submitted" className="data-[state=active]:bg-white data-[state=active]:shadow-sm">
+            <History className="h-4 w-4 mr-2" />Ирсолшуда
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="active">
-          <div className="space-y-3">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {homeworks.filter((hw: any) => {
               const sub = submissions.find((s: any) => s.assignment_id === hw.id);
               return !sub || sub.status === "not_submitted";
             }).map((hw: any) => {
               const isExpired = hw.due_date && new Date(hw.due_date) < new Date();
               return (
-                <Card key={hw.id}>
-                  <CardContent className="pt-4 flex items-start justify-between gap-4">
-                    <div>
-                      <p className="font-semibold text-sm">{hw.title}</p>
-                      <p className="text-xs text-muted-foreground mt-0.5">{hw.subject?.name_tg} • {hw.group?.name}</p>
-                      {hw.description && <p className="text-sm mt-2 text-muted-foreground">{hw.description}</p>}
-                      {hw.due_date && (
-                        <p className={`text-xs mt-1 flex items-center gap-1 ${isExpired ? "text-red-600" : "text-muted-foreground"}`}>
-                          <Clock className="h-3 w-3" />Мӯҳлат: {new Date(hw.due_date).toLocaleString("tg-TJ")}
-                          {isExpired && " (гузашт)"}
-                        </p>
-                      )}
+                <Card key={hw.id} className="border-none shadow-premium hover:shadow-lg transition-all group">
+                  <CardHeader className="pb-2">
+                    <div className="flex justify-between items-start">
+                      <Badge variant="outline" className="bg-indigo-50 text-indigo-700 border-indigo-100">
+                        {hw.subject?.name_tg}
+                      </Badge>
+                      <Badge variant="secondary" className="font-mono text-[10px]">
+                        Max {hw.max_score}
+                      </Badge>
                     </div>
-                    <Button size="sm" onClick={() => { setSubmitDialog(hw); setSubmitForm({ file_url: "", text_answer: "" }); }}>
-                      Ирсол кардан
-                    </Button>
+                    <CardTitle className="text-lg font-bold mt-2 group-hover:text-indigo-600 transition-colors">
+                      {hw.title}
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-3 pb-4">
+                    {hw.description && (
+                      <p className="text-sm text-muted-foreground line-clamp-2 italic">
+                        "{hw.description}"
+                      </p>
+                    )}
+                    <div className={`flex items-center gap-1.5 text-xs font-medium ${isExpired ? "text-rose-600" : "text-muted-foreground"}`}>
+                      <Clock className="h-3.5 w-3.5" />
+                      Мӯҳлат: {new Date(hw.due_date).toLocaleString("tg-TJ")}
+                      {isExpired && " (гузашт)"}
+                    </div>
                   </CardContent>
+                  <CardFooter className="pt-0 border-t border-gray-50 flex justify-end p-4">
+                    <Button size="sm" className="bg-indigo-600 hover:bg-indigo-700" onClick={() => { setSubmitSheet(hw); setSubmitForm({ file_url: "", text_answer: "" }); }}>
+                      <Send className="h-3.5 w-3.5 mr-2" /> Ирсол кардан
+                    </Button>
+                  </CardFooter>
                 </Card>
               );
             })}
             {homeworks.filter((hw: any) => !submissions.find((s: any) => s.assignment_id === hw.id && s.status !== "not_submitted")).length === 0 && (
-              <div className="text-center py-12 text-muted-foreground">
-                <CheckCircle className="h-10 w-10 mx-auto mb-3 opacity-30" />
-                <p>Ҳамаи вазифаҳо иҷро шуданд</p>
+              <div className="col-span-full text-center py-20 bg-white rounded-3xl border-2 border-dashed border-gray-100">
+                <CheckCircle className="h-14 w-14 mx-auto mb-4 text-green-500 opacity-40" />
+                <h3 className="text-lg font-bold text-gray-800">Ҳамаи вазифаҳо иҷро шуданд!</h3>
+                <p className="text-sm text-muted-foreground">Шумо дар тӯдаи пешсафон ҳастед.</p>
               </div>
             )}
           </div>
         </TabsContent>
 
         <TabsContent value="submitted">
-          <Card>
+          <Card className="border-none shadow-premium overflow-hidden">
             <Table>
-              <TableHeader>
+              <TableHeader className="bg-gray-50/50">
                 <TableRow>
-                  <TableHead>Вазифа</TableHead>
-                  <TableHead>Фан</TableHead>
-                  <TableHead>Ҳолат</TableHead>
-                  <TableHead>Баҳо</TableHead>
-                  <TableHead>Тавсия</TableHead>
+                  <TableHead className="font-bold">Вазифа</TableHead>
+                  <TableHead className="font-bold">Ҳолат</TableHead>
+                  <TableHead className="font-bold">Баҳо / Макс</TableHead>
+                  <TableHead className="font-bold">Тавсия</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {submissions.length === 0 ? (
-                  <TableRow><TableCell colSpan={5} className="text-center py-6 text-muted-foreground">Ирсолот нест</TableCell></TableRow>
+                  <TableRow><TableCell colSpan={4} className="text-center py-12 text-muted-foreground italic">Шумо ҳанӯз ягон вазифаро ирсол накардаед.</TableCell></TableRow>
                 ) : submissions.map((sub: any) => (
-                  <TableRow key={sub.id}>
-                    <TableCell className="font-medium text-sm">{sub.assignment?.title}</TableCell>
-                    <TableCell className="text-sm">{sub.assignment?.subject?.name_tg}</TableCell>
+                  <TableRow key={sub.id} className="hover:bg-gray-50/30 transition-colors">
+                    <TableCell className="py-4">
+                      <p className="font-bold text-sm">{sub.assignment?.title}</p>
+                      <p className="text-[10px] text-muted-foreground mt-0.5">{sub.assignment?.subject?.name_tg}</p>
+                    </TableCell>
                     <TableCell>
-                      <Badge variant={STATUS_BADGES[sub.status]?.variant ?? "secondary"} className="text-xs">
+                      <Badge variant={STATUS_BADGES[sub.status]?.variant ?? "outline"} className="text-[10px] px-2 py-0">
                         {STATUS_BADGES[sub.status]?.label ?? sub.status}
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-sm">{sub.score !== null ? `${sub.score} / ${sub.assignment?.max_score}` : "—"}</TableCell>
-                    <TableCell className="text-sm text-muted-foreground">{sub.feedback || "—"}</TableCell>
+                    <TableCell>
+                      {sub.score !== null ? (
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-sm font-extrabold text-indigo-600">{sub.score}</span>
+                          <span className="text-xs text-muted-foreground">/ {sub.assignment?.max_score}</span>
+                        </div>
+                      ) : (
+                        <span className="text-muted-foreground text-xs italic">Дар интизорӣ</span>
+                      )}
+                    </TableCell>
+                    <TableCell className="max-w-[200px]">
+                      <p className="text-xs text-muted-foreground line-clamp-2">{sub.feedback || "—"}</p>
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -377,21 +412,57 @@ export default function HomeworkPage() {
         </TabsContent>
       </Tabs>
 
-      {/* Submit Dialog */}
-      <Dialog open={!!submitDialog} onOpenChange={() => setSubmitDialog(null)}>
-        <DialogContent>
-          <DialogHeader><DialogTitle>Вазифаро ирсол кардан</DialogTitle></DialogHeader>
-          <p className="text-sm text-muted-foreground">{submitDialog?.title}</p>
-          <div className="space-y-3">
-            <div><Label>Линки файл</Label><Input value={submitForm.file_url} onChange={e => setSubmitForm(p => ({ ...p, file_url: e.target.value }))} placeholder="https://…" /></div>
-            <div><Label>Ё матн ворид кунед</Label><Textarea value={submitForm.text_answer} onChange={e => setSubmitForm(p => ({ ...p, text_answer: e.target.value }))} rows={4} /></div>
+      {/* Submit Sheet (Drawer) */}
+      <Sheet open={!!submitSheet} onOpenChange={() => setSubmitSheet(null)}>
+        <SheetContent className="sm:max-w-md">
+          <SheetHeader className="mb-6">
+            <SheetTitle className="text-2xl font-extrabold">Супоридани вазифа</SheetTitle>
+            <SheetDescription className="text-indigo-600 font-medium">
+              {submitSheet?.title}
+            </SheetDescription>
+          </SheetHeader>
+          
+          <div className="space-y-6 pt-4">
+            <div className="space-y-2">
+              <Label className="flex items-center gap-2">
+                <FileUp className="h-4 w-4 text-muted-foreground" /> Линки файл (Google Drive/Dropbox)
+              </Label>
+              <Input 
+                value={submitForm.file_url} 
+                onChange={e => setSubmitForm(p => ({ ...p, file_url: e.target.value }))} 
+                placeholder="https://drive.google.com/…" 
+                className="bg-muted/30 focus-visible:ring-indigo-500"
+              />
+              <p className="text-[10px] text-muted-foreground">Линки маводи омодакардаатонро ворид кунед.</p>
+            </div>
+            
+            <div className="space-y-2">
+              <Label className="flex items-center gap-2">
+                <FileText className="h-4 w-4 text-muted-foreground" /> Ҷавоби хаттӣ
+              </Label>
+              <Textarea 
+                value={submitForm.text_answer} 
+                onChange={e => setSubmitForm(p => ({ ...p, text_answer: e.target.value }))} 
+                rows={8} 
+                placeholder="Ҷавоби худро дар ин ҷо нависед..."
+                className="bg-muted/30 focus-visible:ring-indigo-500 resize-none"
+              />
+            </div>
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setSubmitDialog(null)}>Бекор</Button>
-            <Button onClick={() => { if (!submitForm.file_url && !submitForm.text_answer) return; submitHw.mutate(submitDialog.id); }} disabled={submitHw.isPending}>Ирсол кардан</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+
+          <SheetFooter className="mt-8">
+            <Button variant="outline" className="flex-1" onClick={() => setSubmitSheet(null)}>Бекор</Button>
+            <Button 
+              className="flex-1 bg-indigo-600 hover:bg-indigo-700"
+              onClick={() => { if (!submitForm.file_url && !submitForm.text_answer) return; submitHw.mutate(submitSheet.id); }} 
+              disabled={submitHw.isPending}
+            >
+              Ирсол кардан
+            </Button>
+          </SheetFooter>
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }
+

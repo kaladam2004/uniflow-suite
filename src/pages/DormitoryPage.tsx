@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Home, Plus, CheckCircle, XCircle, Clock, BedDouble, Users, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
@@ -169,73 +169,148 @@ export default function DormitoryPage() {
   // STUDENT VIEW
   if (isStudent) {
     const appStatus = APP_STATUS[myApp?.status ?? ""];
+    
     return (
-      <div className="max-w-2xl mx-auto p-6 space-y-6">
-        <div className="flex items-center gap-3">
-          <Home className="h-6 w-6 text-primary" />
-          <h1 className="text-2xl font-bold">Хобгоҳ</h1>
+      <div className="max-w-4xl mx-auto p-6 space-y-8">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="h-12 w-12 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center">
+              <Home className="h-6 w-6" />
+            </div>
+            <div>
+              <h1 className="text-2xl font-extrabold tracking-tight">Хобгоҳ</h1>
+              <p className="text-sm text-muted-foreground">Идоракунии ҷойи истиқомат ва дархостҳо</p>
+            </div>
+          </div>
+          {myApp && !myAllocation && (
+            <Badge variant={appStatus?.variant ?? "secondary"} className="h-8 px-4 text-sm font-bold shadow-sm">
+              {appStatus?.label ?? myApp.status}
+            </Badge>
+          )}
         </div>
 
-        {/* Current allocation */}
-        {myAllocation && (
-          <Card className="border-green-200 bg-green-50 dark:bg-green-950">
-            <CardContent className="pt-6 space-y-2">
-              <div className="flex items-center gap-2 text-green-700 dark:text-green-300 font-semibold">
-                <CheckCircle className="h-5 w-5" />Шумо дар хобгоҳ ҷой доред
+        {/* Current allocation Card */}
+        {myAllocation ? (
+          <Card className="border-none shadow-premium bg-gradient-to-br from-indigo-50 to-white overflow-hidden relative">
+            <div className="absolute top-0 left-0 w-1.5 h-full bg-indigo-600" />
+            <CardHeader className="pb-2">
+              <div className="flex items-center gap-2 text-indigo-600 font-bold uppercase tracking-wider text-xs">
+                <CheckCircle className="h-4 w-4" /> Ҷойи ҷории шумо
               </div>
-              <div className="text-sm space-y-1">
-                <p><span className="text-muted-foreground">Хобгоҳ:</span> <strong>{myAllocation.bed?.room?.dormitory?.name}</strong></p>
-                <p><span className="text-muted-foreground">Хона:</span> <strong>{myAllocation.bed?.room?.room_number}</strong></p>
-                <p><span className="text-muted-foreground">Кат:</span> <strong>{myAllocation.bed?.bed_number}</strong></p>
-                <p><span className="text-muted-foreground">Суроға:</span> {myAllocation.bed?.room?.dormitory?.address}</p>
-                <p><span className="text-muted-foreground">Аз:</span> {myAllocation.start_date}</p>
+            </CardHeader>
+            <CardContent className="space-y-6 pt-2">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div className="space-y-4">
+                  <div className="flex items-start gap-3">
+                    <div className="h-10 w-10 rounded bg-indigo-100 text-indigo-600 flex items-center justify-center shrink-0">
+                      <BedDouble className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <p className="text-xs text-muted-foreground uppercase font-bold tracking-tight">Хобгоҳ ва хона</p>
+                      <p className="font-extrabold text-lg">{myAllocation.bed?.room?.dormitory?.name}</p>
+                      <p className="text-sm text-indigo-600 font-medium">Хонаи {myAllocation.bed?.room?.room_number} • Кат №{myAllocation.bed?.bed_number}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-start gap-3">
+                    <div className="h-10 w-10 rounded bg-gray-100 text-gray-600 flex items-center justify-center shrink-0">
+                      <Clock className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <p className="text-xs text-muted-foreground uppercase font-bold tracking-tight">Санаи ҷойгиршавӣ</p>
+                      <p className="font-bold">{new Date(myAllocation.start_date).toLocaleDateString("tg-TJ")}</p>
+                    </div>
+                  </div>
+                </div>
+                <div className="bg-white/60 rounded-2xl p-4 border border-indigo-50 space-y-3">
+                  <p className="text-xs font-bold text-gray-800 uppercase">Талаботҳо:</p>
+                  <ul className="text-sm space-y-2 text-muted-foreground">
+                    <li className="flex items-center gap-2 italic">✓ Риояи тартибот дар хобгоҳ</li>
+                    <li className="flex items-center gap-2 italic">✓ Пардохти саривақтӣ</li>
+                    <li className="flex items-center gap-2 italic">✓ Тозагии ҳуҷра</li>
+                  </ul>
+                </div>
               </div>
             </CardContent>
           </Card>
-        )}
+        ) : myApp ? (
+          /* Application status step-by-step */
+          <Card className="border-none shadow-premium bg-white">
+            <CardHeader>
+              <CardTitle className="text-lg font-bold">Раванди дархости шумо</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-8">
+               <div className="flex items-center w-full">
+                  <div className="flex flex-col items-center flex-1">
+                    <div className="h-10 w-10 rounded-full bg-green-500 text-white flex items-center justify-center font-bold">1</div>
+                    <p className="text-[10px] mt-2 font-bold uppercase">Фиристода шуд</p>
+                  </div>
+                  <div className="h-0.5 flex-1 bg-green-500" />
+                  <div className="flex flex-col items-center flex-1">
+                    <div className={`h-10 w-10 rounded-full flex items-center justify-center font-bold ${['under_review', 'approved', 'allocated'].includes(myApp.status) ? 'bg-green-500 text-white' : 'bg-muted text-muted-foreground'}`}>2</div>
+                    <p className="text-[10px] mt-2 font-bold uppercase">Дар баррасӣ</p>
+                  </div>
+                  <div className={`h-0.5 flex-1 ${['approved', 'allocated'].includes(myApp.status) ? 'bg-green-500' : 'bg-muted'}`} />
+                  <div className="flex flex-col items-center flex-1">
+                    <div className={`h-10 w-10 rounded-full flex items-center justify-center font-bold ${['allocated'].includes(myApp.status) ? 'bg-green-500 text-white' : 'bg-muted text-muted-foreground'}`}>3</div>
+                    <p className="text-[10px] mt-2 font-bold uppercase">Таъин шуд</p>
+                  </div>
+               </div>
 
-        {/* Application status */}
-        {myApp && !myAllocation && (
-          <Card>
-            <CardContent className="pt-6 space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">Ҳолати дархост</span>
-                <Badge variant={appStatus?.variant ?? "secondary"}>{appStatus?.label ?? myApp.status}</Badge>
-              </div>
-              <p className="text-xs text-muted-foreground">Фиристода: {new Date(myApp.created_at).toLocaleDateString("tg-TJ")}</p>
-              {myApp.review_notes && (
-                <div className="p-2 rounded bg-muted/40 text-sm">{myApp.review_notes}</div>
-              )}
+               {myApp.review_notes && (
+                 <div className="p-4 rounded-xl bg-rose-50 border border-rose-100 flex gap-3">
+                   <AlertTriangle className="h-5 w-5 text-rose-500 shrink-0" />
+                   <div>
+                     <p className="text-sm font-bold text-rose-900">Изоҳи мудир:</p>
+                     <p className="text-sm text-rose-800/80 italic">"{myApp.review_notes}"</p>
+                   </div>
+                 </div>
+               )}
+               
+               <div className="text-center">
+                 <p className="text-xs text-muted-foreground">Дархости №{myApp.id.slice(0,8)} аз {new Date(myApp.created_at).toLocaleDateString("tg-TJ")}</p>
+               </div>
             </CardContent>
           </Card>
-        )}
-
-        {/* No application */}
-        {!myApp && !myAllocation && (
-          <Card>
-            <CardContent className="pt-6 space-y-4">
-              <div className="flex items-start gap-3">
-                <AlertTriangle className="h-5 w-5 text-yellow-500 shrink-0 mt-0.5" />
-                <p className="text-sm">Шумо то ҳол дархост надодаед. Барои гирифтани ҷой дархост диҳед.</p>
-              </div>
-              <Button onClick={() => setAppDialog(true)} className="w-full"><Plus className="h-4 w-4 mr-1" />Дархост додан</Button>
-            </CardContent>
+        ) : (
+          /* No application */
+          <Card className="border-none shadow-premium bg-white p-8 text-center">
+            <BedDouble className="h-16 w-16 mx-auto mb-6 text-gray-200" />
+            <h3 className="text-xl font-bold text-gray-800">Дархост барои хобгоҳ</h3>
+            <p className="text-muted-foreground max-w-sm mx-auto mt-2 pb-6">Шумо то ҳол барои гирифтани ҷой дар хобгоҳ дархост нафиристодаед.</p>
+            <Button onClick={() => setAppDialog(true)} className="bg-indigo-600 hover:bg-indigo-700 px-8 shadow-lg shadow-indigo-100">
+              <Plus className="h-4 w-4 mr-2" /> Ҳозир дархост додан
+            </Button>
           </Card>
         )}
 
         <Dialog open={appDialog} onOpenChange={setAppDialog}>
-          <DialogContent>
-            <DialogHeader><DialogTitle>Дархост барои хобгоҳ</DialogTitle></DialogHeader>
-            <div><Label>Сабаб</Label><Textarea value={appReason} onChange={e => setAppReason(e.target.value)} placeholder="Сабаби зарурати хобгоҳ…" rows={3} /></div>
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setAppDialog(false)}>Бекор</Button>
-              <Button onClick={() => submitApp.mutate()}>Фиристодан</Button>
+          <DialogContent className="sm:max-w-[500px]">
+            <DialogHeader>
+              <DialogTitle className="text-2xl font-black">Дархост барои хобгоҳ</DialogTitle>
+              <DialogDescription>Лутфан сабаби зарурияти хобгоҳро муфассал баён кунед.</DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4 py-4">
+              <div className="space-y-2">
+                <Label>Сабаби дархост *</Label>
+                <Textarea 
+                  value={appReason} 
+                  onChange={e => setAppReason(e.target.value)} 
+                  placeholder="Масалан: Ман аз минтақаи дурдаст ҳастам ва ба ҷои зист ниёз дорам…" 
+                  rows={6}
+                  className="bg-muted/30 focus-visible:ring-indigo-500" 
+                />
+              </div>
+            </div>
+            <DialogFooter className="gap-2 sm:gap-0">
+              <Button variant="outline" onClick={() => setAppDialog(false)} className="flex-1">Бекор</Button>
+              <Button onClick={() => submitApp.mutate()} className="bg-indigo-600 hover:bg-indigo-700 flex-1">Фиристодан</Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
       </div>
     );
   }
+
 
   // ─────────────────────────────────────────────────────────
   // MANAGER VIEW
