@@ -289,7 +289,7 @@ export default function Dashboard() {
           {/* Quick Actions & Notifications */}
           <div className="space-y-6">
             <Card className="border-none shadow-premium bg-gradient-to-br from-indigo-50 to-white">
-              <CardHeader pb-2>
+              <CardHeader className="pb-2">
                 <CardTitle className="text-base font-bold flex items-center gap-2">
                   <Sparkles className="h-4 w-4 text-indigo-600" /> Амалҳои зуд
                 </CardTitle>

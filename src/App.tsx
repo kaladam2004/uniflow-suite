@@ -50,6 +50,9 @@ import SettingsPage from "./pages/admin/SettingsPage";
 import ApprovalInboxPage from "./pages/admin/ApprovalInboxPage";
 import MyCoursesPage from "./pages/MyCoursesPage";
 import CourseDetailPage from "./pages/CourseDetailPage";
+import StudentExamsPage from "./pages/student/StudentExamsPage";
+import StudentResultsPage from "./pages/student/StudentResultsPage";
+import StudentRatingsPage from "./pages/student/StudentRatingsPage";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -225,7 +228,22 @@ const App = () => (
                 </ProtectedRoute>
               } />
               <Route path="/exams" element={<ExamsPage />} />
+              <Route path="/student-exams" element={
+                <ProtectedRoute roles={["student"]}>
+                  <StudentExamsPage />
+                </ProtectedRoute>
+              } />
               <Route path="/results" element={<ResultsPage />} />
+              <Route path="/student-results" element={
+                <ProtectedRoute roles={["student"]}>
+                  <StudentResultsPage />
+                </ProtectedRoute>
+              } />
+              <Route path="/student-ratings" element={
+                <ProtectedRoute roles={["student"]}>
+                  <StudentRatingsPage />
+                </ProtectedRoute>
+              } />
               <Route path="/contracts" element={<ContractsPage />} />
               <Route path="/library" element={<LibraryPage />} />
               <Route path="/dormitory" element={<DormitoryPage />} />

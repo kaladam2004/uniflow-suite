@@ -241,16 +241,34 @@ export function AppSidebar() {
             roles: ["super_admin", "teacher", "vice_dean", "dean", "parent", "curator"],
           },
           {
+            title: t("nav.ratings"),
+            url: "/student-ratings",
+            icon: TrendingUp,
+            roles: ["student"],
+          },
+          {
             title: t("nav.exams"),
             url: "/exams",
             icon: GraduationCap,
             roles: ["super_admin", "exam_manager", "vice_dean", "dean", "teacher", "parent"],
           },
           {
+            title: t("nav.exams"),
+            url: "/student-exams",
+            icon: GraduationCap,
+            roles: ["student"],
+          },
+          {
             title: t("nav.results"),
             url: "/results",
             icon: FileSpreadsheet,
             roles: ["super_admin", "parent", "dean", "vice_dean", "curator", "teacher"],
+          },
+          {
+            title: t("nav.results"),
+            url: "/student-results",
+            icon: FileSpreadsheet,
+            roles: ["student"],
           },
           {
             title: t("nav.transcript"),
