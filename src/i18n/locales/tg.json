@@ -293,17 +293,6 @@
     "lab": "Лаборатория",
     "consultation": "Машварат"
   },
-  "journal": {
-    "title": "Журнали электронӣ",
-    "selectGroup": "Гурӯҳро интихоб кунед",
-    "selectSubject": "Фанро интихоб кунед",
-    "topic": "Мавзӯи дарс",
-    "attendance": "Ҳозирӣ",
-    "grade": "Баҳо",
-    "addGrade": "Илова кардани баҳо",
-    "kind": "Намуди баҳо",
-    "saveAttendance": "Захираи ҳозирӣ"
-  },
   "attendance": {
     "present": "Омад",
     "absent": "Наомад",
@@ -388,5 +377,53 @@
     "markAllRead": "Ҳама хонда",
     "noNotifications": "Огоҳиномае нест",
     "unread": "Нохонда"
+  },
+  "syllabusStatus": {
+    "draft": "Пешнавис",
+    "submitted": "Ирсол шуд",
+    "approved": "Тасдиқ шуд",
+    "rejected": "Рад шуд"
+  },
+  "syllabus": {
+    "title": "Силлабусҳо",
+    "create": "Силлабус сохтан",
+    "addTopic": "Мавзӯъ илова кардан",
+    "submit": "Ирсол кардан",
+    "approve": "Тасдиқ кардан",
+    "reject": "Рад кардан",
+    "noSyllabi": "Силлабус нест",
+    "selectSyllabus": "Силлабусро интихоб кунед",
+    "objectives": "Мақсадҳо"
+  },
+  "parentPortal": {
+    "title": "Портали волидайн",
+    "children": "Фарзандон",
+    "noChild": "Ҳисоби шумо ба ягон донишҷӯ пайваст нест. Бо регистратура тамос гиред.",
+    "ratings": "Рейтинг",
+    "results": "Натиҷа",
+    "attendanceTab": "Иштирок",
+    "contract": "Шартнома",
+    "nbAlert": "НБ эълон шудааст",
+    "noRatings": "Рейтинг нест",
+    "noResults": "Натиҷа нест",
+    "noContract": "Шартнома ирсол нашудааст",
+    "attendancePct": "Умумӣ иштирок",
+    "present": "Иштирок",
+    "absent": "Ғоиб",
+    "late": "Дер",
+    "contractNumber": "Рақам",
+    "contractAmount": "Маблағ",
+    "gradeA": "A",
+    "gradeB": "B",
+    "gradeC": "C",
+    "gradeD": "D",
+    "gradeF": "F"
+  },
+  "ai": {
+    "title": "Knowledge AI",
+    "placeholder": "Савол диҳед…",
+    "thinking": "Фикр мекунад…",
+    "error": "Хатогӣ рӯй дод. Дубора кӯшиш кунед.",
+    "retry": "Дубора кӯшиш кунед"
   }
 }

@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
@@ -13,9 +14,6 @@ import { Users, TrendingUp, GraduationCap, CalendarDays, FileCheck, ScrollText, 
 const gradeColor: Record<string, string> = {
   A: "bg-green-100 text-green-800", B: "bg-blue-100 text-blue-800",
   C: "bg-yellow-100 text-yellow-800", D: "bg-orange-100 text-orange-800", F: "bg-red-100 text-red-800",
-};
-const contractLabel: Record<string, string> = {
-  not_submitted: "Ирсол нашуд", submitted: "Дар коркард", verified: "Тасдиқ шуд", rejected: "Рад шуд",
 };
 
 function StudentCard({ student, isSelected, onClick }: { student: any; isSelected: boolean; onClick: () => void }) {
@@ -34,6 +32,7 @@ function StudentCard({ student, isSelected, onClick }: { student: any; isSelecte
 }
 
 export default function ParentPortalPage() {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const [selectedStudentId, setSelectedStudentId] = useState<string | null>(null);
 
@@ -128,7 +127,7 @@ export default function ParentPortalPage() {
     return (
       <div className="p-6 text-center text-muted-foreground">
         <Users className="h-12 w-12 mx-auto mb-3 opacity-30" />
-        <p>Ҳисоби шумо ба ягон донишҷӯ пайваст нест. Бо регистратура тамос гиред.</p>
+        <p>{t("parentPortal.noChild")}</p>
       </div>
     );
   }
@@ -137,13 +136,13 @@ export default function ParentPortalPage() {
     <div className="p-6 max-w-6xl space-y-6">
       <div className="flex items-center gap-3">
         <Users className="h-6 w-6 text-primary" />
-        <h1 className="text-2xl font-bold">Портали волидайн</h1>
+        <h1 className="text-2xl font-bold">{t("parentPortal.title")}</h1>
       </div>
 
       <div className="grid lg:grid-cols-4 gap-6">
         {/* Children list */}
         <div className="space-y-2">
-          <p className="text-xs font-semibold text-muted-foreground uppercase">Фарзандон</p>
+          <p className="text-xs font-semibold text-muted-foreground uppercase">{t("parentPortal.children")}</p>
           {children.map(c => c && (
             <StudentCard key={c.id} student={c} isSelected={c.id === selectedStudentId} onClick={() => setSelectedStudentId(c.id)} />
           ))}
@@ -156,19 +155,19 @@ export default function ParentPortalPage() {
               {/* Quick stats */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div className={`rounded-lg p-3 ${pct >= 75 ? "bg-green-50" : pct >= 50 ? "bg-yellow-50" : "bg-red-50"}`}>
-                  <p className="text-xs text-muted-foreground">Иштирок</p>
+                  <p className="text-xs text-muted-foreground">{t("parentPortal.attendanceTab")}</p>
                   <p className="text-2xl font-bold">{pct}%</p>
                 </div>
                 <div className="rounded-lg p-3 bg-muted/40">
-                  <p className="text-xs text-muted-foreground">Дарс</p>
+                  <p className="text-xs text-muted-foreground">{t("common.total")}</p>
                   <p className="text-2xl font-bold">{total}</p>
                 </div>
                 <div className="rounded-lg p-3 bg-green-50">
-                  <p className="text-xs text-muted-foreground">Ба аъло</p>
+                  <p className="text-xs text-muted-foreground">{t("results.passed")}</p>
                   <p className="text-2xl font-bold">{passed}</p>
                 </div>
                 <div className={`rounded-lg p-3 ${failed > 0 ? "bg-red-50" : "bg-muted/40"}`}>
-                  <p className="text-xs text-muted-foreground">Нагузашт</p>
+                  <p className="text-xs text-muted-foreground">{t("results.failed")}</p>
                   <p className="text-2xl font-bold">{failed}</p>
                 </div>
               </div>
@@ -176,7 +175,7 @@ export default function ParentPortalPage() {
               {nbRecords.length > 0 && (
                 <Card className="border-red-200 bg-red-50 dark:bg-red-950">
                   <CardContent className="pt-4 space-y-1">
-                    <div className="flex items-center gap-2 text-red-700 font-medium text-sm"><AlertTriangle className="h-4 w-4" />НБ эълон шудааст</div>
+                    <div className="flex items-center gap-2 text-red-700 font-medium text-sm"><AlertTriangle className="h-4 w-4" />{t("parentPortal.nbAlert")}</div>
                     {nbRecords.map((nb: any) => <p key={nb.id} className="text-xs text-red-600">• {nb.subject?.name_tg} — {nb.absence_count} ғоибӣ</p>)}
                   </CardContent>
                 </Card>
@@ -184,15 +183,15 @@ export default function ParentPortalPage() {
 
               <Tabs defaultValue="ratings">
                 <TabsList>
-                  <TabsTrigger value="ratings"><TrendingUp className="h-3.5 w-3.5 mr-1" />Рейтинг</TabsTrigger>
-                  <TabsTrigger value="results"><ScrollText className="h-3.5 w-3.5 mr-1" />Натиҷа</TabsTrigger>
-                  <TabsTrigger value="attendance"><CalendarDays className="h-3.5 w-3.5 mr-1" />Иштирок</TabsTrigger>
-                  <TabsTrigger value="contract"><FileCheck className="h-3.5 w-3.5 mr-1" />Шартнома</TabsTrigger>
+                  <TabsTrigger value="ratings"><TrendingUp className="h-3.5 w-3.5 mr-1" />{t("parentPortal.ratings")}</TabsTrigger>
+                  <TabsTrigger value="results"><ScrollText className="h-3.5 w-3.5 mr-1" />{t("parentPortal.results")}</TabsTrigger>
+                  <TabsTrigger value="attendance"><CalendarDays className="h-3.5 w-3.5 mr-1" />{t("parentPortal.attendanceTab")}</TabsTrigger>
+                  <TabsTrigger value="contract"><FileCheck className="h-3.5 w-3.5 mr-1" />{t("parentPortal.contract")}</TabsTrigger>
                 </TabsList>
 
                 <TabsContent value="ratings">
                   <Card><CardContent className="pt-4">
-                    {ratings.length === 0 ? <p className="text-muted-foreground text-sm py-2">Рейтинг нест</p> : (
+                    {ratings.length === 0 ? <p className="text-muted-foreground text-sm py-2">{t("parentPortal.noRatings")}</p> : (
                       <table className="w-full text-sm">
                         <thead><tr className="border-b text-xs text-muted-foreground uppercase"><th className="text-left py-2">Фан</th><th className="text-center">R1</th><th className="text-center">R2</th></tr></thead>
                         <tbody>
@@ -214,7 +213,7 @@ export default function ParentPortalPage() {
 
                 <TabsContent value="results">
                   <Card><CardContent className="pt-4">
-                    {results.length === 0 ? <p className="text-muted-foreground text-sm py-2">Натиҷа нест</p> : (
+                    {results.length === 0 ? <p className="text-muted-foreground text-sm py-2">{t("parentPortal.noResults")}</p> : (
                       <table className="w-full text-sm">
                         <thead><tr className="border-b text-xs text-muted-foreground uppercase"><th className="text-left py-2">Фан</th><th className="text-center">Баҳо</th><th className="text-center">Ҳолат</th></tr></thead>
                         <tbody>
@@ -238,13 +237,13 @@ export default function ParentPortalPage() {
                 <TabsContent value="attendance">
                   <Card><CardContent className="pt-4 space-y-4">
                     <div>
-                      <div className="flex justify-between text-sm mb-1"><span>Умумӣ иштирок</span><span className="font-bold">{pct}%</span></div>
+                      <div className="flex justify-between text-sm mb-1"><span>{t("parentPortal.attendancePct")}</span><span className="font-bold">{pct}%</span></div>
                       <Progress value={pct} className="h-3" />
                     </div>
                     <div className="grid grid-cols-3 gap-3 text-center text-sm">
-                      <div className="p-3 rounded bg-green-50"><p className="text-xl font-bold text-green-700">{present}</p><p className="text-muted-foreground">Иштирок</p></div>
-                      <div className="p-3 rounded bg-red-50"><p className="text-xl font-bold text-red-700">{attendance.filter(a => a.status === "absent").length}</p><p className="text-muted-foreground">Ғоиб</p></div>
-                      <div className="p-3 rounded bg-yellow-50"><p className="text-xl font-bold text-yellow-700">{attendance.filter(a => a.status === "late").length}</p><p className="text-muted-foreground">Дер</p></div>
+                      <div className="p-3 rounded bg-green-50"><p className="text-xl font-bold text-green-700">{present}</p><p className="text-muted-foreground">{t("parentPortal.present")}</p></div>
+                      <div className="p-3 rounded bg-red-50"><p className="text-xl font-bold text-red-700">{attendance.filter(a => a.status === "absent").length}</p><p className="text-muted-foreground">{t("parentPortal.absent")}</p></div>
+                      <div className="p-3 rounded bg-yellow-50"><p className="text-xl font-bold text-yellow-700">{attendance.filter(a => a.status === "late").length}</p><p className="text-muted-foreground">{t("parentPortal.late")}</p></div>
                     </div>
                   </CardContent></Card>
                 </TabsContent>
@@ -252,14 +251,14 @@ export default function ParentPortalPage() {
                 <TabsContent value="contract">
                   <Card><CardContent className="pt-4 space-y-3">
                     <div className="flex justify-between">
-                      <span className="text-muted-foreground text-sm">Ҳолат</span>
+                      <span className="text-muted-foreground text-sm">{t("common.status")}</span>
                       <Badge variant={contract?.status === "verified" ? "default" : contract?.status === "rejected" ? "destructive" : "secondary"}>
-                        {contractLabel[contract?.status ?? "not_submitted"]}
+                        {t(`contractStatus.${contract?.status ?? "not_submitted"}`)}
                       </Badge>
                     </div>
-                    {contract?.contract_number && <div className="flex justify-between text-sm"><span className="text-muted-foreground">Рақам</span><span className="font-mono">{contract.contract_number}</span></div>}
-                    {contract?.amount && <div className="flex justify-between text-sm"><span className="text-muted-foreground">Маблағ</span><span>{contract.amount} {contract.currency}</span></div>}
-                    {!contract && <p className="text-sm text-muted-foreground italic">Шартнома ирсол нашудааст</p>}
+                    {contract?.contract_number && <div className="flex justify-between text-sm"><span className="text-muted-foreground">{t("parentPortal.contractNumber")}</span><span className="font-mono">{contract.contract_number}</span></div>}
+                    {contract?.amount && <div className="flex justify-between text-sm"><span className="text-muted-foreground">{t("parentPortal.contractAmount")}</span><span>{contract.amount} {contract.currency}</span></div>}
+                    {!contract && <p className="text-sm text-muted-foreground italic">{t("parentPortal.noContract")}</p>}
                   </CardContent></Card>
                 </TabsContent>
               </Tabs>

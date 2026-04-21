@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -14,14 +15,12 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { ScrollText, Plus, CheckCircle, XCircle, Send } from "lucide-react";
 import { toast } from "sonner";
 
-const STATUS_LABELS: Record<string, string> = {
-  draft: "Пешнавис", submitted: "Ирсол шуд", approved: "Тасдиқ шуд", rejected: "Рад шуд",
-};
 const STATUS_VARIANTS: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
   draft: "secondary", submitted: "outline", approved: "default", rejected: "destructive",
 };
 
 export default function SyllabusPage() {
+  const { t } = useTranslation();
   const { user, hasAnyRole } = useAuth();
   const qc = useQueryClient();
   const isTeacher = hasAnyRole(["teacher", "super_admin"]);
@@ -35,7 +34,7 @@ export default function SyllabusPage() {
   const { data: teacherLoads = [] } = useQuery({
     queryKey: ["syllabus-loads", user?.id],
     queryFn: async () => {
-      const { data } = await supabase.from("teacher_loads").select("subject:subjects(id, name_tg), semester:semesters(id, type, academic_year:academic_years(name))").eq("teacher_id", user!.id).is("deleted_at", null);
+      const { data } = await supabase.from("teacher_loads").select("id, subject:subjects(id, name_tg), semester:semesters(id, type, academic_year:academic_years(name)), group:groups(id, name)").eq("teacher_id", user!.id).is("deleted_at", null);
       return data ?? [];
     },
     enabled: !!user && isTeacher,
@@ -66,13 +65,16 @@ export default function SyllabusPage() {
 
   const createSyllabus = useMutation({
     mutationFn: async () => {
-      const firstLoad = (teacherLoads as any[])[0];
+      const matchingLoad = (teacherLoads as any[]).find(
+        l => l.subject?.id === form.subject_id && l.semester?.id === form.semester_id
+      ) ?? (teacherLoads as any[])[0];
+      if (!matchingLoad?.group?.id) throw new Error("Юкламаи мутаносиб ёфт нашуд");
       const { error } = await (supabase.from("syllabi") as any).insert({
         teacher_id: user!.id,
-        teacher_load_id: firstLoad?.id,
+        teacher_load_id: matchingLoad.id,
         subject_id: form.subject_id,
         semester_id: form.semester_id,
-        group_id: firstLoad?.group?.id ?? "00000000-0000-0000-0000-000000000000",
+        group_id: matchingLoad.group.id,
         title: form.title,
         status: "draft",
       });
@@ -82,7 +84,7 @@ export default function SyllabusPage() {
       qc.invalidateQueries({ queryKey: ["syllabi"] });
       setCreateDialog(false);
       setForm({ subject_id: "", semester_id: "", title: "", description: "", objectives: "", total_hours: "" });
-      toast.success("Силлабус сохта шуд");
+      toast.success(t("common.success"));
     },
     onError: (e: any) => toast.error(e.message),
   });
@@ -101,7 +103,7 @@ export default function SyllabusPage() {
       qc.invalidateQueries({ queryKey: ["syllabus-topics"] });
       setTopicDialog(null);
       setTopicForm({ week_number: "", topic: "", description: "", lecture_hours: "", seminar_hours: "", lab_hours: "", srs_hours: "" });
-      toast.success("Мавзӯъ илова шуд");
+      toast.success(t("common.success"));
     },
     onError: (e: any) => toast.error(e.message),
   });
@@ -113,8 +115,8 @@ export default function SyllabusPage() {
       const { error } = await supabase.from("syllabi").update(update).eq("id", id);
       if (error) throw error;
     },
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["syllabi"] }); toast.success("Ҳолат навсозӣ шуд"); },
-    onError: () => toast.error("Хато"),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["syllabi"] }); toast.success(t("common.success")); },
+    onError: () => toast.error(t("common.error")),
   });
 
   const deleteTopic = useMutation({
@@ -123,7 +125,7 @@ export default function SyllabusPage() {
       if (error) throw error;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["syllabus-topics"] }),
-    onError: () => toast.error("Хато"),
+    onError: () => toast.error(t("common.error")),
   });
 
   const selected = syllabi.find((s: any) => s.id === selectedSyllabus);
@@ -136,21 +138,21 @@ export default function SyllabusPage() {
           <h1 className="text-2xl font-bold">Силлабусҳо</h1>
         </div>
         {isTeacher && (
-          <Button onClick={() => setCreateDialog(true)}><Plus className="h-4 w-4 mr-1" />Силлабус сохтан</Button>
+          <Button onClick={() => setCreateDialog(true)}><Plus className="h-4 w-4 mr-1" />{t("syllabus.create")}</Button>
         )}
       </div>
 
       <div className="grid lg:grid-cols-3 gap-6">
         {/* List */}
         <div className="space-y-2">
-          {isLoading ? <p className="text-sm text-muted-foreground">Боркунӣ…</p> : syllabi.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Силлабус нест</p>
+          {isLoading ? <p className="text-sm text-muted-foreground">{t("common.loading")}</p> : syllabi.length === 0 ? (
+            <p className="text-sm text-muted-foreground">{t("syllabus.noSyllabi")}</p>
           ) : syllabi.map((s: any) => (
             <button key={s.id} onClick={() => setSelectedSyllabus(s.id === selectedSyllabus ? null : s.id)}
               className={`w-full text-left p-3 rounded-lg border transition-colors ${s.id === selectedSyllabus ? "border-primary bg-primary/5" : "hover:bg-muted/50"}`}>
               <div className="flex items-center justify-between mb-1">
                 <p className="font-medium text-sm truncate">{s.title}</p>
-                <Badge variant={STATUS_VARIANTS[s.status] ?? "secondary"} className="text-xs shrink-0 ml-1">{STATUS_LABELS[s.status]}</Badge>
+                <Badge variant={STATUS_VARIANTS[s.status] ?? "secondary"} className="text-xs shrink-0 ml-1">{t(`syllabusStatus.${s.status}`)}</Badge>
               </div>
               <p className="text-xs text-muted-foreground">{s.subject?.name_tg}</p>
               <p className="text-xs text-muted-foreground">{s.semester?.academic_year?.name} — {s.semester?.type}</p>
@@ -164,7 +166,7 @@ export default function SyllabusPage() {
           {!selected ? (
             <div className="text-center py-16 text-muted-foreground">
               <ScrollText className="h-10 w-10 mx-auto mb-3 opacity-30" />
-              <p>Силлабусро интихоб кунед</p>
+              <p>{t("syllabus.selectSyllabus")}</p>
             </div>
           ) : (
             <div className="space-y-4">
@@ -178,16 +180,16 @@ export default function SyllabusPage() {
                     <div className="flex gap-2">
                       {isTeacher && selected.status === "draft" && (
                         <Button size="sm" onClick={() => updateStatus.mutate({ id: selected.id, status: "submitted" as any })}>
-                          <Send className="h-3.5 w-3.5 mr-1" />Ирсол кардан
+                          <Send className="h-3.5 w-3.5 mr-1" />{t("syllabus.submit")}
                         </Button>
                       )}
                       {isHead && selected.status === "submitted" && (
                         <>
                           <Button size="sm" className="bg-green-600 hover:bg-green-700" onClick={() => updateStatus.mutate({ id: selected.id, status: "approved" as any })}>
-                            <CheckCircle className="h-3.5 w-3.5 mr-1" />Тасдиқ
+                            <CheckCircle className="h-3.5 w-3.5 mr-1" />{t("syllabus.approve")}
                           </Button>
                           <Button size="sm" variant="destructive" onClick={() => updateStatus.mutate({ id: selected.id, status: "rejected" as any })}>
-                            <XCircle className="h-3.5 w-3.5 mr-1" />Рад
+                            <XCircle className="h-3.5 w-3.5 mr-1" />{t("syllabus.reject")}
                           </Button>
                         </>
                       )}
@@ -195,7 +197,7 @@ export default function SyllabusPage() {
                   </div>
                 </CardHeader>
                 <CardContent className="space-y-2 text-sm">
-                  {(selected as any).objectives && <p><span className="font-medium">Мақсадҳо: </span>{(selected as any).objectives}</p>}
+                  {(selected as any).objectives && <p><span className="font-medium">{t("syllabus.objectives")}: </span>{(selected as any).objectives}</p>}
                   {(selected as any).description && <p className="text-muted-foreground">{(selected as any).description}</p>}
                   {(selected as any).total_hours && <p><span className="font-medium">Ҷамъи соатҳо: </span>{(selected as any).total_hours}</p>}
                   {selected.review_notes && (
@@ -208,7 +210,7 @@ export default function SyllabusPage() {
                 <h3 className="font-semibold text-sm">Мавзӯъҳо ({topics.length})</h3>
                 {(isTeacher && selected.status === "draft") && (
                   <Button size="sm" variant="outline" onClick={() => setTopicDialog(true)}>
-                    <Plus className="h-3.5 w-3.5 mr-1" />Мавзӯъ илова
+                    <Plus className="h-3.5 w-3.5 mr-1" />{t("syllabus.addTopic")}
                   </Button>
                 )}
               </div>

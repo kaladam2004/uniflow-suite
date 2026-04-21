@@ -105,7 +105,6 @@
     "studentProfile": "Профиль студента",
     "homework": "Домашние задания",
     "ratingPeriods": "Рейтинговый период",
-    "syllabus": "Силлабусы",
     "parentPortal": "Портал родителей",
     "announcements": "Объявления",
     "registrar": "Регистратура",
@@ -294,17 +293,6 @@
     "lab": "Лабораторная",
     "consultation": "Консультация"
   },
-  "journal": {
-    "title": "Электронный журнал",
-    "selectGroup": "Выберите группу",
-    "selectSubject": "Выберите дисциплину",
-    "topic": "Тема занятия",
-    "attendance": "Посещаемость",
-    "grade": "Оценка",
-    "addGrade": "Добавить оценку",
-    "kind": "Вид оценки",
-    "saveAttendance": "Сохранить посещаемость"
-  },
   "attendance": {
     "present": "Присутствовал",
     "absent": "Отсутствовал",
@@ -389,5 +377,53 @@
     "markAllRead": "Все прочитаны",
     "noNotifications": "Нет уведомлений",
     "unread": "Непрочитанные"
+  },
+  "syllabusStatus": {
+    "draft": "Черновик",
+    "submitted": "Отправлен",
+    "approved": "Утверждён",
+    "rejected": "Отклонён"
+  },
+  "syllabus": {
+    "title": "Силлабусы",
+    "create": "Создать силлабус",
+    "addTopic": "Добавить тему",
+    "submit": "Отправить",
+    "approve": "Утвердить",
+    "reject": "Отклонить",
+    "noSyllabi": "Силлабусов нет",
+    "selectSyllabus": "Выберите силлабус",
+    "objectives": "Цели"
+  },
+  "parentPortal": {
+    "title": "Портал родителей",
+    "children": "Дети",
+    "noChild": "Ваш аккаунт не привязан к студенту. Обратитесь в регистратуру.",
+    "ratings": "Рейтинги",
+    "results": "Результаты",
+    "attendanceTab": "Посещаемость",
+    "contract": "Договор",
+    "nbAlert": "Объявлен НБ",
+    "noRatings": "Рейтингов нет",
+    "noResults": "Результатов нет",
+    "noContract": "Договор не подан",
+    "attendancePct": "Общая посещаемость",
+    "present": "Присутствовал",
+    "absent": "Отсутствовал",
+    "late": "Опоздал",
+    "contractNumber": "Номер",
+    "contractAmount": "Сумма",
+    "gradeA": "A",
+    "gradeB": "B",
+    "gradeC": "C",
+    "gradeD": "D",
+    "gradeF": "F"
+  },
+  "ai": {
+    "title": "Knowledge AI",
+    "placeholder": "Задайте вопрос…",
+    "thinking": "Думает…",
+    "error": "Произошла ошибка. Попробуйте ещё раз.",
+    "retry": "Попробовать ещё раз"
   }
 }

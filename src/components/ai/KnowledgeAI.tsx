@@ -1,100 +1,36 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
+import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { MessageCircle, X, Send, Bot } from "lucide-react";
+import { MessageCircle, X, Send, Bot, Loader2 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
+import { supabase } from "@/integrations/supabase/client";
 
 type Msg = { role: "bot" | "user"; text: string };
 
 const ROLE_GREETINGS: Record<string, string> = {
-  student:           "Салом! Ман ёрдамчии SMART UMS ҳастам. Ҷадвал, баҳоҳо, имтиҳон, вазифаҳо ва шартнома — ҳама чизро пурсед.",
-  teacher:           "Салом! Дар бораи журнал, рейтинг, вазифаҳо, силлабус ва ҷадвал ёрдам карда метавонам.",
-  parent:            "Салом! Маълумоти фарзандтонро — баҳоҳо, иштирок, имтиҳонҳо ва НБ пурсед.",
-  curator:           "Салом! Маълумоти гурӯҳ, иштирок, шартномаҳо ва хавфҳои академиро пурсед.",
-  dean:              "Салом! Оморҳои факулта, гурӯҳҳо, шартномаҳо ва иштирокро пурсед.",
-  vice_dean:         "Салом! Ҷадвал, имтиҳонҳо, рейтингҳо ва шартномаҳоро идора кунед.",
-  head_of_department:"Салом! Юкламаҳои муаллимон, силлабусҳо ва ҷадвали кафедраро пурсед.",
-  registrar:         "Салом! Буйруқҳо, шартномаҳо ва сабти донишҷӯёнро пурсед.",
-  librarian:         "Салом! Китобхона, китобҳо ва PDF-файлҳоро пурсед.",
-  dormitory_manager: "Салом! Дархостҳо, хонаҳо ва рӯйхати интизорро пурсед.",
-  exam_manager:      "Салом! Имтиҳонҳо, натиҷаҳо ва иҷозати имтиҳонро пурсед.",
-  test_center_admin: "Салом! Тестҳои фаъол ва натиҷаҳоро пурсед.",
-  rector:            "Салом! КПИ-ҳои донишгоҳ, таҳлилҳо ва иҷрои банақша пурсед.",
-  academic_council:  "Салом! Нақшаҳои таҳсилотӣ, фанҳо ва кредитҳоро пурсед.",
-  super_admin:       "Салом! Ҳама бахши система дастраси шумо аст. Чӣ пурсед?",
+  student:            "Салом! Ман ёрдамчии SMART UMS ҳастам. Ҷадвал, баҳоҳо, имтиҳон, вазифаҳо ва шартнома — ҳама чизро пурсед.",
+  teacher:            "Салом! Дар бораи журнал, рейтинг, вазифаҳо, силлабус ва ҷадвал ёрдам карда метавонам.",
+  parent:             "Салом! Маълумоти фарзандтонро — баҳоҳо, иштирок, имтиҳонҳо ва НБ пурсед.",
+  curator:            "Салом! Маълумоти гурӯҳ, иштирок, шартномаҳо ва хавфҳои академиро пурсед.",
+  dean:               "Салом! Оморҳои факулта, гурӯҳҳо, шартномаҳо ва иштирокро пурсед.",
+  vice_dean:          "Салом! Ҷадвал, имтиҳонҳо, рейтингҳо ва шартномаҳоро идора кунед.",
+  head_of_department: "Салом! Юкламаҳои муаллимон, силлабусҳо ва ҷадвали кафедраро пурсед.",
+  registrar:          "Салом! Буйруқҳо, шартномаҳо ва сабти донишҷӯёнро пурсед.",
+  librarian:          "Салом! Китобхона, китобҳо ва PDF-файлҳоро пурсед.",
+  dormitory_manager:  "Салом! Дархостҳо, хонаҳо ва рӯйхати интизорро пурсед.",
+  exam_manager:       "Салом! Имтиҳонҳо, натиҷаҳо ва иҷозати имтиҳонро пурсед.",
+  test_center_admin:  "Салом! Тестҳои фаъол ва натиҷаҳоро пурсед.",
+  rector:             "Салом! КПИ-ҳои донишгоҳ, таҳлилҳо ва иҷрои банақша пурсед.",
+  academic_council:   "Салом! Нақшаҳои таҳсилотӣ, фанҳо ва кредитҳоро пурсед.",
+  super_admin:        "Салом! Ҳама бахши система дастраси шумо аст. Чӣ пурсед?",
 };
-
-const ROLE_KNOWLEDGE: Record<string, string[]> = {
-  student: [
-    "Ҷадвали дарсиро дар табби «Ҷадвал» дар профили донишҷӯ мебинед.",
-    "Баҳоҳои семестрии шумо дар табби «Рейтинг» нишон дода мешаванд.",
-    "Натиҷаҳои ниҳоии имтиҳон дар табби «Натиҷаҳо» мавҷуданд.",
-    "Вазифаҳои хонагӣ дар табби «Вазифа» мавҷуданд.",
-    "Ҳолати шартномаи таҳсилотиро дар табби «Шартнома» мебинед.",
-    "Иштироки шумо дар табби «Иштирок» нишон дода мешавад.",
-    "Агар ғайбатҳои шумо аз меъёр зиёд бошанд, НБ эълон мешавад.",
-    "Барои дархости хобгоҳ ба саҳифаи «Хобгоҳ» муроҷиат кунед.",
-    "Силлабусҳои фанҳоятон дар табби «Силлабус» дастрасанд.",
-  ],
-  teacher: [
-    "Журналро аз саҳифаи «Электронный журнал» боз кунед.",
-    "Рейтинг (R1, R2) танҳо дар давраи фаъоли рейтинг ворид карда мешавад.",
-    "Вазифаҳои хонагиро дар саҳифаи «Вазифаҳо» нашр кунед.",
-    "Силлабусро дар саҳифаи «Силлабусҳо» эҷод карда, ба тасдиқ бифиристед.",
-    "Ҷадвали дарсии шумо дар саҳифаи «Ҷадвал» мавҷуд аст.",
-    "Натиҷаҳои имтиҳонҳоро дар саҳифаи «Имтиҳонҳо» мебинед.",
-    "Барои илова кардани тест ба маркази тест муроҷиат кунед.",
-  ],
-  parent: [
-    "Баҳоҳои фарзандтон дар портали волидайн мавҷуданд.",
-    "Иштироки фарзандтон дар дарсҳо нишон дода мешавад.",
-    "Дар сурати эълони НБ ба шумо огоҳинома мефиристад.",
-    "Натиҷаҳои ниҳоии имтиҳон ва рейтингҳоро мебинед.",
-    "Ҳолати иҷозати имтиҳон ба шартнома вобаста аст.",
-  ],
-  curator: [
-    "Дар «Панели куратор» ҳолати гурӯҳатонро мебинед.",
-    "Иштирок, НБ ва рейтингҳои донишҷӯёни гурӯҳатон дастраси шумост.",
-    "Барои фиристодани огоҳинома ба волидайн — тугмаи «Хабардор кардан»-ро истифода баред.",
-    "Ҳолати шартномаи ҳар донишҷӯ дар панели куратор нишон дода мешавад.",
-    "Донишҷӯёни хавфнок тавассути системаи AI ошкор карда мешаванд.",
-  ],
-  default: [
-    "Ба саҳифаи марбут аз менюи тарафи чап гузаред.",
-    "Барои ёрдам ба маъмур муроҷиат кунед.",
-    "SMART UMS системаи идоракунии донишгоҳ барои 15 нақш мебошад.",
-  ],
-};
-
-function getAnswer(role: string, question: string): string {
-  const q = question.toLowerCase();
-  const kb = ROLE_KNOWLEDGE[role] ?? ROLE_KNOWLEDGE.default;
-
-  const keywords: [string[], number][] = [
-    [["ҷадвал", "jadval", "расписание", "дарс"], 0],
-    [["баҳо", "рейтинг", "rating", "балл", "r1", "r2"], 1],
-    [["имтиҳон", "exam", "натиҷа", "result"], 2],
-    [["вазифа", "homework", "топшириқ"], 3],
-    [["шартнома", "контракт", "contract"], 4],
-    [["иштирок", "ғайбат", "attendance"], 5],
-    [["нб", "nb", "блок"], 6],
-    [["хобгоҳ", "dorm", "общежитие"], 7],
-    [["силлабус", "syllabus"], 8],
-  ];
-
-  for (const [words, idx] of keywords) {
-    if (words.some(w => q.includes(w)) && kb[idx]) {
-      return kb[idx];
-    }
-  }
-
-  return kb[kb.length - 1] ?? "Маълумот ёфт нашуд. Лутфан дақиқтар пурсед.";
-}
 
 export function KnowledgeAI() {
-  const { primaryRole } = useAuth();
+  const { t } = useTranslation();
+  const { primaryRole, session } = useAuth();
   const role = primaryRole ?? "default";
 
   const [isOpen, setIsOpen] = useState(false);
@@ -102,15 +38,51 @@ export function KnowledgeAI() {
     { role: "bot", text: ROLE_GREETINGS[role] ?? ROLE_GREETINGS.super_admin },
   ]);
   const [input, setInput] = useState("");
+  const [isThinking, setIsThinking] = useState(false);
+  const scrollRef = useRef<HTMLDivElement>(null);
 
-  const handleSend = () => {
-    if (!input.trim()) return;
+  const scrollToBottom = () => {
+    setTimeout(() => {
+      if (scrollRef.current) {
+        scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+      }
+    }, 50);
+  };
+
+  const handleSend = async () => {
     const userMsg = input.trim();
+    if (!userMsg || isThinking) return;
+
     setMessages(prev => [...prev, { role: "user", text: userMsg }]);
     setInput("");
-    setTimeout(() => {
-      setMessages(prev => [...prev, { role: "bot", text: getAnswer(role, userMsg) }]);
-    }, 600);
+    setIsThinking(true);
+    scrollToBottom();
+
+    // Build conversation history for context (last 6 messages)
+    const history = messages.slice(-6).map(m => ({
+      role: m.role === "user" ? "user" as const : "assistant" as const,
+      content: m.text,
+    }));
+
+    try {
+      const { data, error } = await supabase.functions.invoke("ai-chat", {
+        body: { message: userMsg, role, history },
+        headers: session?.access_token
+          ? { Authorization: `Bearer ${session.access_token}` }
+          : undefined,
+      });
+
+      if (error || !data?.reply) {
+        setMessages(prev => [...prev, { role: "bot", text: t("ai.error") }]);
+      } else {
+        setMessages(prev => [...prev, { role: "bot", text: data.reply }]);
+      }
+    } catch {
+      setMessages(prev => [...prev, { role: "bot", text: t("ai.error") }]);
+    } finally {
+      setIsThinking(false);
+      scrollToBottom();
+    }
   };
 
   return (
@@ -124,7 +96,7 @@ export function KnowledgeAI() {
                   <Bot className="h-5 w-5" />
                 </div>
                 <div>
-                  <CardTitle className="text-sm font-bold">Knowledge AI</CardTitle>
+                  <CardTitle className="text-sm font-bold">{t("ai.title")}</CardTitle>
                   <p className="text-[10px] opacity-80 uppercase tracking-widest">SMART UMS</p>
                 </div>
               </div>
@@ -137,12 +109,13 @@ export function KnowledgeAI() {
                 <X className="h-4 w-4" />
               </Button>
             </CardHeader>
+
             <CardContent className="p-0">
-              <ScrollArea className="h-[350px] p-4">
+              <ScrollArea className="h-[350px] p-4" ref={scrollRef as any}>
                 <div className="space-y-4">
                   {messages.map((m, i) => (
                     <div key={i} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
-                      <div className={`max-w-[80%] rounded-2xl px-4 py-2 text-sm ${
+                      <div className={`max-w-[80%] rounded-2xl px-4 py-2 text-sm whitespace-pre-wrap ${
                         m.role === "user"
                           ? "bg-primary text-primary-foreground rounded-tr-none"
                           : "bg-muted text-foreground rounded-tl-none"
@@ -151,20 +124,35 @@ export function KnowledgeAI() {
                       </div>
                     </div>
                   ))}
+                  {isThinking && (
+                    <div className="flex justify-start">
+                      <div className="bg-muted text-foreground rounded-2xl rounded-tl-none px-4 py-2 text-sm flex items-center gap-2">
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        <span className="text-muted-foreground">{t("ai.thinking")}</span>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </ScrollArea>
             </CardContent>
+
             <CardFooter className="p-3 border-t bg-muted/30">
               <div className="flex w-full items-center gap-2">
                 <Input
-                  placeholder="Савол диҳед..."
+                  placeholder={t("ai.placeholder")}
                   value={input}
                   onChange={e => setInput(e.target.value)}
-                  onKeyDown={e => e.key === "Enter" && handleSend()}
+                  onKeyDown={e => e.key === "Enter" && !e.shiftKey && handleSend()}
+                  disabled={isThinking}
                   className="bg-background border-primary/10 focus-visible:ring-primary"
                 />
-                <Button size="icon" onClick={handleSend} className="shrink-0 bg-primary hover:bg-primary/90">
-                  <Send className="h-4 w-4" />
+                <Button
+                  size="icon"
+                  onClick={handleSend}
+                  disabled={isThinking || !input.trim()}
+                  className="shrink-0 bg-primary hover:bg-primary/90"
+                >
+                  {isThinking ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
                 </Button>
               </div>
             </CardFooter>

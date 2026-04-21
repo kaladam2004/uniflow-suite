@@ -1498,3 +1498,26 @@ Do not stop at a high-level description.
 Do not leave the system half-defined.
 Do not omit important university operations.
 Build SMART UMS as a real, complete, production-oriented system.
+
+
+
+
+🔐 Логин барои ҳамаи 15 рол
+Парол барои ҳама: Demo1234!
+
+#	Рол	Email
+1	super_admin	superadmin@demo.uni
+2	rector	rector@demo.uni
+3	academic_council	academiccouncil@demo.uni
+4	dean	dean@demo.uni
+5	vice_dean	vicedean@demo.uni
+6	head_of_department	headofdepartment@demo.uni
+7	registrar	registrar@demo.uni
+8	exam_manager	exammanager@demo.uni
+9	test_center_admin	testcenteradmin@demo.uni
+10	dormitory_manager	dormitorymanager@demo.uni
+11	librarian	librarian@demo.uni
+12	curator	curator@demo.uni
+13	teacher	teacher@demo.uni
+14	parent	parent@demo.uni
+15	student	student@demo.uni
