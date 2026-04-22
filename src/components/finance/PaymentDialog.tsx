@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
-import { CreditCard, Receipt, MinusCircle, PlusCircle } from "lucide-react";
+import { CreditCard, Receipt, MinusCircle, PlusCircle, AlertTriangle, XCircle } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useQueryClient, useMutation } from "@tanstack/react-query";
 
@@ -19,6 +19,7 @@ interface PaymentDialogProps {
 export function PaymentDialog({ contract, open, onOpenChange }: PaymentDialogProps) {
   const { user } = useAuth();
   const qc = useQueryClient();
+  const db = supabase as any;
   const [form, setForm] = useState({
     amount: "",
     type: "payment",
@@ -30,7 +31,7 @@ export function PaymentDialog({ contract, open, onOpenChange }: PaymentDialogPro
     mutationFn: async () => {
       if (!form.amount || Number(form.amount) <= 0) throw new Error("Маблағи нодуруст");
       
-      const { error } = await supabase.from("ledger_entries").insert({
+      const { error } = await db.from("ledger_entries").insert({
         contract_id: contract.id,
         amount: Number(form.amount),
         type: form.type as any,
@@ -140,5 +141,3 @@ export function PaymentDialog({ contract, open, onOpenChange }: PaymentDialogPro
     </Dialog>
   );
 }
-
-import { AlertTriangle, XCircle } from "lucide-react";
