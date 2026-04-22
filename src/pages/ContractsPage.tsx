@@ -12,10 +12,12 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { FileCheck, CheckCircle, XCircle, Clock, AlertTriangle, Search, CreditCard, History, Printer } from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { FileCheck, CheckCircle, XCircle, Clock, AlertTriangle, Search, CreditCard, History, Printer, Upload, Eye } from "lucide-react";
 import { toast } from "sonner";
 import { Progress } from "@/components/ui/progress";
-import { PaymentDialog } from "@/components/finance/PaymentDialog";
+import { CheckUploadDialog } from "@/components/finance/CheckUploadDialog";
+import { CheckApprovalDialog } from "@/components/finance/CheckApprovalDialog";
 
 const CONTRACT_STATUS_META: Record<string, { variant: "default"|"secondary"|"destructive"|"outline"; icon: React.ElementType }> = {
   not_submitted: { variant: "secondary",    icon: Clock },
@@ -39,6 +41,8 @@ export default function ContractsPage() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [reviewDialog, setReviewDialog] = useState<any>(null);
   const [paymentDialogContract, setPaymentDialogContract] = useState<any>(null);
+  const [checkUploadDialogContract, setCheckUploadDialogContract] = useState<any>(null);
+  const [checkApprovalDialog, setCheckApprovalDialog] = useState<any>(null);
   const [reviewNote, setReviewNote] = useState("");
   const [newStatus, setNewStatus] = useState("verified");
 
@@ -102,14 +106,52 @@ export default function ContractsPage() {
     enabled: isStudent && !!myStudent && !!currentYear,
   });
 
-  // ── stats ──────────────────────────────────────────────────
-  const stats = {
-    total:        contracts.length,
-    verified:     contracts.filter(c => c.status === "verified").length,
-    submitted:    contracts.filter(c => c.status === "submitted").length,
-    not_submitted:contracts.filter(c => c.status === "not_submitted").length,
-    rejected:     contracts.filter(c => c.status === "rejected").length,
-  };
+  // ── check submissions for vice deans ──────────────────────
+  const { data: checkSubmissions = [] } = useQuery({
+    queryKey: ["check-submissions"],
+    queryFn: async () => {
+      const { data: roles } = await supabase.from("user_roles").select("faculty_id").eq("user_id", user!.id).eq("role", "vice_dean").is("revoked_at", null);
+      if (!roles?.length) return [];
+
+      const facultyIds = roles.map(r => r.faculty_id).filter(Boolean);
+
+      const { data } = await supabase
+        .from("check_submissions")
+        .select(`
+          *,
+          student:students(
+            id, student_id_number,
+            profile:profiles!students_profile_fkey(first_name, last_name),
+            faculty:faculties(name_tg)
+          ),
+          contract:student_contracts(id, contract_number)
+        `)
+        .in("status", ["submitted", "under_review"])
+        .in("student.faculty_id", facultyIds)
+        .order("created_at", { ascending: false });
+
+      return data ?? [];
+    },
+    enabled: hasAnyRole(["vice_dean"]) && !!user,
+  });
+
+  // ── student's own check submissions ───────────────────────
+  const { data: myCheckSubmissions = [] } = useQuery({
+    queryKey: ["my-check-submissions", myStudent?.id],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("check_submissions")
+        .select(`
+          *,
+          contract:student_contracts(id, contract_number)
+        `)
+        .eq("student_id", myStudent!.id)
+        .order("created_at", { ascending: false });
+
+      return data ?? [];
+    },
+    enabled: isStudent && !!myStudent,
+  });
 
   // ── update contract status ─────────────────────────────────
   const updateStatus = useMutation({
@@ -281,17 +323,79 @@ export default function ContractsPage() {
         <div className="bg-indigo-50 border border-indigo-100 rounded-2xl p-6 flex flex-col md:flex-row items-center justify-between gap-6">
           <div className="flex items-center gap-4">
             <div className="h-12 w-12 rounded-full bg-indigo-600 text-white flex items-center justify-center shrink-0">
-              <CreditCard className="h-6 w-6" />
+              <Upload className="h-6 w-6" />
             </div>
             <div>
-              <h4 className="font-bold text-indigo-900">Пардохти фаврӣ</h4>
-              <p className="text-sm text-indigo-700/80">Шумо метавонед маблағи таҳсилро тавассути корти бонкӣ ё QR пардохт кунед.</p>
+              <h4 className="font-bold text-indigo-900">Фиристодани чеки пардохт</h4>
+              <p className="text-sm text-indigo-700/80">Шумо метавонед чеки пардохтро барои тасдиқи муовин-декано фиристед.</p>
             </div>
           </div>
-          <Button className="bg-indigo-600 hover:bg-indigo-700 w-full md:w-auto shadow-lg shadow-indigo-200">
-            Ҳозир пардохт кунед
+          <Button
+            className="bg-indigo-600 hover:bg-indigo-700 w-full md:w-auto shadow-lg shadow-indigo-200"
+            onClick={() => setCheckUploadDialogContract(myContract)}
+            disabled={!myContract || myContract.balance_amount <= 0}
+          >
+            Чек фиристед
           </Button>
         </div>
+
+        {/* Check Submissions History */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <FileCheck className="h-5 w-5" />
+              Таърихи чеки пардохтҳо
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="p-0">
+            {myCheckSubmissions.length === 0 ? (
+              <div className="p-12 text-center text-muted-foreground italic">
+                Чеки пардохт фиристода нашудааст.
+              </div>
+            ) : (
+              <div className="divide-y divide-gray-50">
+                {myCheckSubmissions.map((check: any) => (
+                  <div key={check.id} className="p-4 flex items-center justify-between hover:bg-gray-50/30 transition-colors">
+                    <div className="flex items-center gap-4">
+                      <div className={`h-10 w-10 rounded-full flex items-center justify-center font-bold text-xs ${
+                        check.status === 'approved' ? 'bg-green-100 text-green-700' :
+                        check.status === 'rejected' ? 'bg-red-100 text-red-700' :
+                        'bg-blue-100 text-blue-700'
+                      }`}>
+                        {check.status === 'approved' ? '✓' :
+                         check.status === 'rejected' ? '✗' : '○'}
+                      </div>
+                      <div>
+                        <p className="text-sm font-bold text-gray-800">
+                          Чек #{check.check_number} - {check.amount} {check.currency}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          {new Date(check.created_at).toLocaleDateString('tg-TJ')}
+                          {check.reviewed_at && ` • Баррасӣ шуд: ${new Date(check.reviewed_at).toLocaleDateString('tg-TJ')}`}
+                        </p>
+                        {check.rejection_reason && (
+                          <p className="text-xs text-red-600 mt-1">
+                            Сабаби рад: {check.rejection_reason}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                    <Badge variant={
+                      check.status === 'approved' ? 'default' :
+                      check.status === 'rejected' ? 'destructive' :
+                      'secondary'
+                    } className="text-xs">
+                      {check.status === 'approved' ? 'Тасдиқ шудааст' :
+                       check.status === 'rejected' ? 'Рад шудааст' :
+                       check.status === 'submitted' ? 'Фиристода шудааст' :
+                       check.status}
+                    </Badge>
+                  </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
       </div>
     );
   }
@@ -303,110 +407,195 @@ export default function ContractsPage() {
     <div className="p-6 space-y-6 max-w-7xl">
       <div className="flex items-center gap-3">
         <FileCheck className="h-6 w-6 text-primary" />
-        <h1 className="text-2xl font-bold">Шартномаҳои таҳсил</h1>
+        <h1 className="text-2xl font-bold">Идоракунии шартномаҳо ва пардохтҳо</h1>
         <Badge variant="outline">{currentYear?.name}</Badge>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        {[
-          { label: t("common.all"),                          value: stats.total,         color: "bg-muted/40" },
-          { label: t("contractStatus.verified"),             value: stats.verified,      color: "bg-green-50 dark:bg-green-950" },
-          { label: t("contractStatus.submitted"),            value: stats.submitted,     color: "bg-blue-50 dark:bg-blue-950" },
-          { label: t("contractStatus.not_submitted"),        value: stats.not_submitted, color: "bg-yellow-50 dark:bg-yellow-950" },
-        ].map(s => (
-          <div key={s.label} className={`rounded-lg p-4 ${s.color}`}>
-            <p className="text-xs text-muted-foreground">{s.label}</p>
-            <p className="text-2xl font-bold">{s.value}</p>
-          </div>
-        ))}
-      </div>
+      <Tabs defaultValue="contracts" className="w-full">
+        <TabsList className="grid w-full grid-cols-2">
+          <TabsTrigger value="contracts">Шартномаҳо</TabsTrigger>
+          <TabsTrigger value="checks" className="relative">
+            Чеки пардохтҳо
+            {checkSubmissions.length > 0 && (
+              <Badge variant="destructive" className="ml-2 h-5 w-5 rounded-full p-0 text-xs">
+                {checkSubmissions.length}
+              </Badge>
+            )}
+          </TabsTrigger>
+        </TabsList>
 
-      <div className="flex flex-wrap gap-3">
-        <div className="relative flex-1 min-w-48">
-          <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-          <Input placeholder="Ҷустуҷӯи донишҷӯ…" value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
-        </div>
-        <Select value={statusFilter} onValueChange={setStatusFilter}>
-          <SelectTrigger className="w-48"><SelectValue placeholder={t("common.status")} /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">{t("common.all")}</SelectItem>
-            {Object.keys(CONTRACT_STATUS_META).map((k) => (
-              <SelectItem key={k} value={k}>{statusLabel(k)}</SelectItem>
+        <TabsContent value="contracts" className="space-y-6">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            {[
+              { label: t("common.all"),                          value: stats.total,         color: "bg-muted/40" },
+              { label: t("contractStatus.verified"),             value: stats.verified,      color: "bg-green-50 dark:bg-green-950" },
+              { label: t("contractStatus.submitted"),            value: stats.submitted,     color: "bg-blue-50 dark:bg-blue-950" },
+              { label: t("contractStatus.not_submitted"),        value: stats.not_submitted, color: "bg-yellow-50 dark:bg-yellow-950" },
+            ].map(s => (
+              <div key={s.label} className={`rounded-lg p-4 ${s.color}`}>
+                <p className="text-xs text-muted-foreground">{s.label}</p>
+                <p className="text-2xl font-bold">{s.value}</p>
+              </div>
             ))}
-          </SelectContent>
-        </Select>
-      </div>
+          </div>
 
-      <Card>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>{t("students.fullName")}</TableHead>
-              <TableHead>{t("students.group")}</TableHead>
-              <TableHead>Шартнома</TableHead>
-              <TableHead>Пардохт/Қарз</TableHead>
-              <TableHead>{t("common.status")}</TableHead>
-              <TableHead>{t("common.actions")}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading ? (
-              <TableRow><TableCell colSpan={6} className="text-center py-8 text-muted-foreground">{t("common.loading")}</TableCell></TableRow>
-            ) : filtered.length === 0 ? (
-              <TableRow><TableCell colSpan={6} className="text-center py-8 text-muted-foreground">{t("common.noData")}</TableCell></TableRow>
-            ) : filtered.map(c => {
-              const s = statusMeta(c.status);
-              const Icon = s?.icon ?? Clock;
-              return (
-                <TableRow key={c.id}>
-                  <TableCell>
-                    <div>
-                      <p className="font-medium">{(c.student as any)?.profile?.last_name} {(c.student as any)?.profile?.first_name}</p>
-                      <p className="text-xs text-muted-foreground font-mono">{(c.student as any)?.student_id_number}</p>
-                    </div>
-                  </TableCell>
-                  <TableCell>{c.student?.group?.name ?? "—"}</TableCell>
-                  <TableCell>
-                    <p className="text-xs font-mono">{c.contract_number ?? "—"}</p>
-                    <p className="text-[10px] text-muted-foreground">{c.amount} {c.currency}</p>
-                  </TableCell>
-                  <TableCell>
-                    <div className="space-y-1">
-                      <div className="flex justify-between text-[10px]">
-                        <span>Пардохт:</span>
-                        <span className="font-medium text-success">{c.paid_amount} {c.currency}</span>
-                      </div>
-                      <div className="flex justify-between text-[10px]">
-                        <span>Қарз:</span>
-                        <span className="font-medium text-destructive">{c.balance_amount} {c.currency}</span>
-                      </div>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant={s?.variant ?? "secondary"} className="text-xs">
-                      <Icon className="h-3 w-3 mr-1" />
-                      {statusLabel(c.status)}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex gap-2">
-                      <Button size="sm" variant="outline" onClick={() => { setReviewDialog(c); setNewStatus(c.status === "submitted" ? "verified" : c.status); }}>
-                        {t("common.edit")}
-                      </Button>
-                      {canManage && (
-                        <Button size="sm" className="bg-primary/10 text-primary hover:bg-primary/20 border-0" onClick={() => setPaymentDialogContract(c)}>
-                          <CreditCard className="h-3.5 w-3.5 mr-1" />
-                          Пардохт
-                        </Button>
-                      )}
-                    </div>
-                  </TableCell>
+          <div className="flex flex-wrap gap-3">
+            <div className="relative flex-1 min-w-48">
+              <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Input placeholder="Ҷустуҷӯи донишҷӯ…" value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
+            </div>
+            <Select value={statusFilter} onValueChange={setStatusFilter}>
+              <SelectTrigger className="w-48"><SelectValue placeholder={t("common.status")} /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{t("common.all")}</SelectItem>
+                {Object.keys(CONTRACT_STATUS_META).map((k) => (
+                  <SelectItem key={k} value={k}>{statusLabel(k)}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <Card>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t("students.fullName")}</TableHead>
+                  <TableHead>{t("students.group")}</TableHead>
+                  <TableHead>Шартнома</TableHead>
+                  <TableHead>Пардохт/Қарз</TableHead>
+                  <TableHead>{t("common.status")}</TableHead>
+                  <TableHead>{t("common.actions")}</TableHead>
                 </TableRow>
-              );
-            })}
-          </TableBody>
-        </Table>
-      </Card>
+              </TableHeader>
+              <TableBody>
+                {isLoading ? (
+                  <TableRow><TableCell colSpan={6} className="text-center py-8 text-muted-foreground">{t("common.loading")}</TableCell></TableRow>
+                ) : filtered.length === 0 ? (
+                  <TableRow><TableCell colSpan={6} className="text-center py-8 text-muted-foreground">{t("common.noData")}</TableCell></TableRow>
+                ) : filtered.map(c => {
+                  const s = statusMeta(c.status);
+                  const Icon = s?.icon ?? Clock;
+                  return (
+                    <TableRow key={c.id}>
+                      <TableCell>
+                        <div>
+                          <p className="font-medium">{(c.student as any)?.profile?.last_name} {(c.student as any)?.profile?.first_name}</p>
+                          <p className="text-xs text-muted-foreground font-mono">{(c.student as any)?.student_id_number}</p>
+                        </div>
+                      </TableCell>
+                      <TableCell>{c.student?.group?.name ?? "—"}</TableCell>
+                      <TableCell>
+                        <p className="text-xs font-mono">{c.contract_number ?? "—"}</p>
+                        <p className="text-[10px] text-muted-foreground">{c.amount} {c.currency}</p>
+                      </TableCell>
+                      <TableCell>
+                        <div className="space-y-1">
+                          <div className="flex justify-between text-[10px]">
+                            <span>Пардохт:</span>
+                            <span className="font-medium text-success">{c.paid_amount} {c.currency}</span>
+                          </div>
+                          <div className="flex justify-between text-[10px]">
+                            <span>Қарз:</span>
+                            <span className="font-medium text-destructive">{c.balance_amount} {c.currency}</span>
+                          </div>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant={s?.variant ?? "secondary"} className="text-xs">
+                          <Icon className="h-3 w-3 mr-1" />
+                          {statusLabel(c.status)}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex gap-2">
+                          <Button size="sm" variant="outline" onClick={() => { setReviewDialog(c); setNewStatus(c.status === "submitted" ? "verified" : c.status); }}>
+                            {t("common.edit")}
+                          </Button>
+                          {canManage && (
+                            <Button size="sm" className="bg-primary/10 text-primary hover:bg-primary/20 border-0" onClick={() => setPaymentDialogContract(c)}>
+                              <CreditCard className="h-3.5 w-3.5 mr-1" />
+                              Пардохт
+                            </Button>
+                          )}
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="checks" className="space-y-6">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-semibold">Чеки пардохтҳо барои тасдиқ</h2>
+            <Badge variant="outline">{checkSubmissions.length} чек</Badge>
+          </div>
+
+          <Card>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Донишҷӯ</TableHead>
+                  <TableHead>Чек</TableHead>
+                  <TableHead>Маблағ</TableHead>
+                  <TableHead>Сана</TableHead>
+                  <TableHead>Ҳолат</TableHead>
+                  <TableHead>Амал</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {checkSubmissions.length === 0 ? (
+                  <TableRow><TableCell colSpan={6} className="text-center py-8 text-muted-foreground">Чеки пардохт барои тасдиқ мавҷуд нест</TableCell></TableRow>
+                ) : checkSubmissions.map((check: any) => (
+                  <TableRow key={check.id}>
+                    <TableCell>
+                      <div>
+                        <p className="font-medium">{check.student?.profile?.last_name} {check.student?.profile?.first_name}</p>
+                        <p className="text-xs text-muted-foreground font-mono">{check.student?.student_id_number}</p>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <p className="font-mono text-sm">#{check.check_number}</p>
+                      {check.bank_name && <p className="text-xs text-muted-foreground">{check.bank_name}</p>}
+                    </TableCell>
+                    <TableCell>
+                      <p className="font-semibold">{check.amount} {check.currency}</p>
+                    </TableCell>
+                    <TableCell>
+                      <p className="text-sm">{new Date(check.created_at).toLocaleDateString('tg-TJ')}</p>
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant={
+                        check.status === 'submitted' ? 'secondary' :
+                        check.status === 'under_review' ? 'outline' :
+                        check.status === 'approved' ? 'default' :
+                        'destructive'
+                      } className="text-xs">
+                        {check.status === 'submitted' ? 'Фиристода шудааст' :
+                         check.status === 'under_review' ? 'Дар баррасӣ' :
+                         check.status === 'approved' ? 'Тасдиқ шудааст' :
+                         'Рад шудааст'}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setCheckApprovalDialog(check)}
+                      >
+                        <Eye className="h-3.5 w-3.5 mr-1" />
+                        Дидан
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </Card>
+        </TabsContent>
+      </Tabs>
 
       <Dialog open={!!reviewDialog} onOpenChange={() => setReviewDialog(null)}>
         <DialogContent>
@@ -439,6 +628,19 @@ export default function ContractsPage() {
         contract={paymentDialogContract} 
         open={!!paymentDialogContract} 
         onOpenChange={(open) => !open && setPaymentDialogContract(null)} 
+      />
+
+      <CheckUploadDialog
+        contract={checkUploadDialogContract}
+        open={!!checkUploadDialogContract}
+        onOpenChange={(open) => !open && setCheckUploadDialogContract(null)}
+      />
+
+      <CheckApprovalDialog
+        submission={checkApprovalDialog}
+        open={!!checkApprovalDialog}
+        onOpenChange={(open) => !open && setCheckApprovalDialog(null)}
+        onStatusChange={() => qc.invalidateQueries({ queryKey: ["check-submissions"] })}
       />
     </div>
   );

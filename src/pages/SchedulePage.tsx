@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Plus, Pencil, Trash2 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
@@ -39,6 +40,25 @@ interface Lesson {
   notes: string | null;
 }
 
+interface GeneratedLesson {
+  id: string;
+  weekday: Weekday;
+  time_slot_id: string;
+  slot_number: number;
+  start_time: string;
+  end_time: string;
+  subject_id: string;
+  subject_label: string;
+  teacher_id: string;
+  teacher_label: string;
+  classroom_id: string | null;
+  classroom_label: string;
+  lesson_kind: string;
+  week_type: WeekType;
+  subgroup: number | null;
+  notes: string;
+}
+
 const lessonKindColor = (k: string) => {
   switch (k) {
     case "lecture": return "bg-primary/10 text-primary border-primary/30";
@@ -51,7 +71,7 @@ const lessonKindColor = (k: string) => {
 export default function SchedulePage() {
   const { t, i18n } = useTranslation();
   const labels = useEnumLabels();
-  const { user, hasAnyRole } = useAuth();
+  const { user, hasAnyRole, primaryRole } = useAuth();
   const canEdit = hasAnyRole(["super_admin", "dean", "vice_dean", "registrar"]);
 
   const [slots, setSlots] = useState<Slot[]>([]);
@@ -62,6 +82,15 @@ export default function SchedulePage() {
   const [teachers, setTeachers] = useState<Teacher[]>([]);
   const [lessons, setLessons] = useState<Lesson[]>([]);
   const [loading, setLoading] = useState(true);
+  const [shift, setShift] = useState<"shift1" | "shift2" | "">("");
+  const [selectedWeekdays, setSelectedWeekdays] = useState<Record<Weekday, boolean>>(
+    WEEKDAYS.reduce((acc, weekday) => ({ ...acc, [weekday]: false }), {} as Record<Weekday, boolean>)
+  );
+  const [previewLessons, setPreviewLessons] = useState<GeneratedLesson[]>([]);
+  const [previewError, setPreviewError] = useState<string | null>(null);
+  const [overwriteExisting, setOverwriteExisting] = useState(false);
+  const [isSavingPreview, setIsSavingPreview] = useState(false);
+  const [draggedLessonId, setDraggedLessonId] = useState<string | null>(null);
 
   const [groupId, setGroupId] = useState<string>("");
   const [semesterId, setSemesterId] = useState<string>("");
@@ -134,6 +163,178 @@ export default function SchedulePage() {
     if (error) toast.error(error.message);
     setLessons((data ?? []) as Lesson[]);
     setLoading(false);
+  };
+
+  const shiftSlotMap: Record<"shift1" | "shift2", number[]> = {
+    shift1: [1, 2, 3],
+    shift2: [4, 5, 6, 7],
+  };
+
+  const shiftLabels: Record<"shift1" | "shift2", string> = {
+    shift1: "Басти 1 (08:00–13:00 / 14:00)",
+    shift2: "Басти 2 (13:00–18:00 / 19:00)",
+  };
+
+  const availableShiftSlots = slots
+    .filter((slot) => shift && shiftSlotMap[shift].includes(slot.slot_number))
+    .sort((a, b) => a.slot_number - b.slot_number);
+
+  const selectedWeekdayList = WEEKDAYS.filter((weekday) => selectedWeekdays[weekday]);
+  const allWeekdaysSelected = WEEKDAYS.every((weekday) => selectedWeekdays[weekday]);
+
+  const toggleAllWeekdays = () => {
+    const value = !allWeekdaysSelected;
+    setSelectedWeekdays(WEEKDAYS.reduce((acc, weekday) => ({ ...acc, [weekday]: value }), {} as Record<Weekday, boolean>));
+  };
+
+  const handleToggleWeekday = (weekday: Weekday, value: boolean) => {
+    setSelectedWeekdays((current) => ({ ...current, [weekday]: value }));
+  };
+
+  const buildGeneratedPreview = () => {
+    const errors: string[] = [];
+    if (!groupId) errors.push("Гурӯҳро аввал интихоб кунед.");
+    if (!semesterId) errors.push("Семестрро интихоб кунед.");
+    if (!shift) errors.push("Басти дарсӣ интихоб кунед.");
+    if (selectedWeekdayList.length === 0) errors.push("Ҳадди ақал як рӯзро интихоб кунед.");
+    if (selectedWeekdayList.length > 6) errors.push("Ҳадди аксар 6 рӯз интихоб кунед.");
+    if (availableShiftSlots.length === 0) errors.push("Барои баст slotҳои дастрас вуҷуд надоранд.");
+    if (subjects.length === 0) errors.push("Фанҳо барои генератсия вуҷуд надоранд.");
+    if (teachers.length === 0) errors.push("Омӯзгорон барои генератсия вуҷуд надоранд.");
+    if (classrooms.length === 0) errors.push("Ҳуҷраҳо барои генератсия вуҷуд надоранд.");
+    if (errors.length > 0) {
+      setPreviewError(errors.join("\n"));
+      setPreviewLessons([]);
+      return;
+    }
+
+    const lessons = selectedWeekdayList.flatMap((weekday, dayIndex) =>
+      availableShiftSlots.map((slot, slotIndex) => {
+        const subject = subjects[(dayIndex + slotIndex) % subjects.length];
+        const teacher = teachers[(dayIndex + slotIndex) % teachers.length];
+        const classroom = classrooms[(dayIndex + slotIndex) % classrooms.length];
+        const kind = ["lecture", "seminar", "lab"][(dayIndex + slotIndex) % 3];
+
+        return {
+          id: `${weekday}_${slot.id}`,
+          weekday,
+          time_slot_id: slot.id,
+          slot_number: slot.slot_number,
+          start_time: slot.start_time,
+          end_time: slot.end_time,
+          subject_id: subject.id,
+          subject_label: `${subject.code} — ${i18n.language === "ru" ? subject.name_ru : subject.name_tg}`,
+          teacher_id: teacher.user_id,
+          teacher_label: `${teacher.last_name ?? ""} ${teacher.first_name ?? ""}`.trim(),
+          classroom_id: classroom.id,
+          classroom_label: `${classroom.building}-${classroom.number}`,
+          lesson_kind: kind,
+          week_type: "weekly",
+          subgroup: null,
+          notes: "Генератсияшуда. Лутфан мавқеи омӯзгор ва фанро баъд аз нигоҳдории аввал нав кунед.",
+        } as GeneratedLesson;
+      })
+    );
+
+    setPreviewError(null);
+    setPreviewLessons(lessons);
+  };
+
+  const handleClearPreview = () => {
+    setPreviewLessons([]);
+    setPreviewError(null);
+  };
+
+  const validatePreviewBeforeSave = () => {
+    const errors: string[] = [];
+    if (!previewLessons.length) {
+      errors.push("Пешнамоиш вуҷуд надорад. Пеш аз нигоҳдорӣ генератсия кунед.");
+    }
+
+    const existingSlotKeys = new Set(lessons.map((lesson) => `${lesson.weekday}_${lesson.time_slot_id}_${lesson.week_type}`));
+    const seenSlotKeys = new Set<string>();
+
+    previewLessons.forEach((lesson) => {
+      const key = `${lesson.weekday}_${lesson.time_slot_id}_${lesson.week_type}`;
+      if (seenSlotKeys.has(key)) {
+        errors.push(`Конфликти пешнамоиш: дупликат барои ${lesson.weekday} slot ${lesson.slot_number}.`);
+      }
+      seenSlotKeys.add(key);
+      if (!overwriteExisting && existingSlotKeys.has(key)) {
+        errors.push(`Конфликт бо ҷадвали мавҷуда: ${lesson.weekday} slot ${lesson.slot_number} аллакай ишғол шудааст.`);
+      }
+    });
+
+    return errors;
+  };
+
+  const saveGeneratedSchedule = async () => {
+    const validationErrors = validatePreviewBeforeSave();
+    if (validationErrors.length > 0) {
+      setPreviewError(validationErrors.join("\n"));
+      return;
+    }
+    if (!groupId || !semesterId) {
+      setPreviewError("Гурӯҳ ва семестр бояд муайян карда шаванд.");
+      return;
+    }
+
+    setIsSavingPreview(true);
+    const payloads = previewLessons.map((lesson) => ({
+      semester_id: semesterId,
+      group_id: groupId,
+      subject_id: lesson.subject_id,
+      teacher_id: lesson.teacher_id,
+      classroom_id: lesson.classroom_id || null,
+      time_slot_id: lesson.time_slot_id,
+      weekday: lesson.weekday,
+      week_type: lesson.week_type,
+      lesson_kind: lesson.lesson_kind,
+      subgroup: lesson.subgroup,
+      notes: lesson.notes,
+    }));
+
+    if (overwriteExisting && lessons.length > 0) {
+      const { error: deleteError } = await supabase
+        .from("schedule_lessons")
+        .delete()
+        .eq("group_id", groupId)
+        .eq("semester_id", semesterId);
+      if (deleteError) {
+        toast.error(deleteError.message);
+        setIsSavingPreview(false);
+        return;
+      }
+    }
+
+    const { error } = await supabase.from("schedule_lessons").insert(payloads);
+    if (error) {
+      toast.error(error.message);
+      setIsSavingPreview(false);
+      return;
+    }
+
+    toast.success("Ҷадвали генератсияшуда бо муваффақият сабт шуд.");
+    setPreviewLessons([]);
+    setPreviewError(null);
+    setIsSavingPreview(false);
+    await loadLessons();
+  };
+
+  const handleSwapPreviewLesson = (targetId: string) => {
+    if (!draggedLessonId || draggedLessonId === targetId) {
+      setDraggedLessonId(null);
+      return;
+    }
+    setPreviewLessons((current) => {
+      const sourceIndex = current.findIndex((lesson) => lesson.id === draggedLessonId);
+      const targetIndex = current.findIndex((lesson) => lesson.id === targetId);
+      if (sourceIndex === -1 || targetIndex === -1) return current;
+      const next = [...current];
+      [next[sourceIndex], next[targetIndex]] = [next[targetIndex], next[sourceIndex]];
+      return next;
+    });
+    setDraggedLessonId(null);
   };
 
   useEffect(() => { void loadBase(); }, []);
@@ -264,15 +465,138 @@ export default function SchedulePage() {
               </Badge>
             )}
             {canEdit && (
-              <div className="flex items-end">
-                <Button 
-                  variant="outline" 
-                  className="bg-primary/5 hover:bg-primary/10 border-primary/20 text-primary gap-2"
-                  onClick={() => toast.info("AI Генератсия дар версияҳои оянда дастрас мешавад")}
-                >
-                  <Plus className="h-4 w-4" />
-                  AI Generate
-                </Button>
+              <div className="w-full border rounded-2xl bg-muted/40 p-4">
+                <div className="grid gap-4 lg:grid-cols-[1fr_280px]">
+                  <div className="space-y-4">
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      {(["shift1", "shift2"] as const).map((value) => (
+                        <Button
+                          key={value}
+                          variant={shift === value ? "secondary" : "outline"}
+                          className="w-full"
+                          onClick={() => setShift(value)}
+                        >
+                          {shiftLabels[value]}
+                        </Button>
+                      ))}
+                    </div>
+
+                    <div className="flex items-center justify-between gap-3">
+                      <div>
+                        <Label className="text-xs">Рӯзи дарсӣ</Label>
+                        <div className="text-sm text-muted-foreground">Ҳадди аксар 6 рӯз</div>
+                      </div>
+                      <Button variant="outline" size="sm" onClick={toggleAllWeekdays}>
+                        {allWeekdaysSelected ? "Тоза кардан" : "Ҳама"}
+                      </Button>
+                    </div>
+
+                    <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+                      {WEEKDAYS.map((weekday) => (
+                        <label key={weekday} className="inline-flex cursor-pointer items-center gap-2 rounded-lg border px-2 py-2 text-sm transition-all hover:border-primary/50">
+                          <Checkbox
+                            checked={selectedWeekdays[weekday]}
+                            onCheckedChange={(value) => handleToggleWeekday(weekday, Boolean(value))}
+                          />
+                          <span>{labels.weekday(weekday)}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="space-y-3 rounded-2xl border bg-background p-4">
+                    <div className="flex flex-col gap-2">
+                      <span className="text-xs text-muted-foreground">Панели генератсия</span>
+                      <div className="flex flex-wrap gap-3">
+                        <Button onClick={buildGeneratedPreview}>Генератсия ва пешнамоиш</Button>
+                        <Button variant="outline" onClick={handleClearPreview}>Тоза</Button>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Checkbox
+                        id="overwrite-existing"
+                        checked={overwriteExisting}
+                        onCheckedChange={(value) => setOverwriteExisting(Boolean(value))}
+                      />
+                      <Label htmlFor="overwrite-existing" className="text-sm">
+                        Иваз кардани ҷадвали мавҷуда
+                      </Label>
+                    </div>
+                    <div className="rounded-xl border p-3 bg-muted/50 text-sm">
+                      <div>Басти интихобшуда: {shift ? shiftLabels[shift] : "—"}</div>
+                      <div>Рӯзҳои интихобшуда: {selectedWeekdayList.length}</div>
+                      <div>Пешнамоиш: {previewLessons.length} дарс</div>
+                    </div>
+                    <Button onClick={saveGeneratedSchedule} disabled={!previewLessons.length || isSavingPreview}>
+                      {isSavingPreview ? "Сабт..." : "Сабт ба ҷадвал"}
+                    </Button>
+                  </div>
+                </div>
+
+                {previewError && (
+                  <div className="rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive whitespace-pre-wrap">
+                    {previewError}
+                  </div>
+                )}
+
+                {previewLessons.length > 0 && (
+                  <div className="space-y-4 pt-4">
+                    <div className="flex items-center justify-between gap-3">
+                      <div>
+                        <h3 className="text-sm font-semibold">Пешнамоиши ҷадвали генератсияшуда</h3>
+                        <p className="text-sm text-muted-foreground">Шумо метавонед дарсҳоро дар ҷадвал дид ва ҷойивазӣ кунед.</p>
+                      </div>
+                    </div>
+                    <div className="overflow-x-auto rounded-2xl border bg-background">
+                      <table className="w-full text-sm">
+                        <thead className="bg-muted/40 text-left text-xs uppercase tracking-wide text-muted-foreground">
+                          <tr>
+                            <th className="p-2">Slot</th>
+                            {selectedWeekdayList.map((weekday) => (
+                              <th key={weekday} className="p-2">{labels.weekday(weekday)}</th>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {availableShiftSlots.map((slot) => (
+                            <tr key={slot.id} className="border-t">
+                              <td className="p-2 align-top font-mono text-xs text-muted-foreground">
+                                <div className="font-semibold">{slot.slot_number}</div>
+                                <div>{slot.start_time.slice(0, 5)}–{slot.end_time.slice(0, 5)}</div>
+                              </td>
+                              {selectedWeekdayList.map((weekday) => {
+                                const lesson = previewLessons.find((item) => item.weekday === weekday && item.time_slot_id === slot.id);
+                                return (
+                                  <td key={weekday} className="p-2 align-top border-l min-h-[90px]">
+                                    {lesson ? (
+                                      <div
+                                        draggable
+                                        onDragStart={() => setDraggedLessonId(lesson.id)}
+                                        onDragOver={(event) => event.preventDefault()}
+                                        onDrop={() => handleSwapPreviewLesson(lesson.id)}
+                                        className="rounded-xl border p-3 bg-white shadow-sm hover:shadow md:hover:shadow-lg cursor-grab"
+                                      >
+                                        <div className="text-[11px] text-muted-foreground">{lesson.subject_label}</div>
+                                        <div className="font-semibold text-sm">{lesson.teacher_label}</div>
+                                        <div className="text-[10px] text-muted-foreground">{lesson.classroom_label}</div>
+                                        <div className="mt-2 text-[10px] text-muted-foreground">{lesson.lesson_kind}, {lesson.week_type}</div>
+                                      </div>
+                                    ) : (
+                                      <div className="text-[11px] text-muted-foreground">—</div>
+                                    )}
+                                  </td>
+                                );
+                              })}
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                    <div className="rounded-xl border bg-slate-950 p-3 text-[12px] text-slate-100">
+                      <pre className="whitespace-pre-wrap break-words">{JSON.stringify(previewLessons.map(({ id, ...lesson }) => lesson), null, 2)}</pre>
+                    </div>
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -446,6 +770,7 @@ export default function SchedulePage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
     </div>
   );
 }

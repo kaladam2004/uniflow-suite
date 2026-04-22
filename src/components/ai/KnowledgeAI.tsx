@@ -58,26 +58,27 @@ export function KnowledgeAI() {
     setIsThinking(true);
     scrollToBottom();
 
-    // Build conversation history for context (last 6 messages)
-    const history = messages.slice(-6).map(m => ({
-      role: m.role === "user" ? "user" as const : "assistant" as const,
-      content: m.text,
-    }));
-
     try {
-      const { data, error } = await supabase.functions.invoke("ai-chat", {
-        body: { message: userMsg, role, history },
-        headers: session?.access_token
-          ? { Authorization: `Bearer ${session.access_token}` }
-          : undefined,
-      });
+      // Import the AI chat function
+      const { sendChatMessage } = await import("@/lib/aiChat");
 
-      if (error || !data?.reply) {
-        setMessages(prev => [...prev, { role: "bot", text: t("ai.error") }]);
+      // For this simple chat, we'll use a dummy session
+      // In a real implementation, you'd create/manage sessions properly
+      const response = await sendChatMessage(
+        supabase,
+        null, // No session for simple chat widget
+        session?.user?.id || "anonymous",
+        userMsg,
+        role
+      );
+
+      if (response) {
+        setMessages(prev => [...prev, { role: "bot", text: response.message_text }]);
       } else {
-        setMessages(prev => [...prev, { role: "bot", text: data.reply }]);
+        setMessages(prev => [...prev, { role: "bot", text: t("ai.error") }]);
       }
-    } catch {
+    } catch (error) {
+      console.error("AI chat error:", error);
       setMessages(prev => [...prev, { role: "bot", text: t("ai.error") }]);
     } finally {
       setIsThinking(false);
