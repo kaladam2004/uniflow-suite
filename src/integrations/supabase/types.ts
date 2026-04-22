@@ -44,6 +44,104 @@ export type Database = {
         }
         Relationships: []
       }
+      ai_config: {
+        Row: {
+          api_key: string
+          api_provider: string
+          created_at: string | null
+          created_by: string | null
+          id: string
+          is_active: boolean | null
+          max_tokens: number | null
+          model_name: string
+          system_prompt: string | null
+          temperature: number | null
+          updated_at: string | null
+        }
+        Insert: {
+          api_key: string
+          api_provider?: string
+          created_at?: string | null
+          created_by?: string | null
+          id?: string
+          is_active?: boolean | null
+          max_tokens?: number | null
+          model_name?: string
+          system_prompt?: string | null
+          temperature?: number | null
+          updated_at?: string | null
+        }
+        Update: {
+          api_key?: string
+          api_provider?: string
+          created_at?: string | null
+          created_by?: string | null
+          id?: string
+          is_active?: boolean | null
+          max_tokens?: number | null
+          model_name?: string
+          system_prompt?: string | null
+          temperature?: number | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_config_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ai_role_access: {
+        Row: {
+          can_access_chat: boolean | null
+          can_access_knowledge_base: boolean | null
+          can_analyze_results: boolean | null
+          can_create_course_content: boolean | null
+          can_export_chat: boolean | null
+          created_at: string | null
+          custom_system_prompt: string | null
+          data_visibility: string
+          id: string
+          max_messages_per_day: number | null
+          max_tokens_per_day: number | null
+          role_name: string
+          updated_at: string | null
+        }
+        Insert: {
+          can_access_chat?: boolean | null
+          can_access_knowledge_base?: boolean | null
+          can_analyze_results?: boolean | null
+          can_create_course_content?: boolean | null
+          can_export_chat?: boolean | null
+          created_at?: string | null
+          custom_system_prompt?: string | null
+          data_visibility?: string
+          id?: string
+          max_messages_per_day?: number | null
+          max_tokens_per_day?: number | null
+          role_name: string
+          updated_at?: string | null
+        }
+        Update: {
+          can_access_chat?: boolean | null
+          can_access_knowledge_base?: boolean | null
+          can_analyze_results?: boolean | null
+          can_create_course_content?: boolean | null
+          can_export_chat?: boolean | null
+          created_at?: string | null
+          custom_system_prompt?: string | null
+          data_visibility?: string
+          id?: string
+          max_messages_per_day?: number | null
+          max_tokens_per_day?: number | null
+          role_name?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       announcements: {
         Row: {
           audience: Database["public"]["Enums"]["announcement_audience"]
@@ -378,6 +476,224 @@ export type Database = {
             columns: ["category_id"]
             isOneToOne: false
             referencedRelation: "book_categories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chat_analytics: {
+        Row: {
+          avg_response_time_ms: number | null
+          created_at: string | null
+          id: string
+          language_used: Database["public"]["Enums"]["chat_language"] | null
+          message_count: number | null
+          query_type: string | null
+          session_id: string | null
+          topic: string | null
+          total_tokens_used: number | null
+          user_id: string | null
+          user_satisfaction: number | null
+        }
+        Insert: {
+          avg_response_time_ms?: number | null
+          created_at?: string | null
+          id?: string
+          language_used?: Database["public"]["Enums"]["chat_language"] | null
+          message_count?: number | null
+          query_type?: string | null
+          session_id?: string | null
+          topic?: string | null
+          total_tokens_used?: number | null
+          user_id?: string | null
+          user_satisfaction?: number | null
+        }
+        Update: {
+          avg_response_time_ms?: number | null
+          created_at?: string | null
+          id?: string
+          language_used?: Database["public"]["Enums"]["chat_language"] | null
+          message_count?: number | null
+          query_type?: string | null
+          session_id?: string | null
+          topic?: string | null
+          total_tokens_used?: number | null
+          user_id?: string | null
+          user_satisfaction?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_analytics_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "chat_sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_analytics_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chat_knowledge_base: {
+        Row: {
+          category: string | null
+          content: string
+          created_at: string | null
+          created_by: string | null
+          id: string
+          keywords: string[] | null
+          language: Database["public"]["Enums"]["chat_language"]
+          title: string
+          updated_at: string | null
+          visible_to_roles: string[] | null
+        }
+        Insert: {
+          category?: string | null
+          content: string
+          created_at?: string | null
+          created_by?: string | null
+          id?: string
+          keywords?: string[] | null
+          language?: Database["public"]["Enums"]["chat_language"]
+          title: string
+          updated_at?: string | null
+          visible_to_roles?: string[] | null
+        }
+        Update: {
+          category?: string | null
+          content?: string
+          created_at?: string | null
+          created_by?: string | null
+          id?: string
+          keywords?: string[] | null
+          language?: Database["public"]["Enums"]["chat_language"]
+          title?: string
+          updated_at?: string | null
+          visible_to_roles?: string[] | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_knowledge_base_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chat_messages: {
+        Row: {
+          confidence: number | null
+          created_at: string | null
+          detected_language: Database["public"]["Enums"]["chat_language"] | null
+          id: string
+          language: Database["public"]["Enums"]["chat_language"]
+          message_text: string
+          response_time_ms: number | null
+          role: Database["public"]["Enums"]["chat_message_role"]
+          session_id: string
+          tokens_used: number | null
+          user_id: string | null
+        }
+        Insert: {
+          confidence?: number | null
+          created_at?: string | null
+          detected_language?:
+            | Database["public"]["Enums"]["chat_language"]
+            | null
+          id?: string
+          language?: Database["public"]["Enums"]["chat_language"]
+          message_text: string
+          response_time_ms?: number | null
+          role: Database["public"]["Enums"]["chat_message_role"]
+          session_id: string
+          tokens_used?: number | null
+          user_id?: string | null
+        }
+        Update: {
+          confidence?: number | null
+          created_at?: string | null
+          detected_language?:
+            | Database["public"]["Enums"]["chat_language"]
+            | null
+          id?: string
+          language?: Database["public"]["Enums"]["chat_language"]
+          message_text?: string
+          response_time_ms?: number | null
+          role?: Database["public"]["Enums"]["chat_message_role"]
+          session_id?: string
+          tokens_used?: number | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_messages_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "chat_sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_messages_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chat_sessions: {
+        Row: {
+          archived_at: string | null
+          context_data: Json | null
+          created_at: string | null
+          id: string
+          language: Database["public"]["Enums"]["chat_language"]
+          last_activity: string | null
+          message_count: number | null
+          status: Database["public"]["Enums"]["chat_session_status"] | null
+          title: string | null
+          updated_at: string | null
+          user_id: string
+          user_role: string
+        }
+        Insert: {
+          archived_at?: string | null
+          context_data?: Json | null
+          created_at?: string | null
+          id?: string
+          language?: Database["public"]["Enums"]["chat_language"]
+          last_activity?: string | null
+          message_count?: number | null
+          status?: Database["public"]["Enums"]["chat_session_status"] | null
+          title?: string | null
+          updated_at?: string | null
+          user_id: string
+          user_role: string
+        }
+        Update: {
+          archived_at?: string | null
+          context_data?: Json | null
+          created_at?: string | null
+          id?: string
+          language?: Database["public"]["Enums"]["chat_language"]
+          last_activity?: string | null
+          message_count?: number | null
+          status?: Database["public"]["Enums"]["chat_session_status"] | null
+          title?: string | null
+          updated_at?: string | null
+          user_id?: string
+          user_role?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_sessions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -1187,6 +1503,69 @@ export type Database = {
           },
         ]
       }
+      group_schedule_configs: {
+        Row: {
+          break_duration_minutes: number
+          created_at: string
+          created_by: string | null
+          group_id: string
+          id: string
+          lesson_duration_minutes: number
+          max_days: number
+          notes: string | null
+          selected_weekdays: Database["public"]["Enums"]["weekday"][]
+          semester_id: string
+          shift: Database["public"]["Enums"]["study_shift"]
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          break_duration_minutes?: number
+          created_at?: string
+          created_by?: string | null
+          group_id: string
+          id?: string
+          lesson_duration_minutes?: number
+          max_days?: number
+          notes?: string | null
+          selected_weekdays?: Database["public"]["Enums"]["weekday"][]
+          semester_id: string
+          shift: Database["public"]["Enums"]["study_shift"]
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          break_duration_minutes?: number
+          created_at?: string
+          created_by?: string | null
+          group_id?: string
+          id?: string
+          lesson_duration_minutes?: number
+          max_days?: number
+          notes?: string | null
+          selected_weekdays?: Database["public"]["Enums"]["weekday"][]
+          semester_id?: string
+          shift?: Database["public"]["Enums"]["study_shift"]
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "group_schedule_configs_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "group_schedule_configs_semester_id_fkey"
+            columns: ["semester_id"]
+            isOneToOne: false
+            referencedRelation: "semesters"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       groups: {
         Row: {
           code: string
@@ -1379,6 +1758,41 @@ export type Database = {
             columns: ["student_id"]
             isOneToOne: false
             referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      language_settings: {
+        Row: {
+          auto_detect_language: boolean | null
+          created_at: string | null
+          id: string
+          preferred_language: Database["public"]["Enums"]["chat_language"]
+          updated_at: string | null
+          user_id: string | null
+        }
+        Insert: {
+          auto_detect_language?: boolean | null
+          created_at?: string | null
+          id?: string
+          preferred_language?: Database["public"]["Enums"]["chat_language"]
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          auto_detect_language?: boolean | null
+          created_at?: string | null
+          id?: string
+          preferred_language?: Database["public"]["Enums"]["chat_language"]
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "language_settings_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -2047,6 +2461,79 @@ export type Database = {
             columns: ["time_slot_id"]
             isOneToOne: false
             referencedRelation: "time_slots"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      schedule_versions: {
+        Row: {
+          config_id: string | null
+          created_at: string
+          generated_by: string | null
+          group_id: string
+          id: string
+          is_active: boolean
+          notes: string | null
+          save_mode: string
+          selected_weekdays: Database["public"]["Enums"]["weekday"][]
+          semester_id: string
+          shift: Database["public"]["Enums"]["study_shift"] | null
+          snapshot: Json
+          updated_at: string
+          version_no: number
+        }
+        Insert: {
+          config_id?: string | null
+          created_at?: string
+          generated_by?: string | null
+          group_id: string
+          id?: string
+          is_active?: boolean
+          notes?: string | null
+          save_mode?: string
+          selected_weekdays?: Database["public"]["Enums"]["weekday"][]
+          semester_id: string
+          shift?: Database["public"]["Enums"]["study_shift"] | null
+          snapshot?: Json
+          updated_at?: string
+          version_no: number
+        }
+        Update: {
+          config_id?: string | null
+          created_at?: string
+          generated_by?: string | null
+          group_id?: string
+          id?: string
+          is_active?: boolean
+          notes?: string | null
+          save_mode?: string
+          selected_weekdays?: Database["public"]["Enums"]["weekday"][]
+          semester_id?: string
+          shift?: Database["public"]["Enums"]["study_shift"] | null
+          snapshot?: Json
+          updated_at?: string
+          version_no?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "schedule_versions_config_id_fkey"
+            columns: ["config_id"]
+            isOneToOne: false
+            referencedRelation: "group_schedule_configs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "schedule_versions_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "schedule_versions_semester_id_fkey"
+            columns: ["semester_id"]
+            isOneToOne: false
+            referencedRelation: "semesters"
             referencedColumns: ["id"]
           },
         ]
@@ -3403,7 +3890,21 @@ export type Database = {
       compute_letter_grade: { Args: { _score: number }; Returns: string }
       compute_numeric_grade: { Args: { _score: number }; Returns: number }
       compute_verbal_label: { Args: { _score: number }; Returns: string }
+      create_chat_session: {
+        Args: {
+          p_context_data?: Json
+          p_language?: Database["public"]["Enums"]["chat_language"]
+          p_role: string
+          p_title?: string
+          p_user_id: string
+        }
+        Returns: string
+      }
       current_user_is_super_admin: { Args: never; Returns: boolean }
+      detect_message_language: {
+        Args: { message_text: string }
+        Returns: Database["public"]["Enums"]["chat_language"]
+      }
       has_any_role: {
         Args: {
           _roles: Database["public"]["Enums"]["app_role"][]
@@ -3418,8 +3919,27 @@ export type Database = {
         }
         Returns: boolean
       }
+      log_chat_message: {
+        Args: {
+          p_language?: Database["public"]["Enums"]["chat_language"]
+          p_message_text: string
+          p_role: Database["public"]["Enums"]["chat_message_role"]
+          p_session_id: string
+          p_tokens_used?: number
+          p_user_id: string
+        }
+        Returns: string
+      }
       recompute_final_result: {
         Args: { _semester_id: string; _student_id: string; _subject_id: string }
+        Returns: undefined
+      }
+      set_schedule_version_active: {
+        Args: {
+          p_group_id: string
+          p_semester_id: string
+          p_version_id: string
+        }
         Returns: undefined
       }
       user_can_view_student: { Args: { _student_id: string }; Returns: boolean }
@@ -3461,6 +3981,9 @@ export type Database = {
       attendance_status: "present" | "absent" | "late" | "excused"
       bed_status: "free" | "occupied" | "reserved" | "maintenance"
       book_submission_status: "pending" | "approved" | "rejected"
+      chat_language: "en" | "ru" | "tg" | "fa" | "uz"
+      chat_message_role: "user" | "assistant" | "system"
+      chat_session_status: "active" | "archived" | "closed"
       classroom_type:
         | "lecture"
         | "seminar"
@@ -3518,6 +4041,7 @@ export type Database = {
         | "graduated"
         | "transferred"
       study_form: "full_time" | "part_time" | "evening" | "distance"
+      study_shift: "shift1" | "shift2"
       submission_status:
         | "submitted"
         | "late"
@@ -3706,6 +4230,9 @@ export const Constants = {
       attendance_status: ["present", "absent", "late", "excused"],
       bed_status: ["free", "occupied", "reserved", "maintenance"],
       book_submission_status: ["pending", "approved", "rejected"],
+      chat_language: ["en", "ru", "tg", "fa", "uz"],
+      chat_message_role: ["user", "assistant", "system"],
+      chat_session_status: ["active", "archived", "closed"],
       classroom_type: [
         "lecture",
         "seminar",
@@ -3769,6 +4296,7 @@ export const Constants = {
         "transferred",
       ],
       study_form: ["full_time", "part_time", "evening", "distance"],
+      study_shift: ["shift1", "shift2"],
       submission_status: [
         "submitted",
         "late",

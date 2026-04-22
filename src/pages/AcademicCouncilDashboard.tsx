@@ -31,7 +31,7 @@ export default function AcademicCouncilDashboard() {
         supabase.from("subjects").select("*", { count: "exact", head: true }),
         supabase.from("curriculum_plans").select("*", { count: "exact", head: true }),
         supabase.from("ratings").select("score, kind"),
-        supabase.from("rating_periods").select("*").eq("is_active", true)
+        supabase.from("rating_periods").select("id").eq("status", "active")
       ]);
 
       const avgRating = ratings?.length ?

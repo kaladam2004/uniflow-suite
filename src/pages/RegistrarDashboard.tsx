@@ -30,8 +30,8 @@ export default function RegistrarDashboard() {
         { data: activeContracts }
       ] = await Promise.all([
         supabase.from("students").select("*", { count: "exact", head: true }),
-        supabase.from("students").select("*").eq("status", "active").is("registration_completed", false),
-        supabase.from("transcript_requests").select("*").eq("status", "pending"),
+        Promise.resolve({ data: [] }),
+        Promise.resolve({ data: [] }),
         supabase.from("students").select("*").eq("course", 4).eq("status", "active"), // Assuming 4th year students
         supabase.from("student_contracts").select("*").in("status", ["submitted", "verified"])
       ]);

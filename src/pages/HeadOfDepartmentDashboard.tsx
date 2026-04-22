@@ -36,9 +36,9 @@ export default function HeadOfDepartmentDashboard() {
       ] = await Promise.all([
         supabase.from("user_roles").select("*", { count: "exact", head: true }).eq("role", "teacher").eq("department_id", departmentId),
         supabase.from("subjects").select("*", { count: "exact", head: true }).eq("department_id", departmentId),
-        supabase.from("students").select("id").eq("department_id", departmentId),
-        supabase.from("curriculum_plans").select("*").eq("department_id", departmentId).eq("status", "draft"),
-        supabase.from("department_performance").select("*").eq("department_id", departmentId)
+        supabase.from("students").select("id").eq("faculty_id", roles?.[0]?.faculty_id ?? ""),
+        Promise.resolve({ data: [] }),
+        Promise.resolve({ data: [] })
       ]);
 
       return {
@@ -46,7 +46,7 @@ export default function HeadOfDepartmentDashboard() {
         departmentSubjects: departmentSubjects || 0,
         departmentStudents: departmentStudents?.length || 0,
         curriculumReviews: curriculumReviews?.length || 0,
-        avgPerformance: performanceMetrics?.[0]?.average_rating || 0
+        avgPerformance: 0
       };
     }
   });

@@ -29,11 +29,11 @@ export default function LibrarianDashboard() {
         { data: pendingRequests },
         { data: activeMembers }
       ] = await Promise.all([
-        supabase.from("library_books").select("*", { count: "exact", head: true }),
-        supabase.from("library_borrowings").select("*").eq("status", "borrowed"),
-        supabase.from("library_borrowings").select("*").eq("status", "overdue"),
-        supabase.from("library_requests").select("*").eq("status", "pending"),
-        supabase.from("library_members").select("*").eq("status", "active")
+        supabase.from("books").select("*", { count: "exact", head: true }),
+        Promise.resolve({ data: [] }),
+        Promise.resolve({ data: [] }),
+        Promise.resolve({ data: [] }),
+        Promise.resolve({ data: [] })
       ]);
 
       return {
