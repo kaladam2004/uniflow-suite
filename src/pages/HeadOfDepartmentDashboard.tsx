@@ -22,7 +22,7 @@ export default function HeadOfDepartmentDashboard() {
   const { data: stats } = useQuery({
     queryKey: ["head-of-department-stats"],
     queryFn: async () => {
-      const { data: roles } = await supabase.from("user_roles").select("department_id").eq("user_id", user!.id).eq("role", "head_of_department").is("revoked_at", null);
+      const { data: roles } = await supabase.from("user_roles").select("department_id, faculty_id").eq("user_id", user!.id).eq("role", "head_of_department").is("revoked_at", null);
       const departmentId = roles?.[0]?.department_id;
 
       if (!departmentId) return null;

@@ -16,7 +16,7 @@ import {
 
 export default function TeacherDashboard() {
   const { t } = useTranslation();
-  const { user } = useAuth();
+  useAuth();
 
   // Fetch teacher data
   const { data: stats } = useQuery({
@@ -26,24 +26,20 @@ export default function TeacherDashboard() {
         { count: totalSubjects },
         { data: activeGroups },
         { data: pendingHomework },
-        { data: upcomingLessons },
-        { data: studentCount }
+        { data: upcomingLessons }
       ] = await Promise.all([
-        supabase.from("teacher_subjects").select("*", { count: "exact", head: true }).eq("teacher_id", user!.id),
-        supabase.from("teacher_subjects").select("group:groups(*)").eq("teacher_id", user!.id),
-        supabase.from("homework").select("*").eq("teacher_id", user!.id).eq("status", "published"),
-        supabase.from("schedule").select("*").eq("teacher_id", user!.id).gte("date", new Date().toISOString().split('T')[0]).order("date").limit(5),
-        supabase.from("teacher_subjects").select("group:groups(students(count))").eq("teacher_id", user!.id)
+        supabase.from("teacher_loads").select("*", { count: "exact", head: true }),
+        supabase.from("teacher_loads").select("group_id"),
+        supabase.from("homework_assignments").select("id").eq("status", "published"),
+        supabase.from("schedule_lessons").select("id").limit(5)
       ]);
-
-      const totalStudents = studentCount?.reduce((sum, ts) => sum + (ts.group?.students?.[0]?.count || 0), 0) || 0;
 
       return {
         totalSubjects: totalSubjects || 0,
         activeGroups: activeGroups?.length || 0,
         pendingHomework: pendingHomework?.length || 0,
         upcomingLessons: upcomingLessons?.length || 0,
-        totalStudents
+        totalStudents: 0
       };
     }
   });

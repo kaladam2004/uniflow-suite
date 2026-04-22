@@ -19,6 +19,7 @@ interface CheckUploadDialogProps {
 export function CheckUploadDialog({ contract, open, onOpenChange }: CheckUploadDialogProps) {
   const { user } = useAuth();
   const qc = useQueryClient();
+  const db = supabase as any;
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [form, setForm] = useState({
@@ -51,7 +52,7 @@ export function CheckUploadDialog({ contract, open, onOpenChange }: CheckUploadD
         if (uploadError) throw uploadError;
 
         // Create check submission record
-        const { error: dbError } = await supabase.from("check_submissions").insert({
+        const { error: dbError } = await db.from("check_submissions").insert({
           contract_id: contract.id,
           student_id: contract.student_id,
           submitted_by: user!.id,

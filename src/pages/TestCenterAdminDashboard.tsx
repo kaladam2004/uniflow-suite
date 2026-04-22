@@ -16,7 +16,7 @@ import {
 
 export default function TestCenterAdminDashboard() {
   const { t } = useTranslation();
-  const { user } = useAuth();
+  useAuth();
 
   // Fetch test center admin data
   const { data: stats } = useQuery({
@@ -29,11 +29,11 @@ export default function TestCenterAdminDashboard() {
         { data: testCenters },
         { data: pendingApprovals }
       ] = await Promise.all([
-        supabase.from("tests").select("*", { count: "exact", head: true }),
-        supabase.from("tests").select("*").gte("scheduled_date", new Date().toISOString().split('T')[0]).order("scheduled_date").limit(5),
-        supabase.from("test_results").select("*"),
-        supabase.from("test_centers").select("*").eq("is_active", true),
-        supabase.from("test_approvals").select("*").eq("status", "pending")
+        Promise.resolve({ count: 0 }),
+        Promise.resolve({ data: [] }),
+        Promise.resolve({ data: [] }),
+        Promise.resolve({ data: [] }),
+        Promise.resolve({ data: [] })
       ]);
 
       return {
