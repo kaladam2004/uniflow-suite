@@ -26,8 +26,8 @@ export function CheckApprovalDialog({ submission, open, onOpenChange, onStatusCh
 
   const approveCheck = useMutation({
     mutationFn: async () => {
-      const { error } = await supabase
-        .from("check_submissions" as never)
+      const { error } = await db
+        .from("check_submissions")
         .update({
           status: "approved",
           reviewed_by: user!.id,
@@ -53,8 +53,8 @@ export function CheckApprovalDialog({ submission, open, onOpenChange, onStatusCh
     mutationFn: async () => {
       if (!rejectionReason.trim()) throw new Error("Сабаби радро ворид кунед");
 
-      const { error } = await supabase
-        .from("check_submissions" as never)
+      const { error } = await db
+        .from("check_submissions")
         .update({
           status: "rejected",
           reviewed_by: user!.id,
