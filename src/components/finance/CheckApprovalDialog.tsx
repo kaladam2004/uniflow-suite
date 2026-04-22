@@ -20,13 +20,14 @@ interface CheckApprovalDialogProps {
 export function CheckApprovalDialog({ submission, open, onOpenChange, onStatusChange }: CheckApprovalDialogProps) {
   const { user } = useAuth();
   const qc = useQueryClient();
+  const db = supabase as any;
   const [reviewNotes, setReviewNotes] = useState("");
   const [rejectionReason, setRejectionReason] = useState("");
 
   const approveCheck = useMutation({
     mutationFn: async () => {
       const { error } = await supabase
-        .from("check_submissions")
+        .from("check_submissions" as never)
         .update({
           status: "approved",
           reviewed_by: user!.id,
@@ -53,12 +54,12 @@ export function CheckApprovalDialog({ submission, open, onOpenChange, onStatusCh
       if (!rejectionReason.trim()) throw new Error("Сабаби радро ворид кунед");
 
       const { error } = await supabase
-        .from("check_submissions")
+        .from("check_submissions" as never)
         .update({
           status: "rejected",
           reviewed_by: user!.id,
           reviewed_at: new Date().toISOString(),
-          rejection_reason: rejectionReason.trim(),
+          review_notes: rejectionReason.trim(),
         })
         .eq("id", submission.id);
 
@@ -97,11 +98,9 @@ export function CheckApprovalDialog({ submission, open, onOpenChange, onStatusCh
 
   const viewFile = async () => {
     try {
-      const { data, error } = await supabase.storage
+      const { data } = await supabase.storage
         .from('check-uploads')
         .getPublicUrl(submission.file_path);
-
-      if (error) throw error;
 
       window.open(data.publicUrl, '_blank');
     } catch (error: any) {
