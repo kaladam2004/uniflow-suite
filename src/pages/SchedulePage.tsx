@@ -352,7 +352,7 @@ export default function SchedulePage() {
     conflicts: [],
   });
 
-  const validateGeneratedLessons = (candidateLessons: GeneratedLesson[]) => {
+  const validateGeneratedLessons = (candidateLessons: GeneratedLesson[]): { lessons: GeneratedLesson[]; errors: string[] } => {
     const errors: string[] = [];
     const keyMap = new Set<string>();
     const teacherMapLocal = new Map<string, Set<string>>();
@@ -397,11 +397,11 @@ export default function SchedulePage() {
       }
     }
 
-    const decorated = candidateLessons.map((lesson) => {
+    const decorated: GeneratedLesson[] = candidateLessons.map((lesson) => {
       const lessonErrors = errors.filter((error) => error.includes(lesson.teacher_label) || error.includes(lesson.classroom_label) || error.includes(`${labels.weekday(lesson.weekday)} слот ${lesson.slot_number}`));
       return {
         ...lesson,
-        status: lessonErrors.length > 0 ? "conflict" : "ok",
+        status: (lessonErrors.length > 0 ? "conflict" : "ok") as "conflict" | "ok",
         conflicts: lessonErrors,
       };
     });
@@ -569,18 +569,20 @@ export default function SchedulePage() {
         notes: lesson.notes,
       }));
 
-      const { data: versionData, error: versionError } = await supabase.from("schedule_versions").insert({
+      const versionPayload: Database["public"]["Tables"]["schedule_versions"]["Insert"] = {
         group_id: groupId,
         semester_id: semesterId,
         config_id: savedConfig.id,
         version_no: versionNo,
-        shift,
+        shift: shift || null,
         selected_weekdays: selectedDays,
         generated_by: user?.id ?? null,
         save_mode: overwriteExisting ? "overwrite" : "append",
         snapshot,
         is_active: true,
-      }).select().single();
+      };
+
+      const { data: versionData, error: versionError } = await supabase.from("schedule_versions").insert(versionPayload).select().single();
       if (versionError) throw versionError;
 
       await supabase.rpc("set_schedule_version_active", {
