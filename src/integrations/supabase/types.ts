@@ -1503,6 +1503,69 @@ export type Database = {
           },
         ]
       }
+      group_schedule_configs: {
+        Row: {
+          break_duration_minutes: number
+          created_at: string
+          created_by: string | null
+          group_id: string
+          id: string
+          lesson_duration_minutes: number
+          max_days: number
+          notes: string | null
+          selected_weekdays: Database["public"]["Enums"]["weekday"][]
+          semester_id: string
+          shift: Database["public"]["Enums"]["study_shift"]
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          break_duration_minutes?: number
+          created_at?: string
+          created_by?: string | null
+          group_id: string
+          id?: string
+          lesson_duration_minutes?: number
+          max_days?: number
+          notes?: string | null
+          selected_weekdays?: Database["public"]["Enums"]["weekday"][]
+          semester_id: string
+          shift: Database["public"]["Enums"]["study_shift"]
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          break_duration_minutes?: number
+          created_at?: string
+          created_by?: string | null
+          group_id?: string
+          id?: string
+          lesson_duration_minutes?: number
+          max_days?: number
+          notes?: string | null
+          selected_weekdays?: Database["public"]["Enums"]["weekday"][]
+          semester_id?: string
+          shift?: Database["public"]["Enums"]["study_shift"]
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "group_schedule_configs_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "group_schedule_configs_semester_id_fkey"
+            columns: ["semester_id"]
+            isOneToOne: false
+            referencedRelation: "semesters"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       groups: {
         Row: {
           code: string
@@ -2398,6 +2461,79 @@ export type Database = {
             columns: ["time_slot_id"]
             isOneToOne: false
             referencedRelation: "time_slots"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      schedule_versions: {
+        Row: {
+          config_id: string | null
+          created_at: string
+          generated_by: string | null
+          group_id: string
+          id: string
+          is_active: boolean
+          notes: string | null
+          save_mode: string
+          selected_weekdays: Database["public"]["Enums"]["weekday"][]
+          semester_id: string
+          shift: Database["public"]["Enums"]["study_shift"] | null
+          snapshot: Json
+          updated_at: string
+          version_no: number
+        }
+        Insert: {
+          config_id?: string | null
+          created_at?: string
+          generated_by?: string | null
+          group_id: string
+          id?: string
+          is_active?: boolean
+          notes?: string | null
+          save_mode?: string
+          selected_weekdays?: Database["public"]["Enums"]["weekday"][]
+          semester_id: string
+          shift?: Database["public"]["Enums"]["study_shift"] | null
+          snapshot?: Json
+          updated_at?: string
+          version_no: number
+        }
+        Update: {
+          config_id?: string | null
+          created_at?: string
+          generated_by?: string | null
+          group_id?: string
+          id?: string
+          is_active?: boolean
+          notes?: string | null
+          save_mode?: string
+          selected_weekdays?: Database["public"]["Enums"]["weekday"][]
+          semester_id?: string
+          shift?: Database["public"]["Enums"]["study_shift"] | null
+          snapshot?: Json
+          updated_at?: string
+          version_no?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "schedule_versions_config_id_fkey"
+            columns: ["config_id"]
+            isOneToOne: false
+            referencedRelation: "group_schedule_configs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "schedule_versions_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "schedule_versions_semester_id_fkey"
+            columns: ["semester_id"]
+            isOneToOne: false
+            referencedRelation: "semesters"
             referencedColumns: ["id"]
           },
         ]
@@ -3798,6 +3934,14 @@ export type Database = {
         Args: { _semester_id: string; _student_id: string; _subject_id: string }
         Returns: undefined
       }
+      set_schedule_version_active: {
+        Args: {
+          p_group_id: string
+          p_semester_id: string
+          p_version_id: string
+        }
+        Returns: undefined
+      }
       user_can_view_student: { Args: { _student_id: string }; Returns: boolean }
     }
     Enums: {
@@ -3897,6 +4041,7 @@ export type Database = {
         | "graduated"
         | "transferred"
       study_form: "full_time" | "part_time" | "evening" | "distance"
+      study_shift: "shift1" | "shift2"
       submission_status:
         | "submitted"
         | "late"
@@ -4151,6 +4296,7 @@ export const Constants = {
         "transferred",
       ],
       study_form: ["full_time", "part_time", "evening", "distance"],
+      study_shift: ["shift1", "shift2"],
       submission_status: [
         "submitted",
         "late",
