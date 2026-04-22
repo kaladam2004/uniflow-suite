@@ -16,6 +16,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { FileCheck, CheckCircle, XCircle, Clock, AlertTriangle, Search, CreditCard, History, Printer, Upload, Eye } from "lucide-react";
 import { toast } from "sonner";
 import { Progress } from "@/components/ui/progress";
+import { PaymentDialog } from "@/components/finance/PaymentDialog";
 import { CheckUploadDialog } from "@/components/finance/CheckUploadDialog";
 import { CheckApprovalDialog } from "@/components/finance/CheckApprovalDialog";
 
@@ -30,6 +31,7 @@ export default function ContractsPage() {
   const { t } = useTranslation();
   const { user, hasAnyRole } = useAuth();
   const qc = useQueryClient();
+  const db = supabase as any;
 
   const statusLabel = (status: string) => t(`contractStatus.${status}`, status);
   const statusMeta = (status: string) => CONTRACT_STATUS_META[status] ?? { variant: "secondary" as const, icon: Clock };
@@ -115,7 +117,7 @@ export default function ContractsPage() {
 
       const facultyIds = roles.map(r => r.faculty_id).filter(Boolean);
 
-      const { data } = await supabase
+      const { data } = await db
         .from("check_submissions")
         .select(`
           *,
@@ -139,7 +141,7 @@ export default function ContractsPage() {
   const { data: myCheckSubmissions = [] } = useQuery({
     queryKey: ["my-check-submissions", myStudent?.id],
     queryFn: async () => {
-      const { data } = await supabase
+      const { data } = await db
         .from("check_submissions")
         .select(`
           *,
@@ -176,6 +178,13 @@ export default function ContractsPage() {
     const name = `${p?.last_name ?? ""} ${p?.first_name ?? ""} ${(c.student as any)?.student_id_number ?? ""}`.toLowerCase();
     return name.includes(search.toLowerCase());
   });
+
+  const stats = {
+    total: filtered.length,
+    verified: filtered.filter((item) => item.status === "verified").length,
+    submitted: filtered.filter((item) => item.status === "submitted").length,
+    not_submitted: filtered.filter((item) => item.status === "not_submitted").length,
+  };
 
   // ─────────────────────────────────────────────────────────
   // STUDENT VIEW (Truncated for brevity, normally goes here)
