@@ -29,11 +29,11 @@ export default function DormitoryManagerDashboard() {
         { data: pendingPayments },
         { data: totalStudents }
       ] = await Promise.all([
-        supabase.from("dormitory_rooms").select("*", { count: "exact", head: true }),
-        supabase.from("dormitory_assignments").select("*").eq("status", "active"),
-        supabase.from("maintenance_requests").select("*").eq("status", "pending"),
-        supabase.from("dormitory_payments").select("*").eq("status", "pending"),
-        supabase.from("dormitory_assignments").select("*").eq("status", "active")
+        Promise.resolve({ count: 0 }),
+        Promise.resolve({ data: [] }),
+        Promise.resolve({ data: [] }),
+        Promise.resolve({ data: [] }),
+        Promise.resolve({ data: [] })
       ]);
 
       return {

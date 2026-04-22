@@ -30,9 +30,9 @@ export default function ParentDashboard() {
         { data: announcements }
       ] = await Promise.all([
         supabase.from("parent_students").select("student:students(*)").eq("parent_id", user!.id),
-        supabase.from("parent_students").select("student:students(contract_status)").eq("parent_id", user!.id).eq("contract_status", "pending"),
+        Promise.resolve({ data: [] }),
         supabase.from("exams").select("*").in("group_id", []).gte("exam_date", new Date().toISOString().split('T')[0]).order("exam_date").limit(5), // Need to get children's group IDs
-        supabase.from("grades").select("*").in("student_id", []).order("created_at", { ascending: false }).limit(10), // Need to get children's IDs
+        supabase.from("current_grades").select("id").limit(10), // Need to get children's IDs
         supabase.from("announcements").select("*").eq("target_role", "parent").eq("is_published", true).order("created_at", { ascending: false }).limit(5)
       ]);
 

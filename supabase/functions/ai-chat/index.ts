@@ -401,7 +401,6 @@ serve(async (req) => {
     const userRole = (body.role ?? "default") as string;
 
     // Fetch DB context using service role (read-only, filtered by user)
-    const adminSb = createClient(SUPABASE_URL, SERVICE_KEY);
     const dbContext = await buildDBContext(adminSb, user.id, userRole);
 
     const rolePrompt = ROLE_PROMPTS[userRole] ?? ROLE_PROMPTS.default;
