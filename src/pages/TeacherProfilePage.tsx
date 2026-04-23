@@ -42,8 +42,12 @@ function Empty({ label }: { label: string }) {
 }
 
 const degreeLabel: Record<string, string> = {
-  none: "—", candidate: "Номзад", doctor: "Доктор",
-  associate_professor: "Дотсент", professor: "Профессор",
+  none:        "—",
+  bachelor:    "Бакалавр",
+  specialist:  "Мутахассис",
+  master:      "Магистр",
+  phd:         "Номзади илм (PhD)",
+  professor:   "Профессор",
 };
 
 export default function TeacherProfilePage() {
