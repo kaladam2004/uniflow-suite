@@ -280,7 +280,7 @@ export function AppSidebar() {
             title: t("nav.syllabus"),
             url: "/syllabus",
             icon: BookCopy,
-            roles: ["super_admin", "teacher", "head_of_department", "dean", "vice_dean"],
+            roles: ["super_admin", "teacher", "head_of_department", "dean", "vice_dean", "academic_council"],
           },
           {
             title: t("nav.homework"),

@@ -275,7 +275,7 @@ const App = () => (
                 </ProtectedRoute>
               } />
               <Route path="/syllabus" element={
-                <ProtectedRoute roles={["super_admin", "teacher", "head_of_department", "dean", "vice_dean"]}>
+                <ProtectedRoute roles={["super_admin", "teacher", "head_of_department", "dean", "vice_dean", "academic_council"]}>
                   <SyllabusPage />
                 </ProtectedRoute>
               } />

@@ -132,22 +132,36 @@ export default function CourseDetailPage() {
           {topics.length === 0 ? (
             <div className="py-12 text-center bg-muted/20 rounded-xl border border-dashed">
               <FileText className="h-10 w-10 mx-auto text-muted-foreground mb-3 opacity-20" />
-              <p className="text-sm text-muted-foreground">Мавзӯъҳо ҳанӯз илова нашудаанд.</p>
+              <p className="text-sm text-muted-foreground">Нақшаи мавзӯъҳо ҳанӯз аз ҷониби омӯзгор илова нашудааст.</p>
             </div>
           ) : (
             <div className="space-y-4">
               {topics.sort((a:any, b:any) => a.week_number - b.week_number).map((topic: any) => (
-                <Card key={topic.id} className="border-none shadow-premium bg-white hover:bg-gray-50/50 transition-colors">
-                  <CardContent className="p-4 flex items-center gap-4">
-                    <div className="h-10 w-10 rounded-lg bg-primary/5 text-primary flex items-center justify-center font-bold text-sm shrink-0">
-                      W{topic.week_number}
+                <Card key={topic.id} className="border border-gray-100 shadow-sm bg-white overflow-hidden group hover:shadow-md transition-all">
+                  <div className="flex flex-col sm:flex-row">
+                    {/* Week Badge */}
+                    <div className="bg-gradient-to-b from-muted/50 to-muted/20 p-4 sm:w-28 flex flex-col items-center justify-center border-b sm:border-b-0 sm:border-r border-gray-100 shrink-0">
+                      <span className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider mb-1">Ҳафтаи</span>
+                      <span className="text-3xl font-black text-primary/80">{topic.week_number}</span>
                     </div>
-                    <div className="flex-1">
-                      <p className="font-bold text-sm">{topic.topic_tg}</p>
-                      {topic.topic_ru && <p className="text-xs text-muted-foreground line-clamp-1 mt-0.5">{topic.topic_ru}</p>}
+                    
+                    {/* Topic Detail */}
+                    <div className="p-4 flex-1 flex flex-col justify-between gap-3">
+                      <div>
+                        <h4 className="font-bold text-gray-900 text-lg leading-tight">{topic.topic_tg}</h4>
+                        {topic.topic_ru && <p className="text-sm text-muted-foreground mt-1">{topic.topic_ru}</p>}
+                      </div>
+                      
+                      <div className="flex flex-wrap gap-2 mt-2">
+                        <Badge variant="secondary" className="bg-gray-100 text-gray-700 font-medium border-none shadow-none">{topic.hours || 2} соат</Badge>
+                        {topic.lesson_kind === 'lecture' ? (
+                          <Badge variant="outline" className="text-blue-600 bg-blue-50 border-blue-100 shadow-none">Лексия</Badge>
+                        ) : topic.lesson_kind === 'seminar' ? (
+                          <Badge variant="outline" className="text-emerald-600 bg-emerald-50 border-emerald-100 shadow-none">Семинар</Badge>
+                        ) : null}
+                      </div>
                     </div>
-                    <Badge variant="outline" className="text-[10px] hidden sm:flex">Ҳафтаи {topic.week_number}</Badge>
-                  </CardContent>
+                  </div>
                 </Card>
               ))}
             </div>
