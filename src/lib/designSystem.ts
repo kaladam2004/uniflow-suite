@@ -105,7 +105,7 @@ Example: Section with numbered card
     </div>
   </CardHeader>
   <CardContent className="pt-6">
-    {/* Content */}
+    Content goes here
   </CardContent>
 </Card>
 */
