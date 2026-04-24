@@ -271,7 +271,7 @@ export default function ExamsPage() {
           {/* Stats */}
           <div className="grid grid-cols-4 gap-3">
             {[
-              { label: "Онлайн тест",  value: exams.filter(e => e.session === "online").length },
+              { label: "Комиссия",     value: exams.filter(e => e.session === "commission").length },
               { label: "Маркази тест", value: exams.filter(e => e.session === "regular").length },
               { label: "Ҳамагй",       value: exams.length },
               { label: "Нашр шуд",     value: published },
