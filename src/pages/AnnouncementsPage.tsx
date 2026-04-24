@@ -2,26 +2,25 @@ import { useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Megaphone, Plus, Pin, Clock } from "lucide-react";
+import { Megaphone, Plus, Pin, Clock, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 const AUDIENCE_LABELS: Record<string, string> = {
   all: "Ҳама", students: "Донишҷӯён", teachers: "Омӯзгорон",
   parents: "Волидайн", staff: "Кормандон",
 };
-
-const AUDIENCE_COLORS: Record<string, string> = {
-  all: "bg-blue-100 text-blue-800", students: "bg-green-100 text-green-800",
-  teachers: "bg-purple-100 text-purple-800", parents: "bg-orange-100 text-orange-800",
-  staff: "bg-gray-100 text-gray-800",
+const AUDIENCE_STYLE: Record<string, string> = {
+  all: "bg-blue-100 text-blue-700",
+  students: "bg-green-100 text-green-700",
+  teachers: "bg-purple-100 text-purple-700",
+  parents: "bg-orange-100 text-orange-700",
+  staff: "bg-gray-100 text-gray-600",
 };
 
 export default function AnnouncementsPage() {
@@ -79,77 +78,109 @@ export default function AnnouncementsPage() {
   const regular = announcements.filter((a: any) => !a.is_pinned);
 
   return (
-    <div className="p-6 space-y-6 max-w-4xl">
+    <div className="space-y-5">
+      {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <Megaphone className="h-6 w-6 text-primary" />
-          <h1 className="text-2xl font-bold">Эъломияҳо</h1>
-          <Badge variant="secondary">{announcements.length}</Badge>
+          <h1 className="text-2xl font-bold text-gray-800">Ахборот ва эълонҳо</h1>
+          <span className="text-xs bg-gray-100 text-gray-500 px-2 py-0.5 rounded-full font-medium">{announcements.length}</span>
         </div>
         {canCreate && (
-          <Button onClick={() => setDialog(true)}>
-            <Plus className="h-4 w-4 mr-1" />Эъломия илова кардан
+          <Button
+            onClick={() => setDialog(true)}
+            className="bg-[#1e3a8a] hover:bg-[#1e40af] text-white h-9 px-4 rounded-lg text-sm flex items-center gap-2"
+          >
+            <Plus className="h-4 w-4" /> Эъломия илова кардан
           </Button>
         )}
       </div>
 
       {isLoading ? (
-        <p className="text-muted-foreground text-sm">Боркунӣ…</p>
+        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-10 text-center text-sm text-gray-400">
+          Боркунӣ…
+        </div>
+      ) : announcements.length === 0 ? (
+        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm py-20 text-center">
+          <Megaphone className="h-12 w-12 mx-auto mb-3 text-gray-200" />
+          <p className="text-sm text-gray-400">Эъломия нест</p>
+        </div>
       ) : (
         <div className="space-y-4">
+          {/* Pinned */}
           {pinned.length > 0 && (
             <div className="space-y-3">
-              <p className="text-xs font-semibold text-muted-foreground uppercase flex items-center gap-1">
-                <Pin className="h-3 w-3" />Сабтшуда
-              </p>
+              <div className="flex items-center gap-2">
+                <Pin className="h-3.5 w-3.5 text-[#1e3a8a]" />
+                <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Сабтшуда</span>
+              </div>
               {pinned.map((a: any) => (
-                <AnnouncementCard key={a.id} a={a} canCreate={canCreate} onDelete={() => remove.mutate(a.id)} pinned />
+                <ACard key={a.id} a={a} canCreate={canCreate} onDelete={() => remove.mutate(a.id)} isPinned />
               ))}
             </div>
           )}
+
+          {/* Regular */}
           {regular.length > 0 && (
             <div className="space-y-3">
-              {pinned.length > 0 && <p className="text-xs font-semibold text-muted-foreground uppercase">Эъломияҳо</p>}
+              {pinned.length > 0 && (
+                <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide block">Ҳама эъломияҳо</span>
+              )}
               {regular.map((a: any) => (
-                <AnnouncementCard key={a.id} a={a} canCreate={canCreate} onDelete={() => remove.mutate(a.id)} />
+                <ACard key={a.id} a={a} canCreate={canCreate} onDelete={() => remove.mutate(a.id)} />
               ))}
-            </div>
-          )}
-          {announcements.length === 0 && (
-            <div className="text-center py-16 text-muted-foreground">
-              <Megaphone className="h-10 w-10 mx-auto mb-3 opacity-30" />
-              <p>Эъломия нест</p>
             </div>
           )}
         </div>
       )}
 
+      {/* Create Dialog */}
       <Dialog open={dialog} onOpenChange={setDialog}>
-        <DialogContent className="max-w-lg">
-          <DialogHeader><DialogTitle>Эъломияи нав</DialogTitle></DialogHeader>
+        <DialogContent className="max-w-lg rounded-2xl">
+          <DialogHeader><DialogTitle className="text-lg font-bold text-gray-800">Эъломияи нав</DialogTitle></DialogHeader>
           <div className="space-y-3">
-            <div><Label>Сарлавҳа *</Label><Input value={form.title} onChange={e => setForm(p => ({ ...p, title: e.target.value }))} /></div>
-            <div><Label>Матн *</Label><Textarea value={form.body} onChange={e => setForm(p => ({ ...p, body: e.target.value }))} rows={4} /></div>
             <div>
-              <Label>Мухотаб</Label>
+              <Label className="text-xs text-gray-500 mb-1 block">Сарлавҳа *</Label>
+              <Input value={form.title} onChange={e => setForm(p => ({ ...p, title: e.target.value }))} className="rounded-lg border-gray-200" />
+            </div>
+            <div>
+              <Label className="text-xs text-gray-500 mb-1 block">Матн *</Label>
+              <Textarea value={form.body} onChange={e => setForm(p => ({ ...p, body: e.target.value }))} rows={4} className="rounded-lg border-gray-200 resize-none" />
+            </div>
+            <div>
+              <Label className="text-xs text-gray-500 mb-1 block">Мухотаб</Label>
               <Select value={form.audience} onValueChange={v => setForm(p => ({ ...p, audience: v }))}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger className="rounded-lg border-gray-200"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {Object.entries(AUDIENCE_LABELS).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
-            <div className="grid grid-cols-2 gap-2">
-              <div><Label>Мӯҳлати амал</Label><Input type="date" value={form.expires_at} onChange={e => setForm(p => ({ ...p, expires_at: e.target.value }))} /></div>
-              <div className="flex items-center gap-2 pt-6">
-                <input type="checkbox" id="pinned" checked={form.is_pinned} onChange={e => setForm(p => ({ ...p, is_pinned: e.target.checked }))} />
-                <Label htmlFor="pinned">Сабт кардан</Label>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <Label className="text-xs text-gray-500 mb-1 block">Мӯҳлати амал</Label>
+                <Input type="date" value={form.expires_at} onChange={e => setForm(p => ({ ...p, expires_at: e.target.value }))} className="rounded-lg border-gray-200" />
+              </div>
+              <div className="flex items-center gap-2 pt-5">
+                <input
+                  type="checkbox"
+                  id="pinned"
+                  checked={form.is_pinned}
+                  onChange={e => setForm(p => ({ ...p, is_pinned: e.target.checked }))}
+                  className="w-4 h-4 rounded accent-[#1e3a8a]"
+                />
+                <Label htmlFor="pinned" className="text-sm cursor-pointer">Сабт кардан</Label>
               </div>
             </div>
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setDialog(false)}>Бекор</Button>
-            <Button onClick={() => { if (!form.title || !form.body) return; create.mutate(); }} disabled={create.isPending}>Нашр кардан</Button>
+          <DialogFooter className="gap-2">
+            <Button variant="outline" onClick={() => setDialog(false)} className="rounded-lg">Бекор</Button>
+            <Button
+              onClick={() => { if (!form.title || !form.body) return; create.mutate(); }}
+              disabled={create.isPending}
+              className="bg-[#1e3a8a] hover:bg-[#1e40af] text-white rounded-lg"
+            >
+              Нашр кардан
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -157,34 +188,50 @@ export default function AnnouncementsPage() {
   );
 }
 
-function AnnouncementCard({ a, canCreate, onDelete, pinned }: { a: any; canCreate: boolean; onDelete: () => void; pinned?: boolean }) {
+function ACard({ a, canCreate, onDelete, isPinned }: { a: any; canCreate: boolean; onDelete: () => void; isPinned?: boolean }) {
   const expired = a.expires_at && new Date(a.expires_at) < new Date();
+  const authorName = [a.author?.last_name, a.author?.first_name].filter(Boolean).join(" ") || "—";
+  const dateStr = new Date(a.created_at).toLocaleDateString("ru-RU", { day: "2-digit", month: "short", year: "numeric" });
+
   return (
-    <Card className={`${pinned ? "border-primary/30 bg-primary/5" : ""} ${expired ? "opacity-60" : ""}`}>
-      <CardContent className="pt-4 space-y-2">
-        <div className="flex items-start justify-between gap-2">
-          <div className="flex items-center gap-2">
-            {pinned && <Pin className="h-3.5 w-3.5 text-primary shrink-0" />}
-            <h3 className="font-semibold text-sm">{a.title}</h3>
-          </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${AUDIENCE_COLORS[a.audience] ?? ""}`}>
-              {AUDIENCE_LABELS[a.audience] ?? a.audience}
-            </span>
-            {expired && <Badge variant="destructive" className="text-xs">Мӯҳлат гузашт</Badge>}
+    <div className={`bg-white rounded-2xl border shadow-sm p-4 transition-all ${isPinned ? "border-[#1e3a8a]/30 bg-blue-50/30" : "border-gray-200"} ${expired ? "opacity-60" : ""}`}>
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex items-start gap-2 min-w-0">
+          {isPinned && <Pin className="h-3.5 w-3.5 text-[#1e3a8a] mt-0.5 flex-shrink-0" />}
+          <div className="min-w-0">
+            <h3 className="font-semibold text-sm text-gray-800">{a.title}</h3>
+            <p className="text-sm text-gray-500 mt-1.5 leading-relaxed whitespace-pre-wrap">{a.body}</p>
           </div>
         </div>
-        <p className="text-sm text-muted-foreground leading-relaxed whitespace-pre-wrap">{a.body}</p>
-        <div className="flex items-center justify-between text-xs text-muted-foreground pt-1">
-          <span>{a.author?.last_name} {a.author?.first_name} • {new Date(a.created_at).toLocaleDateString("tg-TJ")}</span>
+        <div className="flex items-center gap-2 flex-shrink-0">
+          <span className={`text-xs px-2.5 py-1 rounded-full font-medium ${AUDIENCE_STYLE[a.audience] ?? "bg-gray-100 text-gray-600"}`}>
+            {AUDIENCE_LABELS[a.audience] ?? a.audience}
+          </span>
+          {expired && (
+            <span className="text-xs bg-red-100 text-red-600 px-2 py-0.5 rounded-full font-medium">Мӯҳлат гузашт</span>
+          )}
+        </div>
+      </div>
+
+      <div className="flex items-center justify-between mt-3 pt-3 border-t border-gray-100">
+        <div className="flex items-center gap-3 text-xs text-gray-400">
+          <span className="font-medium text-gray-500">{authorName}</span>
+          <span>{dateStr}</span>
           {a.expires_at && (
-            <span className="flex items-center gap-1"><Clock className="h-3 w-3" />То {new Date(a.expires_at).toLocaleDateString("tg-TJ")}</span>
-          )}
-          {canCreate && (
-            <button onClick={onDelete} className="text-red-500 hover:text-red-700 ml-2">Ҳазф</button>
+            <span className="flex items-center gap-1">
+              <Clock className="h-3 w-3" /> То {new Date(a.expires_at).toLocaleDateString("ru-RU")}
+            </span>
           )}
         </div>
-      </CardContent>
-    </Card>
+        {canCreate && (
+          <button
+            onClick={onDelete}
+            className="flex items-center gap-1 text-xs text-red-400 hover:text-red-600 transition-colors"
+          >
+            <Trash2 className="h-3.5 w-3.5" /> Ҳазф
+          </button>
+        )}
+      </div>
+    </div>
   );
 }

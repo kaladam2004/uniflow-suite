@@ -1,44 +1,38 @@
 import { useEffect, useMemo, useState } from "react";
-import { useTranslation } from "react-i18next";
-import { Lock, Save, Unlock } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
+import { Lock, Save, Unlock, Download, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { PageHeader, EmptyState } from "@/components/PageHeader";
 import { useEnumLabels } from "@/lib/enums";
 import { useAuth } from "@/contexts/AuthContext";
 
-interface Group { id: string; name: string; }
-interface Subject { id: string; code: string; name_tg: string; name_ru: string; }
+interface Group    { id: string; name: string; }
+interface Subject  { id: string; code: string; name_tg: string; name_ru: string; }
 interface Semester { id: string; type: string; is_current: boolean; }
-interface Student { id: string; student_id_number: string; first_name?: string; last_name?: string; }
-interface Rating { id: string; student_id: string; kind: "R1" | "R2"; score: number; is_locked: boolean; }
+interface Student  { id: string; student_id_number: string; first_name?: string; last_name?: string; }
+interface Rating   { id: string; student_id: string; kind: "R1" | "R2"; score: number; is_locked: boolean; }
 
 export default function RatingsPage() {
-  const { t, i18n } = useTranslation();
   const labels = useEnumLabels();
   const { user, hasAnyRole } = useAuth();
   const canLock = hasAnyRole(["super_admin", "dean", "vice_dean", "head_of_department"]);
 
-  const [groups, setGroups] = useState<Group[]>([]);
-  const [subjects, setSubjects] = useState<Subject[]>([]);
+  const [groups,    setGroups]    = useState<Group[]>([]);
+  const [subjects,  setSubjects]  = useState<Subject[]>([]);
   const [semesters, setSemesters] = useState<Semester[]>([]);
-  const [students, setStudents] = useState<Student[]>([]);
-  const [ratings, setRatings] = useState<Rating[]>([]);
+  const [students,  setStudents]  = useState<Student[]>([]);
+  const [ratings,   setRatings]   = useState<Rating[]>([]);
 
-  const [groupId, setGroupId] = useState("");
-  const [subjectId, setSubjectId] = useState("");
+  const [groupId,    setGroupId]    = useState("");
+  const [subjectId,  setSubjectId]  = useState("");
   const [semesterId, setSemesterId] = useState("");
-  const [kind, setKind] = useState<"R1" | "R2">("R1");
+  const [kind,       setKind]       = useState<"R1" | "R2">("R1");
 
-  const [scores, setScores] = useState<Record<string, string>>({});
-  const [saving, setSaving] = useState(false);
+  const [scores,  setScores]  = useState<Record<string, string>>({});
+  const [saving,  setSaving]  = useState(false);
 
   useEffect(() => {
     void (async () => {
@@ -57,10 +51,7 @@ export default function RatingsPage() {
 
   const loadData = async () => {
     if (!groupId || !subjectId || !semesterId) return;
-    const { data: studs } = await supabase
-      .from("students")
-      .select("id, user_id, student_id_number")
-      .eq("group_id", groupId).is("deleted_at", null);
+    const { data: studs } = await supabase.from("students").select("id, user_id, student_id_number").eq("group_id", groupId).is("deleted_at", null);
     const userIds = (studs ?? []).map((s: any) => s.user_id);
     const { data: profs } = userIds.length
       ? await supabase.from("profiles").select("user_id, first_name, last_name").in("user_id", userIds)
@@ -71,15 +62,8 @@ export default function RatingsPage() {
     }) as Student[];
     merged.sort((a, b) => (a.last_name ?? "").localeCompare(b.last_name ?? ""));
     setStudents(merged);
-
-    const { data: rt } = await supabase
-      .from("ratings")
-      .select("*")
-      .eq("group_id", groupId)
-      .eq("subject_id", subjectId)
-      .eq("semester_id", semesterId);
+    const { data: rt } = await supabase.from("ratings").select("*").eq("group_id", groupId).eq("subject_id", subjectId).eq("semester_id", semesterId);
     setRatings((rt ?? []) as Rating[]);
-
     const sc: Record<string, string> = {};
     (rt ?? []).filter((r: any) => r.kind === kind).forEach((r: any) => { sc[r.student_id] = String(r.score); });
     setScores(sc);
@@ -100,190 +84,197 @@ export default function RatingsPage() {
     setSaving(true);
     const rows = students
       .filter((s) => scores[s.id] !== undefined && scores[s.id] !== "")
-      .map((s) => ({
-        group_id: groupId,
-        subject_id: subjectId,
-        semester_id: semesterId,
-        student_id: s.id,
-        kind,
-        score: Number(scores[s.id]),
-        teacher_id: user.id,
-      }));
+      .map((s) => ({ group_id: groupId, subject_id: subjectId, semester_id: semesterId, student_id: s.id, kind, score: Number(scores[s.id]), teacher_id: user.id }));
     if (!rows.length) { setSaving(false); return; }
-    const { error } = await supabase
-      .from("ratings")
-      .upsert(rows, { onConflict: "student_id,subject_id,semester_id,kind" });
+    const { error } = await supabase.from("ratings").upsert(rows, { onConflict: "student_id,subject_id,semester_id,kind" });
     setSaving(false);
     if (error) return toast.error(error.message);
-    toast.success(t("common.success"));
+    toast.success("Муваффақона захира шуд");
     void loadData();
   };
 
   const toggleLock = async () => {
     if (!canLock) return;
     const lock = !isAnyLocked;
-    const { error } = await supabase
-      .from("ratings")
-      .update({
-        is_locked: lock,
-        locked_at: lock ? new Date().toISOString() : null,
-        locked_by: lock ? user?.id : null,
-      })
-      .eq("group_id", groupId)
-      .eq("subject_id", subjectId)
-      .eq("semester_id", semesterId)
-      .eq("kind", kind);
+    const { error } = await supabase.from("ratings").update({ is_locked: lock, locked_at: lock ? new Date().toISOString() : null, locked_by: lock ? user?.id : null }).eq("group_id", groupId).eq("subject_id", subjectId).eq("semester_id", semesterId).eq("kind", kind);
     if (error) return toast.error(error.message);
-    toast.success(t("common.success"));
+    toast.success("Муваффақона");
     void loadData();
   };
 
+  const avg = (sid: string) => {
+    const r1 = ratingFor(sid, "R1");
+    const r2 = ratingFor(sid, "R2");
+    if (!r1 && !r2) return "—";
+    const vals = [r1?.score, r2?.score].filter((v) => v !== undefined && v !== null && v !== -1) as number[];
+    if (!vals.length) return "—";
+    return (vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(1);
+  };
+
+  const statusLabel = (sid: string) => {
+    const a = avg(sid);
+    if (a === "—") return { text: "Йўқ", cls: "text-gray-400" };
+    const n = Number(a);
+    if (n >= 86) return { text: "Аъло",  cls: "text-blue-600 font-semibold" };
+    if (n >= 71) return { text: "Хуб",   cls: "text-green-600 font-semibold" };
+    if (n >= 56) return { text: "Қонеъ", cls: "text-orange-500 font-semibold" };
+    return { text: "Норасо", cls: "text-red-500 font-semibold" };
+  };
+
   return (
-    <div className="space-y-4 max-w-[1400px]">
-      <PageHeader title={t("ratings.title")} description={t("results.formula")} />
+    <div className="space-y-5">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <h1 className="text-2xl font-bold text-gray-800">Рейтингхо</h1>
+        <div className="flex gap-2">
+          <Button variant="outline" size="sm" className="border-green-600 text-green-700 hover:bg-green-50">
+            <Download className="h-4 w-4 mr-2" /> Экспорт (Excel)
+          </Button>
+          <Button size="sm" className="bg-[#1e3a8a] hover:bg-[#1e40af] text-white"
+            onClick={saveAll} disabled={saving || isAnyLocked || !groupId || !subjectId}>
+            <Save className="h-4 w-4 mr-2" />
+            {saving ? "Сабт..." : "Ирсол рейтинг"}
+          </Button>
+        </div>
+      </div>
 
-      <Card>
-        <CardContent className="pt-6 space-y-4">
-          <div className="grid md:grid-cols-4 gap-3">
-            <div className="space-y-1.5">
-              <Label className="text-xs">{t("schedule.group")}</Label>
-              <Select value={groupId} onValueChange={setGroupId}>
-                <SelectTrigger><SelectValue placeholder={t("common.select")} /></SelectTrigger>
-                <SelectContent>
-                  {groups.map((g) => <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs">{t("schedule.subject")}</Label>
-              <Select value={subjectId} onValueChange={setSubjectId}>
-                <SelectTrigger><SelectValue placeholder={t("common.select")} /></SelectTrigger>
-                <SelectContent>
-                  {subjects.map((s) => (
-                    <SelectItem key={s.id} value={s.id}>
-                      {s.code} — {i18n.language === "ru" ? s.name_ru : s.name_tg}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs">{t("ratings.semester")}</Label>
-              <Select value={semesterId} onValueChange={setSemesterId}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {semesters.map((s) => (
-                    <SelectItem key={s.id} value={s.id}>
-                      {labels.semesterType(s.type as any)}{s.is_current ? " (★)" : ""}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs">{t("ratings.ratingType")}</Label>
-              <Select value={kind} onValueChange={(v) => setKind(v as any)}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="R1">{t("ratings.r1")}</SelectItem>
-                  <SelectItem value="R2">{t("ratings.r2")}</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
+      {/* Filters */}
+      <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-4">
+        <div className="flex items-end gap-3 flex-wrap">
+          <div className="min-w-[140px]">
+            <p className="text-xs text-gray-500 mb-1">Давр</p>
+            <Select value={kind} onValueChange={(v) => setKind(v as any)}>
+              <SelectTrigger className="h-9 text-sm border-gray-200"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="R1">Рейтинг 1</SelectItem>
+                <SelectItem value="R2">Рейтинг 2</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
-
-          {groupId && subjectId && semesterId && (
-            <div className="flex items-center gap-2 flex-wrap">
-              <Button onClick={saveAll} disabled={saving || isAnyLocked} className="bg-gradient-primary">
-                <Save className="h-4 w-4 mr-1" />
-                {saving ? t("common.saving") : t("ratings.saveRatings")}
-              </Button>
-              {canLock && students.length > 0 && (
-                <Button variant="outline" onClick={toggleLock}>
-                  {isAnyLocked ? <Unlock className="h-4 w-4 mr-1" /> : <Lock className="h-4 w-4 mr-1" />}
-                  {isAnyLocked ? t("ratings.unlock") : t("ratings.lock")}
-                </Button>
-              )}
-              {isAnyLocked && <Badge variant="outline" className="bg-muted">{t("ratings.locked")}</Badge>}
-            </div>
+          <div className="min-w-[180px] flex-1">
+            <p className="text-xs text-gray-500 mb-1">Фани</p>
+            <Select value={subjectId} onValueChange={setSubjectId}>
+              <SelectTrigger className="h-9 text-sm border-gray-200"><SelectValue placeholder="Интихоб кунед" /></SelectTrigger>
+              <SelectContent>
+                {subjects.map((s) => <SelectItem key={s.id} value={s.id}>{s.name_tg}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="min-w-[140px]">
+            <p className="text-xs text-gray-500 mb-1">Гурӯҳ</p>
+            <Select value={groupId} onValueChange={setGroupId}>
+              <SelectTrigger className="h-9 text-sm border-gray-200"><SelectValue placeholder="Интихоб кунед" /></SelectTrigger>
+              <SelectContent>
+                {groups.map((g) => <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="min-w-[140px]">
+            <p className="text-xs text-gray-500 mb-1">Семестр</p>
+            <Select value={semesterId} onValueChange={setSemesterId}>
+              <SelectTrigger className="h-9 text-sm border-gray-200"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {semesters.map((s) => (
+                  <SelectItem key={s.id} value={s.id}>{labels.semesterType(s.type as any)}{s.is_current ? " ★" : ""}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          {canLock && students.length > 0 && (
+            <Button variant="outline" size="sm" className="h-9 mt-auto" onClick={toggleLock}>
+              {isAnyLocked ? <Unlock className="h-4 w-4 mr-1" /> : <Lock className="h-4 w-4 mr-1" />}
+              {isAnyLocked ? "Очидан" : "Блоклаш"}
+            </Button>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
+      {/* Active period indicator */}
       {groupId && subjectId && (
-        <Card>
-          <CardContent className="pt-6">
-            {students.length === 0 ? <EmptyState /> : (
-              <div className="rounded-md border overflow-x-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="w-[60px]">№</TableHead>
-                      <TableHead>{t("students.fullName")}</TableHead>
-                      <TableHead className="w-[180px]">{kind} {t("ratings.score")} (0-100)</TableHead>
-                      <TableHead className="w-[80px] text-center">R1</TableHead>
-                      <TableHead className="w-[80px] text-center">R2</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {students.map((s, i) => {
-                      const r1 = ratingFor(s.id, "R1");
-                      const r2 = ratingFor(s.id, "R2");
-                      return (
-                        <TableRow key={s.id}>
-                          <TableCell className="text-xs text-muted-foreground">{i + 1}</TableCell>
-                          <TableCell className="font-medium text-sm">
-                            {s.last_name} {s.first_name}
-                            <div className="text-[10px] text-muted-foreground font-mono">{s.student_id_number}</div>
-                          </TableCell>
-                          <TableCell>
-                            <div className="flex items-center gap-1.5">
-                              <Input
-                                type="number" min={-1} max={100} step="0.5"
-                                disabled={isAnyLocked}
-                                value={scores[s.id] ?? ""}
-                                onChange={(e) => setScores({ ...scores, [s.id]: e.target.value })}
-                                className="w-24"
-                              />
-                              <button
-                                type="button"
-                                disabled={isAnyLocked}
-                                title={t("ratings.nbTooltip")}
-                                onClick={() => setScores({ ...scores, [s.id]: "-1" })}
-                                className={`shrink-0 px-2 py-1 rounded text-xs font-bold border transition-colors ${
-                                  scores[s.id] === "-1"
-                                    ? "bg-destructive text-destructive-foreground border-destructive"
-                                    : "border-input text-muted-foreground hover:bg-destructive/10 hover:text-destructive hover:border-destructive/40"
-                                } disabled:opacity-40 disabled:cursor-not-allowed`}
-                              >
-                                {t("ratings.nb")}
-                              </button>
-                            </div>
-                          </TableCell>
-                          <TableCell className="text-center font-mono text-sm">
-                            {r1
-                              ? r1.score === -1
-                                ? <Badge variant="destructive" className="text-[10px] px-1.5">{t("ratings.nb")}</Badge>
-                                : <span>{r1.score}{r1.is_locked && <Lock className="h-3 w-3 inline ml-1 text-muted-foreground" />}</span>
-                              : "—"}
-                          </TableCell>
-                          <TableCell className="text-center font-mono text-sm">
-                            {r2
-                              ? r2.score === -1
-                                ? <Badge variant="destructive" className="text-[10px] px-1.5">{t("ratings.nb")}</Badge>
-                                : <span>{r2.score}{r2.is_locked && <Lock className="h-3 w-3 inline ml-1 text-muted-foreground" />}</span>
-                              : "—"}
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })}
-                  </TableBody>
-                </Table>
-              </div>
-            )}
-          </CardContent>
-        </Card>
+        <div className="flex items-center gap-2 bg-green-50 border border-green-200 rounded-xl px-4 py-2.5">
+          <span className="w-2 h-2 rounded-full bg-green-500 shrink-0" />
+          <span className="text-sm text-green-700 font-medium">
+            Давр фаъол аст
+            {isAnyLocked && <span className="ml-2 text-amber-600">(Блокланган)</span>}
+          </span>
+        </div>
       )}
+
+      {/* Table */}
+      {groupId && subjectId ? (
+        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+          {students.length === 0 ? (
+            <div className="py-12 text-center text-sm text-gray-400">Донишҷӯ ёфт нашуд</div>
+          ) : (
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-xs text-gray-400 border-b border-gray-100 bg-gray-50">
+                  <th className="px-4 py-3 text-left font-medium">№</th>
+                  <th className="px-4 py-3 text-left font-medium">Ном ва насаб</th>
+                  <th className="px-4 py-3 text-center font-medium">R1</th>
+                  <th className="px-4 py-3 text-center font-medium">R2</th>
+                  <th className="px-4 py-3 text-center font-medium">Миёна</th>
+                  <th className="px-4 py-3 text-left font-medium">Ҳолат</th>
+                  <th className="px-4 py-3 text-left font-medium">{kind} балл</th>
+                </tr>
+              </thead>
+              <tbody>
+                {students.map((s, i) => {
+                  const r1 = ratingFor(s.id, "R1");
+                  const r2 = ratingFor(s.id, "R2");
+                  const st = statusLabel(s.id);
+                  return (
+                    <tr key={s.id} className="border-b border-gray-50 last:border-0 hover:bg-gray-50/50">
+                      <td className="px-4 py-3 text-gray-400">{i + 1}</td>
+                      <td className="px-4 py-3 font-medium text-gray-800">
+                        {s.last_name} {s.first_name}
+                        <div className="text-[11px] text-gray-400 font-mono">{s.student_id_number}</div>
+                      </td>
+                      <td className="px-4 py-3 text-center font-mono">
+                        {r1 ? (r1.score === -1 ? <span className="text-red-500 text-xs font-bold">НБ</span> : r1.score) : "—"}
+                      </td>
+                      <td className="px-4 py-3 text-center font-mono">
+                        {r2 ? (r2.score === -1 ? <span className="text-red-500 text-xs font-bold">НБ</span> : r2.score) : "—"}
+                      </td>
+                      <td className="px-4 py-3 text-center font-semibold text-gray-700">{avg(s.id)}</td>
+                      <td className={`px-4 py-3 text-xs ${st.cls}`}>{st.text}</td>
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-1">
+                          <Input
+                            type="number" min={-1} max={100} step="0.5"
+                            disabled={isAnyLocked}
+                            value={scores[s.id] ?? ""}
+                            onChange={(e) => setScores({ ...scores, [s.id]: e.target.value })}
+                            className="w-20 h-8 text-sm border-gray-200"
+                          />
+                          <button
+                            disabled={isAnyLocked}
+                            onClick={() => setScores({ ...scores, [s.id]: "-1" })}
+                            className={`px-2 py-1 rounded text-xs font-bold border transition-colors ${
+                              scores[s.id] === "-1"
+                                ? "bg-red-500 text-white border-red-500"
+                                : "border-gray-200 text-gray-500 hover:border-red-300 hover:text-red-500"
+                            } disabled:opacity-40`}
+                          >НБ</button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          )}
+        </div>
+      ) : (
+        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm py-12 text-center text-sm text-gray-400">
+          Фани ва гурӯҳро интихоб кунед
+        </div>
+      )}
+
+      {/* Formula */}
+      <p className="text-xs text-gray-400 px-1">
+        Хисоб формула: [(R1 + R2) / 4 + 1] × (Имтиҳон / 2) → Ниҳоӣ
+      </p>
     </div>
   );
 }

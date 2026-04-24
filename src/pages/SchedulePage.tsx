@@ -1,17 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Plus, Trash2, Wand2, Save, RotateCcw, GripVertical, AlertTriangle, History, Clock3 } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Separator } from "@/components/ui/separator";
-import { PageHeader, EmptyState } from "@/components/PageHeader";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
@@ -140,33 +136,31 @@ function SortableLessonCard({ lesson, onEdit }: { lesson: GeneratedLesson; onEdi
       style={style}
       type="button"
       onClick={() => onEdit(lesson)}
-      className={`w-full rounded-md border p-2 text-left transition ${lesson.status === "conflict" ? "border-destructive/40 bg-destructive/10" : "border-border bg-card hover:border-primary/40 hover:shadow-sm"} ${isDragging ? "opacity-60" : ""}`}
+      className={`w-full rounded-lg border p-2 text-left transition-all ${lesson.status === "conflict" ? "border-red-200 bg-red-50" : "border-gray-200 bg-white hover:border-[#1e3a8a]/40 hover:shadow-sm"} ${isDragging ? "opacity-50" : ""}`}
     >
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0 space-y-1">
-          <div className="truncate text-xs font-semibold">{lesson.subject_label}</div>
-          <div className="truncate text-[11px] text-muted-foreground">{lesson.teacher_label}</div>
-          <div className="truncate text-[11px] text-muted-foreground">{lesson.classroom_label || "Ҳуҷра нест"}</div>
+      <div className="flex items-start justify-between gap-1">
+        <div className="min-w-0">
+          <div className="truncate text-[11px] font-semibold text-gray-700 leading-tight">{lesson.subject_label}</div>
+          <div className="truncate text-[10px] text-gray-400 mt-0.5">{lesson.teacher_label}</div>
+          <div className="truncate text-[10px] text-gray-400">{lesson.classroom_label || "Ҳуҷра нест"}</div>
         </div>
         <span
           {...attributes}
           {...listeners}
           onClick={(e) => e.stopPropagation()}
-          className="shrink-0 rounded-sm p-1 text-muted-foreground hover:bg-muted"
+          className="shrink-0 p-0.5 text-gray-300 hover:text-gray-500 cursor-grab"
           aria-label="Move lesson"
         >
           <GripVertical className="h-3.5 w-3.5" />
         </span>
       </div>
-      <div className="mt-2 flex flex-wrap items-center gap-1">
-        <Badge variant="outline" className="h-5 px-1.5 text-[10px]">{lesson.lesson_kind}</Badge>
-        {lesson.week_type !== "weekly" && <Badge variant="outline" className="h-5 px-1.5 text-[10px]">{lesson.week_type}</Badge>}
-        <Badge variant={lesson.status === "conflict" ? "destructive" : "secondary"} className="h-5 px-1.5 text-[10px]">
-          {lesson.status === "conflict" ? "Conflict" : "OK"}
-        </Badge>
+      <div className="mt-1.5 flex flex-wrap items-center gap-1">
+        <span className="text-[10px] bg-blue-50 text-blue-600 px-1.5 py-0.5 rounded">{lesson.lesson_kind}</span>
+        {lesson.week_type !== "weekly" && <span className="text-[10px] bg-gray-100 text-gray-500 px-1.5 py-0.5 rounded">{lesson.week_type}</span>}
+        {lesson.status === "conflict" && <span className="text-[10px] bg-red-100 text-red-600 px-1.5 py-0.5 rounded">Конфликт</span>}
       </div>
       {lesson.conflicts.length > 0 && (
-        <div className="mt-2 text-[10px] text-destructive">{lesson.conflicts[0]}</div>
+        <div className="mt-1 text-[10px] text-red-600">{lesson.conflicts[0]}</div>
       )}
     </button>
   );
@@ -789,372 +783,371 @@ export default function SchedulePage() {
     : "Ҷадвали дарсии гурӯҳро дар формати равшан ва хонданӣ бинед.";
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title={t("schedule.title")}
-        description={pageDescription}
-        actions={
-          canEdit ? (
-            <div className="flex flex-wrap gap-2">
-              <Button variant="outline" onClick={resetGenerator} className="gap-2">
-                <RotateCcw className="h-4 w-4" /> Reset
-              </Button>
-              <Button onClick={handleGenerate} disabled={isGenerating || !groupId || !semesterId || !shift || selectedDays.length === 0} className="gap-2">
-                <Wand2 className="h-4 w-4" /> {isGenerating ? "Generating..." : "Generate"}
-              </Button>
-              <Button onClick={saveGeneratedSchedule} disabled={isSaving || previewLessons.length === 0 || previewErrors.length > 0} className="gap-2">
-                <Save className="h-4 w-4" /> {isSaving ? "Saving..." : "Save"}
-              </Button>
-            </div>
-          ) : null
-        }
-      />
+    <div className="space-y-5">
+      {/* Header */}
+      <div className="flex items-center justify-between flex-wrap gap-3">
+        <h1 className="text-2xl font-bold text-gray-800">Ҷадвали дарсӣ</h1>
+        {canEdit && (
+          <div className="flex items-center gap-2">
+            <button
+              onClick={resetGenerator}
+              className="flex items-center gap-1.5 border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 text-sm font-medium px-3 py-2 rounded-lg transition-colors"
+            >
+              <RotateCcw className="h-4 w-4" /> Аз нав
+            </button>
+            <button
+              onClick={handleGenerate}
+              disabled={isGenerating || !groupId || !semesterId || !shift || selectedDays.length === 0}
+              className="flex items-center gap-1.5 border border-[#1e3a8a] bg-white hover:bg-blue-50 text-[#1e3a8a] text-sm font-medium px-3 py-2 rounded-lg transition-colors disabled:opacity-40"
+            >
+              <Wand2 className="h-4 w-4" /> {isGenerating ? "Тайёр карда истодааст…" : "Тайёр кардан"}
+            </button>
+            <button
+              onClick={saveGeneratedSchedule}
+              disabled={isSaving || previewLessons.length === 0 || previewErrors.length > 0}
+              className="flex items-center gap-1.5 bg-[#1e3a8a] hover:bg-[#1e40af] text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors disabled:opacity-40"
+            >
+              <Save className="h-4 w-4" /> {isSaving ? "Сабт…" : "Захира кардан"}
+            </button>
+          </div>
+        )}
+      </div>
 
-      <div className="grid gap-4 xl:grid-cols-[360px_minmax(0,1fr)]">
+      <div className="grid gap-5 xl:grid-cols-[300px_minmax(0,1fr)]">
+        {/* Left: config sidebar */}
         <div className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Конфигуратсияи ҳатмӣ</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {!isStudent && !isParent && (
-                <div className="space-y-2">
-                  <Label>Group</Label>
-                  <Select value={groupId} onValueChange={setGroupId}>
-                    <SelectTrigger><SelectValue placeholder="Гурӯҳро интихоб кунед" /></SelectTrigger>
-                    <SelectContent>
-                      {groups.map((group) => (
-                        <SelectItem key={group.id} value={group.id}>{group.name} ({group.code})</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              )}
+          <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-4 space-y-4">
+            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Танзимот</p>
 
-              {(isStudent || isParent) && (
-                <div className="rounded-md border bg-muted/30 p-3 text-sm">
-                  <div className="font-medium">Гурӯҳ</div>
-                  <div className="text-muted-foreground">{groupMap.get(groupId)?.name ?? "—"}</div>
-                </div>
-              )}
-
-              <div className="space-y-2">
-                <Label>Семестр</Label>
-                <Select value={semesterId} onValueChange={setSemesterId}>
-                  <SelectTrigger><SelectValue placeholder="Семестр" /></SelectTrigger>
+            {!isStudent && !isParent && (
+              <div>
+                <Label className="text-xs text-gray-500 mb-1 block">Гурӯҳ</Label>
+                <Select value={groupId} onValueChange={setGroupId}>
+                  <SelectTrigger className="rounded-lg border-gray-200 h-9 text-sm"><SelectValue placeholder="Гурӯҳро интихоб кунед" /></SelectTrigger>
                   <SelectContent>
-                    {semesters.map((semester) => (
-                      <SelectItem key={semester.id} value={semester.id}>
-                        {labels.semesterType(semester.type as never)} {semester.is_current ? "★" : ""}
-                      </SelectItem>
+                    {groups.map((group) => (
+                      <SelectItem key={group.id} value={group.id}>{group.name} ({group.code})</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               </div>
+            )}
 
-              {canEdit && (
-                <>
-                  <div className="space-y-2">
-                    <Label>Shift</Label>
-                    <div className="grid gap-2 sm:grid-cols-2">
-                      {(["shift1", "shift2"] as StudyShift[]).map((shiftValue) => (
-                        <button
-                          key={shiftValue}
-                          type="button"
-                          onClick={() => setShift(shiftValue)}
-                          className={`rounded-md border p-3 text-left transition ${shift === shiftValue ? "border-primary bg-primary/10" : "border-border bg-card hover:border-primary/40"}`}
-                        >
-                          <div className="text-sm font-semibold">{shiftValue === "shift1" ? "Басти 1" : "Басти 2"}</div>
-                          <div className="mt-1 text-xs text-muted-foreground">{SHIFT_TEXT[shiftValue]}</div>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between">
-                      <Label>Рӯзҳои дарсӣ (макс. 6)</Label>
-                      <Button variant="ghost" size="sm" onClick={toggleAllWeekdays}>Ҳама</Button>
-                    </div>
-                    <div className="grid grid-cols-2 gap-2">
-                      {WEEKDAY_ORDER.map((weekday) => (
-                        <label key={weekday} className={`flex items-center gap-2 rounded-md border px-3 py-2 text-sm ${selectedWeekdays[weekday] ? "border-primary bg-primary/10" : "border-border"}`}>
-                          <Checkbox checked={selectedWeekdays[weekday]} onCheckedChange={(value) => setSelectedWeekdays((current) => ({ ...current, [weekday]: !!value }))} />
-                          <span>{labels.weekday(weekday)}</span>
-                        </label>
-                      ))}
-                    </div>
-                    <div className="text-xs text-muted-foreground">Интихоб шудааст: {selectedDays.length}/6</div>
-                  </div>
-
-                  <div className="rounded-md border bg-muted/30 p-3 text-sm space-y-2">
-                    <div className="font-medium">Қоидаҳо</div>
-                    <ul className="space-y-1 text-muted-foreground">
-                      <li>• 1 дарс = 50 дақиқа + 10 дақиқа перемена</li>
-                      <li>• Як гурӯҳ дар ду баст буда наметавонад</li>
-                      <li>• Пеш аз save ҳамаи conflict-ҳо санҷида мешаванд</li>
-                    </ul>
-                  </div>
-
-                  <label className="flex items-center gap-2 text-sm">
-                    <Checkbox checked={overwriteExisting} onCheckedChange={(value) => setOverwriteExisting(!!value)} />
-                    <span>Ҷадвали мавҷударо иваз кун</span>
-                  </label>
-                </>
-              )}
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Хулоса</CardTitle>
-            </CardHeader>
-            <CardContent className="grid grid-cols-2 gap-3">
-              <div className="rounded-md border bg-card p-3">
-                <div className="text-xs text-muted-foreground">Current</div>
-                <div className="mt-1 text-2xl font-semibold">{stats.total}</div>
+            {(isStudent || isParent) && (
+              <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
+                <p className="text-xs text-gray-400">Гурӯҳ</p>
+                <p className="text-sm font-semibold text-gray-700 mt-0.5">{groupMap.get(groupId)?.name ?? "—"}</p>
               </div>
-              <div className="rounded-md border bg-card p-3">
-                <div className="text-xs text-muted-foreground">Preview</div>
-                <div className="mt-1 text-2xl font-semibold">{stats.preview}</div>
-              </div>
-              <div className="rounded-md border bg-card p-3">
-                <div className="text-xs text-muted-foreground">Conflict</div>
-                <div className="mt-1 text-2xl font-semibold text-destructive">{stats.conflicts}</div>
-              </div>
-              <div className="rounded-md border bg-card p-3">
-                <div className="text-xs text-muted-foreground">Days</div>
-                <div className="mt-1 text-2xl font-semibold">{stats.selectedDays}</div>
-              </div>
-            </CardContent>
-          </Card>
+            )}
 
-          {canEdit && versions.length > 0 && (
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-base"><History className="h-4 w-4" /> Version history</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <ScrollArea className="h-64 pr-3">
-                  <div className="space-y-2">
-                    {versions.map((version) => (
-                      <div key={version.id} className="rounded-md border p-3 text-sm">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-medium">v{version.version_no}</span>
-                          {version.is_active && <Badge>Active</Badge>}
-                        </div>
-                        <div className="mt-1 text-xs text-muted-foreground">{version.shift ? SHIFT_TEXT[version.shift] : "—"}</div>
-                        <div className="mt-1 text-xs text-muted-foreground">{new Date(version.created_at).toLocaleString("tg-TJ")}</div>
-                      </div>
+            <div>
+              <Label className="text-xs text-gray-500 mb-1 block">Семестр</Label>
+              <Select value={semesterId} onValueChange={setSemesterId}>
+                <SelectTrigger className="rounded-lg border-gray-200 h-9 text-sm"><SelectValue placeholder="Семестр" /></SelectTrigger>
+                <SelectContent>
+                  {semesters.map((semester) => (
+                    <SelectItem key={semester.id} value={semester.id}>
+                      {labels.semesterType(semester.type as never)} {semester.is_current ? "★" : ""}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            {canEdit && (
+              <>
+                <div>
+                  <Label className="text-xs text-gray-500 mb-1 block">Баст</Label>
+                  <div className="grid gap-2 grid-cols-2">
+                    {(["shift1", "shift2"] as StudyShift[]).map((shiftValue) => (
+                      <button
+                        key={shiftValue}
+                        type="button"
+                        onClick={() => setShift(shiftValue)}
+                        className={`rounded-lg border p-2.5 text-left transition-colors ${shift === shiftValue ? "border-[#1e3a8a] bg-blue-50" : "border-gray-200 hover:border-gray-300"}`}
+                      >
+                        <div className="text-sm font-semibold text-gray-700">{shiftValue === "shift1" ? "Басти 1" : "Басти 2"}</div>
+                        <div className="mt-0.5 text-[10px] text-gray-400">{SHIFT_TEXT[shiftValue]}</div>
+                      </button>
                     ))}
                   </div>
-                </ScrollArea>
-              </CardContent>
-            </Card>
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <Label className="text-xs text-gray-500">Рӯзҳои дарсӣ</Label>
+                    <button onClick={toggleAllWeekdays} className="text-xs text-[#1e3a8a] hover:underline">Ҳама</button>
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {WEEKDAY_ORDER.map((weekday) => (
+                      <label key={weekday} className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-xs cursor-pointer transition-colors ${selectedWeekdays[weekday] ? "border-[#1e3a8a] bg-blue-50 text-[#1e3a8a] font-medium" : "border-gray-200 text-gray-600"}`}>
+                        <Checkbox checked={selectedWeekdays[weekday]} onCheckedChange={(value) => setSelectedWeekdays((current) => ({ ...current, [weekday]: !!value }))} />
+                        {labels.weekday(weekday)}
+                      </label>
+                    ))}
+                  </div>
+                  <p className="text-[10px] text-gray-400 mt-1.5">Интихоб: {selectedDays.length}/6</p>
+                </div>
+
+                <label className="flex items-center gap-2 text-sm text-gray-600 cursor-pointer">
+                  <Checkbox checked={overwriteExisting} onCheckedChange={(value) => setOverwriteExisting(!!value)} />
+                  <span>Ҷадвали мавҷударо иваз кун</span>
+                </label>
+              </>
+            )}
+          </div>
+
+          {/* Stats */}
+          <div className="grid grid-cols-2 gap-3">
+            {[
+              { label: "Ҷорӣ", value: stats.total, color: "text-gray-800" },
+              { label: "Пешнамоиш", value: stats.preview, color: "text-blue-600" },
+              { label: "Конфликт", value: stats.conflicts, color: stats.conflicts > 0 ? "text-red-600" : "text-gray-800" },
+              { label: "Рӯзҳо", value: stats.selectedDays, color: "text-gray-800" },
+            ].map((stat) => (
+              <div key={stat.label} className="bg-white rounded-2xl border border-gray-200 shadow-sm p-3">
+                <p className="text-xs text-gray-400">{stat.label}</p>
+                <p className={`text-2xl font-bold mt-0.5 ${stat.color}`}>{stat.value}</p>
+              </div>
+            ))}
+          </div>
+
+          {canEdit && versions.length > 0 && (
+            <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+              <div className="px-4 py-3 border-b border-gray-100 bg-gray-50 flex items-center gap-2">
+                <History className="h-3.5 w-3.5 text-gray-400" />
+                <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Таърих</span>
+              </div>
+              <ScrollArea className="h-52">
+                <div className="divide-y divide-gray-100">
+                  {versions.map((version) => (
+                    <div key={version.id} className="px-4 py-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-sm font-semibold text-gray-700">v{version.version_no}</span>
+                        {version.is_active && <span className="text-[10px] bg-green-100 text-green-700 px-2 py-0.5 rounded-full font-medium">Фаъол</span>}
+                      </div>
+                      <p className="text-xs text-gray-400 mt-0.5">{version.shift ? SHIFT_TEXT[version.shift as StudyShift] : "—"}</p>
+                      <p className="text-xs text-gray-400">{new Date(version.created_at).toLocaleString("ru-RU")}</p>
+                    </div>
+                  ))}
+                </div>
+              </ScrollArea>
+            </div>
           )}
         </div>
 
-        <div className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Preview + Current schedule</CardTitle>
-            </CardHeader>
-            <CardContent>
-              {!groupId || !semesterId ? (
-                <EmptyState message="Group ва semester интихоб нашудааст." />
-              ) : loading ? (
-                <div className="py-16 text-center text-sm text-muted-foreground">Боркунӣ...</div>
-              ) : (
-                <div className="space-y-4">
-                  {shift && (
-                    <div className="flex flex-wrap items-center gap-2 rounded-md border bg-muted/30 p-3 text-sm">
-                      <Badge variant="outline" className="gap-1"><Clock3 className="h-3 w-3" /> {SHIFT_TEXT[shift]}</Badge>
-                      <span className="text-muted-foreground">{selectedDays.map((day) => labels.weekday(day)).join(" · ") || "Рӯзҳо интихоб нашудаанд"}</span>
-                    </div>
-                  )}
+        {/* Right: schedule grid */}
+        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+          <div className="px-4 py-3 border-b border-gray-100 bg-gray-50 flex items-center justify-between">
+            <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Ҷадвал</span>
+            {shift && (
+              <span className="text-xs text-gray-400 flex items-center gap-1">
+                <Clock3 className="h-3 w-3" /> {SHIFT_TEXT[shift as StudyShift]}
+              </span>
+            )}
+          </div>
 
-                  {previewErrors.length > 0 && (
-                    <div className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
-                      <div className="mb-2 flex items-center gap-2 font-medium"><AlertTriangle className="h-4 w-4" /> Validation issues</div>
-                      <ul className="space-y-1 text-xs">
-                        {previewErrors.map((error, index) => <li key={`${error}-${index}`}>• {error}</li>)}
-                      </ul>
-                    </div>
-                  )}
-
-                  <div className="overflow-x-auto rounded-md border">
-                    <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-                      <table className="w-full min-w-[980px] text-sm">
-                        <thead className="bg-muted/40">
-                          <tr>
-                            <th className="w-[96px] border-b p-3 text-left">{t("schedule.time")}</th>
-                            {WEEKDAY_ORDER.map((weekday) => (
-                              <th key={weekday} className={`border-b p-3 text-left ${todayKey === weekday ? "bg-primary/10" : ""}`}>
-                                {labels.weekday(weekday)}
-                              </th>
-                            ))}
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {slots.map((slot) => (
-                            <tr key={slot.id} className="border-b align-top">
-                              <td className="bg-muted/20 p-3 align-top text-xs">
-                                <div className="font-semibold text-foreground">{slot.slot_number}</div>
-                                <div className="text-muted-foreground">{formatTime(slot.start_time)}–{formatTime(slot.end_time)}</div>
-                              </td>
-                              {WEEKDAY_ORDER.map((weekday) => {
-                                const previewKey = `${weekday}_${slot.id}`;
-                                const previewCell = previewCells.get(previewKey) ?? [];
-                                const savedCell = lessonCells.get(previewKey) ?? [];
-                                return (
-                                  <td key={previewKey} className={`min-h-[136px] border-l p-2 align-top ${todayKey === weekday ? "bg-primary/5" : ""}`}>
-                                    <div className="space-y-2">
-                                      {previewCell.length > 0 ? (
-                                        <SortableContext items={previewCell.map((lesson) => lesson.id)} strategy={verticalListSortingStrategy}>
-                                          {previewCell.map((lesson) => (
-                                            <SortableLessonCard key={lesson.id} lesson={lesson} onEdit={openEdit} />
-                                          ))}
-                                        </SortableContext>
-                                      ) : savedCell.length > 0 ? (
-                                        savedCell.map((lesson) => {
-                                          const subject = subjectMap.get(lesson.subject_id);
-                                          const teacher = teacherMap.get(lesson.teacher_id);
-                                          const classroom = lesson.classroom_id ? classroomMap.get(lesson.classroom_id) : null;
-                                          return (
-                                            <button
-                                              key={lesson.id}
-                                              type="button"
-                                              onClick={() => canEdit && openEdit(lesson)}
-                                              className="w-full rounded-md border border-border bg-card p-2 text-left"
-                                            >
-                                              <div className="text-xs font-semibold">{subject ? `${subject.code} — ${i18n.language === "ru" ? subject.name_ru : subject.name_tg}` : lesson.subject_id}</div>
-                                              <div className="mt-1 text-[11px] text-muted-foreground">{buildTeacherName(teacher)}</div>
-                                              <div className="mt-1 text-[11px] text-muted-foreground">{classroom ? `${classroom.building}-${classroom.number}` : "Ҳуҷра нест"}</div>
-                                            </button>
-                                          );
-                                        })
-                                      ) : canEdit ? (
-                                        <button type="button" onClick={() => openCreate(weekday, slot.id)} className="flex min-h-[88px] w-full items-center justify-center rounded-md border border-dashed border-border text-xs text-muted-foreground transition hover:border-primary/40 hover:text-foreground">
-                                          <Plus className="mr-1 h-3.5 w-3.5" /> Add
-                                        </button>
-                                      ) : (
-                                        <div className="min-h-[88px] rounded-md border border-dashed border-border bg-muted/10" />
-                                      )}
-                                    </div>
-                                  </td>
-                                );
-                              })}
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </DndContext>
+          {!groupId || !semesterId ? (
+            <div className="flex flex-col items-center justify-center py-20">
+              <AlertTriangle className="h-10 w-10 text-gray-200 mb-3" />
+              <p className="text-sm text-gray-400">Гурӯҳ ва семестрро интихоб кунед</p>
+            </div>
+          ) : loading ? (
+            <div className="py-20 text-center text-sm text-gray-400">Боркунӣ…</div>
+          ) : (
+            <div>
+              {previewErrors.length > 0 && (
+                <div className="mx-4 my-3 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+                  <div className="mb-1.5 flex items-center gap-2 font-semibold">
+                    <AlertTriangle className="h-4 w-4" /> Конфликтҳо
                   </div>
+                  <ul className="space-y-0.5 text-xs">
+                    {previewErrors.map((error, index) => <li key={`${error}-${index}`}>• {error}</li>)}
+                  </ul>
                 </div>
               )}
-            </CardContent>
-          </Card>
+
+              <div className="overflow-x-auto">
+                <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+                  <table className="w-full min-w-[860px] text-sm">
+                    <thead>
+                      <tr className="border-b border-gray-100 bg-gray-50">
+                        <th className="w-[90px] px-3 py-2.5 text-left text-xs font-medium text-gray-400">Вақт</th>
+                        {WEEKDAY_ORDER.map((weekday) => (
+                          <th key={weekday} className={`px-3 py-2.5 text-left text-xs font-medium ${todayKey === weekday ? "text-[#1e3a8a] font-bold" : "text-gray-400"}`}>
+                            {labels.weekday(weekday)}
+                            {todayKey === weekday && <span className="ml-1 text-[10px] bg-[#1e3a8a] text-white px-1 py-0.5 rounded">Имрӯз</span>}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {slots.map((slot) => (
+                        <tr key={slot.id} className="border-b border-gray-100 align-top">
+                          <td className="px-3 py-2 bg-gray-50 align-top">
+                            <div className="text-xs font-bold text-gray-600">{slot.slot_number}</div>
+                            <div className="text-[10px] text-gray-400">{formatTime(slot.start_time)}–{formatTime(slot.end_time)}</div>
+                          </td>
+                          {WEEKDAY_ORDER.map((weekday) => {
+                            const previewKey = `${weekday}_${slot.id}`;
+                            const previewCell = previewCells.get(previewKey) ?? [];
+                            const savedCell = lessonCells.get(previewKey) ?? [];
+                            return (
+                              <td key={previewKey} className={`px-2 py-2 align-top min-w-[120px] ${todayKey === weekday ? "bg-blue-50/40" : ""}`}>
+                                <div className="space-y-1.5">
+                                  {previewCell.length > 0 ? (
+                                    <SortableContext items={previewCell.map((lesson) => lesson.id)} strategy={verticalListSortingStrategy}>
+                                      {previewCell.map((lesson) => (
+                                        <SortableLessonCard key={lesson.id} lesson={lesson} onEdit={openEdit} />
+                                      ))}
+                                    </SortableContext>
+                                  ) : savedCell.length > 0 ? (
+                                    savedCell.map((lesson) => {
+                                      const subject = subjectMap.get(lesson.subject_id);
+                                      const teacher = teacherMap.get(lesson.teacher_id);
+                                      const classroom = lesson.classroom_id ? classroomMap.get(lesson.classroom_id) : null;
+                                      return (
+                                        <button
+                                          key={lesson.id}
+                                          type="button"
+                                          onClick={() => canEdit && openEdit(lesson)}
+                                          className="w-full rounded-lg border border-gray-200 bg-white hover:border-[#1e3a8a]/30 hover:shadow-sm p-2 text-left transition-all"
+                                        >
+                                          <div className="text-[11px] font-semibold text-gray-700 leading-tight">{subject ? `${subject.code} — ${i18n.language === "ru" ? subject.name_ru : subject.name_tg}` : lesson.subject_id}</div>
+                                          <div className="mt-1 text-[10px] text-gray-400">{buildTeacherName(teacher)}</div>
+                                          <div className="text-[10px] text-gray-400">{classroom ? `${classroom.building}-${classroom.number}` : "Ҳуҷра нест"}</div>
+                                        </button>
+                                      );
+                                    })
+                                  ) : canEdit ? (
+                                    <button
+                                      type="button"
+                                      onClick={() => openCreate(weekday, slot.id)}
+                                      className="flex min-h-[72px] w-full items-center justify-center rounded-lg border border-dashed border-gray-200 text-[11px] text-gray-300 transition-colors hover:border-[#1e3a8a]/40 hover:text-[#1e3a8a]"
+                                    >
+                                      <Plus className="mr-1 h-3 w-3" /> Илова
+                                    </button>
+                                  ) : (
+                                    <div className="min-h-[72px] rounded-lg border border-dashed border-gray-100 bg-gray-50/50" />
+                                  )}
+                                </div>
+                              </td>
+                            );
+                          })}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </DndContext>
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-xl">
+        <DialogContent className="max-w-xl rounded-2xl">
           <DialogHeader>
-            <DialogTitle>{editing && "status" in editing ? "Preview lesson" : editing ? "Edit lesson" : t("schedule.addLesson")}</DialogTitle>
+            <DialogTitle className="text-lg font-bold text-gray-800">
+              {editing && "status" in editing ? "Пешнамоиши дарс" : editing ? "Таҳрири дарс" : "Дарси нав"}
+            </DialogTitle>
           </DialogHeader>
-          <div className="space-y-4">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-2">
-                <Label>{t("schedule.weekday")}</Label>
+          <div className="space-y-3">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <Label className="text-xs text-gray-500 mb-1 block">Рӯз</Label>
                 <Select value={form.weekday} onValueChange={(value) => setForm((current) => ({ ...current, weekday: value as Weekday }))}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="rounded-lg border-gray-200 h-9 text-sm"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {WEEKDAY_ORDER.map((weekday) => <SelectItem key={weekday} value={weekday}>{labels.weekday(weekday)}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>
-              <div className="space-y-2">
-                <Label>{t("schedule.slot")}</Label>
+              <div>
+                <Label className="text-xs text-gray-500 mb-1 block">Слот</Label>
                 <Select value={form.time_slot_id} onValueChange={(value) => setForm((current) => ({ ...current, time_slot_id: value }))}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="rounded-lg border-gray-200 h-9 text-sm"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {slots.map((slot) => <SelectItem key={slot.id} value={slot.id}>{slot.slot_number} · {formatTime(slot.start_time)}–{formatTime(slot.end_time)}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>
             </div>
-            <div className="space-y-2">
-              <Label>{t("schedule.subject")}</Label>
+            <div>
+              <Label className="text-xs text-gray-500 mb-1 block">Фан</Label>
               <Select value={form.subject_id} onValueChange={(value) => setForm((current) => ({ ...current, subject_id: value }))}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger className="rounded-lg border-gray-200 h-9 text-sm"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {subjects.map((subject) => <SelectItem key={subject.id} value={subject.id}>{subject.code} — {i18n.language === "ru" ? subject.name_ru : subject.name_tg}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
-            <div className="space-y-2">
-              <Label>{t("schedule.teacher")}</Label>
+            <div>
+              <Label className="text-xs text-gray-500 mb-1 block">Омӯзгор</Label>
               <Select value={form.teacher_id} onValueChange={(value) => setForm((current) => ({ ...current, teacher_id: value }))}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger className="rounded-lg border-gray-200 h-9 text-sm"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {teachers.map((teacher) => <SelectItem key={teacher.user_id} value={teacher.user_id}>{buildTeacherName(teacher)}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
-            <div className="grid gap-4 sm:grid-cols-3">
-              <div className="space-y-2">
-                <Label>{t("schedule.classroom")}</Label>
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div>
+                <Label className="text-xs text-gray-500 mb-1 block">Синфхона</Label>
                 <Select value={form.classroom_id} onValueChange={(value) => setForm((current) => ({ ...current, classroom_id: value }))}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="rounded-lg border-gray-200 h-9 text-sm"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="none">—</SelectItem>
                     {classrooms.map((classroom) => <SelectItem key={classroom.id} value={classroom.id}>{classroom.building}-{classroom.number}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>
-              <div className="space-y-2">
-                <Label>{t("schedule.lessonKind")}</Label>
+              <div>
+                <Label className="text-xs text-gray-500 mb-1 block">Намуд</Label>
                 <Select value={form.lesson_kind} onValueChange={(value) => setForm((current) => ({ ...current, lesson_kind: value }))}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="rounded-lg border-gray-200 h-9 text-sm"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {LESSON_KINDS.map((kind) => <SelectItem key={kind} value={kind}>{labels.lessonKind(kind)}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>
-              <div className="space-y-2">
-                <Label>{t("schedule.weekType")}</Label>
+              <div>
+                <Label className="text-xs text-gray-500 mb-1 block">Ҳафта</Label>
                 <Select value={form.week_type} onValueChange={(value) => setForm((current) => ({ ...current, week_type: value as WeekType }))}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="rounded-lg border-gray-200 h-9 text-sm"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {WEEK_TYPES.map((weekType) => <SelectItem key={weekType} value={weekType}>{labels.weekType(weekType)}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>
             </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-2">
-                <Label>{t("schedule.subgroup")}</Label>
-                <Input type="number" min={1} value={form.subgroup} onChange={(event) => setForm((current) => ({ ...current, subgroup: event.target.value }))} />
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <Label className="text-xs text-gray-500 mb-1 block">Зергурӯҳ</Label>
+                <Input type="number" min={1} value={form.subgroup} onChange={(event) => setForm((current) => ({ ...current, subgroup: event.target.value }))} className="rounded-lg border-gray-200 h-9 text-sm" />
               </div>
-              <div className="space-y-2">
-                <Label>Notes</Label>
-                <Input value={form.notes} onChange={(event) => setForm((current) => ({ ...current, notes: event.target.value }))} />
+              <div>
+                <Label className="text-xs text-gray-500 mb-1 block">Эзоҳ</Label>
+                <Input value={form.notes} onChange={(event) => setForm((current) => ({ ...current, notes: event.target.value }))} className="rounded-lg border-gray-200 h-9 text-sm" />
               </div>
             </div>
             {editing && "status" in editing && editing.conflicts.length > 0 && (
-              <div className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive">
+              <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">
                 {editing.conflicts.map((conflict, index) => <div key={`${conflict}-${index}`}>• {conflict}</div>)}
               </div>
             )}
           </div>
-          <DialogFooter className="flex-row-reverse sm:flex-row">
+          <DialogFooter className="flex-row-reverse sm:flex-row gap-2">
             {editing && !("status" in editing) && (
-              <Button variant="ghost" className="mr-auto gap-2 text-destructive" onClick={() => { void removeLesson(editing.id); setOpen(false); }}>
-                <Trash2 className="h-4 w-4" /> {t("common.delete")}
-              </Button>
+              <button
+                className="mr-auto flex items-center gap-1.5 text-sm text-red-600 hover:text-red-700 font-medium"
+                onClick={() => { void removeLesson(editing.id); setOpen(false); }}
+              >
+                <Trash2 className="h-4 w-4" /> Нест кардан
+              </button>
             )}
-            <Button variant="outline" onClick={() => setOpen(false)}>{t("common.cancel")}</Button>
-            <Button onClick={handlePreviewFormSave}>{t("common.save")}</Button>
+            <Button variant="outline" onClick={() => setOpen(false)} className="rounded-lg">Бекор</Button>
+            <Button onClick={handlePreviewFormSave} className="bg-[#1e3a8a] hover:bg-[#1e40af] text-white rounded-lg">Захира</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

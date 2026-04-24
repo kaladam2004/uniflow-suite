@@ -2,7 +2,8 @@ import { useTranslation } from "react-i18next";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
-import { RoleDashboard } from "@/components/dashboard/RoleDashboard";
+import { DashboardShell, DashboardStat, DashboardSection } from "@/components/dashboard/DashboardShell";
+import { Button } from "@/components/ui/button";
 import {
   Users,
   GraduationCap,
@@ -12,7 +13,9 @@ import {
   CheckCircle,
   AlertCircle,
   BarChart3,
+  ArrowRight,
 } from "lucide-react";
+import { Link } from "react-router-dom";
 
 export default function DeanDashboard() {
   const { t } = useTranslation();
@@ -61,77 +64,93 @@ export default function DeanDashboard() {
     enabled: !!facultyId
   });
 
-  const dashboardStats = [
+  const dashboardStats: DashboardStat[] = [
     {
-      title: t("dashboard.facultyStudents"),
+      icon: <Users className="h-6 w-6" />,
+      title: "Донишҷӯён",
       value: stats?.facultyStudents || 0,
-      icon: Users,
       color: "text-blue-600"
     },
     {
-      title: t("dashboard.facultyTeachers"),
+      icon: <GraduationCap className="h-6 w-6" />,
+      title: "Омӯзгорон",
       value: stats?.facultyTeachers || 0,
-      icon: GraduationCap,
       color: "text-green-600"
     },
     {
-      title: t("dashboard.facultyGroups"),
+      icon: <Building2 className="h-6 w-6" />,
+      title: "Гурӯҳҳо",
       value: stats?.facultyGroups || 0,
-      icon: Building2,
       color: "text-purple-600"
     },
     {
-      title: t("dashboard.pendingApprovals"),
+      icon: <AlertCircle className="h-6 w-6" />,
+      title: "Дар интизор",
       value: stats?.pendingApprovals || 0,
-      icon: AlertCircle,
       color: "text-orange-600"
     }
   ];
 
-  const quickActions = [
+  const sections: DashboardSection[] = [
     {
-      title: t("dashboard.manageStudents"),
-      description: t("dashboard.manageStudentsDesc"),
-      path: "/students",
-      icon: Users
+      id: 1,
+      title: "Шартномаҳо",
+      description: "Тасдиқи шартномаҳо ва маблағҳо",
+      children: (
+        <div className="text-center py-8">
+          <DollarSign className="h-12 w-12 mx-auto text-muted-foreground opacity-40 mb-3" />
+          <p className="text-muted-foreground mb-4">Шартномаҳо ва расомӣ</p>
+          <Button variant="default" asChild>
+            <Link to="/admin/approval-inbox" className="gap-2">
+              <CheckCircle className="h-4 w-4" />
+              Идора кунед <ArrowRight className="h-4 w-4" />
+            </Link>
+          </Button>
+        </div>
+      ),
     },
     {
-      title: t("dashboard.facultyGroups"),
-      description: t("dashboard.facultyGroupsDesc"),
-      path: "/admin/groups",
-      icon: Building2
+      id: 2,
+      title: "Донишҷӯён",
+      description: "Идоракунии донишҷӯёни факултет",
+      children: (
+        <div className="text-center py-8">
+          <Users className="h-12 w-12 mx-auto text-muted-foreground opacity-40 mb-3" />
+          <p className="text-muted-foreground mb-4">Рӯйхати донишҷӯён</p>
+          <Button variant="default" asChild>
+            <Link to="/students" className="gap-2">
+              <Users className="h-4 w-4" />
+              Намоиш <ArrowRight className="h-4 w-4" />
+            </Link>
+          </Button>
+        </div>
+      ),
     },
     {
-      title: t("dashboard.contractApprovals"),
-      description: t("dashboard.contractApprovalsDesc"),
-      path: "/admin/approval-inbox",
-      icon: CheckCircle
+      id: 3,
+      title: "Рейтингҳо",
+      description: "Назорат ва тасдиқи рейтингҳо",
+      children: (
+        <div className="text-center py-8">
+          <Award className="h-12 w-12 mx-auto text-muted-foreground opacity-40 mb-3" />
+          <p className="text-muted-foreground mb-4">Рейтингҳои донишҷӯён</p>
+          <Button variant="default" asChild>
+            <Link to="/ratings" className="gap-2">
+              <BarChart3 className="h-4 w-4" />
+              Бозиш <ArrowRight className="h-4 w-4" />
+            </Link>
+          </Button>
+        </div>
+      ),
     },
-    {
-      title: t("dashboard.facultyReports"),
-      description: t("dashboard.facultyReportsDesc"),
-      path: "/ratings",
-      icon: BarChart3
-    },
-    {
-      title: t("dashboard.financialOverview"),
-      description: t("dashboard.financialOverviewDesc"),
-      path: "/contracts",
-      icon: DollarSign
-    },
-    {
-      title: t("dashboard.academicPerformance"),
-      description: t("dashboard.academicPerformanceDesc"),
-      path: "/results",
-      icon: Award
-    }
   ];
 
   return (
-    <RoleDashboard
-      title={t("dashboard.deanTitle")}
+    <DashboardShell
+      title="Лавҳаи декан"
+      subtitle="Идораи факултет ва донишҷӯён"
       stats={dashboardStats}
-      quickActions={quickActions}
+      sections={sections}
     />
   );
 }

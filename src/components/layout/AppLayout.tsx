@@ -8,7 +8,7 @@ import { MobileBottomNav } from "./MobileBottomNav";
 export function AppLayout() {
   return (
     <SidebarProvider>
-      <div className="min-h-screen flex w-full bg-muted/30">
+      <div className="min-h-screen flex w-full bg-[#F8FAFC]">
         <CommandPalette />
         <AppSidebar />
         <div className="flex-1 flex flex-col min-w-0">

@@ -10,7 +10,7 @@
 
 @layer base {
   :root {
-    --background: 0 0% 99%;
+    --background: 210 40% 98%;
     --foreground: 220 35% 12%;
 
     --card: 0 0% 100%;
@@ -68,13 +68,13 @@
     --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 
     /* Sidebar */
-    --sidebar-background: 218 60% 22%;
-    --sidebar-foreground: 220 18% 92%;
-    --sidebar-primary: 354 78% 42%;
-    --sidebar-primary-foreground: 40 33% 97%;
-    --sidebar-accent: 218 50% 28%;
-    --sidebar-accent-foreground: 40 33% 97%;
-    --sidebar-border: 218 48% 18%;
+    --sidebar-background: 224 64% 32%;
+    --sidebar-foreground: 210 40% 92%;
+    --sidebar-primary: 221 83% 60%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 224 55% 40%;
+    --sidebar-accent-foreground: 0 0% 100%;
+    --sidebar-border: 224 50% 26%;
     --sidebar-ring: 42 78% 52%;
   }
 

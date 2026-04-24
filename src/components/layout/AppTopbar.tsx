@@ -58,75 +58,81 @@ export function AppTopbar() {
     setLang(lng);
   };
 
+  const today = new Date().toLocaleDateString("ru-RU", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+
   return (
-    <header className="h-16 border-b bg-background flex items-center justify-between px-4 sticky top-0 z-30">
-      <div className="flex items-center gap-2">
-        <SidebarTrigger />
+    <header className="h-14 border-b border-gray-200 bg-white flex items-center justify-between px-4 sticky top-0 z-30 shadow-sm">
+      <div className="flex items-center gap-3">
+        <SidebarTrigger className="text-gray-500" />
+        <span className="hidden sm:block text-sm text-gray-400 border border-gray-200 rounded-lg px-3 py-1.5 bg-gray-50">
+          📅 {today}
+        </span>
       </div>
 
       <div className="flex items-center gap-2">
         {/* Language switcher */}
-        <div className="flex items-center rounded-md border bg-card overflow-hidden">
+        <div className="flex items-center rounded-lg border border-gray-200 bg-gray-50 overflow-hidden">
           <button
             onClick={() => switchLang("tg")}
-            className={`px-2.5 py-1 text-xs font-medium transition ${
-              lang === "tg" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"
+            className={`px-3 py-1.5 text-xs font-semibold transition-colors ${
+              lang === "tg" ? "bg-[#1e3a8a] text-white" : "text-gray-500 hover:bg-gray-100"
             }`}
           >
             ТҶ
           </button>
           <button
             onClick={() => switchLang("ru")}
-            className={`px-2.5 py-1 text-xs font-medium transition ${
-              lang === "ru" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"
+            className={`px-3 py-1.5 text-xs font-semibold transition-colors ${
+              lang === "ru" ? "bg-[#1e3a8a] text-white" : "text-gray-500 hover:bg-gray-100"
             }`}
           >
             РУ
           </button>
         </div>
 
-        <Button
-          variant="ghost"
-          size="icon"
+        <button
           onClick={() => setTheme(theme === "light" ? "dark" : "light")}
+          className="h-9 w-9 flex items-center justify-center rounded-lg border border-gray-200 bg-gray-50 text-gray-500 hover:bg-gray-100 transition-colors"
           aria-label={t("common.theme")}
         >
           {theme === "light" ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
-        </Button>
+        </button>
 
-        <Button
-          variant="ghost"
-          size="icon"
+        <button
           aria-label={t("nav.notifications")}
           onClick={() => navigate("/notifications")}
-          className="relative"
+          className="relative h-9 w-9 flex items-center justify-center rounded-lg border border-gray-200 bg-gray-50 text-gray-500 hover:bg-gray-100 transition-colors"
         >
           <Bell className="h-4 w-4" />
           {unreadCount > 0 && (
-            <span className="absolute -top-0.5 -right-0.5 h-4 w-4 rounded-full bg-destructive text-[10px] font-bold text-destructive-foreground flex items-center justify-center leading-none">
+            <span className="absolute -top-0.5 -right-0.5 h-4 w-4 rounded-full bg-red-500 text-[10px] font-bold text-white flex items-center justify-center leading-none">
               {unreadCount > 9 ? "9+" : unreadCount}
             </span>
           )}
-        </Button>
+        </button>
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" className="gap-2 px-2 h-10">
+            <button className="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-gray-100 transition-colors border border-transparent hover:border-gray-200">
               <Avatar className="h-7 w-7">
                 <AvatarImage src={profile?.avatar_url ?? undefined} />
-                <AvatarFallback className="bg-gradient-primary text-primary-foreground text-xs font-semibold">
+                <AvatarFallback className="bg-[#1e3a8a] text-white text-xs font-semibold">
                   {initials.toUpperCase()}
                 </AvatarFallback>
               </Avatar>
               <div className="hidden md:flex flex-col items-start leading-tight">
-                <span className="text-xs font-semibold">{fullName}</span>
+                <span className="text-xs font-semibold text-gray-700">{fullName}</span>
                 {primaryRole && (
-                  <span className="text-[10px] text-muted-foreground">
+                  <span className="text-[10px] text-gray-400">
                     {t(`roles.${primaryRole}`)}
                   </span>
                 )}
               </div>
-            </Button>
+            </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-56">
             <DropdownMenuLabel className="flex flex-col gap-1">

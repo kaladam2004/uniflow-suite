@@ -26,6 +26,8 @@ import {
   Users2,
   Microscope,
   Briefcase,
+  MessageSquare,
+  BarChart3,
   type LucideIcon,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -46,6 +48,7 @@ import {
 import { NavLink } from "@/components/NavLink";
 import { useAuth, AppRole } from "@/contexts/AuthContext";
 import { AppLogo } from "./AppLogo";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 interface NavItem {
   title: string;
@@ -62,9 +65,30 @@ interface NavGroup {
 export function AppSidebar() {
   const { state } = useSidebar();
   const { t } = useTranslation();
-  const { hasAnyRole } = useAuth();
+  const { hasAnyRole, profile, primaryRole } = useAuth();
   const location = useLocation();
   const collapsed = state === "collapsed";
+
+  const fullName = [profile?.last_name, profile?.first_name].filter(Boolean).join(" ") || profile?.email || "—";
+  const initials = (profile?.first_name?.[0] ?? "") + (profile?.last_name?.[0] ?? "") || "U";
+
+  const roleLabel: Record<string, string> = {
+    teacher: "Омӯзгор",
+    head_of_department: "Сардафтар",
+    dean: "Декан",
+    vice_dean: "Мудири декан",
+    super_admin: "Администратор",
+    student: "Донишҷӯ",
+    parent: "Волидайн",
+    registrar: "Регистратор",
+    curator: "Куратор",
+    rector: "Ректор",
+    librarian: "Китобдор",
+    academic_council: "Шӯрои академӣ",
+    exam_manager: "Мудири имтиҳон",
+    dormitory_manager: "Мудири хобгоҳ",
+    test_center_admin: "Мудири тест-маркас",
+  };
 
   const groups: NavGroup[] = useMemo(
     () => [
@@ -72,7 +96,7 @@ export function AppSidebar() {
         label: t("dashboard.overview"),
         items: [
           {
-            title: t("nav.dashboard"),
+            title: "Панели асосӣ",
             url: "/dashboard",
             icon: LayoutDashboard,
             roles: [],
@@ -83,19 +107,6 @@ export function AppSidebar() {
             icon: BookMarked,
             roles: ["student"],
           },
-          {
-            title: "Эъломияҳо ва Огоҳиномаҳо",
-            url: "/notifications",
-            icon: Bell,
-            roles: [],
-          },
-          {
-            title: t("nav.approvalInbox"),
-            url: "/admin/approval-inbox",
-            icon: GitBranch,
-            roles: ["dean", "vice_dean", "super_admin"],
-          },
-
           {
             title: t("nav.teacherProfile"),
             url: "/teacher-profile",
@@ -113,6 +124,12 @@ export function AppSidebar() {
             url: "/announcements",
             icon: Megaphone,
             roles: ["super_admin", "rector", "dean", "vice_dean", "head_of_department", "registrar", "curator", "teacher"],
+          },
+          {
+            title: "Эъломия ва огоҳиномаҳо",
+            url: "/notifications",
+            icon: Bell,
+            roles: [],
           },
           {
             title: t("nav.curatorDashboard"),
@@ -215,57 +232,55 @@ export function AppSidebar() {
         label: t("nav.schedule"),
         items: [
           {
-            title: t("nav.schedule"),
+            title: "Чадвали ман",
             url: "/schedule",
             icon: CalendarDays,
-            roles: [
-              "super_admin",
-              "dean",
-              "vice_dean",
-              "head_of_department",
-              "teacher",
-              "student",
-              "curator",
-            ],
+            roles: ["super_admin", "dean", "vice_dean", "head_of_department", "teacher", "student", "curator"],
           },
           {
-            title: t("nav.journal"),
+            title: "Электронӣ журнал",
             url: "/journal",
             icon: BookOpen,
             roles: ["super_admin", "teacher", "head_of_department", "dean", "vice_dean", "curator", "student"],
           },
           {
-            title: t("nav.ratings"),
+            title: "Силлабус",
+            url: "/syllabus",
+            icon: BookCopy,
+            roles: ["super_admin", "teacher", "head_of_department", "dean", "vice_dean", "academic_council"],
+          },
+          {
+            title: "Рейтингҳо",
             url: "/ratings",
             icon: TrendingUp,
             roles: ["super_admin", "teacher", "vice_dean", "dean", "parent", "curator"],
           },
           {
-            title: t("nav.ratings"),
+            title: "Рейтингҳо",
             url: "/student-ratings",
             icon: TrendingUp,
             roles: ["student"],
           },
           {
-            title: t("nav.exams"),
+            title: "Санҷишҳо ва тестҳо",
             url: "/exams",
             icon: GraduationCap,
             roles: ["super_admin", "exam_manager", "vice_dean", "dean", "teacher", "parent"],
           },
           {
-            title: t("nav.exams"),
+            title: "Санҷишҳо ва тестҳо",
             url: "/student-exams",
             icon: GraduationCap,
             roles: ["student"],
           },
           {
-            title: t("nav.results"),
+            title: "Натиҷаҳо",
             url: "/results",
             icon: FileSpreadsheet,
             roles: ["super_admin", "parent", "dean", "vice_dean", "curator", "teacher"],
           },
           {
-            title: t("nav.results"),
+            title: "Натиҷаҳо",
             url: "/student-results",
             icon: FileSpreadsheet,
             roles: ["student"],
@@ -277,13 +292,7 @@ export function AppSidebar() {
             roles: ["super_admin", "student", "registrar", "dean", "vice_dean", "rector"],
           },
           {
-            title: t("nav.syllabus"),
-            url: "/syllabus",
-            icon: BookCopy,
-            roles: ["super_admin", "teacher", "head_of_department", "dean", "vice_dean", "academic_council"],
-          },
-          {
-            title: t("nav.homework"),
+            title: "Вазифаҳои хонагӣ",
             url: "/homework",
             icon: BookOpen,
             roles: ["super_admin", "teacher", "head_of_department", "student"],
@@ -306,7 +315,7 @@ export function AppSidebar() {
             roles: ["super_admin", "vice_dean", "dean", "rector", "registrar", "student", "parent"],
           },
           {
-            title: t("nav.library"),
+            title: "Китобхона",
             url: "/library",
             icon: Library,
             roles: ["super_admin", "librarian", "teacher", "student"],
@@ -343,16 +352,36 @@ export function AppSidebar() {
     .filter((g) => g.items.length > 0);
 
   return (
-    <Sidebar collapsible="icon" className="border-r-sidebar-border">
+    <Sidebar collapsible="icon" className="border-r-0">
       <SidebarHeader className="border-b border-sidebar-border h-16 flex items-center justify-center px-3">
         <AppLogo collapsed={collapsed} />
       </SidebarHeader>
+
+      {/* User profile in sidebar */}
+      {!collapsed && profile && (
+        <div className="px-4 py-3 border-b border-sidebar-border">
+          <div className="flex items-center gap-3">
+            <Avatar className="h-9 w-9 flex-shrink-0">
+              <AvatarImage src={profile.avatar_url ?? undefined} />
+              <AvatarFallback className="bg-white/20 text-white text-sm font-bold">
+                {initials.toUpperCase()}
+              </AvatarFallback>
+            </Avatar>
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-white truncate leading-tight">{fullName}</p>
+              <p className="text-[11px] text-white/60 mt-0.5">
+                {primaryRole ? (roleLabel[primaryRole] ?? primaryRole) : "—"}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
 
       <SidebarContent className="px-1.5 py-2">
         {filteredGroups.map((group) => (
           <SidebarGroup key={group.label}>
             {!collapsed && (
-              <SidebarGroupLabel className="text-sidebar-foreground/60 text-[11px] uppercase tracking-wider font-semibold px-2">
+              <SidebarGroupLabel className="text-white/40 text-[10px] uppercase tracking-wider font-semibold px-2 py-1">
                 {group.label}
               </SidebarGroupLabel>
             )}
@@ -366,7 +395,7 @@ export function AppSidebar() {
                         asChild
                         isActive={isActive}
                         tooltip={collapsed ? item.title : undefined}
-                        className="data-[active=true]:bg-sidebar-primary data-[active=true]:text-sidebar-primary-foreground hover:bg-sidebar-accent text-sidebar-foreground"
+                        className="data-[active=true]:bg-white/15 data-[active=true]:text-white hover:bg-white/10 text-white/75 hover:text-white rounded-lg transition-colors"
                       >
                         <NavLink to={item.url}>
                           <item.icon className="h-4 w-4 shrink-0" />
@@ -382,8 +411,17 @@ export function AppSidebar() {
         ))}
       </SidebarContent>
 
-      <SidebarFooter className="border-t border-sidebar-border p-2">
-        <div className="ums-accent-strip rounded-full" />
+      <SidebarFooter className="border-t border-sidebar-border p-3">
+        {!collapsed ? (
+          <NavLink to="/teacher-profile" className="flex items-center gap-2 text-white/60 hover:text-white text-sm transition-colors">
+            <Settings className="h-4 w-4" />
+            <span>Танзимотҳо</span>
+          </NavLink>
+        ) : (
+          <NavLink to="/teacher-profile">
+            <Settings className="h-4 w-4 text-white/60 hover:text-white" />
+          </NavLink>
+        )}
       </SidebarFooter>
     </Sidebar>
   );
