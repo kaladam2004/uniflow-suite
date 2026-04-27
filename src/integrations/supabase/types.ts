@@ -2117,6 +2117,297 @@ export type Database = {
         }
         Relationships: []
       }
+      quiz_attempt_answers: {
+        Row: {
+          ai_feedback: string | null
+          answer_payload: Json
+          attempt_id: string
+          awarded_points: number | null
+          created_at: string
+          graded_at: string | null
+          id: string
+          is_correct: boolean | null
+          question_id: string
+          updated_at: string
+        }
+        Insert: {
+          ai_feedback?: string | null
+          answer_payload?: Json
+          attempt_id: string
+          awarded_points?: number | null
+          created_at?: string
+          graded_at?: string | null
+          id?: string
+          is_correct?: boolean | null
+          question_id: string
+          updated_at?: string
+        }
+        Update: {
+          ai_feedback?: string | null
+          answer_payload?: Json
+          attempt_id?: string
+          awarded_points?: number | null
+          created_at?: string
+          graded_at?: string | null
+          id?: string
+          is_correct?: boolean | null
+          question_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quiz_attempt_answers_attempt_id_fkey"
+            columns: ["attempt_id"]
+            isOneToOne: false
+            referencedRelation: "quiz_attempts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quiz_attempt_answers_question_id_fkey"
+            columns: ["question_id"]
+            isOneToOne: false
+            referencedRelation: "quiz_set_questions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      quiz_attempts: {
+        Row: {
+          ai_grading_meta: Json | null
+          attempt_number: number
+          created_at: string
+          graded_at: string | null
+          id: string
+          is_passed: boolean | null
+          max_score: number | null
+          percent: number | null
+          quiz_set_id: string
+          score: number | null
+          started_at: string
+          status: Database["public"]["Enums"]["quiz_attempt_status"]
+          student_id: string
+          submitted_at: string | null
+          updated_at: string
+        }
+        Insert: {
+          ai_grading_meta?: Json | null
+          attempt_number?: number
+          created_at?: string
+          graded_at?: string | null
+          id?: string
+          is_passed?: boolean | null
+          max_score?: number | null
+          percent?: number | null
+          quiz_set_id: string
+          score?: number | null
+          started_at?: string
+          status?: Database["public"]["Enums"]["quiz_attempt_status"]
+          student_id: string
+          submitted_at?: string | null
+          updated_at?: string
+        }
+        Update: {
+          ai_grading_meta?: Json | null
+          attempt_number?: number
+          created_at?: string
+          graded_at?: string | null
+          id?: string
+          is_passed?: boolean | null
+          max_score?: number | null
+          percent?: number | null
+          quiz_set_id?: string
+          score?: number | null
+          started_at?: string
+          status?: Database["public"]["Enums"]["quiz_attempt_status"]
+          student_id?: string
+          submitted_at?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quiz_attempts_quiz_set_id_fkey"
+            columns: ["quiz_set_id"]
+            isOneToOne: false
+            referencedRelation: "quiz_sets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quiz_attempts_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      quiz_set_questions: {
+        Row: {
+          created_at: string
+          difficulty: Database["public"]["Enums"]["quiz_difficulty"] | null
+          explanation: string | null
+          id: string
+          payload: Json
+          points: number
+          position: number
+          question_text: string
+          question_type: Database["public"]["Enums"]["quiz_question_type"]
+          quiz_set_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          difficulty?: Database["public"]["Enums"]["quiz_difficulty"] | null
+          explanation?: string | null
+          id?: string
+          payload?: Json
+          points?: number
+          position?: number
+          question_text: string
+          question_type: Database["public"]["Enums"]["quiz_question_type"]
+          quiz_set_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          difficulty?: Database["public"]["Enums"]["quiz_difficulty"] | null
+          explanation?: string | null
+          id?: string
+          payload?: Json
+          points?: number
+          position?: number
+          question_text?: string
+          question_type?: Database["public"]["Enums"]["quiz_question_type"]
+          quiz_set_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quiz_set_questions_quiz_set_id_fkey"
+            columns: ["quiz_set_id"]
+            isOneToOne: false
+            referencedRelation: "quiz_sets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      quiz_sets: {
+        Row: {
+          ai_generation_meta: Json | null
+          ai_model: string | null
+          created_at: string
+          created_by: string
+          deleted_at: string | null
+          description: string | null
+          difficulty: Database["public"]["Enums"]["quiz_difficulty"]
+          ends_at: string | null
+          group_id: string | null
+          id: string
+          language: Database["public"]["Enums"]["quiz_language"]
+          max_attempts: number
+          passing_score: number
+          pdf_filename: string | null
+          pdf_path: string | null
+          published_at: string | null
+          question_types: Database["public"]["Enums"]["quiz_question_type"][]
+          semester_id: string | null
+          show_results_immediately: boolean
+          shuffle_options: boolean
+          shuffle_questions: boolean
+          source_text_excerpt: string | null
+          starts_at: string | null
+          status: Database["public"]["Enums"]["quiz_set_status"]
+          subject_id: string | null
+          time_limit_min: number
+          title: string
+          total_questions: number
+          updated_at: string
+        }
+        Insert: {
+          ai_generation_meta?: Json | null
+          ai_model?: string | null
+          created_at?: string
+          created_by: string
+          deleted_at?: string | null
+          description?: string | null
+          difficulty?: Database["public"]["Enums"]["quiz_difficulty"]
+          ends_at?: string | null
+          group_id?: string | null
+          id?: string
+          language?: Database["public"]["Enums"]["quiz_language"]
+          max_attempts?: number
+          passing_score?: number
+          pdf_filename?: string | null
+          pdf_path?: string | null
+          published_at?: string | null
+          question_types?: Database["public"]["Enums"]["quiz_question_type"][]
+          semester_id?: string | null
+          show_results_immediately?: boolean
+          shuffle_options?: boolean
+          shuffle_questions?: boolean
+          source_text_excerpt?: string | null
+          starts_at?: string | null
+          status?: Database["public"]["Enums"]["quiz_set_status"]
+          subject_id?: string | null
+          time_limit_min?: number
+          title: string
+          total_questions?: number
+          updated_at?: string
+        }
+        Update: {
+          ai_generation_meta?: Json | null
+          ai_model?: string | null
+          created_at?: string
+          created_by?: string
+          deleted_at?: string | null
+          description?: string | null
+          difficulty?: Database["public"]["Enums"]["quiz_difficulty"]
+          ends_at?: string | null
+          group_id?: string | null
+          id?: string
+          language?: Database["public"]["Enums"]["quiz_language"]
+          max_attempts?: number
+          passing_score?: number
+          pdf_filename?: string | null
+          pdf_path?: string | null
+          published_at?: string | null
+          question_types?: Database["public"]["Enums"]["quiz_question_type"][]
+          semester_id?: string | null
+          show_results_immediately?: boolean
+          shuffle_options?: boolean
+          shuffle_questions?: boolean
+          source_text_excerpt?: string | null
+          starts_at?: string | null
+          status?: Database["public"]["Enums"]["quiz_set_status"]
+          subject_id?: string | null
+          time_limit_min?: number
+          title?: string
+          total_questions?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quiz_sets_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quiz_sets_semester_id_fkey"
+            columns: ["semester_id"]
+            isOneToOne: false
+            referencedRelation: "semesters"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quiz_sets_subject_id_fkey"
+            columns: ["subject_id"]
+            isOneToOne: false
+            referencedRelation: "subjects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       rating_periods: {
         Row: {
           activated_at: string | null
@@ -4033,6 +4324,17 @@ export type Database = {
         | "transfer"
         | "graduate"
         | "other"
+      quiz_attempt_status: "in_progress" | "submitted" | "graded" | "expired"
+      quiz_difficulty: "easy" | "medium" | "hard" | "mixed"
+      quiz_language: "tg" | "ru" | "en"
+      quiz_question_type: "mcq" | "short_answer" | "drag_drop"
+      quiz_set_status:
+        | "draft"
+        | "generating"
+        | "ready"
+        | "published"
+        | "archived"
+        | "failed"
       rating_kind: "R1" | "R2"
       rating_period_status: "draft" | "active" | "closed" | "archived"
       risk_level: "low" | "medium" | "high" | "critical"
@@ -4286,6 +4588,18 @@ export const Constants = {
         "transfer",
         "graduate",
         "other",
+      ],
+      quiz_attempt_status: ["in_progress", "submitted", "graded", "expired"],
+      quiz_difficulty: ["easy", "medium", "hard", "mixed"],
+      quiz_language: ["tg", "ru", "en"],
+      quiz_question_type: ["mcq", "short_answer", "drag_drop"],
+      quiz_set_status: [
+        "draft",
+        "generating",
+        "ready",
+        "published",
+        "archived",
+        "failed",
       ],
       rating_kind: ["R1", "R2"],
       rating_period_status: ["draft", "active", "closed", "archived"],
