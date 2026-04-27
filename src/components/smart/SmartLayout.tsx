@@ -160,6 +160,41 @@ const ROLE_CONFIG: Record<
     defaultTitle: "Дафтари сабт",
     defaultSubtitle: "Идораи донишҷӯён ва фармонҳо",
   },
+  librarian: {
+    brand: "SMART UMS · Китобхона",
+    roleLabel: "Китобдор",
+    items: LIBRARIAN_NAV,
+    defaultTitle: "Китобхона",
+    defaultSubtitle: "Идораи китобхона ва қарзҳо",
+  },
+  dormitory_manager: {
+    brand: "SMART UMS · Хобгоҳ",
+    roleLabel: "Мудири хобгоҳ",
+    items: DORMITORY_NAV,
+    defaultTitle: "Хобгоҳ",
+    defaultSubtitle: "Идораи хобгоҳ ва сокинон",
+  },
+  exam_manager: {
+    brand: "SMART UMS · Имтиҳонот",
+    roleLabel: "Мудири имтиҳонот",
+    items: EXAM_MANAGER_NAV,
+    defaultTitle: "Идораи имтиҳонот",
+    defaultSubtitle: "Сесияҳо, ҷадвал, натиҷаҳо",
+  },
+  test_center_admin: {
+    brand: "SMART UMS · Маркази тестҳо",
+    roleLabel: "Маъмури маркази тестҳо",
+    items: TEST_CENTER_NAV,
+    defaultTitle: "Маркази тестҳо",
+    defaultSubtitle: "AI Quiz ва базаи тестҳо",
+  },
+  academic_council: {
+    brand: "SMART UMS · Шӯрои илмӣ",
+    roleLabel: "Шӯрои илмӣ",
+    items: ACADEMIC_COUNCIL_NAV,
+    defaultTitle: "Шӯрои илмӣ",
+    defaultSubtitle: "Назорати таълим ва силлабусҳо",
+  },
 };
 
 export function SmartLayout({
