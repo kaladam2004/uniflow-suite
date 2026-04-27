@@ -31,10 +31,11 @@ export default function Dashboard() {
   const navigate = useNavigate();
   const { profile, primaryRole, roles } = useAuth();
 
-  // Redirect non-admins/non-students to profile pages if not on super_admin/rector/academic_council roles
+  // Redirect each role to its dedicated workspace
   useEffect(() => {
     if (primaryRole && primaryRole !== "student") {
       const redirectMap: Record<string, string> = {
+        super_admin: "/super-admin",
         teacher: "/teacher-dashboard",
         curator: "/curator-dashboard",
         parent: "/parent-portal",
@@ -47,7 +48,7 @@ export default function Dashboard() {
       };
 
       const redirectPath = redirectMap[primaryRole];
-      if (redirectPath && !["super_admin", "rector", "academic_council"].includes(primaryRole)) {
+      if (redirectPath && !["rector", "academic_council"].includes(primaryRole)) {
         navigate(redirectPath, { replace: true });
       }
     }
