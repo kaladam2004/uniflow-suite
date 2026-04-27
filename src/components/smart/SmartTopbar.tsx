@@ -1,42 +1,81 @@
-import { Bell, Calendar as CalendarIcon, Clock, Globe, Search } from "lucide-react";
+import { Bell, Calendar as CalendarIcon, Clock, Globe, LogOut, Search, User as UserIcon, Settings } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import i18n from "@/i18n";
 import { useAuth } from "@/contexts/AuthContext";
+import { supabase } from "@/integrations/supabase/client";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 export function SmartTopbar() {
-  const { user, profile } = useAuth();
+  const { t } = useTranslation();
+  const { user, profile, primaryRole, signOut } = useAuth();
+  const navigate = useNavigate();
   const [now, setNow] = useState(new Date());
+  const [lang, setLang] = useState<string>(i18n.language);
+  const [unread, setUnread] = useState(0);
 
   useEffect(() => {
     const id = setInterval(() => setNow(new Date()), 30_000);
     return () => clearInterval(id);
   }, []);
 
-  const dateStr = now.toLocaleDateString("ru-RU", {
+  useEffect(() => {
+    if (!user) return;
+    void supabase
+      .from("notifications")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", user.id)
+      .eq("status", "unread")
+      .then(({ count }) => setUnread(count ?? 0));
+  }, [user]);
+
+  const dateStr = now.toLocaleDateString(lang === "ru" ? "ru-RU" : "ru-RU", {
     day: "numeric",
     month: "long",
     year: "numeric",
   });
-  const timeStr = now.toLocaleTimeString("ru-RU", {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  const timeStr = now.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
 
   const displayName =
     [profile?.first_name, profile?.last_name].filter(Boolean).join(" ") ||
     user?.email ||
     "—";
+  const initials = displayName
+    .split(" ")
+    .map((p) => p[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+
+  const switchLang = (lng: "tg" | "ru") => {
+    void i18n.changeLanguage(lng);
+    setLang(lng);
+  };
+
+  const handleSignOut = async () => {
+    await signOut();
+    navigate("/login", { replace: true });
+  };
 
   return (
     <header className="smart-topbar">
       {/* Search */}
-      <div className="relative flex-1">
+      <div className="relative flex-1 max-w-md">
         <Search
           className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[hsl(var(--sm-text-subtle))]"
           strokeWidth={2}
         />
         <input
           className="smart-topbar-search w-full"
-          placeholder="Ҷустуҷӯ..."
+          placeholder={lang === "ru" ? "Поиск..." : "Ҷустуҷӯ..."}
         />
       </div>
 
@@ -50,36 +89,105 @@ export function SmartTopbar() {
         <span className="font-mono tabular-nums">{timeStr}</span>
       </div>
 
-      {/* Notification */}
-      <button className="relative grid h-9 w-9 place-items-center rounded-md text-[hsl(var(--sm-text-muted))] hover:bg-[hsl(var(--sm-surface-2))]">
-        <Bell className="h-4 w-4" strokeWidth={2} />
-        <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[hsl(var(--sm-danger))]" />
-      </button>
-
-      {/* Language */}
-      <button className="grid h-9 w-9 place-items-center rounded-md text-[hsl(var(--sm-text-muted))] hover:bg-[hsl(var(--sm-surface-2))]">
-        <Globe className="h-4 w-4" strokeWidth={2} />
-      </button>
-
-      {/* User chip */}
-      <div className="hidden items-center gap-2 rounded-md px-2 py-1 hover:bg-[hsl(var(--sm-surface-2))] sm:flex">
-        <div className="grid h-7 w-7 place-items-center rounded-full bg-[hsl(var(--sm-blue-soft))] text-[11px] font-semibold text-[hsl(var(--sm-blue))]">
-          {displayName
-            .split(" ")
-            .map((p) => p[0])
-            .join("")
-            .slice(0, 2)
-            .toUpperCase()}
-        </div>
-        <div className="min-w-0 leading-tight">
-          <div className="truncate text-[12px] font-medium text-[hsl(var(--sm-text))]">
-            {displayName}
-          </div>
-          <div className="truncate text-[10.5px] text-[hsl(var(--sm-text-muted))]">
-            {user?.email}
-          </div>
-        </div>
+      {/* Language switcher */}
+      <div className="flex items-center overflow-hidden rounded-md border border-[hsl(var(--sm-border))] bg-[hsl(var(--sm-surface))]">
+        <button
+          type="button"
+          onClick={() => switchLang("tg")}
+          className={`px-2.5 py-1 text-[11px] font-semibold transition ${
+            lang === "tg"
+              ? "bg-[hsl(218_60%_22%)] text-white"
+              : "text-[hsl(var(--sm-text-muted))] hover:bg-[hsl(var(--sm-surface-2))]"
+          }`}
+        >
+          ТҶ
+        </button>
+        <button
+          type="button"
+          onClick={() => switchLang("ru")}
+          className={`px-2.5 py-1 text-[11px] font-semibold transition ${
+            lang === "ru"
+              ? "bg-[hsl(218_60%_22%)] text-white"
+              : "text-[hsl(var(--sm-text-muted))] hover:bg-[hsl(var(--sm-surface-2))]"
+          }`}
+        >
+          РУ
+        </button>
       </div>
+
+      {/* Notifications */}
+      <button
+        type="button"
+        onClick={() => navigate("/notifications")}
+        className="relative grid h-9 w-9 place-items-center rounded-md text-[hsl(var(--sm-text-muted))] hover:bg-[hsl(var(--sm-surface-2))]"
+        aria-label="Notifications"
+      >
+        <Bell className="h-4 w-4" strokeWidth={2} />
+        {unread > 0 && (
+          <span className="absolute right-0.5 top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-[hsl(var(--sm-danger))] px-1 text-[9px] font-bold text-white">
+            {unread > 9 ? "9+" : unread}
+          </span>
+        )}
+      </button>
+
+      {/* User menu */}
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button
+            type="button"
+            className="flex items-center gap-2 rounded-md px-2 py-1 hover:bg-[hsl(var(--sm-surface-2))] transition"
+          >
+            <div className="grid h-7 w-7 place-items-center rounded-full bg-[hsl(218_60%_22%)] text-[11px] font-semibold text-white">
+              {profile?.avatar_url ? (
+                <img src={profile.avatar_url} alt={displayName} className="h-7 w-7 rounded-full object-cover" />
+              ) : (
+                initials
+              )}
+            </div>
+            <div className="hidden min-w-0 leading-tight sm:block">
+              <div className="truncate text-[12px] font-medium text-[hsl(var(--sm-text))]">
+                {displayName}
+              </div>
+              <div className="truncate text-[10.5px] text-[hsl(var(--sm-text-muted))]">
+                {primaryRole ? t(`roles.${primaryRole}`) : user?.email}
+              </div>
+            </div>
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-56">
+          <DropdownMenuLabel>
+            <div className="flex flex-col">
+              <span className="text-sm">{displayName}</span>
+              <span className="text-[11px] font-normal text-muted-foreground">{user?.email}</span>
+            </div>
+          </DropdownMenuLabel>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onClick={() => navigate("/profile")}>
+            <UserIcon className="mr-2 h-4 w-4" />
+            {t("common.profile") || "Профил"}
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={() => navigate("/notifications")}>
+            <Bell className="mr-2 h-4 w-4" />
+            {t("nav.notifications") || "Огоҳиҳо"}
+          </DropdownMenuItem>
+          {primaryRole === "super_admin" && (
+            <DropdownMenuItem onClick={() => navigate("/admin/settings")}>
+              <Settings className="mr-2 h-4 w-4" />
+              {t("nav.settings") || "Танзимот"}
+            </DropdownMenuItem>
+          )}
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onClick={() => switchLang(lang === "tg" ? "ru" : "tg")}>
+            <Globe className="mr-2 h-4 w-4" />
+            {lang === "tg" ? "Русский" : "Тоҷикӣ"}
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onClick={handleSignOut} className="text-destructive focus:text-destructive">
+            <LogOut className="mr-2 h-4 w-4" />
+            {t("common.logout") || "Баромад"}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </header>
   );
 }
