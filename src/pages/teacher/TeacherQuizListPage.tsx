@@ -59,7 +59,7 @@ export default function TeacherQuizListPage() {
       <PageHeader
         title="Тестҳои AI"
         description="Аз PDF тести интерактивӣ созед — Gemini 2.5 савол тавлид мекунад"
-        action={
+        actions={
           <Button onClick={() => navigate("/teacher/quizzes/new")}>
             <Plus className="h-4 w-4 mr-2" />
             Тести нав

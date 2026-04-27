@@ -98,7 +98,7 @@ export default function TeacherQuizDetailPage() {
       <PageHeader
         title={quiz.title}
         description={quiz.description ?? "Пешнамоиши саволҳои тавлидшуда"}
-        action={
+        actions={
           <div className="flex gap-2">
             {quiz.status !== "published" && (quiz.status === "ready" || quiz.status === "draft") && (
               <Button variant="outline" onClick={() => regenMut.mutate()} disabled={regenMut.isPending}>
