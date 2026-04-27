@@ -37,6 +37,8 @@ export default function Dashboard() {
       const redirectMap: Record<string, string> = {
         super_admin: "/super-admin",
         rector: "/rector",
+        dean: "/dean",
+        vice_dean: "/vice-dean",
         teacher: "/teacher-dashboard",
         curator: "/curator-dashboard",
         parent: "/parent-portal",
