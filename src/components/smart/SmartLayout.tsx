@@ -6,6 +6,10 @@ import { DEAN_NAV } from "@/pages/dean/_deanNav";
 import { VICE_DEAN_NAV } from "@/pages/vice-dean/_viceDeanNav";
 import { HOD_NAV } from "@/pages/head-of-department/_hodNav";
 import { TEACHER_NAV } from "@/pages/teacher/_teacherNav";
+import { CURATOR_NAV } from "@/pages/curator/_curatorNav";
+import { STUDENT_NAV } from "@/pages/student/_studentNav";
+import { PARENT_NAV } from "@/pages/parent/_parentNav";
+import { REGISTRAR_NAV } from "@/pages/registrar/_registrarNav";
 import {
   LayoutDashboard,
   Users,
@@ -60,7 +64,17 @@ const SUPER_ADMIN_NAV: SmartSidebarItem[] = [
  * Wraps every inner page (faculties, journal, settings, etc.) with the Navy
  * sidebar so the user never sees the legacy AppLayout.
  */
-type SmartRole = "rector" | "super_admin" | "dean" | "vice_dean" | "head_of_department" | "teacher";
+type SmartRole =
+  | "rector"
+  | "super_admin"
+  | "dean"
+  | "vice_dean"
+  | "head_of_department"
+  | "teacher"
+  | "curator"
+  | "student"
+  | "parent"
+  | "registrar";
 
 const ROLE_CONFIG: Record<
   SmartRole,
@@ -107,6 +121,34 @@ const ROLE_CONFIG: Record<
     items: TEACHER_NAV,
     defaultTitle: "Кабинети омӯзгор",
     defaultSubtitle: "Дарсҳо, журнал ва натиҷаҳо",
+  },
+  curator: {
+    brand: "SMART UMS · Куратор",
+    roleLabel: "Куратори гурӯҳ",
+    items: CURATOR_NAV,
+    defaultTitle: "Панели куратор",
+    defaultSubtitle: "Назорати гурӯҳ ва донишҷӯён",
+  },
+  student: {
+    brand: "SMART UMS · Донишҷӯ",
+    roleLabel: "Донишҷӯ",
+    items: STUDENT_NAV,
+    defaultTitle: "Кабинети донишҷӯ",
+    defaultSubtitle: "Дарсҳо, баҳоҳо ва шартнома",
+  },
+  parent: {
+    brand: "SMART UMS · Волидайн",
+    roleLabel: "Волидайн",
+    items: PARENT_NAV,
+    defaultTitle: "Кабинети волидайн",
+    defaultSubtitle: "Назорати таҳсили фарзанд",
+  },
+  registrar: {
+    brand: "SMART UMS · Дафтари сабт",
+    roleLabel: "Корманди дафтари сабт",
+    items: REGISTRAR_NAV,
+    defaultTitle: "Дафтари сабт",
+    defaultSubtitle: "Идораи донишҷӯён ва фармонҳо",
   },
 };
 
