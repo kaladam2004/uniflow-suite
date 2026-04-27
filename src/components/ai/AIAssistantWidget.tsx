@@ -3,7 +3,6 @@ import { Sparkles, X, Send, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
-import ReactMarkdown from "react-markdown";
 
 interface Msg { role: "user" | "assistant"; content: string }
 
@@ -21,9 +20,7 @@ export function AIAssistantWidget() {
     setInput("");
     setLoading(true);
     try {
-      const { data, error } = await supabase.functions.invoke("ai-assistant", {
-        body: { messages: next },
-      });
+      const { data, error } = await supabase.functions.invoke("ai-assistant", { body: { messages: next } });
       if (error) throw error;
       setMessages([...next, { role: "assistant", content: data?.reply || data?.error || "—" }]);
     } catch (e: any) {
@@ -35,10 +32,7 @@ export function AIAssistantWidget() {
 
   if (!open) {
     return (
-      <button
-        onClick={() => setOpen(true)}
-        className="fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-full bg-primary px-5 py-3 text-primary-foreground shadow-lg hover:opacity-90"
-      >
+      <button onClick={() => setOpen(true)} className="fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-full bg-primary px-5 py-3 text-primary-foreground shadow-lg hover:opacity-90">
         <Sparkles className="h-5 w-5" />
         <span className="text-sm font-medium">AI Ёрдамчӣ</span>
       </button>
@@ -48,20 +42,13 @@ export function AIAssistantWidget() {
   return (
     <div className="fixed bottom-6 right-6 z-50 flex h-[560px] w-[380px] flex-col rounded-2xl border bg-background shadow-2xl">
       <div className="flex items-center justify-between border-b px-4 py-3">
-        <div className="flex items-center gap-2">
-          <Sparkles className="h-4 w-4 text-primary" />
-          <span className="text-sm font-semibold">SMART UMS AI</span>
-        </div>
+        <div className="flex items-center gap-2"><Sparkles className="h-4 w-4 text-primary" /><span className="text-sm font-semibold">SMART UMS AI</span></div>
         <button onClick={() => setOpen(false)} className="text-muted-foreground hover:text-foreground"><X className="h-4 w-4" /></button>
       </div>
       <div className="flex-1 space-y-3 overflow-y-auto px-4 py-3">
-        {messages.length === 0 && (
-          <p className="text-xs text-muted-foreground">Саломат бошед! Аз ман пурсед: "Ҷадвали гурӯҳи FIT-201", "Натиҷаҳои ман", "Студентҳои зери хатар" ва ғ.</p>
-        )}
+        {messages.length === 0 && <p className="text-xs text-muted-foreground">Намунаҳо: «Ҷадвали гурӯҳи FIT-201», «Натиҷаҳои ман», «KPI факултет», «Студентҳои зери хатар».</p>}
         {messages.map((m, i) => (
-          <div key={i} className={`text-sm ${m.role === "user" ? "ml-6 rounded-lg bg-primary px-3 py-2 text-primary-foreground" : "mr-6 rounded-lg bg-muted px-3 py-2"}`}>
-            <div className="prose prose-sm max-w-none dark:prose-invert"><ReactMarkdown>{m.content}</ReactMarkdown></div>
-          </div>
+          <div key={i} className={`whitespace-pre-wrap text-sm ${m.role === "user" ? "ml-6 rounded-lg bg-primary px-3 py-2 text-primary-foreground" : "mr-6 rounded-lg bg-muted px-3 py-2"}`}>{m.content}</div>
         ))}
         {loading && <div className="mr-6 flex items-center gap-2 rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground"><Loader2 className="h-3 w-3 animate-spin" /> AI фикр карда истодааст…</div>}
       </div>
