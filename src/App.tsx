@@ -98,6 +98,7 @@ import ViceDeanCurriculumPage from "./pages/vice-dean/ViceDeanCurriculumPage";
 import ViceDeanAnnouncementsPage from "./pages/vice-dean/ViceDeanAnnouncementsPage";
 import ViceDeanReportsPage from "./pages/vice-dean/ViceDeanReportsPage";
 import ViceDeanApprovalHistoryPage from "./pages/vice-dean/ViceDeanApprovalHistoryPage";
+import ViceDeanAISchedulePage from "./pages/vice-dean/ViceDeanAISchedulePage";
 import HodTeachersPage from "./pages/head-of-department/HodTeachersPage";
 import HodLoadsPage from "./pages/head-of-department/HodLoadsPage";
 import HodSyllabiPage from "./pages/head-of-department/HodSyllabiPage";
@@ -258,6 +259,7 @@ const App = () => (
               }
             >
               <Route path="/vice-dean" element={<ViceDeanDashboardPage />} />
+              <Route path="/vice-dean/ai-schedule" element={<ViceDeanAISchedulePage />} />
               <Route path="/vice-dean/approvals" element={<ViceDeanApprovalsPage />} />
               <Route path="/vice-dean/contracts" element={<ViceDeanContractsPage />} />
               <Route path="/vice-dean/attendance" element={<ViceDeanAttendancePage />} />

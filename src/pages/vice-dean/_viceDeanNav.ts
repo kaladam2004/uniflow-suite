@@ -17,6 +17,7 @@ import type { SmartSidebarItem } from "@/components/smart";
 
 export const VICE_DEAN_NAV: SmartSidebarItem[] = [
   { to: "/vice-dean", label: "Панели муовин", icon: LayoutDashboard, end: true },
+  { to: "/vice-dean/ai-schedule", label: "AI Ҷадвал", icon: CalendarDays },
   { to: "/vice-dean/approvals", label: "Тасдиқи шартномаҳо", icon: Inbox },
   { to: "/vice-dean/contracts", label: "Шартномаҳо", icon: Receipt },
   { to: "/vice-dean/attendance", label: "Иштирок", icon: CalendarCheck },
