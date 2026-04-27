@@ -56,6 +56,12 @@ export function RoleAwareLayout() {
   if (primaryRole === "rector") {
     return <SmartLayout role="rector" pageTitle={meta?.title} pageSubtitle={meta?.subtitle} />;
   }
+  if (primaryRole === "dean") {
+    return <SmartLayout role="dean" pageTitle={meta?.title} pageSubtitle={meta?.subtitle} />;
+  }
+  if (primaryRole === "vice_dean") {
+    return <SmartLayout role="vice_dean" pageTitle={meta?.title} pageSubtitle={meta?.subtitle} />;
+  }
 
   return <AppLayout />;
 }

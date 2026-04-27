@@ -67,6 +67,31 @@ import RectorPerformancePage from "./pages/rector/RectorPerformancePage";
 import RectorStaffPage from "./pages/rector/RectorStaffPage";
 import RectorOrdersPage from "./pages/rector/RectorOrdersPage";
 import RectorStrategicReportsPage from "./pages/rector/RectorStrategicReportsPage";
+import DeanDashboardPage from "./pages/dean/DeanDashboardPage";
+import DeanDepartmentsPage from "./pages/dean/DeanDepartmentsPage";
+import DeanGroupsPage from "./pages/dean/DeanGroupsPage";
+import DeanStudentsPage from "./pages/dean/DeanStudentsPage";
+import DeanTeachersPage from "./pages/dean/DeanTeachersPage";
+import DeanCurriculumPage from "./pages/dean/DeanCurriculumPage";
+import DeanPerformancePage from "./pages/dean/DeanPerformancePage";
+import DeanExamsPage from "./pages/dean/DeanExamsPage";
+import DeanApprovalsPage from "./pages/dean/DeanApprovalsPage";
+import DeanContractsPage from "./pages/dean/DeanContractsPage";
+import DeanAnnouncementsPage from "./pages/dean/DeanAnnouncementsPage";
+import DeanReportsPage from "./pages/dean/DeanReportsPage";
+import DeanOrdersPage from "./pages/dean/DeanOrdersPage";
+import ViceDeanDashboardPage from "./pages/vice-dean/ViceDeanDashboardPage";
+import ViceDeanApprovalsPage from "./pages/vice-dean/ViceDeanApprovalsPage";
+import ViceDeanContractsPage from "./pages/vice-dean/ViceDeanContractsPage";
+import ViceDeanAttendancePage from "./pages/vice-dean/ViceDeanAttendancePage";
+import ViceDeanGroupsPage from "./pages/vice-dean/ViceDeanGroupsPage";
+import ViceDeanStudentsPage from "./pages/vice-dean/ViceDeanStudentsPage";
+import ViceDeanAtRiskPage from "./pages/vice-dean/ViceDeanAtRiskPage";
+import ViceDeanPerformancePage from "./pages/vice-dean/ViceDeanPerformancePage";
+import ViceDeanCurriculumPage from "./pages/vice-dean/ViceDeanCurriculumPage";
+import ViceDeanAnnouncementsPage from "./pages/vice-dean/ViceDeanAnnouncementsPage";
+import ViceDeanReportsPage from "./pages/vice-dean/ViceDeanReportsPage";
+import ViceDeanApprovalHistoryPage from "./pages/vice-dean/ViceDeanApprovalHistoryPage";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -152,7 +177,38 @@ const App = () => (
               }
             />
 
-            {/* Protected app */}
+            {/* DEAN workspace */}
+            <Route path="/dean" element={<ProtectedRoute roles={["dean", "super_admin"]}><DeanDashboardPage /></ProtectedRoute>} />
+            <Route path="/dean/departments" element={<ProtectedRoute roles={["dean", "super_admin"]}><DeanDepartmentsPage /></ProtectedRoute>} />
+            <Route path="/dean/groups" element={<ProtectedRoute roles={["dean", "super_admin"]}><DeanGroupsPage /></ProtectedRoute>} />
+            <Route path="/dean/students" element={<ProtectedRoute roles={["dean", "super_admin"]}><DeanStudentsPage /></ProtectedRoute>} />
+            <Route path="/dean/teachers" element={<ProtectedRoute roles={["dean", "super_admin"]}><DeanTeachersPage /></ProtectedRoute>} />
+            <Route path="/dean/curriculum" element={<ProtectedRoute roles={["dean", "super_admin"]}><DeanCurriculumPage /></ProtectedRoute>} />
+            <Route path="/dean/performance" element={<ProtectedRoute roles={["dean", "super_admin"]}><DeanPerformancePage /></ProtectedRoute>} />
+            <Route path="/dean/exams" element={<ProtectedRoute roles={["dean", "super_admin"]}><DeanExamsPage /></ProtectedRoute>} />
+            <Route path="/dean/approvals" element={<ProtectedRoute roles={["dean", "super_admin"]}><DeanApprovalsPage /></ProtectedRoute>} />
+            <Route path="/dean/contracts" element={<ProtectedRoute roles={["dean", "super_admin"]}><DeanContractsPage /></ProtectedRoute>} />
+            <Route path="/dean/announcements" element={<ProtectedRoute roles={["dean", "super_admin"]}><DeanAnnouncementsPage /></ProtectedRoute>} />
+            <Route path="/dean/reports" element={<ProtectedRoute roles={["dean", "super_admin"]}><DeanReportsPage /></ProtectedRoute>} />
+            <Route path="/dean/orders" element={<ProtectedRoute roles={["dean", "super_admin"]}><DeanOrdersPage /></ProtectedRoute>} />
+            <Route path="/dean/calendar" element={<ProtectedRoute roles={["dean", "super_admin"]}><DeanReportsPage /></ProtectedRoute>} />
+
+            {/* VICE_DEAN workspace */}
+            <Route path="/vice-dean" element={<ProtectedRoute roles={["vice_dean", "super_admin"]}><ViceDeanDashboardPage /></ProtectedRoute>} />
+            <Route path="/vice-dean/approvals" element={<ProtectedRoute roles={["vice_dean", "super_admin"]}><ViceDeanApprovalsPage /></ProtectedRoute>} />
+            <Route path="/vice-dean/contracts" element={<ProtectedRoute roles={["vice_dean", "super_admin"]}><ViceDeanContractsPage /></ProtectedRoute>} />
+            <Route path="/vice-dean/attendance" element={<ProtectedRoute roles={["vice_dean", "super_admin"]}><ViceDeanAttendancePage /></ProtectedRoute>} />
+            <Route path="/vice-dean/groups" element={<ProtectedRoute roles={["vice_dean", "super_admin"]}><ViceDeanGroupsPage /></ProtectedRoute>} />
+            <Route path="/vice-dean/students" element={<ProtectedRoute roles={["vice_dean", "super_admin"]}><ViceDeanStudentsPage /></ProtectedRoute>} />
+            <Route path="/vice-dean/at-risk" element={<ProtectedRoute roles={["vice_dean", "super_admin"]}><ViceDeanAtRiskPage /></ProtectedRoute>} />
+            <Route path="/vice-dean/performance" element={<ProtectedRoute roles={["vice_dean", "super_admin"]}><ViceDeanPerformancePage /></ProtectedRoute>} />
+            <Route path="/vice-dean/curriculum" element={<ProtectedRoute roles={["vice_dean", "super_admin"]}><ViceDeanCurriculumPage /></ProtectedRoute>} />
+            <Route path="/vice-dean/announcements" element={<ProtectedRoute roles={["vice_dean", "super_admin"]}><ViceDeanAnnouncementsPage /></ProtectedRoute>} />
+            <Route path="/vice-dean/reports" element={<ProtectedRoute roles={["vice_dean", "super_admin"]}><ViceDeanReportsPage /></ProtectedRoute>} />
+            <Route path="/vice-dean/approval-history" element={<ProtectedRoute roles={["vice_dean", "super_admin"]}><ViceDeanApprovalHistoryPage /></ProtectedRoute>} />
+            <Route path="/vice-dean/calendar" element={<ProtectedRoute roles={["vice_dean", "super_admin"]}><ViceDeanReportsPage /></ProtectedRoute>} />
+
+
             <Route
               element={
                 <ProtectedRoute>

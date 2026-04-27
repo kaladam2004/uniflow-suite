@@ -2,6 +2,8 @@ import { Outlet } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { SmartShell, type SmartSidebarItem } from "@/components/smart";
 import { RECTOR_NAV } from "@/pages/rector/_rectorNav";
+import { DEAN_NAV } from "@/pages/dean/_deanNav";
+import { VICE_DEAN_NAV } from "@/pages/vice-dean/_viceDeanNav";
 import {
   LayoutDashboard,
   Users,
@@ -56,12 +58,48 @@ const SUPER_ADMIN_NAV: SmartSidebarItem[] = [
  * Wraps every inner page (faculties, journal, settings, etc.) with the Navy
  * sidebar so the user never sees the legacy AppLayout.
  */
+type SmartRole = "rector" | "super_admin" | "dean" | "vice_dean";
+
+const ROLE_CONFIG: Record<
+  SmartRole,
+  { brand: string; roleLabel: string; items: SmartSidebarItem[]; defaultTitle: string; defaultSubtitle: string }
+> = {
+  rector: {
+    brand: "SMART UMS · Ректорат",
+    roleLabel: "Ректори донишгоҳ",
+    items: RECTOR_NAV,
+    defaultTitle: "Ректорат",
+    defaultSubtitle: "Идоракунии стратегии донишгоҳ",
+  },
+  super_admin: {
+    brand: "SMART UMS",
+    roleLabel: "Супер Администратор",
+    items: SUPER_ADMIN_NAV,
+    defaultTitle: "Супер Администратор",
+    defaultSubtitle: "Идоракунии умумии система",
+  },
+  dean: {
+    brand: "SMART UMS · Деканат",
+    roleLabel: "Декани факултет",
+    items: DEAN_NAV,
+    defaultTitle: "Деканат",
+    defaultSubtitle: "Идоракунии факултет",
+  },
+  vice_dean: {
+    brand: "SMART UMS · Муовини декан",
+    roleLabel: "Муовини декан",
+    items: VICE_DEAN_NAV,
+    defaultTitle: "Муовини декан",
+    defaultSubtitle: "Назорат ва тасдиқҳои факултет",
+  },
+};
+
 export function SmartLayout({
   role,
   pageTitle,
   pageSubtitle,
 }: {
-  role: "rector" | "super_admin";
+  role: SmartRole;
   pageTitle?: string;
   pageSubtitle?: string;
 }) {
@@ -71,22 +109,7 @@ export function SmartLayout({
     user?.email ||
     "—";
 
-  const config =
-    role === "rector"
-      ? {
-          brand: "SMART UMS · Ректорат",
-          roleLabel: "Ректори донишгоҳ",
-          items: RECTOR_NAV,
-          defaultTitle: "Ректорат",
-          defaultSubtitle: "Идоракунии стратегии донишгоҳ",
-        }
-      : {
-          brand: "SMART UMS",
-          roleLabel: "Супер Администратор",
-          items: SUPER_ADMIN_NAV,
-          defaultTitle: "Супер Администратор",
-          defaultSubtitle: "Идоракунии умумии система",
-        };
+  const config = ROLE_CONFIG[role];
 
   return (
     <SmartShell
