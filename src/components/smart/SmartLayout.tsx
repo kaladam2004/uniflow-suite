@@ -10,6 +10,11 @@ import { CURATOR_NAV } from "@/pages/curator/_curatorNav";
 import { STUDENT_NAV } from "@/pages/student/_studentNav";
 import { PARENT_NAV } from "@/pages/parent/_parentNav";
 import { REGISTRAR_NAV } from "@/pages/registrar/_registrarNav";
+import { LIBRARIAN_NAV } from "@/pages/librarian/_librarianNav";
+import { DORMITORY_NAV } from "@/pages/dormitory/_dormitoryNav";
+import { EXAM_MANAGER_NAV } from "@/pages/exam-manager/_examManagerNav";
+import { TEST_CENTER_NAV } from "@/pages/test-center/_testCenterNav";
+import { ACADEMIC_COUNCIL_NAV } from "@/pages/academic-council/_academicCouncilNav";
 import {
   LayoutDashboard,
   Users,
@@ -74,7 +79,12 @@ type SmartRole =
   | "curator"
   | "student"
   | "parent"
-  | "registrar";
+  | "registrar"
+  | "librarian"
+  | "dormitory_manager"
+  | "exam_manager"
+  | "test_center_admin"
+  | "academic_council";
 
 const ROLE_CONFIG: Record<
   SmartRole,
@@ -149,6 +159,41 @@ const ROLE_CONFIG: Record<
     items: REGISTRAR_NAV,
     defaultTitle: "Дафтари сабт",
     defaultSubtitle: "Идораи донишҷӯён ва фармонҳо",
+  },
+  librarian: {
+    brand: "SMART UMS · Китобхона",
+    roleLabel: "Китобдор",
+    items: LIBRARIAN_NAV,
+    defaultTitle: "Китобхона",
+    defaultSubtitle: "Идораи китобхона ва қарзҳо",
+  },
+  dormitory_manager: {
+    brand: "SMART UMS · Хобгоҳ",
+    roleLabel: "Мудири хобгоҳ",
+    items: DORMITORY_NAV,
+    defaultTitle: "Хобгоҳ",
+    defaultSubtitle: "Идораи хобгоҳ ва сокинон",
+  },
+  exam_manager: {
+    brand: "SMART UMS · Имтиҳонот",
+    roleLabel: "Мудири имтиҳонот",
+    items: EXAM_MANAGER_NAV,
+    defaultTitle: "Идораи имтиҳонот",
+    defaultSubtitle: "Сесияҳо, ҷадвал, натиҷаҳо",
+  },
+  test_center_admin: {
+    brand: "SMART UMS · Маркази тестҳо",
+    roleLabel: "Маъмури маркази тестҳо",
+    items: TEST_CENTER_NAV,
+    defaultTitle: "Маркази тестҳо",
+    defaultSubtitle: "AI Quiz ва базаи тестҳо",
+  },
+  academic_council: {
+    brand: "SMART UMS · Шӯрои илмӣ",
+    roleLabel: "Шӯрои илмӣ",
+    items: ACADEMIC_COUNCIL_NAV,
+    defaultTitle: "Шӯрои илмӣ",
+    defaultSubtitle: "Назорати таълим ва силлабусҳо",
   },
 };
 

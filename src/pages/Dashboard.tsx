@@ -45,14 +45,15 @@ export default function Dashboard() {
         student: "/student",
         parent: "/parent",
         registrar: "/registrar",
-        librarian: "/library",
-        dormitory_manager: "/dormitory",
-        exam_manager: "/exams",
+        librarian: "/librarian",
+        dormitory_manager: "/dormitory-manager",
+        exam_manager: "/exam-manager",
         test_center_admin: "/test-center",
+        academic_council: "/academic-council",
       };
 
       const redirectPath = redirectMap[primaryRole];
-      if (redirectPath && !["academic_council"].includes(primaryRole)) {
+      if (redirectPath) {
         navigate(redirectPath, { replace: true });
       }
     }

@@ -80,6 +80,21 @@ export function RoleAwareLayout() {
   if (primaryRole === "registrar") {
     return <SmartLayout role="registrar" pageTitle={meta?.title} pageSubtitle={meta?.subtitle} />;
   }
+  if (primaryRole === "librarian") {
+    return <SmartLayout role="librarian" pageTitle={meta?.title} pageSubtitle={meta?.subtitle} />;
+  }
+  if (primaryRole === "dormitory_manager") {
+    return <SmartLayout role="dormitory_manager" pageTitle={meta?.title} pageSubtitle={meta?.subtitle} />;
+  }
+  if (primaryRole === "exam_manager") {
+    return <SmartLayout role="exam_manager" pageTitle={meta?.title} pageSubtitle={meta?.subtitle} />;
+  }
+  if (primaryRole === "test_center_admin") {
+    return <SmartLayout role="test_center_admin" pageTitle={meta?.title} pageSubtitle={meta?.subtitle} />;
+  }
+  if (primaryRole === "academic_council") {
+    return <SmartLayout role="academic_council" pageTitle={meta?.title} pageSubtitle={meta?.subtitle} />;
+  }
 
   return <AppLayout />;
 }
