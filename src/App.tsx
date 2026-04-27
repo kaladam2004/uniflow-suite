@@ -53,6 +53,11 @@ import CourseDetailPage from "./pages/CourseDetailPage";
 import StudentExamsPage from "./pages/student/StudentExamsPage";
 import StudentResultsPage from "./pages/student/StudentResultsPage";
 import StudentRatingsPage from "./pages/student/StudentRatingsPage";
+import TeacherQuizListPage from "./pages/teacher/TeacherQuizListPage";
+import TeacherQuizBuilderPage from "./pages/teacher/TeacherQuizBuilderPage";
+import TeacherQuizDetailPage from "./pages/teacher/TeacherQuizDetailPage";
+import StudentQuizListPage from "./pages/student/StudentQuizListPage";
+import StudentQuizPlayPage from "./pages/student/StudentQuizPlayPage";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -297,6 +302,35 @@ const App = () => (
               <Route path="/test-center" element={
                 <ProtectedRoute roles={["test_center_admin", "super_admin"]}>
                   <TestCenterDashboard />
+                </ProtectedRoute>
+              } />
+
+              {/* AI Quiz Generator (Teacher) */}
+              <Route path="/teacher/quizzes" element={
+                <ProtectedRoute roles={["teacher", "test_center_admin", "exam_manager", "super_admin"]}>
+                  <TeacherQuizListPage />
+                </ProtectedRoute>
+              } />
+              <Route path="/teacher/quizzes/new" element={
+                <ProtectedRoute roles={["teacher", "test_center_admin", "exam_manager", "super_admin"]}>
+                  <TeacherQuizBuilderPage />
+                </ProtectedRoute>
+              } />
+              <Route path="/teacher/quizzes/:id" element={
+                <ProtectedRoute roles={["teacher", "test_center_admin", "exam_manager", "super_admin"]}>
+                  <TeacherQuizDetailPage />
+                </ProtectedRoute>
+              } />
+
+              {/* AI Quiz (Student) */}
+              <Route path="/student/quizzes" element={
+                <ProtectedRoute roles={["student"]}>
+                  <StudentQuizListPage />
+                </ProtectedRoute>
+              } />
+              <Route path="/student/quizzes/:id/play" element={
+                <ProtectedRoute roles={["student"]}>
+                  <StudentQuizPlayPage />
                 </ProtectedRoute>
               } />
             </Route>
