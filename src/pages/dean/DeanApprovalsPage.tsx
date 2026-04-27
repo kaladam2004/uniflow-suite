@@ -53,7 +53,7 @@ export default function DeanApprovalsPage() {
   const decide = async (id: string, status: "verified" | "rejected") => {
     const { error } = await supabase
       .from("student_contracts")
-      .update({ status, verified_at: new Date().toISOString() })
+      .update({ status })
       .eq("id", id);
     if (error) {
       toast.error(error.message);
