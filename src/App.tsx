@@ -93,6 +93,14 @@ import ViceDeanCurriculumPage from "./pages/vice-dean/ViceDeanCurriculumPage";
 import ViceDeanAnnouncementsPage from "./pages/vice-dean/ViceDeanAnnouncementsPage";
 import ViceDeanReportsPage from "./pages/vice-dean/ViceDeanReportsPage";
 import ViceDeanApprovalHistoryPage from "./pages/vice-dean/ViceDeanApprovalHistoryPage";
+import HodTeachersPage from "./pages/head-of-department/HodTeachersPage";
+import HodLoadsPage from "./pages/head-of-department/HodLoadsPage";
+import HodSyllabiPage from "./pages/head-of-department/HodSyllabiPage";
+import HodSubjectsPage from "./pages/head-of-department/HodSubjectsPage";
+import HodPerformancePage from "./pages/head-of-department/HodPerformancePage";
+import HodPlaceholderPage from "./pages/head-of-department/HodPlaceholderPage";
+import TeacherGroupsPage from "./pages/teacher/TeacherGroupsPage";
+import TeacherSchedulePage from "./pages/teacher/TeacherSchedulePage";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -225,7 +233,51 @@ const App = () => (
               <Route path="/vice-dean/calendar" element={<ViceDeanReportsPage />} />
             </Route>
 
+            {/* HEAD_OF_DEPARTMENT workspace (own Smart shell) */}
+            <Route
+              element={
+                <ProtectedRoute roles={["head_of_department", "super_admin"]}>
+                  <SmartLayout role="head_of_department" />
+                </ProtectedRoute>
+              }
+            >
+              <Route path="/head-of-department" element={<HeadOfDepartmentPage />} />
+              <Route path="/hod/teachers" element={<HodTeachersPage />} />
+              <Route path="/hod/loads" element={<HodLoadsPage />} />
+              <Route path="/hod/syllabi" element={<HodSyllabiPage />} />
+              <Route path="/hod/subjects" element={<HodSubjectsPage />} />
+              <Route path="/hod/curriculum" element={<HodPlaceholderPage title="Нақшаи таълимии кафедра" />} />
+              <Route path="/hod/performance" element={<HodPerformancePage />} />
+              <Route path="/hod/exams" element={<HodPlaceholderPage title="Имтиҳонҳои кафедра" />} />
+              <Route path="/hod/schedule" element={<HodPlaceholderPage title="Ҷадвали кафедра" />} />
+              <Route path="/hod/reports" element={<HodPlaceholderPage title="Гузоришҳои кафедра" />} />
+              <Route path="/hod/announcements" element={<HodPlaceholderPage title="Эълонҳо" />} />
+              <Route path="/hod/ai-assistant" element={<HodPlaceholderPage title="AI Yordamchi" />} />
+            </Route>
 
+            {/* TEACHER workspace (own Smart shell) */}
+            <Route
+              element={
+                <ProtectedRoute roles={["teacher", "super_admin"]}>
+                  <SmartLayout role="teacher" />
+                </ProtectedRoute>
+              }
+            >
+              <Route path="/teacher" element={<TeacherDashboard />} />
+              <Route path="/teacher/schedule" element={<TeacherSchedulePage />} />
+              <Route path="/teacher/groups" element={<TeacherGroupsPage />} />
+              <Route path="/teacher/journal" element={<JournalPage />} />
+              <Route path="/teacher/syllabus" element={<SyllabusPage />} />
+              <Route path="/teacher/homework" element={<HomeworkPage />} />
+              <Route path="/teacher/ratings" element={<RatingsPage />} />
+              <Route path="/teacher/exams" element={<ExamsPage />} />
+              <Route path="/teacher/results" element={<ResultsPage />} />
+              <Route path="/teacher/quizzes" element={<TeacherQuizListPage />} />
+              <Route path="/teacher/quizzes/new" element={<TeacherQuizBuilderPage />} />
+              <Route path="/teacher/quizzes/:id" element={<TeacherQuizDetailPage />} />
+              <Route path="/teacher/reports" element={<HodPlaceholderPage title="Гузоришҳои омӯзгор" />} />
+              <Route path="/teacher/announcements" element={<AnnouncementsPage />} />
+            </Route>
 
             <Route
               element={

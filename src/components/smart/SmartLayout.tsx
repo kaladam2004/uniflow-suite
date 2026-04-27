@@ -4,6 +4,8 @@ import { SmartShell, type SmartSidebarItem } from "@/components/smart";
 import { RECTOR_NAV } from "@/pages/rector/_rectorNav";
 import { DEAN_NAV } from "@/pages/dean/_deanNav";
 import { VICE_DEAN_NAV } from "@/pages/vice-dean/_viceDeanNav";
+import { HOD_NAV } from "@/pages/head-of-department/_hodNav";
+import { TEACHER_NAV } from "@/pages/teacher/_teacherNav";
 import {
   LayoutDashboard,
   Users,
@@ -58,7 +60,7 @@ const SUPER_ADMIN_NAV: SmartSidebarItem[] = [
  * Wraps every inner page (faculties, journal, settings, etc.) with the Navy
  * sidebar so the user never sees the legacy AppLayout.
  */
-type SmartRole = "rector" | "super_admin" | "dean" | "vice_dean";
+type SmartRole = "rector" | "super_admin" | "dean" | "vice_dean" | "head_of_department" | "teacher";
 
 const ROLE_CONFIG: Record<
   SmartRole,
@@ -91,6 +93,20 @@ const ROLE_CONFIG: Record<
     items: VICE_DEAN_NAV,
     defaultTitle: "Муовини декан",
     defaultSubtitle: "Назорат ва тасдиқҳои факултет",
+  },
+  head_of_department: {
+    brand: "SMART UMS · Кафедра",
+    roleLabel: "Мудири кафедра",
+    items: HOD_NAV,
+    defaultTitle: "Кафедра",
+    defaultSubtitle: "Идоракунии кадрҳо ва силлабусҳо",
+  },
+  teacher: {
+    brand: "SMART UMS · Омӯзгор",
+    roleLabel: "Омӯзгор",
+    items: TEACHER_NAV,
+    defaultTitle: "Кабинети омӯзгор",
+    defaultSubtitle: "Дарсҳо, журнал ва натиҷаҳо",
   },
 };
 

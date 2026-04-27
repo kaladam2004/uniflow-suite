@@ -39,7 +39,7 @@ export default function Dashboard() {
         rector: "/rector",
         dean: "/dean",
         vice_dean: "/vice-dean",
-        teacher: "/teacher-dashboard",
+        teacher: "/teacher",
         curator: "/curator-dashboard",
         parent: "/parent-portal",
         head_of_department: "/head-of-department",
