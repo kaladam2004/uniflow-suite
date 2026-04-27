@@ -22,6 +22,7 @@ import {
   Sparkles,
   Activity,
   Crown,
+  BarChart3,
 } from "lucide-react";
 import { RECTOR_NAV } from "./_rectorNav";
 
@@ -80,7 +81,8 @@ export default function RectorDashboard() {
           .maybeSingle();
         if (sem && !cancelled) {
           const ay = (sem as any).academic_year?.name ?? "";
-          setActiveSemester(`${ay} • ${sem.type === "fall" ? "Тирамоҳ" : "Баҳор"}`);
+          const typeLabel = sem.type === "autumn" ? "Тирамоҳ" : sem.type === "spring" ? "Баҳор" : "Тобистон";
+          setActiveSemester(`${ay} • ${typeLabel}`);
         }
 
         // ===== Counts (parallel) =====
@@ -277,7 +279,7 @@ export default function RectorDashboard() {
                   r.passRate == null ? (
                     <span className="text-[hsl(var(--sm-text-muted))]">—</span>
                   ) : (
-                    <SmartBadge variant={r.passRate >= 75 ? "success" : r.passRate >= 50 ? "warning" : "danger"}>
+                    <SmartBadge variant={r.passRate >= 75 ? "success" : r.passRate >= 50 ? "warn" : "danger"}>
                       {r.passRate}%
                     </SmartBadge>
                   ),
