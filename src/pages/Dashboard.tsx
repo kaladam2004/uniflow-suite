@@ -36,6 +36,7 @@ export default function Dashboard() {
     if (primaryRole && primaryRole !== "student") {
       const redirectMap: Record<string, string> = {
         super_admin: "/super-admin",
+        rector: "/rector",
         teacher: "/teacher-dashboard",
         curator: "/curator-dashboard",
         parent: "/parent-portal",
@@ -48,7 +49,7 @@ export default function Dashboard() {
       };
 
       const redirectPath = redirectMap[primaryRole];
-      if (redirectPath && !["rector", "academic_council"].includes(primaryRole)) {
+      if (redirectPath && !["academic_council"].includes(primaryRole)) {
         navigate(redirectPath, { replace: true });
       }
     }
