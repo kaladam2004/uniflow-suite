@@ -155,6 +155,162 @@
   }
 }
 
+/* =========================================================
+   LINEAR / NOTION DESIGN TOKENS (per-role namespaces)
+   Used by Teacher / Student / Dean redesigned shells.
+   These are scoped via [data-role-theme="..."] on a wrapper,
+   so they never leak into the existing UMS surfaces.
+   ========================================================= */
+:root {
+  /* Neutral grayscale (Linear) */
+  --ln-bg: 0 0% 98.4%;            /* #FAFAFA */
+  --ln-surface: 0 0% 100%;
+  --ln-surface-2: 240 5% 96%;     /* #F4F4F5 */
+  --ln-border: 240 6% 90%;        /* #E4E4E7 */
+  --ln-border-strong: 240 5% 84%;
+  --ln-text: 240 6% 10%;          /* #18181B */
+  --ln-text-muted: 240 4% 46%;    /* #71717A */
+  --ln-text-subtle: 240 4% 64%;
+
+  /* Linear-style accent (indigo) */
+  --ln-accent: 234 56% 62%;       /* #5E6AD2 */
+  --ln-accent-hover: 234 56% 56%;
+  --ln-accent-soft: 234 56% 96%;
+
+  /* Status (low-saturation) */
+  --ln-success: 152 56% 38%;
+  --ln-success-soft: 152 60% 95%;
+  --ln-warn: 38 92% 50%;
+  --ln-warn-soft: 38 92% 95%;
+  --ln-danger: 0 72% 51%;
+  --ln-danger-soft: 0 72% 96%;
+  --ln-info: 217 91% 60%;
+  --ln-info-soft: 217 91% 96%;
+
+  /* Elevation */
+  --ln-shadow-xs: 0 1px 0 0 hsl(240 6% 10% / 0.04);
+  --ln-shadow-sm: 0 1px 2px 0 hsl(240 6% 10% / 0.05), 0 1px 1px 0 hsl(240 6% 10% / 0.03);
+  --ln-shadow-md: 0 4px 16px -4px hsl(240 6% 10% / 0.08);
+
+  /* Radius */
+  --ln-radius-sm: 6px;
+  --ln-radius: 8px;
+  --ln-radius-lg: 12px;
+}
+
+.dark {
+  --ln-bg: 240 6% 7%;
+  --ln-surface: 240 6% 10%;
+  --ln-surface-2: 240 5% 13%;
+  --ln-border: 240 5% 18%;
+  --ln-border-strong: 240 5% 24%;
+  --ln-text: 0 0% 98%;
+  --ln-text-muted: 240 5% 65%;
+  --ln-text-subtle: 240 5% 50%;
+
+  --ln-accent: 234 60% 70%;
+  --ln-accent-hover: 234 60% 76%;
+  --ln-accent-soft: 234 40% 18%;
+
+  --ln-success-soft: 152 40% 14%;
+  --ln-warn-soft: 38 50% 14%;
+  --ln-danger-soft: 0 50% 16%;
+  --ln-info-soft: 217 50% 16%;
+}
+
+/* Per-role theme hooks (default = neutral Linear).
+   In future loops we tune accent per role here. */
+[data-role-theme="teacher"] {
+  --ln-accent: 234 56% 62%;
+  --ln-accent-hover: 234 56% 56%;
+  --ln-accent-soft: 234 56% 96%;
+}
+[data-role-theme="student"] {
+  --ln-accent: 168 70% 38%;
+  --ln-accent-hover: 168 70% 32%;
+  --ln-accent-soft: 168 70% 95%;
+}
+[data-role-theme="dean"] {
+  --ln-accent: 262 52% 52%;
+  --ln-accent-hover: 262 52% 46%;
+  --ln-accent-soft: 262 52% 96%;
+}
+
+@layer components {
+  /* ── Linear-style primitives ─────────────────────────── */
+  .ln-shell {
+    background: hsl(var(--ln-bg));
+    color: hsl(var(--ln-text));
+    min-height: 100%;
+  }
+  .ln-card {
+    background: hsl(var(--ln-surface));
+    border: 1px solid hsl(var(--ln-border));
+    border-radius: var(--ln-radius-lg);
+    box-shadow: var(--ln-shadow-xs);
+  }
+  .ln-card-hover {
+    transition: border-color .15s ease, box-shadow .15s ease, transform .15s ease;
+  }
+  .ln-card-hover:hover {
+    border-color: hsl(var(--ln-border-strong));
+    box-shadow: var(--ln-shadow-sm);
+  }
+  .ln-divider {
+    border-color: hsl(var(--ln-border));
+  }
+  .ln-text-muted { color: hsl(var(--ln-text-muted)); }
+  .ln-text-subtle { color: hsl(var(--ln-text-subtle)); }
+
+  .ln-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 16px;
+    background: hsl(var(--ln-surface-2));
+    color: hsl(var(--ln-text-muted));
+    border: 1px solid hsl(var(--ln-border));
+  }
+  .ln-chip-success { background: hsl(var(--ln-success-soft)); color: hsl(var(--ln-success)); border-color: transparent; }
+  .ln-chip-warn    { background: hsl(var(--ln-warn-soft));    color: hsl(var(--ln-warn));    border-color: transparent; }
+  .ln-chip-danger  { background: hsl(var(--ln-danger-soft));  color: hsl(var(--ln-danger));  border-color: transparent; }
+  .ln-chip-info    { background: hsl(var(--ln-info-soft));    color: hsl(var(--ln-info));    border-color: transparent; }
+  .ln-chip-accent  { background: hsl(var(--ln-accent-soft));  color: hsl(var(--ln-accent));  border-color: transparent; }
+
+  .ln-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    height: 32px; padding: 0 12px;
+    font-size: 13px; font-weight: 500;
+    border-radius: var(--ln-radius-sm);
+    border: 1px solid hsl(var(--ln-border));
+    background: hsl(var(--ln-surface));
+    color: hsl(var(--ln-text));
+    transition: background .15s ease, border-color .15s ease;
+  }
+  .ln-btn:hover { background: hsl(var(--ln-surface-2)); border-color: hsl(var(--ln-border-strong)); }
+  .ln-btn-primary {
+    background: hsl(var(--ln-accent));
+    color: white;
+    border-color: hsl(var(--ln-accent));
+  }
+  .ln-btn-primary:hover { background: hsl(var(--ln-accent-hover)); border-color: hsl(var(--ln-accent-hover)); }
+  .ln-btn-ghost {
+    background: transparent;
+    border-color: transparent;
+    color: hsl(var(--ln-text-muted));
+  }
+  .ln-btn-ghost:hover { background: hsl(var(--ln-surface-2)); color: hsl(var(--ln-text)); }
+
+  .ln-h1 { font-size: 22px; font-weight: 600; letter-spacing: -0.01em; color: hsl(var(--ln-text)); }
+  .ln-h2 { font-size: 15px; font-weight: 600; letter-spacing: -0.005em; color: hsl(var(--ln-text)); }
+  .ln-h3 { font-size: 13px; font-weight: 500; color: hsl(var(--ln-text-muted)); text-transform: uppercase; letter-spacing: 0.04em; }
+  .ln-mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
+}
+
 @layer components {
   .ums-card {
     @apply bg-card text-card-foreground rounded-lg border shadow-sm;
