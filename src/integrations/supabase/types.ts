@@ -3942,6 +3942,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      user_can_view_group_schedule: {
+        Args: { p_group_id: string }
+        Returns: boolean
+      }
       user_can_view_student: { Args: { _student_id: string }; Returns: boolean }
     }
     Enums: {
