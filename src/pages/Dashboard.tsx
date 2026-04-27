@@ -35,7 +35,7 @@ export default function Dashboard() {
   useEffect(() => {
     if (primaryRole && primaryRole !== "student") {
       const redirectMap: Record<string, string> = {
-        teacher: "/teacher-profile",
+        teacher: "/teacher-dashboard",
         curator: "/curator-dashboard",
         parent: "/parent-portal",
         head_of_department: "/head-of-department",

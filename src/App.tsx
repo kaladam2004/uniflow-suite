@@ -51,6 +51,7 @@ import ApprovalInboxPage from "./pages/admin/ApprovalInboxPage";
 import MyCoursesPage from "./pages/MyCoursesPage";
 import CourseDetailPage from "./pages/CourseDetailPage";
 import StudentExamsPage from "./pages/student/StudentExamsPage";
+import TeacherDashboard from "./pages/TeacherDashboard";
 import StudentResultsPage from "./pages/student/StudentResultsPage";
 import StudentRatingsPage from "./pages/student/StudentRatingsPage";
 import TeacherQuizListPage from "./pages/teacher/TeacherQuizListPage";
@@ -95,6 +96,14 @@ const App = () => (
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/notifications" element={<NotificationsPage />} />
               <Route path="/profile" element={<ProfilePage />} />
+              <Route
+                path="/teacher-dashboard"
+                element={
+                  <ProtectedRoute roles={["teacher", "head_of_department", "dean", "vice_dean", "curator", "super_admin"]}>
+                    <TeacherDashboard />
+                  </ProtectedRoute>
+                }
+              />
               <Route
                 path="/teacher-profile"
                 element={
