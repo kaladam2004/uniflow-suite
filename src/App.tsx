@@ -123,7 +123,7 @@ import ParentContractsPage from "./pages/parent/ParentContractsPage";
 import RegistrarAdmissionPage from "./pages/registrar/RegistrarAdmissionPage";
 import RegistrarOrdersPage from "./pages/registrar/RegistrarOrdersPage";
 import RegistrarArchivesPage from "./pages/registrar/RegistrarArchivesPage";
-import LibrarianLoansPage from "./pages/librarian/LibrarianLoansPage";
+import LibrarianSubmissionsPage from "./pages/librarian/LibrarianSubmissionsPage";
 import LibrarianReadersPage from "./pages/librarian/LibrarianReadersPage";
 import LibrarianReportsPage from "./pages/librarian/LibrarianReportsPage";
 import DormitoryBuildingsPage from "./pages/dormitory/DormitoryBuildingsPage";
@@ -420,7 +420,8 @@ const App = () => (
             >
               <Route path="/librarian" element={<LibrarianDashboard />} />
               <Route path="/librarian/catalog" element={<LibraryPage />} />
-              <Route path="/librarian/loans" element={<LibrarianLoansPage />} />
+              <Route path="/librarian/submissions" element={<LibrarianSubmissionsPage />} />
+              <Route path="/librarian/loans" element={<LibrarianSubmissionsPage />} />
               <Route path="/librarian/readers" element={<LibrarianReadersPage />} />
               <Route path="/librarian/reports" element={<LibrarianReportsPage />} />
               <Route path="/librarian/announcements" element={<AnnouncementsPage />} />
