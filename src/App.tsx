@@ -101,6 +101,7 @@ import HodPerformancePage from "./pages/head-of-department/HodPerformancePage";
 import HodPlaceholderPage from "./pages/head-of-department/HodPlaceholderPage";
 import TeacherGroupsPage from "./pages/teacher/TeacherGroupsPage";
 import TeacherSchedulePage from "./pages/teacher/TeacherSchedulePage";
+import RolePlaceholderPage from "./pages/_shared/RolePlaceholderPage";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
