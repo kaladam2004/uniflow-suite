@@ -60,6 +60,12 @@ import TeacherQuizDetailPage from "./pages/teacher/TeacherQuizDetailPage";
 import StudentQuizListPage from "./pages/student/StudentQuizListPage";
 import StudentQuizPlayPage from "./pages/student/StudentQuizPlayPage";
 import SuperAdminDashboard from "./pages/super-admin/SuperAdminDashboard";
+import RectorDashboard from "./pages/rector/RectorDashboard";
+import RectorFacultiesPage from "./pages/rector/RectorFacultiesPage";
+import RectorPerformancePage from "./pages/rector/RectorPerformancePage";
+import RectorStaffPage from "./pages/rector/RectorStaffPage";
+import RectorOrdersPage from "./pages/rector/RectorOrdersPage";
+import RectorStrategicReportsPage from "./pages/rector/RectorStrategicReportsPage";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -91,6 +97,56 @@ const App = () => (
               element={
                 <ProtectedRoute roles={["super_admin"]}>
                   <SuperAdminDashboard />
+                </ProtectedRoute>
+              }
+            />
+
+            {/* RECTOR workspace (own shell) */}
+            <Route
+              path="/rector"
+              element={
+                <ProtectedRoute roles={["rector", "super_admin"]}>
+                  <RectorDashboard />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/rector/faculties"
+              element={
+                <ProtectedRoute roles={["rector", "super_admin"]}>
+                  <RectorFacultiesPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/rector/performance"
+              element={
+                <ProtectedRoute roles={["rector", "super_admin"]}>
+                  <RectorPerformancePage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/rector/staff"
+              element={
+                <ProtectedRoute roles={["rector", "super_admin"]}>
+                  <RectorStaffPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/rector/orders"
+              element={
+                <ProtectedRoute roles={["rector", "super_admin"]}>
+                  <RectorOrdersPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/rector/strategic-reports"
+              element={
+                <ProtectedRoute roles={["rector", "super_admin"]}>
+                  <RectorStrategicReportsPage />
                 </ProtectedRoute>
               }
             />
