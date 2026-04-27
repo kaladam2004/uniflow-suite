@@ -6,8 +6,9 @@ import { SmartCard, SmartTable, SmartBadge } from "@/components/smart";
 interface Row {
   id: string;
   title: string;
-  category: string | null;
+  audience: string;
   publishedAt: string | null;
+  isPinned: boolean;
 }
 
 export default function DeanOrdersPage() {
@@ -22,18 +23,19 @@ export default function DeanOrdersPage() {
       setLoading(true);
       const { data } = await supabase
         .from("announcements")
-        .select("id, title, category, published_at, faculty_id")
+        .select("id, title, audience, published_at, is_pinned, faculty_id")
         .or(`faculty_id.eq.${facultyId},faculty_id.is.null`)
-        .in("category", ["order", "decree", "official"])
+        .eq("is_pinned", true)
         .order("published_at", { ascending: false })
         .limit(100);
 
       setRows(
-        (data ?? []).map((a) => ({
+        ((data as any[]) ?? []).map((a) => ({
           id: a.id,
           title: a.title,
-          category: a.category,
+          audience: a.audience,
           publishedAt: a.published_at,
+          isPinned: a.is_pinned,
         }))
       );
       setLoading(false);
@@ -41,14 +43,14 @@ export default function DeanOrdersPage() {
   }, [facultyId]);
 
   return (
-    <SmartCard title="Фармонҳои факултет ва университет" number="01">
+    <SmartCard title="Фармонҳо ва эълонҳои муҳимми факултет" number="01">
       <SmartTable
         rows={rows}
         rowKey={(r) => r.id}
         emptyMessage={loading ? "Боргузорӣ…" : "Фармон нест"}
         columns={[
           { key: "title", header: "Сарлавҳа", render: (r) => <span className="font-medium">{r.title}</span> },
-          { key: "cat", header: "Намуд", render: (r) => <SmartBadge variant="violet">{r.category ?? "—"}</SmartBadge>, width: "110px" },
+          { key: "aud", header: "Аудитория", render: (r) => <SmartBadge variant="violet">{r.audience}</SmartBadge>, width: "110px" },
           {
             key: "date",
             header: "Сана",

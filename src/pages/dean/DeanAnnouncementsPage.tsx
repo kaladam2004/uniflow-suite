@@ -11,8 +11,8 @@ import { toast } from "sonner";
 interface Row {
   id: string;
   title: string;
-  body: string | null;
-  category: string | null;
+  body: string;
+  audience: string;
   publishedAt: string | null;
 }
 
@@ -30,16 +30,16 @@ export default function DeanAnnouncementsPage() {
     setLoading(true);
     const { data } = await supabase
       .from("announcements")
-      .select("id, title, body, category, published_at")
+      .select("id, title, body, audience, published_at")
       .eq("faculty_id", facultyId)
       .order("created_at", { ascending: false })
       .limit(50);
     setRows(
-      (data ?? []).map((a) => ({
+      ((data as any[]) ?? []).map((a) => ({
         id: a.id,
         title: a.title,
         body: a.body,
-        category: a.category,
+        audience: a.audience,
         publishedAt: a.published_at,
       }))
     );
@@ -55,10 +55,11 @@ export default function DeanAnnouncementsPage() {
     setSubmitting(true);
     const { error } = await supabase.from("announcements").insert({
       title: title.trim(),
-      body: body.trim() || null,
+      body: body.trim() || title.trim(),
       faculty_id: facultyId,
       author_id: profile.id,
-      category: "faculty",
+      audience: "faculty",
+      is_published: true,
       published_at: new Date().toISOString(),
     });
     setSubmitting(false);
@@ -93,8 +94,8 @@ export default function DeanAnnouncementsPage() {
           emptyMessage={loading ? "Боргузорӣ…" : "Эълон нест"}
           columns={[
             { key: "title", header: "Сарлавҳа", render: (r) => <span className="font-medium">{r.title}</span> },
-            { key: "body", header: "Матн", render: (r) => <span className="text-xs text-[hsl(var(--sm-text-muted))] line-clamp-1">{r.body ?? "—"}</span> },
-            { key: "cat", header: "Гурӯҳ", render: (r) => <SmartBadge variant="info">{r.category ?? "—"}</SmartBadge>, width: "110px" },
+            { key: "body", header: "Матн", render: (r) => <span className="text-xs text-[hsl(var(--sm-text-muted))] line-clamp-1">{r.body}</span> },
+            { key: "aud", header: "Аудитория", render: (r) => <SmartBadge variant="info">{r.audience}</SmartBadge>, width: "110px" },
             {
               key: "date",
               header: "Сана",
