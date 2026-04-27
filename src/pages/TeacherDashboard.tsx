@@ -62,8 +62,8 @@ export default function TeacherDashboard() {
     queryFn: async () => {
       const { data } = await supabase
         .from("semesters")
-        .select("id, name, start_date, end_date")
-        .eq("is_active", true)
+        .select("id, type, start_date, end_date")
+        .eq("is_current", true)
         .maybeSingle();
       return data;
     },
@@ -142,7 +142,8 @@ export default function TeacherDashboard() {
       const { data, error } = await supabase
         .from("quiz_sets")
         .select("id, title, status, created_at")
-        .eq("teacher_id", teacherId!)
+        .eq("created_by", teacherId!)
+        .is("deleted_at", null)
         .order("created_at", { ascending: false })
         .limit(5);
       if (error) throw error;
@@ -176,7 +177,7 @@ export default function TeacherDashboard() {
       title={greeting}
       subtitle={
         semester
-          ? `${semester.name} · ${format(new Date(), "EEEE, d MMMM yyyy")}`
+          ? `${semester.type === "fall" ? "Семестри тирамоҳ" : "Семестри баҳор"} · ${format(new Date(), "EEEE, d MMMM yyyy")}`
           : format(new Date(), "EEEE, d MMMM yyyy")
       }
       actions={
