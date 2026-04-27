@@ -93,6 +93,14 @@ import ViceDeanCurriculumPage from "./pages/vice-dean/ViceDeanCurriculumPage";
 import ViceDeanAnnouncementsPage from "./pages/vice-dean/ViceDeanAnnouncementsPage";
 import ViceDeanReportsPage from "./pages/vice-dean/ViceDeanReportsPage";
 import ViceDeanApprovalHistoryPage from "./pages/vice-dean/ViceDeanApprovalHistoryPage";
+import HodTeachersPage from "./pages/head-of-department/HodTeachersPage";
+import HodLoadsPage from "./pages/head-of-department/HodLoadsPage";
+import HodSyllabiPage from "./pages/head-of-department/HodSyllabiPage";
+import HodSubjectsPage from "./pages/head-of-department/HodSubjectsPage";
+import HodPerformancePage from "./pages/head-of-department/HodPerformancePage";
+import HodPlaceholderPage from "./pages/head-of-department/HodPlaceholderPage";
+import TeacherGroupsPage from "./pages/teacher/TeacherGroupsPage";
+import TeacherSchedulePage from "./pages/teacher/TeacherSchedulePage";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
