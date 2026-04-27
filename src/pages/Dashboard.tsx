@@ -33,16 +33,17 @@ export default function Dashboard() {
 
   // Redirect each role to its dedicated workspace
   useEffect(() => {
-    if (primaryRole && primaryRole !== "student") {
+    if (primaryRole) {
       const redirectMap: Record<string, string> = {
         super_admin: "/super-admin",
         rector: "/rector",
         dean: "/dean",
         vice_dean: "/vice-dean",
         teacher: "/teacher",
-        curator: "/curator-dashboard",
-        parent: "/parent-portal",
         head_of_department: "/head-of-department",
+        curator: "/curator",
+        student: "/student",
+        parent: "/parent",
         registrar: "/registrar",
         librarian: "/library",
         dormitory_manager: "/dormitory",
