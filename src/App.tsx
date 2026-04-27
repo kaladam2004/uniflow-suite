@@ -177,7 +177,38 @@ const App = () => (
               }
             />
 
-            {/* Protected app */}
+            {/* DEAN workspace */}
+            <Route path="/dean" element={<ProtectedRoute roles={["dean", "super_admin"]}><DeanDashboardPage /></ProtectedRoute>} />
+            <Route path="/dean/departments" element={<ProtectedRoute roles={["dean", "super_admin"]}><DeanDepartmentsPage /></ProtectedRoute>} />
+            <Route path="/dean/groups" element={<ProtectedRoute roles={["dean", "super_admin"]}><DeanGroupsPage /></ProtectedRoute>} />
+            <Route path="/dean/students" element={<ProtectedRoute roles={["dean", "super_admin"]}><DeanStudentsPage /></ProtectedRoute>} />
+            <Route path="/dean/teachers" element={<ProtectedRoute roles={["dean", "super_admin"]}><DeanTeachersPage /></ProtectedRoute>} />
+            <Route path="/dean/curriculum" element={<ProtectedRoute roles={["dean", "super_admin"]}><DeanCurriculumPage /></ProtectedRoute>} />
+            <Route path="/dean/performance" element={<ProtectedRoute roles={["dean", "super_admin"]}><DeanPerformancePage /></ProtectedRoute>} />
+            <Route path="/dean/exams" element={<ProtectedRoute roles={["dean", "super_admin"]}><DeanExamsPage /></ProtectedRoute>} />
+            <Route path="/dean/approvals" element={<ProtectedRoute roles={["dean", "super_admin"]}><DeanApprovalsPage /></ProtectedRoute>} />
+            <Route path="/dean/contracts" element={<ProtectedRoute roles={["dean", "super_admin"]}><DeanContractsPage /></ProtectedRoute>} />
+            <Route path="/dean/announcements" element={<ProtectedRoute roles={["dean", "super_admin"]}><DeanAnnouncementsPage /></ProtectedRoute>} />
+            <Route path="/dean/reports" element={<ProtectedRoute roles={["dean", "super_admin"]}><DeanReportsPage /></ProtectedRoute>} />
+            <Route path="/dean/orders" element={<ProtectedRoute roles={["dean", "super_admin"]}><DeanOrdersPage /></ProtectedRoute>} />
+            <Route path="/dean/calendar" element={<ProtectedRoute roles={["dean", "super_admin"]}><DeanReportsPage /></ProtectedRoute>} />
+
+            {/* VICE_DEAN workspace */}
+            <Route path="/vice-dean" element={<ProtectedRoute roles={["vice_dean", "super_admin"]}><ViceDeanDashboardPage /></ProtectedRoute>} />
+            <Route path="/vice-dean/approvals" element={<ProtectedRoute roles={["vice_dean", "super_admin"]}><ViceDeanApprovalsPage /></ProtectedRoute>} />
+            <Route path="/vice-dean/contracts" element={<ProtectedRoute roles={["vice_dean", "super_admin"]}><ViceDeanContractsPage /></ProtectedRoute>} />
+            <Route path="/vice-dean/attendance" element={<ProtectedRoute roles={["vice_dean", "super_admin"]}><ViceDeanAttendancePage /></ProtectedRoute>} />
+            <Route path="/vice-dean/groups" element={<ProtectedRoute roles={["vice_dean", "super_admin"]}><ViceDeanGroupsPage /></ProtectedRoute>} />
+            <Route path="/vice-dean/students" element={<ProtectedRoute roles={["vice_dean", "super_admin"]}><ViceDeanStudentsPage /></ProtectedRoute>} />
+            <Route path="/vice-dean/at-risk" element={<ProtectedRoute roles={["vice_dean", "super_admin"]}><ViceDeanAtRiskPage /></ProtectedRoute>} />
+            <Route path="/vice-dean/performance" element={<ProtectedRoute roles={["vice_dean", "super_admin"]}><ViceDeanPerformancePage /></ProtectedRoute>} />
+            <Route path="/vice-dean/curriculum" element={<ProtectedRoute roles={["vice_dean", "super_admin"]}><ViceDeanCurriculumPage /></ProtectedRoute>} />
+            <Route path="/vice-dean/announcements" element={<ProtectedRoute roles={["vice_dean", "super_admin"]}><ViceDeanAnnouncementsPage /></ProtectedRoute>} />
+            <Route path="/vice-dean/reports" element={<ProtectedRoute roles={["vice_dean", "super_admin"]}><ViceDeanReportsPage /></ProtectedRoute>} />
+            <Route path="/vice-dean/approval-history" element={<ProtectedRoute roles={["vice_dean", "super_admin"]}><ViceDeanApprovalHistoryPage /></ProtectedRoute>} />
+            <Route path="/vice-dean/calendar" element={<ProtectedRoute roles={["vice_dean", "super_admin"]}><ViceDeanReportsPage /></ProtectedRoute>} />
+
+
             <Route
               element={
                 <ProtectedRoute>
