@@ -15,6 +15,7 @@ import { DORMITORY_NAV } from "@/pages/dormitory/_dormitoryNav";
 import { EXAM_MANAGER_NAV } from "@/pages/exam-manager/_examManagerNav";
 import { TEST_CENTER_NAV } from "@/pages/test-center/_testCenterNav";
 import { ACADEMIC_COUNCIL_NAV } from "@/pages/academic-council/_academicCouncilNav";
+import { AIAssistantWidget } from "@/components/ai/AIAssistantWidget";
 import {
   LayoutDashboard,
   Users,
@@ -223,6 +224,7 @@ export function SmartLayout({
       pageSubtitle={pageSubtitle ?? config.defaultSubtitle}
     >
       <Outlet />
+      <AIAssistantWidget />
     </SmartShell>
   );
 }
