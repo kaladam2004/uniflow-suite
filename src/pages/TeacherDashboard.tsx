@@ -177,7 +177,7 @@ export default function TeacherDashboard() {
       title={greeting}
       subtitle={
         semester
-          ? `${semester.type === "fall" ? "Семестри тирамоҳ" : "Семестри баҳор"} · ${format(new Date(), "EEEE, d MMMM yyyy")}`
+          ? `${semester.type === "autumn" ? "Семестри тирамоҳ" : semester.type === "spring" ? "Семестри баҳор" : "Семестри тобистон"} · ${format(new Date(), "EEEE, d MMMM yyyy")}`
           : format(new Date(), "EEEE, d MMMM yyyy")
       }
       actions={
