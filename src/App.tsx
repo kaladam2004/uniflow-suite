@@ -375,6 +375,102 @@ const App = () => (
               <Route path="/registrar/profile" element={<ProfilePage />} />
             </Route>
 
+            {/* LIBRARIAN workspace (own Smart shell) */}
+            <Route
+              element={
+                <ProtectedRoute roles={["librarian", "super_admin"]}>
+                  <SmartLayout role="librarian" />
+                </ProtectedRoute>
+              }
+            >
+              <Route path="/librarian" element={<LibrarianDashboard />} />
+              <Route path="/librarian/catalog" element={<LibraryPage />} />
+              <Route path="/librarian/loans" element={<LibraryPage />} />
+              <Route path="/librarian/readers" element={<LibrarianDashboard />} />
+              <Route path="/librarian/reports" element={<LibrarianDashboard />} />
+              <Route path="/librarian/announcements" element={<AnnouncementsPage />} />
+              <Route path="/librarian/notifications" element={<NotificationsPage />} />
+              <Route path="/librarian/profile" element={<ProfilePage />} />
+            </Route>
+
+            {/* DORMITORY MANAGER workspace (own Smart shell) */}
+            <Route
+              element={
+                <ProtectedRoute roles={["dormitory_manager", "super_admin"]}>
+                  <SmartLayout role="dormitory_manager" />
+                </ProtectedRoute>
+              }
+            >
+              <Route path="/dormitory-manager" element={<DormitoryManagerDashboard />} />
+              <Route path="/dormitory-manager/buildings" element={<DormitoryPage />} />
+              <Route path="/dormitory-manager/rooms" element={<DormitoryPage />} />
+              <Route path="/dormitory-manager/residents" element={<DormitoryPage />} />
+              <Route path="/dormitory-manager/applications" element={<DormitoryPage />} />
+              <Route path="/dormitory-manager/payments" element={<DormitoryPage />} />
+              <Route path="/dormitory-manager/announcements" element={<AnnouncementsPage />} />
+              <Route path="/dormitory-manager/notifications" element={<NotificationsPage />} />
+              <Route path="/dormitory-manager/profile" element={<ProfilePage />} />
+            </Route>
+
+            {/* EXAM MANAGER workspace (own Smart shell) */}
+            <Route
+              element={
+                <ProtectedRoute roles={["exam_manager", "super_admin"]}>
+                  <SmartLayout role="exam_manager" />
+                </ProtectedRoute>
+              }
+            >
+              <Route path="/exam-manager" element={<ExamManagerDashboard />} />
+              <Route path="/exam-manager/sessions" element={<ExamsPage />} />
+              <Route path="/exam-manager/schedule" element={<SchedulePage />} />
+              <Route path="/exam-manager/results" element={<ResultsPage />} />
+              <Route path="/exam-manager/proctors" element={<ExamManagerDashboard />} />
+              <Route path="/exam-manager/halls" element={<ClassroomsPage />} />
+              <Route path="/exam-manager/reports" element={<ExamManagerDashboard />} />
+              <Route path="/exam-manager/announcements" element={<AnnouncementsPage />} />
+              <Route path="/exam-manager/notifications" element={<NotificationsPage />} />
+              <Route path="/exam-manager/profile" element={<ProfilePage />} />
+            </Route>
+
+            {/* TEST CENTER ADMIN workspace (own Smart shell) */}
+            <Route
+              element={
+                <ProtectedRoute roles={["test_center_admin", "super_admin"]}>
+                  <SmartLayout role="test_center_admin" />
+                </ProtectedRoute>
+              }
+            >
+              <Route path="/test-center" element={<TestCenterDashboard />} />
+              <Route path="/test-center/quizzes" element={<TeacherQuizListPage />} />
+              <Route path="/test-center/ai-builder" element={<TeacherQuizBuilderPage />} />
+              <Route path="/test-center/sessions" element={<TestCenterAdminDashboard />} />
+              <Route path="/test-center/students" element={<TestCenterAdminDashboard />} />
+              <Route path="/test-center/analytics" element={<TestCenterAdminDashboard />} />
+              <Route path="/test-center/announcements" element={<AnnouncementsPage />} />
+              <Route path="/test-center/notifications" element={<NotificationsPage />} />
+              <Route path="/test-center/profile" element={<ProfilePage />} />
+            </Route>
+
+            {/* ACADEMIC COUNCIL workspace (own Smart shell) */}
+            <Route
+              element={
+                <ProtectedRoute roles={["academic_council", "super_admin"]}>
+                  <SmartLayout role="academic_council" />
+                </ProtectedRoute>
+              }
+            >
+              <Route path="/academic-council" element={<AcademicCouncilDashboard />} />
+              <Route path="/academic-council/curriculum" element={<CurriculumPlansPage />} />
+              <Route path="/academic-council/syllabi" element={<SyllabusPage />} />
+              <Route path="/academic-council/subjects" element={<SubjectsPage />} />
+              <Route path="/academic-council/results" element={<ResultsPage />} />
+              <Route path="/academic-council/calendar" element={<AcademicCalendarPage />} />
+              <Route path="/academic-council/announcements" element={<AnnouncementsPage />} />
+              <Route path="/academic-council/notifications" element={<NotificationsPage />} />
+              <Route path="/academic-council/profile" element={<ProfilePage />} />
+            </Route>
+
+
             <Route
               element={
                 <ProtectedRoute>
