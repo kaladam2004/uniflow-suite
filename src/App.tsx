@@ -156,7 +156,7 @@ const App = () => (
             <Route
               element={
                 <ProtectedRoute>
-                  <AppLayout />
+                  <RoleAwareLayout />
                 </ProtectedRoute>
               }
             >
