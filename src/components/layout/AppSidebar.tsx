@@ -298,6 +298,18 @@ export function AppSidebar() {
             roles: ["super_admin", "teacher", "head_of_department", "student"],
           },
           {
+            title: "AI Тестҳо",
+            url: "/teacher/quizzes",
+            icon: GraduationCap,
+            roles: ["teacher", "test_center_admin", "exam_manager", "super_admin"],
+          },
+          {
+            title: "AI Тестҳо",
+            url: "/student/quizzes",
+            icon: GraduationCap,
+            roles: ["student"],
+          },
+          {
             title: t("nav.ratingPeriods"),
             url: "/rating-periods",
             icon: TrendingUp,
