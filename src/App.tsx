@@ -104,8 +104,41 @@ import HodSyllabiPage from "./pages/head-of-department/HodSyllabiPage";
 import HodSubjectsPage from "./pages/head-of-department/HodSubjectsPage";
 import HodPerformancePage from "./pages/head-of-department/HodPerformancePage";
 import HodPlaceholderPage from "./pages/head-of-department/HodPlaceholderPage";
+import HodSchedulePage from "./pages/head-of-department/HodSchedulePage";
+import HodJournalsPage from "./pages/head-of-department/HodJournalsPage";
+import HodReportsPage from "./pages/head-of-department/HodReportsPage";
 import TeacherGroupsPage from "./pages/teacher/TeacherGroupsPage";
 import TeacherSchedulePage from "./pages/teacher/TeacherSchedulePage";
+import TeacherReportsPage from "./pages/teacher/TeacherReportsPage";
+import CuratorStudentsPage from "./pages/curator/CuratorStudentsPage";
+import CuratorAttendancePage from "./pages/curator/CuratorAttendancePage";
+import CuratorNbPage from "./pages/curator/CuratorNbPage";
+import CuratorContractsPage from "./pages/curator/CuratorContractsPage";
+import CuratorRiskPage from "./pages/curator/CuratorRiskPage";
+import ParentChildrenPage from "./pages/parent/ParentChildrenPage";
+import ParentPerformancePage from "./pages/parent/ParentPerformancePage";
+import ParentAttendancePage from "./pages/parent/ParentAttendancePage";
+import ParentSchedulePage from "./pages/parent/ParentSchedulePage";
+import ParentContractsPage from "./pages/parent/ParentContractsPage";
+import RegistrarAdmissionPage from "./pages/registrar/RegistrarAdmissionPage";
+import RegistrarOrdersPage from "./pages/registrar/RegistrarOrdersPage";
+import RegistrarArchivesPage from "./pages/registrar/RegistrarArchivesPage";
+import LibrarianLoansPage from "./pages/librarian/LibrarianLoansPage";
+import LibrarianReadersPage from "./pages/librarian/LibrarianReadersPage";
+import LibrarianReportsPage from "./pages/librarian/LibrarianReportsPage";
+import DormitoryBuildingsPage from "./pages/dormitory/DormitoryBuildingsPage";
+import DormitoryRoomsPage from "./pages/dormitory/DormitoryRoomsPage";
+import DormitoryResidentsPage from "./pages/dormitory/DormitoryResidentsPage";
+import DormitoryApplicationsPage from "./pages/dormitory/DormitoryApplicationsPage";
+import DormitoryPaymentsPage from "./pages/dormitory/DormitoryPaymentsPage";
+import ExamSessionsPage from "./pages/exam-manager/ExamSessionsPage";
+import ExamEligibilityPage from "./pages/exam-manager/ExamEligibilityPage";
+import ExamOralEntryPage from "./pages/exam-manager/ExamOralEntryPage";
+import ExamRetakesPage from "./pages/exam-manager/ExamRetakesPage";
+import ExamExportsPage from "./pages/exam-manager/ExamExportsPage";
+import TestCenterSessionsPage from "./pages/test-center/TestCenterSessionsPage";
+import TestCenterStudentsPage from "./pages/test-center/TestCenterStudentsPage";
+import TestCenterAnalyticsPage from "./pages/test-center/TestCenterAnalyticsPage";
 import RolePlaceholderPage from "./pages/_shared/RolePlaceholderPage";
 import NotFound from "./pages/NotFound";
 
@@ -255,9 +288,10 @@ const App = () => (
               <Route path="/hod/curriculum" element={<HodPlaceholderPage title="Нақшаи таълимии кафедра" />} />
               <Route path="/hod/performance" element={<HodPerformancePage />} />
               <Route path="/hod/exams" element={<HodPlaceholderPage title="Имтиҳонҳои кафедра" />} />
-              <Route path="/hod/schedule" element={<HodPlaceholderPage title="Ҷадвали кафедра" />} />
-              <Route path="/hod/reports" element={<HodPlaceholderPage title="Гузоришҳои кафедра" />} />
-              <Route path="/hod/announcements" element={<HodPlaceholderPage title="Эълонҳо" />} />
+              <Route path="/hod/schedule" element={<HodSchedulePage />} />
+              <Route path="/hod/journals" element={<HodJournalsPage />} />
+              <Route path="/hod/reports" element={<HodReportsPage />} />
+              <Route path="/hod/announcements" element={<AnnouncementsPage />} />
               <Route path="/hod/ai-assistant" element={<HodPlaceholderPage title="AI Yordamchi" />} />
             </Route>
 
@@ -281,7 +315,7 @@ const App = () => (
               <Route path="/teacher/quizzes" element={<TeacherQuizListPage />} />
               <Route path="/teacher/quizzes/new" element={<TeacherQuizBuilderPage />} />
               <Route path="/teacher/quizzes/:id" element={<TeacherQuizDetailPage />} />
-              <Route path="/teacher/reports" element={<HodPlaceholderPage title="Гузоришҳои омӯзгор" />} />
+              <Route path="/teacher/reports" element={<TeacherReportsPage />} />
               <Route path="/teacher/announcements" element={<AnnouncementsPage />} />
             </Route>
 
@@ -294,11 +328,11 @@ const App = () => (
               }
             >
               <Route path="/curator" element={<CuratorDashboardPage />} />
-              <Route path="/curator/students" element={<CuratorDashboardPage />} />
-              <Route path="/curator/attendance" element={<CuratorDashboardPage />} />
-              <Route path="/curator/nb" element={<CuratorDashboardPage />} />
-              <Route path="/curator/contracts" element={<CuratorDashboardPage />} />
-              <Route path="/curator/risk" element={<CuratorDashboardPage />} />
+              <Route path="/curator/students" element={<CuratorStudentsPage />} />
+              <Route path="/curator/attendance" element={<CuratorAttendancePage />} />
+              <Route path="/curator/nb" element={<CuratorNbPage />} />
+              <Route path="/curator/contracts" element={<CuratorContractsPage />} />
+              <Route path="/curator/risk" element={<CuratorRiskPage />} />
               <Route path="/curator/performance" element={<RatingsPage />} />
               <Route path="/curator/schedule" element={<SchedulePage />} />
               <Route path="/curator/homework" element={<HomeworkPage />} />
@@ -343,11 +377,11 @@ const App = () => (
               }
             >
               <Route path="/parent" element={<ParentPortalPage />} />
-              <Route path="/parent/children" element={<ParentPortalPage />} />
-              <Route path="/parent/performance" element={<ParentPortalPage />} />
-              <Route path="/parent/attendance" element={<ParentPortalPage />} />
-              <Route path="/parent/schedule" element={<ParentPortalPage />} />
-              <Route path="/parent/contracts" element={<ParentPortalPage />} />
+              <Route path="/parent/children" element={<ParentChildrenPage />} />
+              <Route path="/parent/performance" element={<ParentPerformancePage />} />
+              <Route path="/parent/attendance" element={<ParentAttendancePage />} />
+              <Route path="/parent/schedule" element={<ParentSchedulePage />} />
+              <Route path="/parent/contracts" element={<ParentContractsPage />} />
               <Route path="/parent/transcript" element={<TranscriptPage />} />
               <Route path="/parent/announcements" element={<AnnouncementsPage />} />
               <Route path="/parent/notifications" element={<NotificationsPage />} />
@@ -363,9 +397,10 @@ const App = () => (
               }
             >
               <Route path="/registrar" element={<RegistrarPage />} />
+              <Route path="/registrar/admission" element={<RegistrarAdmissionPage />} />
               <Route path="/registrar/students" element={<StudentsPage />} />
-              <Route path="/registrar/orders" element={<RegistrarPage />} />
-              <Route path="/registrar/archives" element={<RegistrarPage />} />
+              <Route path="/registrar/orders" element={<RegistrarOrdersPage />} />
+              <Route path="/registrar/archives" element={<RegistrarArchivesPage />} />
               <Route path="/registrar/transcripts" element={<TranscriptPage />} />
               <Route path="/registrar/contracts" element={<ContractsPage />} />
               <Route path="/registrar/groups" element={<GroupsPage />} />
@@ -385,9 +420,9 @@ const App = () => (
             >
               <Route path="/librarian" element={<LibrarianDashboard />} />
               <Route path="/librarian/catalog" element={<LibraryPage />} />
-              <Route path="/librarian/loans" element={<LibraryPage />} />
-              <Route path="/librarian/readers" element={<LibrarianDashboard />} />
-              <Route path="/librarian/reports" element={<LibrarianDashboard />} />
+              <Route path="/librarian/loans" element={<LibrarianLoansPage />} />
+              <Route path="/librarian/readers" element={<LibrarianReadersPage />} />
+              <Route path="/librarian/reports" element={<LibrarianReportsPage />} />
               <Route path="/librarian/announcements" element={<AnnouncementsPage />} />
               <Route path="/librarian/notifications" element={<NotificationsPage />} />
               <Route path="/librarian/profile" element={<ProfilePage />} />
@@ -402,11 +437,11 @@ const App = () => (
               }
             >
               <Route path="/dormitory-manager" element={<DormitoryManagerDashboard />} />
-              <Route path="/dormitory-manager/buildings" element={<DormitoryPage />} />
-              <Route path="/dormitory-manager/rooms" element={<DormitoryPage />} />
-              <Route path="/dormitory-manager/residents" element={<DormitoryPage />} />
-              <Route path="/dormitory-manager/applications" element={<DormitoryPage />} />
-              <Route path="/dormitory-manager/payments" element={<DormitoryPage />} />
+              <Route path="/dormitory-manager/buildings" element={<DormitoryBuildingsPage />} />
+              <Route path="/dormitory-manager/rooms" element={<DormitoryRoomsPage />} />
+              <Route path="/dormitory-manager/residents" element={<DormitoryResidentsPage />} />
+              <Route path="/dormitory-manager/applications" element={<DormitoryApplicationsPage />} />
+              <Route path="/dormitory-manager/payments" element={<DormitoryPaymentsPage />} />
               <Route path="/dormitory-manager/announcements" element={<AnnouncementsPage />} />
               <Route path="/dormitory-manager/notifications" element={<NotificationsPage />} />
               <Route path="/dormitory-manager/profile" element={<ProfilePage />} />
@@ -421,12 +456,16 @@ const App = () => (
               }
             >
               <Route path="/exam-manager" element={<ExamManagerDashboard />} />
-              <Route path="/exam-manager/sessions" element={<ExamsPage />} />
+              <Route path="/exam-manager/sessions" element={<ExamSessionsPage />} />
               <Route path="/exam-manager/schedule" element={<SchedulePage />} />
               <Route path="/exam-manager/results" element={<ResultsPage />} />
+              <Route path="/exam-manager/eligibility" element={<ExamEligibilityPage />} />
+              <Route path="/exam-manager/oral-entry" element={<ExamOralEntryPage />} />
+              <Route path="/exam-manager/retakes" element={<ExamRetakesPage />} />
+              <Route path="/exam-manager/exports" element={<ExamExportsPage />} />
               <Route path="/exam-manager/proctors" element={<ExamManagerDashboard />} />
               <Route path="/exam-manager/halls" element={<ClassroomsPage />} />
-              <Route path="/exam-manager/reports" element={<ExamManagerDashboard />} />
+              <Route path="/exam-manager/reports" element={<ExamExportsPage />} />
               <Route path="/exam-manager/announcements" element={<AnnouncementsPage />} />
               <Route path="/exam-manager/notifications" element={<NotificationsPage />} />
               <Route path="/exam-manager/profile" element={<ProfilePage />} />
@@ -443,9 +482,9 @@ const App = () => (
               <Route path="/test-center" element={<TestCenterDashboard />} />
               <Route path="/test-center/quizzes" element={<TeacherQuizListPage />} />
               <Route path="/test-center/ai-builder" element={<TeacherQuizBuilderPage />} />
-              <Route path="/test-center/sessions" element={<TestCenterAdminDashboard />} />
-              <Route path="/test-center/students" element={<TestCenterAdminDashboard />} />
-              <Route path="/test-center/analytics" element={<TestCenterAdminDashboard />} />
+              <Route path="/test-center/sessions" element={<TestCenterSessionsPage />} />
+              <Route path="/test-center/students" element={<TestCenterStudentsPage />} />
+              <Route path="/test-center/analytics" element={<TestCenterAnalyticsPage />} />
               <Route path="/test-center/announcements" element={<AnnouncementsPage />} />
               <Route path="/test-center/notifications" element={<NotificationsPage />} />
               <Route path="/test-center/profile" element={<ProfilePage />} />
