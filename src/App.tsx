@@ -280,6 +280,96 @@ const App = () => (
               <Route path="/teacher/announcements" element={<AnnouncementsPage />} />
             </Route>
 
+            {/* CURATOR workspace (own Smart shell) */}
+            <Route
+              element={
+                <ProtectedRoute roles={["curator", "super_admin"]}>
+                  <SmartLayout role="curator" />
+                </ProtectedRoute>
+              }
+            >
+              <Route path="/curator" element={<CuratorDashboardPage />} />
+              <Route path="/curator/students" element={<CuratorDashboardPage />} />
+              <Route path="/curator/attendance" element={<CuratorDashboardPage />} />
+              <Route path="/curator/nb" element={<CuratorDashboardPage />} />
+              <Route path="/curator/contracts" element={<CuratorDashboardPage />} />
+              <Route path="/curator/risk" element={<CuratorDashboardPage />} />
+              <Route path="/curator/performance" element={<RatingsPage />} />
+              <Route path="/curator/schedule" element={<SchedulePage />} />
+              <Route path="/curator/homework" element={<HomeworkPage />} />
+              <Route path="/curator/journal" element={<JournalPage />} />
+              <Route path="/curator/announcements" element={<AnnouncementsPage />} />
+            </Route>
+
+            {/* STUDENT workspace (own Smart shell) */}
+            <Route
+              element={
+                <ProtectedRoute roles={["student"]}>
+                  <SmartLayout role="student" />
+                </ProtectedRoute>
+              }
+            >
+              <Route path="/student" element={<Dashboard />} />
+              <Route path="/student/courses" element={<MyCoursesPage />} />
+              <Route path="/student/courses/:id" element={<CourseDetailPage />} />
+              <Route path="/student/schedule" element={<SchedulePage />} />
+              <Route path="/student/journal" element={<JournalPage />} />
+              <Route path="/student/homework" element={<HomeworkPage />} />
+              <Route path="/student/exams" element={<StudentExamsPage />} />
+              <Route path="/student/results" element={<StudentResultsPage />} />
+              <Route path="/student/ratings" element={<StudentRatingsPage />} />
+              <Route path="/student/quizzes" element={<StudentQuizListPage />} />
+              <Route path="/student/quizzes/:id/play" element={<StudentQuizPlayPage />} />
+              <Route path="/student/transcript" element={<TranscriptPage />} />
+              <Route path="/student/contracts" element={<ContractsPage />} />
+              <Route path="/student/library" element={<LibraryPage />} />
+              <Route path="/student/dormitory" element={<DormitoryPage />} />
+              <Route path="/student/announcements" element={<AnnouncementsPage />} />
+              <Route path="/student/notifications" element={<NotificationsPage />} />
+              <Route path="/student/profile" element={<StudentProfilePage />} />
+            </Route>
+
+            {/* PARENT workspace (own Smart shell) */}
+            <Route
+              element={
+                <ProtectedRoute roles={["parent", "super_admin"]}>
+                  <SmartLayout role="parent" />
+                </ProtectedRoute>
+              }
+            >
+              <Route path="/parent" element={<ParentPortalPage />} />
+              <Route path="/parent/children" element={<ParentPortalPage />} />
+              <Route path="/parent/performance" element={<ParentPortalPage />} />
+              <Route path="/parent/attendance" element={<ParentPortalPage />} />
+              <Route path="/parent/schedule" element={<ParentPortalPage />} />
+              <Route path="/parent/contracts" element={<ParentPortalPage />} />
+              <Route path="/parent/transcript" element={<TranscriptPage />} />
+              <Route path="/parent/announcements" element={<AnnouncementsPage />} />
+              <Route path="/parent/notifications" element={<NotificationsPage />} />
+              <Route path="/parent/profile" element={<ProfilePage />} />
+            </Route>
+
+            {/* REGISTRAR workspace (own Smart shell) */}
+            <Route
+              element={
+                <ProtectedRoute roles={["registrar", "super_admin"]}>
+                  <SmartLayout role="registrar" />
+                </ProtectedRoute>
+              }
+            >
+              <Route path="/registrar" element={<RegistrarPage />} />
+              <Route path="/registrar/students" element={<StudentsPage />} />
+              <Route path="/registrar/orders" element={<RegistrarPage />} />
+              <Route path="/registrar/archives" element={<RegistrarPage />} />
+              <Route path="/registrar/transcripts" element={<TranscriptPage />} />
+              <Route path="/registrar/contracts" element={<ContractsPage />} />
+              <Route path="/registrar/groups" element={<GroupsPage />} />
+              <Route path="/registrar/faculties" element={<FacultiesPage />} />
+              <Route path="/registrar/announcements" element={<AnnouncementsPage />} />
+              <Route path="/registrar/notifications" element={<NotificationsPage />} />
+              <Route path="/registrar/profile" element={<ProfilePage />} />
+            </Route>
+
             <Route
               element={
                 <ProtectedRoute>
