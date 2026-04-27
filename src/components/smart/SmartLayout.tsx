@@ -1,0 +1,102 @@
+import { Outlet } from "react-router-dom";
+import { useAuth } from "@/contexts/AuthContext";
+import { SmartShell, type SmartSidebarItem } from "@/components/smart";
+import { RECTOR_NAV } from "@/pages/rector/_rectorNav";
+import {
+  LayoutDashboard,
+  Users,
+  Network,
+  Building2,
+  GraduationCap,
+  Users2,
+  Presentation,
+  BookOpen,
+  ClipboardList,
+  FileText,
+  ScrollText,
+  CalendarDays,
+  Award,
+  Megaphone,
+  History,
+  Settings as SettingsIcon,
+  BookMarked,
+  Home as HomeIcon,
+  GanttChartSquare,
+  Receipt,
+} from "lucide-react";
+
+const SUPER_ADMIN_NAV: SmartSidebarItem[] = [
+  { to: "/super-admin", label: "Панели асосӣ", icon: LayoutDashboard, end: true },
+  { to: "/admin/users", label: "Идоракунии корбарон", icon: Users },
+  { to: "/admin/roles", label: "Роли корбарон", icon: Network },
+  { to: "/admin/faculties", label: "Факултетҳо", icon: Building2 },
+  { to: "/admin/departments", label: "Кафедраҳо", icon: GraduationCap },
+  { to: "/admin/groups", label: "Гурӯҳҳо", icon: Users2 },
+  { to: "/admin/classrooms", label: "Аудиторияҳо", icon: Presentation },
+  { to: "/admin/subjects", label: "Фанҳо", icon: BookOpen },
+  { to: "/admin/curriculum", label: "Нақшаи таълим", icon: ClipboardList },
+  { to: "/syllabus", label: "Силлабусҳо", icon: FileText },
+  { to: "/homework", label: "Вазифаҳо", icon: ScrollText },
+  { to: "/journal", label: "Журнали электронӣ", icon: ScrollText },
+  { to: "/schedule", label: "Ҷадвали дарсҳо", icon: CalendarDays },
+  { to: "/exams", label: "Имтиҳонҳо", icon: GanttChartSquare },
+  { to: "/results", label: "Натиҷаҳо", icon: Award },
+  { to: "/contracts", label: "Шартномаҳо", icon: Receipt },
+  { to: "/library", label: "Китобхона", icon: BookMarked },
+  { to: "/dormitory", label: "Хобгоҳ", icon: HomeIcon },
+  { to: "/announcements", label: "Эълонҳо", icon: Megaphone },
+  { to: "/admin/audit-logs", label: "Audit Logs", icon: History },
+  { to: "/admin/calendar", label: "Тақвими таълим", icon: CalendarDays },
+  { to: "/admin/approval-inbox", label: "Тасдиқҳо", icon: ClipboardList },
+  { to: "/admin/settings", label: "Танзимоти система", icon: SettingsIcon },
+];
+
+/**
+ * Smart shell layout for Rector and Super Admin.
+ * Wraps every inner page (faculties, journal, settings, etc.) with the Navy
+ * sidebar so the user never sees the legacy AppLayout.
+ */
+export function SmartLayout({
+  role,
+  pageTitle,
+  pageSubtitle,
+}: {
+  role: "rector" | "super_admin";
+  pageTitle?: string;
+  pageSubtitle?: string;
+}) {
+  const { profile, user } = useAuth();
+  const userName =
+    [profile?.first_name, profile?.last_name].filter(Boolean).join(" ") ||
+    user?.email ||
+    "—";
+
+  const config =
+    role === "rector"
+      ? {
+          brand: "SMART UMS · Ректорат",
+          roleLabel: "Ректори донишгоҳ",
+          items: RECTOR_NAV,
+          defaultTitle: "Ректорат",
+          defaultSubtitle: "Идоракунии стратегии донишгоҳ",
+        }
+      : {
+          brand: "SMART UMS",
+          roleLabel: "Супер Администратор",
+          items: SUPER_ADMIN_NAV,
+          defaultTitle: "Супер Администратор",
+          defaultSubtitle: "Идоракунии умумии система",
+        };
+
+  return (
+    <SmartShell
+      brand={config.brand}
+      user={{ name: userName, role: config.roleLabel, avatarUrl: profile?.avatar_url }}
+      items={config.items}
+      pageTitle={pageTitle ?? config.defaultTitle}
+      pageSubtitle={pageSubtitle ?? config.defaultSubtitle}
+    >
+      <Outlet />
+    </SmartShell>
+  );
+}
