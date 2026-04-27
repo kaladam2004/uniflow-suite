@@ -79,7 +79,12 @@ type SmartRole =
   | "curator"
   | "student"
   | "parent"
-  | "registrar";
+  | "registrar"
+  | "librarian"
+  | "dormitory_manager"
+  | "exam_manager"
+  | "test_center_admin"
+  | "academic_council";
 
 const ROLE_CONFIG: Record<
   SmartRole,
