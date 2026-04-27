@@ -288,9 +288,10 @@ const App = () => (
               <Route path="/hod/curriculum" element={<HodPlaceholderPage title="Нақшаи таълимии кафедра" />} />
               <Route path="/hod/performance" element={<HodPerformancePage />} />
               <Route path="/hod/exams" element={<HodPlaceholderPage title="Имтиҳонҳои кафедра" />} />
-              <Route path="/hod/schedule" element={<HodPlaceholderPage title="Ҷадвали кафедра" />} />
-              <Route path="/hod/reports" element={<HodPlaceholderPage title="Гузоришҳои кафедра" />} />
-              <Route path="/hod/announcements" element={<HodPlaceholderPage title="Эълонҳо" />} />
+              <Route path="/hod/schedule" element={<HodSchedulePage />} />
+              <Route path="/hod/journals" element={<HodJournalsPage />} />
+              <Route path="/hod/reports" element={<HodReportsPage />} />
+              <Route path="/hod/announcements" element={<AnnouncementsPage />} />
               <Route path="/hod/ai-assistant" element={<HodPlaceholderPage title="AI Yordamchi" />} />
             </Route>
 
@@ -314,7 +315,7 @@ const App = () => (
               <Route path="/teacher/quizzes" element={<TeacherQuizListPage />} />
               <Route path="/teacher/quizzes/new" element={<TeacherQuizBuilderPage />} />
               <Route path="/teacher/quizzes/:id" element={<TeacherQuizDetailPage />} />
-              <Route path="/teacher/reports" element={<HodPlaceholderPage title="Гузоришҳои омӯзгор" />} />
+              <Route path="/teacher/reports" element={<TeacherReportsPage />} />
               <Route path="/teacher/announcements" element={<AnnouncementsPage />} />
             </Route>
 
@@ -327,11 +328,11 @@ const App = () => (
               }
             >
               <Route path="/curator" element={<CuratorDashboardPage />} />
-              <Route path="/curator/students" element={<CuratorDashboardPage />} />
-              <Route path="/curator/attendance" element={<CuratorDashboardPage />} />
-              <Route path="/curator/nb" element={<CuratorDashboardPage />} />
-              <Route path="/curator/contracts" element={<CuratorDashboardPage />} />
-              <Route path="/curator/risk" element={<CuratorDashboardPage />} />
+              <Route path="/curator/students" element={<CuratorStudentsPage />} />
+              <Route path="/curator/attendance" element={<CuratorAttendancePage />} />
+              <Route path="/curator/nb" element={<CuratorNbPage />} />
+              <Route path="/curator/contracts" element={<CuratorContractsPage />} />
+              <Route path="/curator/risk" element={<CuratorRiskPage />} />
               <Route path="/curator/performance" element={<RatingsPage />} />
               <Route path="/curator/schedule" element={<SchedulePage />} />
               <Route path="/curator/homework" element={<HomeworkPage />} />
