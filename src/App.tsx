@@ -59,6 +59,7 @@ import TeacherQuizBuilderPage from "./pages/teacher/TeacherQuizBuilderPage";
 import TeacherQuizDetailPage from "./pages/teacher/TeacherQuizDetailPage";
 import StudentQuizListPage from "./pages/student/StudentQuizListPage";
 import StudentQuizPlayPage from "./pages/student/StudentQuizPlayPage";
+import SuperAdminDashboard from "./pages/super-admin/SuperAdminDashboard";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -80,6 +81,16 @@ const App = () => (
               element={
                 <ProtectedRoute>
                   <ChangePassword />
+                </ProtectedRoute>
+              }
+            />
+
+            {/* Role-dedicated workspaces (own shell, NOT inside AppLayout) */}
+            <Route
+              path="/super-admin"
+              element={
+                <ProtectedRoute roles={["super_admin"]}>
+                  <SuperAdminDashboard />
                 </ProtectedRoute>
               }
             />
