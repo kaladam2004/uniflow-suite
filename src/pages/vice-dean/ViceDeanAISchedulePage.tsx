@@ -170,32 +170,38 @@ export default function ViceDeanAISchedulePage() {
   const conflicts = (result?.lessons ?? []).filter((l: any) => l.conflict).length;
 
   return (
-    <div className="space-y-8 max-w-7xl mx-auto py-8">
+    <div className="mx-auto max-w-[1400px] space-y-6 p-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-4">
         <div>
-          <h1 className="text-4xl font-black text-gray-900 tracking-tight mb-2">AI Scheduling Console</h1>
-          <p className="text-gray-500 text-sm">Генератсияи интеллектуалии ҷадвали дарсӣ бо назардошти тамоми маҳдудиятҳо</p>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">AI Генератори ҷадвал</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Генератсияи интеллектуалии ҷадвали дарсӣ бо назардошти маҳдудиятҳо
+          </p>
         </div>
-        <Badge className="bg-gradient-to-r from-blue-600 to-violet-600 text-white px-4 py-1.5 rounded-full text-xs font-bold">
-          <Zap className="h-3 w-3 mr-1" /> POWERED BY AI
+        <Badge className="gap-1.5 bg-primary text-primary-foreground">
+          <Zap className="h-3 w-3" /> POWERED BY AI
         </Badge>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-4">
         {/* Sidebar */}
-        <div className="lg:col-span-1 space-y-6">
-          <Card className="p-6 rounded-[32px] border-gray-100 shadow-xl space-y-6">
+        <aside className="space-y-4 lg:col-span-1">
+          <Card className="space-y-5 p-5">
             {/* Group select */}
             <div className="space-y-2">
-              <Label className="text-xs font-bold text-gray-400 uppercase tracking-wider">Гурӯҳ</Label>
+              <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Гурӯҳ
+              </Label>
               <Select value={groupId} onValueChange={setGroupId}>
-                <SelectTrigger className="h-12 rounded-2xl border-gray-200 bg-gray-50/50">
+                <SelectTrigger>
                   <SelectValue placeholder="Гурӯҳро интихоб кунед" />
                 </SelectTrigger>
-                <SelectContent className="rounded-2xl">
+                <SelectContent>
                   {(groups as any[]).map((g: any) => (
-                    <SelectItem key={g.id} value={g.id}>{g.name} ({g.code})</SelectItem>
+                    <SelectItem key={g.id} value={g.id}>
+                      {g.name} ({g.code})
+                    </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -203,12 +209,24 @@ export default function ViceDeanAISchedulePage() {
 
             {/* Shift select */}
             <div className="space-y-2">
-              <Label className="text-xs font-bold text-gray-400 uppercase tracking-wider">Баст</Label>
+              <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Баст
+              </Label>
               <div className="grid grid-cols-2 gap-2">
                 {(["shift1", "shift2"] as const).map((s) => (
-                  <button key={s} onClick={() => setShift(s)}
-                    className={`py-2.5 rounded-2xl text-xs font-bold border-2 transition-all ${shift === s ? "bg-[#1e3a8a] text-white border-[#1e3a8a]" : "border-gray-200 text-gray-600 hover:border-gray-300"}`}>
-                    {s === "shift1" ? "Басти 1\n08:00–13:00" : "Басти 2\n13:00–18:00"}
+                  <button
+                    key={s}
+                    onClick={() => setShift(s)}
+                    className={`rounded-md border px-3 py-2 text-xs font-medium transition-colors ${
+                      shift === s
+                        ? "border-primary bg-primary text-primary-foreground"
+                        : "border-border bg-background text-foreground hover:bg-muted"
+                    }`}
+                  >
+                    <div className="font-semibold">{s === "shift1" ? "Басти 1" : "Басти 2"}</div>
+                    <div className="text-[10px] opacity-80">
+                      {s === "shift1" ? "08:00–13:00" : "13:00–18:00"}
+                    </div>
                   </button>
                 ))}
               </div>
@@ -216,73 +234,98 @@ export default function ViceDeanAISchedulePage() {
 
             {/* Group info */}
             {selectedGroup && (
-              <div className="p-4 bg-blue-50 rounded-2xl border border-blue-100">
-                <div className="flex items-start gap-2 text-blue-700">
-                  <Info className="h-4 w-4 mt-0.5 shrink-0" />
-                  <div>
-                    <p className="text-xs font-bold">{selectedGroup.name}</p>
-                    <p className="text-xs opacity-70">{shift === "shift1" ? "08:00 – 13:00/14:00" : "13:00 – 18:00/19:00"}</p>
-                  </div>
+              <div className="flex items-start gap-2 rounded-md border border-border bg-muted/50 p-3">
+                <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                <div className="min-w-0">
+                  <p className="truncate text-xs font-semibold text-foreground">
+                    {selectedGroup.name}
+                  </p>
+                  <p className="text-[11px] text-muted-foreground">
+                    {shift === "shift1" ? "08:00 – 13:00" : "13:00 – 18:00"}
+                  </p>
                 </div>
               </div>
             )}
 
             {/* AI Rules */}
             <div className="space-y-2">
-              <h4 className="text-xs font-bold text-gray-400 uppercase tracking-wider">AI Маҳдудиятҳо</h4>
-              {AI_RULES.map((r) => (
-                <div key={r.label} className="flex items-center gap-2 py-1.5 px-3 bg-green-50 rounded-xl">
-                  <ShieldCheck className="h-3.5 w-3.5 text-green-500 shrink-0" />
-                  <span className="text-[11px] font-semibold text-green-800">{r.label}</span>
-                </div>
-              ))}
+              <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                AI маҳдудиятҳо
+              </h4>
+              <div className="space-y-1">
+                {AI_RULES.map((r) => (
+                  <div
+                    key={r.label}
+                    className="flex items-start gap-2 rounded-md bg-muted/40 px-2.5 py-1.5"
+                  >
+                    <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
+                    <span className="text-[11px] leading-snug text-foreground">{r.label}</span>
+                  </div>
+                ))}
+              </div>
             </div>
 
-            <Button className="w-full h-14 rounded-2xl bg-gradient-to-r from-[#1e3a8a] to-[#3b82f6] text-white text-sm font-bold shadow-xl shadow-blue-900/20 hover:opacity-90 transition-all"
-              onClick={generate} disabled={!groupId || loading || !(semesters as any[]).length}>
-              {loading ? <Loader2 className="h-5 w-5 animate-spin mr-2" /> : <Sparkles className="h-5 w-5 mr-2 text-blue-200" />}
+            <Button
+              className="w-full"
+              size="lg"
+              onClick={generate}
+              disabled={!groupId || loading || !(semesters as any[]).length}
+            >
+              {loading ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <Sparkles className="mr-2 h-4 w-4" />
+              )}
               {loading ? "Генератсия..." : "AI Генератсия"}
             </Button>
           </Card>
 
-          <Card className="p-5 rounded-[24px] bg-amber-50 border-amber-200 border shadow-none">
-            <h5 className="font-bold text-sm mb-2 flex items-center gap-2 text-amber-900">
-              <AlertTriangle className="h-4 w-4" /> Эҳтиёт
+          <Card className="border-l-4 border-l-accent bg-accent/5 p-4">
+            <h5 className="mb-1 flex items-center gap-2 text-sm font-semibold text-foreground">
+              <AlertTriangle className="h-4 w-4 text-accent" /> Эҳтиёт
             </h5>
-            <p className="text-xs leading-relaxed text-amber-800">
-              Пеш аз сабт кардан ҷадвалро бодиққат санҷед. Пас аз тасдиқ, ҷадвали қаблӣ ҳазф мешавад.
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              Пеш аз сабт ҷадвалро бодиққат санҷед. Пас аз тасдиқ ҷадвали қаблӣ ҳазф мешавад.
             </p>
           </Card>
-        </div>
+        </aside>
 
         {/* Preview Area */}
-        <div className="lg:col-span-3">
+        <section className="lg:col-span-3">
           {result ? (
-            <div className="space-y-6 animate-in zoom-in-95 duration-500">
-              {/* Result stats bar */}
-              <div className="flex items-center justify-between flex-wrap gap-4">
-                <div className="flex items-center gap-4">
+            <div className="space-y-4">
+              {/* Stats bar */}
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card p-4">
+                <div className="flex items-center gap-3">
                   <div className="flex items-center gap-2">
-                    <Target className="h-5 w-5 text-blue-600" />
-                    <span className="text-xl font-black text-gray-900">{totalLessons} дарс сохта шуд</span>
+                    <Target className="h-4 w-4 text-primary" />
+                    <span className="text-base font-semibold text-foreground">
+                      {totalLessons} дарс
+                    </span>
                   </div>
                   {conflicts > 0 ? (
-                    <Badge className="bg-red-100 text-red-700 border-red-200">{conflicts} конфликт</Badge>
+                    <Badge variant="destructive">{conflicts} конфликт</Badge>
                   ) : (
-                    <Badge className="bg-green-100 text-green-700 border-green-200"><CheckCircle className="h-3 w-3 mr-1" />Конфликт нест</Badge>
+                    <Badge className="gap-1 bg-primary/10 text-primary hover:bg-primary/15">
+                      <CheckCircle className="h-3 w-3" /> Конфликт нест
+                    </Badge>
                   )}
                 </div>
-                <div className="flex gap-3">
-                  <Button variant="outline" className="rounded-xl font-bold border-gray-200" onClick={() => setResult(null)}>
+                <div className="flex gap-2">
+                  <Button variant="outline" size="sm" onClick={() => setResult(null)}>
                     Дубора
                   </Button>
                   <Button
-                    className="rounded-xl bg-green-600 hover:bg-green-700 text-white font-bold shadow-lg shadow-green-900/20"
+                    size="sm"
                     onClick={saveSchedule}
                     disabled={saving || conflicts > 0}
                   >
-                    {saving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <CheckCircle className="h-4 w-4 mr-2" />}
-                    {saving ? "Сабт..." : "Тасдиқ ва Сабт"}
+                    {saving ? (
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    ) : (
+                      <CheckCircle className="mr-2 h-4 w-4" />
+                    )}
+                    {saving ? "Сабт..." : "Тасдиқ ва сабт"}
                   </Button>
                 </div>
               </div>
@@ -290,16 +333,19 @@ export default function ViceDeanAISchedulePage() {
               <InnovativeScheduleView days={dayLessons} />
             </div>
           ) : (
-            <div className="h-full min-h-[500px] flex flex-col items-center justify-center border-2 border-dashed border-gray-100 rounded-[48px] bg-gray-50/30">
-              <div className="w-24 h-24 bg-gradient-to-br from-blue-50 to-blue-100 rounded-full flex items-center justify-center mb-6">
-                <Settings2 className="h-10 w-10 text-blue-300" />
+            <div className="flex min-h-[500px] flex-col items-center justify-center rounded-lg border-2 border-dashed border-border bg-muted/20">
+              <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-muted">
+                <Settings2 className="h-7 w-7 text-muted-foreground" />
               </div>
-              <p className="text-gray-400 font-bold uppercase tracking-widest text-xs mb-2">Интизори генератсия</p>
-              <p className="text-gray-300 text-xs">Гурӯҳро интихоб кунед ва «AI Генератсия» -ро пахш кунед</p>
+              <p className="mb-1 text-sm font-semibold text-foreground">Интизори генератсия</p>
+              <p className="text-xs text-muted-foreground">
+                Гурӯҳро интихоб кунед ва «AI Генератсия»-ро пахш кунед
+              </p>
             </div>
           )}
-        </div>
+        </section>
       </div>
     </div>
   );
 }
+
