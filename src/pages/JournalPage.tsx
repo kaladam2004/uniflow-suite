@@ -203,7 +203,21 @@ export default function JournalPage() {
                 <tr className="text-xs text-gray-400 border-b border-gray-100 bg-gray-50">
                   <th className="px-4 py-3 text-left font-medium">№</th>
                   <th className="px-4 py-3 text-left font-medium">Ном ва насаб</th>
-                  <th className="px-4 py-3 text-left font-medium">Хузур</th>
+                  <th className="px-4 py-3 text-left font-medium">
+                    <div className="flex items-center gap-2">
+                      Хузур
+                      {canEdit && (
+                        <button
+                          onClick={() => {
+                            const allPresent: Record<string, AttStatus> = {};
+                            students.forEach(s => { allPresent[s.id] = "present"; });
+                            setAttendance(allPresent);
+                          }}
+                          className="text-[10px] font-normal px-2 py-0.5 rounded bg-green-100 text-green-700 hover:bg-green-200 transition-colors"
+                        >Ҳамаро ҳозир</button>
+                      )}
+                    </div>
+                  </th>
                   <th className="px-4 py-3 text-left font-medium">Баҳо</th>
                   <th className="px-4 py-3 text-left font-medium">Навъи баҳо</th>
                 </tr>
@@ -260,22 +274,6 @@ export default function JournalPage() {
         </div>
       )}
 
-      {/* Materials section */}
-      {instance && (
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-5">
-          <h3 className="font-semibold text-gray-700 text-sm mb-3">Маводҳои дарс</h3>
-          <div className="flex items-center gap-3 text-sm text-gray-500">
-            <span className="flex items-center gap-1.5 text-blue-600 hover:underline cursor-pointer">
-              <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" /></svg>
-              Лексия_{date}.pdf
-            </span>
-            <span className="flex items-center gap-1.5 text-purple-600 hover:underline cursor-pointer">
-              <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" /></svg>
-              Презентация.pptx
-            </span>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

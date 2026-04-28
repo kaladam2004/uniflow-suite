@@ -33,12 +33,16 @@ function greeting(role: string): string {
   return ROLE_GREETINGS[role] ?? ROLE_GREETINGS.super_admin;
 }
 
-export function KnowledgeAI() {
+interface KnowledgeAIProps {
+  embedded?: boolean;
+}
+
+export function KnowledgeAI({ embedded = false }: KnowledgeAIProps) {
   const { t } = useTranslation();
   const { primaryRole } = useAuth();
   const role = primaryRole ?? "default";
 
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(embedded);
   const [messages, setMessages] = useState<Msg[]>([
     { role: "bot", text: greeting(role) },
   ]);
@@ -97,108 +101,102 @@ export function KnowledgeAI() {
     setInput("");
   };
 
+  const chatContent = (
+    <div className="flex flex-col h-full">
+      <div className="flex items-center justify-between px-4 py-2 border-b bg-white/60">
+        <span className="text-xs text-gray-400 font-medium uppercase tracking-widest">
+          AI Ёрдамчӣ · {role}
+        </span>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-7 w-7 text-gray-400 hover:text-gray-700"
+          onClick={handleReset}
+        >
+          <Trash2 className="h-3.5 w-3.5" />
+        </Button>
+      </div>
+
+      <ScrollArea className="flex-1 px-4 py-3">
+        <div className="space-y-3" ref={scrollRef as any}>
+          {messages.map((m, i) => (
+            <div key={i} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
+              <div
+                className={`max-w-[82%] rounded-2xl px-4 py-2.5 text-sm whitespace-pre-wrap leading-relaxed ${
+                  m.role === "user"
+                    ? "bg-gradient-to-br from-[#1e3a8a] to-[#3b82f6] text-white rounded-tr-none"
+                    : "bg-gray-100 text-gray-800 rounded-tl-none"
+                }`}
+              >
+                {m.text}
+              </div>
+            </div>
+          ))}
+          {isThinking && (
+            <div className="flex justify-start">
+              <div className="bg-gray-100 rounded-2xl rounded-tl-none px-4 py-3 flex items-center gap-2">
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-blue-500" />
+                <span className="text-xs text-gray-500">{t("ai.thinking", "Фикр мекунам...")}</span>
+              </div>
+            </div>
+          )}
+        </div>
+      </ScrollArea>
+
+      <div className="px-4 py-3 border-t bg-white/60">
+        <div className="flex w-full items-center gap-2">
+          <Input
+            placeholder={t("ai.placeholder", "Паёмтонро нависед...")}
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSend(); }
+            }}
+            disabled={isThinking}
+            className="flex-1 bg-white border-gray-200 focus-visible:ring-blue-500 rounded-xl"
+          />
+          <Button
+            size="icon"
+            onClick={handleSend}
+            disabled={isThinking || !input.trim()}
+            className="shrink-0 bg-gradient-to-br from-[#1e3a8a] to-[#3b82f6] hover:opacity-90 rounded-xl h-9 w-9"
+          >
+            {isThinking ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+
+  if (embedded) return chatContent;
+
   return (
     <div className="fixed bottom-6 right-6 z-50">
       {isOpen && (
         <div className="mb-4 w-80 sm:w-96 transition-all duration-200">
-          <Card className="shadow-2xl border-primary/20 overflow-hidden">
-            <CardHeader className="bg-primary text-primary-foreground p-4 flex flex-row items-center justify-between space-y-0">
+          <Card className="shadow-2xl border-primary/20 overflow-hidden h-[480px]">
+            <CardHeader className="bg-gradient-to-r from-[#1e3a8a] to-[#3b82f6] text-white p-4 flex flex-row items-center justify-between space-y-0">
               <div className="flex items-center gap-2">
                 <div className="h-8 w-8 rounded-full bg-white/20 flex items-center justify-center">
                   <Bot className="h-5 w-5" />
                 </div>
                 <div>
-                  <CardTitle className="text-sm font-bold">
-                    {t("ai.title", "AI Ёрдамчӣ")}
-                  </CardTitle>
-                  <p className="text-[10px] opacity-80 uppercase tracking-widest">
-                    SMART UMS
-                  </p>
+                  <CardTitle className="text-sm font-bold">{t("ai.title", "AI Ёрдамчӣ")}</CardTitle>
+                  <p className="text-[10px] opacity-80 uppercase tracking-widest">SMART UMS</p>
                 </div>
               </div>
               <div className="flex items-center gap-1">
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-7 w-7 text-primary-foreground hover:bg-white/10"
-                  onClick={handleReset}
-                  title="Тоза кардан"
-                >
+                <Button variant="ghost" size="icon" className="h-7 w-7 text-white hover:bg-white/10" onClick={handleReset}>
                   <Trash2 className="h-3.5 w-3.5" />
                 </Button>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-7 w-7 text-primary-foreground hover:bg-white/10"
-                  onClick={() => setIsOpen(false)}
-                >
+                <Button variant="ghost" size="icon" className="h-7 w-7 text-white hover:bg-white/10" onClick={() => setIsOpen(false)}>
                   <X className="h-4 w-4" />
                 </Button>
               </div>
             </CardHeader>
-
-            <CardContent className="p-0">
-              <ScrollArea className="h-[350px] p-4" ref={scrollRef as any}>
-                <div className="space-y-4">
-                  {messages.map((m, i) => (
-                    <div
-                      key={i}
-                      className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}
-                    >
-                      <div
-                        className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm whitespace-pre-wrap leading-relaxed ${
-                          m.role === "user"
-                            ? "bg-primary text-primary-foreground rounded-tr-none"
-                            : "bg-muted text-foreground rounded-tl-none"
-                        }`}
-                      >
-                        {m.text}
-                      </div>
-                    </div>
-                  ))}
-                  {isThinking && (
-                    <div className="flex justify-start">
-                      <div className="bg-muted text-foreground rounded-2xl rounded-tl-none px-4 py-2.5 text-sm flex items-center gap-2">
-                        <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
-                        <span className="text-muted-foreground text-xs">
-                          {t("ai.thinking", "Фикр мекунам...")}
-                        </span>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </ScrollArea>
+            <CardContent className="p-0 flex-1 overflow-hidden" style={{ height: 'calc(100% - 68px)' }}>
+              {chatContent}
             </CardContent>
-
-            <CardFooter className="p-3 border-t bg-muted/30">
-              <div className="flex w-full items-center gap-2">
-                <Input
-                  placeholder={t("ai.placeholder", "Паёмтонро нависед...")}
-                  value={input}
-                  onChange={(e) => setInput(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" && !e.shiftKey) {
-                      e.preventDefault();
-                      handleSend();
-                    }
-                  }}
-                  disabled={isThinking}
-                  className="bg-background border-primary/10 focus-visible:ring-primary"
-                />
-                <Button
-                  size="icon"
-                  onClick={handleSend}
-                  disabled={isThinking || !input.trim()}
-                  className="shrink-0 bg-primary hover:bg-primary/90"
-                >
-                  {isThinking ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <Send className="h-4 w-4" />
-                  )}
-                </Button>
-              </div>
-            </CardFooter>
           </Card>
         </div>
       )}
@@ -206,9 +204,7 @@ export function KnowledgeAI() {
       <Button
         size="lg"
         className={`h-14 w-14 rounded-full shadow-lg transition-all duration-300 ${
-          isOpen
-            ? "bg-destructive hover:bg-destructive/90"
-            : "bg-primary hover:bg-primary/90 hover:scale-110"
+          isOpen ? "bg-destructive hover:bg-destructive/90" : "bg-gradient-to-br from-[#1e3a8a] to-[#3b82f6] hover:opacity-90 hover:scale-110"
         }`}
         onClick={() => setIsOpen(!isOpen)}
       >

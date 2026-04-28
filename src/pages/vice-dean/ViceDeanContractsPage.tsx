@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { SmartCard, SmartTable, SmartBadge } from "@/components/smart";
+import { toast } from "sonner";
 
 interface Row {
   id: string;
@@ -28,6 +29,16 @@ export default function ViceDeanContractsPage() {
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<string>("all");
+  const [changing, setChanging] = useState<string | null>(null);
+
+  const changeStatus = async (id: string, status: string) => {
+    setChanging(id);
+    const { error } = await supabase.from("student_contracts").update({ status: status as any }).eq("id", id);
+    setChanging(null);
+    if (error) { toast.error(error.message); return; }
+    toast.success("Ҳолат иваз шуд");
+    setRows((prev) => prev.map((r) => (r.id === id ? { ...r, status } : r)));
+  };
 
   useEffect(() => {
     if (!facultyId) return;
@@ -97,6 +108,25 @@ export default function ViceDeanContractsPage() {
             header: "Ҳолат",
             width: "120px",
             render: (r) => <SmartBadge variant={STATUS_VARIANT[r.status] ?? "neutral"}>{r.status}</SmartBadge>,
+          },
+          {
+            key: "action",
+            header: "Амал",
+            width: "180px",
+            render: (r) => r.status === "submitted" ? (
+              <div className="flex gap-1">
+                <button
+                  disabled={changing === r.id}
+                  onClick={() => changeStatus(r.id, "verified")}
+                  className="px-2 py-0.5 text-xs rounded bg-green-600 text-white hover:bg-green-700 disabled:opacity-50"
+                >Тасдиқ</button>
+                <button
+                  disabled={changing === r.id}
+                  onClick={() => changeStatus(r.id, "rejected")}
+                  className="px-2 py-0.5 text-xs rounded bg-red-600 text-white hover:bg-red-700 disabled:opacity-50"
+                >Рад</button>
+              </div>
+            ) : null,
           },
         ]}
       />

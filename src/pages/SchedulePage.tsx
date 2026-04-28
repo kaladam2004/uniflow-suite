@@ -86,15 +86,27 @@ interface StudentBrief {
 }
 
 const WEEKDAY_ORDER: Weekday[] = ["mon", "tue", "wed", "thu", "fri", "sat"];
-const SHIFT_SLOT_MAP: Record<StudyShift, number[]> = {
-  shift1: [1, 2, 3, 4, 5, 6],
-  shift2: [6, 7, 8, 9, 10, 11],
-};
 const SHIFT_TEXT: Record<StudyShift, string> = {
-  shift1: "Басти 1 · 08:00–13:00/14:00",
-  shift2: "Басти 2 · 13:00–18:00/19:00",
+  shift1: "Басти 1 · 08:00–14:00",
+  shift2: "Басти 2 · 13:00–19:00",
 };
 const LESSON_KIND_SLOT_KEY: Array<typeof LESSON_KINDS[number]> = ["lecture", "seminar", "lab", "lecture", "seminar", "lab"];
+
+// Shift 1: slots that START before 14:00 (08:00–13:xx)
+// Shift 2: slots that START at 13:00 or later (13:00–18:xx)
+function getShiftSlots(slots: Slot[], shift: StudyShift | "") {
+  if (!shift) return [...slots].sort((a, b) => a.slot_number - b.slot_number);
+  return slots
+    .filter((slot) => {
+      const h = parseInt(slot.start_time.slice(0, 2), 10);
+      const m = parseInt(slot.start_time.slice(3, 5), 10);
+      const minutes = h * 60 + m;
+      if (shift === "shift1") return minutes < 14 * 60; // before 14:00
+      if (shift === "shift2") return minutes >= 13 * 60; // 13:00 and later
+      return true;
+    })
+    .sort((a, b) => a.slot_number - b.slot_number);
+}
 
 function formatTime(time: string) {
   return time.slice(0, 5);
@@ -103,12 +115,6 @@ function formatTime(time: string) {
 function buildTeacherName(teacher?: TeacherProfile | null) {
   if (!teacher) return "Омӯзгор таъин нашудааст";
   return `${teacher.last_name ?? ""} ${teacher.first_name ?? ""}`.trim() || "Омӯзгор";
-}
-
-function getShiftSlots(slots: Slot[], shift: StudyShift | "") {
-  if (!shift) return [];
-  const slotNumbers = SHIFT_SLOT_MAP[shift];
-  return slots.filter((slot) => slotNumbers.includes(slot.slot_number)).sort((a, b) => a.slot_number - b.slot_number);
 }
 
 function hasTimeOverlap(start1: string, end1: string, start2: string, end2: string) {
@@ -123,12 +129,20 @@ function hasTimeOverlap(start1: string, end1: string, start2: string, end2: stri
   return !(e1 <= s2 || e2 <= s1);
 }
 
+const KIND_COLORS: Record<string, { bg: string; border: string; badge: string; dot: string }> = {
+  lecture:  { bg: "bg-blue-50",   border: "border-blue-200",  badge: "bg-blue-100 text-blue-700",    dot: "bg-blue-500" },
+  seminar:  { bg: "bg-violet-50", border: "border-violet-200",badge: "bg-violet-100 text-violet-700", dot: "bg-violet-500" },
+  lab:      { bg: "bg-emerald-50",border: "border-emerald-200",badge: "bg-emerald-100 text-emerald-700",dot: "bg-emerald-500" },
+  practice: { bg: "bg-amber-50",  border: "border-amber-200", badge: "bg-amber-100 text-amber-700",   dot: "bg-amber-500" },
+};
+const kindColor = (k: string) => KIND_COLORS[k] ?? { bg: "bg-gray-50", border: "border-gray-200", badge: "bg-gray-100 text-gray-600", dot: "bg-gray-400" };
+
 function SortableLessonCard({ lesson, onEdit }: { lesson: GeneratedLesson; onEdit: (lesson: GeneratedLesson) => void }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: lesson.id });
-  const style = {
-    transform: CSS.Transform.toString(transform),
-    transition,
-  };
+  const style = { transform: CSS.Transform.toString(transform), transition };
+  const c = lesson.status === "conflict"
+    ? { bg: "bg-red-50", border: "border-red-300", badge: "bg-red-100 text-red-700", dot: "bg-red-500" }
+    : kindColor(lesson.lesson_kind);
 
   return (
     <button
@@ -136,31 +150,29 @@ function SortableLessonCard({ lesson, onEdit }: { lesson: GeneratedLesson; onEdi
       style={style}
       type="button"
       onClick={() => onEdit(lesson)}
-      className={`w-full rounded-lg border p-2 text-left transition-all ${lesson.status === "conflict" ? "border-red-200 bg-red-50" : "border-gray-200 bg-white hover:border-[#1e3a8a]/40 hover:shadow-sm"} ${isDragging ? "opacity-50" : ""}`}
+      className={`w-full rounded-2xl border-2 ${c.border} ${c.bg} p-2.5 text-left transition-all hover:shadow-md hover:-translate-y-0.5 ${isDragging ? "opacity-40 shadow-xl scale-95" : ""}`}
     >
       <div className="flex items-start justify-between gap-1">
-        <div className="min-w-0">
-          <div className="truncate text-[11px] font-semibold text-gray-700 leading-tight">{lesson.subject_label}</div>
-          <div className="truncate text-[10px] text-gray-400 mt-0.5">{lesson.teacher_label}</div>
-          <div className="truncate text-[10px] text-gray-400">{lesson.classroom_label || "Ҳуҷра нест"}</div>
+        <div className="min-w-0 flex items-start gap-2">
+          <div className={`mt-0.5 shrink-0 h-2 w-2 rounded-full ${c.dot}`} />
+          <div className="min-w-0">
+            <div className="truncate text-[11px] font-bold text-gray-800 leading-tight">{lesson.subject_label}</div>
+            <div className="truncate text-[10px] text-gray-500 mt-0.5">{lesson.teacher_label}</div>
+            <div className="truncate text-[10px] text-gray-400">{lesson.classroom_label || "Ҳуҷра нест"}</div>
+          </div>
         </div>
-        <span
-          {...attributes}
-          {...listeners}
-          onClick={(e) => e.stopPropagation()}
-          className="shrink-0 p-0.5 text-gray-300 hover:text-gray-500 cursor-grab"
-          aria-label="Move lesson"
-        >
+        <span {...attributes} {...listeners} onClick={(e) => e.stopPropagation()}
+          className="shrink-0 p-0.5 text-gray-300 hover:text-gray-500 cursor-grab" aria-label="Move lesson">
           <GripVertical className="h-3.5 w-3.5" />
         </span>
       </div>
-      <div className="mt-1.5 flex flex-wrap items-center gap-1">
-        <span className="text-[10px] bg-blue-50 text-blue-600 px-1.5 py-0.5 rounded">{lesson.lesson_kind}</span>
-        {lesson.week_type !== "weekly" && <span className="text-[10px] bg-gray-100 text-gray-500 px-1.5 py-0.5 rounded">{lesson.week_type}</span>}
-        {lesson.status === "conflict" && <span className="text-[10px] bg-red-100 text-red-600 px-1.5 py-0.5 rounded">Конфликт</span>}
+      <div className="mt-2 flex flex-wrap items-center gap-1">
+        <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${c.badge}`}>{lesson.lesson_kind}</span>
+        {lesson.week_type !== "weekly" && <span className="text-[10px] bg-gray-100 text-gray-500 px-1.5 py-0.5 rounded-full">{lesson.week_type}</span>}
+        {lesson.status === "conflict" && <span className="text-[10px] bg-red-100 text-red-600 font-bold px-1.5 py-0.5 rounded-full">⚠ Конфликт</span>}
       </div>
       {lesson.conflicts.length > 0 && (
-        <div className="mt-1 text-[10px] text-red-600">{lesson.conflicts[0]}</div>
+        <div className="mt-1 text-[10px] text-red-500 leading-tight">{lesson.conflicts[0]}</div>
       )}
     </button>
   );
@@ -217,9 +229,26 @@ export default function SchedulePage() {
     [roles],
   );
 
+  const deanFacultyIds = useMemo(
+    () => roles.filter((role) => role.role === "dean").map((role) => role.faculty_id).filter(Boolean),
+    [roles],
+  );
+
   const selectedDays = useMemo(() => WEEKDAY_ORDER.filter((day) => selectedWeekdays[day]), [selectedWeekdays]);
   const shiftSlots = useMemo(() => getShiftSlots(slots, shift), [slots, shift]);
   const todayKey = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"][new Date().getDay()];
+
+  // Slots shown in the grid: if shift selected use time-filtered slots,
+  // otherwise show only slots that have at least one saved lesson (for student/parent view)
+  const displaySlots = useMemo(() => {
+    if (shift) return shiftSlots;
+    if (lessons.length > 0) {
+      const usedSlotIds = new Set(lessons.map((l) => l.time_slot_id));
+      const used = slots.filter((s) => usedSlotIds.has(s.id));
+      return used.length > 0 ? used.sort((a, b) => a.slot_number - b.slot_number) : slots.sort((a, b) => a.slot_number - b.slot_number);
+    }
+    return slots.sort((a, b) => a.slot_number - b.slot_number);
+  }, [shift, shiftSlots, slots, lessons]);
 
   const subjectMap = useMemo(() => new Map(subjects.map((subject) => [subject.id, subject])), [subjects]);
   const teacherMap = useMemo(() => new Map(teachers.map((teacher) => [teacher.user_id, teacher])), [teachers]);
@@ -235,8 +264,14 @@ export default function SchedulePage() {
       .eq("is_active", true)
       .order("name");
 
-    const filteredGroupQuery = viceDeanFacultyIds.length > 0 && !hasAnyRole(["super_admin", "rector", "dean", "registrar"])
-      ? groupQuery.in("faculty_id", viceDeanFacultyIds as string[])
+    // Faculty-scoped filtering: vice_dean sees their faculty, dean sees their faculty
+    const isSuperUser = hasAnyRole(["super_admin", "rector", "registrar"]);
+    const facultyFilter = !isSuperUser
+      ? [...viceDeanFacultyIds, ...deanFacultyIds].filter(Boolean)
+      : [];
+
+    const filteredGroupQuery = facultyFilter.length > 0
+      ? groupQuery.in("faculty_id", facultyFilter as string[])
       : groupQuery;
 
     const [slotsRes, groupsRes, subjectsRes, classroomsRes, semestersRes, profilesRes, roleRes, loadsRes, studentRes] = await Promise.all([
@@ -785,28 +820,25 @@ export default function SchedulePage() {
   return (
     <div className="space-y-5">
       {/* Header */}
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <h1 className="text-2xl font-bold text-gray-800">Ҷадвали дарсӣ</h1>
+      <div className="flex items-center justify-between flex-wrap gap-4 pb-2">
+        <div>
+          <h1 className="text-3xl font-black text-gray-900 tracking-tight">Ҷадвали дарсӣ</h1>
+          <p className="text-sm text-gray-400 mt-1">{pageDescription}</p>
+        </div>
         {canEdit && (
-          <div className="flex items-center gap-2">
-            <button
-              onClick={resetGenerator}
-              className="flex items-center gap-1.5 border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 text-sm font-medium px-3 py-2 rounded-lg transition-colors"
-            >
+          <div className="flex items-center gap-2 flex-wrap">
+            <button onClick={resetGenerator}
+              className="flex items-center gap-2 border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 text-sm font-semibold px-4 py-2.5 rounded-2xl transition-colors shadow-sm">
               <RotateCcw className="h-4 w-4" /> Аз нав
             </button>
-            <button
-              onClick={handleGenerate}
+            <button onClick={handleGenerate}
               disabled={isGenerating || !groupId || !semesterId || !shift || selectedDays.length === 0}
-              className="flex items-center gap-1.5 border border-[#1e3a8a] bg-white hover:bg-blue-50 text-[#1e3a8a] text-sm font-medium px-3 py-2 rounded-lg transition-colors disabled:opacity-40"
-            >
-              <Wand2 className="h-4 w-4" /> {isGenerating ? "Тайёр карда истодааст…" : "Тайёр кардан"}
+              className="flex items-center gap-2 border-2 border-[#1e3a8a] bg-white hover:bg-blue-50 text-[#1e3a8a] text-sm font-semibold px-4 py-2.5 rounded-2xl transition-colors disabled:opacity-40 shadow-sm">
+              <Wand2 className="h-4 w-4" /> {isGenerating ? "Тайёр карда истодааст…" : "AI Тайёр кардан"}
             </button>
-            <button
-              onClick={saveGeneratedSchedule}
+            <button onClick={saveGeneratedSchedule}
               disabled={isSaving || previewLessons.length === 0 || previewErrors.length > 0}
-              className="flex items-center gap-1.5 bg-[#1e3a8a] hover:bg-[#1e40af] text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors disabled:opacity-40"
-            >
+              className="flex items-center gap-2 bg-gradient-to-r from-[#1e3a8a] to-[#3b82f6] hover:opacity-90 text-white text-sm font-semibold px-5 py-2.5 rounded-2xl transition-all disabled:opacity-40 shadow-lg shadow-blue-900/20">
               <Save className="h-4 w-4" /> {isSaving ? "Сабт…" : "Захира кардан"}
             </button>
           </div>
@@ -816,8 +848,8 @@ export default function SchedulePage() {
       <div className="grid gap-5 xl:grid-cols-[300px_minmax(0,1fr)]">
         {/* Left: config sidebar */}
         <div className="space-y-4">
-          <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-4 space-y-4">
-            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Танзимот</p>
+          <div className="bg-white rounded-3xl border border-gray-100 shadow-xl p-5 space-y-4">
+            <p className="text-xs font-bold text-gray-400 uppercase tracking-widest">Танзимот</p>
 
             {!isStudent && !isParent && (
               <div>
@@ -867,7 +899,12 @@ export default function SchedulePage() {
                         className={`rounded-lg border p-2.5 text-left transition-colors ${shift === shiftValue ? "border-[#1e3a8a] bg-blue-50" : "border-gray-200 hover:border-gray-300"}`}
                       >
                         <div className="text-sm font-semibold text-gray-700">{shiftValue === "shift1" ? "Басти 1" : "Басти 2"}</div>
-                        <div className="mt-0.5 text-[10px] text-gray-400">{SHIFT_TEXT[shiftValue]}</div>
+                        <div className="mt-0.5 text-[10px] text-gray-400">
+                          {shiftValue === "shift1" ? "08:00 – 14:00" : "13:00 – 19:00"}
+                        </div>
+                        <div className="mt-0.5 text-[9px] text-gray-300">
+                          {shiftValue === "shift1" ? "Слотҳо то соати 14" : "Слотҳо аз соати 13"}
+                        </div>
                       </button>
                     ))}
                   </div>
@@ -937,14 +974,24 @@ export default function SchedulePage() {
         </div>
 
         {/* Right: schedule grid */}
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-          <div className="px-4 py-3 border-b border-gray-100 bg-gray-50 flex items-center justify-between">
-            <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Ҷадвал</span>
-            {shift && (
-              <span className="text-xs text-gray-400 flex items-center gap-1">
-                <Clock3 className="h-3 w-3" /> {SHIFT_TEXT[shift as StudyShift]}
-              </span>
-            )}
+        <div className="bg-white rounded-3xl border border-gray-100 shadow-xl overflow-hidden">
+          <div className="px-6 py-4 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <span className="text-sm font-bold text-gray-800">Ҷадвали дарсӣ</span>
+              {groupId && <span className="text-xs font-medium text-gray-400 bg-gray-100 px-2 py-1 rounded-lg">{groupMap.get(groupId)?.name ?? ""}</span>}
+            </div>
+            <div className="flex items-center gap-4">
+              {[
+                { label: "Маъруза", cls: "bg-blue-100 text-blue-700" },
+                { label: "Семинар", cls: "bg-violet-100 text-violet-700" },
+                { label: "Лаборатория", cls: "bg-emerald-100 text-emerald-700" },
+              ].map((l) => <span key={l.label} className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${l.cls}`}>{l.label}</span>)}
+              {shift && (
+                <span className="text-xs text-gray-400 flex items-center gap-1 ml-2">
+                  <Clock3 className="h-3 w-3" /> {SHIFT_TEXT[shift as StudyShift]}
+                </span>
+              )}
+            </div>
           </div>
 
           {!groupId || !semesterId ? (
@@ -969,31 +1016,36 @@ export default function SchedulePage() {
 
               <div className="overflow-x-auto">
                 <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-                  <table className="w-full min-w-[860px] text-sm">
+                  <table className="w-full min-w-[860px] text-sm border-separate border-spacing-0">
                     <thead>
-                      <tr className="border-b border-gray-100 bg-gray-50">
-                        <th className="w-[90px] px-3 py-2.5 text-left text-xs font-medium text-gray-400">Вақт</th>
+                      <tr className="border-b-2 border-gray-100">
+                        <th className="w-[100px] px-4 py-3 text-left text-[10px] font-bold text-gray-400 uppercase tracking-widest bg-gray-50/80">Вақт</th>
                         {WEEKDAY_ORDER.map((weekday) => (
-                          <th key={weekday} className={`px-3 py-2.5 text-left text-xs font-medium ${todayKey === weekday ? "text-[#1e3a8a] font-bold" : "text-gray-400"}`}>
+                          <th key={weekday} className={`px-3 py-3 text-center text-xs font-bold uppercase tracking-wide border-l border-gray-50 ${todayKey === weekday ? "bg-blue-600 text-white" : "bg-gray-50/80 text-gray-400"}`}>
                             {labels.weekday(weekday)}
-                            {todayKey === weekday && <span className="ml-1 text-[10px] bg-[#1e3a8a] text-white px-1 py-0.5 rounded">Имрӯз</span>}
+                            {todayKey === weekday && <div className="text-[9px] font-normal opacity-80 mt-0.5">Имрӯз</div>}
                           </th>
                         ))}
                       </tr>
                     </thead>
                     <tbody>
-                      {slots.map((slot) => (
-                        <tr key={slot.id} className="border-b border-gray-100 align-top">
-                          <td className="px-3 py-2 bg-gray-50 align-top">
-                            <div className="text-xs font-bold text-gray-600">{slot.slot_number}</div>
-                            <div className="text-[10px] text-gray-400">{formatTime(slot.start_time)}–{formatTime(slot.end_time)}</div>
+                      {displaySlots.map((slot, si) => (
+                        <tr key={slot.id} className={`${si % 2 === 0 ? "" : "bg-gray-50/30"}`}>
+                          <td className="px-4 py-3 bg-gray-50/60 border-b border-r border-gray-100 align-middle">
+                            <div className="flex items-center gap-2">
+                              <div className="h-6 w-6 rounded-full bg-[#1e3a8a]/10 flex items-center justify-center text-[10px] font-black text-[#1e3a8a]">{slot.slot_number}</div>
+                              <div>
+                                <div className="text-[10px] font-bold text-gray-600">{formatTime(slot.start_time)}</div>
+                                <div className="text-[9px] text-gray-400">{formatTime(slot.end_time)}</div>
+                              </div>
+                            </div>
                           </td>
                           {WEEKDAY_ORDER.map((weekday) => {
                             const previewKey = `${weekday}_${slot.id}`;
                             const previewCell = previewCells.get(previewKey) ?? [];
                             const savedCell = lessonCells.get(previewKey) ?? [];
                             return (
-                              <td key={previewKey} className={`px-2 py-2 align-top min-w-[120px] ${todayKey === weekday ? "bg-blue-50/40" : ""}`}>
+                              <td key={previewKey} className={`px-2 py-2 align-top border-b border-l border-gray-100 min-w-[130px] ${todayKey === weekday ? "bg-blue-50/30" : ""}`}>
                                 <div className="space-y-1.5">
                                   {previewCell.length > 0 ? (
                                     <SortableContext items={previewCell.map((lesson) => lesson.id)} strategy={verticalListSortingStrategy}>
@@ -1006,29 +1058,39 @@ export default function SchedulePage() {
                                       const subject = subjectMap.get(lesson.subject_id);
                                       const teacher = teacherMap.get(lesson.teacher_id);
                                       const classroom = lesson.classroom_id ? classroomMap.get(lesson.classroom_id) : null;
+                                      const c = kindColor((lesson as any).lesson_kind ?? "lecture");
                                       return (
-                                        <button
-                                          key={lesson.id}
-                                          type="button"
+                                        <button key={lesson.id} type="button"
                                           onClick={() => canEdit && openEdit(lesson)}
-                                          className="w-full rounded-lg border border-gray-200 bg-white hover:border-[#1e3a8a]/30 hover:shadow-sm p-2 text-left transition-all"
-                                        >
-                                          <div className="text-[11px] font-semibold text-gray-700 leading-tight">{subject ? `${subject.code} — ${i18n.language === "ru" ? subject.name_ru : subject.name_tg}` : lesson.subject_id}</div>
-                                          <div className="mt-1 text-[10px] text-gray-400">{buildTeacherName(teacher)}</div>
-                                          <div className="text-[10px] text-gray-400">{classroom ? `${classroom.building}-${classroom.number}` : "Ҳуҷра нест"}</div>
+                                          className={`w-full rounded-2xl border-2 ${c.border} ${c.bg} p-2.5 text-left transition-all hover:shadow-md hover:-translate-y-0.5`}>
+                                          <div className="flex items-start gap-2">
+                                            <div className={`mt-0.5 shrink-0 h-2 w-2 rounded-full ${c.dot}`} />
+                                            <div className="min-w-0">
+                                              <div className="truncate text-[11px] font-bold text-gray-800 leading-tight">
+                                                {subject ? `${subject.code}` : lesson.subject_id}
+                                              </div>
+                                              <div className="truncate text-[10px] text-gray-500 mt-0.5">
+                                                {subject ? (i18n.language === "ru" ? subject.name_ru : subject.name_tg) : ""}
+                                              </div>
+                                              <div className="truncate text-[10px] text-gray-400 mt-0.5">{buildTeacherName(teacher)}</div>
+                                              <div className="truncate text-[10px] text-gray-400">{classroom ? `${classroom.building}-${classroom.number}` : "Ҳуҷра нест"}</div>
+                                            </div>
+                                          </div>
+                                          {(lesson as any).lesson_kind && (
+                                            <span className={`inline-block mt-2 text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${c.badge}`}>
+                                              {(lesson as any).lesson_kind}
+                                            </span>
+                                          )}
                                         </button>
                                       );
                                     })
                                   ) : canEdit ? (
-                                    <button
-                                      type="button"
-                                      onClick={() => openCreate(weekday, slot.id)}
-                                      className="flex min-h-[72px] w-full items-center justify-center rounded-lg border border-dashed border-gray-200 text-[11px] text-gray-300 transition-colors hover:border-[#1e3a8a]/40 hover:text-[#1e3a8a]"
-                                    >
-                                      <Plus className="mr-1 h-3 w-3" /> Илова
+                                    <button type="button" onClick={() => openCreate(weekday, slot.id)}
+                                      className="flex min-h-[72px] w-full items-center justify-center rounded-2xl border-2 border-dashed border-gray-200 text-[11px] text-gray-300 transition-all hover:border-[#1e3a8a]/50 hover:text-[#1e3a8a] hover:bg-blue-50/30">
+                                      <Plus className="mr-1 h-3.5 w-3.5" /> Илова
                                     </button>
                                   ) : (
-                                    <div className="min-h-[72px] rounded-lg border border-dashed border-gray-100 bg-gray-50/50" />
+                                    <div className="min-h-[72px] rounded-2xl border-2 border-dashed border-gray-100" />
                                   )}
                                 </div>
                               </td>
@@ -1068,7 +1130,7 @@ export default function SchedulePage() {
                 <Select value={form.time_slot_id} onValueChange={(value) => setForm((current) => ({ ...current, time_slot_id: value }))}>
                   <SelectTrigger className="rounded-lg border-gray-200 h-9 text-sm"><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    {slots.map((slot) => <SelectItem key={slot.id} value={slot.id}>{slot.slot_number} · {formatTime(slot.start_time)}–{formatTime(slot.end_time)}</SelectItem>)}
+                    {displaySlots.map((slot) => <SelectItem key={slot.id} value={slot.id}>{slot.slot_number} · {formatTime(slot.start_time)}–{formatTime(slot.end_time)}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>

@@ -1,24 +1,15 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { SupabaseClient } from '@supabase/supabase-js';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Card } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import {
-  sendChatMessage,
-  getChatHistory,
-  getUserChatSessions,
-  createChatSession,
-  detectLanguage,
-  checkMessageQuota,
-} from '@/lib/aiChat';
+import { Send, Loader2, Trash2 } from 'lucide-react';
+import { sendAIMessage, type ChatHistoryItem } from '@/lib/aiChat';
 
-interface ChatMessage {
-  id?: string;
-  role: 'user' | 'assistant' | 'system';
-  message_text: string;
-  language: string;
-  created_at?: string;
+interface Msg {
+  role: 'user' | 'bot';
+  text: string;
+  lang?: string;
 }
 
 interface MultilingualChatProps {
@@ -28,218 +19,146 @@ interface MultilingualChatProps {
   initialSessionId?: string;
 }
 
+function detectLang(text: string): string {
+  if (/[؀-ۿ]/.test(text)) return 'fa';
+  if (/[ғҷқӣӯҳ]/i.test(text)) return 'tg';
+  if (/[а-яёА-ЯЁ]/.test(text)) return 'ru';
+  return 'en';
+}
+
+const LANG_LABELS: Record<string, string> = {
+  tg: '🇹🇯 Тоҷикӣ', ru: '🇷🇺 Русский', en: '🇬🇧 English', fa: '🇮🇷 فارسی',
+};
+
+const ROLE_GREETINGS: Record<string, string> = {
+  student: 'Салом! Дар бораи ҷадвал, баҳоҳо, имтиҳон ва вазифаҳо пурсед.',
+  teacher: 'Салом! Журнал, рейтинг, силлабус ва ҷадвал — ҳама чизро пурсед.',
+  parent: 'Салом! Маълумоти фарзандтонро пурсед — баҳоҳо, иштирок ва имтиҳонҳо.',
+  vice_dean: 'Салом! Ҷадвал, имтиҳонҳо ва рейтингҳоро пурсед.',
+  dean: 'Салом! Оморҳои факулта ва гурӯҳҳоро пурсед.',
+  head_of_department: 'Салом! Юкламаҳои муаллимон ва силлабусҳоро пурсед.',
+  registrar: 'Салом! Буйруқҳо, шартномаҳо ва сабти донишҷӯёнро пурсед.',
+  librarian: 'Салом! Китобхона, китобҳо ва PDF-файлҳоро пурсед.',
+  dormitory_manager: 'Салом! Дархостҳо ва рӯйхати интизорро пурсед.',
+  super_admin: 'Салом! Ҳама бахши система дастраси шумо аст.',
+};
+
+function getGreeting(role: string) {
+  return ROLE_GREETINGS[role] ?? 'Салом! Саволи худро нависед.';
+}
+
 export const MultilingualChat: React.FC<MultilingualChatProps> = ({
   supabase,
   userId,
   userRole,
-  initialSessionId,
 }) => {
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [inputValue, setInputValue] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
-  const [sessionId, setSessionId] = useState<string | null>(initialSessionId || null);
-  const [detectedLanguage, setDetectedLanguage] = useState<string>('en');
-  const [quota, setQuota] = useState({ canMessage: true, messagesUsed: 0, limit: 100 });
+  const [messages, setMessages] = useState<Msg[]>([
+    { role: 'bot', text: getGreeting(userRole) },
+  ]);
+  const [input, setInput] = useState('');
+  const [loading, setLoading] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  // Language display names
-  const languageNames: Record<string, string> = {
-    en: '🇬🇧 English',
-    ru: '🇷🇺 Русский',
-    tg: '🇹🇯 Тоҷикӣ',
-    fa: '🇮🇷 فارسی',
-    uz: '🇺🇿 Ўзбек',
-  };
-
-  // Initialize chat session
-  useEffect(() => {
-    const initializeSession = async () => {
-      if (sessionId) {
-        // Load existing session history
-        const history = await getChatHistory(supabase, sessionId);
-        setMessages(history as ChatMessage[]);
-      } else {
-        // Create new session
-        const newSession = await createChatSession(
-          supabase,
-          userId,
-          userRole,
-          `Chat - ${new Date().toLocaleString()}`,
-          'en',
-          {}
-        );
-        if (newSession) {
-          setSessionId(newSession.id);
-        }
-      }
-
-      // Check quota
-      const quotaStatus = await checkMessageQuota(supabase, userId, userRole);
-      setQuota(quotaStatus);
-    };
-
-    initializeSession();
-  }, [userId, userRole, initialSessionId]);
-
-  // Auto-scroll to bottom
   useEffect(() => {
     if (scrollRef.current) {
-      scrollRef.current.scrollIntoView({ behavior: 'smooth' });
+      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
-  }, [messages]);
+  }, [messages, loading]);
 
-  // Update detected language when user types
-  useEffect(() => {
-    if (inputValue.trim()) {
-      const detected = detectLanguage(inputValue);
-      setDetectedLanguage(detected);
+  const buildHistory = (msgs: Msg[]): ChatHistoryItem[] =>
+    msgs
+      .slice(1)
+      .map((m) => ({ role: m.role === 'user' ? 'user' : 'assistant', content: m.text }))
+      .slice(-12);
+
+  const send = async () => {
+    const text = input.trim();
+    if (!text || loading) return;
+    const lang = detectLang(text);
+    const updated: Msg[] = [...messages, { role: 'user', text, lang }];
+    setMessages(updated);
+    setInput('');
+    setLoading(true);
+    try {
+      const history = buildHistory(updated);
+      const reply = await sendAIMessage(supabase, text, userRole, history);
+      setMessages((prev) => [...prev, { role: 'bot', text: reply, lang: detectLang(reply) }]);
+    } catch (err: any) {
+      setMessages((prev) => [...prev, { role: 'bot', text: err.message ?? 'Хатогӣ рӯй дод.' }]);
+    } finally {
+      setLoading(false);
     }
-  }, [inputValue]);
+  };
 
-  // Handle sending message
-  const handleSendMessage = async (e: React.FormEvent) => {
-    e.preventDefault();
-
-    if (!inputValue.trim() || !sessionId || isLoading) {
-      return;
-    }
-
-    // Check quota
-    if (!quota.canMessage) {
-      alert('Шумо ҳадди рӯзанаи пиёмҳоро фарогир кардед');
-      return;
-    }
-
-    setIsLoading(true);
-    const userMessage = inputValue.trim();
-    setInputValue('');
-
-    // Add user message to UI
-    const newUserMessage: ChatMessage = {
-      role: 'user',
-      message_text: userMessage,
-      language: detectLanguage(userMessage),
-      created_at: new Date().toISOString(),
-    };
-    setMessages((prev) => [...prev, newUserMessage]);
-
-    // Send to AI and get response
-    const response = await sendChatMessage(
-      supabase,
-      sessionId,
-      userId,
-      userMessage,
-      userRole
-    );
-
-    if (response) {
-      const assistantMessage: ChatMessage = {
-        role: 'assistant',
-        message_text: response.message_text,
-        language: response.language,
-        created_at: new Date().toISOString(),
-      };
-      setMessages((prev) => [...prev, assistantMessage]);
-
-      // Update quota
-      const updatedQuota = await checkMessageQuota(supabase, userId, userRole);
-      setQuota(updatedQuota);
-    } else {
-      // Add error message
-      const errorMessage: ChatMessage = {
-        role: 'assistant',
-        message_text: 'Маъфу! Хатои системаи AI рӯй дода. Лутфан баҳале кӯшиш кунед.',
-        language: 'tg',
-        created_at: new Date().toISOString(),
-      };
-      setMessages((prev) => [...prev, errorMessage]);
-    }
-
-    setIsLoading(false);
+  const reset = () => {
+    setMessages([{ role: 'bot', text: getGreeting(userRole) }]);
+    setInput('');
   };
 
   return (
-    <div className="flex flex-col h-full bg-gradient-to-b from-blue-50 to-white">
-      {/* Header */}
-      <div className="border-b bg-white p-4 shadow-sm">
-        <h1 className="text-2xl font-bold text-gray-800">AI Chat Бисёзбона</h1>
-        <p className="text-sm text-gray-600">
-          Нақш: <span className="font-semibold">{userRole.toUpperCase()}</span> | Пиёмҳои амір рӯз:{' '}
-          <span className={quota.messagesUsed >= quota.limit ? 'text-red-600 font-bold' : 'text-green-600'}>
-            {quota.messagesUsed}/{quota.limit}
-          </span>
-        </p>
+    <div className="flex flex-col h-full">
+      {/* Toolbar */}
+      <div className="flex items-center justify-between px-4 py-2 border-b bg-white/60">
+        <span className="text-xs text-gray-400 font-medium uppercase tracking-widest">
+          Smart UMS AI · {userRole}
+        </span>
+        <Button variant="ghost" size="icon" onClick={reset} className="h-7 w-7 text-gray-400 hover:text-gray-700">
+          <Trash2 className="h-3.5 w-3.5" />
+        </Button>
       </div>
 
-      {/* Messages Area */}
-      <ScrollArea className="flex-1 p-4">
-        <div className="space-y-4">
-          {messages.length === 0 ? (
-            <div className="flex items-center justify-center h-96 text-gray-400">
-              <div className="text-center">
-                <p className="text-lg font-medium">Салом! 👋</p>
-                <p className="text-sm">Ҳарсуоли худро бирич ва мен дар хидмататон.</p>
+      {/* Messages */}
+      <ScrollArea className="flex-1 px-4 py-3">
+        <div className="space-y-3" ref={scrollRef}>
+          {messages.map((m, i) => (
+            <div key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+              <div
+                className={`max-w-[82%] rounded-2xl px-4 py-2.5 text-sm whitespace-pre-wrap leading-relaxed ${
+                  m.role === 'user'
+                    ? 'bg-gradient-to-br from-[#1e3a8a] to-[#3b82f6] text-white rounded-tr-none'
+                    : 'bg-gray-100 text-gray-800 rounded-tl-none'
+                }`}
+              >
+                {m.text}
+                {m.lang && (
+                  <div className={`text-[10px] mt-1 ${m.role === 'user' ? 'text-blue-200' : 'text-gray-400'}`}>
+                    {LANG_LABELS[m.lang]}
+                  </div>
+                )}
               </div>
             </div>
-          ) : (
-            messages.map((msg, idx) => (
-              <div key={idx} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-                <Card
-                  className={`max-w-xs lg:max-w-md px-4 py-3 ${
-                    msg.role === 'user'
-                      ? 'bg-blue-600 text-white rounded-lg'
-                      : 'bg-gray-200 text-gray-900 rounded-lg'
-                  }`}
-                >
-                  <p className="text-sm">{msg.message_text}</p>
-                  <p className={`text-xs mt-1 ${msg.role === 'user' ? 'text-blue-100' : 'text-gray-500'}`}>
-                    {languageNames[msg.language] || msg.language}
-                  </p>
-                </Card>
-              </div>
-            ))
-          )}
-          {isLoading && (
+          ))}
+          {loading && (
             <div className="flex justify-start">
-              <Card className="bg-gray-200 px-4 py-3">
-                <div className="flex space-x-2">
-                  <div className="w-2 h-2 bg-gray-600 rounded-full animate-bounce" />
-                  <div className="w-2 h-2 bg-gray-600 rounded-full animate-bounce delay-100" />
-                  <div className="w-2 h-2 bg-gray-600 rounded-full animate-bounce delay-200" />
-                </div>
-              </Card>
+              <div className="bg-gray-100 rounded-2xl rounded-tl-none px-4 py-3 flex items-center gap-2">
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-blue-500" />
+                <span className="text-xs text-gray-500">Фикр мекунам...</span>
+              </div>
             </div>
           )}
         </div>
-        <div ref={scrollRef} />
       </ScrollArea>
 
-      {/* Input Area */}
-      <div className="border-t bg-white p-4">
-        {!quota.canMessage && (
-          <div className="mb-2 p-2 bg-red-50 border border-red-200 rounded text-sm text-red-700">
-            ⚠️ Шумо ҳадди рӯзанаи пиёмҳоро фарогир кардед. Бақайд кунед то авваллин асаад.
-          </div>
-        )}
-        <form onSubmit={handleSendMessage} className="flex gap-2">
+      {/* Input */}
+      <div className="px-4 py-3 border-t bg-white/60">
+        <div className="flex gap-2 items-center">
           <Input
-            value={inputValue}
-            onChange={(e) => setInputValue(e.target.value)}
-            placeholder="Саволи худро нишон диҳед..."
-            disabled={isLoading || !quota.canMessage}
-            className="flex-1"
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }}
+            placeholder="Паёмтонро нависед..."
+            disabled={loading}
+            className="flex-1 bg-white border-gray-200 focus-visible:ring-blue-500 rounded-xl"
           />
-          <div className="text-xs text-gray-500 pt-2">
-            {detectedLanguage && languageNames[detectedLanguage]}
-          </div>
           <Button
-            type="submit"
-            disabled={isLoading || !quota.canMessage || !inputValue.trim()}
-            className="px-6"
+            onClick={send}
+            disabled={loading || !input.trim()}
+            size="icon"
+            className="shrink-0 bg-gradient-to-br from-[#1e3a8a] to-[#3b82f6] hover:opacity-90 rounded-xl h-9 w-9"
           >
-            {isLoading ? '⏳ Интизор...' : '📨 Фиристан'}
+            {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
           </Button>
-        </form>
+        </div>
       </div>
     </div>
   );

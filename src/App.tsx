@@ -49,7 +49,7 @@ import LibrarianDashboard from "./pages/LibrarianDashboard";
 import DormitoryManagerDashboard from "./pages/DormitoryManagerDashboard";
 import ExamManagerDashboard from "./pages/ExamManagerDashboard";
 import AcademicCouncilDashboard from "./pages/AcademicCouncilDashboard";
-import { KnowledgeAI } from "./components/ai/KnowledgeAI";
+import { UnifiedAISystem } from "./components/ai/UnifiedAISystem";
 import NotificationsPage from "./pages/NotificationsPage";
 import ProfilePage from "./pages/ProfilePage";
 import RolesPage from "./pages/admin/RolesPage";
@@ -108,6 +108,7 @@ import HodPlaceholderPage from "./pages/head-of-department/HodPlaceholderPage";
 import HodSchedulePage from "./pages/head-of-department/HodSchedulePage";
 import HodJournalsPage from "./pages/head-of-department/HodJournalsPage";
 import HodReportsPage from "./pages/head-of-department/HodReportsPage";
+import HodAIAssistantPage from "./pages/head-of-department/HodAIAssistantPage";
 import TeacherGroupsPage from "./pages/teacher/TeacherGroupsPage";
 import TeacherSchedulePage from "./pages/teacher/TeacherSchedulePage";
 import TeacherReportsPage from "./pages/teacher/TeacherReportsPage";
@@ -235,6 +236,7 @@ const App = () => (
               }
             >
               <Route path="/dean" element={<DeanDashboardPage />} />
+              <Route path="/dean/schedule" element={<SchedulePage />} />
               <Route path="/dean/departments" element={<DeanDepartmentsPage />} />
               <Route path="/dean/groups" element={<DeanGroupsPage />} />
               <Route path="/dean/students" element={<DeanStudentsPage />} />
@@ -259,6 +261,7 @@ const App = () => (
               }
             >
               <Route path="/vice-dean" element={<ViceDeanDashboardPage />} />
+              <Route path="/vice-dean/schedule" element={<SchedulePage />} />
               <Route path="/vice-dean/ai-schedule" element={<ViceDeanAISchedulePage />} />
               <Route path="/vice-dean/approvals" element={<ViceDeanApprovalsPage />} />
               <Route path="/vice-dean/contracts" element={<ViceDeanContractsPage />} />
@@ -294,7 +297,7 @@ const App = () => (
               <Route path="/hod/journals" element={<HodJournalsPage />} />
               <Route path="/hod/reports" element={<HodReportsPage />} />
               <Route path="/hod/announcements" element={<AnnouncementsPage />} />
-              <Route path="/hod/ai-assistant" element={<HodPlaceholderPage title="AI Yordamchi" />} />
+              <Route path="/hod/ai-assistant" element={<HodAIAssistantPage />} />
             </Route>
 
             {/* TEACHER workspace (own Smart shell) */}
@@ -318,6 +321,7 @@ const App = () => (
               <Route path="/teacher/quizzes/new" element={<TeacherQuizBuilderPage />} />
               <Route path="/teacher/quizzes/:id" element={<TeacherQuizDetailPage />} />
               <Route path="/teacher/reports" element={<TeacherReportsPage />} />
+              <Route path="/teacher/library" element={<LibraryPage />} />
               <Route path="/teacher/announcements" element={<AnnouncementsPage />} />
             </Route>
 
@@ -774,7 +778,7 @@ const App = () => (
 
             <Route path="*" element={<NotFound />} />
           </Routes>
-          <KnowledgeAI />
+          <UnifiedAISystem />
           <Toaster />
           <Sonner position="top-right" />
         </TooltipProvider>

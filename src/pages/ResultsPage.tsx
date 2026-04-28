@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+
 import { letterGradeColor, useEnumLabels } from "@/lib/enums";
 import { useAuth } from "@/contexts/AuthContext";
 
@@ -90,11 +91,29 @@ export default function ResultsPage() {
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold text-gray-800">Натиҷаҳо</h1>
         <div className="flex gap-2">
-          <Button variant="outline" size="sm" className="border-green-600 text-green-700 hover:bg-green-50">
-            <Download className="h-4 w-4 mr-2" /> Экспорт (Excel)
+          <Button variant="outline" size="sm" className="border-green-600 text-green-700 hover:bg-green-50"
+            disabled={!students.length || !usedSubjects.length}
+            onClick={() => {
+              const header = ["#", "Ном ва насаб", "ID", ...usedSubjects.map((sb) => `${sb.code} (R1/R2/Имт/Итог/Баҳо)`)];
+              const lines = [header.join(",")];
+              students.forEach((s, i) => {
+                const cols = usedSubjects.map((sb) => {
+                  const c = cellFor(s.id, sb.id);
+                  if (!c) return "";
+                  return `"${c.r1_score ?? ""}/${c.r2_score ?? ""}/${c.exam_score ?? ""}/${c.final_score?.toFixed(1) ?? ""}/${c.letter_grade ?? ""}"`;
+                });
+                lines.push([i + 1, `"${s.last_name ?? ""} ${s.first_name ?? ""}"`, s.student_id_number, ...cols].join(","));
+              });
+              const blob = new Blob(["﻿" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement("a"); a.href = url; a.download = `results-${new Date().toISOString().slice(0,10)}.csv`; a.click();
+              URL.revokeObjectURL(url);
+              toast.success("CSV содирот шуд");
+            }}>
+            <Download className="h-4 w-4 mr-2" /> Экспорт (CSV)
           </Button>
-          <Button size="sm" className="bg-[#1e3a8a] hover:bg-[#1e40af] text-white">
-            <FileText className="h-4 w-4 mr-2" /> Натиҷаи расмй
+          <Button size="sm" className="bg-[#1e3a8a] hover:bg-[#1e40af] text-white" onClick={() => window.print()}>
+            <FileText className="h-4 w-4 mr-2" /> Чоп кардан
           </Button>
         </div>
       </div>
@@ -187,12 +206,20 @@ export default function ResultsPage() {
         </div>
       )}
 
-      {/* Grade legend */}
+      {/* Grade legend + formula */}
       {usedSubjects.length > 0 && (
-        <div className="flex gap-3 flex-wrap text-xs text-gray-500 px-1">
-          {[["A","90–100"],["B","76–89"],["C","70–75"],["D","50–69"],["F","0–49"]].map(([g, r]) => (
-            <span key={g} className={`${gradeStyle(g)} font-semibold`}>{g}: {r}</span>
-          ))}
+        <div className="space-y-2 px-1">
+          <div className="flex gap-3 flex-wrap text-xs text-gray-500">
+            {[["A","90–100"],["B","76–89"],["C","70–75"],["D","50–69"],["F","0–49"]].map(([g, r]) => (
+              <span key={g} className={`${gradeStyle(g)} font-semibold`}>{g}: {r}</span>
+            ))}
+          </div>
+          {isStaff && (
+            <div className="text-xs text-gray-400 bg-gray-50 rounded-lg px-3 py-2 font-mono">
+              Формулаи ниҳоӣ: <span className="text-gray-600 font-semibold">((R1+R2)/4 − 1) + (Имтиҳон/2 + 1)</span>
+              <span className="ml-2 text-gray-300">· Ҳуҷайра: R1/R2/Имт</span>
+            </div>
+          )}
         </div>
       )}
     </div>

@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { ScrollText, Plus, Download, Search } from "lucide-react";
+import { ScrollText, Plus, Download, Search, Printer } from "lucide-react";
 import { toast } from "sonner";
 
 const STATUS_VARIANTS: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
@@ -151,9 +151,14 @@ export default function TranscriptPage() {
 
     return (
       <div className="p-6 space-y-6 max-w-4xl">
-        <div className="flex items-center gap-3">
-          <ScrollText className="h-6 w-6 text-primary" />
-          <h1 className="text-2xl font-bold">Транскрипт</h1>
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <ScrollText className="h-6 w-6 text-primary" />
+            <h1 className="text-2xl font-bold">Транскрипт</h1>
+          </div>
+          <Button variant="outline" size="sm" onClick={() => window.print()}>
+            <Printer className="h-4 w-4 mr-2" /> Чоп кардан
+          </Button>
         </div>
 
         <div className="grid grid-cols-3 gap-4">

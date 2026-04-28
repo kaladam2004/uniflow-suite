@@ -11,6 +11,7 @@ import {
   Sparkles,
   Megaphone,
   GraduationCap,
+  Library,
 } from "lucide-react";
 import type { SmartSidebarItem } from "@/components/smart";
 
@@ -26,5 +27,6 @@ export const TEACHER_NAV: SmartSidebarItem[] = [
   { to: "/teacher/results", label: "Натиҷаҳо", icon: GraduationCap },
   { to: "/teacher/quizzes", label: "AI Тестсоз", icon: Sparkles },
   { to: "/teacher/reports", label: "Гузоришҳо", icon: FileText },
+  { to: "/teacher/library", label: "Ирсоли китоб", icon: Library },
   { to: "/teacher/announcements", label: "Эълонҳо", icon: Megaphone },
 ];

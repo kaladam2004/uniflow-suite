@@ -18,6 +18,7 @@ import type { SmartSidebarItem } from "@/components/smart";
 
 export const DEAN_NAV: SmartSidebarItem[] = [
   { to: "/dean", label: "Панели декан", icon: LayoutDashboard, end: true },
+  { to: "/dean/schedule", label: "Ҷадвали дарсӣ", icon: CalendarDays },
   { to: "/dean/departments", label: "Кафедраҳо", icon: Building2 },
   { to: "/dean/groups", label: "Гурӯҳҳо", icon: Users2 },
   { to: "/dean/students", label: "Донишҷӯён", icon: GraduationCap },

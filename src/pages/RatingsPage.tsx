@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import { Lock, Save, Unlock, Download, Send } from "lucide-react";
+import { Lock, Save, Unlock, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useEnumLabels } from "@/lib/enums";
@@ -19,12 +18,16 @@ export default function RatingsPage() {
   const labels = useEnumLabels();
   const { user, hasAnyRole } = useAuth();
   const canLock = hasAnyRole(["super_admin", "dean", "vice_dean", "head_of_department"]);
+  const isTeacherOnly = hasAnyRole(["teacher"]) && !hasAnyRole(["super_admin", "dean", "vice_dean", "head_of_department", "rector"]);
 
   const [groups,    setGroups]    = useState<Group[]>([]);
   const [subjects,  setSubjects]  = useState<Subject[]>([]);
   const [semesters, setSemesters] = useState<Semester[]>([]);
   const [students,  setStudents]  = useState<Student[]>([]);
   const [ratings,   setRatings]   = useState<Rating[]>([]);
+  const [isPeriodActive, setIsPeriodActive] = useState<boolean | null>(null);
+  const [teacherGroupIds, setTeacherGroupIds] = useState<Set<string> | null>(null);
+  const [teacherSubjectIds, setTeacherSubjectIds] = useState<Set<string> | null>(null);
 
   const [groupId,    setGroupId]    = useState("");
   const [subjectId,  setSubjectId]  = useState("");
@@ -45,9 +48,43 @@ export default function RatingsPage() {
       setSubjects((s.data ?? []) as Subject[]);
       const sems = (sem.data ?? []) as Semester[];
       setSemesters(sems);
-      setSemesterId(sems.find((x) => x.is_current)?.id ?? sems[0]?.id ?? "");
+      const currentSem = sems.find((x) => x.is_current)?.id ?? sems[0]?.id ?? "";
+      setSemesterId(currentSem);
+
+      if (isTeacherOnly && user) {
+        const { data: loads } = await supabase
+          .from("teacher_loads")
+          .select("group_id, subject_id")
+          .eq("teacher_id", user.id)
+          .is("deleted_at", null);
+        setTeacherGroupIds(new Set((loads ?? []).map((l: any) => l.group_id)));
+        setTeacherSubjectIds(new Set((loads ?? []).map((l: any) => l.subject_id)));
+      }
     })();
   }, []);
+
+  useEffect(() => {
+    if (!semesterId) { setIsPeriodActive(null); return; }
+    void (async () => {
+      const { data } = await supabase
+        .from("rating_periods")
+        .select("id")
+        .eq("semester_id", semesterId)
+        .eq("kind", kind)
+        .eq("status", "active")
+        .maybeSingle();
+      setIsPeriodActive(!!data);
+    })();
+  }, [semesterId, kind]);
+
+  const visibleGroups = useMemo(
+    () => (isTeacherOnly && teacherGroupIds ? groups.filter((g) => teacherGroupIds.has(g.id)) : groups),
+    [groups, isTeacherOnly, teacherGroupIds],
+  );
+  const visibleSubjects = useMemo(
+    () => (isTeacherOnly && teacherSubjectIds ? subjects.filter((s) => teacherSubjectIds.has(s.id)) : subjects),
+    [subjects, isTeacherOnly, teacherSubjectIds],
+  );
 
   const loadData = async () => {
     if (!groupId || !subjectId || !semesterId) return;
@@ -127,11 +164,26 @@ export default function RatingsPage() {
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold text-gray-800">Рейтингхо</h1>
         <div className="flex gap-2">
-          <Button variant="outline" size="sm" className="border-green-600 text-green-700 hover:bg-green-50">
-            <Download className="h-4 w-4 mr-2" /> Экспорт (Excel)
+          <Button variant="outline" size="sm" className="border-green-600 text-green-700 hover:bg-green-50"
+            onClick={() => {
+              if (!students.length) return;
+              const header = ["#", "Ном ва насаб", "ID", "R1", "R2", `${kind} Балл`];
+              const lines = [header.join(",")];
+              students.forEach((s, i) => {
+                const r1 = ratingFor(s.id, "R1");
+                const r2 = ratingFor(s.id, "R2");
+                lines.push([i + 1, `"${s.last_name ?? ""} ${s.first_name ?? ""}"`, s.student_id_number, r1?.score ?? "", r2?.score ?? "", scores[s.id] ?? ""].join(","));
+              });
+              const blob = new Blob(["﻿" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement("a"); a.href = url; a.download = `ratings-${kind}-${new Date().toISOString().slice(0,10)}.csv`; a.click();
+              URL.revokeObjectURL(url);
+              toast.success("CSV содирот шуд");
+            }}>
+            <Download className="h-4 w-4 mr-2" /> Экспорт (CSV)
           </Button>
           <Button size="sm" className="bg-[#1e3a8a] hover:bg-[#1e40af] text-white"
-            onClick={saveAll} disabled={saving || isAnyLocked || !groupId || !subjectId}>
+            onClick={saveAll} disabled={saving || isAnyLocked || !groupId || !subjectId || !isPeriodActive}>
             <Save className="h-4 w-4 mr-2" />
             {saving ? "Сабт..." : "Ирсол рейтинг"}
           </Button>
@@ -156,7 +208,7 @@ export default function RatingsPage() {
             <Select value={subjectId} onValueChange={setSubjectId}>
               <SelectTrigger className="h-9 text-sm border-gray-200"><SelectValue placeholder="Интихоб кунед" /></SelectTrigger>
               <SelectContent>
-                {subjects.map((s) => <SelectItem key={s.id} value={s.id}>{s.name_tg}</SelectItem>)}
+                {visibleSubjects.map((s) => <SelectItem key={s.id} value={s.id}>{s.name_tg}</SelectItem>)}
               </SelectContent>
             </Select>
           </div>
@@ -165,7 +217,7 @@ export default function RatingsPage() {
             <Select value={groupId} onValueChange={setGroupId}>
               <SelectTrigger className="h-9 text-sm border-gray-200"><SelectValue placeholder="Интихоб кунед" /></SelectTrigger>
               <SelectContent>
-                {groups.map((g) => <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>)}
+                {visibleGroups.map((g) => <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>)}
               </SelectContent>
             </Select>
           </div>
@@ -190,12 +242,15 @@ export default function RatingsPage() {
       </div>
 
       {/* Active period indicator */}
-      {groupId && subjectId && (
-        <div className="flex items-center gap-2 bg-green-50 border border-green-200 rounded-xl px-4 py-2.5">
-          <span className="w-2 h-2 rounded-full bg-green-500 shrink-0" />
-          <span className="text-sm text-green-700 font-medium">
-            Давр фаъол аст
-            {isAnyLocked && <span className="ml-2 text-amber-600">(Блокланган)</span>}
+      {groupId && subjectId && isPeriodActive !== null && (
+        <div className={`flex items-center gap-2 rounded-xl px-4 py-2.5 border ${
+          isPeriodActive ? "bg-green-50 border-green-200" : "bg-red-50 border-red-200"
+        }`}>
+          <span className={`w-2 h-2 rounded-full shrink-0 ${isPeriodActive ? "bg-green-500" : "bg-red-500"}`} />
+          <span className={`text-sm font-medium ${isPeriodActive ? "text-green-700" : "text-red-700"}`}>
+            {isPeriodActive
+              ? <>Давр фаъол аст {isAnyLocked && <span className="ml-2 text-amber-600">(Блокланган)</span>}</>
+              : `${kind} давр фаъол нест — ворид кардан мумкин нест`}
           </span>
         </div>
       )}
