@@ -59,7 +59,7 @@ export function KnowledgeAI({ embedded = false }: KnowledgeAIProps) {
   const historyForAPI = (): ChatHistoryItem[] =>
     messages
       .filter((m) => m.role !== "bot" || m !== messages[0])
-      .map((m) => ({
+      .map((m): ChatHistoryItem => ({
         role: m.role === "user" ? "user" : "assistant",
         content: m.text,
       }))
@@ -78,7 +78,7 @@ export function KnowledgeAI({ embedded = false }: KnowledgeAIProps) {
       const history: ChatHistoryItem[] = newMessages
         .slice(0, -1)
         .filter((m) => m !== messages[0])
-        .map((m) => ({
+        .map((m): ChatHistoryItem => ({
           role: m.role === "user" ? "user" : "assistant",
           content: m.text,
         }))

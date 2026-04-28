@@ -68,7 +68,7 @@ export const MultilingualChat: React.FC<MultilingualChatProps> = ({
   const buildHistory = (msgs: Msg[]): ChatHistoryItem[] =>
     msgs
       .slice(1)
-      .map((m) => ({ role: m.role === 'user' ? 'user' : 'assistant', content: m.text }))
+      .map((m): ChatHistoryItem => ({ role: m.role === 'user' ? 'user' : 'assistant', content: m.text }))
       .slice(-12);
 
   const send = async () => {

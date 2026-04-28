@@ -71,11 +71,18 @@ export default function CuratorRiskPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("risk_alerts")
-        .select("id, student_id, alert_type, severity, resolved, created_at")
+        .select("id, student_id, risk_level, reason, is_resolved, created_at")
         .in("student_id", studentIds)
         .order("created_at", { ascending: false });
       if (error) throw error;
-      const raw = (data ?? []) as RiskAlert[];
+      const raw = (data ?? []).map((r: any) => ({
+        id: r.id,
+        student_id: r.student_id,
+        alert_type: r.reason ?? "general",
+        severity: r.risk_level ?? "medium",
+        resolved: r.is_resolved ?? false,
+        created_at: r.created_at,
+      })) as unknown as RiskAlert[];
       return raw.map((r): RiskRow => {
         const student = students.find((s) => s.id === r.student_id);
         return {
