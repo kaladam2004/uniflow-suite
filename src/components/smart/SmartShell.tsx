@@ -65,9 +65,11 @@ export function SmartShell({
             </SheetContent>
           </Sheet>
           <div className="flex-1 min-w-0">
-            <SmartTopbar />
+            <SmartTopbar onSearchClick={() => setPaletteOpen(true)} />
           </div>
         </div>
+
+        <SmartCommandPalette items={items} open={paletteOpen} onOpenChange={setPaletteOpen} />
 
         <main className="flex-1 overflow-y-auto custom-scrollbar">
           <div className="px-4 sm:px-6 py-6 sm:py-8 max-w-[1600px] mx-auto w-full">
