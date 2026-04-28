@@ -96,7 +96,7 @@ export function SmartTopbar() {
           onClick={() => switchLang("tg")}
           className={`px-2.5 py-1 text-[11px] font-semibold transition ${
             lang === "tg"
-              ? "bg-[hsl(218_60%_22%)] text-white"
+              ? "bg-[hsl(var(--sm-sidebar))] text-white"
               : "text-[hsl(var(--sm-text-muted))] hover:bg-[hsl(var(--sm-surface-2))]"
           }`}
         >
@@ -107,7 +107,7 @@ export function SmartTopbar() {
           onClick={() => switchLang("ru")}
           className={`px-2.5 py-1 text-[11px] font-semibold transition ${
             lang === "ru"
-              ? "bg-[hsl(218_60%_22%)] text-white"
+              ? "bg-[hsl(var(--sm-sidebar))] text-white"
               : "text-[hsl(var(--sm-text-muted))] hover:bg-[hsl(var(--sm-surface-2))]"
           }`}
         >
@@ -137,7 +137,7 @@ export function SmartTopbar() {
             type="button"
             className="flex items-center gap-2 rounded-md px-2 py-1 hover:bg-[hsl(var(--sm-surface-2))] transition"
           >
-            <div className="grid h-7 w-7 place-items-center rounded-full bg-[hsl(218_60%_22%)] text-[11px] font-semibold text-white">
+            <div className="grid h-7 w-7 place-items-center rounded-full bg-[hsl(var(--sm-sidebar))] text-[11px] font-semibold text-white">
               {profile?.avatar_url ? (
                 <img src={profile.avatar_url} alt={displayName} className="h-7 w-7 rounded-full object-cover" />
               ) : (

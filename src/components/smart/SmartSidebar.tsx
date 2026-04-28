@@ -7,15 +7,26 @@ export interface SmartSidebarItem {
   label: string;
   icon: LucideIcon;
   end?: boolean;
+  /** Optional group label — items with the same group are visually clustered */
+  group?: string;
 }
 
 interface SmartSidebarProps {
   brand: string;
   user: { name: string; role: string; avatarUrl?: string | null };
   items: SmartSidebarItem[];
+  /** Render variant: full sidebar (desktop) or in-drawer (mobile sheet) */
+  variant?: "desktop" | "drawer";
+  onNavigate?: () => void;
 }
 
-export function SmartSidebar({ brand, user, items }: SmartSidebarProps) {
+export function SmartSidebar({
+  brand,
+  user,
+  items,
+  variant = "desktop",
+  onNavigate,
+}: SmartSidebarProps) {
   const location = useLocation();
   const initials = user.name
     .split(" ")
@@ -24,12 +35,28 @@ export function SmartSidebar({ brand, user, items }: SmartSidebarProps) {
     .slice(0, 2)
     .toUpperCase();
 
+  // Group items by their `group` field while preserving original order
+  const groups: { name: string | null; items: SmartSidebarItem[] }[] = [];
+  for (const item of items) {
+    const key = item.group ?? null;
+    const existing = groups.find((g) => g.name === key);
+    if (existing) existing.items.push(item);
+    else groups.push({ name: key, items: [item] });
+  }
+
   return (
-    <aside className="smart-sidebar hidden w-[240px] shrink-0 flex-col md:flex">
+    <aside
+      className={cn(
+        "smart-sidebar flex flex-col",
+        variant === "desktop"
+          ? "hidden w-[240px] shrink-0 md:flex"
+          : "w-full h-full",
+      )}
+    >
       {/* Brand */}
       <div className="smart-sidebar-brand">
         <span className="smart-sidebar-brand-dot" />
-        <span className="text-[14px] font-semibold tracking-wide text-white">
+        <span className="text-[14px] font-semibold tracking-wide text-white truncate">
           {brand}
         </span>
       </div>
@@ -59,25 +86,35 @@ export function SmartSidebar({ brand, user, items }: SmartSidebarProps) {
 
       {/* Items */}
       <nav className="flex-1 overflow-y-auto py-2">
-        {items.map((item) => {
-          const active = item.end
-            ? location.pathname === item.to
-            : location.pathname === item.to ||
-              location.pathname.startsWith(item.to + "/");
-          const Icon = item.icon;
-          return (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.end}
-              data-active={active}
-              className="smart-sidebar-link"
-            >
-              <Icon className="smart-sidebar-icon" strokeWidth={1.75} />
-              <span className="truncate">{item.label}</span>
-            </NavLink>
-          );
-        })}
+        {groups.map((g, idx) => (
+          <div key={idx} className={idx > 0 ? "mt-2 pt-2 border-t border-[hsl(var(--sm-sidebar-border))]" : ""}>
+            {g.name && (
+              <div className="px-5 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wider text-[hsl(var(--sm-sidebar-muted))]">
+                {g.name}
+              </div>
+            )}
+            {g.items.map((item) => {
+              const active = item.end
+                ? location.pathname === item.to
+                : location.pathname === item.to ||
+                  location.pathname.startsWith(item.to + "/");
+              const Icon = item.icon;
+              return (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  end={item.end}
+                  data-active={active}
+                  onClick={onNavigate}
+                  className="smart-sidebar-link"
+                >
+                  <Icon className="smart-sidebar-icon" strokeWidth={1.75} />
+                  <span className="truncate">{item.label}</span>
+                </NavLink>
+              );
+            })}
+          </div>
+        ))}
       </nav>
 
       {/* Footer */}
