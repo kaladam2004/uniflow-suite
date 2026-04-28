@@ -37,16 +37,40 @@ Deno.serve(async (req) => {
 
     // Pull constraints
     const slotNos = shift === "shift1" ? [1,2,3] : [4,5,6];
-    const [{ data: slots }, { data: classrooms }, { data: loads }, { data: existing }] = await Promise.all([
+    const [{ data: slots, error: slotsError }, { data: classrooms, error: classroomsError }, { data: loadsRaw, error: loadsError }, { data: existing, error: existingError }] = await Promise.all([
       supabase.from("time_slots").select("id, slot_number, start_time, end_time").in("slot_number", slotNos).order("slot_number"),
       supabase.from("classrooms").select("id, building, number, type, capacity").eq("is_active", true).is("deleted_at", null),
-      supabase.from("teacher_loads").select("id, teacher_id, subject_id, lecture_hours, seminar_hours, lab_hours, subjects(code,name_tg), profiles!teacher_loads_teacher_id_fkey(first_name,last_name)").eq("group_id", group_id).eq("semester_id", semester_id),
+      supabase.from("teacher_loads").select("id, teacher_id, subject_id, lecture_hours, seminar_hours, lab_hours, hours_per_week, status").eq("group_id", group_id).eq("semester_id", semester_id).is("deleted_at", null),
       supabase.from("schedule_lessons").select("teacher_id, classroom_id, weekday, time_slot_id").eq("semester_id", semester_id).neq("group_id", group_id),
     ]);
 
-    if (!loads || loads.length === 0) {
+    const queryError = slotsError || classroomsError || loadsError || existingError;
+    if (queryError) {
+      return new Response(JSON.stringify({ error: "Маълумоти зарурӣ хонда нашуд", detail: queryError.message }), { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+
+    if (!loadsRaw || loadsRaw.length === 0) {
       return new Response(JSON.stringify({ error: "Барои ин гурӯҳ teacher_loads нест. Аввал бор тақсим кунед." }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
+
+    const subjectIds = [...new Set(loadsRaw.map((l: any) => l.subject_id).filter(Boolean))];
+    const teacherIds = [...new Set(loadsRaw.map((l: any) => l.teacher_id).filter(Boolean))];
+    const [{ data: subjects, error: subjectsError }, { data: teacherProfiles, error: profilesError }] = await Promise.all([
+      supabase.from("subjects").select("id, code, name_tg").in("id", subjectIds),
+      supabase.from("profiles").select("user_id, first_name, last_name").in("user_id", teacherIds),
+    ]);
+
+    if (subjectsError || profilesError) {
+      return new Response(JSON.stringify({ error: "Маълумоти фанҳо ё муаллимон хонда нашуд", detail: (subjectsError || profilesError)?.message }), { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+
+    const subjectsById = new Map((subjects ?? []).map((s: any) => [s.id, s]));
+    const profilesByUserId = new Map((teacherProfiles ?? []).map((p: any) => [p.user_id, p]));
+    const loads = loadsRaw.map((load: any) => ({
+      ...load,
+      subject: subjectsById.get(load.subject_id) ?? null,
+      teacher: profilesByUserId.get(load.teacher_id) ?? null,
+    }));
 
     const prompt = `Ту ҳамчун планировщики ҷадвали дарси донишгоҳ кор мекунӣ. Барои гурӯҳи ${group_id} ҷадвали ҳафтаина бо қоидаҳои зерин бисоз:
 - Slots: ${JSON.stringify(slots)}
