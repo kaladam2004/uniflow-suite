@@ -36,7 +36,7 @@ const schema = z.object({
 });
 type FormValues = z.infer<typeof schema>;
 
-const DEMO_PASSWORD = "Demo12345!";
+const DEMO_PASSWORD = "Smart2026";
 
 type DemoUser = {
   email: string;
@@ -48,21 +48,20 @@ type DemoUser = {
 };
 
 const DEMO_USERS: DemoUser[] = [
-  { email: "superadmin@demo.uni", roleKey: "super_admin", labelTg: "Супер Админ", labelRu: "Супер Админ", icon: ShieldCheck, tone: "from-rose-500 to-rose-600" },
-  { email: "rector@demo.uni", roleKey: "rector", labelTg: "Ректор", labelRu: "Ректор", icon: Crown, tone: "from-amber-500 to-orange-600" },
-  { email: "academiccouncil@demo.uni", roleKey: "academic_council", labelTg: "Шӯрои олимон", labelRu: "Учёный совет", icon: Briefcase, tone: "from-violet-500 to-purple-600" },
-  { email: "dean@demo.uni", roleKey: "dean", labelTg: "Декан", labelRu: "Декан", icon: Building2, tone: "from-blue-600 to-indigo-600" },
-  { email: "vicedean@demo.uni", roleKey: "vice_dean", labelTg: "Муовини декан", labelRu: "Зам. декана", icon: Building2, tone: "from-indigo-500 to-blue-600" },
-  { email: "headofdepartment@demo.uni", roleKey: "head_of_department", labelTg: "Мудири кафедра", labelRu: "Зав. кафедрой", icon: Users, tone: "from-cyan-500 to-blue-500" },
-  { email: "teacher@demo.uni", roleKey: "teacher", labelTg: "Омӯзгор", labelRu: "Преподаватель", icon: BookOpen, tone: "from-emerald-500 to-teal-600" },
-  { email: "curator@demo.uni", roleKey: "curator", labelTg: "Куратор", labelRu: "Куратор", icon: UserCheck, tone: "from-teal-500 to-cyan-600" },
-  { email: "student@demo.uni", roleKey: "student", labelTg: "Донишҷӯ", labelRu: "Студент", icon: GraduationCap, tone: "from-sky-500 to-blue-500" },
-  { email: "parent@demo.uni", roleKey: "parent", labelTg: "Волидайн", labelRu: "Родитель", icon: Users, tone: "from-pink-500 to-rose-500" },
-  { email: "registrar@demo.uni", roleKey: "registrar", labelTg: "Регистратор", labelRu: "Регистратор", icon: ClipboardList, tone: "from-slate-500 to-slate-700" },
-  { email: "librarian@demo.uni", roleKey: "librarian", labelTg: "Китобдор", labelRu: "Библиотекарь", icon: Library, tone: "from-yellow-500 to-amber-600" },
-  { email: "dormitorymanager@demo.uni", roleKey: "dormitory_manager", labelTg: "Мудири хобгоҳ", labelRu: "Зав. общежитием", icon: BedDouble, tone: "from-orange-500 to-red-500" },
-  { email: "exammanager@demo.uni", roleKey: "exam_manager", labelTg: "Мудири имтиҳон", labelRu: "Менеджер экз.", icon: FileText, tone: "from-fuchsia-500 to-pink-600" },
-  { email: "testcenteradmin@demo.uni", roleKey: "test_center_admin", labelTg: "Маркази санҷиш", labelRu: "Тест-центр", icon: Sparkles, tone: "from-purple-500 to-fuchsia-600" },
+  { email: "rector@smartums.tj", roleKey: "rector", labelTg: "Ректор", labelRu: "Ректор", icon: Crown, tone: "from-amber-500 to-orange-600" },
+  { email: "council@smartums.tj", roleKey: "academic_council", labelTg: "Шӯрои олимон", labelRu: "Учёный совет", icon: Briefcase, tone: "from-violet-500 to-purple-600" },
+  { email: "dean@smartums.tj", roleKey: "dean", labelTg: "Декан", labelRu: "Декан", icon: Building2, tone: "from-blue-600 to-indigo-600" },
+  { email: "vicedean@smartums.tj", roleKey: "vice_dean", labelTg: "Муовини декан", labelRu: "Зам. декана", icon: Building2, tone: "from-indigo-500 to-blue-600" },
+  { email: "hod@smartums.tj", roleKey: "head_of_department", labelTg: "Мудири кафедра", labelRu: "Зав. кафедрой", icon: Users, tone: "from-cyan-500 to-blue-500" },
+  { email: "teacher1@smartums.tj", roleKey: "teacher", labelTg: "Омӯзгор", labelRu: "Преподаватель", icon: BookOpen, tone: "from-emerald-500 to-teal-600" },
+  { email: "curator@smartums.tj", roleKey: "curator", labelTg: "Куратор", labelRu: "Куратор", icon: UserCheck, tone: "from-teal-500 to-cyan-600" },
+  { email: "student1@smartums.tj", roleKey: "student", labelTg: "Донишҷӯ", labelRu: "Студент", icon: GraduationCap, tone: "from-sky-500 to-blue-500" },
+  { email: "parent@smartums.tj", roleKey: "parent", labelTg: "Волидайн", labelRu: "Родитель", icon: Users, tone: "from-pink-500 to-rose-500" },
+  { email: "registrar@smartums.tj", roleKey: "registrar", labelTg: "Регистратор", labelRu: "Регистратор", icon: ClipboardList, tone: "from-slate-500 to-slate-700" },
+  { email: "library@smartums.tj", roleKey: "librarian", labelTg: "Китобдор", labelRu: "Библиотекарь", icon: Library, tone: "from-yellow-500 to-amber-600" },
+  { email: "dorm@smartums.tj", roleKey: "dormitory_manager", labelTg: "Мудири хобгоҳ", labelRu: "Зав. общежитием", icon: BedDouble, tone: "from-orange-500 to-red-500" },
+  { email: "exam@smartums.tj", roleKey: "exam_manager", labelTg: "Мудири имтиҳон", labelRu: "Менеджер экз.", icon: FileText, tone: "from-fuchsia-500 to-pink-600" },
+  { email: "test@smartums.tj", roleKey: "test_center_admin", labelTg: "Маркази санҷиш", labelRu: "Тест-центр", icon: Sparkles, tone: "from-purple-500 to-fuchsia-600" },
 ];
 
 export default function Login() {
