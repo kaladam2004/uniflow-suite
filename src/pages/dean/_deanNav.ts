@@ -18,20 +18,24 @@ import {
 import type { SmartSidebarItem } from "@/components/smart";
 
 export const DEAN_NAV: SmartSidebarItem[] = [
-  { to: "/dean", label: "Панели декан", icon: LayoutDashboard, end: true },
-  { to: "/dean/schedule", label: "Ҷадвали дарсӣ", icon: CalendarDays },
-  { to: "/dean/departments", label: "Кафедраҳо", icon: Building2 },
-  { to: "/dean/groups", label: "Гурӯҳҳо", icon: Users2 },
-  { to: "/dean/students", label: "Донишҷӯён", icon: GraduationCap },
-  { to: "/dean/teachers", label: "Кадрҳои факултет", icon: BookOpen },
-  { to: "/dean/curriculum", label: "Нақшаи таълимӣ", icon: ClipboardList },
-  { to: "/dean/performance", label: "Натиҷаҳо ва GPA", icon: TrendingUp },
-  { to: "/dean/exams", label: "Имтиҳоноти факултет", icon: Award },
-  { to: "/dean/approvals", label: "Тасдиқҳо", icon: ClipboardCheck },
-  { to: "/dean/blocked", label: "Блокшудагон", icon: ShieldAlert },
-  { to: "/dean/contracts", label: "Шартномаҳо", icon: Receipt },
-  { to: "/dean/announcements", label: "Эълонҳо", icon: Megaphone },
-  { to: "/dean/calendar", label: "Тақвими таълим", icon: CalendarDays },
-  { to: "/dean/reports", label: "Гузоришҳо", icon: FileText },
-  { to: "/dean/orders", label: "Фармонҳои факултет", icon: ScrollText },
+  { to: "/dean", label: "Панели декан", icon: LayoutDashboard, end: true, group: "Асосӣ" },
+
+  { to: "/dean/departments", label: "Кафедраҳо", icon: Building2, group: "Сохтор" },
+  { to: "/dean/groups", label: "Гурӯҳҳо", icon: Users2, group: "Сохтор" },
+  { to: "/dean/students", label: "Донишҷӯён", icon: GraduationCap, group: "Сохтор" },
+  { to: "/dean/teachers", label: "Кадрҳои факултет", icon: BookOpen, group: "Сохтор" },
+
+  { to: "/dean/schedule", label: "Ҷадвали дарсӣ", icon: CalendarDays, group: "Таълим" },
+  { to: "/dean/curriculum", label: "Нақшаи таълимӣ", icon: ClipboardList, group: "Таълим" },
+  { to: "/dean/calendar", label: "Тақвими таълим", icon: CalendarDays, group: "Таълим" },
+  { to: "/dean/exams", label: "Имтиҳоноти факултет", icon: Award, group: "Таълим" },
+
+  { to: "/dean/performance", label: "Натиҷаҳо ва GPA", icon: TrendingUp, group: "Назорат" },
+  { to: "/dean/approvals", label: "Тасдиқҳо", icon: ClipboardCheck, group: "Назорат" },
+  { to: "/dean/blocked", label: "Блокшудагон", icon: ShieldAlert, group: "Назорат" },
+
+  { to: "/dean/contracts", label: "Шартномаҳо", icon: Receipt, group: "Ҳуҷҷатҳо" },
+  { to: "/dean/orders", label: "Фармонҳои факултет", icon: ScrollText, group: "Ҳуҷҷатҳо" },
+  { to: "/dean/reports", label: "Гузоришҳо", icon: FileText, group: "Ҳуҷҷатҳо" },
+  { to: "/dean/announcements", label: "Эълонҳо", icon: Megaphone, group: "Ҳуҷҷатҳо" },
 ];
