@@ -3,6 +3,7 @@ import { Menu } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { SmartSidebar, SmartSidebarItem } from "./SmartSidebar";
 import { SmartTopbar } from "./SmartTopbar";
+import { SmartCommandPalette, useCommandPaletteShortcut } from "./SmartCommandPalette";
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/sheet";
 
 interface SmartShellProps {
@@ -31,6 +32,8 @@ export function SmartShell({
   className,
 }: SmartShellProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  useCommandPaletteShortcut(setPaletteOpen);
 
   return (
     <div className={cn("smart-shell flex min-h-screen w-full", className)}>
