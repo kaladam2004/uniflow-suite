@@ -1,8 +1,6 @@
 import React from 'react';
 import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
-import { Clock, MapPin, User, BookOpen, Layers } from "lucide-react";
-import { motion } from "framer-motion";
+import { Clock, MapPin, User } from "lucide-react";
 
 interface Lesson {
   id: string;
@@ -16,88 +14,105 @@ interface Lesson {
   is_lab?: boolean;
 }
 
-interface DayScheduleProps {
-  day: string;
-  date?: string;
-  lessons: Lesson[];
-  isActive?: boolean;
-}
-
-const KIND_COLORS: Record<string, string> = {
-  lecture: "bg-blue-50 text-blue-600 border-blue-100",
-  seminar: "bg-green-50 text-green-600 border-green-100",
-  lab: "bg-purple-50 text-purple-600 border-purple-100",
+const KIND_STYLE: Record<string, { dot: string; badge: string; label: string }> = {
+  lecture: {
+    dot: "bg-primary",
+    badge: "bg-primary/10 text-primary border-primary/20",
+    label: "Лексия",
+  },
+  seminar: {
+    dot: "bg-accent",
+    badge: "bg-accent/15 text-accent-foreground border-accent/30",
+    label: "Семинар",
+  },
+  lab: {
+    dot: "bg-secondary",
+    badge: "bg-secondary/10 text-secondary border-secondary/20",
+    label: "Лаборатория",
+  },
 };
 
-export const LessonCard: React.FC<{ lesson: Lesson }> = ({ lesson }) => (
-  <motion.div
-    initial={{ opacity: 0, x: -10 }}
-    animate={{ opacity: 1, x: 0 }}
-    className="group relative pl-4 pb-6 last:pb-0"
-  >
-    {/* Timeline Line */}
-    <div className="absolute left-0 top-1 bottom-0 w-[2px] bg-gray-100 group-last:bg-transparent" />
-    <div className="absolute left-[-4px] top-1 w-2.5 h-2.5 rounded-full bg-blue-500 border-2 border-white group-hover:scale-125 transition-transform" />
+export const LessonCard: React.FC<{ lesson: Lesson }> = ({ lesson }) => {
+  const style = KIND_STYLE[lesson.type] ?? KIND_STYLE.lecture;
+  return (
+    <div className="group relative pl-5">
+      {/* Timeline */}
+      <span className="absolute left-0 top-0 bottom-0 w-px bg-border" />
+      <span className={`absolute left-[-3px] top-3 h-1.5 w-1.5 rounded-full ${style.dot} ring-2 ring-background`} />
 
-    <Card className="ml-4 p-4 border-gray-100/50 bg-white/50 backdrop-blur-sm shadow-sm hover:shadow-xl hover:shadow-blue-900/5 transition-all group-hover:border-blue-200">
-      <div className="flex justify-between items-start mb-3">
-        <div className="flex items-center gap-2 text-[10px] font-bold text-gray-400 tracking-widest uppercase">
-          <Clock className="h-3 w-3" />
-          {lesson.start_time} — {lesson.end_time}
+      <div className="rounded-lg border border-border bg-card p-3 transition-colors hover:border-primary/40 hover:bg-accent/5">
+        {/* Time + type */}
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 text-xs font-semibold tabular-nums text-foreground">
+            <Clock className="h-3.5 w-3.5 text-muted-foreground" />
+            <span>{lesson.start_time}</span>
+            <span className="text-muted-foreground">–</span>
+            <span>{lesson.end_time}</span>
+          </div>
+          <Badge variant="outline" className={`px-2 py-0 text-[10px] font-semibold uppercase tracking-wide ${style.badge}`}>
+            {style.label}
+          </Badge>
         </div>
-        <Badge variant="outline" className={`text-[10px] px-2 py-0 ${KIND_COLORS[lesson.type] || "bg-gray-50"}`}>
-          {lesson.type.toUpperCase()}
-        </Badge>
+
+        {/* Subject */}
+        <h4 className="mb-2 text-sm font-semibold leading-snug text-foreground line-clamp-2">
+          {lesson.subject_name}
+        </h4>
+
+        {/* Meta */}
+        <div className="space-y-1 text-xs text-muted-foreground">
+          <div className="flex items-center gap-1.5">
+            <User className="h-3 w-3 shrink-0" />
+            <span className="truncate">{lesson.teacher_name}</span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <MapPin className="h-3 w-3 shrink-0" />
+            <span className="truncate">
+              {lesson.room_number && lesson.room_number !== "TBD"
+                ? lesson.room_number
+                : "—"}
+            </span>
+          </div>
+        </div>
       </div>
-
-      <h4 className="text-sm font-bold text-gray-900 mb-2 leading-tight group-hover:text-blue-600 transition-colors">
-        {lesson.subject_name}
-      </h4>
-
-      <div className="space-y-1.5">
-        <div className="flex items-center gap-2 text-xs text-gray-500">
-          <User className="h-3 w-3 text-gray-300" />
-          <span className="truncate">{lesson.teacher_name}</span>
-        </div>
-        <div className="flex items-center gap-2 text-xs text-gray-500">
-          <MapPin className="h-3 w-3 text-gray-300" />
-          <span>{lesson.building} {lesson.room_number ? `(${lesson.room_number})` : ""}</span>
-        </div>
-      </div>
-    </Card>
-  </motion.div>
-);
+    </div>
+  );
+};
 
 export const InnovativeScheduleView: React.FC<{
   days: { name: string; lessons: Lesson[] }[];
 }> = ({ days }) => {
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-6">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
       {days.map((day, idx) => (
-        <Card 
-          key={day.name} 
-          className={`p-6 rounded-[32px] border-none shadow-none bg-gray-50/50 hover:bg-white transition-colors duration-500`}
+        <div
+          key={day.name}
+          className="rounded-xl border border-border bg-card p-4 shadow-sm"
         >
-          <div className="mb-8 border-b border-gray-100 pb-4 flex justify-between items-end">
+          {/* Day header */}
+          <div className="mb-4 flex items-baseline justify-between border-b border-border pb-3">
             <div>
-              <h3 className="text-lg font-black text-gray-900 leading-none">{day.name}</h3>
-              <p className="text-[10px] font-bold text-gray-400 mt-1 uppercase tracking-tighter">Нақшаи рӯзона</p>
+              <h3 className="text-sm font-bold text-foreground">{day.name}</h3>
+              <p className="mt-0.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+                {day.lessons.length} дарс
+              </p>
             </div>
-            <div className="text-2xl font-black text-gray-100">0{idx + 1}</div>
+            <span className="text-lg font-bold tabular-nums text-muted-foreground/40">
+              {String(idx + 1).padStart(2, "0")}
+            </span>
           </div>
 
-          <div className="space-y-2">
+          {/* Lessons */}
+          <div className="space-y-3">
             {day.lessons.length > 0 ? (
-              day.lessons.map((lesson) => (
-                <LessonCard key={lesson.id} lesson={lesson} />
-              ))
+              day.lessons.map((lesson) => <LessonCard key={lesson.id} lesson={lesson} />)
             ) : (
-              <div className="py-10 text-center">
-                <p className="text-xs text-gray-300 font-medium italic">Дарс нест</p>
+              <div className="py-8 text-center">
+                <p className="text-xs italic text-muted-foreground/60">Дарс нест</p>
               </div>
             )}
           </div>
-        </Card>
+        </div>
       ))}
     </div>
   );
