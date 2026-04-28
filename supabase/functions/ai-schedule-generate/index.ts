@@ -72,20 +72,52 @@ Deno.serve(async (req) => {
       teacher: profilesByUserId.get(load.teacher_id) ?? null,
     }));
 
-    const prompt = `Ту ҳамчун планировщики ҷадвали дарси донишгоҳ кор мекунӣ. Барои гурӯҳи ${group_id} ҷадвали ҳафтаина бо қоидаҳои зерин бисоз:
-- Slots: ${JSON.stringify(slots)}
-- Weekdays: ${JSON.stringify(weekdays)}
-- Teacher loads (фан + муаллим): ${JSON.stringify(loads)}
-- Synfхонaҳои фаъол: ${JSON.stringify(classrooms)}
-- Ҷадвалҳои дигари ишғолшуда (teacher_id+classroom_id+weekday+time_slot_id): ${JSON.stringify(existing)}
+    // Build compact, normalized data so the AI cannot claim "incomplete data"
+    const compactLoads = loads.map((l: any) => ({
+      load_id: l.id,
+      subject_id: l.subject_id,
+      subject_code: l.subject?.code ?? null,
+      subject_name: l.subject?.name_tg ?? null,
+      teacher_id: l.teacher_id,
+      teacher_name: l.teacher
+        ? `${l.teacher.first_name ?? ""} ${l.teacher.last_name ?? ""}`.trim()
+        : null,
+      lecture_hours: l.lecture_hours ?? 0,
+      seminar_hours: l.seminar_hours ?? 0,
+      lab_hours: l.lab_hours ?? 0,
+      hours_per_week: l.hours_per_week ?? 0,
+    }));
+
+    const compactClassrooms = (classrooms ?? []).map((c: any) => ({
+      id: c.id,
+      label: `${c.building ?? ""}-${c.number ?? ""}`.trim(),
+      type: c.type,
+      capacity: c.capacity,
+    }));
+
+    const compactSlots = (slots ?? []).map((s: any) => ({
+      id: s.id,
+      slot_number: s.slot_number,
+      time: `${s.start_time}-${s.end_time}`,
+    }));
+
+    const prompt = `Ту планировщики ҷадвали дарси донишгоҳ ҳастӣ. ҲАМАИ маълумоти зарурӣ дар поён омадааст ва ПУРРА аст — фан, омӯзгор, синфхона, slot. ҲЕҶ ГОҲ нагӯй "маълумот нопурра" — танҳо ҷадвали дурустро бисоз.
+
+Гурӯҳ: ${group_id}
+Slots (${compactSlots.length}): ${JSON.stringify(compactSlots)}
+Weekdays: ${JSON.stringify(weekdays)}
+Teacher loads (${compactLoads.length} сабт, ҳама бо subject_id, teacher_id, soatҳо): ${JSON.stringify(compactLoads)}
+Синфхонаҳои фаъол (${compactClassrooms.length}): ${JSON.stringify(compactClassrooms)}
+Ҷадвалҳои ишғолшудаи дигар: ${JSON.stringify(existing ?? [])}
 
 Қоидаҳо:
-1. Ҳар teacher_load бояд ҳадди ақал як маротиба истифода шавад.
-2. Як муаллим/синфхона дар ҳамон вақт-рӯз набояд ишғол бошад (хам дохили ҷадвали нав ва ҳам бо мавҷудҳо).
-3. Лексияҳо дар синфхонаҳои lecture, лабораторияҳо дар lab/computer.
+1. Ҳар teacher_load бояд тақсим карда шавад мутобиқи lecture_hours / seminar_hours / lab_hours.
+2. Як teacher_id ё як classroom_id дар як weekday + time_slot_id такрор шавад НАМЕТАВОНАД (на дар нав, на бо existing).
+3. Лексияҳо → classroom.type='lecture'; лабораторияҳо → 'lab' ё 'computer'; семинар → ҳар кадом мувофиқ.
 4. Дарсҳоро дар weekdays ва slots баробар тақсим кун.
+5. "conflicts" танҳо вақте пур кун, ки сабаби мушаххаси мантиқӣ бошад (масалан "ду lab_hours, вале classroom-и lab нест"). Дар ҳолати норасоии маълумот conflicts-ро холӣ гузор.
 
-Ҷавоб танҳо JSON: { "lessons": [{ "weekday": "mon|tue|wed|thu|fri|sat", "time_slot_id": "uuid", "subject_id": "uuid", "teacher_id": "uuid", "classroom_id": "uuid", "lesson_kind": "lecture|seminar|lab" }], "notes": "матн", "conflicts": [] }`;
+Ҷавоб танҳо JSON-и тоза: { "lessons": [{ "weekday": "mon|tue|wed|thu|fri|sat", "time_slot_id": "uuid", "subject_id": "uuid", "teacher_id": "uuid", "classroom_id": "uuid", "lesson_kind": "lecture|seminar|lab" }], "notes": "матн", "conflicts": [] }`;
 
     const r = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
