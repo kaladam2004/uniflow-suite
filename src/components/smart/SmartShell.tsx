@@ -3,6 +3,7 @@ import { Menu } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { SmartSidebar, SmartSidebarItem } from "./SmartSidebar";
 import { SmartTopbar } from "./SmartTopbar";
+import { SmartCommandPalette, useCommandPaletteShortcut } from "./SmartCommandPalette";
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/sheet";
 
 interface SmartShellProps {
@@ -31,6 +32,8 @@ export function SmartShell({
   className,
 }: SmartShellProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  useCommandPaletteShortcut(setPaletteOpen);
 
   return (
     <div className={cn("smart-shell flex min-h-screen w-full", className)}>
@@ -62,9 +65,11 @@ export function SmartShell({
             </SheetContent>
           </Sheet>
           <div className="flex-1 min-w-0">
-            <SmartTopbar />
+            <SmartTopbar onSearchClick={() => setPaletteOpen(true)} />
           </div>
         </div>
+
+        <SmartCommandPalette items={items} open={paletteOpen} onOpenChange={setPaletteOpen} />
 
         <main className="flex-1 overflow-y-auto custom-scrollbar">
           <div className="px-4 sm:px-6 py-6 sm:py-8 max-w-[1600px] mx-auto w-full">
