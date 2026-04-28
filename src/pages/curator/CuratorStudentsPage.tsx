@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { SmartCard, SmartTable, SmartBadge, SmartStatCard } from "@/components/smart";
+import { Button } from "@/components/ui/button";
 import { Users, UserCheck, UserX, GraduationCap } from "lucide-react";
 
 export default function CuratorStudentsPage() {
