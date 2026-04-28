@@ -647,11 +647,11 @@
   }
 
   .eight-block-item {
-    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
   }
   .eight-block-item:hover {
-    transform: translateY(-5px) scale(1.02);
-    box-shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.1);
+    border-color: hsl(var(--sm-border-strong, var(--sm-border)));
+    box-shadow: var(--sm-shadow-sm);
   }
 
   /* ── Trend indicator (mini sparkline bar) ─────────────── */
