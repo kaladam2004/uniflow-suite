@@ -4,7 +4,6 @@ import { cn } from "@/lib/utils";
 import { SmartSidebar, SmartSidebarItem } from "./SmartSidebar";
 import { SmartTopbar } from "./SmartTopbar";
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/sheet";
-import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 
 interface SmartShellProps {
   brand?: string;
@@ -52,9 +51,7 @@ export function SmartShell({
               </button>
             </SheetTrigger>
             <SheetContent side="left" className="w-[260px] p-0 bg-[hsl(var(--sm-sidebar))] border-r-0">
-              <VisuallyHidden>
-                <SheetTitle>Navigation</SheetTitle>
-              </VisuallyHidden>
+              <SheetTitle className="sr-only">Navigation</SheetTitle>
               <SmartSidebar
                 brand={brand}
                 user={user}
