@@ -55,6 +55,12 @@ import ProfilePage from "./pages/ProfilePage";
 import RolesPage from "./pages/admin/RolesPage";
 import SettingsPage from "./pages/admin/SettingsPage";
 import ApprovalInboxPage from "./pages/admin/ApprovalInboxPage";
+import ImportExportPage from "./pages/admin/ImportExportPage";
+import AISettingsPage from "./pages/admin/AISettingsPage";
+import BlockedStudentsPage from "./pages/BlockedStudentsPage";
+import DormitoryWaitingListPage from "./pages/dormitory/DormitoryWaitingListPage";
+import StudentForumPage from "./pages/student/StudentForumPage";
+import StudentBadgesPage from "./pages/student/StudentBadgesPage";
 import MyCoursesPage from "./pages/MyCoursesPage";
 import CourseDetailPage from "./pages/CourseDetailPage";
 import StudentExamsPage from "./pages/student/StudentExamsPage";
@@ -246,6 +252,7 @@ const App = () => (
               <Route path="/dean/exams" element={<DeanExamsPage />} />
               <Route path="/dean/approvals" element={<DeanApprovalsPage />} />
               <Route path="/dean/contracts" element={<DeanContractsPage />} />
+              <Route path="/dean/blocked" element={<BlockedStudentsPage />} />
               <Route path="/dean/announcements" element={<DeanAnnouncementsPage />} />
               <Route path="/dean/reports" element={<DeanReportsPage />} />
               <Route path="/dean/orders" element={<DeanOrdersPage />} />
@@ -269,6 +276,7 @@ const App = () => (
               <Route path="/vice-dean/groups" element={<ViceDeanGroupsPage />} />
               <Route path="/vice-dean/students" element={<ViceDeanStudentsPage />} />
               <Route path="/vice-dean/at-risk" element={<ViceDeanAtRiskPage />} />
+              <Route path="/vice-dean/blocked" element={<BlockedStudentsPage />} />
               <Route path="/vice-dean/performance" element={<ViceDeanPerformancePage />} />
               <Route path="/vice-dean/curriculum" element={<ViceDeanCurriculumPage />} />
               <Route path="/vice-dean/announcements" element={<ViceDeanAnnouncementsPage />} />
@@ -369,6 +377,8 @@ const App = () => (
               <Route path="/student/contracts" element={<ContractsPage />} />
               <Route path="/student/library" element={<LibraryPage />} />
               <Route path="/student/dormitory" element={<DormitoryPage />} />
+              <Route path="/student/forum" element={<StudentForumPage />} />
+              <Route path="/student/badges" element={<StudentBadgesPage />} />
               <Route path="/student/announcements" element={<AnnouncementsPage />} />
               <Route path="/student/notifications" element={<NotificationsPage />} />
               <Route path="/student/profile" element={<StudentProfilePage />} />
@@ -448,6 +458,7 @@ const App = () => (
               <Route path="/dormitory-manager/rooms" element={<DormitoryRoomsPage />} />
               <Route path="/dormitory-manager/residents" element={<DormitoryResidentsPage />} />
               <Route path="/dormitory-manager/applications" element={<DormitoryApplicationsPage />} />
+              <Route path="/dormitory-manager/waiting-list" element={<DormitoryWaitingListPage />} />
               <Route path="/dormitory-manager/payments" element={<DormitoryPaymentsPage />} />
               <Route path="/dormitory-manager/announcements" element={<AnnouncementsPage />} />
               <Route path="/dormitory-manager/notifications" element={<NotificationsPage />} />

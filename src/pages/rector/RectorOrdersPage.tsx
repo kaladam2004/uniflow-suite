@@ -1,88 +1,137 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { SmartShell, SmartCard, SmartTable, SmartBadge, SmartStatCard } from "@/components/smart";
-import { ScrollText, Megaphone, FileCheck, Calendar } from "lucide-react";
-import { RECTOR_NAV } from "./_rectorNav";
+import { SmartCard, SmartTable, SmartBadge, SmartStatCard } from "@/components/smart";
+import { Button } from "@/components/ui/button";
+import { format } from "date-fns";
+import { toast } from "sonner";
+import { ShieldCheck, UserX, AlertCircle, FileCheck, CheckCircle2 } from "lucide-react";
 
-interface OrderRow {
-  id: string;
-  title: string;
-  body: string | null;
-  category: string | null;
-  audience_scope: string | null;
-  created_at: string;
-  is_pinned: boolean | null;
-}
+const ORDER_TYPE_LABEL: Record<string, string> = {
+  enroll: "Қабул",
+  expel: "Ихроҷ",
+  academic_leave: "Таътил",
+  reinstate: "Барқарорсозӣ",
+  transfer: "Интиқол",
+};
 
 export default function RectorOrdersPage() {
-  const { profile, user } = useAuth();
-  const [rows, setRows] = useState<OrderRow[]>([]);
-  const [loading, setLoading] = useState(true);
+  const qc = useQueryClient();
+  const { profile } = useAuth();
 
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      setLoading(true);
-      const { data } = await supabase
-        .from("announcements")
-        .select("id, title, body, category, audience_scope, created_at, is_pinned")
-        .order("is_pinned", { ascending: false })
-        .order("created_at", { ascending: false })
-        .limit(100);
-      if (!cancelled) {
-        setRows((data as any) ?? []);
-        setLoading(false);
-      }
-    })();
-    return () => { cancelled = true; };
-  }, []);
+  const { data: orders = [], isLoading } = useQuery({
+    queryKey: ["rector-orders"],
+    queryFn: async () => {
+      // Rector only sees orders that are 'issued' and need final 'executed' status
+      const { data, error } = await supabase
+        .from("student_orders")
+        .select(`
+          id, order_number, order_type, status, reason, order_date, created_at,
+          student:students!student_orders_student_id_fkey(
+            student_id_number,
+            profile:profiles!students_profile_fkey(first_name, last_name)
+          )
+        `)
+        .eq("status", "issued")
+        .order("created_at", { ascending: false });
+      
+      if (error) throw error;
+      return data as any[];
+    },
+  });
 
-  const pinned = rows.filter(r => r.is_pinned).length;
-  const lastWeek = rows.filter(r => {
-    const d = new Date(r.created_at);
-    return Date.now() - d.getTime() < 7 * 86400 * 1000;
-  }).length;
+  const finalizeOrder = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("student_orders").update({ status: "executed" }).eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["rector-orders"] });
+      toast.success("Фармон ниҳоӣ шуд (Executed)");
+    },
+    onError: (e: any) => toast.error(e.message),
+  });
 
-  const userName = [profile?.first_name, profile?.last_name].filter(Boolean).join(" ") || user?.email || "Ректор";
+  const stats = {
+    expel: orders.filter(o => o.order_type === "expel").length,
+    academic: orders.filter(o => o.order_type === "academic_leave").length,
+    waiting: orders.length,
+  };
 
   return (
-    <SmartShell
-      brand="SMART UMS · Ректорат"
-      user={{ name: userName, role: "Ректори донишгоҳ", avatarUrl: profile?.avatar_url }}
-      items={RECTOR_NAV}
-      pageTitle="Фармонҳо ва эълонҳо"
-      pageSubtitle="Қарорҳо ва эълонҳои расмии донишгоҳ"
-    >
-      <section className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <SmartStatCard label="Ҳамаи фармонҳо" value={rows.length} icon={ScrollText} tone="rose" />
-        <SmartStatCard label="Сабтшуда (pinned)" value={pinned} icon={FileCheck} tone="amber" />
-        <SmartStatCard label="Дар ҳафтаи охир" value={lastWeek} icon={Calendar} tone="cyan" />
-        <SmartStatCard label="Фаъол" value={rows.length} icon={Megaphone} tone="blue" />
-      </section>
+    <div className="space-y-6">
+      <div className="flex items-center gap-3">
+        <ShieldCheck className="h-6 w-6 text-primary" />
+        <div>
+          <h1 className="text-2xl font-bold">Тасдиқи ниҳоии фармонҳо</h1>
+          <p className="text-xs text-muted-foreground uppercase tracking-widest font-mono">Rector's Approval Queue</p>
+        </div>
+      </div>
 
-      <SmartCard number={1} title="Рӯйхати фармонҳо" flush>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <SmartStatCard label="Инзори ихроҷ" value={stats.expel} icon={UserX} tone="rose" />
+        <SmartStatCard label="Таътили академӣ" value={stats.academic} icon={AlertCircle} tone="amber" />
+        <SmartStatCard label="Ҳамагӣ барои тасдиқ" value={stats.waiting} icon={FileCheck} tone="blue" />
+      </div>
+
+      <SmartCard 
+        title="Навбати тасдиқи ниҳоӣ" 
+        number="01"
+        description="Фармонҳое, ки аз тарафи Департаменти таълим омода шудаанд"
+      >
         <SmartTable
+          rows={orders}
+          rowKey={(r) => r.id}
+          emptyMessage={isLoading ? "Боргузорӣ…" : "Ягон фармон барои тасдиқ нест"}
           columns={[
-            { key: "n", header: "№", width: "40px", render: (_: any, i: number) => i + 1 },
-            {
-              key: "title", header: "Унвон", render: (r: OrderRow) => (
-                <div>
-                  <div className="font-medium">{r.title}</div>
-                  {r.body && <div className="mt-0.5 line-clamp-1 text-[11.5px] text-[hsl(var(--sm-text-muted))]">{r.body}</div>}
+            { 
+              key: "num", 
+              header: "№ Фармон", 
+              width: "120px",
+              render: (r) => <span className="font-mono text-xs font-bold text-primary">{r.order_number || "БЕ РАҚАМ"}</span> 
+            },
+            { 
+              key: "name", 
+              header: "Донишҷӯ", 
+              render: (r) => (
+                <div className="font-semibold text-sm">
+                  {r.student?.profile?.last_name} {r.student?.profile?.first_name}
                 </div>
+              ) 
+            },
+            { 
+              key: "type", 
+              header: "Намуд", 
+              width: "120px",
+              render: (r) => <SmartBadge variant={r.order_type === "expel" ? "danger" : "info"}>{ORDER_TYPE_LABEL[r.order_type] || r.order_type}</SmartBadge> 
+            },
+            { 
+              key: "reason", 
+              header: "Сабаб", 
+              render: (r) => <span className="text-xs text-muted-foreground italic line-clamp-1">{r.reason || "—"}</span> 
+            },
+            { 
+              key: "date", 
+              header: "Санаи интишор", 
+              width: "120px",
+              render: (r) => <span className="text-xs">{format(new Date(r.created_at), "dd.MM.yyyy HH:mm")}</span> 
+            },
+            {
+              key: "actions",
+              header: "Амал",
+              width: "150px",
+              render: (r) => (
+                <Button size="sm" className="h-8 px-4 text-[10px] uppercase font-black tracking-widest bg-emerald-600 hover:bg-emerald-700"
+                  onClick={() => finalizeOrder.mutate(r.id)}
+                  disabled={finalizeOrder.isPending}>
+                  <CheckCircle2 className="h-3 w-3 mr-1.5" /> ТАСДИҚИ НИҲОӢ
+                </Button>
               ),
             },
-            { key: "cat", header: "Категория", render: (r: OrderRow) => r.category ? <SmartBadge variant="info">{r.category}</SmartBadge> : <span className="text-[hsl(var(--sm-text-muted))]">—</span> },
-            { key: "scope", header: "Доира", render: (r: OrderRow) => <SmartBadge variant="violet">{r.audience_scope ?? "all"}</SmartBadge> },
-            { key: "pin", header: "Сабт", render: (r: OrderRow) => r.is_pinned ? <SmartBadge variant="warn">Сабтшуда</SmartBadge> : <span className="text-[hsl(var(--sm-text-muted))]">—</span> },
-            { key: "date", header: "Сана", render: (r: OrderRow) => new Date(r.created_at).toLocaleDateString("ru-RU") },
           ]}
-          rows={rows}
-          rowKey={(r) => r.id}
-          emptyMessage={loading ? "Бор шуда истодааст..." : "Фармон нест"}
         />
       </SmartCard>
-    </SmartShell>
+    </div>
   );
 }

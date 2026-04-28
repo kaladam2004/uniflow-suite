@@ -9,7 +9,9 @@ import { Progress } from "@/components/ui/progress";
 import { Separator } from "@/components/ui/separator";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Users, TrendingUp, GraduationCap, CalendarDays, FileCheck, ScrollText, AlertTriangle } from "lucide-react";
+import { Users, TrendingUp, GraduationCap, CalendarDays, FileCheck, ScrollText, AlertTriangle, Download } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { ProgressReportPrint } from "@/components/smart/ProgressReportPrint";
 
 const gradeColor: Record<string, string> = {
   A: "bg-green-100 text-green-800", B: "bg-blue-100 text-blue-800",
@@ -35,6 +37,7 @@ export default function ParentPortalPage() {
   const { t } = useTranslation();
   const { user } = useAuth();
   const [selectedStudentId, setSelectedStudentId] = useState<string | null>(null);
+  const [isPrinting, setIsPrinting] = useState(false);
 
   // ── parent profile ─────────────────────────────────────────
   const { data: parentProfile } = useQuery({
@@ -134,12 +137,48 @@ export default function ParentPortalPage() {
 
   return (
     <div className="max-w-6xl space-y-6">
-      <div className="flex items-center gap-3">
-        <Users className="h-6 w-6 text-primary" />
-        <h1 className="text-2xl font-bold">{t("parentPortal.title")}</h1>
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <Users className="h-6 w-6 text-primary" />
+          <h1 className="text-2xl font-bold">{t("parentPortal.title")}</h1>
+        </div>
+        {student && (
+          <div className="flex gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setIsPrinting(!isPrinting)}
+              className={isPrinting ? "bg-slate-100" : ""}
+            >
+              <FileCheck className="h-4 w-4 mr-1" />
+              {isPrinting ? "Баргаштан" : "Гузориши PDF"}
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                const rows = [["Фан", "Навъ", "Бал", "Сана"]];
+                (ratings as any[]).forEach(r => {
+                  rows.push([r.subject?.name_tg ?? "—", r.kind ?? "—", String(r.score ?? ""), r.created_at ? new Date(r.created_at).toLocaleDateString("ru-RU") : "—"]);
+                });
+                const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g,'""')}"`).join(",")).join("\n");
+                const blob = new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8;" });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a"); a.href = url; a.download = "guzorish.csv"; a.click();
+                URL.revokeObjectURL(url);
+              }}
+            >
+              <Download className="h-4 w-4 mr-1" />
+              CSV
+            </Button>
+          </div>
+        )}
       </div>
 
-      <div className="grid lg:grid-cols-4 gap-6">
+      {isPrinting ? (
+        <ProgressReportPrint studentId={student!.id} />
+      ) : (
+        <div className="grid lg:grid-cols-4 gap-6">
         {/* Children list */}
         <div className="space-y-2">
           <p className="text-xs font-semibold text-muted-foreground uppercase">{t("parentPortal.children")}</p>
@@ -272,8 +311,9 @@ export default function ParentPortalPage() {
               </Tabs>
             </>
           )}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

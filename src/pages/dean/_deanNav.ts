@@ -13,6 +13,7 @@ import {
   CalendarDays,
   FileText,
   ScrollText,
+  ShieldAlert,
 } from "lucide-react";
 import type { SmartSidebarItem } from "@/components/smart";
 
@@ -27,6 +28,7 @@ export const DEAN_NAV: SmartSidebarItem[] = [
   { to: "/dean/performance", label: "Натиҷаҳо ва GPA", icon: TrendingUp },
   { to: "/dean/exams", label: "Имтиҳоноти факултет", icon: Award },
   { to: "/dean/approvals", label: "Тасдиқҳо", icon: ClipboardCheck },
+  { to: "/dean/blocked", label: "Блокшудагон", icon: ShieldAlert },
   { to: "/dean/contracts", label: "Шартномаҳо", icon: Receipt },
   { to: "/dean/announcements", label: "Эълонҳо", icon: Megaphone },
   { to: "/dean/calendar", label: "Тақвими таълим", icon: CalendarDays },

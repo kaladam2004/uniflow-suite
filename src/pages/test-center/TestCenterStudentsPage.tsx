@@ -21,7 +21,7 @@ export default function TestCenterStudentsPage() {
       const { data, error } = await supabase
         .from("quiz_attempts")
         .select(
-          "id, score, max_score, passed, submitted_at, quiz_set_id, student_id"
+          "id, score, max_score, is_passed, submitted_at, quiz_set_id, student_id"
         )
         .order("submitted_at", { ascending: false });
       if (error) throw error;
@@ -88,7 +88,7 @@ export default function TestCenterStudentsPage() {
     quizTitle: quizMap[a.quiz_set_id] ?? "—",
     score: a.score,
     maxScore: a.max_score,
-    passed: a.passed,
+    passed: a.is_passed,
     submittedAt: a.submitted_at,
   }));
 

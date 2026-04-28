@@ -172,279 +172,309 @@ export default function Dashboard() {
   // --- Student UI ---
   if (isStudent && studentData) {
     return (
-      <div className="space-y-6 max-w-7xl">
-        {/* Welcome banner */}
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-700 p-6 md:p-8 text-white shadow-xl">
-          <div className="relative z-10 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-            <div className="space-y-2">
-              <div className="flex items-center gap-2">
-                <Sparkles className="h-4 w-4 text-blue-200" />
-                <span className="text-xs uppercase tracking-wider text-blue-100 font-semibold">
-                  ХУШ ОМАДЕД БА SMART UMS
-                </span>
-              </div>
-              <h1 className="text-2xl md:text-4xl font-extrabold tracking-tight">
-                Салом, {profile?.first_name}!
-              </h1>
-              <div className="flex items-center gap-2 text-blue-100 italic">
-                <GraduationCap className="h-4 w-4" />
-                <span>Гурӯҳи {studentData.student.group?.name} • Курси {studentData.student.course}</span>
-              </div>
+      <div className="space-y-8 pb-10">
+        {/* Welcome Section */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 bg-gradient-to-br from-indigo-600 via-blue-600 to-blue-700 p-8 rounded-3xl text-white shadow-xl relative overflow-hidden">
+          <div className="relative z-10 space-y-2">
+            <div className="flex items-center gap-2 text-blue-100 font-bold text-xs uppercase tracking-widest">
+              <Zap className="h-4 w-4" />
+              Донишгоҳи давлатии ҳуқуқ, бизнес ва сиёсати Тоҷикистон
             </div>
-            <div className="flex gap-3">
-              <Button asChild variant="secondary" className="bg-white/10 hover:bg-white/20 border-0 text-white backdrop-blur-md">
-                <Link to="/profile"><Users className="h-4 w-4 mr-2" />Профил</Link>
-              </Button>
-            </div>
+            <h2 className="text-3xl md:text-4xl font-black">
+              Салом, {profile?.first_name}!
+            </h2>
+            <p className="text-blue-100 font-medium">
+              Гурӯҳи <b>{studentData.student.group?.name}</b> · Курси <b>{studentData.student.course}</b>
+            </p>
           </div>
-          <div className="absolute -right-20 -bottom-20 h-64 w-64 rounded-full bg-blue-400/20 blur-3xl" />
+          <div className="relative z-10 flex flex-wrap gap-3">
+            <Button asChild size="lg" className="rounded-full bg-white text-blue-600 hover:bg-blue-50 border-0 shadow-lg">
+              <Link to="/student/profile">
+                <Users className="h-4 w-4 mr-2" />
+                Профили ман
+              </Link>
+            </Button>
+            <Button asChild variant="outline" size="lg" className="rounded-full bg-white/10 hover:bg-white/20 border-white/20 text-white backdrop-blur-md">
+              <Link to="/student/notifications">
+                <Bell className="h-4 w-4 mr-2" />
+                Огоҳиҳо
+              </Link>
+            </Button>
+          </div>
+          {/* Background Orbs */}
+          <div className="absolute right-[-40px] top-[-40px] w-64 h-64 bg-white/10 rounded-full blur-3xl pointer-events-none" />
+          <div className="absolute left-[-40px] bottom-[-40px] w-48 h-48 bg-blue-400/20 rounded-full blur-2xl pointer-events-none" />
         </div>
 
-        {/* Quick Stats Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <Card className="bg-white/50 backdrop-blur-sm border-blue-100 hover:shadow-md transition-all">
-            <CardContent className="p-5 flex items-center justify-between">
-              <div>
-                <p className="text-xs font-semibold text-muted-foreground uppercase">GPA</p>
-                <p className="text-3xl font-bold text-blue-600 mt-1">{studentData.gpa}</p>
-              </div>
-              <div className="h-12 w-12 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center">
-                <TrendingUp className="h-6 w-6" />
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="bg-white/50 backdrop-blur-sm border-green-100 hover:shadow-md transition-all">
-            <CardContent className="p-5 flex items-center justify-between">
-              <div>
-                <p className="text-xs font-semibold text-muted-foreground uppercase">Иштирок</p>
-                <p className="text-3xl font-bold text-green-600 mt-1">{studentData.attendance}%</p>
-              </div>
-              <div className="h-12 w-12 rounded-xl bg-green-100 text-green-600 flex items-center justify-center">
-                <CheckCircle2 className="h-6 w-6" />
-              </div>
-            </CardContent>
-            <div className="px-5 pb-4">
-              <Progress value={studentData.attendance} className="h-1.5 bg-green-100" />
+        <EightBlockGrid>
+          {/* Block 1: GPA */}
+          <PremiumCard
+            title="GPA"
+            description="Нишондиҳандаи миёна"
+            icon={TrendingUp}
+            iconColor="text-indigo-500"
+            className="bg-indigo-50/30 border-indigo-100"
+          >
+            <div className="flex items-end justify-between">
+              <span className="text-4xl font-black text-indigo-600">{studentData.gpa}</span>
+              <Badge variant="outline" className="bg-indigo-100/50 border-indigo-200 text-indigo-700">Аъло</Badge>
             </div>
-          </Card>
+          </PremiumCard>
 
-          <Card className="bg-white/50 backdrop-blur-sm border-amber-100 hover:shadow-md transition-all">
-            <CardContent className="p-5 flex items-center justify-between">
-              <div>
-                <p className="text-xs font-semibold text-muted-foreground uppercase">Бақияи қарз</p>
-                <p className="text-3xl font-bold text-amber-600 mt-1">{studentData.balance} TJS</p>
+          {/* Block 2: Attendance */}
+          <PremiumCard
+            title="Иштирок"
+            description="Давомот дар дарсҳо"
+            icon={CheckCircle2}
+            iconColor="text-emerald-500"
+            className="bg-emerald-50/30 border-emerald-100"
+          >
+            <div className="flex flex-col gap-3">
+              <div className="flex items-end justify-between">
+                <span className="text-4xl font-black text-emerald-600">{studentData.attendance}%</span>
+                <span className="text-xs font-bold text-emerald-700">Муқаррарӣ</span>
               </div>
-              <div className="h-12 w-12 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center">
-                <CreditCard className="h-6 w-6" />
-              </div>
-            </CardContent>
-          </Card>
+              <Progress value={studentData.attendance} className="h-1.5 bg-emerald-100" />
+            </div>
+          </PremiumCard>
 
-          <Card className="bg-white/50 backdrop-blur-sm border-purple-100 hover:shadow-md transition-all">
-            <CardContent className="p-5 flex items-center justify-between">
-              <div>
-                <p className="text-xs font-semibold text-muted-foreground uppercase">Вазифаҳо</p>
-                <p className="text-3xl font-bold text-purple-600 mt-1">{studentData.hwCount}</p>
-              </div>
-              <div className="h-12 w-12 rounded-xl bg-purple-100 text-purple-600 flex items-center justify-center">
-                <BookOpen className="h-6 w-6" />
-              </div>
-            </CardContent>
-          </Card>
-        </div>
+          {/* Block 3: Debt / Balance */}
+          <PremiumCard
+            title="Шартнома"
+            description="Бақияи қарз"
+            icon={CreditCard}
+            iconColor="text-rose-500"
+            className="bg-rose-50/30 border-rose-100"
+          >
+            <div className="flex items-end justify-between">
+              <span className="text-3xl font-black text-rose-600">{studentData.balance} <small className="text-sm">TJS</small></span>
+              <Link to="/student/contracts" className="text-xs font-bold text-rose-700 flex items-center hover:underline">
+                Пардохт <ChevronRight className="h-3 w-3 ml-0.5" />
+              </Link>
+            </div>
+          </PremiumCard>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Today's Schedule */}
-          <Card className="lg:col-span-2 border-none shadow-premium bg-white/80">
-            <CardHeader className="flex flex-row items-center justify-between border-b border-gray-50 pb-4">
-              <div className="flex items-center gap-2">
-                <CalendarDays className="h-5 w-5 text-blue-600" />
-                <CardTitle className="text-lg">Ҷадвали имрӯз</CardTitle>
-              </div>
-              <Button variant="ghost" size="sm" asChild>
-                <Link to="/schedule" className="text-blue-600">Ҳамааш <ChevronRight className="h-4 w-4 ml-1" /></Link>
+          {/* Block 4: Homework */}
+          <PremiumCard
+            title="Вазифаҳо"
+            description="Вазифаҳои фаъол"
+            icon={BookOpen}
+            iconColor="text-amber-500"
+            className="bg-amber-50/30 border-amber-100"
+          >
+            <div className="flex items-end justify-between">
+              <span className="text-4xl font-black text-amber-600">{studentData.hwCount}</span>
+              <Link to="/student/homework" className="text-xs font-bold text-amber-700 flex items-center hover:underline">
+                Ҳамааш <ChevronRight className="h-3 w-3 ml-0.5" />
+              </Link>
+            </div>
+          </PremiumCard>
+
+          {/* Block 5: Today's Schedule (Spans 2) */}
+          <PremiumCard
+            title="Ҷадвали имрӯз"
+            className="lg:col-span-2"
+            glass
+            actions={
+              <Button variant="ghost" size="sm" asChild className="text-xs font-bold">
+                <Link to="/student/schedule">Ҳамааш <ArrowUpRight className="h-3 w-3 ml-1" /></Link>
               </Button>
-            </CardHeader>
-            <CardContent className="p-0">
-              {studentData.todayLessons.length === 0 ? (
-                <div className="p-12 text-center text-muted-foreground italic">
-                  Имрӯз дарс нест. Истироҳат кунед!
-                </div>
+            }
+          >
+            {studentData.todayLessons.length === 0 ? (
+              <div className="py-10 text-center text-muted-foreground italic">Имрӯз дарс нест. Истироҳат кунед!</div>
+            ) : (
+              <div className="space-y-3">
+                {studentData.todayLessons.map((lesson) => (
+                  <div key={lesson.id} className="flex items-center gap-4 p-3 rounded-xl hover:bg-blue-50/50 transition-colors border border-transparent hover:border-blue-100">
+                    <div className="w-16 h-10 flex items-center justify-center rounded-lg bg-blue-50 text-blue-600 font-bold text-sm">
+                      {lesson.slot?.start_time?.slice(0, 5)}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="font-bold text-sm truncate">{lesson.subject?.name_tg}</p>
+                      <p className="text-xs text-muted-foreground italic">{lesson.slot?.start_time?.slice(0, 5)} - {lesson.slot?.end_time?.slice(0, 5)}</p>
+                    </div>
+                    <Badge variant="outline" className="bg-white">Дарсӣ</Badge>
+                  </div>
+                ))}
+              </div>
+            )}
+          </PremiumCard>
+
+          {/* Block 6: Quick Actions */}
+          <PremiumCard title="Амалҳои зуд" className="bg-gradient-to-br from-indigo-50 to-white border-indigo-100/50">
+            <div className="grid grid-cols-1 gap-2">
+              <Button asChild variant="outline" className="justify-start h-11 bg-white hover:bg-indigo-50 border-indigo-100 text-indigo-700 font-bold rounded-xl">
+                <Link to="/student/homework"><BookOpen className="h-4 w-4 mr-2" /> Вазифаҳои хонагӣ</Link>
+              </Button>
+              <Button asChild variant="outline" className="justify-start h-11 bg-white hover:bg-indigo-50 border-indigo-100 text-indigo-700 font-bold rounded-xl">
+                <Link to="/student/contracts"><CreditCard className="h-4 w-4 mr-2" /> Пардохти таҳсил</Link>
+              </Button>
+              <Button asChild variant="outline" className="justify-start h-11 bg-white hover:bg-indigo-50 border-indigo-100 text-indigo-700 font-bold rounded-xl">
+                <Link to="/student/courses"><BookOpen className="h-4 w-4 mr-2" /> Курсҳои ман</Link>
+              </Button>
+            </div>
+          </PremiumCard>
+
+          {/* Block 7: Notifications */}
+          <PremiumCard
+            title="Огоҳиҳо"
+            actions={
+              <Button variant="ghost" size="sm" asChild className="text-xs">
+                <Link to="/student/notifications">Ҳамааш</Link>
+              </Button>
+            }
+          >
+            <div className="space-y-3">
+              {studentData.notifications.length === 0 ? (
+                <p className="text-xs text-muted-foreground text-center py-4">Огоҳии нав нест</p>
               ) : (
-                <div className="divide-y divide-gray-50">
-                  {studentData.todayLessons.map((lesson) => (
-                    <div key={lesson.id} className="flex items-center gap-4 p-4 hover:bg-blue-50/50 transition-colors">
-                      <div className="w-16 text-center font-mono text-sm font-semibold text-blue-600 bg-blue-50 py-1 rounded">
-                        {lesson.slot?.start_time?.slice(0, 5)}
-                      </div>
-                      <div className="flex-1">
-                        <p className="font-bold text-gray-800">{lesson.subject?.name_tg}</p>
-                        <p className="text-xs text-muted-foreground flex items-center gap-1">
-                          <Clock className="h-3 w-3" /> {lesson.slot?.start_time?.slice(0, 5)} - {lesson.slot?.end_time?.slice(0, 5)}
-                        </p>
-                      </div>
-                      <Badge variant="outline" className="bg-white">Дарсӣ</Badge>
+                studentData.notifications.map((n) => (
+                  <div key={n.id} className="flex gap-3 text-xs p-2 rounded-lg hover:bg-muted/50 transition-colors">
+                    <div className="h-2 w-2 rounded-full bg-blue-500 mt-1.5 shrink-0" />
+                    <div className="space-y-0.5">
+                      <p className="font-bold leading-none line-clamp-1">{n.title}</p>
+                      <p className="text-[10px] text-muted-foreground line-clamp-1">{n.body}</p>
                     </div>
-                  ))}
-                </div>
+                  </div>
+                ))
               )}
-            </CardContent>
-          </Card>
+            </div>
+          </PremiumCard>
 
-          {/* Quick Actions & Notifications */}
-          <div className="space-y-6">
-            <Card className="border-none shadow-premium bg-gradient-to-br from-indigo-50 to-white">
-              <CardHeader className="pb-2">
-                <CardTitle className="text-base font-bold flex items-center gap-2">
-                  <Sparkles className="h-4 w-4 text-indigo-600" /> Амалҳои зуд
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="grid grid-cols-1 gap-2">
-                <Button asChild variant="outline" className="justify-start bg-white hover:bg-indigo-50 border-indigo-100">
-                  <Link to="/homework"><BookOpen className="h-4 w-4 mr-2 text-indigo-600" /> Вазифаҳои хонагӣ</Link>
-                </Button>
-                <Button asChild variant="outline" className="justify-start bg-white hover:bg-indigo-50 border-indigo-100">
-                  <Link to="/contracts"><CreditCard className="h-4 w-4 mr-2 text-indigo-600" /> Пардохти таҳсил</Link>
-                </Button>
-                <Button asChild variant="outline" className="justify-start bg-white hover:bg-indigo-50 border-indigo-100">
-                  <Link to="/my-courses"><BookOpen className="h-4 w-4 mr-2 text-indigo-600" /> Курсҳои ман</Link>
-                </Button>
-              </CardContent>
-            </Card>
-
-            <Card className="border-none shadow-premium">
-              <CardHeader className="pb-3 flex flex-row items-center justify-between">
-                <CardTitle className="text-base font-bold flex items-center gap-2">
-                  <Bell className="h-4 w-4 text-rose-500" /> Огоҳиҳо
-                </CardTitle>
-                {studentData.notifications.length > 0 && (
-                  <Badge variant="destructive" className="animate-pulse">{studentData.notifications.length}</Badge>
-                )}
-              </CardHeader>
-              <CardContent className="space-y-3">
-                {studentData.notifications.length === 0 ? (
-                  <p className="text-sm text-muted-foreground text-center py-4">Огоҳии нав нест</p>
-                ) : (
-                  studentData.notifications.map((n) => (
-                    <div key={n.id} className="flex gap-3 text-sm p-2 rounded-lg hover:bg-muted/50 transition-colors">
-                      <div className="h-2 w-2 rounded-full bg-blue-500 mt-1.5 shrink-0" />
-                      <div className="space-y-0.5">
-                        <p className="font-medium leading-none line-clamp-1">{n.title}</p>
-                        <p className="text-xs text-muted-foreground line-clamp-2">{n.body}</p>
-                      </div>
-                    </div>
-                  ))
-                )}
-                <Button variant="ghost" size="sm" className="w-full text-xs text-muted-foreground" asChild>
-                  <Link to="/notifications">Ҳамаи огоҳиҳо</Link>
-                </Button>
-              </CardContent>
-            </Card>
-          </div>
-        </div>
+          {/* Block 8: AI Risk / Progress */}
+          <PremiumCard
+            title="AI Таҳлил"
+            description="Сатҳи дониш"
+            icon={Sparkles}
+            iconColor="text-purple-500"
+            className="border-purple-200/50 bg-gradient-to-br from-white to-purple-50/30"
+          >
+            <div className="space-y-4">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-semibold text-muted-foreground">Пуррагии курс</span>
+                <span className="font-bold text-purple-600">65%</span>
+              </div>
+              <Progress value={65} className="h-1.5 bg-purple-100" />
+              <p className="text-[10px] text-muted-foreground leading-relaxed">
+                Шумо дар фанни <b>Математика</b> пешрафти хуб доред. Барои баланд бардоштани GPA ба вазифаҳои фанни <b>Физика</b> диққат диҳед.
+              </p>
+            </div>
+          </PremiumCard>
+        </EightBlockGrid>
       </div>
     );
   }
-
-  // --- Admin UI ---
+  // --- Admin / Staff UI (Default) ---
   const statCards = adminStats ? [
     {
       label: t("nav.faculties"),
       value: adminStats.faculties,
       icon: Building2,
-      gradient: "from-primary/10 to-primary/5",
-      iconColor: "text-primary",
+      color: "text-blue-600",
+      bgColor: "bg-blue-50/50",
+      borderColor: "border-blue-100",
     },
     {
       label: t("nav.departments"),
       value: adminStats.departments,
       icon: GraduationCap,
-      gradient: "from-secondary/10 to-secondary/5",
-      iconColor: "text-secondary",
+      color: "text-emerald-600",
+      bgColor: "bg-emerald-50/50",
+      borderColor: "border-emerald-100",
     },
     {
       label: "Донишҷӯён дар хатар",
       value: adminStats.studentsAtRisk,
-      icon: Users,
-      gradient: "from-destructive/10 to-destructive/5",
-      iconColor: "text-destructive",
+      icon: AlertCircle,
+      color: "text-rose-600",
+      bgColor: "bg-rose-50/50",
+      borderColor: "border-rose-100",
     },
     {
       label: "Қарзи умумӣ (TJS)",
       value: adminStats.totalDebt.toLocaleString(),
       icon: TrendingUp,
-      gradient: "from-success/10 to-success/5",
-      iconColor: "text-success",
+      color: "text-amber-600",
+      bgColor: "bg-amber-50/50",
+      borderColor: "border-amber-100",
     },
   ] : [];
 
-
   return (
-    <div className="space-y-6 max-w-7xl">
+    <div className="space-y-8 pb-10">
       {/* Welcome banner */}
-      <div className="relative overflow-hidden rounded-xl bg-gradient-hero p-6 md:p-8 text-primary-foreground shadow-elegant">
-        <div className="ums-accent-strip absolute top-0 left-0 right-0" />
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-          <div className="space-y-2">
-            <div className="flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-accent" />
-              <span className="text-xs uppercase tracking-wider text-primary-foreground/80">
-                SMART UMS
-              </span>
-            </div>
-            <h1 className="text-2xl md:text-3xl font-bold">
-              {t("dashboard.welcome")}, {fullName}
-            </h1>
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-800 to-slate-900 p-8 text-white shadow-xl">
+        <div className="relative z-10 space-y-3">
+          <div className="flex items-center gap-2 text-slate-400 font-bold text-xs uppercase tracking-widest">
+            <Sparkles className="h-4 w-4 text-amber-500" />
+            Панели идоракунии Smart UMS
+          </div>
+          <h1 className="text-3xl font-black">
+            {t("dashboard.welcome")}, {fullName}
+          </h1>
+          <div className="flex items-center gap-2">
             {primaryRole && (
-              <Badge variant="secondary" className="bg-accent text-accent-foreground border-0">
+              <Badge className="bg-amber-500 text-slate-900 border-0 font-bold uppercase tracking-tighter">
                 {t(`roles.${primaryRole}`)}
               </Badge>
             )}
+            <span className="text-slate-400 text-sm font-medium">· Система дар ҳолати муқаррарӣ кор мекунад</span>
           </div>
         </div>
-        <div className="absolute -right-12 -bottom-12 h-48 w-48 rounded-full bg-primary-glow/20 blur-3xl" />
+        <div className="absolute -right-12 -bottom-12 h-64 w-64 rounded-full bg-primary/10 blur-3xl pointer-events-none" />
       </div>
 
-      {/* Insight Widgets */}
       <InsightWidgets />
 
-      {/* Stat cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <EightBlockGrid>
         {statCards.map((s) => (
-          <Card key={s.label} className={`bg-gradient-to-br ${s.gradient} border-border/60`}>
-            <CardContent className="p-5">
-              <div className="flex items-start justify-between">
-                <div>
-                  <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                    {s.label}
-                  </p>
-                  <p className="text-3xl font-bold mt-2">{s.value}</p>
-                </div>
-                <div className={`h-10 w-10 rounded-md bg-background/80 flex items-center justify-center ${s.iconColor}`}>
-                  <s.icon className="h-5 w-5" />
-                </div>
+          <PremiumCard
+            key={s.label}
+            title={s.label}
+            icon={s.icon}
+            iconColor={s.color}
+            className={cn(s.bgColor, s.borderColor)}
+          >
+            <div className="flex items-end justify-between">
+              <span className="text-3xl font-black">{s.value}</span>
+              <div className="h-2 w-16 bg-muted rounded-full overflow-hidden">
+                <div className={cn("h-full w-2/3", s.color.replace("text-", "bg-"))} />
               </div>
-            </CardContent>
-          </Card>
+            </div>
+          </PremiumCard>
         ))}
-      </div>
 
-      {/* Roles overview */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">{t("nav.roles")}</CardTitle>
-        </CardHeader>
-        <CardContent>
+        {/* Roles Details Card */}
+        <PremiumCard
+          title={t("nav.roles")}
+          description="Масъулиятҳои ҷории шумо"
+          className="lg:col-span-2"
+          glass
+        >
           <div className="flex flex-wrap gap-2">
             {roles.map((r) => (
-              <Badge key={r.id} variant="outline" className="text-xs">
+              <Badge key={r.id} variant="secondary" className="px-3 py-1 bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors uppercase text-[10px] font-black tracking-widest border-slate-200">
                 {t(`roles.${r.role}`)}
               </Badge>
             ))}
           </div>
-        </CardContent>
-      </Card>
+        </PremiumCard>
+
+        {/* System Health Card */}
+        <PremiumCard title="Ҳолати система" className="bg-slate-50 border-slate-200">
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold text-muted-foreground uppercase text-[9px] tracking-widest">Сервер</span>
+              <Badge className="bg-emerald-500 hover:bg-emerald-600 border-0 text-[9px]">ONLINE</Badge>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold text-muted-foreground uppercase text-[9px] tracking-widest">Базаи маълумот</span>
+              <Badge className="bg-emerald-500 hover:bg-emerald-600 border-0 text-[9px]">STABLE</Badge>
+            </div>
+          </div>
+        </PremiumCard>
+      </EightBlockGrid>
     </div>
   );
 }

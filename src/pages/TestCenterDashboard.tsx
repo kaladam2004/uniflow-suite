@@ -1,18 +1,19 @@
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Microscope, Play, Square, FileSpreadsheet, AlertCircle } from "lucide-react";
+import { Microscope, Play, Square, FileSpreadsheet, AlertCircle, Sparkles, TrendingUp, Users, Clock } from "lucide-react";
 import { format } from "date-fns";
 import { toast } from "sonner";
+import { PremiumCard } from "@/components/ui/PremiumCard";
+import { EightBlockGrid } from "@/components/dashboard/EightBlockGrid";
+import { cn } from "@/lib/utils";
 
 export default function TestCenterDashboard() {
   const { t } = useTranslation();
 
-  const { data: tests = [], refetch } = useQuery({
+  const { data: tests = [], refetch, isLoading } = useQuery({
     queryKey: ["test-center-active-tests"],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -49,104 +50,160 @@ export default function TestCenterDashboard() {
   const pendingTests = tests.filter((tt: any) => tt.status === "scheduled");
 
   return (
-    <div className="p-6 space-y-6 max-w-7xl">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <Microscope className="h-6 w-6 text-primary" />
-          <h1 className="text-2xl font-bold">{t("nav.testCenter")}</h1>
+    <div className="space-y-8 pb-10">
+      {/* Header Banner */}
+      <div className="relative overflow-hidden rounded-[40px] bg-gradient-to-br from-indigo-900 to-indigo-800 p-10 text-white shadow-2xl">
+        <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-8">
+          <div className="space-y-4">
+            <div className="flex items-center gap-3 text-indigo-300 font-bold text-xs uppercase tracking-[0.3em]">
+              <Sparkles className="h-4 w-4" />
+              AI-POWERED TEST CENTER
+            </div>
+            <h1 className="text-4xl md:text-5xl font-black tracking-tight leading-none">Маркази тестӣ</h1>
+            <p className="text-indigo-200/70 font-medium max-w-md">Идоракунии мутамаркази имтиҳонҳо, тестҳои AI ва мониторинги натиҷаҳои донишҷӯён.</p>
+          </div>
+          <div className="flex gap-4">
+            <Button size="lg" className="rounded-2xl bg-white text-indigo-900 hover:bg-indigo-50 font-black uppercase text-xs tracking-widest shadow-xl shadow-indigo-950/20">
+              <Play className="h-4 w-4 mr-2" /> ИМТИҲОНИ НАВ
+            </Button>
+          </div>
         </div>
+        <div className="absolute -right-20 -bottom-20 w-80 h-80 bg-white/5 rounded-full blur-3xl pointer-events-none" />
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Card className="bg-primary/5 border-primary/20">
-          <CardContent className="pt-4">
-            <p className="text-sm text-muted-foreground uppercase">{t("testCenter.activeTests")}</p>
-            <p className="text-3xl font-bold text-primary">{activeTests.length}</p>
-          </CardContent>
-        </Card>
-        <Card className="bg-yellow-50 dark:bg-yellow-950/20 border-yellow-200 dark:border-yellow-900/50">
-          <CardContent className="pt-4">
-            <p className="text-sm text-muted-foreground uppercase">{t("testCenter.pendingApproval")}</p>
-            <p className="text-3xl font-bold text-yellow-600">{pendingTests.length}</p>
-          </CardContent>
-        </Card>
-        <Card className="bg-muted/40">
-          <CardContent className="pt-4">
-            <p className="text-sm text-muted-foreground uppercase">{t("testCenter.totalTests")}</p>
-            <p className="text-3xl font-bold">{tests.length}</p>
-          </CardContent>
-        </Card>
-      </div>
+      {/* Stats Grid */}
+      <EightBlockGrid>
+        <PremiumCard 
+          title="Тестҳои фаъол" 
+          icon={Play} 
+          iconColor="text-emerald-500"
+          className="bg-emerald-50/50 border-emerald-100"
+        >
+          <div className="flex items-end justify-between">
+            <span className="text-4xl font-black text-slate-800">{activeTests.length}</span>
+            <Badge className="bg-emerald-500 text-white border-0 font-bold uppercase tracking-widest text-[9px]">LIVE NOW</Badge>
+          </div>
+        </PremiumCard>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-lg flex items-center gap-2">
-            <Play className="h-4 w-4" />
-            {t("testCenter.testManagement")}
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t("common.subject")}</TableHead>
-                <TableHead>{t("nav.groups")}</TableHead>
-                <TableHead>{t("common.status")}</TableHead>
-                <TableHead>{t("testCenter.duration")}</TableHead>
-                <TableHead>{t("common.date")}</TableHead>
-                <TableHead className="text-right">{t("common.actions")}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {tests.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={6} className="text-center py-12 text-muted-foreground">
-                    <AlertCircle className="h-8 w-8 mx-auto mb-2 opacity-20" />
-                    {t("common.noData")}
-                  </TableCell>
-                </TableRow>
+        <PremiumCard 
+          title="Дар навбат" 
+          icon={TrendingUp} 
+          iconColor="text-amber-500"
+          className="bg-amber-50/50 border-amber-100"
+        >
+          <div className="flex items-end justify-between">
+            <span className="text-4xl font-black text-slate-800">{pendingTests.length}</span>
+            <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">SCHEDULED</span>
+          </div>
+        </PremiumCard>
+
+        <PremiumCard 
+          title="Ҳамаги тестҳо" 
+          icon={Microscope} 
+          iconColor="text-indigo-500"
+          className="bg-indigo-50/50 border-indigo-100"
+        >
+          <div className="flex items-end justify-between">
+            <span className="text-4xl font-black text-slate-800">{tests.length}</span>
+            <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">DATABASE</span>
+          </div>
+        </PremiumCard>
+
+        <PremiumCard title="AI Ассистент" glass className="lg:col-span-1">
+          <div className="flex items-center gap-3">
+             <div className="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white font-black text-sm shadow-lg shadow-indigo-500/30">AI</div>
+             <p className="text-xs font-bold text-slate-600">84% тестҳо бо ёрии AI сохта шудаанд.</p>
+          </div>
+        </PremiumCard>
+      </EightBlockGrid>
+
+      {/* Main Management Area */}
+      <div className="bg-white/80 backdrop-blur-xl rounded-[40px] border border-white shadow-xl overflow-hidden p-8">
+        <div className="flex items-center justify-between mb-8">
+          <h2 className="text-xl font-black text-slate-800 uppercase tracking-widest flex items-center gap-3">
+            <div className="w-2 h-6 bg-indigo-600 rounded-full" />
+            Идоракунии тестҳо
+          </h2>
+          <Button variant="outline" className="rounded-xl border-slate-200 bg-white font-bold text-slate-500">
+             <FileSpreadsheet className="h-4 w-4 mr-2" /> ҲИСОБОТИ УМУМӢ
+          </Button>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full">
+            <thead>
+              <tr className="bg-slate-50 border-b border-slate-100">
+                <th className="px-6 py-4 text-left text-[10px] font-black uppercase tracking-widest text-slate-400">Фан ва Гурӯҳ</th>
+                <th className="px-6 py-4 text-left text-[10px] font-black uppercase tracking-widest text-slate-400">Ҳолат</th>
+                <th className="px-6 py-4 text-left text-[10px] font-black uppercase tracking-widest text-slate-400">Давомнокӣ</th>
+                <th className="px-6 py-4 text-left text-[10px] font-black uppercase tracking-widest text-slate-400">Сана</th>
+                <th className="px-6 py-4 text-right text-[10px] font-black uppercase tracking-widest text-slate-400">Амалҳо</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-50">
+              {isLoading ? (
+                Array.from({ length: 5 }).map((_, i) => (
+                  <tr key={i} className="animate-pulse"><td colSpan={5} className="h-16 bg-slate-50/50" /></tr>
+                ))
+              ) : tests.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="py-20 text-center text-slate-300 italic">
+                    <AlertCircle className="h-10 w-10 mx-auto mb-4 opacity-20" />
+                    Ягон тест дар база мавҷуд нест
+                  </td>
+                </tr>
               ) : (
                 tests.map((test: any) => (
-                  <TableRow key={test.id}>
-                    <TableCell className="font-medium">{test.subject?.name_tg}</TableCell>
-                    <TableCell>{test.group?.name}</TableCell>
-                    <TableCell>
-                      <Badge 
-                        variant={test.status === "active" ? "default" : test.status === "completed" ? "secondary" : "outline"}
-                        className={test.status === "scheduled" ? "bg-yellow-100 text-yellow-800 border-yellow-200" : ""}
-                      >
+                  <tr key={test.id} className="group hover:bg-slate-50 transition-colors">
+                    <td className="px-6 py-6 font-bold">
+                      <div className="text-slate-800">{test.subject?.name_tg}</div>
+                      <div className="text-[10px] text-slate-400 flex items-center gap-1 mt-1">
+                        <Users className="h-3 w-3" /> {test.group?.name}
+                      </div>
+                    </td>
+                    <td className="px-6 py-6">
+                      <Badge className={cn(
+                        "rounded-full px-3 py-1 font-black uppercase text-[9px] tracking-widest border",
+                        test.status === "active" ? "bg-emerald-50 text-emerald-600 border-emerald-100" : 
+                        test.status === "completed" ? "bg-slate-100 text-slate-400 border-slate-200" :
+                        "bg-indigo-50 text-indigo-600 border-indigo-100"
+                      )}>
                         {test.status}
                       </Badge>
-                    </TableCell>
-                    <TableCell>{test.time_limit_min ?? "—"} мин</TableCell>
-                    <TableCell className="text-xs text-muted-foreground">
-                      {test.starts_at ? format(new Date(test.starts_at), "dd.MM.yyyy HH:mm") : "—"}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-2">
+                    </td>
+                    <td className="px-6 py-6 font-black text-slate-600 text-sm">
+                      <div className="flex items-center gap-2">
+                        <Clock className="h-3 w-3 text-slate-300" />
+                        {test.time_limit_min ?? "—"} мин
+                      </div>
+                    </td>
+                    <td className="px-6 py-6 text-xs text-slate-500 font-bold uppercase tracking-widest">
+                       {test.starts_at ? format(new Date(test.starts_at), "dd MMM, HH:mm") : "—"}
+                    </td>
+                    <td className="px-6 py-6 text-right">
+                      <div className="flex justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
                         {test.status === "scheduled" && (
-                          <Button size="sm" onClick={() => handleStatusChange(test.id, "active")}>
-                            {t("testCenter.activate")}
+                          <Button size="sm" className="rounded-xl bg-emerald-600 font-black h-9 px-4" onClick={() => handleStatusChange(test.id, "active")}>
+                            ФАЪОЛ КАРДАН
                           </Button>
                         )}
                         {test.status === "active" && (
-                          <Button size="sm" variant="destructive" onClick={() => handleStatusChange(test.id, "completed")}>
-                            <Square className="h-3.5 w-3.5 mr-1" />
-                            {t("testCenter.stop")}
+                          <Button size="sm" variant="destructive" className="rounded-xl font-black h-9 px-4" onClick={() => handleStatusChange(test.id, "completed")}>
+                            <Square className="h-3 w-3 mr-2" /> ҚАТЪ КАРДАН
                           </Button>
                         )}
-                        <Button size="sm" variant="outline">
-                          <FileSpreadsheet className="h-3.5 w-3.5" />
+                        <Button size="sm" variant="outline" className="rounded-xl border-slate-200 h-9 w-9 p-0">
+                          <FileSpreadsheet className="h-4 w-4" />
                         </Button>
                       </div>
-                    </TableCell>
-                  </TableRow>
+                    </td>
+                  </tr>
                 ))
               )}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+            </tbody>
+          </table>
+        </div>
+      </div>
     </div>
   );
 }

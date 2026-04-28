@@ -48,7 +48,7 @@ export default function ParentPerformancePage() {
     queryFn: async () => {
       const { data } = await supabase
         .from("ratings")
-        .select("id, student_id, score, kind, created_at, subject:subjects(name)")
+        .select("id, student_id, score, kind, created_at, subject:subjects(name_tg)")
         .in("student_id", studentIds)
         .order("created_at", { ascending: false });
       return data ?? [];
@@ -138,7 +138,7 @@ export default function ParentPerformancePage() {
                 {recentRatings.map((r: any) => (
                   <TableRow key={r.id}>
                     <TableCell>{studentName(r.student_id)}</TableCell>
-                    <TableCell>{(r.subject as any)?.name ?? "—"}</TableCell>
+                    <TableCell>{(r.subject as any)?.name_tg ?? "—"}</TableCell>
                     <TableCell className="text-center font-semibold">{r.score ?? "—"}</TableCell>
                     <TableCell className="text-center">
                       <Badge variant={kindVariant(r.kind)}>{kindLabel(r.kind)}</Badge>

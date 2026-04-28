@@ -1,95 +1,117 @@
-import { useEffect, useState } from "react";
-import { useTranslation } from "react-i18next";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
-import { Search } from "lucide-react";
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-
-interface AuditLog {
-  id: string;
-  actor_email: string | null;
-  action: string;
-  entity_type: string;
-  entity_id: string | null;
-  created_at: string;
-}
+import { SmartCard, SmartTable, SmartBadge, SmartStatCard } from "@/components/smart";
+import { Search, ShieldAlert, History, UserCheck, Smartphone } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { format } from "date-fns";
 
 export default function AuditLogsPage() {
-  const { t } = useTranslation();
-  const [items, setItems] = useState<AuditLog[]>([]);
   const [search, setSearch] = useState("");
-  const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    void (async () => {
-      const { data } = await supabase
+  const { data: logs = [], isLoading } = useQuery({
+    queryKey: ["audit-logs"],
+    queryFn: async () => {
+      const { data, error } = await supabase
         .from("audit_logs")
-        .select("id, actor_email, action, entity_type, entity_id, created_at")
+        .select(`
+          id, action, created_at, resource_type, ip_address, details,
+          profile:profiles!audit_logs_user_id_fkey(first_name, last_name, avatar_url)
+        `)
         .order("created_at", { ascending: false })
-        .limit(200);
-      setItems((data ?? []) as AuditLog[]);
-      setLoading(false);
-    })();
-  }, []);
+        .limit(300);
+      
+      if (error) throw error;
+      return (data ?? []) as any[];
+    },
+  });
 
-  const filtered = items.filter((x) =>
-    [x.action, x.entity_type, x.actor_email ?? ""].some((s) =>
-      s.toLowerCase().includes(search.toLowerCase()),
-    ),
+  const filteredLogs = logs.filter(l => 
+    l.action.toLowerCase().includes(search.toLowerCase()) || 
+    l.resource_type?.toLowerCase().includes(search.toLowerCase()) ||
+    (l.profile?.last_name + " " + l.profile?.first_name).toLowerCase().includes(search.toLowerCase())
   );
 
+  const stats = {
+    total: logs.length,
+    today: logs.filter(l => format(new Date(l.created_at), "yyyy-MM-dd") === format(new Date(), "yyyy-MM-dd")).length,
+    uniqueUsers: new Set(logs.map(l => l.user_id)).size,
+  };
+
   return (
-    <div className="space-y-4 max-w-7xl">
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("nav.auditLogs")}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="relative mb-4 max-w-sm">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder={t("common.search")}
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="pl-9"
+    <div className="space-y-6">
+      <div className="flex items-center gap-3">
+        <ShieldAlert className="h-6 w-6 text-primary" />
+        <h1 className="text-2xl font-bold">Сабти амалҳои система (Audit Logs)</h1>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <SmartStatCard label="Ҳамагӣ амалҳо" value={stats.total} icon={History} tone="blue" />
+        <SmartStatCard label="Имрӯз" value={stats.today} icon={Smartphone} tone="rose" />
+        <SmartStatCard label="Корбарони фаъол" value={stats.uniqueUsers} icon={UserCheck} tone="green" />
+      </div>
+
+      <SmartCard 
+        title="Рӯйхати амалҳо" 
+        number="01"
+        action={
+          <div className="relative w-64">
+            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input 
+              placeholder="Ҷустуҷӯ..." 
+              value={search} 
+              onChange={e => setSearch(e.target.value)}
+              className="h-9 pl-9 text-xs rounded-xl border-slate-200 bg-slate-50 focus:bg-white" 
             />
           </div>
-          <div className="rounded-md border overflow-hidden">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Сана / Дата</TableHead>
-                  <TableHead>Корбар / Пользователь</TableHead>
-                  <TableHead>Амал / Действие</TableHead>
-                  <TableHead>Сущность</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {loading ? (
-                  <TableRow><TableCell colSpan={4} className="text-center text-sm py-8 text-muted-foreground">{t("common.loading")}</TableCell></TableRow>
-                ) : filtered.length === 0 ? (
-                  <TableRow><TableCell colSpan={4} className="text-center text-sm py-8 text-muted-foreground">—</TableCell></TableRow>
-                ) : filtered.map((log) => (
-                  <TableRow key={log.id}>
-                    <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
-                      {new Date(log.created_at).toLocaleString()}
-                    </TableCell>
-                    <TableCell className="text-sm">{log.actor_email ?? "—"}</TableCell>
-                    <TableCell>
-                      <Badge variant="secondary" className="font-mono text-[10px]">{log.action}</Badge>
-                    </TableCell>
-                    <TableCell className="text-xs font-mono text-muted-foreground">{log.entity_type}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-        </CardContent>
-      </Card>
+        }
+      >
+        <SmartTable
+          rows={filteredLogs}
+          rowKey={(r) => r.id}
+          emptyMessage={isLoading ? "Боргузорӣ…" : "Ягон сабт ёфт нашуд"}
+          columns={[
+            { 
+              key: "date", 
+              header: "Вақт", 
+              width: "160px",
+              render: (r) => (
+                <div className="text-xs font-mono text-muted-foreground">
+                  {format(new Date(r.created_at), "dd.MM.yyyy HH:mm:ss")}
+                </div>
+              ) 
+            },
+            { 
+              key: "user", 
+              header: "Корбар", 
+              render: (r) => (
+                <div className="font-semibold text-sm">
+                  {r.profile ? `${r.profile.last_name} ${r.profile.first_name}` : "Система / Робот"}
+                </div>
+              ) 
+            },
+            { 
+              key: "action", 
+              header: "Амал", 
+              render: (r) => (
+                <div className="flex items-center gap-2">
+                  <SmartBadge variant="violet">{r.action}</SmartBadge>
+                  <span className="text-[10px] text-muted-foreground font-mono">{r.resource_type}</span>
+                </div>
+              ) 
+            },
+            { 
+              key: "ip", 
+              header: "IP / Шарҳ", 
+              render: (r) => (
+                <div className="text-[10px] text-muted-foreground truncate max-w-[200px]">
+                  {r.ip_address || "—"} {r.details ? JSON.stringify(r.details) : ""}
+                </div>
+              ) 
+            },
+          ]}
+        />
+      </SmartCard>
     </div>
   );
 }

@@ -1,25 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { Users } from "lucide-react";
-
-type StudentRow = {
-  id: string;
-  student_id_number: string;
-  course: number;
-  status: string;
-  profile: { first_name: string; last_name: string } | null;
-};
+import { SmartCard, SmartTable, SmartBadge, SmartStatCard } from "@/components/smart";
+import { Users, UserCheck, UserX, GraduationCap } from "lucide-react";
 
 export default function CuratorStudentsPage() {
   const { user } = useAuth();
@@ -38,6 +21,7 @@ export default function CuratorStudentsPage() {
       return data;
     },
   });
+
   const groupId = curatorRole?.group_id;
 
   const { data: students = [], isLoading } = useQuery({
@@ -46,94 +30,87 @@ export default function CuratorStudentsPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("students")
-        .select("id, student_id_number, course, status, profile:profiles(first_name, last_name)")
+        .select(`
+          id, student_id_number, course, status, 
+          profile:profiles!students_profile_fkey(first_name, last_name, avatar_url)
+        `)
         .eq("group_id", groupId!)
         .order("student_id_number");
       if (error) throw error;
-      return (data ?? []) as StudentRow[];
+      return (data ?? []) as any[];
     },
   });
 
-  const statusLabel = (s: string) => {
-    if (s === "active") return "Фаъол";
-    if (s === "inactive") return "Ғайрифаъол";
-    return s;
-  };
-
-  const statusVariant = (
-    s: string
-  ): "default" | "secondary" | "destructive" | "outline" => {
-    if (s === "active") return "default";
-    if (s === "inactive") return "secondary";
-    return "outline";
+  const stats = {
+    total: students.length,
+    active: students.filter(s => s.status === "active").length,
+    inactive: students.filter(s => s.status !== "active").length,
   };
 
   return (
-    <div className="space-y-6 p-4 md:p-6">
+    <div className="space-y-6">
       <div className="flex items-center gap-3">
         <Users className="h-6 w-6 text-primary" />
-        <h1 className="text-2xl font-bold">Донишҷӯёни гурӯҳ</h1>
+        <h1 className="text-2xl font-bold">Донишҷӯёни гурӯҳ (Куратор)</h1>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <Card className="p-4 flex flex-col gap-1">
-          <span className="text-sm text-muted-foreground">Ҳамагӣ донишҷӯён</span>
-          <span className="text-3xl font-bold">{students.length}</span>
-        </Card>
-        <Card className="p-4 flex flex-col gap-1">
-          <span className="text-sm text-muted-foreground">Фаъол</span>
-          <span className="text-3xl font-bold text-green-600">
-            {students.filter((s) => s.status === "active").length}
-          </span>
-        </Card>
-        <Card className="p-4 flex flex-col gap-1">
-          <span className="text-sm text-muted-foreground">Ғайрифаъол</span>
-          <span className="text-3xl font-bold text-muted-foreground">
-            {students.filter((s) => s.status !== "active").length}
-          </span>
-        </Card>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <SmartStatCard label="Ҳамагӣ донишҷӯён" value={stats.total} icon={Users} tone="blue" />
+        <SmartStatCard label="Фаъол" value={stats.active} icon={UserCheck} tone="green" />
+        <SmartStatCard label="Ғайрифаъол" value={stats.inactive} icon={UserX} tone="rose" />
       </div>
 
-      <Card>
-        {isLoading ? (
-          <div className="p-8 text-center text-sm text-muted-foreground">Боргузорӣ...</div>
-        ) : students.length === 0 ? (
-          <div className="p-8 text-center text-sm text-muted-foreground">Маълумот нест</div>
-        ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>#</TableHead>
-                <TableHead>Рақами студентӣ</TableHead>
-                <TableHead>Насаб ва ном</TableHead>
-                <TableHead>Курс</TableHead>
-                <TableHead>Ҳолат</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {students.map((student, idx) => (
-                <TableRow key={student.id}>
-                  <TableCell className="text-muted-foreground">{idx + 1}</TableCell>
-                  <TableCell className="font-mono text-sm">
-                    {student.student_id_number}
-                  </TableCell>
-                  <TableCell>
-                    {student.profile
-                      ? `${student.profile.last_name} ${student.profile.first_name}`
-                      : "—"}
-                  </TableCell>
-                  <TableCell>{student.course}-курс</TableCell>
-                  <TableCell>
-                    <Badge variant={statusVariant(student.status)}>
-                      {statusLabel(student.status)}
-                    </Badge>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        )}
-      </Card>
+      <SmartCard title="Рӯйхати донишҷӯён" number="01">
+        <SmartTable
+          rows={students}
+          rowKey={(r) => r.id}
+          emptyMessage={isLoading ? "Боргузорӣ…" : "Дар ин гурӯҳ донишҷӯ нест"}
+          columns={[
+            { 
+              key: "name", 
+              header: "Донишҷӯ", 
+              render: (r) => (
+                <div className="flex items-center gap-2">
+                  <div className="h-8 w-8 rounded-full bg-slate-100 flex items-center justify-center text-[10px] font-bold text-slate-400">
+                    {r.profile?.last_name?.[0]}{r.profile?.first_name?.[0]}
+                  </div>
+                  <div>
+                    <div className="font-semibold text-sm">{r.profile?.last_name} {r.profile?.first_name}</div>
+                    <div className="text-[10px] text-muted-foreground font-mono">{r.student_id_number}</div>
+                  </div>
+                </div>
+              ) 
+            },
+            { 
+              key: "course", 
+              header: "Курс", 
+              width: "80px", 
+              numeric: true,
+              render: (r) => <span className="font-bold">{r.course}</span> 
+            },
+            {
+              key: "status",
+              header: "Ҳолат",
+              width: "120px",
+              render: (r) => (
+                <SmartBadge variant={r.status === "active" ? "success" : "neutral"}>
+                  {r.status === "active" ? "Фаъол" : r.status}
+                </SmartBadge>
+              ),
+            },
+            {
+              key: "action",
+              header: "Амал",
+              width: "100px",
+              render: () => (
+                <Button variant="ghost" size="sm" className="h-7 text-[10px] font-bold uppercase tracking-widest text-primary">
+                  Дидан
+                </Button>
+              )
+            }
+          ]}
+        />
+      </SmartCard>
     </div>
   );
 }

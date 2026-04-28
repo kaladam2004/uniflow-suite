@@ -13,6 +13,7 @@ import {
   FileText,
   Inbox,
   Wand2,
+  ShieldAlert,
 } from "lucide-react";
 import type { SmartSidebarItem } from "@/components/smart";
 
@@ -26,6 +27,7 @@ export const VICE_DEAN_NAV: SmartSidebarItem[] = [
   { to: "/vice-dean/groups", label: "Гурӯҳҳо", icon: Users2 },
   { to: "/vice-dean/students", label: "Донишҷӯён", icon: GraduationCap },
   { to: "/vice-dean/at-risk", label: "Донишҷӯёни хатарнок", icon: AlertTriangle },
+  { to: "/vice-dean/blocked", label: "Блокшудагон", icon: ShieldAlert },
   { to: "/vice-dean/performance", label: "Натиҷаҳои таҳсил", icon: TrendingUp },
   { to: "/vice-dean/curriculum", label: "Нақшаи таълимӣ", icon: ClipboardList },
   { to: "/vice-dean/announcements", label: "Эълонҳо", icon: Megaphone },

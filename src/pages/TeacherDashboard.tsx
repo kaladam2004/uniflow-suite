@@ -13,56 +13,30 @@ import {
   Sparkles,
   Star,
   Users,
+  ChevronRight,
+  Zap,
 } from "lucide-react";
 import { format } from "date-fns";
 
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-
-import {
-  LinearShell,
-  LinearCard,
-  LinearCardHeader,
-  LinearStat,
-  LinearEmpty,
-  LinearListRow,
-} from "@/components/linear";
-
-const WEEKDAY_MAP: Record<string, number> = {
-  monday: 1,
-  tuesday: 2,
-  wednesday: 3,
-  thursday: 4,
-  friday: 5,
-  saturday: 6,
-  sunday: 0,
-};
-
-function todayWeekdayKey(): keyof typeof WEEKDAY_MAP {
-  const days: (keyof typeof WEEKDAY_MAP)[] = [
-    "sunday",
-    "monday",
-    "tuesday",
-    "wednesday",
-    "thursday",
-    "friday",
-    "saturday",
-  ];
-  return days[new Date().getDay()];
-}
+import { EightBlockGrid } from "@/components/dashboard/EightBlockGrid";
+import { PremiumCard } from "@/components/ui/PremiumCard";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 
 export default function TeacherDashboard() {
   const { t } = useTranslation();
   const { user, profile } = useAuth();
   const teacherId = user?.id;
 
-  /* ---------------- Active semester ---------------- */
+  // 1. Active semester
   const { data: semester } = useQuery({
     queryKey: ["active-semester"],
     queryFn: async () => {
       const { data } = await supabase
         .from("semesters")
-        .select("id, type, start_date, end_date")
+        .select("id, type, is_current")
         .eq("is_current", true)
         .maybeSingle();
       return data;
@@ -70,16 +44,14 @@ export default function TeacherDashboard() {
   });
   const semesterId = semester?.id ?? null;
 
-  /* ---------------- Teacher loads (subjects + groups) ---------------- */
+  // 2. Teacher loads
   const { data: loads, isLoading: loadsLoading } = useQuery({
     queryKey: ["teacher-loads", teacherId, semesterId],
     enabled: !!teacherId && !!semesterId,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("teacher_loads")
-        .select(
-          "id, hours_per_week, subject:subjects(id,name,code), group:groups(id,name)"
-        )
+        .select("id, hours_per_week, subject:subjects(id,name,code), group:groups(id,name)")
         .eq("teacher_id", teacherId!)
         .eq("semester_id", semesterId!)
         .is("deleted_at", null);
@@ -88,77 +60,38 @@ export default function TeacherDashboard() {
     },
   });
 
-  /* ---------------- Today's schedule ---------------- */
-  const weekdayKey = todayWeekdayKey();
+  // 3. Today's schedule
+  const weekdays = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+  const todayKey = weekdays[new Date().getDay()];
+
   const { data: schedule, isLoading: scheduleLoading } = useQuery({
-    queryKey: ["teacher-today-schedule", teacherId, semesterId, weekdayKey],
+    queryKey: ["teacher-today-schedule", teacherId, semesterId, todayKey],
     enabled: !!teacherId && !!semesterId,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("schedule_lessons")
-        .select(
-          `id, lesson_kind,
-           subject:subjects(id, name, code),
-           group:groups(id, name),
-           classroom:classrooms(id, name),
-           time_slot:time_slots(id, slot_index, start_time, end_time)`
-        )
+        .select(`
+          id, lesson_kind,
+          subject:subjects(id, name, code),
+          group:groups(id, name),
+          classroom:classrooms(id, name),
+          time_slot:time_slots(id, slot_number, start_time, end_time)
+        `)
         .eq("teacher_id", teacherId!)
         .eq("semester_id", semesterId!)
-        .eq("weekday", weekdayKey as never);
+        .eq("weekday", todayKey as any);
       if (error) throw error;
-      return (data ?? []).sort((a: any, b: any) => {
-        return (a.time_slot?.start_time ?? "").localeCompare(
-          b.time_slot?.start_time ?? ""
-        );
-      });
+      return (data ?? []).sort((a: any, b: any) => 
+        (a.time_slot?.start_time || "").localeCompare(b.time_slot?.start_time || "")
+      );
     },
   });
 
-  /* ---------------- Homework awaiting review ---------------- */
-  const { data: homework, isLoading: hwLoading } = useQuery({
-    queryKey: ["teacher-homework", teacherId, semesterId],
-    enabled: !!teacherId && !!semesterId,
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("homework_assignments")
-        .select(
-          "id, title, due_date, status, group:groups(name), subject:subjects(name)"
-        )
-        .eq("teacher_id", teacherId!)
-        .eq("semester_id", semesterId!)
-        .order("due_date", { ascending: true })
-        .limit(5);
-      if (error) throw error;
-      return data ?? [];
-    },
-  });
-
-  /* ---------------- Quizzes ---------------- */
-  const { data: quizzes, isLoading: quizzesLoading } = useQuery({
-    queryKey: ["teacher-quizzes", teacherId],
-    enabled: !!teacherId,
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("quiz_sets")
-        .select("id, title, status, created_at")
-        .eq("created_by", teacherId!)
-        .is("deleted_at", null)
-        .order("created_at", { ascending: false })
-        .limit(5);
-      if (error) throw error;
-      return data ?? [];
-    },
-  });
-
-  /* ---------------- Aggregated stats ---------------- */
+  // Aggregated stats for the first row
   const stats = useMemo(() => {
     const subjectIds = new Set((loads ?? []).map((l: any) => l.subject?.id));
     const groupIds = new Set((loads ?? []).map((l: any) => l.group?.id));
-    const totalHours = (loads ?? []).reduce(
-      (acc: number, l: any) => acc + (l.hours_per_week ?? 0),
-      0
-    );
+    const totalHours = (loads ?? []).reduce((acc: number, l: any) => acc + (l.hours_per_week ?? 0), 0);
     return {
       subjects: subjectIds.size,
       groups: groupIds.size,
@@ -167,257 +100,202 @@ export default function TeacherDashboard() {
     };
   }, [loads, schedule]);
 
-  const greeting = profile?.first_name
-    ? `${t("dashboard.welcome", "Хуш омадед")}, ${profile.first_name}`
-    : t("dashboard.welcome", "Хуш омадед");
-
   return (
-    <LinearShell
-      role="teacher"
-      title={greeting}
-      subtitle={
-        semester
-          ? `${semester.type === "autumn" ? "Семестри тирамоҳ" : semester.type === "spring" ? "Семестри баҳор" : "Семестри тобистон"} · ${format(new Date(), "EEEE, d MMMM yyyy")}`
-          : format(new Date(), "EEEE, d MMMM yyyy")
-      }
-      actions={
-        <Link to="/teacher/quizzes/new" className="ln-btn ln-btn-primary">
-          <Sparkles className="h-3.5 w-3.5" />
-          AI Quiz
-        </Link>
-      }
-    >
-      {/* ── Stats row ─────────────────────────────────────── */}
-      <section className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <LinearStat
-          label={t("teacher.stats.subjects", "Фанҳо")}
-          value={stats.subjects}
-          icon={BookOpen}
-          loading={loadsLoading}
-        />
-        <LinearStat
-          label={t("teacher.stats.groups", "Гурӯҳҳо")}
-          value={stats.groups}
-          icon={Users}
-          loading={loadsLoading}
-        />
-        <LinearStat
-          label={t("teacher.stats.hours", "Соат / ҳафта")}
-          value={stats.hours}
-          icon={CalendarClock}
-          loading={loadsLoading}
-        />
-        <LinearStat
-          label={t("teacher.stats.today", "Дарсҳои имрӯз")}
-          value={stats.lessonsToday}
-          icon={LayoutGrid}
-          loading={scheduleLoading}
-        />
-      </section>
-
-      {/* ── Two-column grid ────────────────────────────────── */}
-      <section className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-3">
-        {/* Today's schedule */}
-        <LinearCard padding="none" className="lg:col-span-2">
-          <LinearCardHeader
-            title={t("teacher.schedule.today", "Ҷадвали имрӯз")}
-            description={
-              schedule && schedule.length > 0
-                ? `${schedule.length} ${t("teacher.lessons", "дарс")}`
-                : undefined
-            }
-            action={
-              <Link to="/schedule" className="ln-btn ln-btn-ghost">
-                {t("common.view_all", "Ҳама")}
-                <ArrowUpRight className="h-3.5 w-3.5" />
-              </Link>
-            }
-          />
-          {scheduleLoading ? (
-            <div className="px-4 py-6 text-[12px] ln-text-muted">
-              {t("common.loading", "Боргузорӣ...")}
-            </div>
-          ) : !schedule || schedule.length === 0 ? (
-            <LinearEmpty
-              icon={CalendarClock}
-              title={t("teacher.schedule.empty", "Имрӯз дарс нест")}
-              description={t(
-                "teacher.schedule.empty_desc",
-                "Барои ин рӯз ягон дарс таъин нашудааст."
-              )}
-            />
-          ) : (
-            <div>
-              {schedule.map((lesson: any) => {
-                const ts = lesson.time_slot;
-                const time = ts
-                  ? `${ts.start_time?.slice(0, 5)} – ${ts.end_time?.slice(0, 5)}`
-                  : "—";
-                return (
-                  <LinearListRow
-                    key={lesson.id}
-                    leading={
-                      <div className="flex h-8 w-14 items-center justify-center rounded-md bg-[hsl(var(--ln-accent-soft))] text-[11px] font-medium text-[hsl(var(--ln-accent))] ln-mono">
-                        {ts?.start_time?.slice(0, 5) ?? "—"}
-                      </div>
-                    }
-                    title={lesson.subject?.name ?? "—"}
-                    subtitle={
-                      <span className="flex items-center gap-2">
-                        <span>{lesson.group?.name ?? "—"}</span>
-                        <span>·</span>
-                        <span>
-                          {t("teacher.room", "Хона")}{" "}
-                          {lesson.classroom?.name ?? "—"}
-                        </span>
-                        <span>·</span>
-                        <span className="capitalize">{lesson.lesson_kind}</span>
-                      </span>
-                    }
-                    trailing={time}
-                  />
-                );
-              })}
-            </div>
-          )}
-        </LinearCard>
-
-        {/* Quick links */}
-        <LinearCard padding="none">
-          <LinearCardHeader title={t("teacher.quick", "Дастрасии тез")} />
-          <div className="grid grid-cols-2 gap-2 p-3">
-            {[
-              { icon: BookOpen, label: t("nav.journal", "Журнал"), to: "/journal" },
-              { icon: Star, label: t("nav.ratings", "Рейтинг"), to: "/ratings" },
-              { icon: ClipboardList, label: t("nav.exams", "Имтиҳон"), to: "/exams" },
-              { icon: FileText, label: t("nav.homework", "Вазифа"), to: "/homework" },
-              { icon: GraduationCap, label: t("nav.syllabus", "Силлабус"), to: "/syllabus" },
-              { icon: Sparkles, label: "AI Quiz", to: "/teacher/quizzes" },
-            ].map((q) => (
-              <Link
-                key={q.to}
-                to={q.to}
-                className="flex items-center gap-2 rounded-md border ln-divider px-3 py-2.5 text-[12px] font-medium text-[hsl(var(--ln-text))] transition-colors hover:bg-[hsl(var(--ln-surface-2))]"
-              >
-                <q.icon className="h-3.5 w-3.5 ln-text-muted" strokeWidth={1.75} />
-                <span className="truncate">{q.label}</span>
-              </Link>
-            ))}
+    <div className="space-y-8 pb-10">
+      {/* Top Welcome Section */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 bg-gradient-to-br from-primary/5 via-primary/2 to-transparent p-8 rounded-3xl border border-primary/10 relative overflow-hidden">
+        <div className="relative z-10 space-y-2">
+          <div className="flex items-center gap-2 text-primary/80 font-bold text-xs uppercase tracking-widest">
+            <Zap className="h-4 w-4" />
+            {semester?.type === "autumn" ? "Семестри тирамоҳ" : "Семестри баҳор"} · {format(new Date(), "yyyy")}
           </div>
-        </LinearCard>
-      </section>
+          <h2 className="text-3xl font-black text-foreground">
+            {t("dashboard.welcome")}, {profile?.first_name || "Устод"}!
+          </h2>
+          <p className="text-muted-foreground font-medium">
+            Имрӯз {format(new Date(), "EEEE, d MMMM")}. Шумо {stats.lessonsToday} дарс доред.
+          </p>
+        </div>
+        <div className="relative z-10 flex flex-wrap gap-3">
+          <Button asChild size="lg" className="rounded-full shadow-lg shadow-primary/20">
+            <Link to="/teacher/journal">
+              <BookOpen className="h-4 w-4 mr-2" />
+              Журнали электронӣ
+            </Link>
+          </Button>
+          <Button asChild variant="outline" size="lg" className="rounded-full bg-white/50 backdrop-blur-sm border-primary/20">
+            <Link to="/teacher/quizzes/new">
+              <Sparkles className="h-4 w-4 mr-2 text-amber-500" />
+              AI Quiz
+            </Link>
+          </Button>
+        </div>
+        {/* Background Sparkle */}
+        <div className="absolute right-[-20px] top-[-20px] w-48 h-48 bg-primary/10 rounded-full blur-3xl pointer-events-none" />
+      </div>
 
-      {/* ── Lower row: homework + quizzes ──────────────────── */}
-      <section className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
-        {/* Homework */}
-        <LinearCard padding="none">
-          <LinearCardHeader
-            title={t("teacher.homework.title", "Вазифаҳои хонагӣ")}
-            description={t("teacher.homework.desc", "Аз рӯи мӯҳлати таҳвил")}
-            action={
-              <Link to="/homework" className="ln-btn ln-btn-ghost">
-                {t("common.view_all", "Ҳама")}
-                <ArrowUpRight className="h-3.5 w-3.5" />
-              </Link>
-            }
-          />
-          {hwLoading ? (
-            <div className="px-4 py-6 text-[12px] ln-text-muted">
-              {t("common.loading", "Боргузорӣ...")}
-            </div>
-          ) : !homework || homework.length === 0 ? (
-            <LinearEmpty
-              icon={FileText}
-              title={t("teacher.homework.empty", "Вазифа нест")}
-            />
-          ) : (
-            <div>
-              {homework.map((hw: any) => {
-                const due = new Date(hw.due_date);
-                const overdue = due < new Date();
-                return (
-                  <LinearListRow
-                    key={hw.id}
-                    title={hw.title}
-                    subtitle={
-                      <>
-                        {hw.subject?.name ?? "—"} · {hw.group?.name ?? "—"}
-                      </>
-                    }
-                    trailing={
-                      <span
-                        className={
-                          overdue
-                            ? "ln-chip ln-chip-danger"
-                            : "ln-chip ln-chip-info"
-                        }
-                      >
-                        {format(due, "d MMM")}
-                      </span>
-                    }
-                  />
-                );
-              })}
-            </div>
-          )}
-        </LinearCard>
+      <EightBlockGrid>
+        {/* Block 1: Active Subjects */}
+        <PremiumCard
+          title={t("teacher.stats.subjects", "Фанҳо")}
+          description="Фанҳои ҷорӣ"
+          icon={BookOpen}
+          iconColor="text-blue-500"
+          className="bg-blue-50/30 border-blue-100"
+        >
+          <div className="flex items-end justify-between">
+            <span className="text-4xl font-black text-blue-600">{stats.subjects}</span>
+            <Badge variant="outline" className="bg-blue-100/50 border-blue-200 text-blue-700">Актив</Badge>
+          </div>
+        </PremiumCard>
 
-        {/* Quizzes */}
-        <LinearCard padding="none">
-          <LinearCardHeader
-            title={t("teacher.quizzes.title", "Тестҳои AI")}
-            description={t("teacher.quizzes.desc", "Охирин тестҳои тавлидшуда")}
-            action={
-              <Link to="/teacher/quizzes" className="ln-btn ln-btn-ghost">
-                {t("common.view_all", "Ҳама")}
-                <ArrowUpRight className="h-3.5 w-3.5" />
-              </Link>
-            }
-          />
-          {quizzesLoading ? (
-            <div className="px-4 py-6 text-[12px] ln-text-muted">
-              {t("common.loading", "Боргузорӣ...")}
-            </div>
-          ) : !quizzes || quizzes.length === 0 ? (
-            <LinearEmpty
-              icon={Sparkles}
-              title={t("teacher.quizzes.empty", "Ҳанӯз тест нест")}
-              description={t(
-                "teacher.quizzes.empty_desc",
-                "Аз PDF тести нав созед."
-              )}
-            />
+        {/* Block 2: Student Groups */}
+        <PremiumCard
+          title={t("teacher.stats.groups", "Гурӯҳҳо")}
+          description="Гурӯҳҳои таълимӣ"
+          icon={Users}
+          iconColor="text-emerald-500"
+          className="bg-emerald-50/30 border-emerald-100"
+        >
+          <div className="flex items-end justify-between">
+            <span className="text-4xl font-black text-emerald-600">{stats.groups}</span>
+            <Badge variant="outline" className="bg-emerald-100/50 border-emerald-200 text-emerald-700">Гурӯҳ</Badge>
+          </div>
+        </PremiumCard>
+
+        {/* Block 3: Weekly Hours */}
+        <PremiumCard
+          title={t("teacher.stats.hours", "Сарборӣ")}
+          description="Соат дар як ҳафта"
+          icon={CalendarClock}
+          iconColor="text-amber-500"
+          className="bg-amber-50/30 border-amber-100"
+        >
+          <div className="flex items-end justify-between">
+            <span className="text-4xl font-black text-amber-600">{stats.hours}</span>
+            <span className="text-xs font-semibold text-amber-700">соат / ҳафта</span>
+          </div>
+        </PremiumCard>
+
+        {/* Block 4: Today's Lessons */}
+        <PremiumCard
+          title={stats.lessonsToday > 0 ? "Дарсҳои имрӯз" : "Озод"}
+          description={format(new Date(), "EEEE")}
+          icon={LayoutGrid}
+          iconColor="text-indigo-500"
+          className="bg-indigo-50/30 border-indigo-100"
+        >
+          <div className="flex items-end justify-between">
+            <span className="text-4xl font-black text-indigo-600">{stats.lessonsToday}</span>
+            <Link to="/teacher/schedule" className="text-xs font-bold text-indigo-700 flex items-center hover:underline">
+              Ҷадвал <ChevronRight className="h-3 w-3 ml-0.5" />
+            </Link>
+          </div>
+        </PremiumCard>
+
+        {/* Block 5: Today's Schedule List (Spans 2 blocks) */}
+        <PremiumCard
+          title="Ҷадвали дарсҳои имрӯз"
+          className="lg:col-span-2"
+          glass
+          actions={
+            <Button variant="ghost" size="sm" asChild className="text-xs font-bold">
+              <Link to="/teacher/schedule">Ҳамааш <ArrowUpRight className="h-3 w-3 ml-1" /></Link>
+            </Button>
+          }
+        >
+          {scheduleLoading ? (
+            <div className="py-10 text-center text-muted-foreground animate-pulse">Боргузорӣ...</div>
+          ) : !schedule || schedule.length === 0 ? (
+            <div className="py-10 text-center text-muted-foreground italic">Имрӯз дарс нест</div>
           ) : (
-            <div>
-              {quizzes.map((q: any) => (
-                <LinearListRow
-                  key={q.id}
-                  title={q.title}
-                  subtitle={format(new Date(q.created_at), "d MMM yyyy")}
-                  trailing={
-                    <span
-                      className={
-                        q.status === "published"
-                          ? "ln-chip ln-chip-success"
-                          : q.status === "ready"
-                            ? "ln-chip ln-chip-accent"
-                            : q.status === "failed"
-                              ? "ln-chip ln-chip-danger"
-                              : "ln-chip"
-                      }
-                    >
-                      {q.status}
-                    </span>
-                  }
-                  onClick={() =>
-                    (window.location.href = `/teacher/quizzes/${q.id}`)
-                  }
-                />
+            <div className="space-y-3">
+              {schedule.map((lesson: any) => (
+                <div key={lesson.id} className="flex items-center gap-4 p-3 rounded-xl hover:bg-primary/5 transition-colors border border-transparent hover:border-primary/10">
+                  <div className="w-16 h-10 flex items-center justify-center rounded-lg bg-primary/10 text-primary font-bold text-sm">
+                    {lesson.time_slot?.start_time?.slice(0, 5)}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="font-bold text-sm truncate">{lesson.subject?.name}</p>
+                    <p className="text-xs text-muted-foreground italic">{lesson.group?.name} · {lesson.classroom?.name} · {lesson.lesson_kind}</p>
+                  </div>
+                  <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full" asChild>
+                    <Link to={`/teacher/journal?lesson=${lesson.id}`}>
+                      <ChevronRight className="h-4 w-4" />
+                    </Link>
+                  </Button>
+                </div>
               ))}
             </div>
           )}
-        </LinearCard>
-      </section>
-    </LinearShell>
+        </PremiumCard>
+
+        {/* Block 6: Quick Access */}
+        <PremiumCard title="Дастрасии тез" className="lg:col-span-1">
+          <div className="grid grid-cols-2 gap-2">
+            {[
+              { icon: BookOpen, label: "Журнал", to: "/teacher/journal", color: "bg-blue-50 text-blue-600" },
+              { icon: Star, label: "Рейтинг", to: "/teacher/ratings", color: "bg-amber-50 text-amber-600" },
+              { icon: ClipboardList, label: "Имтиҳон", to: "/teacher/exams", color: "bg-rose-50 text-rose-600" },
+              { icon: FileText, label: "Вазифа", to: "/teacher/homework", color: "bg-violet-50 text-violet-600" },
+              { icon: GraduationCap, label: "Силлабус", to: "/teacher/syllabus", color: "bg-emerald-50 text-emerald-600" },
+              { icon: Sparkles, label: "AI Quiz", to: "/teacher/quizzes", color: "bg-indigo-50 text-indigo-600" },
+            ].map((item) => (
+              <Link
+                key={item.to}
+                to={item.to}
+                className={cn(
+                  "flex flex-col items-center justify-center gap-2 p-3 rounded-xl border border-transparent hover:border-current/10 transition-all hover:scale-105",
+                  item.color
+                )}
+              >
+                <item.icon className="h-5 w-5" />
+                <span className="text-[10px] font-bold uppercase tracking-wider">{item.label}</span>
+              </Link>
+            ))}
+          </div>
+        </PremiumCard>
+
+        {/* Block 7: AI Insights (Premium Look) */}
+        <PremiumCard
+          title="AI Тавсияҳо"
+          description="Таҳлили суръати гузаштан"
+          icon={Sparkles}
+          iconColor="text-purple-500"
+          className="border-purple-200/50 bg-gradient-to-br from-white to-purple-50/30"
+          glass
+        >
+          <div className="space-y-4">
+            <div className="flex items-start gap-3">
+              <div className="mt-1 h-2 w-2 rounded-full bg-amber-500 shrink-0" />
+              <p className="text-xs text-muted-foreground">Гурӯҳи <b>2501А</b> дар фанни Математика аз нақша 1 мавзӯъ ақиб мондааст.</p>
+            </div>
+            <div className="flex items-start gap-3">
+              <div className="mt-1 h-2 w-2 rounded-full bg-emerald-500 shrink-0" />
+              <p className="text-xs text-muted-foreground">Силлабуси <b>Физика</b> барои нимсолаи ҷорӣ 100% пурра шудааст.</p>
+            </div>
+          </div>
+        </PremiumCard>
+
+        {/* Block 8: Reports & Exports */}
+        <PremiumCard
+          title="Ҳисоботҳо"
+          description="Экспорт ба PDF/Excel"
+          icon={FileText}
+          iconColor="text-slate-500"
+        >
+          <div className="space-y-2">
+            <Button variant="outline" className="w-full justify-start text-xs font-semibold h-9 rounded-xl border-slate-200 hover:bg-slate-50">
+              <FileText className="h-3.5 w-3.5 mr-2" />
+              Ҳисоботи ҳафтаина
+            </Button>
+            <Button variant="outline" className="w-full justify-start text-xs font-semibold h-9 rounded-xl border-slate-200 hover:bg-slate-50">
+              <Users className="h-3.5 w-3.5 mr-2" />
+              Рӯйхати донишҷӯён
+            </Button>
+          </div>
+        </PremiumCard>
+      </EightBlockGrid>
+    </div>
   );
 }

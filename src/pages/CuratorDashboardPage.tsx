@@ -7,7 +7,8 @@ import { Progress } from "@/components/ui/progress";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Users, TrendingUp, AlertTriangle, FileCheck, GraduationCap } from "lucide-react";
+import { Users, TrendingUp, AlertTriangle, FileCheck, GraduationCap, Download } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { initials } from "@/lib/utils";
 
 export default function CuratorDashboardPage() {
@@ -123,12 +124,37 @@ export default function CuratorDashboardPage() {
 
   return (
     <div className="space-y-6 max-w-6xl">
-      <div className="flex items-center gap-3">
-        <Users className="h-6 w-6 text-primary" />
-        <div>
-          <h1 className="text-2xl font-bold">{group?.name ?? "Гурӯҳи ман"}</h1>
-          <p className="text-sm text-muted-foreground">{group?.faculty?.name_tg}</p>
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <Users className="h-6 w-6 text-primary" />
+          <div>
+            <h1 className="text-2xl font-bold">{group?.name ?? "Гурӯҳи ман"}</h1>
+            <p className="text-sm text-muted-foreground">{group?.faculty?.name_tg}</p>
+          </div>
         </div>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => {
+            const rows = [["Ному насаб", "Иштирок %", "Шартнома", "Хавф"]];
+            studentStats.forEach(s => {
+              rows.push([
+                [s.profile?.last_name, s.profile?.first_name].filter(Boolean).join(" "),
+                s.pct !== null ? `${s.pct}%` : "—",
+                s.contract?.status ?? "—",
+                s.risk?.risk_level ?? "—",
+              ]);
+            });
+            const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g,'""')}"`).join(",")).join("\n");
+            const blob = new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a"); a.href = url; a.download = `${group?.name ?? "guruh"}.csv`; a.click();
+            URL.revokeObjectURL(url);
+          }}
+        >
+          <Download className="h-4 w-4 mr-1" />
+          CSV гузориш
+        </Button>
       </div>
 
       {/* Stats */}

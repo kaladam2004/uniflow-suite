@@ -121,7 +121,7 @@ export default function ApprovalInboxPage() {
                             variant="ghost" 
                             size="sm" 
                             className="text-destructive hover:text-destructive hover:bg-destructive/10"
-                            onClick={() => processOrder.mutate({ id: o.id, status: "draft" })}
+                            onClick={() => processOrder.mutate({ id: o.id, status: "archived" })}
                           >
                             <XCircle className="h-4 w-4 mr-1" />
                             {t("common.reject")}

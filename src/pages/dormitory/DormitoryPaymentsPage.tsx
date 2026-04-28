@@ -1,142 +1,132 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { Receipt, Info } from "lucide-react";
-import { format, differenceInDays } from "date-fns";
+import { SmartCard, SmartTable, SmartBadge, SmartStatCard } from "@/components/smart";
+import { Button } from "@/components/ui/button";
+import { Receipt, CheckCircle, CreditCard, AlertCircle } from "lucide-react";
+import { format } from "date-fns";
+import { toast } from "sonner";
 
 export default function DormitoryPaymentsPage() {
-  const { data: allocations = [], isLoading } = useQuery({
-    queryKey: ["dorm-payments"],
+  const qc = useQueryClient();
+
+  const { data: payments = [], isLoading } = useQuery({
+    queryKey: ["dorm-payments-merged"],
     queryFn: async () => {
+      // Merging allocations with payment status (stored in notes for now as a fallback)
       const { data, error } = await supabase
         .from("dorm_allocations")
-        .select(
-          `id, start_date, end_date,
-           students(student_id_number, user_id),
-           dorm_beds(bed_number, dorm_rooms(room_number))`
-        )
+        .select(`
+          id, student_id, notes, start_date,
+          student:students!inner(
+            student_id_number,
+            profile:profiles!students_profile_fkey(first_name, last_name)
+          )
+        `)
         .eq("is_active", true)
         .order("start_date", { ascending: false });
+      
       if (error) throw error;
       return (data ?? []) as any[];
     },
   });
 
-  const userIds: string[] = allocations
-    .map((a: any) => a.students?.user_id)
-    .filter(Boolean);
-
-  const { data: profiles = [] } = useQuery({
-    queryKey: ["dorm-payments-profiles", userIds],
-    enabled: userIds.length > 0,
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("id, first_name, last_name")
-        .in("id", userIds);
+  const confirmPayment = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase
+        .from("dorm_allocations")
+        .update({ notes: "PAID:" + new Date().toISOString() } as any)
+        .eq("id", id);
       if (error) throw error;
-      return (data ?? []) as any[];
     },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["dorm-payments-merged"] });
+      toast.success("Пардохт бо муваффақият сабт шуд");
+    },
+    onError: (e: any) => toast.error(e.message),
   });
 
-  const profileMap = Object.fromEntries(
-    profiles.map((p: any) => [p.id, p])
-  );
+  const stats = {
+    paid: payments.filter(p => p.notes?.startsWith("PAID:")).length,
+    unpaid: payments.filter(p => !p.notes?.startsWith("PAID:")).length,
+    total: payments.length,
+  };
 
   return (
-    <div className="space-y-6 p-4 md:p-6">
+    <div className="space-y-6">
       <div className="flex items-center gap-3">
         <Receipt className="h-6 w-6 text-primary" />
-        <h1 className="text-2xl font-bold">Пардохтҳои хобгоҳ</h1>
+        <h1 className="text-2xl font-bold">Назорати пардохтҳои хобгоҳ</h1>
       </div>
 
-      <div className="flex items-start gap-3 rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-blue-800 dark:border-blue-800 dark:bg-blue-950 dark:text-blue-200">
-        <Info className="mt-0.5 h-4 w-4 shrink-0" />
-        <span>
-          Пардохтҳои хобгоҳ тавассути шартнома пардохт мешаванд.
-        </span>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <SmartStatCard label="Ҳамаи сокинон" value={stats.total} icon={Receipt} tone="blue" />
+        <SmartStatCard label="Пардохтшуда" value={stats.paid} icon={CheckCircle} tone="green" />
+        <SmartStatCard label="Қарздор" value={stats.unpaid} icon={AlertCircle} tone="rose" />
       </div>
 
-      <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              Сокинони фаъол
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="flex items-center gap-2">
-              <Receipt className="h-4 w-4 text-primary" />
-              <span className="text-2xl font-bold">{allocations.length}</span>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      <Card>
-        {isLoading ? (
-          <div className="p-8 text-center text-sm text-muted-foreground">
-            Боргузорӣ...
-          </div>
-        ) : allocations.length === 0 ? (
-          <div className="p-8 text-center text-sm text-muted-foreground">
-            Маълумот нест
-          </div>
-        ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Ном ва насаб</TableHead>
-                <TableHead>Шумораи донишҷӯ</TableHead>
-                <TableHead className="text-center">Ҳуҷра</TableHead>
-                <TableHead>Санаи воридшавӣ</TableHead>
-                <TableHead>Санаи хуруҷ</TableHead>
-                <TableHead className="text-center">Шабҳои иқомат</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {allocations.map((a: any) => {
-                const userId = a.students?.user_id;
-                const profile = userId ? profileMap[userId] : null;
-                const fullName = profile
-                  ? `${profile.first_name ?? ""} ${profile.last_name ?? ""}`.trim()
-                  : "—";
-                const start = a.start_date ? new Date(a.start_date) : null;
-                const end = a.end_date ? new Date(a.end_date) : new Date();
-                const days = start ? differenceInDays(end, start) : "—";
+      <SmartCard title="Дафтари пардохтҳо" number="01">
+        <SmartTable
+          rows={payments}
+          rowKey={(r) => r.id}
+          emptyMessage={isLoading ? "Боргузорӣ…" : "Маълумот ёфт нашуд"}
+          columns={[
+            { 
+              key: "name", 
+              header: "Донишҷӯ", 
+              render: (r) => (
+                <div>
+                  <div className="font-semibold text-sm">{r.student?.profile?.last_name} {r.student?.profile?.first_name}</div>
+                  <div className="text-[10px] text-muted-foreground font-mono">{r.student?.student_id_number}</div>
+                </div>
+              ) 
+            },
+            { 
+              key: "amount", 
+              header: "Маблағ (сол)", 
+              width: "120px",
+              render: () => <span className="font-mono text-xs font-bold">2,400 TJS</span> 
+            },
+            {
+              key: "status",
+              header: "Ҳолат",
+              width: "140px",
+              render: (r) => {
+                const isPaid = r.notes?.startsWith("PAID:");
                 return (
-                  <TableRow key={a.id}>
-                    <TableCell className="font-medium">{fullName}</TableCell>
-                    <TableCell className="text-muted-foreground">
-                      {a.students?.student_id_number ?? "—"}
-                    </TableCell>
-                    <TableCell className="text-center">
-                      {a.dorm_beds?.dorm_rooms?.room_number ?? "—"}
-                    </TableCell>
-                    <TableCell>
-                      {start ? format(start, "dd.MM.yyyy") : "—"}
-                    </TableCell>
-                    <TableCell>
-                      {a.end_date
-                        ? format(new Date(a.end_date), "dd.MM.yyyy")
-                        : "Ҷорӣ"}
-                    </TableCell>
-                    <TableCell className="text-center">{days}</TableCell>
-                  </TableRow>
+                  <SmartBadge variant={isPaid ? "success" : "danger"}>
+                    {isPaid ? "ПАРДОХТШУДА" : "ҚАРЗДОР"}
+                  </SmartBadge>
                 );
-              })}
-            </TableBody>
-          </Table>
-        )}
-      </Card>
+              }
+            },
+            {
+              key: "info",
+              header: "Таърихи пардохт",
+              render: (r) => {
+                const isPaid = r.notes?.startsWith("PAID:");
+                if (!isPaid) return <span className="text-[10px] text-muted-foreground italic">Маълумот нест</span>;
+                const date = r.notes.split(":")[1];
+                return <span className="text-[10px] font-medium text-emerald-600">Сана: {format(new Date(date), "dd.MM.yyyy HH:mm")}</span>;
+              }
+            },
+            {
+              key: "actions",
+              header: "Амал",
+              width: "160px",
+              render: (r) => !r.notes?.startsWith("PAID:") ? (
+                <Button 
+                  size="sm" 
+                  className="h-7 px-3 text-[10px] uppercase font-black tracking-widest bg-emerald-600 hover:bg-emerald-700"
+                  onClick={() => confirmPayment.mutate(r.id)}
+                  disabled={confirmPayment.isPending}
+                >
+                  <CreditCard className="h-3 w-3 mr-1.5" /> Пардохт шуд
+                </Button>
+              ) : null,
+            },
+          ]}
+        />
+      </SmartCard>
     </div>
   );
 }

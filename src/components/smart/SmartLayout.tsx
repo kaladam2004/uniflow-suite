@@ -37,6 +37,8 @@ import {
   Home as HomeIcon,
   GanttChartSquare,
   Receipt,
+  Download,
+  Sparkles,
 } from "lucide-react";
 
 const SUPER_ADMIN_NAV: SmartSidebarItem[] = [
@@ -62,6 +64,8 @@ const SUPER_ADMIN_NAV: SmartSidebarItem[] = [
   { to: "/admin/audit-logs", label: "Audit Logs", icon: History },
   { to: "/admin/calendar", label: "Тақвими таълим", icon: CalendarDays },
   { to: "/admin/approval-inbox", label: "Тасдиқҳо", icon: ClipboardList },
+  { to: "/admin/import-export", label: "Содирот/Воридот", icon: Download },
+  { to: "/admin/ai-settings", label: "Танзими AI", icon: Sparkles },
   { to: "/admin/settings", label: "Танзимоти система", icon: SettingsIcon },
 ];
 
@@ -216,15 +220,19 @@ export function SmartLayout({
   const config = ROLE_CONFIG[role];
 
   return (
-    <SmartShell
-      brand={config.brand}
-      user={{ name: userName, role: config.roleLabel, avatarUrl: profile?.avatar_url }}
-      items={config.items}
-      pageTitle={pageTitle ?? config.defaultTitle}
-      pageSubtitle={pageSubtitle ?? config.defaultSubtitle}
-    >
-      <Outlet />
-      <AIAssistantWidget />
-    </SmartShell>
+    <div data-role-theme={role} className="min-h-screen bg-background">
+      <SmartShell
+        brand={config.brand}
+        user={{ name: userName, role: config.roleLabel, avatarUrl: profile?.avatar_url }}
+        items={config.items}
+        pageTitle={pageTitle ?? config.defaultTitle}
+        pageSubtitle={pageSubtitle ?? config.defaultSubtitle}
+      >
+        <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
+          <Outlet />
+        </div>
+        <AIAssistantWidget />
+      </SmartShell>
+    </div>
   );
 }

@@ -68,71 +68,45 @@
     --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 
     /* Sidebar */
-    --sidebar-background: 224 64% 32%;
+    --sidebar-background: 222 45% 14%;
     --sidebar-foreground: 210 40% 92%;
-    --sidebar-primary: 221 83% 60%;
+    --sidebar-primary: 220 80% 56%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 224 55% 40%;
+    --sidebar-accent: 222 42% 18%;
     --sidebar-accent-foreground: 0 0% 100%;
-    --sidebar-border: 224 50% 26%;
-    --sidebar-ring: 42 78% 52%;
+    --sidebar-border: 222 40% 22%;
+    --sidebar-ring: 220 80% 56%;
+
+    /* Premium Accents */
+    --gold-glow: 42 78% 52% / 0.4;
+    --navy-glow: 222 45% 14% / 0.4;
   }
 
   .dark {
-    --background: 220 35% 8%;
-    --foreground: 220 18% 92%;
+    --background: 222 45% 6%;
+    --foreground: 210 40% 98%;
 
-    --card: 220 32% 11%;
-    --card-foreground: 220 18% 92%;
+    --card: 222 45% 8%;
+    --card-foreground: 210 40% 98%;
 
-    --popover: 220 32% 11%;
-    --popover-foreground: 220 18% 92%;
+    --popover: 222 45% 8%;
+    --popover-foreground: 210 40% 98%;
 
     --primary: 354 78% 52%;
-    --primary-foreground: 40 33% 97%;
-    --primary-glow: 354 82% 62%;
+    --primary-foreground: 0 0% 100%;
 
-    --secondary: 218 50% 28%;
-    --secondary-foreground: 40 33% 97%;
+    --secondary: 222 45% 14%;
+    --secondary-foreground: 0 0% 100%;
 
-    --accent: 42 78% 52%;
-    --accent-foreground: 220 35% 12%;
+    --muted: 222 45% 12%;
+    --muted-foreground: 210 20% 65%;
 
-    --muted: 220 25% 16%;
-    --muted-foreground: 220 12% 65%;
-
-    --success: 142 60% 45%;
-    --success-foreground: 0 0% 100%;
-
-    --warning: 35 92% 55%;
-    --warning-foreground: 220 35% 12%;
-
-    --destructive: 0 75% 55%;
-    --destructive-foreground: 0 0% 100%;
-
-    --border: 220 25% 18%;
-    --input: 220 25% 18%;
+    --border: 222 45% 15%;
+    --input: 222 45% 15%;
     --ring: 354 78% 52%;
 
-    --gradient-primary: linear-gradient(135deg, hsl(354 78% 52%), hsl(354 82% 62%));
-    --gradient-hero: linear-gradient(135deg, hsl(218 60% 18%) 0%, hsl(354 78% 42%) 100%);
-    --gradient-gold: linear-gradient(135deg, hsl(42 78% 52%), hsl(38 88% 60%));
-    --gradient-subtle: linear-gradient(180deg, hsl(220 32% 11%), hsl(220 28% 9%));
-
-    --shadow-sm: 0 1px 2px 0 hsl(0 0% 0% / 0.3);
-    --shadow-md: 0 4px 12px -2px hsl(0 0% 0% / 0.4);
-    --shadow-lg: 0 12px 32px -8px hsl(0 0% 0% / 0.5);
-    --shadow-elegant: 0 16px 48px -12px hsl(354 78% 42% / 0.4);
-    --shadow-gold: 0 8px 24px -8px hsl(42 78% 52% / 0.4);
-
-    --sidebar-background: 220 38% 7%;
-    --sidebar-foreground: 220 18% 88%;
-    --sidebar-primary: 354 78% 52%;
-    --sidebar-primary-foreground: 40 33% 97%;
-    --sidebar-accent: 220 28% 14%;
-    --sidebar-accent-foreground: 220 18% 92%;
-    --sidebar-border: 220 28% 14%;
-    --sidebar-ring: 42 78% 52%;
+    --sidebar-background: 222 45% 4%;
+    --sidebar-foreground: 210 40% 92%;
   }
 }
 
@@ -632,15 +606,53 @@
 
   /* ── Page header ─────────────────────────────────────── */
   .smart-page-h1 {
-    font-size: 18px;
-    font-weight: 600;
+    font-size: 24px;
+    font-weight: 800;
     color: hsl(var(--sm-text));
-    letter-spacing: -0.01em;
+    letter-spacing: -0.02em;
+    background: linear-gradient(to bottom right, hsl(var(--sm-text)), hsl(var(--sm-text-muted)));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
   }
   .smart-page-subtitle {
-    font-size: 13px;
+    font-size: 14px;
     color: hsl(var(--sm-text-muted));
-    margin-top: 2px;
+    margin-top: 4px;
+    font-weight: 500;
+  }
+
+  /* ── Premium Utilities ──────────────────────────────── */
+  .premium-glass {
+    background: rgba(255, 255, 255, 0.7);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+  }
+  .dark .premium-glass {
+    background: rgba(20, 33, 61, 0.7);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  .premium-gradient-card {
+    background: linear-gradient(135deg, hsl(var(--sm-surface)), hsl(var(--sm-bg)));
+  }
+
+  .premium-shadow {
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
+  }
+
+  /* ── 8-Block Grid Layout ────────────────────────────── */
+  .eight-block-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 20px;
+  }
+
+  .eight-block-item {
+    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease;
+  }
+  .eight-block-item:hover {
+    transform: translateY(-5px) scale(1.02);
+    box-shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.1);
   }
 
   /* ── Trend indicator (mini sparkline bar) ─────────────── */

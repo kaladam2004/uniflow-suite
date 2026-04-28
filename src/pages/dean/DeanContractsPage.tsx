@@ -1,85 +1,120 @@
-import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { SmartCard, SmartTable, SmartBadge } from "@/components/smart";
-
-interface Row {
-  id: string;
-  studentName: string;
-  groupName: string;
-  amount: number;
-  paid: number;
-  balance: number;
-  status: string;
-}
+import { SmartCard, SmartTable, SmartBadge, SmartStatCard } from "@/components/smart";
+import { Wallet, CheckCircle2, AlertCircle, Clock } from "lucide-react";
 
 const STATUS_VARIANT: Record<string, "success" | "info" | "warn" | "danger" | "neutral"> = {
-  active: "success",
-  verified: "info",
+  verified: "success",
+  paid: "success",
   submitted: "warn",
   rejected: "danger",
-  draft: "neutral",
-  cancelled: "neutral",
+  pending: "info",
+  not_submitted: "neutral",
 };
 
 export default function DeanContractsPage() {
   const { roles } = useAuth();
   const facultyId = roles.find((r) => r.role === "dean")?.faculty_id;
-  const [rows, setRows] = useState<Row[]>([]);
-  const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    if (!facultyId) return;
-    (async () => {
-      setLoading(true);
-      const { data } = await supabase
+  const { data: contracts = [], isLoading } = useQuery({
+    queryKey: ["dean-contracts", facultyId],
+    enabled: !!facultyId,
+    queryFn: async () => {
+      const { data, error } = await supabase
         .from("student_contracts")
-        .select("id, amount, paid_amount, balance_amount, status, student:students!inner(faculty_id, profile:profiles!students_user_id_fkey(first_name, last_name), group:groups(name))")
-        .eq("student.faculty_id", facultyId)
-        .order("status")
-        .limit(300);
+        .select(`
+          id, amount, paid_amount, balance_amount, status, contract_number,
+          student:students!inner(
+            faculty_id, 
+            profile:profiles!students_profile_fkey(first_name, last_name), 
+            group:groups(name)
+          )
+        `)
+        .eq("student.faculty_id", facultyId!)
+        .order("created_at", { ascending: false });
+      
+      if (error) throw error;
+      return data as any[];
+    },
+  });
 
-      setRows(
-        (data ?? []).map((c: any) => ({
-          id: c.id,
-          studentName: [c.student?.profile?.last_name, c.student?.profile?.first_name].filter(Boolean).join(" ") || "—",
-          groupName: c.student?.group?.name ?? "—",
-          amount: Number(c.amount) || 0,
-          paid: Number(c.paid_amount) || 0,
-          balance: Number(c.balance_amount) || 0,
-          status: c.status,
-        }))
-      );
-      setLoading(false);
-    })();
-  }, [facultyId]);
+  const stats = {
+    total: contracts.length,
+    paid: contracts.filter(c => c.status === "paid" || c.balance_amount <= 0).length,
+    debt: contracts.filter(c => c.balance_amount > 0).length,
+    pending: contracts.filter(c => c.status === "submitted").length,
+  };
 
   return (
-    <SmartCard title={`Шартномаҳои факултет (${rows.length})`} number="01">
-      <SmartTable
-        rows={rows}
-        rowKey={(r) => r.id}
-        emptyMessage={loading ? "Боргузорӣ…" : "Шартнома нест"}
-        columns={[
-          { key: "name", header: "Донишҷӯ", render: (r) => <span className="font-medium">{r.studentName}</span> },
-          { key: "group", header: "Гурӯҳ", render: (r) => r.groupName, width: "100px" },
-          { key: "amt", header: "Маблағ", render: (r) => r.amount.toLocaleString(), numeric: true, width: "120px" },
-          { key: "paid", header: "Пардохт", render: (r) => r.paid.toLocaleString(), numeric: true, width: "120px" },
-          {
-            key: "bal",
-            header: "Бақия",
-            render: (r) => <span className={r.balance > 0 ? "text-[hsl(var(--sm-rose))] font-medium" : ""}>{r.balance.toLocaleString()}</span>,
-            numeric: true,
-            width: "120px",
-          },
-          {
-            key: "status",
-            header: "Ҳолат",
-            width: "110px",
-            render: (r) => <SmartBadge variant={STATUS_VARIANT[r.status] ?? "neutral"}>{r.status}</SmartBadge>,
-          },
-        ]}
-      />
-    </SmartCard>
+    <div className="space-y-6">
+      <div className="flex items-center gap-3">
+        <Wallet className="h-6 w-6 text-primary" />
+        <h1 className="text-2xl font-bold">Шартномаҳои факултет</h1>
+      </div>
+
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <SmartStatCard label="Ҳамагӣ" value={stats.total} icon={Wallet} tone="blue" />
+        <SmartStatCard label="Пардохтшуда" value={stats.paid} icon={CheckCircle2} tone="green" />
+        <SmartStatCard label="Қарздор" value={stats.debt} icon={AlertCircle} tone="rose" />
+        <SmartStatCard label="Интизорӣ" value={stats.pending} icon={Clock} tone="amber" />
+      </div>
+
+      <SmartCard title="Рӯйхати муфассал" number="01">
+        <SmartTable
+          rows={contracts}
+          rowKey={(r) => r.id}
+          emptyMessage={isLoading ? "Боргузорӣ…" : "Шартнома ёфт нашуд"}
+          columns={[
+            { 
+              key: "name", 
+              header: "Донишҷӯ", 
+              render: (r) => (
+                <div>
+                  <div className="font-semibold text-sm">
+                    {r.student?.profile?.last_name} {r.student?.profile?.first_name}
+                  </div>
+                  <div className="text-[10px] text-muted-foreground font-mono">
+                    {r.contract_number || "БЕ РАҚАМ"}
+                  </div>
+                </div>
+              ) 
+            },
+            { key: "group", header: "Гурӯҳ", render: (r) => r.student?.group?.name ?? "—", width: "100px" },
+            { 
+              key: "amt", 
+              header: "Маблағ", 
+              numeric: true, 
+              width: "110px",
+              render: (r) => <span className="font-mono text-xs">{Number(r.amount).toLocaleString()}</span> 
+            },
+            { 
+              key: "paid", 
+              header: "Пардохт", 
+              numeric: true, 
+              width: "110px",
+              render: (r) => <span className="font-mono text-xs text-green-600">{Number(r.paid_amount).toLocaleString()}</span> 
+            },
+            { 
+              key: "bal", 
+              header: "Бақия", 
+              numeric: true, 
+              width: "110px",
+              render: (r) => (
+                <span className={`font-mono text-xs ${Number(r.balance_amount) > 0 ? "text-red-500 font-bold" : "text-slate-400"}`}>
+                  {Number(r.balance_amount).toLocaleString()}
+                </span>
+              ) 
+            },
+            {
+              key: "status",
+              header: "Ҳолат",
+              width: "120px",
+              render: (r) => <SmartBadge variant={STATUS_VARIANT[r.status] ?? "neutral"}>{r.status}</SmartBadge>,
+            },
+          ]}
+        />
+      </SmartCard>
+    </div>
   );
 }
