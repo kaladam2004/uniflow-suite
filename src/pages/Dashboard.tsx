@@ -20,11 +20,16 @@ import {
   CheckCircle2,
   Bell,
   AlertCircle,
+  Zap,
+  ArrowUpRight,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 import { InsightWidgets } from "@/components/dashboard/InsightWidgets";
+import { EightBlockGrid } from "@/components/dashboard/EightBlockGrid";
+import { PremiumCard } from "@/components/ui/PremiumCard";
+import { cn } from "@/lib/utils";
 
 export default function Dashboard() {
   const { t } = useTranslation();

@@ -70,11 +70,17 @@ export default function CuratorNbPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("nb_records")
-        .select("id, student_id, nb_count, semester_id, created_at")
+        .select("id, student_id, absence_count, semester_id, created_at")
         .in("student_id", studentIds)
-        .order("nb_count", { ascending: false });
+        .order("absence_count", { ascending: false });
       if (error) throw error;
-      const raw = (data ?? []) as NbRecord[];
+      const raw = (data ?? []).map((r: any) => ({
+        id: r.id,
+        student_id: r.student_id,
+        nb_count: r.absence_count ?? 0,
+        semester_id: r.semester_id,
+        created_at: r.created_at,
+      })) as unknown as NbRecord[];
       return raw.map((r): NbRow => {
         const student = students.find((s) => s.id === r.student_id);
         return {

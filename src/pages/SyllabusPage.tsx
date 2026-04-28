@@ -106,18 +106,14 @@ export default function SyllabusPage() {
 
   const saveSyllabus = useMutation({
     mutationFn: async () => {
-      const { error } = await supabase.from("syllabi").update({
-        content: formData.content,
-        section_iii_description: formData.section_iii_description,
-        section_v_content: formData.section_v_content,
-        section_vi_practice: formData.section_vi_practice,
-        section_vii_coursework: formData.section_vii_coursework,
-        section_viii_lab: formData.section_viii_lab,
-        section_ix_literature: formData.section_ix_literature,
-        section_x_technical: formData.section_x_technical,
-        section_xi_methodology: formData.section_xi_methodology,
-        section_xii_independent: formData.section_xii_independent,
-      }).eq("id", selectedSyllabus.id);
+      const payload: Record<string, unknown> = {
+        description: formData.description,
+        objectives: formData.objectives,
+      };
+      const { error } = await supabase
+        .from("syllabi")
+        .update(payload as never)
+        .eq("id", selectedSyllabus.id);
       if (error) throw error;
     },
     onSuccess: () => {
@@ -129,7 +125,10 @@ export default function SyllabusPage() {
 
   const updateStatus = useMutation({
     mutationFn: async (status: string) => {
-      const { error } = await supabase.from("syllabi").update({ status }).eq("id", selectedSyllabus.id);
+      const { error } = await supabase
+        .from("syllabi")
+        .update({ status: status as "approved" | "archived" | "draft" | "rejected" | "submitted" })
+        .eq("id", selectedSyllabus.id);
       if (error) throw error;
     },
     onSuccess: (_, status) => {

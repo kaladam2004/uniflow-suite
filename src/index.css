@@ -333,27 +333,27 @@
    HoD / Vice-Dean dashboards).
    ========================================================= */
 :root {
-  /* Surfaces */
-  --sm-bg:           210 33% 97%;   /* #F4F7FB page background */
-  --sm-surface:      0 0% 100%;     /* card */
-  --sm-surface-2:    220 24% 96.5%; /* hover row */
-  --sm-border:       220 16% 90%;   /* #E1E5EC */
-  --sm-border-soft:  220 18% 94%;
-  --sm-divider:      220 14% 92%;
+  /* Surfaces — Linear/Notion mono (Phase 1 unified) */
+  --sm-bg:           240 6% 98.4%;   /* #FAFAFA — page */
+  --sm-surface:      0 0% 100%;       /* card */
+  --sm-surface-2:    240 5% 96%;      /* #F4F4F5 — hover row */
+  --sm-border:       240 6% 90%;      /* #E4E4E7 — hairline */
+  --sm-border-soft:  240 6% 94%;
+  --sm-divider:      240 6% 92%;
 
-  /* Text */
-  --sm-text:         222 35% 14%;   /* headings */
-  --sm-text-body:    220 18% 28%;
-  --sm-text-muted:   220 10% 48%;
-  --sm-text-subtle:  220 9% 62%;
+  /* Text — neutral grayscale */
+  --sm-text:         240 6% 10%;      /* #18181B — primary */
+  --sm-text-body:    240 5% 26%;
+  --sm-text-muted:   240 4% 46%;      /* #71717A */
+  --sm-text-subtle:  240 4% 64%;
 
-  /* Navy sidebar (deep) */
-  --sm-sidebar:        222 45% 14%;  /* #14213D */
-  --sm-sidebar-2:      222 42% 18%;  /* hover */
-  --sm-sidebar-active: 220 80% 56%;  /* active accent (royal blue) */
-  --sm-sidebar-text:   215 25% 84%;
-  --sm-sidebar-muted:  215 18% 62%;
-  --sm-sidebar-border: 222 40% 22%;
+  /* Sidebar — deep neutral (not navy), Tajik crimson accent */
+  --sm-sidebar:        240 8% 11%;    /* #1A1A1D */
+  --sm-sidebar-2:      240 7% 16%;    /* hover */
+  --sm-sidebar-active: 354 78% 52%;   /* national crimson (used SPARINGLY) */
+  --sm-sidebar-text:   240 5% 80%;
+  --sm-sidebar-muted:  240 4% 56%;
+  --sm-sidebar-border: 240 6% 20%;
 
   /* Brand accents (multi-color stat icons aз Figma) */
   --sm-blue:    217 91% 56%;
@@ -504,12 +504,12 @@
     gap: 8px;
   }
   .smart-stat-value {
-    font-size: 26px;
-    font-weight: 700;
+    font-size: 24px;
+    font-weight: 600;
     color: hsl(var(--sm-text));
     font-variant-numeric: tabular-nums;
-    letter-spacing: -0.01em;
-    line-height: 1.1;
+    letter-spacing: -0.015em;
+    line-height: 1.15;
   }
   .smart-stat-icon {
     width: 36px; height: 36px;
@@ -604,21 +604,20 @@
   }
   .smart-btn-danger-ghost:hover { background: hsl(var(--sm-danger-soft)); }
 
-  /* ── Page header ─────────────────────────────────────── */
+  /* ── Page header (Linear/Notion minimal) ──────────────── */
   .smart-page-h1 {
-    font-size: 24px;
-    font-weight: 800;
+    font-size: 22px;
+    font-weight: 600;
     color: hsl(var(--sm-text));
-    letter-spacing: -0.02em;
-    background: linear-gradient(to bottom right, hsl(var(--sm-text)), hsl(var(--sm-text-muted)));
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
+    letter-spacing: -0.015em;
+    line-height: 1.2;
   }
   .smart-page-subtitle {
-    font-size: 14px;
+    font-size: 13.5px;
     color: hsl(var(--sm-text-muted));
     margin-top: 4px;
-    font-weight: 500;
+    font-weight: 400;
+    line-height: 1.4;
   }
 
   /* ── Premium Utilities ──────────────────────────────── */
@@ -648,11 +647,11 @@
   }
 
   .eight-block-item {
-    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
   }
   .eight-block-item:hover {
-    transform: translateY(-5px) scale(1.02);
-    box-shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.1);
+    border-color: hsl(var(--sm-border-strong, var(--sm-border)));
+    box-shadow: var(--sm-shadow-sm);
   }
 
   /* ── Trend indicator (mini sparkline bar) ─────────────── */
