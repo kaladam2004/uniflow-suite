@@ -504,12 +504,12 @@
     gap: 8px;
   }
   .smart-stat-value {
-    font-size: 26px;
-    font-weight: 700;
+    font-size: 24px;
+    font-weight: 600;
     color: hsl(var(--sm-text));
     font-variant-numeric: tabular-nums;
-    letter-spacing: -0.01em;
-    line-height: 1.1;
+    letter-spacing: -0.015em;
+    line-height: 1.15;
   }
   .smart-stat-icon {
     width: 36px; height: 36px;
@@ -604,21 +604,20 @@
   }
   .smart-btn-danger-ghost:hover { background: hsl(var(--sm-danger-soft)); }
 
-  /* ── Page header ─────────────────────────────────────── */
+  /* ── Page header (Linear/Notion minimal) ──────────────── */
   .smart-page-h1 {
-    font-size: 24px;
-    font-weight: 800;
+    font-size: 22px;
+    font-weight: 600;
     color: hsl(var(--sm-text));
-    letter-spacing: -0.02em;
-    background: linear-gradient(to bottom right, hsl(var(--sm-text)), hsl(var(--sm-text-muted)));
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
+    letter-spacing: -0.015em;
+    line-height: 1.2;
   }
   .smart-page-subtitle {
-    font-size: 14px;
+    font-size: 13.5px;
     color: hsl(var(--sm-text-muted));
     margin-top: 4px;
-    font-weight: 500;
+    font-weight: 400;
+    line-height: 1.4;
   }
 
   /* ── Premium Utilities ──────────────────────────────── */
