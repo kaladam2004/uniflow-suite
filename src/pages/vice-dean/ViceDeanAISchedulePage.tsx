@@ -34,7 +34,8 @@ export default function ViceDeanAISchedulePage() {
   const { data: groups = [] } = useQuery({
     queryKey: ["groups-extended"],
     queryFn: async () => {
-      const { data } = await supabase.from("groups").select("id, code, name, shift").is("deleted_at", null).eq("is_active", true).order("name");
+      const { data, error } = await supabase.from("groups").select("id, code, name, course").is("deleted_at", null).eq("is_active", true).order("name");
+      if (error) { console.error("groups load error", error); throw error; }
       return data ?? [];
     },
   });
