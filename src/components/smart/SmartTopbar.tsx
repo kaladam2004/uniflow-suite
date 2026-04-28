@@ -14,7 +14,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-export function SmartTopbar() {
+export function SmartTopbar({ onSearchClick }: { onSearchClick?: () => void } = {}) {
   const { t } = useTranslation();
   const { user, profile, primaryRole, signOut } = useAuth();
   const navigate = useNavigate();
@@ -67,17 +67,20 @@ export function SmartTopbar() {
 
   return (
     <header className="smart-topbar">
-      {/* Search */}
-      <div className="relative flex-1 max-w-md">
-        <Search
-          className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[hsl(var(--sm-text-subtle))]"
-          strokeWidth={2}
-        />
-        <input
-          className="smart-topbar-search w-full"
-          placeholder={lang === "ru" ? "Поиск..." : "Ҷустуҷӯ..."}
-        />
-      </div>
+      {/* Search trigger (opens Cmd+K palette) */}
+      <button
+        type="button"
+        onClick={onSearchClick}
+        className="relative flex h-9 flex-1 max-w-md items-center gap-2 rounded-md border border-[hsl(var(--sm-border))] bg-[hsl(var(--sm-surface-2))] px-3 text-left text-[12.5px] text-[hsl(var(--sm-text-subtle))] transition hover:bg-[hsl(var(--sm-surface))] hover:border-[hsl(var(--sm-border-strong,var(--sm-border)))]"
+      >
+        <Search className="h-4 w-4" strokeWidth={2} />
+        <span className="flex-1 truncate">
+          {lang === "ru" ? "Поиск..." : "Ҷустуҷӯ..."}
+        </span>
+        <kbd className="hidden sm:inline-flex h-5 items-center gap-0.5 rounded border border-[hsl(var(--sm-border))] bg-[hsl(var(--sm-surface))] px-1.5 font-mono text-[10px] text-[hsl(var(--sm-text-muted))]">
+          ⌘K
+        </kbd>
+      </button>
 
       {/* Date / time */}
       <div className="hidden items-center gap-1 text-[12.5px] text-[hsl(var(--sm-text-muted))] lg:flex">
