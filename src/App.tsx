@@ -481,7 +481,7 @@ const App = () => (
               <Route path="/exam-manager/oral-entry"      element={<ExamOralEntryPage />} />
               <Route path="/exam-manager/retakes"         element={<ExamRetakesPage />} />
               <Route path="/exam-manager/exports"         element={<ExamExportsPage />} />
-              <Route path="/exam-manager/proctors"        element={<RolePlaceholderPage />} />
+              <Route path="/exam-manager/proctors"        element={<RolePlaceholderPage title="Прокторҳо" />} />
               <Route path="/exam-manager/halls"           element={<ClassroomsPage />} />
               <Route path="/exam-manager/reports"         element={<ExamExportsPage />} />
               <Route path="/exam-manager/announcements"   element={<AnnouncementsPage />} />
