@@ -1,8 +1,9 @@
 import { useState, useMemo } from "react";
-import { Sparkles, Loader2, Calendar, Target, Settings2, ShieldCheck, Zap, Info, CheckCircle, AlertTriangle } from "lucide-react";
+import { Sparkles, Loader2, Target, Settings2, ShieldCheck, Zap, Info, CheckCircle, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
@@ -10,10 +11,14 @@ import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { InnovativeScheduleView } from "@/components/schedule/InnovativeScheduleView";
 
-const WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat"];
-const DAY_NAMES: Record<string, string> = {
+const WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat"] as const;
+type WeekdayKey = typeof WEEKDAYS[number];
+const DAY_NAMES: Record<WeekdayKey, string> = {
   mon: "Душанбе", tue: "Сешанбе", wed: "Чоршанбе",
   thu: "Панҷшанбе", fri: "Ҷумъа", sat: "Шанбе",
+};
+const DAY_SHORT: Record<WeekdayKey, string> = {
+  mon: "Дш", tue: "Сш", wed: "Чш", thu: "Пш", fri: "Ҷм", sat: "Шб",
 };
 
 const AI_RULES = [
@@ -27,9 +32,22 @@ const AI_RULES = [
 export default function ViceDeanAISchedulePage() {
   const [groupId, setGroupId] = useState("");
   const [shift, setShift] = useState<"shift1" | "shift2">("shift1");
+  const [selectedDays, setSelectedDays] = useState<Record<WeekdayKey, boolean>>({
+    mon: true, tue: true, wed: true, thu: true, fri: true, sat: true,
+  });
+  const [overwrite, setOverwrite] = useState(true);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [result, setResult] = useState<any>(null);
+
+  const toggleDay = (d: WeekdayKey) =>
+    setSelectedDays((s) => ({ ...s, [d]: !s[d] }));
+  const selectAllDays = () =>
+    setSelectedDays({ mon: true, tue: true, wed: true, thu: true, fri: true, sat: true });
+  const clearAllDays = () =>
+    setSelectedDays({ mon: false, tue: false, wed: false, thu: false, fri: false, sat: false });
+
+  const selectedCount = WEEKDAYS.filter((d) => selectedDays[d]).length;
 
   const { data: groups = [] } = useQuery({
     queryKey: ["groups-extended"],
@@ -82,6 +100,8 @@ export default function ViceDeanAISchedulePage() {
 
   const generate = async () => {
     if (!groupId || !semesters[0]) { toast.error("Гурӯҳ ва семестрро интихоб кунед"); return; }
+    const days = WEEKDAYS.filter((d) => selectedDays[d]);
+    if (days.length === 0) { toast.error("Ҳадди ақал як рӯзи ҳафтаро интихоб кунед"); return; }
     setLoading(true);
     setResult(null);
     try {
@@ -90,7 +110,7 @@ export default function ViceDeanAISchedulePage() {
           group_id: groupId,
           semester_id: (semesters[0] as any).id,
           shift,
-          weekdays: ["mon", "tue", "wed", "thu", "fri"],
+          weekdays: days,
         },
       });
       if (error) throw error;
@@ -111,10 +131,11 @@ export default function ViceDeanAISchedulePage() {
     if (!result?.lessons?.length || !semesters[0]) return;
     setSaving(true);
     try {
-      // Delete existing lessons for group+semester if overwriting
-      await supabase.from("schedule_lessons").delete()
-        .eq("group_id", groupId)
-        .eq("semester_id", (semesters[0] as any).id);
+      if (overwrite) {
+        await supabase.from("schedule_lessons").delete()
+          .eq("group_id", groupId)
+          .eq("semester_id", (semesters[0] as any).id);
+      }
 
       // Insert new lessons
       const rows = (result.lessons as any[]).map((l: any) => ({
@@ -144,7 +165,7 @@ export default function ViceDeanAISchedulePage() {
 
   const dayLessons = useMemo(() => {
     if (!result?.lessons) return [];
-    return WEEKDAYS.map((dayKey) => ({
+    return WEEKDAYS.filter((d) => selectedDays[d]).map((dayKey) => ({
       name: DAY_NAMES[dayKey],
       lessons: (result.lessons as any[])
         .filter((l: any) => l.weekday === dayKey)
@@ -164,7 +185,7 @@ export default function ViceDeanAISchedulePage() {
           };
         }),
     }));
-  }, [result, subjectMap, teacherMap, classroomMap]);
+  }, [result, subjectMap, teacherMap, classroomMap, selectedDays]);
 
   const totalLessons = result?.lessons?.length ?? 0;
   const conflicts = (result?.lessons ?? []).filter((l: any) => l.conflict).length;
@@ -247,6 +268,43 @@ export default function ViceDeanAISchedulePage() {
               </div>
             )}
 
+            {/* Weekday Selector */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Рӯзҳои дарсӣ
+                </Label>
+                <button
+                  type="button"
+                  onClick={selectedCount === WEEKDAYS.length ? clearAllDays : selectAllDays}
+                  className="text-[10px] font-semibold uppercase tracking-wider text-primary hover:underline"
+                >
+                  {selectedCount === WEEKDAYS.length ? "Тоза" : "Ҳама"}
+                </button>
+              </div>
+              <div className="grid grid-cols-2 gap-1.5">
+                {WEEKDAYS.map((d) => (
+                  <label
+                    key={d}
+                    className={`flex cursor-pointer items-center gap-2 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                      selectedDays[d]
+                        ? "border-primary bg-primary/5 text-foreground"
+                        : "border-border bg-background text-muted-foreground hover:bg-muted"
+                    }`}
+                  >
+                    <Checkbox
+                      checked={selectedDays[d]}
+                      onCheckedChange={() => toggleDay(d)}
+                    />
+                    <span>{DAY_NAMES[d]}</span>
+                  </label>
+                ))}
+              </div>
+              <p className="text-[10px] text-muted-foreground">
+                Интихоб: {selectedCount}/6
+              </p>
+            </div>
+
             {/* AI Rules */}
             <div className="space-y-2">
               <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
@@ -269,7 +327,7 @@ export default function ViceDeanAISchedulePage() {
               className="w-full"
               size="lg"
               onClick={generate}
-              disabled={!groupId || loading || !(semesters as any[]).length}
+              disabled={!groupId || loading || selectedCount === 0 || !(semesters as any[]).length}
             >
               {loading ? (
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
