@@ -131,10 +131,11 @@ export default function ViceDeanAISchedulePage() {
     if (!result?.lessons?.length || !semesters[0]) return;
     setSaving(true);
     try {
-      // Delete existing lessons for group+semester if overwriting
-      await supabase.from("schedule_lessons").delete()
-        .eq("group_id", groupId)
-        .eq("semester_id", (semesters[0] as any).id);
+      if (overwrite) {
+        await supabase.from("schedule_lessons").delete()
+          .eq("group_id", groupId)
+          .eq("semester_id", (semesters[0] as any).id);
+      }
 
       // Insert new lessons
       const rows = (result.lessons as any[]).map((l: any) => ({
