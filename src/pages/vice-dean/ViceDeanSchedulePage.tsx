@@ -257,17 +257,9 @@ export default function ViceDeanSchedulePage() {
           <Label className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             <Filter className="h-3 w-3" /> Факултет
           </Label>
-          <Select value={facultyFilter} onValueChange={(v) => { setFacultyFilter(v); setGroupFilter(""); }}>
-            <SelectTrigger>
-              <SelectValue placeholder="Ҳама факултетҳо" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Ҳама факултетҳо</SelectItem>
-              {(faculties as any[]).map((f) => (
-                <SelectItem key={f.id} value={f.id}>{f.name_tg}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <div className="flex h-10 items-center gap-2 rounded-md border border-border bg-muted/40 px-3 text-sm font-medium text-foreground">
+            {faculty?.name_tg ?? (myFacultyId ? "Бор шуда истодааст…" : "Ҳама факултетҳо")}
+          </div>
         </div>
 
         <div className="flex-1 min-w-[220px] space-y-1.5">
