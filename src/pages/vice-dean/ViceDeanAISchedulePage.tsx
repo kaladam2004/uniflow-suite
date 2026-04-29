@@ -164,7 +164,7 @@ export default function ViceDeanAISchedulePage() {
 
   const dayLessons = useMemo(() => {
     if (!result?.lessons) return [];
-    return WEEKDAYS.map((dayKey) => ({
+    return WEEKDAYS.filter((d) => selectedDays[d]).map((dayKey) => ({
       name: DAY_NAMES[dayKey],
       lessons: (result.lessons as any[])
         .filter((l: any) => l.weekday === dayKey)
@@ -184,7 +184,7 @@ export default function ViceDeanAISchedulePage() {
           };
         }),
     }));
-  }, [result, subjectMap, teacherMap, classroomMap]);
+  }, [result, subjectMap, teacherMap, classroomMap, selectedDays]);
 
   const totalLessons = result?.lessons?.length ?? 0;
   const conflicts = (result?.lessons ?? []).filter((l: any) => l.conflict).length;
