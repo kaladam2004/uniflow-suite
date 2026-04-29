@@ -141,10 +141,51 @@ Teacher loads (${compactLoads.length}): ${JSON.stringify(compactLoads)}
       return new Response(JSON.stringify({ error: "AI error", detail: t }), { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
-    const data = await r.json();
-    const txt = data.choices?.[0]?.message?.content ?? "{}";
+    const aiData = await r.json();
+    const txt = aiData.choices?.[0]?.message?.content ?? "{}";
     let parsed: any = {};
     try { parsed = JSON.parse(txt); } catch { parsed = { error: "Натиҷаи AI парс нашуд", raw: txt }; }
+
+    // Post-process: enforce "one lesson per (weekday + slot) for this group" + enrich with times
+    const slotById = new Map((slots ?? []).map((s: any) => [s.id, s]));
+    const seenGroupSlot = new Set<string>();
+    const seenTeacherSlot = new Set<string>();
+    const seenRoomSlot = new Set<string>();
+    const cleanLessons: any[] = [];
+    const conflicts: string[] = Array.isArray(parsed.conflicts) ? [...parsed.conflicts] : [];
+
+    for (const l of (parsed.lessons ?? [])) {
+      const slot = slotById.get(l.time_slot_id);
+      if (!slot) continue;
+      const gKey = `${l.weekday}:${l.time_slot_id}`;
+      if (seenGroupSlot.has(gKey)) {
+        conflicts.push(`Дубликат: ${l.weekday} ${slot.start_time?.slice(0,5)} (як гурӯҳ ду дарс)`);
+        continue;
+      }
+      const tKey = `${l.weekday}:${l.time_slot_id}:${l.teacher_id}`;
+      if (l.teacher_id && seenTeacherSlot.has(tKey)) {
+        conflicts.push(`Омӯзгор: ${l.weekday} ${slot.start_time?.slice(0,5)} (бархӯрд)`);
+        continue;
+      }
+      const rKey = l.classroom_id ? `${l.weekday}:${l.time_slot_id}:${l.classroom_id}` : null;
+      if (rKey && seenRoomSlot.has(rKey)) {
+        conflicts.push(`Синфхона: ${l.weekday} ${slot.start_time?.slice(0,5)} (бархӯрд)`);
+        continue;
+      }
+      seenGroupSlot.add(gKey);
+      if (l.teacher_id) seenTeacherSlot.add(tKey);
+      if (rKey) seenRoomSlot.add(rKey);
+
+      cleanLessons.push({
+        ...l,
+        start_time: slot.start_time?.slice(0, 5),
+        end_time: slot.end_time?.slice(0, 5),
+        slot_number: slot.slot_number,
+      });
+    }
+
+    parsed.lessons = cleanLessons;
+    parsed.conflicts = conflicts;
 
     return new Response(JSON.stringify(parsed), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
   } catch (e) {
