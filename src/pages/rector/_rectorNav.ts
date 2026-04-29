@@ -4,7 +4,6 @@ import {
   TrendingUp,
   Users,
   ScrollText,
-  GraduationCap,
   ClipboardList,
   CalendarDays,
   Award,
@@ -17,18 +16,21 @@ import {
 import type { SmartSidebarItem } from "@/components/smart";
 
 export const RECTOR_NAV: SmartSidebarItem[] = [
-  { to: "/rector", label: "Панели иҷроия", icon: LayoutDashboard, end: true },
-  { to: "/rector/faculties", label: "Факултетҳо", icon: Building2 },
-  { to: "/rector/performance", label: "Натиҷаҳои таҳсил", icon: TrendingUp },
-  { to: "/rector/staff", label: "Кадрҳо", icon: Users },
-  { to: "/rector/orders", label: "Фармонҳо", icon: ScrollText },
-  { to: "/rector/strategic-reports", label: "Гузоришҳои стратегӣ", icon: BarChart3 },
-  { to: "/admin/faculties", label: "Сохтори факултетҳо", icon: GraduationCap },
-  { to: "/admin/curriculum", label: "Нақшаҳои таълимӣ", icon: ClipboardList },
-  { to: "/admin/calendar", label: "Тақвими таълимӣ", icon: CalendarDays },
-  { to: "/exams", label: "Имтиҳонҳо", icon: Award },
-  { to: "/announcements", label: "Эълонҳо", icon: Megaphone },
-  { to: "/transcript", label: "Транскриптҳо", icon: FileText },
-  { to: "/admin/audit-logs", label: "Audit logs", icon: ShieldCheck },
-  { to: "/rating-periods", label: "Давраҳои баҳогузорӣ", icon: Briefcase },
+  { to: "/rector", label: "Панели иҷроия", icon: LayoutDashboard, end: true, group: "Асосӣ" },
+
+  { to: "/rector/faculties",         label: "Факултетҳо",          icon: Building2,    group: "Назорат" },
+  { to: "/rector/performance",       label: "Натиҷаҳои таҳсил",    icon: TrendingUp,   group: "Назорат" },
+  { to: "/rector/staff",             label: "Кадрҳо",              icon: Users,        group: "Назорат" },
+  { to: "/rector/orders",            label: "Фармонҳо",            icon: ScrollText,   group: "Назорат" },
+
+  { to: "/rector/curriculum",        label: "Нақшаҳои таълимӣ",   icon: ClipboardList, group: "Академӣ" },
+  { to: "/rector/calendar",          label: "Тақвими таълимӣ",    icon: CalendarDays,  group: "Академӣ" },
+  { to: "/rector/exams",             label: "Имтиҳонҳо",           icon: Award,         group: "Академӣ" },
+  { to: "/rector/rating-periods",    label: "Давраҳои баҳогузорӣ", icon: Briefcase,     group: "Академӣ" },
+  { to: "/rector/transcript",        label: "Транскриптҳо",        icon: FileText,      group: "Академӣ" },
+
+  { to: "/rector/strategic-reports", label: "Гузоришҳои стратегӣ", icon: BarChart3,    group: "Гузоришҳо" },
+
+  { to: "/rector/announcements",     label: "Эълонҳо",             icon: Megaphone,    group: "Иловагӣ" },
+  { to: "/rector/audit-logs",        label: "Audit logs",           icon: ShieldCheck,  group: "Иловагӣ" },
 ];

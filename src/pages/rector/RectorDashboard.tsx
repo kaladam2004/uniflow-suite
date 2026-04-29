@@ -3,7 +3,6 @@ import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import {
-  SmartShell,
   SmartCard,
   SmartStatCard,
   SmartTable,
@@ -24,7 +23,6 @@ import {
   Crown,
   BarChart3,
 } from "lucide-react";
-import { RECTOR_NAV } from "./_rectorNav";
 
 interface Counts {
   faculties: number;
@@ -73,19 +71,18 @@ export default function RectorDashboard() {
     (async () => {
       setLoading(true);
       try {
-        // ===== Active semester / academic year =====
         const { data: sem } = await supabase
           .from("semesters")
           .select("type, academic_year:academic_years(name)")
           .eq("is_current", true)
           .maybeSingle();
         if (sem && !cancelled) {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
           const ay = (sem as any).academic_year?.name ?? "";
           const typeLabel = sem.type === "autumn" ? "Тирамоҳ" : sem.type === "spring" ? "Баҳор" : "Тобистон";
           setActiveSemester(`${ay} • ${typeLabel}`);
         }
 
-        // ===== Counts (parallel) =====
         const [
           faculties, departments, groups, students, teachers, staff,
           exams, finalResults, riskAlerts, contracts, announcements, curriculum,
@@ -121,7 +118,6 @@ export default function RectorDashboard() {
           curriculum: curriculum.count ?? 0,
         });
 
-        // ===== Faculty performance =====
         const { data: facData } = await supabase
           .from("faculties")
           .select("id, name_tg")
@@ -135,7 +131,8 @@ export default function RectorDashboard() {
                 supabase.from("groups").select("id", { count: "exact", head: true }).eq("faculty_id", f.id).is("deleted_at", null),
                 supabase.from("students").select("id").eq("faculty_id", f.id).is("deleted_at", null),
               ]);
-              const studentIds = (studentRows ?? []).map((s: any) => s.id);
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              const studentIds = (studentRows ?? []).map((s: any) => s.id as string);
               let avgGpa: number | null = null;
               let passRate: number | null = null;
               if (studentIds.length > 0) {
@@ -144,34 +141,27 @@ export default function RectorDashboard() {
                   .select("numeric_grade, is_passed")
                   .in("student_id", studentIds);
                 if (grades && grades.length > 0) {
+                  // eslint-disable-next-line @typescript-eslint/no-explicit-any
                   const valid = grades.filter((g: any) => g.numeric_grade != null);
-                  if (valid.length > 0) {
+                  if (valid.length > 0)
+                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
                     avgGpa = +(valid.reduce((a: number, g: any) => a + Number(g.numeric_grade), 0) / valid.length).toFixed(2);
-                  }
-                  const passed = grades.filter((g: any) => g.is_passed).length;
-                  passRate = +((passed / grades.length) * 100).toFixed(0);
+                  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                  passRate = +((grades.filter((g: any) => g.is_passed).length / grades.length) * 100).toFixed(0);
                 }
               }
-              return {
-                id: f.id,
-                name: f.name_tg,
-                departments: dCount ?? 0,
-                groups: gCount ?? 0,
-                students: studentIds.length,
-                avgGpa,
-                passRate,
-              };
+              return { id: f.id, name: f.name_tg, departments: dCount ?? 0, groups: gCount ?? 0, students: studentIds.length, avgGpa, passRate };
             })
           );
           if (!cancelled) setFacultyPerf(perf);
         }
 
-        // ===== Decrees / announcements =====
         const { data: annData } = await supabase
           .from("announcements")
           .select("id, title, category, created_at")
           .order("created_at", { ascending: false })
           .limit(6);
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         if (!cancelled && annData) setDecrees(annData as any);
       } finally {
         if (!cancelled) setLoading(false);
@@ -181,9 +171,7 @@ export default function RectorDashboard() {
   }, []);
 
   const userName =
-    [profile?.first_name, profile?.last_name].filter(Boolean).join(" ") ||
-    user?.email ||
-    "Ректор";
+    [profile?.first_name, profile?.last_name].filter(Boolean).join(" ") || user?.email || "Ректор";
 
   const totalAvgGpa = facultyPerf.length > 0
     ? +(facultyPerf.filter(f => f.avgGpa != null).reduce((a, f) => a + (f.avgGpa ?? 0), 0) /
@@ -196,26 +184,16 @@ export default function RectorDashboard() {
     : 0;
 
   return (
-    <SmartShell
-      brand="SMART UMS · Ректорат"
-      user={{ name: userName, role: "Ректори донишгоҳ", avatarUrl: profile?.avatar_url }}
-      items={RECTOR_NAV}
-      pageTitle="Панели иҷроияи Ректор"
-      pageSubtitle={activeSemester ? `Семестри ҷорӣ: ${activeSemester}` : "Идоракунии стратегии донишгоҳ"}
-    >
-      {/* ============ Hero strip ============ */}
+    <>
+      {/* Hero strip */}
       <section className="mb-5 rounded-xl border border-[hsl(var(--sm-border))] bg-gradient-to-r from-[hsl(218_60%_22%)] via-[hsl(218_60%_28%)] to-[hsl(354_78%_42%)] p-5 text-white shadow-sm">
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <div className="space-y-1.5">
             <div className="flex items-center gap-2">
               <Crown className="h-4 w-4 text-amber-300" />
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-white/80">
-                Дафтари ректор
-              </span>
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-white/80">Дафтари ректор</span>
             </div>
-            <h2 className="text-xl font-bold tracking-tight md:text-2xl">
-              Хуш омадед, {userName}
-            </h2>
+            <h2 className="text-xl font-bold tracking-tight md:text-2xl">Хуш омадед, {userName}</h2>
             <p className="text-[13px] text-white/75">
               Шумо тамоми факултетҳо, кадрҳо ва натиҷаҳои донишгоҳро дар як ҷой назорат мекунед.
             </p>
@@ -225,7 +203,7 @@ export default function RectorDashboard() {
               onClick={() => navigate("/rector/strategic-reports")}
               className="rounded-md bg-white/15 px-3 py-1.5 text-[12px] font-medium backdrop-blur hover:bg-white/25 transition"
             >
-              <BarChart3Inline /> Гузориши стратегӣ
+              <BarChart3 className="mr-1 inline h-3.5 w-3.5" /> Гузориши стратегӣ
             </button>
             <button
               onClick={() => navigate("/rector/orders")}
@@ -237,21 +215,21 @@ export default function RectorDashboard() {
         </div>
       </section>
 
-      {/* ============ ROW 1 : 8 KPI ============ */}
+      {/* ROW 1: KPI */}
       <section className="mb-4">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-          <SmartStatCard label="Факултетҳо" value={counts?.faculties ?? "—"} icon={Building2} tone="rose" />
-          <SmartStatCard label="Кафедраҳо" value={counts?.departments ?? "—"} icon={GraduationCap} tone="amber" />
-          <SmartStatCard label="Донишҷӯён" value={counts?.students ?? "—"} icon={Users} tone="blue" delta={{ value: "+12 ин ҳафта", direction: "up" }} />
-          <SmartStatCard label="Профессорон" value={counts?.teachers ?? "—"} icon={Users} tone="violet" />
-          <SmartStatCard label="GPA-и миёна" value={totalAvgGpa || "—"} icon={Award} tone="green" />
-          <SmartStatCard label="Дараҷаи муваффақият" value={`${overallPassRate}%`} icon={TrendingUp} tone="cyan" />
-          <SmartStatCard label="Хатарҳои таҳсилӣ" value={counts?.riskAlerts ?? 0} icon={AlertTriangle} tone="orange" />
-          <SmartStatCard label="Имтиҳонҳо" value={counts?.exams ?? 0} icon={FileText} tone="slate" />
+          <SmartStatCard label="Факултетҳо"         value={counts?.faculties   ?? "—"} icon={Building2}    tone="rose"   />
+          <SmartStatCard label="Кафедраҳо"          value={counts?.departments ?? "—"} icon={GraduationCap} tone="amber" />
+          <SmartStatCard label="Донишҷӯён"          value={counts?.students    ?? "—"} icon={Users}         tone="blue"  delta={{ value: "+12 ин ҳафта", direction: "up" }} />
+          <SmartStatCard label="Профессорон"        value={counts?.teachers    ?? "—"} icon={Users}         tone="violet" />
+          <SmartStatCard label="GPA-и миёна"        value={totalAvgGpa || "—"}         icon={Award}         tone="green"  />
+          <SmartStatCard label="Дараҷаи муваффақият" value={`${overallPassRate}%`}     icon={TrendingUp}    tone="cyan"   />
+          <SmartStatCard label="Хатарҳои таҳсилӣ"  value={counts?.riskAlerts  ?? 0}   icon={AlertTriangle} tone="orange" />
+          <SmartStatCard label="Имтиҳонҳо"          value={counts?.exams       ?? 0}   icon={FileText}      tone="slate"  />
         </div>
       </section>
 
-      {/* ============ ROW 2 : Faculty performance + Decrees ============ */}
+      {/* ROW 2: Faculty performance + Decrees */}
       <section className="mb-4 grid grid-cols-1 gap-3 lg:grid-cols-12">
         <SmartCard
           number={1}
@@ -266,15 +244,14 @@ export default function RectorDashboard() {
         >
           <SmartTable
             columns={[
-              { key: "n", header: "№", width: "40px", render: (_: any, i: number) => <span className="text-[hsl(var(--sm-text-muted))]">{i + 1}</span> },
-              { key: "name", header: "Факултет", render: (r: FacultyPerf) => <span className="font-medium text-[hsl(var(--sm-text))]">{r.name}</span> },
-              { key: "d", header: "Кафедра", numeric: true, render: (r: FacultyPerf) => r.departments },
-              { key: "g", header: "Гурӯҳ", numeric: true, render: (r: FacultyPerf) => r.groups },
-              { key: "s", header: "Донишҷӯ", numeric: true, render: (r: FacultyPerf) => r.students },
-              { key: "gpa", header: "GPA", numeric: true, render: (r: FacultyPerf) => r.avgGpa ?? "—" },
+              { key: "n",    header: "№",          width: "40px", render: (_: FacultyPerf, i: number) => <span className="text-[hsl(var(--sm-text-muted))]">{i + 1}</span> },
+              { key: "name", header: "Факултет",               render: (r: FacultyPerf) => <span className="font-medium text-[hsl(var(--sm-text))]">{r.name}</span> },
+              { key: "d",    header: "Кафедра",    numeric: true, render: (r: FacultyPerf) => r.departments },
+              { key: "g",    header: "Гурӯҳ",      numeric: true, render: (r: FacultyPerf) => r.groups },
+              { key: "s",    header: "Донишҷӯ",    numeric: true, render: (r: FacultyPerf) => r.students },
+              { key: "gpa",  header: "GPA",        numeric: true, render: (r: FacultyPerf) => r.avgGpa ?? "—" },
               {
-                key: "pass",
-                header: "Муваффақият",
+                key: "pass", header: "Муваффақият",
                 render: (r: FacultyPerf) =>
                   r.passRate == null ? (
                     <span className="text-[hsl(var(--sm-text-muted))]">—</span>
@@ -311,9 +288,7 @@ export default function RectorDashboard() {
                 <li key={d.id} className="flex items-start gap-2.5 rounded-md border border-[hsl(var(--sm-border))] bg-[hsl(var(--sm-surface))] p-2.5 hover:bg-[hsl(var(--sm-surface-hover))] transition">
                   <Megaphone className="mt-0.5 h-4 w-4 text-[hsl(218_60%_35%)]" />
                   <div className="min-w-0 flex-1">
-                    <div className="line-clamp-2 text-[12.5px] font-medium text-[hsl(var(--sm-text))]">
-                      {d.title}
-                    </div>
+                    <div className="line-clamp-2 text-[12.5px] font-medium text-[hsl(var(--sm-text))]">{d.title}</div>
                     <div className="mt-1 flex items-center gap-2 text-[10.5px] text-[hsl(var(--sm-text-muted))]">
                       {d.category && <SmartBadge variant="info">{d.category}</SmartBadge>}
                       <span>{new Date(d.created_at).toLocaleDateString("ru-RU")}</span>
@@ -326,54 +301,21 @@ export default function RectorDashboard() {
         </SmartCard>
       </section>
 
-      {/* ============ ROW 3 : 4 strategic shortcuts ============ */}
+      {/* ROW 3: Strategic shortcuts */}
       <section className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <ShortcutCard
-          n={3}
-          icon={Building2}
-          title="Сохтори донишгоҳ"
-          desc="Факултетҳо, кафедраҳо, гурӯҳҳо"
-          stat={`${counts?.faculties ?? 0} факултет · ${counts?.departments ?? 0} кафедра`}
-          onClick={() => navigate("/rector/faculties")}
-        />
-        <ShortcutCard
-          n={4}
-          icon={Users}
-          title="Кадрҳо"
-          desc="Профессорон ва кормандон"
-          stat={`${counts?.teachers ?? 0} муаллим · ${counts?.staff ?? 0} корманд`}
-          onClick={() => navigate("/rector/staff")}
-        />
-        <ShortcutCard
-          n={5}
-          icon={Activity}
-          title="Натиҷаҳои таҳсил"
-          desc="GPA, имтиҳонҳо, хатарҳо"
-          stat={`${counts?.finalResults ?? 0} натиҷа · ${counts?.riskAlerts ?? 0} хатар`}
-          onClick={() => navigate("/rector/performance")}
-        />
-        <ShortcutCard
-          n={6}
-          icon={Sparkles}
-          title="Стратегия"
-          desc="Гузоришҳои тулонимуддат"
-          stat={`${counts?.curriculum ?? 0} нақшаи таълимӣ`}
-          onClick={() => navigate("/rector/strategic-reports")}
-        />
+        <ShortcutCard n={3} icon={Building2}  title="Сохтори донишгоҳ" desc="Факултетҳо, кафедраҳо, гурӯҳҳо" stat={`${counts?.faculties ?? 0} факултет · ${counts?.departments ?? 0} кафедра`} onClick={() => navigate("/rector/faculties")} />
+        <ShortcutCard n={4} icon={Users}      title="Кадрҳо"           desc="Профессорон ва кормандон"        stat={`${counts?.teachers ?? 0} муаллим · ${counts?.staff ?? 0} корманд`}           onClick={() => navigate("/rector/staff")} />
+        <ShortcutCard n={5} icon={Activity}   title="Натиҷаҳои таҳсил" desc="GPA, имтиҳонҳо, хатарҳо"        stat={`${counts?.finalResults ?? 0} натиҷа · ${counts?.riskAlerts ?? 0} хатар`}       onClick={() => navigate("/rector/performance")} />
+        <ShortcutCard n={6} icon={Sparkles}   title="Стратегия"        desc="Гузоришҳои тулонимуддат"         stat={`${counts?.curriculum ?? 0} нақшаи таълимӣ`}                                   onClick={() => navigate("/rector/strategic-reports")} />
       </section>
-    </SmartShell>
+    </>
   );
 }
 
-function ShortcutCard({
-  n, icon: Icon, title, desc, stat, onClick,
-}: {
+function ShortcutCard({ n, icon: Icon, title, desc, stat, onClick }: {
   n: number;
   icon: React.ComponentType<{ className?: string }>;
-  title: string;
-  desc: string;
-  stat: string;
-  onClick: () => void;
+  title: string; desc: string; stat: string; onClick: () => void;
 }) {
   return (
     <button
@@ -395,8 +337,4 @@ function ShortcutCard({
       </div>
     </button>
   );
-}
-
-function BarChart3Inline() {
-  return <BarChart3 className="mr-1 inline h-3.5 w-3.5" />;
 }

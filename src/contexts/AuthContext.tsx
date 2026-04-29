@@ -88,13 +88,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSession(newSession);
       setUser(newSession?.user ?? null);
       if (newSession?.user) {
-        // Defer DB calls to avoid deadlocks
+        // Defer DB calls to avoid Supabase auth deadlocks
         setTimeout(() => {
-          void loadProfileAndRoles(newSession.user.id);
+          void loadProfileAndRoles(newSession.user.id).finally(() => setLoading(false));
         }, 0);
       } else {
         setProfile(null);
         setRoles([]);
+        setLoading(false);
       }
     });
 
