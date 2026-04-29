@@ -30,8 +30,7 @@ export default function ViceDeanStudentsPage() {
       const { data, error } = await supabase
         .from("students")
         .select(`
-          id, course, status, student_id_number,
-          profile:profiles!students_profile_fkey(first_name, last_name),
+          id, user_id, course, status, student_id_number,
           group:groups(name)
         `)
         .eq("faculty_id", facultyId)
@@ -44,14 +43,25 @@ export default function ViceDeanStudentsPage() {
         setError(error.message);
         setRows([]);
       } else {
-        setRows(((data as any[]) ?? []).map((s) => ({
-          id: s.id,
-          fullName: [s.profile?.last_name, s.profile?.first_name].filter(Boolean).join(" ") || "—",
-          groupName: s.group?.name ?? null,
-          course: s.course,
-          status: s.status,
-          studentNumber: s.student_id_number ?? null,
-        })));
+        const list = (data as any[]) ?? [];
+        const userIds = list.map((s) => s.user_id).filter(Boolean);
+        const { data: profs } = await supabase
+          .from("profiles")
+          .select("user_id, first_name, last_name, middle_name")
+          .in("user_id", userIds.length ? userIds : ["00000000-0000-0000-0000-000000000000"])
+          .is("deleted_at", null);
+        const pMap = new Map((profs ?? []).map((p: any) => [p.user_id, p]));
+        setRows(list.map((s) => {
+          const p = pMap.get(s.user_id);
+          return {
+            id: s.id,
+            fullName: p ? [p.last_name, p.first_name, p.middle_name].filter(Boolean).join(" ") : "—",
+            groupName: s.group?.name ?? null,
+            course: s.course,
+            status: s.status,
+            studentNumber: s.student_id_number ?? null,
+          };
+        }));
       }
       setLoading(false);
     })();
