@@ -57,7 +57,7 @@ Deno.serve(async (req) => {
     const teacherIds = [...new Set(loadsRaw.map((l: any) => l.teacher_id).filter(Boolean))];
     const [{ data: subjects, error: subjectsError }, { data: teacherProfiles, error: profilesError }] = await Promise.all([
       supabase.from("subjects").select("id, code, name_tg").in("id", subjectIds),
-      supabase.from("profiles").select("user_id, first_name, last_name").in("user_id", teacherIds),
+      supabase.from("profiles").select("user_id, first_name, last_name, middle_name").in("user_id", teacherIds),
     ]);
 
     if (subjectsError || profilesError) {
@@ -80,7 +80,7 @@ Deno.serve(async (req) => {
       subject_name: l.subject?.name_tg ?? null,
       teacher_id: l.teacher_id,
       teacher_name: l.teacher
-        ? `${l.teacher.first_name ?? ""} ${l.teacher.last_name ?? ""}`.trim()
+        ? [l.teacher.last_name, l.teacher.first_name, l.teacher.middle_name].filter(Boolean).join(" ")
         : null,
       lecture_hours: l.lecture_hours ?? 0,
       seminar_hours: l.seminar_hours ?? 0,
@@ -178,6 +178,13 @@ Teacher loads (${compactLoads.length}): ${JSON.stringify(compactLoads)}
 
       cleanLessons.push({
         ...l,
+        teacher_name: profilesByUserId.has(l.teacher_id)
+          ? [
+              profilesByUserId.get(l.teacher_id)?.last_name,
+              profilesByUserId.get(l.teacher_id)?.first_name,
+              profilesByUserId.get(l.teacher_id)?.middle_name,
+            ].filter(Boolean).join(" ")
+          : null,
         start_time: slot.start_time?.slice(0, 5),
         end_time: slot.end_time?.slice(0, 5),
         slot_number: slot.slot_number,
