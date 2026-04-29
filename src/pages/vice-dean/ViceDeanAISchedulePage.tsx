@@ -267,6 +267,43 @@ export default function ViceDeanAISchedulePage() {
               </div>
             )}
 
+            {/* Weekday Selector */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Рӯзҳои дарсӣ
+                </Label>
+                <button
+                  type="button"
+                  onClick={selectedCount === WEEKDAYS.length ? clearAllDays : selectAllDays}
+                  className="text-[10px] font-semibold uppercase tracking-wider text-primary hover:underline"
+                >
+                  {selectedCount === WEEKDAYS.length ? "Тоза" : "Ҳама"}
+                </button>
+              </div>
+              <div className="grid grid-cols-2 gap-1.5">
+                {WEEKDAYS.map((d) => (
+                  <label
+                    key={d}
+                    className={`flex cursor-pointer items-center gap-2 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                      selectedDays[d]
+                        ? "border-primary bg-primary/5 text-foreground"
+                        : "border-border bg-background text-muted-foreground hover:bg-muted"
+                    }`}
+                  >
+                    <Checkbox
+                      checked={selectedDays[d]}
+                      onCheckedChange={() => toggleDay(d)}
+                    />
+                    <span>{DAY_NAMES[d]}</span>
+                  </label>
+                ))}
+              </div>
+              <p className="text-[10px] text-muted-foreground">
+                Интихоб: {selectedCount}/6
+              </p>
+            </div>
+
             {/* AI Rules */}
             <div className="space-y-2">
               <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
