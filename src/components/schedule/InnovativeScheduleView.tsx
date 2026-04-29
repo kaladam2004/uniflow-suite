@@ -48,7 +48,14 @@ const KIND_STYLE: Record<
     bar: "bg-secondary",
     badge: "bg-secondary/10 text-secondary border-secondary/20",
     label: "Лаборатория",
-    icon: BookOpen,
+    icon: FlaskConical,
+  },
+  practice: {
+    dot: "bg-accent",
+    bar: "bg-accent",
+    badge: "bg-accent/15 text-accent-foreground border-accent/30",
+    label: "Амалӣ",
+    icon: GraduationCap,
   },
 };
 
