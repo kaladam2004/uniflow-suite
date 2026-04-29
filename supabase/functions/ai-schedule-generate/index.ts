@@ -101,21 +101,23 @@ Deno.serve(async (req) => {
       time: `${s.start_time}-${s.end_time}`,
     }));
 
-    const prompt = `Ту планировщики ҷадвали дарси донишгоҳ ҳастӣ. ҲАМАИ маълумоти зарурӣ дар поён омадааст ва ПУРРА аст — фан, омӯзгор, синфхона, slot. ҲЕҶ ГОҲ нагӯй "маълумот нопурра" — танҳо ҷадвали дурустро бисоз.
+    const prompt = `Ту планировщики ҷадвали дарси донишгоҳ ҳастӣ. ҲАМАИ маълумоти зарурӣ дар поён омадааст ва ПУРРА аст. ҲЕҶ ГОҲ нагӯй "маълумот нопурра".
 
 Гурӯҳ: ${group_id}
 Slots (${compactSlots.length}): ${JSON.stringify(compactSlots)}
-Weekdays: ${JSON.stringify(weekdays)}
-Teacher loads (${compactLoads.length} сабт, ҳама бо subject_id, teacher_id, soatҳо): ${JSON.stringify(compactLoads)}
+Weekdays (${weekdays.length}): ${JSON.stringify(weekdays)}
+Teacher loads (${compactLoads.length}): ${JSON.stringify(compactLoads)}
 Синфхонаҳои фаъол (${compactClassrooms.length}): ${JSON.stringify(compactClassrooms)}
 Ҷадвалҳои ишғолшудаи дигар: ${JSON.stringify(existing ?? [])}
 
-Қоидаҳо:
-1. Ҳар teacher_load бояд тақсим карда шавад мутобиқи lecture_hours / seminar_hours / lab_hours.
-2. Як teacher_id ё як classroom_id дар як weekday + time_slot_id такрор шавад НАМЕТАВОНАД (на дар нав, на бо existing).
-3. Лексияҳо → classroom.type='lecture'; лабораторияҳо → 'lab' ё 'computer'; семинар → ҳар кадом мувофиқ.
-4. Дарсҳоро дар weekdays ва slots баробар тақсим кун.
-5. "conflicts" танҳо вақте пур кун, ки сабаби мушаххаси мантиқӣ бошад (масалан "ду lab_hours, вале classroom-и lab нест"). Дар ҳолати норасоии маълумот conflicts-ро холӣ гузор.
+ҚОИДАҲОИ ҚАТЪӢ:
+1. **МУҲИМТАРИН:** Дар як (weekday + time_slot_id) барои ин гурӯҳ ТАНҲО ЯК дарс. Ҳеҷ гоҳ ду дарс дар як вақт.
+2. Ҳадди аксар дарсҳо = ${weekdays.length} × ${compactSlots.length} = ${weekdays.length * compactSlots.length}. Беш аз ин насоз.
+3. Як teacher_id ё як classroom_id дар як weekday + time_slot_id такрор шавад НАМЕТАВОНАД (на байни нав, на бо existing).
+4. Ҳар teacher_load-ро мутобиқи lecture_hours/seminar_hours/lab_hours тақсим кун. Агар load > slot-ҳои дастрас бошад — он чи имконпазир аст ҷой кун.
+5. Лексия → classroom.type='lecture'; лаб → 'lab'/'computer'; семинар → ҳар кадом.
+6. Дарсҳоро дар weekdays БАРОБАР тақсим кун (на ҳама дар як рӯз).
+7. "conflicts" танҳо барои мушкилоти воқеӣ (масалан норасоии lab classroom). Холӣ бошад агар ҳама дуруст.
 
 Ҷавоб танҳо JSON-и тоза: { "lessons": [{ "weekday": "mon|tue|wed|thu|fri|sat", "time_slot_id": "uuid", "subject_id": "uuid", "teacher_id": "uuid", "classroom_id": "uuid", "lesson_kind": "lecture|seminar|lab" }], "notes": "матн", "conflicts": [] }`;
 
@@ -139,10 +141,51 @@ Teacher loads (${compactLoads.length} сабт, ҳама бо subject_id, teache
       return new Response(JSON.stringify({ error: "AI error", detail: t }), { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
-    const data = await r.json();
-    const txt = data.choices?.[0]?.message?.content ?? "{}";
+    const aiData = await r.json();
+    const txt = aiData.choices?.[0]?.message?.content ?? "{}";
     let parsed: any = {};
     try { parsed = JSON.parse(txt); } catch { parsed = { error: "Натиҷаи AI парс нашуд", raw: txt }; }
+
+    // Post-process: enforce "one lesson per (weekday + slot) for this group" + enrich with times
+    const slotById = new Map((slots ?? []).map((s: any) => [s.id, s]));
+    const seenGroupSlot = new Set<string>();
+    const seenTeacherSlot = new Set<string>();
+    const seenRoomSlot = new Set<string>();
+    const cleanLessons: any[] = [];
+    const conflicts: string[] = Array.isArray(parsed.conflicts) ? [...parsed.conflicts] : [];
+
+    for (const l of (parsed.lessons ?? [])) {
+      const slot = slotById.get(l.time_slot_id);
+      if (!slot) continue;
+      const gKey = `${l.weekday}:${l.time_slot_id}`;
+      if (seenGroupSlot.has(gKey)) {
+        conflicts.push(`Дубликат: ${l.weekday} ${slot.start_time?.slice(0,5)} (як гурӯҳ ду дарс)`);
+        continue;
+      }
+      const tKey = `${l.weekday}:${l.time_slot_id}:${l.teacher_id}`;
+      if (l.teacher_id && seenTeacherSlot.has(tKey)) {
+        conflicts.push(`Омӯзгор: ${l.weekday} ${slot.start_time?.slice(0,5)} (бархӯрд)`);
+        continue;
+      }
+      const rKey = l.classroom_id ? `${l.weekday}:${l.time_slot_id}:${l.classroom_id}` : null;
+      if (rKey && seenRoomSlot.has(rKey)) {
+        conflicts.push(`Синфхона: ${l.weekday} ${slot.start_time?.slice(0,5)} (бархӯрд)`);
+        continue;
+      }
+      seenGroupSlot.add(gKey);
+      if (l.teacher_id) seenTeacherSlot.add(tKey);
+      if (rKey) seenRoomSlot.add(rKey);
+
+      cleanLessons.push({
+        ...l,
+        start_time: slot.start_time?.slice(0, 5),
+        end_time: slot.end_time?.slice(0, 5),
+        slot_number: slot.slot_number,
+      });
+    }
+
+    parsed.lessons = cleanLessons;
+    parsed.conflicts = conflicts;
 
     return new Response(JSON.stringify(parsed), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
   } catch (e) {
