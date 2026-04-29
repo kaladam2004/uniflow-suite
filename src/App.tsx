@@ -300,7 +300,6 @@ const App = () => (
             ══════════════════════════════════════════════════════════════ */}
             <Route element={<ProtectedRoute roles={["vice_dean", "super_admin"]}><SmartLayout role="vice_dean" /></ProtectedRoute>}>
               <Route path="/vice-dean"                    element={<ViceDeanDashboardPage />} />
-              <Route path="/vice-dean/schedule"           element={<SchedulePage />} />
               <Route path="/vice-dean/schedule"           element={<ViceDeanSchedulePage />} />
               <Route path="/vice-dean/ai-schedule"        element={<ViceDeanAISchedulePage />} />
               <Route path="/vice-dean/approvals"          element={<ViceDeanApprovalsPage />} />
