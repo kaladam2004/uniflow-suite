@@ -35,9 +35,36 @@ const KIND_LABEL: Record<string, string> = {
 };
 
 export default function ViceDeanSchedulePage() {
-  const [facultyFilter, setFacultyFilter] = useState<string>("all");
   const [groupFilter, setGroupFilter] = useState<string>("");
   const [editing, setEditing] = useState<any | null>(null);
+
+  // Vice-dean's own faculty (from user_roles) — used to scope all data
+  const { data: myFacultyId } = useQuery({
+    queryKey: ["my-vice-dean-faculty"],
+    queryFn: async () => {
+      const { data: u } = await supabase.auth.getUser();
+      if (!u?.user) return null;
+      // Super_admin sees everything (no scoping)
+      const { data: roles } = await supabase
+        .from("user_roles")
+        .select("role, faculty_id")
+        .eq("user_id", u.user.id)
+        .is("revoked_at", null);
+      const isSuper = (roles ?? []).some((r: any) => r.role === "super_admin");
+      if (isSuper) return null;
+      const vdRole = (roles ?? []).find((r: any) => r.role === "vice_dean" && r.faculty_id);
+      return vdRole?.faculty_id ?? null;
+    },
+  });
+
+  const { data: faculty } = useQuery({
+    queryKey: ["my-faculty-info", myFacultyId],
+    enabled: !!myFacultyId,
+    queryFn: async () => {
+      const { data } = await supabase.from("faculties").select("id, name_tg").eq("id", myFacultyId).maybeSingle();
+      return data;
+    },
+  });
 
   const { data: semesters = [] } = useQuery({
     queryKey: ["semester-current"],
@@ -48,19 +75,11 @@ export default function ViceDeanSchedulePage() {
   });
   const semesterId = (semesters[0] as any)?.id;
 
-  const { data: faculties = [] } = useQuery({
-    queryKey: ["faculties-active"],
-    queryFn: async () => {
-      const { data } = await supabase.from("faculties").select("id, name_tg").is("deleted_at", null).order("name_tg");
-      return data ?? [];
-    },
-  });
-
   const { data: groups = [] } = useQuery({
-    queryKey: ["groups-by-faculty", facultyFilter],
+    queryKey: ["groups-by-faculty", myFacultyId],
     queryFn: async () => {
       let q = supabase.from("groups").select("id, code, name, course, faculty_id").is("deleted_at", null).eq("is_active", true).order("name");
-      if (facultyFilter !== "all") q = q.eq("faculty_id", facultyFilter);
+      if (myFacultyId) q = q.eq("faculty_id", myFacultyId);
       const { data } = await q;
       return data ?? [];
     },
@@ -75,7 +94,7 @@ export default function ViceDeanSchedulePage() {
   });
 
   const { data: lessons = [], refetch: refetchLessons } = useQuery({
-    queryKey: ["sched-lessons", semesterId, groupFilter, facultyFilter],
+    queryKey: ["sched-lessons", semesterId, groupFilter, myFacultyId, (groups as any[]).length],
     enabled: !!semesterId,
     queryFn: async () => {
       let q = supabase
@@ -84,7 +103,8 @@ export default function ViceDeanSchedulePage() {
         .eq("semester_id", semesterId);
       if (groupFilter) {
         q = q.eq("group_id", groupFilter);
-      } else if (facultyFilter !== "all") {
+      } else {
+        // Always restrict to vice-dean's own faculty groups
         const groupIds = (groups as any[]).map((g) => g.id);
         if (groupIds.length === 0) return [];
         q = q.in("group_id", groupIds);
@@ -237,17 +257,9 @@ export default function ViceDeanSchedulePage() {
           <Label className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             <Filter className="h-3 w-3" /> Факултет
           </Label>
-          <Select value={facultyFilter} onValueChange={(v) => { setFacultyFilter(v); setGroupFilter(""); }}>
-            <SelectTrigger>
-              <SelectValue placeholder="Ҳама факултетҳо" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Ҳама факултетҳо</SelectItem>
-              {(faculties as any[]).map((f) => (
-                <SelectItem key={f.id} value={f.id}>{f.name_tg}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <div className="flex h-10 items-center gap-2 rounded-md border border-border bg-muted/40 px-3 text-sm font-medium text-foreground">
+            {faculty?.name_tg ?? (myFacultyId ? "Бор шуда истодааст…" : "Ҳама факултетҳо")}
+          </div>
         </div>
 
         <div className="flex-1 min-w-[220px] space-y-1.5">
