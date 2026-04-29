@@ -32,9 +32,22 @@ const AI_RULES = [
 export default function ViceDeanAISchedulePage() {
   const [groupId, setGroupId] = useState("");
   const [shift, setShift] = useState<"shift1" | "shift2">("shift1");
+  const [selectedDays, setSelectedDays] = useState<Record<WeekdayKey, boolean>>({
+    mon: true, tue: true, wed: true, thu: true, fri: true, sat: true,
+  });
+  const [overwrite, setOverwrite] = useState(true);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [result, setResult] = useState<any>(null);
+
+  const toggleDay = (d: WeekdayKey) =>
+    setSelectedDays((s) => ({ ...s, [d]: !s[d] }));
+  const selectAllDays = () =>
+    setSelectedDays({ mon: true, tue: true, wed: true, thu: true, fri: true, sat: true });
+  const clearAllDays = () =>
+    setSelectedDays({ mon: false, tue: false, wed: false, thu: false, fri: false, sat: false });
+
+  const selectedCount = WEEKDAYS.filter((d) => selectedDays[d]).length;
 
   const { data: groups = [] } = useQuery({
     queryKey: ["groups-extended"],
