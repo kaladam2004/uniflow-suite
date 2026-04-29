@@ -94,7 +94,7 @@ export default function ViceDeanSchedulePage() {
   });
 
   const { data: lessons = [], refetch: refetchLessons } = useQuery({
-    queryKey: ["sched-lessons", semesterId, groupFilter, facultyFilter],
+    queryKey: ["sched-lessons", semesterId, groupFilter, myFacultyId, (groups as any[]).length],
     enabled: !!semesterId,
     queryFn: async () => {
       let q = supabase
@@ -103,7 +103,8 @@ export default function ViceDeanSchedulePage() {
         .eq("semester_id", semesterId);
       if (groupFilter) {
         q = q.eq("group_id", groupFilter);
-      } else if (facultyFilter !== "all") {
+      } else {
+        // Always restrict to vice-dean's own faculty groups
         const groupIds = (groups as any[]).map((g) => g.id);
         if (groupIds.length === 0) return [];
         q = q.in("group_id", groupIds);
