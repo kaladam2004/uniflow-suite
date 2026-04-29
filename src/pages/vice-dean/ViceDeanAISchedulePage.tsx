@@ -1,8 +1,9 @@
 import { useState, useMemo } from "react";
-import { Sparkles, Loader2, Calendar, Target, Settings2, ShieldCheck, Zap, Info, CheckCircle, AlertTriangle } from "lucide-react";
+import { Sparkles, Loader2, Target, Settings2, ShieldCheck, Zap, Info, CheckCircle, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
@@ -10,10 +11,14 @@ import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { InnovativeScheduleView } from "@/components/schedule/InnovativeScheduleView";
 
-const WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat"];
-const DAY_NAMES: Record<string, string> = {
+const WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat"] as const;
+type WeekdayKey = typeof WEEKDAYS[number];
+const DAY_NAMES: Record<WeekdayKey, string> = {
   mon: "Душанбе", tue: "Сешанбе", wed: "Чоршанбе",
   thu: "Панҷшанбе", fri: "Ҷумъа", sat: "Шанбе",
+};
+const DAY_SHORT: Record<WeekdayKey, string> = {
+  mon: "Дш", tue: "Сш", wed: "Чш", thu: "Пш", fri: "Ҷм", sat: "Шб",
 };
 
 const AI_RULES = [
