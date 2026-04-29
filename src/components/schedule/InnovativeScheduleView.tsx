@@ -1,11 +1,17 @@
 import React from "react";
 import { Badge } from "@/components/ui/badge";
-import { Clock, MapPin, User, BookOpen, GraduationCap } from "lucide-react";
+import { Clock, MapPin, User, BookOpen, GraduationCap, FlaskConical } from "lucide-react";
 import {
   HoverCard,
   HoverCardContent,
   HoverCardTrigger,
 } from "@/components/ui/hover-card";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 
 interface Lesson {
   id: string;
