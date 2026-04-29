@@ -96,6 +96,7 @@ import ViceDeanAnnouncementsPage from "./pages/vice-dean/ViceDeanAnnouncementsPa
 import ViceDeanReportsPage from "./pages/vice-dean/ViceDeanReportsPage";
 import ViceDeanApprovalHistoryPage from "./pages/vice-dean/ViceDeanApprovalHistoryPage";
 import ViceDeanAISchedulePage from "./pages/vice-dean/ViceDeanAISchedulePage";
+import ViceDeanSchedulePage from "./pages/vice-dean/ViceDeanSchedulePage";
 
 // ── Head of Department ────────────────────────────────────────────────────────
 import HeadOfDepartmentPage from "./pages/HeadOfDepartmentPage";
