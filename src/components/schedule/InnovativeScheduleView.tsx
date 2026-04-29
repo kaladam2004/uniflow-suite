@@ -81,11 +81,21 @@ export const LessonCard: React.FC<{ lesson: Lesson }> = ({ lesson }) => {
                 <Clock className="h-3 w-3 text-muted-foreground" />
                 {lesson.start_time}
               </span>
-              <span
-                className={`rounded px-1.5 py-px text-[9px] font-bold uppercase tracking-wider ${style.badge} border`}
-              >
-                {style.label}
-              </span>
+              <TooltipProvider delayDuration={150}>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span
+                      className={`inline-flex h-5 w-5 items-center justify-center rounded border ${style.badge}`}
+                      aria-label={style.label}
+                    >
+                      <Icon className="h-3 w-3" />
+                    </span>
+                  </TooltipTrigger>
+                  <TooltipContent side="top" className="text-[11px] font-semibold">
+                    {style.label}
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
             </div>
 
             {/* Subject — truncated */}
