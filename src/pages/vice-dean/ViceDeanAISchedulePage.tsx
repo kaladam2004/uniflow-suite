@@ -100,6 +100,8 @@ export default function ViceDeanAISchedulePage() {
 
   const generate = async () => {
     if (!groupId || !semesters[0]) { toast.error("Гурӯҳ ва семестрро интихоб кунед"); return; }
+    const days = WEEKDAYS.filter((d) => selectedDays[d]);
+    if (days.length === 0) { toast.error("Ҳадди ақал як рӯзи ҳафтаро интихоб кунед"); return; }
     setLoading(true);
     setResult(null);
     try {
@@ -108,7 +110,7 @@ export default function ViceDeanAISchedulePage() {
           group_id: groupId,
           semester_id: (semesters[0] as any).id,
           shift,
-          weekdays: ["mon", "tue", "wed", "thu", "fri"],
+          weekdays: days,
         },
       });
       if (error) throw error;
