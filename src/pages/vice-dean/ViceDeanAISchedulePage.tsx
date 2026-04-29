@@ -75,12 +75,20 @@ export default function ViceDeanAISchedulePage() {
   });
 
   const { data: teachers = [] } = useQuery({
-    queryKey: ["teachers-profiles"],
+    queryKey: ["teacher-profiles-from-loads"],
     queryFn: async () => {
-      const { data: roles } = await supabase.from("user_roles").select("user_id").eq("role", "teacher").is("revoked_at", null);
-      const ids = (roles ?? []).map((r: any) => r.user_id);
+      const { data: loads } = await supabase
+        .from("teacher_loads")
+        .select("teacher_id")
+        .is("deleted_at", null)
+        .not("teacher_id", "is", null);
+      const ids = Array.from(new Set((loads ?? []).map((l: any) => l.teacher_id).filter(Boolean)));
       if (!ids.length) return [];
-      const { data } = await supabase.from("profiles").select("user_id, first_name, last_name").in("user_id", ids).is("deleted_at", null);
+      const { data } = await supabase
+        .from("profiles")
+        .select("user_id, first_name, last_name, middle_name")
+        .in("user_id", ids)
+        .is("deleted_at", null);
       return data ?? [];
     },
   });
@@ -176,7 +184,7 @@ export default function ViceDeanAISchedulePage() {
           return {
             id: l.id || Math.random().toString(),
             subject_name: subj ? `${subj.code} — ${subj.name_tg}` : (l.subject_id ?? "—"),
-            teacher_name: teach ? `${teach.last_name ?? ""} ${teach.first_name ?? ""}`.trim() : (l.teacher_id ?? "—"),
+            teacher_name: l.teacher_name || (teach ? [teach.last_name, teach.first_name, teach.middle_name].filter(Boolean).join(" ") : "—"),
             room_number: room ? `${room.building}-${room.number}` : (l.classroom_id ? l.classroom_id : "TBD"),
             building: room?.building ?? "—",
             start_time: l.start_time ?? "08:00",
