@@ -327,7 +327,7 @@ export default function ViceDeanAISchedulePage() {
               className="w-full"
               size="lg"
               onClick={generate}
-              disabled={!groupId || loading || !(semesters as any[]).length}
+              disabled={!groupId || loading || selectedCount === 0 || !(semesters as any[]).length}
             >
               {loading ? (
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
