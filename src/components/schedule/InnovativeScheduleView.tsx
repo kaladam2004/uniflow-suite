@@ -1,11 +1,17 @@
 import React from "react";
 import { Badge } from "@/components/ui/badge";
-import { Clock, MapPin, User, BookOpen, GraduationCap } from "lucide-react";
+import { Clock, MapPin, User, BookOpen, GraduationCap, FlaskConical } from "lucide-react";
 import {
   HoverCard,
   HoverCardContent,
   HoverCardTrigger,
 } from "@/components/ui/hover-card";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 
 interface Lesson {
   id: string;
@@ -42,7 +48,14 @@ const KIND_STYLE: Record<
     bar: "bg-secondary",
     badge: "bg-secondary/10 text-secondary border-secondary/20",
     label: "Лаборатория",
-    icon: BookOpen,
+    icon: FlaskConical,
+  },
+  practice: {
+    dot: "bg-accent",
+    bar: "bg-accent",
+    badge: "bg-accent/15 text-accent-foreground border-accent/30",
+    label: "Амалӣ",
+    icon: GraduationCap,
   },
 };
 
@@ -68,11 +81,21 @@ export const LessonCard: React.FC<{ lesson: Lesson }> = ({ lesson }) => {
                 <Clock className="h-3 w-3 text-muted-foreground" />
                 {lesson.start_time}
               </span>
-              <span
-                className={`rounded px-1.5 py-px text-[9px] font-bold uppercase tracking-wider ${style.badge} border`}
-              >
-                {style.label}
-              </span>
+              <TooltipProvider delayDuration={150}>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span
+                      className={`inline-flex h-5 w-5 items-center justify-center rounded border ${style.badge}`}
+                      aria-label={style.label}
+                    >
+                      <Icon className="h-3 w-3" />
+                    </span>
+                  </TooltipTrigger>
+                  <TooltipContent side="top" className="text-[11px] font-semibold">
+                    {style.label}
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
             </div>
 
             {/* Subject — truncated */}

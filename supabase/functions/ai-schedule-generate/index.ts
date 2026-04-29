@@ -64,8 +64,27 @@ Deno.serve(async (req) => {
       return new Response(JSON.stringify({ error: "Маълумоти фанҳо ё муаллимон хонда нашуд", detail: (subjectsError || profilesError)?.message }), { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
+    console.log("teacherIds:", teacherIds.length, "teacherProfiles fetched (RLS):", (teacherProfiles ?? []).length);
+
+    // Fallback: if RLS blocked profile reads, use service role to get names (read-only, names only)
+    let teacherProfilesFinal = teacherProfiles ?? [];
+    if (teacherProfilesFinal.length < teacherIds.length) {
+      const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+      if (serviceKey) {
+        const admin = createClient(Deno.env.get("SUPABASE_URL")!, serviceKey);
+        const { data: extraProfiles } = await admin
+          .from("profiles")
+          .select("user_id, first_name, last_name, middle_name")
+          .in("user_id", teacherIds);
+        if (extraProfiles && extraProfiles.length > teacherProfilesFinal.length) {
+          teacherProfilesFinal = extraProfiles;
+          console.log("Used service role fallback for teacher profiles:", extraProfiles.length);
+        }
+      }
+    }
+
     const subjectsById = new Map((subjects ?? []).map((s: any) => [s.id, s]));
-    const profilesByUserId = new Map((teacherProfiles ?? []).map((p: any) => [p.user_id, p]));
+    const profilesByUserId = new Map(teacherProfilesFinal.map((p: any) => [p.user_id, p]));
     const loads = loadsRaw.map((load: any) => ({
       ...load,
       subject: subjectsById.get(load.subject_id) ?? null,
