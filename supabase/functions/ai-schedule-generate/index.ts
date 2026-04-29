@@ -101,21 +101,23 @@ Deno.serve(async (req) => {
       time: `${s.start_time}-${s.end_time}`,
     }));
 
-    const prompt = `Ту планировщики ҷадвали дарси донишгоҳ ҳастӣ. ҲАМАИ маълумоти зарурӣ дар поён омадааст ва ПУРРА аст — фан, омӯзгор, синфхона, slot. ҲЕҶ ГОҲ нагӯй "маълумот нопурра" — танҳо ҷадвали дурустро бисоз.
+    const prompt = `Ту планировщики ҷадвали дарси донишгоҳ ҳастӣ. ҲАМАИ маълумоти зарурӣ дар поён омадааст ва ПУРРА аст. ҲЕҶ ГОҲ нагӯй "маълумот нопурра".
 
 Гурӯҳ: ${group_id}
 Slots (${compactSlots.length}): ${JSON.stringify(compactSlots)}
-Weekdays: ${JSON.stringify(weekdays)}
-Teacher loads (${compactLoads.length} сабт, ҳама бо subject_id, teacher_id, soatҳо): ${JSON.stringify(compactLoads)}
+Weekdays (${weekdays.length}): ${JSON.stringify(weekdays)}
+Teacher loads (${compactLoads.length}): ${JSON.stringify(compactLoads)}
 Синфхонаҳои фаъол (${compactClassrooms.length}): ${JSON.stringify(compactClassrooms)}
 Ҷадвалҳои ишғолшудаи дигар: ${JSON.stringify(existing ?? [])}
 
-Қоидаҳо:
-1. Ҳар teacher_load бояд тақсим карда шавад мутобиқи lecture_hours / seminar_hours / lab_hours.
-2. Як teacher_id ё як classroom_id дар як weekday + time_slot_id такрор шавад НАМЕТАВОНАД (на дар нав, на бо existing).
-3. Лексияҳо → classroom.type='lecture'; лабораторияҳо → 'lab' ё 'computer'; семинар → ҳар кадом мувофиқ.
-4. Дарсҳоро дар weekdays ва slots баробар тақсим кун.
-5. "conflicts" танҳо вақте пур кун, ки сабаби мушаххаси мантиқӣ бошад (масалан "ду lab_hours, вале classroom-и lab нест"). Дар ҳолати норасоии маълумот conflicts-ро холӣ гузор.
+ҚОИДАҲОИ ҚАТЪӢ:
+1. **МУҲИМТАРИН:** Дар як (weekday + time_slot_id) барои ин гурӯҳ ТАНҲО ЯК дарс. Ҳеҷ гоҳ ду дарс дар як вақт.
+2. Ҳадди аксар дарсҳо = ${weekdays.length} × ${compactSlots.length} = ${weekdays.length * compactSlots.length}. Беш аз ин насоз.
+3. Як teacher_id ё як classroom_id дар як weekday + time_slot_id такрор шавад НАМЕТАВОНАД (на байни нав, на бо existing).
+4. Ҳар teacher_load-ро мутобиқи lecture_hours/seminar_hours/lab_hours тақсим кун. Агар load > slot-ҳои дастрас бошад — он чи имконпазир аст ҷой кун.
+5. Лексия → classroom.type='lecture'; лаб → 'lab'/'computer'; семинар → ҳар кадом.
+6. Дарсҳоро дар weekdays БАРОБАР тақсим кун (на ҳама дар як рӯз).
+7. "conflicts" танҳо барои мушкилоти воқеӣ (масалан норасоии lab classroom). Холӣ бошад агар ҳама дуруст.
 
 Ҷавоб танҳо JSON-и тоза: { "lessons": [{ "weekday": "mon|tue|wed|thu|fri|sat", "time_slot_id": "uuid", "subject_id": "uuid", "teacher_id": "uuid", "classroom_id": "uuid", "lesson_kind": "lecture|seminar|lab" }], "notes": "матн", "conflicts": [] }`;
 
