@@ -45,14 +45,11 @@ Deno.serve(async (req) => {
       global: { headers: { Authorization: authHeader } },
     });
 
-    const token = authHeader.replace("Bearer ", "");
-    const { data: claims, error: authErr } = await userClient.auth.getClaims(
-      token,
-    );
-    if (authErr || !claims?.claims?.sub) {
+    const { data: userData, error: authErr } = await userClient.auth.getUser();
+    if (authErr || !userData?.user?.id) {
       return json({ error: "Unauthorized" }, 401);
     }
-    const userId = claims.claims.sub;
+    const userId = userData.user.id;
 
     // Service client for storage download + privileged updates
     const adminClient = createClient(SUPABASE_URL, SUPABASE_SERVICE);
