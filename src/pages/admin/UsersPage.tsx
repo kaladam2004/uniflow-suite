@@ -119,6 +119,7 @@ export default function UsersPage() {
 
   return (
     <div className="space-y-4 max-w-7xl">
+      {dialog}
       <Card>
         <CardHeader>
           <CardTitle>{t("nav.users")}</CardTitle>
@@ -158,7 +159,7 @@ export default function UsersPage() {
                         ) : u.role_ids.map((r) => (
                           <Badge key={r.id} variant="outline" className="text-[10px] gap-1">
                             {t(`roles.${r.role}`)}
-                            <button onClick={() => revokeRole(r.id)} className="hover:text-destructive">
+                            <button onClick={() => revokeRole(r.id, r.role)} className="hover:text-destructive">
                               <Trash2 className="h-3 w-3" />
                             </button>
                           </Badge>
