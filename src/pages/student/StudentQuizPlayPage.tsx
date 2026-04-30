@@ -136,7 +136,7 @@ export default function StudentQuizPlayPage() {
   const handleSubmit = async (autoForce = false) => {
     if (submitting || !attemptId || !questions) return;
     if (!autoForce && Object.keys(answers).length < questions.length) {
-      if (!(await confirmDialog(`Шумо ба ${questions.length - Object.keys(answers).length} савол ҷавоб надодед. Идома?`)) return;
+      if (!(await confirmDialog(`Шумо ба ${questions.length - Object.keys(answers).length} савол ҷавоб надодед. Идома?`))) return;
     }
     setSubmitting(true);
     try {

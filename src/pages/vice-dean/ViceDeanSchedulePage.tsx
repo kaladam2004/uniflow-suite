@@ -213,7 +213,7 @@ export default function ViceDeanSchedulePage() {
   }, [groups, groupFilter]);
 
   const handleDelete = async (id: string) => {
-    if (!(await confirmDialog("Дарсро ҳазф мекунед?")) return;
+    if (!(await confirmDialog("Дарсро ҳазф мекунед?"))) return;
     const { error } = await supabase.from("schedule_lessons").delete().eq("id", id);
     if (error) toast.error(error.message);
     else {

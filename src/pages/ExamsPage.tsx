@@ -88,7 +88,7 @@ export default function ExamsPage() {
   };
 
   const remove = async (e: Exam) => {
-    if (!(await confirmDialog(t("common.delete") + "?")) return;
+    if (!(await confirmDialog(t("common.delete") + "?"))) return;
     const { error } = await supabase.from("exams").delete().eq("id", e.id);
     if (error) return toast.error(error.message);
     void load();

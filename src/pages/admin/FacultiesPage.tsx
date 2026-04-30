@@ -77,7 +77,7 @@ export default function FacultiesPage() {
   };
 
   const remove = async (f: Faculty) => {
-    if (!(await confirmDialog(`${t("common.delete")} "${f.name_tg}"?`)) return;
+    if (!(await confirmDialog(`${t("common.delete")} "${f.name_tg}"?`))) return;
     const { error } = await supabase.from("faculties").update({ deleted_at: new Date().toISOString() }).eq("id", f.id);
     if (error) return toast.error(error.message);
     toast.success("Нест шуд");

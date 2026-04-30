@@ -126,7 +126,7 @@ export default function TeacherQuizListPage() {
                         variant="ghost"
                         size="icon"
                         onClick={() => {
-                          if ((await confirmDialog("Ҳазф кардан?")) deleteMut.mutate(q.id);
+                          if ((await confirmDialog("Ҳазф кардан?"))) deleteMut.mutate(q.id);
                         }}
                       >
                         <Trash2 className="h-4 w-4 text-destructive" />

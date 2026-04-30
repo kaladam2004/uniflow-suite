@@ -130,7 +130,7 @@ export default function SubjectsPage() {
   };
 
   const remove = async (s: Subject) => {
-    if (!(await confirmDialog(`${t("common.delete")} "${s.name_tg}"?`)) return;
+    if (!(await confirmDialog(`${t("common.delete")} "${s.name_tg}"?`))) return;
     const { error } = await supabase
       .from("subjects")
       .update({ deleted_at: new Date().toISOString() })

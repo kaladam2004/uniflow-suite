@@ -58,7 +58,7 @@ export default function DepartmentsPage() {
   };
 
   const remove = async (d: Department) => {
-    if (!(await confirmDialog(`${t("common.delete")} "${d.name_tg}"?`)) return;
+    if (!(await confirmDialog(`${t("common.delete")} "${d.name_tg}"?`))) return;
     const { error } = await supabase.from("departments").update({ deleted_at: new Date().toISOString() }).eq("id", d.id);
     if (error) return toast.error(error.message);
     toast.success(t("common.success")); void load();
