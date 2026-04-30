@@ -141,6 +141,9 @@ export default function AuditLogsPage() {
             },
           ]}
         />
+        <SmartPagination total={filteredLogs.length} page={page} pageSize={PAGE_SIZE} onPageChange={setPage} />
+          </>
+        )}
       </SmartCard>
     </div>
   );
