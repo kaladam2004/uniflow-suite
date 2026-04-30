@@ -1,3 +1,4 @@
+import { confirmDialog } from "@/lib/confirmDialog";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Plus, Pencil, Trash2, Save, ChevronLeft, Send, Eye } from "lucide-react";
@@ -87,7 +88,7 @@ export default function ExamsPage() {
   };
 
   const remove = async (e: Exam) => {
-    if (!confirm(t("common.delete") + "?")) return;
+    if (!(await confirmDialog(t("common.delete") + "?")) return;
     const { error } = await supabase.from("exams").delete().eq("id", e.id);
     if (error) return toast.error(error.message);
     void load();

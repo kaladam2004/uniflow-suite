@@ -1,3 +1,4 @@
+import { confirmDialog } from "@/lib/confirmDialog";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Plus, Pencil, Trash2, Search } from "lucide-react";
@@ -129,7 +130,7 @@ export default function SubjectsPage() {
   };
 
   const remove = async (s: Subject) => {
-    if (!confirm(`${t("common.delete")} "${s.name_tg}"?`)) return;
+    if (!(await confirmDialog(`${t("common.delete")} "${s.name_tg}"?`)) return;
     const { error } = await supabase
       .from("subjects")
       .update({ deleted_at: new Date().toISOString() })
