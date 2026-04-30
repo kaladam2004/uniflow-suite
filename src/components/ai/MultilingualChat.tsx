@@ -117,13 +117,13 @@ export const MultilingualChat: React.FC<MultilingualChatProps> = ({
   };
 
   return (
-    <div className="flex flex-col h-full min-h-0">
+    <div className="flex h-full min-h-0 flex-col overflow-hidden bg-card">
       {/* Toolbar */}
-      <div className="flex items-center justify-between px-4 py-2 border-b bg-white/60 shrink-0">
-        <span className="text-xs text-gray-400 font-medium uppercase tracking-widest">
+      <div className="flex shrink-0 items-center justify-between border-b border-border bg-muted/30 px-4 py-2">
+        <span className="text-xs font-medium uppercase tracking-widest text-muted-foreground">
           Smart UMS AI · {userRole}
         </span>
-        <Button variant="ghost" size="icon" onClick={reset} className="h-7 w-7 text-gray-400 hover:text-gray-700">
+        <Button variant="ghost" size="icon" onClick={reset} className="h-7 w-7 text-muted-foreground hover:text-foreground">
           <Trash2 className="h-3.5 w-3.5" />
         </Button>
       </div>
@@ -131,7 +131,7 @@ export const MultilingualChat: React.FC<MultilingualChatProps> = ({
       {/* Messages — native scroll for reliability */}
       <div
         ref={scrollContainerRef}
-        className="flex-1 min-h-0 overflow-y-auto px-4 py-3 space-y-3 overscroll-contain"
+        className="flex-1 min-h-0 space-y-3 overflow-y-auto overscroll-contain bg-gradient-subtle px-4 py-3"
         style={{ scrollbarWidth: 'thin' }}
       >
         {messages.map((m, i) => (
@@ -139,13 +139,13 @@ export const MultilingualChat: React.FC<MultilingualChatProps> = ({
             <div
               className={`max-w-[82%] rounded-2xl px-4 py-2.5 text-sm whitespace-pre-wrap break-words leading-relaxed ${
                 m.role === 'user'
-                  ? 'bg-gradient-to-br from-[#1e3a8a] to-[#3b82f6] text-white rounded-tr-none'
-                  : 'bg-gray-100 text-gray-800 rounded-tl-none'
+                  ? 'bg-gradient-hero text-secondary-foreground rounded-tr-none shadow-md'
+                  : 'bg-card text-card-foreground rounded-tl-none border border-border shadow-sm'
               }`}
             >
               {m.text}
               {m.lang && (
-                <div className={`text-[10px] mt-1 ${m.role === 'user' ? 'text-blue-200' : 'text-gray-400'}`}>
+                <div className={`mt-1 text-[10px] ${m.role === 'user' ? 'text-secondary-foreground/70' : 'text-muted-foreground'}`}>
                   {LANG_LABELS[m.lang]}
                 </div>
               )}
@@ -154,9 +154,9 @@ export const MultilingualChat: React.FC<MultilingualChatProps> = ({
         ))}
         {loading && (
           <div className="flex justify-start">
-            <div className="bg-gray-100 rounded-2xl rounded-tl-none px-4 py-3 flex items-center gap-2">
-              <Loader2 className="h-3.5 w-3.5 animate-spin text-blue-500" />
-              <span className="text-xs text-gray-500">Фикр мекунам...</span>
+            <div className="flex items-center gap-2 rounded-2xl rounded-tl-none border border-border bg-card px-4 py-3 shadow-sm">
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
+              <span className="text-xs text-muted-foreground">Фикр мекунам...</span>
             </div>
           </div>
         )}
@@ -164,7 +164,7 @@ export const MultilingualChat: React.FC<MultilingualChatProps> = ({
       </div>
 
       {/* Input */}
-      <div className="px-4 py-3 border-t bg-white/60 shrink-0">
+      <div className="shrink-0 border-t border-border bg-card px-4 py-3">
         <div className="flex gap-2 items-center">
           <Input
             value={input}
@@ -172,13 +172,13 @@ export const MultilingualChat: React.FC<MultilingualChatProps> = ({
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }}
             placeholder="Паёмтонро нависед..."
             disabled={loading}
-            className="flex-1 bg-white border-gray-200 focus-visible:ring-blue-500 rounded-xl"
+            className="flex-1 rounded-xl border-input bg-background focus-visible:ring-primary"
           />
           <Button
             onClick={send}
             disabled={loading || !input.trim()}
             size="icon"
-            className="shrink-0 bg-gradient-to-br from-[#1e3a8a] to-[#3b82f6] hover:opacity-90 rounded-xl h-9 w-9"
+            className="h-9 w-9 shrink-0 rounded-xl bg-gradient-hero text-secondary-foreground hover:opacity-90"
           >
             {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
           </Button>
