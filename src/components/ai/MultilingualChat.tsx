@@ -2,7 +2,6 @@ import React, { useState, useRef, useEffect } from 'react';
 import { SupabaseClient } from '@supabase/supabase-js';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { Send, Loader2, Trash2 } from 'lucide-react';
 import { sendAIMessage, type ChatHistoryItem } from '@/lib/aiChat';
 
@@ -47,21 +46,41 @@ function getGreeting(role: string) {
   return ROLE_GREETINGS[role] ?? 'Салом! Саволи худро нависед.';
 }
 
+const STORAGE_PREFIX = 'smart-ums-chat:';
+
 export const MultilingualChat: React.FC<MultilingualChatProps> = ({
   supabase,
   userId,
   userRole,
 }) => {
-  const [messages, setMessages] = useState<Msg[]>([
-    { role: 'bot', text: getGreeting(userRole) },
-  ]);
+  const storageKey = `${STORAGE_PREFIX}${userId}:${userRole}`;
+
+  const [messages, setMessages] = useState<Msg[]>(() => {
+    try {
+      const raw = localStorage.getItem(storageKey);
+      if (raw) {
+        const parsed = JSON.parse(raw) as Msg[];
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch {}
+    return [{ role: 'bot', text: getGreeting(userRole) }];
+  });
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
-  const scrollRef = useRef<HTMLDivElement>(null);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const bottomRef = useRef<HTMLDivElement>(null);
 
+  // Persist to localStorage
   useEffect(() => {
-    if (scrollRef.current) {
-      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(messages.slice(-50)));
+    } catch {}
+  }, [messages, storageKey]);
+
+  // Auto-scroll to bottom
+  useEffect(() => {
+    if (scrollContainerRef.current) {
+      scrollContainerRef.current.scrollTop = scrollContainerRef.current.scrollHeight;
     }
   }, [messages, loading]);
 
@@ -91,14 +110,16 @@ export const MultilingualChat: React.FC<MultilingualChatProps> = ({
   };
 
   const reset = () => {
-    setMessages([{ role: 'bot', text: getGreeting(userRole) }]);
+    const fresh = [{ role: 'bot' as const, text: getGreeting(userRole) }];
+    setMessages(fresh);
     setInput('');
+    try { localStorage.removeItem(storageKey); } catch {}
   };
 
   return (
-    <div className="flex flex-col h-full">
+    <div className="flex flex-col h-full min-h-0">
       {/* Toolbar */}
-      <div className="flex items-center justify-between px-4 py-2 border-b bg-white/60">
+      <div className="flex items-center justify-between px-4 py-2 border-b bg-white/60 shrink-0">
         <span className="text-xs text-gray-400 font-medium uppercase tracking-widest">
           Smart UMS AI · {userRole}
         </span>
@@ -107,40 +128,43 @@ export const MultilingualChat: React.FC<MultilingualChatProps> = ({
         </Button>
       </div>
 
-      {/* Messages */}
-      <ScrollArea className="flex-1 px-4 py-3">
-        <div className="space-y-3" ref={scrollRef}>
-          {messages.map((m, i) => (
-            <div key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-              <div
-                className={`max-w-[82%] rounded-2xl px-4 py-2.5 text-sm whitespace-pre-wrap leading-relaxed ${
-                  m.role === 'user'
-                    ? 'bg-gradient-to-br from-[#1e3a8a] to-[#3b82f6] text-white rounded-tr-none'
-                    : 'bg-gray-100 text-gray-800 rounded-tl-none'
-                }`}
-              >
-                {m.text}
-                {m.lang && (
-                  <div className={`text-[10px] mt-1 ${m.role === 'user' ? 'text-blue-200' : 'text-gray-400'}`}>
-                    {LANG_LABELS[m.lang]}
-                  </div>
-                )}
-              </div>
+      {/* Messages — native scroll for reliability */}
+      <div
+        ref={scrollContainerRef}
+        className="flex-1 min-h-0 overflow-y-auto px-4 py-3 space-y-3 overscroll-contain"
+        style={{ scrollbarWidth: 'thin' }}
+      >
+        {messages.map((m, i) => (
+          <div key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+            <div
+              className={`max-w-[82%] rounded-2xl px-4 py-2.5 text-sm whitespace-pre-wrap break-words leading-relaxed ${
+                m.role === 'user'
+                  ? 'bg-gradient-to-br from-[#1e3a8a] to-[#3b82f6] text-white rounded-tr-none'
+                  : 'bg-gray-100 text-gray-800 rounded-tl-none'
+              }`}
+            >
+              {m.text}
+              {m.lang && (
+                <div className={`text-[10px] mt-1 ${m.role === 'user' ? 'text-blue-200' : 'text-gray-400'}`}>
+                  {LANG_LABELS[m.lang]}
+                </div>
+              )}
             </div>
-          ))}
-          {loading && (
-            <div className="flex justify-start">
-              <div className="bg-gray-100 rounded-2xl rounded-tl-none px-4 py-3 flex items-center gap-2">
-                <Loader2 className="h-3.5 w-3.5 animate-spin text-blue-500" />
-                <span className="text-xs text-gray-500">Фикр мекунам...</span>
-              </div>
+          </div>
+        ))}
+        {loading && (
+          <div className="flex justify-start">
+            <div className="bg-gray-100 rounded-2xl rounded-tl-none px-4 py-3 flex items-center gap-2">
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-blue-500" />
+              <span className="text-xs text-gray-500">Фикр мекунам...</span>
             </div>
-          )}
-        </div>
-      </ScrollArea>
+          </div>
+        )}
+        <div ref={bottomRef} />
+      </div>
 
       {/* Input */}
-      <div className="px-4 py-3 border-t bg-white/60">
+      <div className="px-4 py-3 border-t bg-white/60 shrink-0">
         <div className="flex gap-2 items-center">
           <Input
             value={input}
