@@ -1,20 +1,11 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 
-const ALLOWED_ORIGINS = [
-  Deno.env.get("FRONTEND_URL") ?? "http://localhost:5173",
-  "http://localhost:5173",
-  "http://localhost:8080",
-];
-
-function corsHeaders(origin: string | null) {
-  const allowed = origin && ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0];
-  return {
-    "Access-Control-Allow-Origin": allowed,
-    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-    "Access-Control-Allow-Methods": "POST, OPTIONS",
-  };
-}
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
 
 // ── Role-specific DB context fetchers ──────────────────────────────────────
 async function fetchStudentContext(sb: any, userId: string): Promise<string> {
@@ -338,8 +329,7 @@ interface ChatRequest {
 }
 
 serve(async (req) => {
-  const origin = req.headers.get("origin");
-  const headers = corsHeaders(origin);
+  const headers = corsHeaders;
 
   if (req.method === "OPTIONS") return new Response(null, { headers });
   if (req.method !== "POST") {
@@ -352,6 +342,14 @@ serve(async (req) => {
     const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
     const ANON_KEY = Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ?? Deno.env.get("SUPABASE_ANON_KEY")!;
     const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
+
+    if (!LOVABLE_API_KEY) {
+      return new Response(
+        JSON.stringify({ error: "AI сервис конфигурация нашудааст (LOVABLE_API_KEY)" }),
+        { status: 503, headers: { ...headers, "Content-Type": "application/json" } },
+      );
+    }
 
     // Authenticate caller
     const authHeader = req.headers.get("Authorization") ?? "";
@@ -365,22 +363,7 @@ serve(async (req) => {
       });
     }
 
-    // Get AI configuration from database
     const adminSb = createClient(SUPABASE_URL, SERVICE_KEY);
-    const { data: aiConfig, error: configError } = await adminSb
-      .from('ai_config')
-      .select('api_key, model_name')
-      .eq('is_active', true)
-      .single();
-
-    if (configError || !aiConfig) {
-      return new Response(
-        JSON.stringify({ error: "AI сервис конфигурация нашудааст" }),
-        { status: 503, headers: { ...headers, "Content-Type": "application/json" } },
-      );
-    }
-
-    const GROQ_API_KEY = aiConfig.api_key;
 
     let body: ChatRequest;
     try { body = await req.json(); }
@@ -399,8 +382,6 @@ serve(async (req) => {
     }
 
     const userRole = (body.role ?? "default") as string;
-
-    // Fetch DB context using service role (read-only, filtered by user)
     const dbContext = await buildDBContext(adminSb, user.id, userRole);
 
     const rolePrompt = ROLE_PROMPTS[userRole] ?? ROLE_PROMPTS.default;
@@ -413,35 +394,45 @@ serve(async (req) => {
       content: m.content.slice(0, 500),
     }));
 
-    const groqRes = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+    const aiRes = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
       headers: {
-        "Authorization": `Bearer ${GROQ_API_KEY}`,
+        "Authorization": `Bearer ${LOVABLE_API_KEY}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: aiConfig.model_name,
+        model: "google/gemini-3-flash-preview",
         messages: [
           { role: "system", content: systemPrompt },
           ...history,
           { role: "user", content: message },
         ],
-        max_tokens: 600,
-        temperature: 0.3,
       }),
     });
 
-    if (!groqRes.ok) {
-      const errText = await groqRes.text();
-      console.error("Groq API error:", groqRes.status, errText);
+    if (aiRes.status === 429) {
+      return new Response(
+        JSON.stringify({ error: "Лимити дархост гузашт. Лутфан баъдтар кӯшиш кунед." }),
+        { status: 429, headers: { ...headers, "Content-Type": "application/json" } },
+      );
+    }
+    if (aiRes.status === 402) {
+      return new Response(
+        JSON.stringify({ error: "Кредит барои AI тамом шуд. Workspace-и худро пур кунед." }),
+        { status: 402, headers: { ...headers, "Content-Type": "application/json" } },
+      );
+    }
+    if (!aiRes.ok) {
+      const errText = await aiRes.text();
+      console.error("AI gateway error:", aiRes.status, errText);
       return new Response(
         JSON.stringify({ error: "AI сервис дастрас нест. Дубора кӯшиш кунед." }),
         { status: 502, headers: { ...headers, "Content-Type": "application/json" } },
       );
     }
 
-    const groqData = await groqRes.json();
-    const reply = groqData.choices?.[0]?.message?.content ?? "";
+    const aiData = await aiRes.json();
+    const reply = aiData.choices?.[0]?.message?.content ?? "";
 
     if (!reply) {
       return new Response(
@@ -462,3 +453,4 @@ serve(async (req) => {
     );
   }
 });
+
