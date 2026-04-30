@@ -12,7 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
 import { Loader2, Upload, Sparkles, FileText, Trash2, RefreshCw, BookOpen } from "lucide-react";
-import { useConfirm } from "@/lib/confirmDialog";
+import { confirmDialog } from "@/lib/confirmDialog";
 
 interface Book {
   id: string;
@@ -29,7 +29,6 @@ interface Book {
 
 export default function LibrarianBooksPage() {
   const qc = useQueryClient();
-  const { confirm, dialog } = useConfirm();
   const [openUpload, setOpenUpload] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [ingestingId, setIngestingId] = useState<string | null>(null);
