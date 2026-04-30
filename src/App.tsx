@@ -158,6 +158,8 @@ import LibrarianSubmissionsPage from "./pages/librarian/LibrarianSubmissionsPage
 import LibrarianLoansPage from "./pages/librarian/LibrarianLoansPage";
 import LibrarianReadersPage from "./pages/librarian/LibrarianReadersPage";
 import LibrarianReportsPage from "./pages/librarian/LibrarianReportsPage";
+import LibrarianBooksPage from "./pages/librarian/LibrarianBooksPage";
+import LibraryAIChatPage from "./pages/library/LibraryAIChatPage";
 
 // ── Dormitory Manager ─────────────────────────────────────────────────────────
 import DormitoryManagerDashboard from "./pages/DormitoryManagerDashboard";
