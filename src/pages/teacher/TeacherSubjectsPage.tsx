@@ -15,10 +15,11 @@ export default function TeacherSubjectsPage() {
       const { data, error } = await supabase
         .from("teacher_loads")
         .select(`
-          id, hours_total,
-          subject:subjects(name_tg, code),
-          group:groups(name),
-          semester:semesters(name_tg)
+          id, lecture_hours, seminar_hours, lab_hours, hours_per_week,
+          subject_id, group_id, semester_id,
+          subject:subjects(id, name_tg, code),
+          group:groups(id, name),
+          semester:semesters(id, type, academic_year:academic_years(name))
         `)
         .eq("teacher_id", user!.id)
         .is("deleted_at", null);
@@ -29,9 +30,9 @@ export default function TeacherSubjectsPage() {
   });
 
   const stats = {
-    totalSubjects: new Set(loads.map(l => l.subject?.id)).size,
-    totalGroups: new Set(loads.map(l => l.group?.id)).size,
-    totalHours: loads.reduce((acc, l) => acc + (Number(l.hours_total) || 0), 0),
+    totalSubjects: new Set(loads.map(l => l.subject?.id).filter(Boolean)).size,
+    totalGroups: new Set(loads.map(l => l.group?.id).filter(Boolean)).size,
+    totalHours: loads.reduce((acc, l) => acc + (Number(l.lecture_hours) || 0) + (Number(l.seminar_hours) || 0) + (Number(l.lab_hours) || 0), 0),
   };
 
   return (
@@ -64,13 +65,16 @@ export default function TeacherSubjectsPage() {
               ) 
             },
             { key: "group", header: "Гурӯҳ", render: (r) => <span className="font-bold">{r.group?.name}</span>, width: "120px" },
-            { key: "semester", header: "Семестр", render: (r) => <span className="text-xs">{r.semester?.name_tg}</span>, width: "120px" },
+            { key: "semester", header: "Семестр", render: (r) => <span className="text-xs">{r.semester?.academic_year?.name} · {r.semester?.type === "autumn" ? "Тирамоҳ" : "Баҳор"}</span>, width: "160px" },
             { 
               key: "hours", 
               header: "Соат", 
-              width: "100px", 
+              width: "120px", 
               numeric: true,
-              render: (r) => <SmartBadge variant="info">{r.hours_total} соат</SmartBadge> 
+              render: (r) => {
+                const total = (Number(r.lecture_hours) || 0) + (Number(r.seminar_hours) || 0) + (Number(r.lab_hours) || 0);
+                return <SmartBadge variant="info">{total} соат</SmartBadge>;
+              }
             },
             {
               key: "actions",

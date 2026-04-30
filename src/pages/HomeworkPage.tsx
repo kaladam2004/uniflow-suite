@@ -42,7 +42,7 @@ export default function HomeworkPage() {
     queryFn: async () => {
       const { data } = await supabase
         .from("teacher_loads")
-        .select("id, subject:subjects(id, name_tg), group:groups(id, name)")
+        .select("id, semester_id, subject:subjects(id, name_tg), group:groups(id, name)")
         .eq("teacher_id", user!.id)
         .is("deleted_at", null);
       return data ?? [];
@@ -103,6 +103,13 @@ export default function HomeworkPage() {
 
   const createHw = useMutation({
     mutationFn: async () => {
+      // Find matching teacher_load to get semester_id
+      const matchingLoad = (teacherLoads as any[]).find(
+        (l) => l.subject?.id === form.subject_id && l.group?.id === form.group_id
+      );
+      if (!matchingLoad) {
+        throw new Error("Сарборӣ барои ин фан ва гурӯҳ ёфт нашуд");
+      }
       const { error } = await supabase.from("homework_assignments").insert({
         teacher_id: user!.id,
         subject_id: form.subject_id,
@@ -111,7 +118,7 @@ export default function HomeworkPage() {
         description: form.description,
         due_date: form.due_date || new Date().toISOString().slice(0, 10),
         max_score: Number(form.max_score) || 100,
-        semester_id: "00000000-0000-0000-0000-000000000000",
+        semester_id: matchingLoad.semester_id,
       } as any);
       if (error) throw error;
     },
