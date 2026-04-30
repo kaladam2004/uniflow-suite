@@ -118,8 +118,8 @@ export default function DormitoryResidentsPage() {
                   size="sm" 
                   variant="outline" 
                   className="h-7 px-3 text-[10px] uppercase font-bold text-red-500 hover:text-red-600 border-red-50"
-                  onClick={() => {
-                    if ((await confirmDialog("Оё шумо мутмаинед, ки мехоҳед ин донишҷӯро кӯчонед?"))) {
+                  onClick={async () => {
+                    if (await confirmDialog("Оё шумо мутмаинед, ки мехоҳед ин донишҷӯро кӯчонед?")) {
                       evictResident.mutate({ allocationId: r.id, bedId: r.bed.id });
                     }
                   }}
