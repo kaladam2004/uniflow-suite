@@ -14,6 +14,7 @@ import {
   FileText,
   ScrollText,
   ShieldAlert,
+  Sparkles,
 } from "lucide-react";
 import type { SmartSidebarItem } from "@/components/smart";
 
