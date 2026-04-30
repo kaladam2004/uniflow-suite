@@ -126,7 +126,7 @@ export function KnowledgeAI({ embedded = false }: KnowledgeAIProps) {
               <div
                 className={`max-w-[82%] break-words rounded-2xl px-4 py-2.5 text-sm leading-relaxed whitespace-pre-wrap ${
                   m.role === "user"
-                    ? "bg-gradient-hero text-secondary-foreground rounded-tr-none shadow-md"
+                    ? "bg-secondary text-secondary-foreground rounded-tr-none shadow-md"
                     : "bg-card text-card-foreground rounded-tl-none border border-border shadow-sm"
                 }`}
               >
@@ -160,7 +160,7 @@ export function KnowledgeAI({ embedded = false }: KnowledgeAIProps) {
             size="icon"
             onClick={handleSend}
             disabled={isThinking || !input.trim()}
-            className="h-9 w-9 shrink-0 rounded-xl bg-gradient-hero text-secondary-foreground hover:opacity-90"
+            className="h-9 w-9 shrink-0 rounded-xl bg-secondary text-secondary-foreground hover:bg-secondary/90"
           >
             {isThinking ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
           </Button>
@@ -176,7 +176,7 @@ export function KnowledgeAI({ embedded = false }: KnowledgeAIProps) {
       {isOpen && (
         <div className="mb-4 w-80 sm:w-96 transition-all duration-200">
           <Card className="h-[480px] overflow-hidden border-primary/20 shadow-2xl">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 bg-gradient-hero p-4 text-secondary-foreground">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 bg-secondary p-4 text-secondary-foreground">
               <div className="flex items-center gap-2">
                 <div className="flex h-8 w-8 items-center justify-center rounded-full bg-secondary-foreground/20">
                   <Bot className="h-5 w-5" />
@@ -205,7 +205,7 @@ export function KnowledgeAI({ embedded = false }: KnowledgeAIProps) {
       <Button
         size="lg"
         className={`h-14 w-14 rounded-full shadow-lg transition-all duration-300 ${
-          isOpen ? "bg-destructive hover:bg-destructive/90" : "bg-gradient-hero hover:scale-110 hover:opacity-90"
+          isOpen ? "bg-destructive hover:bg-destructive/90" : "bg-secondary hover:scale-110 hover:bg-secondary/90"
         }`}
         onClick={() => setIsOpen(!isOpen)}
       >
