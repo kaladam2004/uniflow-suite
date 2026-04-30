@@ -1,3 +1,4 @@
+import { confirmDialog } from "@/lib/confirmDialog";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Plus, Pencil, Trash2, ChevronLeft, CheckCircle2, Archive, FileText } from "lucide-react";
@@ -168,7 +169,7 @@ export default function CurriculumPlansPage() {
   };
 
   const removePlan = async (p: Plan) => {
-    if (!confirm(`${t("common.delete")} "${p.name}"?`)) return;
+    if (!(await confirmDialog(`${t("common.delete")} "${p.name}"?`))) return;
     const { error } = await supabase.from("curriculum_plans").update({ deleted_at: new Date().toISOString() }).eq("id", p.id);
     if (error) return toast.error(error.message);
     toast.success(t("common.success"));
@@ -248,7 +249,7 @@ export default function CurriculumPlansPage() {
 
   const removeSubj = async (it: CurSubject) => {
     if (!activePlan) return;
-    if (!confirm(t("common.delete") + "?")) return;
+    if (!(await confirmDialog(t("common.delete") + "?"))) return;
     const { error } = await supabase.from("curriculum_subjects").delete().eq("id", it.id);
     if (error) return toast.error(error.message);
     await loadItems(activePlan.id);

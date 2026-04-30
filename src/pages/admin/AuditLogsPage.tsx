@@ -1,13 +1,19 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { SmartCard, SmartTable, SmartBadge, SmartStatCard } from "@/components/smart";
-import { Search, ShieldAlert, History, UserCheck, Smartphone } from "lucide-react";
+import { SmartCard, SmartTable, SmartBadge, SmartStatCard, SmartPagination } from "@/components/smart";
+import { Search, ShieldAlert, History, UserCheck, Smartphone, Download } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { format } from "date-fns";
+import { downloadCsv } from "@/lib/exportCsv";
+
+const PAGE_SIZE = 25;
 
 export default function AuditLogsPage() {
   const [search, setSearch] = useState("");
+  const [page, setPage] = useState(0);
 
   const { data: logs = [], isLoading } = useQuery({
     queryKey: ["audit-logs"],
@@ -26,16 +32,29 @@ export default function AuditLogsPage() {
     },
   });
 
-  const filteredLogs = logs.filter(l => 
-    l.action.toLowerCase().includes(search.toLowerCase()) || 
+  const filteredLogs = logs.filter(l =>
+    l.action.toLowerCase().includes(search.toLowerCase()) ||
     l.resource_type?.toLowerCase().includes(search.toLowerCase()) ||
     (l.profile?.last_name + " " + l.profile?.first_name).toLowerCase().includes(search.toLowerCase())
   );
+
+  const paged = filteredLogs.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
 
   const stats = {
     total: logs.length,
     today: logs.filter(l => format(new Date(l.created_at), "yyyy-MM-dd") === format(new Date(), "yyyy-MM-dd")).length,
     uniqueUsers: new Set(logs.map(l => l.user_id)).size,
+  };
+
+  const handleExport = () => {
+    downloadCsv(`audit-logs-${new Date().toISOString().slice(0, 10)}.csv`, filteredLogs.map((l) => ({
+      date: format(new Date(l.created_at), "dd.MM.yyyy HH:mm:ss"),
+      user: l.profile ? `${l.profile.last_name} ${l.profile.first_name}` : "system",
+      action: l.action,
+      resource: l.resource_type ?? "",
+      ip: l.ip_address ?? "",
+      details: l.details ? JSON.stringify(l.details) : "",
+    })));
   };
 
   return (
@@ -51,25 +70,36 @@ export default function AuditLogsPage() {
         <SmartStatCard label="Корбарони фаъол" value={stats.uniqueUsers} icon={UserCheck} tone="green" />
       </div>
 
-      <SmartCard 
-        title="Рӯйхати амалҳо" 
+      <SmartCard
+        title="Рӯйхати амалҳо"
         number="01"
         action={
-          <div className="relative w-64">
-            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input 
-              placeholder="Ҷустуҷӯ..." 
-              value={search} 
-              onChange={e => setSearch(e.target.value)}
-              className="h-9 pl-9 text-xs rounded-xl border-slate-200 bg-slate-50 focus:bg-white" 
-            />
+          <div className="flex items-center gap-2">
+            <div className="relative w-64">
+              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Ҷустуҷӯ..."
+                value={search}
+                onChange={e => { setSearch(e.target.value); setPage(0); }}
+                className="h-9 pl-9 text-xs rounded-xl border-slate-200 bg-slate-50 focus:bg-white"
+              />
+            </div>
+            <Button size="sm" variant="outline" className="h-9" onClick={handleExport} disabled={filteredLogs.length === 0}>
+              <Download className="h-3.5 w-3.5 mr-1" /> CSV
+            </Button>
           </div>
         }
       >
+        {isLoading ? (
+          <div className="space-y-2">
+            {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-10" />)}
+          </div>
+        ) : (
+          <>
         <SmartTable
-          rows={filteredLogs}
+          rows={paged}
           rowKey={(r) => r.id}
-          emptyMessage={isLoading ? "Боргузорӣ…" : "Ягон сабт ёфт нашуд"}
+          emptyMessage="Ягон сабт ёфт нашуд"
           columns={[
             { 
               key: "date", 
@@ -111,6 +141,9 @@ export default function AuditLogsPage() {
             },
           ]}
         />
+        <SmartPagination total={filteredLogs.length} page={page} pageSize={PAGE_SIZE} onPageChange={setPage} />
+          </>
+        )}
       </SmartCard>
     </div>
   );

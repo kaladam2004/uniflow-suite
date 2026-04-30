@@ -16,6 +16,9 @@ import {
 import { Trash2, ShieldPlus } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { useConfirm } from "@/components/smart";
+import { logAudit } from "@/lib/auditLog";
+import { useAuth } from "@/contexts/AuthContext";
 import type { Database } from "@/integrations/supabase/types";
 
 type AppRole = Database["public"]["Enums"]["app_role"];
@@ -38,6 +41,8 @@ interface UserRow {
 
 export default function UsersPage() {
   const { t } = useTranslation();
+  const { user } = useAuth();
+  const { confirm, dialog } = useConfirm();
   const [users, setUsers] = useState<UserRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(false);
@@ -70,20 +75,38 @@ export default function UsersPage() {
 
   const grantRole = async () => {
     if (!target) return;
-    const { error } = await supabase.from("user_roles").insert({
+    const { data, error } = await supabase.from("user_roles").insert({
       user_id: target.user_id,
       role: newRole,
-    });
+    }).select("id").single();
     if (error) return toast.error(error.message);
+    await logAudit({
+      action: "role.granted",
+      resource_type: "user_roles",
+      resource_id: data?.id,
+      details: { target_user: target.user_id, role: newRole },
+      user_id: user?.id,
+    });
     toast.success("Нақш таъин шуд");
     setOpen(false);
     void load();
   };
 
-  const revokeRole = async (id: string) => {
-    if (!confirm("Нақшро бекор кардан?")) return;
+  const revokeRole = async (id: string, role: AppRole) => {
+    if (!(await confirm({
+      title: "Нақшро бекор кардан?",
+      description: `Нақши "${role}" аз ин корбар хориҷ мешавад.`,
+      destructive: true,
+    }))) return;
     const { error } = await supabase.from("user_roles").delete().eq("id", id);
     if (error) return toast.error(error.message);
+    await logAudit({
+      action: "role.revoked",
+      resource_type: "user_roles",
+      resource_id: id,
+      details: { role },
+      user_id: user?.id,
+    });
     toast.success("Нақш бекор шуд");
     void load();
   };
@@ -96,6 +119,7 @@ export default function UsersPage() {
 
   return (
     <div className="space-y-4 max-w-7xl">
+      {dialog}
       <Card>
         <CardHeader>
           <CardTitle>{t("nav.users")}</CardTitle>
@@ -135,7 +159,7 @@ export default function UsersPage() {
                         ) : u.role_ids.map((r) => (
                           <Badge key={r.id} variant="outline" className="text-[10px] gap-1">
                             {t(`roles.${r.role}`)}
-                            <button onClick={() => revokeRole(r.id)} className="hover:text-destructive">
+                            <button onClick={() => revokeRole(r.id, r.role)} className="hover:text-destructive">
                               <Trash2 className="h-3 w-3" />
                             </button>
                           </Badge>

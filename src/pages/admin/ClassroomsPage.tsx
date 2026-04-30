@@ -1,3 +1,4 @@
+import { confirmDialog } from "@/lib/confirmDialog";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Plus, Pencil, Trash2 } from "lucide-react";
@@ -49,7 +50,7 @@ export default function ClassroomsPage() {
     toast.success(t("common.success")); setOpen(false); void load();
   };
   const remove = async (c: Classroom) => {
-    if (!confirm(`${t("common.delete")} ${c.building}-${c.number}?`)) return;
+    if (!(await confirmDialog(`${t("common.delete")} ${c.building}-${c.number}?`))) return;
     const { error } = await supabase.from("classrooms").update({ deleted_at: new Date().toISOString() }).eq("id", c.id);
     if (error) return toast.error(error.message);
     toast.success(t("common.success")); void load();

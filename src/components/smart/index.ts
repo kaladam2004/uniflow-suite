@@ -6,3 +6,5 @@ export { SmartCard } from "./SmartCard";
 export { SmartStatCard } from "./SmartStatCard";
 export { SmartBadge } from "./SmartBadge";
 export { SmartTable } from "./SmartTable";
+export { SmartPagination } from "./SmartPagination";
+export { useConfirm } from "./ConfirmDialog";

@@ -1,3 +1,4 @@
+import { confirmDialog } from "@/lib/confirmDialog";
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -135,7 +136,7 @@ export default function StudentQuizPlayPage() {
   const handleSubmit = async (autoForce = false) => {
     if (submitting || !attemptId || !questions) return;
     if (!autoForce && Object.keys(answers).length < questions.length) {
-      if (!confirm(`Шумо ба ${questions.length - Object.keys(answers).length} савол ҷавоб надодед. Идома?`)) return;
+      if (!(await confirmDialog(`Шумо ба ${questions.length - Object.keys(answers).length} савол ҷавоб надодед. Идома?`))) return;
     }
     setSubmitting(true);
     try {
