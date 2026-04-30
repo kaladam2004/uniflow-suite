@@ -101,7 +101,7 @@ export function KnowledgeAI({ embedded = false }: KnowledgeAIProps) {
   };
 
   const chatContent = (
-    <div className="flex h-full min-h-0 flex-col overflow-hidden bg-card">
+    <div className="grid h-full min-h-0 grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden bg-card">
       <div className="flex shrink-0 items-center justify-between border-b border-border bg-muted/30 px-4 py-2">
         <span className="text-xs font-medium uppercase tracking-widest text-muted-foreground">
           AI Ёрдамчӣ · {role}
@@ -118,7 +118,7 @@ export function KnowledgeAI({ embedded = false }: KnowledgeAIProps) {
 
       <div
         ref={scrollRef}
-        className="flex-1 min-h-0 space-y-3 overflow-y-auto overscroll-contain bg-gradient-subtle px-4 py-3"
+        className="min-h-0 space-y-3 overflow-y-auto overscroll-contain bg-gradient-subtle px-4 py-3"
         style={{ scrollbarWidth: "thin" }}
       >
           {messages.map((m, i) => (
