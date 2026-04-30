@@ -1,10 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Bot, Sparkles, MessageSquare, X, ChevronUp, BrainCircuit } from 'lucide-react';
+import { Sparkles, MessageSquare, X, BrainCircuit } from 'lucide-react';
 import { MultilingualChat } from './MultilingualChat';
 import { KnowledgeAI } from './KnowledgeAI';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -19,19 +18,19 @@ export const UnifiedAISystem: React.FC = () => {
   const userRole = roles[0]?.role || 'student';
 
   return (
-    <div className="fixed bottom-6 right-6 z-50">
+    <div className="fixed bottom-4 right-4 z-50 sm:bottom-6 sm:right-6">
       <AnimatePresence>
         {isOpen && (
           <motion.div
             initial={{ opacity: 0, y: 20, scale: 0.9 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.9 }}
-            className="mb-4 flex h-[min(650px,calc(100vh-7rem))] w-[min(450px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-border bg-card/95 shadow-2xl backdrop-blur-xl"
+            className="mb-4 grid h-[min(650px,calc(100dvh-7rem))] w-[min(450px,calc(100vw-2rem))] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden rounded-2xl border border-border bg-card shadow-2xl backdrop-blur-xl"
           >
             {/* Header */}
-            <div className="flex shrink-0 items-center justify-between bg-gradient-hero p-5 text-secondary-foreground">
+            <div className="flex items-center justify-between border-b border-secondary/20 bg-secondary p-5 text-secondary-foreground">
               <div className="flex items-center gap-3">
-                <div className="rounded-xl bg-secondary-foreground/15 p-2 backdrop-blur-md">
+                <div className="rounded-xl border border-secondary-foreground/15 bg-secondary-foreground/10 p-2 backdrop-blur-md">
                   <BrainCircuit className="h-6 w-6 text-secondary-foreground" />
                 </div>
                 <div>
@@ -49,8 +48,8 @@ export const UnifiedAISystem: React.FC = () => {
               </Button>
             </div>
 
-            <Tabs value={activeTab} onValueChange={setActiveTab} className="flex min-h-0 flex-1 flex-col overflow-hidden">
-              <div className="shrink-0 border-b border-border bg-muted/35 px-5 pt-4">
+            <Tabs value={activeTab} onValueChange={setActiveTab} className="grid min-h-0 grid-rows-[auto_minmax(0,1fr)] overflow-hidden">
+              <div className="border-b border-border bg-muted/30 px-5 py-3">
                 <TabsList className="grid h-11 w-full grid-cols-2 rounded-xl bg-background/70 p-1">
                   <TabsTrigger 
                     value="chat" 
@@ -67,7 +66,7 @@ export const UnifiedAISystem: React.FC = () => {
                 </TabsList>
               </div>
 
-              <TabsContent value="chat" className="flex-1 min-h-0 overflow-hidden m-0 data-[state=inactive]:hidden" forceMount>
+              <TabsContent value="chat" className="min-h-0 overflow-hidden m-0 data-[state=inactive]:hidden" forceMount>
                 <MultilingualChat 
                    supabase={supabase} 
                    userId={user.id} 
@@ -75,13 +74,13 @@ export const UnifiedAISystem: React.FC = () => {
                 />
               </TabsContent>
 
-              <TabsContent value="assistant" className="flex-1 min-h-0 overflow-hidden m-0 data-[state=inactive]:hidden" forceMount>
+              <TabsContent value="assistant" className="min-h-0 overflow-hidden m-0 data-[state=inactive]:hidden" forceMount>
                 <KnowledgeAI embedded />
               </TabsContent>
             </Tabs>
 
             {/* Footer / Context Note */}
-            <div className="shrink-0 border-t border-border bg-muted/35 px-5 py-2.5 text-center text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+            <div className="border-t border-border bg-muted/30 px-5 py-2.5 text-center text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
               AI метавонад хато кунад. Натиҷаҳоро санҷед.
             </div>
           </motion.div>
@@ -95,7 +94,7 @@ export const UnifiedAISystem: React.FC = () => {
         className={`flex items-center gap-3 px-5 h-14 rounded-full shadow-2xl transition-all ${
           isOpen
             ? "bg-secondary text-secondary-foreground"
-            : "bg-gradient-hero text-secondary-foreground"
+            : "bg-secondary text-secondary-foreground"
         }`}
       >
         {isOpen ? <X className="h-6 w-6" /> : <Sparkles className="h-6 w-6" />}
