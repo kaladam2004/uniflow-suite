@@ -186,6 +186,7 @@ import TestCenterAnalyticsPage from "./pages/test-center/TestCenterAnalyticsPage
 
 // ── Other ─────────────────────────────────────────────────────────────────────
 import RolePlaceholderPage from "./pages/_shared/RolePlaceholderPage";
+import AIAssistantPage from "./pages/_shared/AIAssistantPage";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -236,6 +237,7 @@ const App = () => (
               <Route path="/super-admin/ai-settings"    element={<AISettingsPage />} />
               <Route path="/super-admin/settings"       element={<SettingsPage />} />
               <Route path="/super-admin/backup"         element={<SystemBackupPage />} />
+              <Route path="/super-admin/ai-assistant"   element={<AIAssistantPage />} />
               <Route path="/super-admin/profile"        element={<ProfilePage />} />
             </Route>
 
@@ -256,6 +258,7 @@ const App = () => (
               <Route path="/rector/transcript"          element={<TranscriptPage />} />
               <Route path="/rector/audit-logs"          element={<AuditLogsPage />} />
               <Route path="/rector/rating-periods"      element={<RatingPeriodsPage />} />
+              <Route path="/rector/ai-assistant"        element={<AIAssistantPage />} />
               <Route path="/rector/profile"             element={<ProfilePage />} />
             </Route>
 
@@ -294,6 +297,7 @@ const App = () => (
               <Route path="/dean/reports"           element={<DeanReportsPage />} />
               <Route path="/dean/orders"            element={<DeanOrdersPage />} />
               <Route path="/dean/calendar"          element={<AcademicCalendarPage />} />
+              <Route path="/dean/ai-assistant"      element={<AIAssistantPage />} />
               <Route path="/dean/profile"           element={<ProfilePage />} />
             </Route>
 
@@ -317,6 +321,7 @@ const App = () => (
               <Route path="/vice-dean/reports"            element={<ViceDeanReportsPage />} />
               <Route path="/vice-dean/approval-history"   element={<ViceDeanApprovalHistoryPage />} />
               <Route path="/vice-dean/calendar"           element={<AcademicCalendarPage />} />
+              <Route path="/vice-dean/ai-assistant"       element={<AIAssistantPage />} />
               <Route path="/vice-dean/profile"            element={<ProfilePage />} />
             </Route>
 
@@ -439,6 +444,7 @@ const App = () => (
               <Route path="/registrar/faculties"      element={<FacultiesPage />} />
               <Route path="/registrar/announcements"  element={<AnnouncementsPage />} />
               <Route path="/registrar/notifications"  element={<NotificationsPage />} />
+              <Route path="/registrar/ai-assistant"   element={<AIAssistantPage />} />
               <Route path="/registrar/profile"        element={<ProfilePage />} />
             </Route>
 
