@@ -444,6 +444,7 @@ const App = () => (
               <Route path="/registrar/faculties"      element={<FacultiesPage />} />
               <Route path="/registrar/announcements"  element={<AnnouncementsPage />} />
               <Route path="/registrar/notifications"  element={<NotificationsPage />} />
+              <Route path="/registrar/ai-assistant"   element={<AIAssistantPage />} />
               <Route path="/registrar/profile"        element={<ProfilePage />} />
             </Route>
 
