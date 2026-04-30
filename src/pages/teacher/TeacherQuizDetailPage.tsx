@@ -10,6 +10,7 @@ import { toast } from "sonner";
 
 const TYPE_LABELS: Record<string, string> = {
   mcq: "MCQ",
+  true_false: "Дуруст / Нодуруст",
   short_answer: "Ҷавоби кӯтоҳ",
   drag_drop: "Drag & Drop",
 };
@@ -158,6 +159,16 @@ export default function TeacherQuizDetailPage() {
                       </li>
                     ))}
                   </ul>
+                )}
+                {q.question_type === "true_false" && (
+                  <div className="flex gap-2">
+                    <span className={`px-3 py-1.5 rounded text-sm ${q.payload?.correct_bool === true ? "bg-emerald-50 text-emerald-900 font-medium" : "bg-muted/30"}`}>
+                      ✓ Дуруст
+                    </span>
+                    <span className={`px-3 py-1.5 rounded text-sm ${q.payload?.correct_bool === false ? "bg-emerald-50 text-emerald-900 font-medium" : "bg-muted/30"}`}>
+                      ✗ Нодуруст
+                    </span>
+                  </div>
                 )}
                 {q.question_type === "short_answer" && (
                   <div>
