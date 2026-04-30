@@ -3299,16 +3299,35 @@ export type Database = {
       }
       syllabi: {
         Row: {
+          ai_generation_log: Json | null
+          approved_at: string | null
+          approved_by: string | null
+          calendar_plan: Json | null
           created_at: string
           deleted_at: string | null
           description: string | null
+          detected_language: string | null
           group_id: string
           id: string
           objectives: string | null
           review_notes: string | null
           reviewed_at: string | null
           reviewed_by: string | null
+          section_contacts: Json | null
+          section_general: Json | null
+          section_iii_description: Json | null
+          section_ix_literature: Json | null
+          section_v_content: Json | null
+          section_vi_practice: Json | null
+          section_vii_coursework: Json | null
+          section_viii_lab: Json | null
+          section_x_technical: Json | null
+          section_xi_methodology: Json | null
+          section_xii_independent: Json | null
+          section_xiii_policy: Json | null
+          section_xiv_grading: Json | null
           semester_id: string
+          source_book_ids: string[] | null
           status: Database["public"]["Enums"]["syllabus_status"]
           subject_id: string
           submitted_at: string | null
@@ -3318,16 +3337,35 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          ai_generation_log?: Json | null
+          approved_at?: string | null
+          approved_by?: string | null
+          calendar_plan?: Json | null
           created_at?: string
           deleted_at?: string | null
           description?: string | null
+          detected_language?: string | null
           group_id: string
           id?: string
           objectives?: string | null
           review_notes?: string | null
           reviewed_at?: string | null
           reviewed_by?: string | null
+          section_contacts?: Json | null
+          section_general?: Json | null
+          section_iii_description?: Json | null
+          section_ix_literature?: Json | null
+          section_v_content?: Json | null
+          section_vi_practice?: Json | null
+          section_vii_coursework?: Json | null
+          section_viii_lab?: Json | null
+          section_x_technical?: Json | null
+          section_xi_methodology?: Json | null
+          section_xii_independent?: Json | null
+          section_xiii_policy?: Json | null
+          section_xiv_grading?: Json | null
           semester_id: string
+          source_book_ids?: string[] | null
           status?: Database["public"]["Enums"]["syllabus_status"]
           subject_id: string
           submitted_at?: string | null
@@ -3337,16 +3375,35 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          ai_generation_log?: Json | null
+          approved_at?: string | null
+          approved_by?: string | null
+          calendar_plan?: Json | null
           created_at?: string
           deleted_at?: string | null
           description?: string | null
+          detected_language?: string | null
           group_id?: string
           id?: string
           objectives?: string | null
           review_notes?: string | null
           reviewed_at?: string | null
           reviewed_by?: string | null
+          section_contacts?: Json | null
+          section_general?: Json | null
+          section_iii_description?: Json | null
+          section_ix_literature?: Json | null
+          section_v_content?: Json | null
+          section_vi_practice?: Json | null
+          section_vii_coursework?: Json | null
+          section_viii_lab?: Json | null
+          section_x_technical?: Json | null
+          section_xi_methodology?: Json | null
+          section_xii_independent?: Json | null
+          section_xiii_policy?: Json | null
+          section_xiv_grading?: Json | null
           semester_id?: string
+          source_book_ids?: string[] | null
           status?: Database["public"]["Enums"]["syllabus_status"]
           subject_id?: string
           submitted_at?: string | null
@@ -3389,6 +3446,59 @@ export type Database = {
             columns: ["teacher_load_id"]
             isOneToOne: true
             referencedRelation: "teacher_loads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      syllabus_ai_runs: {
+        Row: {
+          ai_output: Json | null
+          completed_at: string | null
+          created_at: string
+          error: string | null
+          id: string
+          language: string | null
+          model: string | null
+          prompt_input: Json
+          source_book_ids: string[] | null
+          status: string
+          syllabus_id: string
+          user_id: string
+        }
+        Insert: {
+          ai_output?: Json | null
+          completed_at?: string | null
+          created_at?: string
+          error?: string | null
+          id?: string
+          language?: string | null
+          model?: string | null
+          prompt_input: Json
+          source_book_ids?: string[] | null
+          status?: string
+          syllabus_id: string
+          user_id: string
+        }
+        Update: {
+          ai_output?: Json | null
+          completed_at?: string | null
+          created_at?: string
+          error?: string | null
+          id?: string
+          language?: string | null
+          model?: string | null
+          prompt_input?: Json
+          source_book_ids?: string[] | null
+          status?: string
+          syllabus_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "syllabus_ai_runs_syllabus_id_fkey"
+            columns: ["syllabus_id"]
+            isOneToOne: false
+            referencedRelation: "syllabi"
             referencedColumns: ["id"]
           },
         ]
