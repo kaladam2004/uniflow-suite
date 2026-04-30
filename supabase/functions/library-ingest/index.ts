@@ -1,0 +1,194 @@
+// Library ingest: parse PDF/DOCX, chunk text, store in book_chunks
+// Triggered after a book file is uploaded to the book-files bucket
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+};
+
+const json = (b: unknown, s = 200) =>
+  new Response(JSON.stringify(b), { status: s, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
+const SERVICE_ROLE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+
+// Simple chunker: split by ~800 chars, prefer paragraph boundaries
+function chunkText(text: string, target = 800, overlap = 100): { content: string; index: number }[] {
+  const cleaned = text.replace(/\r\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+  if (!cleaned) return [];
+  const paragraphs = cleaned.split(/\n\n+/);
+  const chunks: string[] = [];
+  let current = "";
+  for (const p of paragraphs) {
+    if ((current + "\n\n" + p).length > target && current.length > 0) {
+      chunks.push(current.trim());
+      // overlap: take tail of previous as start
+      const tail = current.slice(-overlap);
+      current = tail + "\n\n" + p;
+    } else {
+      current = current ? current + "\n\n" + p : p;
+    }
+  }
+  if (current.trim()) chunks.push(current.trim());
+  return chunks.map((c, i) => ({ content: c, index: i }));
+}
+
+// Extract text from PDF using pdfjs (server-friendly)
+async function extractPdf(bytes: Uint8Array): Promise<string> {
+  const pdfjs = await import("https://esm.sh/pdfjs-serverless@0.5.0");
+  const doc = await pdfjs.getDocument({ data: bytes, useSystemFonts: true }).promise;
+  let out = "";
+  for (let i = 1; i <= doc.numPages; i++) {
+    const page = await doc.getPage(i);
+    const content = await page.getTextContent();
+    const pageText = content.items.map((it: any) => it.str).join(" ");
+    out += `\n\n[PAGE ${i}]\n${pageText}`;
+  }
+  return out;
+}
+
+// Extract text from DOCX (zip + xml parsing — minimal)
+async function extractDocx(bytes: Uint8Array): Promise<string> {
+  const { unzipSync, strFromU8 } = await import("https://esm.sh/fflate@0.8.2");
+  const files = unzipSync(bytes);
+  const xml = files["word/document.xml"];
+  if (!xml) return "";
+  const text = strFromU8(xml);
+  // Strip tags, keep paragraph breaks
+  const withBreaks = text
+    .replace(/<\/w:p>/g, "\n\n")
+    .replace(/<w:tab\/>/g, "\t")
+    .replace(/<[^>]+>/g, "");
+  return withBreaks
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .trim();
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+
+  try {
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader) return json({ error: "Unauthorized" }, 401);
+
+    const userClient = createClient(SUPABASE_URL, Deno.env.get("SUPABASE_ANON_KEY")!, {
+      global: { headers: { Authorization: authHeader } },
+    });
+    const { data: userData, error: authErr } = await userClient.auth.getUser();
+    if (authErr || !userData?.user?.id) return json({ error: "Unauthorized" }, 401);
+
+    const userId = userData.user.id;
+    const admin = createClient(SUPABASE_URL, SERVICE_ROLE);
+
+    // Check librarian role
+    const { data: roles } = await admin
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", userId)
+      .is("revoked_at", null);
+    const allowed = (roles ?? []).some((r: any) => r.role === "librarian" || r.role === "super_admin");
+    if (!allowed) return json({ error: "Forbidden" }, 403);
+
+    const body = await req.json();
+    const { book_id, storage_path, raw_text } = body as {
+      book_id: string;
+      storage_path?: string;
+      raw_text?: string;
+    };
+    if (!book_id) return json({ error: "book_id required" }, 400);
+
+    // Create job
+    const { data: job, error: jobErr } = await admin
+      .from("book_ingestion_jobs")
+      .insert({ book_id, status: "processing", started_at: new Date().toISOString(), created_by: userId })
+      .select()
+      .single();
+    if (jobErr) return json({ error: jobErr.message }, 500);
+
+    let text = raw_text ?? "";
+
+    if (!text && storage_path) {
+      const { data: file, error: dlErr } = await admin.storage.from("book-files").download(storage_path);
+      if (dlErr || !file) {
+        await admin.from("book_ingestion_jobs").update({ status: "failed", error: dlErr?.message ?? "download failed" }).eq("id", job.id);
+        return json({ error: dlErr?.message ?? "download failed" }, 500);
+      }
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const lower = storage_path.toLowerCase();
+      try {
+        if (lower.endsWith(".pdf")) text = await extractPdf(bytes);
+        else if (lower.endsWith(".docx")) text = await extractDocx(bytes);
+        else {
+          await admin.from("book_ingestion_jobs").update({ status: "failed", error: "unsupported format" }).eq("id", job.id);
+          return json({ error: "Only PDF and DOCX supported" }, 400);
+        }
+      } catch (e: any) {
+        await admin.from("book_ingestion_jobs").update({ status: "failed", error: e.message }).eq("id", job.id);
+        return json({ error: `Parse error: ${e.message}` }, 500);
+      }
+    }
+
+    if (!text || text.length < 50) {
+      await admin.from("book_ingestion_jobs").update({ status: "failed", error: "no text extracted" }).eq("id", job.id);
+      return json({ error: "No text extracted from book" }, 400);
+    }
+
+    // Delete old chunks
+    await admin.from("book_chunks").delete().eq("book_id", book_id);
+
+    // Chunk
+    const chunks = chunkText(text);
+    if (chunks.length === 0) {
+      await admin.from("book_ingestion_jobs").update({ status: "failed", error: "no chunks" }).eq("id", job.id);
+      return json({ error: "No chunks created" }, 400);
+    }
+
+    // Detect page from [PAGE N] markers
+    const rows = chunks.map((c) => {
+      const pageMatch = c.content.match(/\[PAGE (\d+)\]/);
+      return {
+        book_id,
+        chunk_index: c.index,
+        content: c.content.replace(/\[PAGE \d+\]\s*/g, "").slice(0, 8000),
+        page_number: pageMatch ? parseInt(pageMatch[1]) : null,
+        token_count: Math.round(c.content.length / 4),
+      };
+    });
+
+    // Insert in batches of 100
+    let inserted = 0;
+    for (let i = 0; i < rows.length; i += 100) {
+      const batch = rows.slice(i, i + 100);
+      const { error: insErr } = await admin.from("book_chunks").insert(batch);
+      if (insErr) {
+        await admin.from("book_ingestion_jobs").update({ status: "failed", error: insErr.message, chunks_processed: inserted }).eq("id", job.id);
+        return json({ error: insErr.message }, 500);
+      }
+      inserted += batch.length;
+    }
+
+    await admin.from("books").update({
+      full_text: text.slice(0, 500000),
+      ingestion_status: "completed",
+      parsed_at: new Date().toISOString(),
+      chunks_count: rows.length,
+    }).eq("id", book_id);
+
+    await admin.from("book_ingestion_jobs").update({
+      status: "completed",
+      chunks_total: rows.length,
+      chunks_processed: rows.length,
+      completed_at: new Date().toISOString(),
+    }).eq("id", job.id);
+
+    return json({ ok: true, chunks: rows.length, job_id: job.id });
+  } catch (e: any) {
+    console.error("library-ingest error:", e);
+    return json({ error: e?.message ?? "Unknown error" }, 500);
+  }
+});

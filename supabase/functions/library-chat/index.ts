@@ -1,0 +1,148 @@
+// Library RAG chat — answers ONLY from selected books with citations
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+};
+const json = (b: unknown, s = 200) =>
+  new Response(JSON.stringify(b), { status: s, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
+const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
+const GROQ_API_KEY = Deno.env.get("GROQ_API_KEY")!;
+const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY")!;
+
+interface Citation {
+  book_id: string;
+  book_title: string;
+  book_author: string | null;
+  page_number: number | null;
+  chunk_index: number;
+  excerpt: string;
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+
+  try {
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader) return json({ error: "Unauthorized" }, 401);
+
+    const userClient = createClient(SUPABASE_URL, ANON, {
+      global: { headers: { Authorization: authHeader } },
+    });
+    const { data: userData, error: authErr } = await userClient.auth.getUser();
+    if (authErr || !userData?.user?.id) return json({ error: "Unauthorized" }, 401);
+
+    const body = await req.json();
+    const { question, book_ids, history } = body as {
+      question: string;
+      book_ids?: string[];
+      history?: { role: "user" | "assistant"; content: string }[];
+    };
+
+    if (!question?.trim()) return json({ error: "question required" }, 400);
+
+    // 1. Search chunks via tsvector (uses RLS via userClient)
+    const { data: chunks, error: searchErr } = await userClient.rpc("search_book_chunks_text", {
+      query_text: question,
+      match_count: 8,
+      filter_book_ids: book_ids && book_ids.length > 0 ? book_ids : null,
+    });
+
+    if (searchErr) return json({ error: searchErr.message }, 500);
+
+    if (!chunks || chunks.length === 0) {
+      return json({
+        answer: "Дар китобҳои интихобшуда ҷавоб ёфт нашуд. Лутфан саволро бо калимаҳои дигар бипурсед ё китобҳои бештар интихоб кунед.",
+        citations: [],
+      });
+    }
+
+    // 2. Build context
+    const context = chunks
+      .map(
+        (c: any, i: number) =>
+          `[${i + 1}] КИТОБ: "${c.book_title}"${c.book_author ? ` (${c.book_author})` : ""}${c.page_number ? `, саҳ. ${c.page_number}` : ""}\n${c.content}`,
+      )
+      .join("\n\n---\n\n");
+
+    const citations: Citation[] = chunks.map((c: any) => ({
+      book_id: c.book_id,
+      book_title: c.book_title,
+      book_author: c.book_author,
+      page_number: c.page_number,
+      chunk_index: c.chunk_index,
+      excerpt: c.content.slice(0, 200),
+    }));
+
+    const systemPrompt = `Ту як AI ёрдамчии китобхонаи донишгоҳии SMART UMS ҳастӣ. ҚОИДАҲОИ ҚАТЪӢ:
+1. Ҷавобро ТАНҲО аз қисмҳои китоби зер сохтан мумкин аст. Ҳеҷ маълумоти беруна илова накун.
+2. Дар охири ҳар ҷумла рақами манбаъро дар қавс гузор: [1], [2] ва ғайра.
+3. Агар ҷавоб дар матн набошад — рости бигӯ: "Ин маълумот дар китобҳои интихобшуда нест."
+4. Бо ҳамон забоне ҷавоб бидеҳ, ки савол дода шуд (тоҷикӣ, русӣ, англисӣ).
+5. Кӯтоҳ ва дақиқ ҷавоб бидеҳ.
+
+ҚИСМҲОИ КИТОБ:
+${context}`;
+
+    const messages = [
+      { role: "system", content: systemPrompt },
+      ...(history ?? []).slice(-6),
+      { role: "user", content: question },
+    ];
+
+    // 3. Call GROQ first (fast/free), fallback to Lovable AI
+    let answer = "";
+    try {
+      const groqRes = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${GROQ_API_KEY}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          model: "llama-3.3-70b-versatile",
+          messages,
+          temperature: 0.2,
+          max_tokens: 1024,
+        }),
+      });
+      if (groqRes.ok) {
+        const j = await groqRes.json();
+        answer = j.choices?.[0]?.message?.content ?? "";
+      } else {
+        console.warn("GROQ failed:", groqRes.status, await groqRes.text());
+      }
+    } catch (e) {
+      console.warn("GROQ error:", e);
+    }
+
+    if (!answer) {
+      const lovRes = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${LOVABLE_API_KEY}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          model: "google/gemini-2.5-flash",
+          messages,
+        }),
+      });
+      if (!lovRes.ok) {
+        if (lovRes.status === 429) return json({ error: "Rate limit exceeded" }, 429);
+        if (lovRes.status === 402) return json({ error: "AI credits required" }, 402);
+        return json({ error: "AI gateway error" }, 500);
+      }
+      const j = await lovRes.json();
+      answer = j.choices?.[0]?.message?.content ?? "";
+    }
+
+    return json({ answer, citations });
+  } catch (e: any) {
+    console.error("library-chat error:", e);
+    return json({ error: e?.message ?? "Unknown error" }, 500);
+  }
+});
