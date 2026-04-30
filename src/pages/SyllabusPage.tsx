@@ -21,6 +21,7 @@ import {
 import { toast } from "sonner";
 import { PremiumCard } from "@/components/ui/PremiumCard";
 import { cn } from "@/lib/utils";
+import SyllabusAIWizard from "@/components/syllabus/SyllabusAIWizard";
 
 const STATUS_STYLE: Record<string, string> = {
   draft:     "bg-blue-50 text-blue-600 border-blue-100",
@@ -59,6 +60,7 @@ export default function SyllabusPage() {
   const [activeTab, setActiveTab] = useState<"list" | "editor">("list");
   const [selectedSyllabus, setSelectedSyllabus] = useState<any>(null);
   const [activeSection, setActiveSection] = useState("general");
+  const [aiWizardSyllabus, setAiWizardSyllabus] = useState<any>(null);
   
   // Local form state for the editor
   const [formData, setFormData] = useState<Record<string, any>>({});
