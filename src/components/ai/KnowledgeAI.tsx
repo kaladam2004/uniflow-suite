@@ -1,9 +1,8 @@
 import { useState, useRef, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { MessageCircle, X, Send, Bot, Loader2, Trash2 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
@@ -102,30 +101,33 @@ export function KnowledgeAI({ embedded = false }: KnowledgeAIProps) {
   };
 
   const chatContent = (
-    <div className="flex flex-col h-full">
-      <div className="flex items-center justify-between px-4 py-2 border-b bg-white/60">
-        <span className="text-xs text-gray-400 font-medium uppercase tracking-widest">
+    <div className="grid h-full min-h-0 grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden bg-card">
+      <div className="flex shrink-0 items-center justify-between border-b border-border bg-muted/30 px-4 py-2">
+        <span className="text-xs font-medium uppercase tracking-widest text-muted-foreground">
           AI Ёрдамчӣ · {role}
         </span>
         <Button
           variant="ghost"
           size="icon"
-          className="h-7 w-7 text-gray-400 hover:text-gray-700"
+          className="h-7 w-7 text-muted-foreground hover:text-foreground"
           onClick={handleReset}
         >
           <Trash2 className="h-3.5 w-3.5" />
         </Button>
       </div>
 
-      <ScrollArea className="flex-1 px-4 py-3">
-        <div className="space-y-3" ref={scrollRef as any}>
+      <div
+        ref={scrollRef}
+        className="min-h-0 space-y-3 overflow-y-auto overscroll-contain bg-gradient-subtle px-4 py-3"
+        style={{ scrollbarWidth: "thin" }}
+      >
           {messages.map((m, i) => (
             <div key={i} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
               <div
-                className={`max-w-[82%] rounded-2xl px-4 py-2.5 text-sm whitespace-pre-wrap leading-relaxed ${
+                className={`max-w-[82%] break-words rounded-2xl px-4 py-2.5 text-sm leading-relaxed whitespace-pre-wrap ${
                   m.role === "user"
-                    ? "bg-gradient-to-br from-[#1e3a8a] to-[#3b82f6] text-white rounded-tr-none"
-                    : "bg-gray-100 text-gray-800 rounded-tl-none"
+                    ? "bg-secondary text-secondary-foreground rounded-tr-none shadow-md"
+                    : "bg-card text-card-foreground rounded-tl-none border border-border shadow-sm"
                 }`}
               >
                 {m.text}
@@ -134,16 +136,15 @@ export function KnowledgeAI({ embedded = false }: KnowledgeAIProps) {
           ))}
           {isThinking && (
             <div className="flex justify-start">
-              <div className="bg-gray-100 rounded-2xl rounded-tl-none px-4 py-3 flex items-center gap-2">
-                <Loader2 className="h-3.5 w-3.5 animate-spin text-blue-500" />
-                <span className="text-xs text-gray-500">{t("ai.thinking", "Фикр мекунам...")}</span>
+              <div className="flex items-center gap-2 rounded-2xl rounded-tl-none border border-border bg-card px-4 py-3 shadow-sm">
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
+                <span className="text-xs text-muted-foreground">{t("ai.thinking", "Фикр мекунам...")}</span>
               </div>
             </div>
           )}
-        </div>
-      </ScrollArea>
+      </div>
 
-      <div className="px-4 py-3 border-t bg-white/60">
+      <div className="shrink-0 border-t border-border bg-card px-4 py-3">
         <div className="flex w-full items-center gap-2">
           <Input
             placeholder={t("ai.placeholder", "Паёмтонро нависед...")}
@@ -153,13 +154,13 @@ export function KnowledgeAI({ embedded = false }: KnowledgeAIProps) {
               if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSend(); }
             }}
             disabled={isThinking}
-            className="flex-1 bg-white border-gray-200 focus-visible:ring-blue-500 rounded-xl"
+            className="flex-1 rounded-xl border-input bg-background focus-visible:ring-primary"
           />
           <Button
             size="icon"
             onClick={handleSend}
             disabled={isThinking || !input.trim()}
-            className="shrink-0 bg-gradient-to-br from-[#1e3a8a] to-[#3b82f6] hover:opacity-90 rounded-xl h-9 w-9"
+            className="h-9 w-9 shrink-0 rounded-xl bg-secondary text-secondary-foreground hover:bg-secondary/90"
           >
             {isThinking ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
           </Button>
@@ -174,10 +175,10 @@ export function KnowledgeAI({ embedded = false }: KnowledgeAIProps) {
     <div className="fixed bottom-6 right-6 z-50">
       {isOpen && (
         <div className="mb-4 w-80 sm:w-96 transition-all duration-200">
-          <Card className="shadow-2xl border-primary/20 overflow-hidden h-[480px]">
-            <CardHeader className="bg-gradient-to-r from-[#1e3a8a] to-[#3b82f6] text-white p-4 flex flex-row items-center justify-between space-y-0">
+          <Card className="h-[480px] overflow-hidden border-primary/20 shadow-2xl">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 bg-secondary p-4 text-secondary-foreground">
               <div className="flex items-center gap-2">
-                <div className="h-8 w-8 rounded-full bg-white/20 flex items-center justify-center">
+                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-secondary-foreground/20">
                   <Bot className="h-5 w-5" />
                 </div>
                 <div>
@@ -186,10 +187,10 @@ export function KnowledgeAI({ embedded = false }: KnowledgeAIProps) {
                 </div>
               </div>
               <div className="flex items-center gap-1">
-                <Button variant="ghost" size="icon" className="h-7 w-7 text-white hover:bg-white/10" onClick={handleReset}>
+                <Button variant="ghost" size="icon" className="h-7 w-7 text-secondary-foreground hover:bg-secondary-foreground/10 hover:text-secondary-foreground" onClick={handleReset}>
                   <Trash2 className="h-3.5 w-3.5" />
                 </Button>
-                <Button variant="ghost" size="icon" className="h-7 w-7 text-white hover:bg-white/10" onClick={() => setIsOpen(false)}>
+                <Button variant="ghost" size="icon" className="h-7 w-7 text-secondary-foreground hover:bg-secondary-foreground/10 hover:text-secondary-foreground" onClick={() => setIsOpen(false)}>
                   <X className="h-4 w-4" />
                 </Button>
               </div>
@@ -204,7 +205,7 @@ export function KnowledgeAI({ embedded = false }: KnowledgeAIProps) {
       <Button
         size="lg"
         className={`h-14 w-14 rounded-full shadow-lg transition-all duration-300 ${
-          isOpen ? "bg-destructive hover:bg-destructive/90" : "bg-gradient-to-br from-[#1e3a8a] to-[#3b82f6] hover:opacity-90 hover:scale-110"
+          isOpen ? "bg-destructive hover:bg-destructive/90" : "bg-secondary hover:scale-110 hover:bg-secondary/90"
         }`}
         onClick={() => setIsOpen(!isOpen)}
       >

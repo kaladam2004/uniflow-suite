@@ -1,10 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Bot, Sparkles, MessageSquare, X, ChevronUp, BrainCircuit } from 'lucide-react';
+import { Sparkles, MessageSquare, X, BrainCircuit } from 'lucide-react';
 import { MultilingualChat } from './MultilingualChat';
 import { KnowledgeAI } from './KnowledgeAI';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -19,55 +18,55 @@ export const UnifiedAISystem: React.FC = () => {
   const userRole = roles[0]?.role || 'student';
 
   return (
-    <div className="fixed bottom-6 right-6 z-50">
+    <div className="fixed bottom-4 right-4 z-50 sm:bottom-6 sm:right-6">
       <AnimatePresence>
         {isOpen && (
           <motion.div
             initial={{ opacity: 0, y: 20, scale: 0.9 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.9 }}
-            className="mb-4 w-[450px] h-[650px] shadow-2xl rounded-[32px] overflow-hidden border border-white/20 bg-white/80 backdrop-blur-xl flex flex-col"
+            className="mb-4 grid h-[min(650px,calc(100dvh-7rem))] w-[min(450px,calc(100vw-2rem))] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden rounded-2xl border border-border bg-card shadow-2xl backdrop-blur-xl"
           >
             {/* Header */}
-            <div className="p-6 bg-gradient-to-r from-[#1e3a8a] to-[#3b82f6] text-white flex justify-between items-center">
+            <div className="flex items-center justify-between border-b border-secondary/20 bg-secondary p-5 text-secondary-foreground">
               <div className="flex items-center gap-3">
-                <div className="p-2 bg-white/20 rounded-xl backdrop-blur-md">
-                  <BrainCircuit className="h-6 w-6 text-white" />
+                <div className="rounded-xl border border-secondary-foreground/15 bg-secondary-foreground/10 p-2 backdrop-blur-md">
+                  <BrainCircuit className="h-6 w-6 text-secondary-foreground" />
                 </div>
                 <div>
                   <h3 className="font-bold text-lg leading-none">Smart UMS AI</h3>
-                  <p className="text-xs text-blue-100 opacity-80 mt-1">Ёрдамчии инноватсионии шумо</p>
+                  <p className="mt-1 text-xs text-secondary-foreground/80">Ёрдамчии инноватсионии шумо</p>
                 </div>
               </div>
               <Button 
                 variant="ghost" 
                 size="icon" 
                 onClick={() => setIsOpen(false)}
-                className="hover:bg-white/10 text-white rounded-full"
+                className="rounded-full text-secondary-foreground hover:bg-secondary-foreground/10 hover:text-secondary-foreground"
               >
                 <X className="h-5 w-5" />
               </Button>
             </div>
 
-            <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col">
-              <div className="bg-white/50 px-6 pt-4 border-b border-gray-100">
-                <TabsList className="grid w-full grid-cols-2 bg-gray-100/50 rounded-2xl h-12 p-1">
+            <Tabs value={activeTab} onValueChange={setActiveTab} className="grid min-h-0 grid-rows-[auto_minmax(0,1fr)] overflow-hidden">
+              <div className="border-b border-border bg-muted/30 px-5 py-3">
+                <TabsList className="grid h-11 w-full grid-cols-2 rounded-xl bg-background/70 p-1">
                   <TabsTrigger 
                     value="chat" 
-                    className="rounded-xl data-[state=active]:bg-white data-[state=active]:shadow-sm text-xs font-bold"
+                    className="rounded-lg text-xs font-bold data-[state=active]:bg-card data-[state=active]:shadow-sm"
                   >
                     <MessageSquare className="h-4 w-4 mr-2" /> AI Чат
                   </TabsTrigger>
                   <TabsTrigger 
                     value="assistant" 
-                    className="rounded-xl data-[state=active]:bg-white data-[state=active]:shadow-sm text-xs font-bold"
+                    className="rounded-lg text-xs font-bold data-[state=active]:bg-card data-[state=active]:shadow-sm"
                   >
                     <Sparkles className="h-4 w-4 mr-2" /> AI Ёрдамчӣ
                   </TabsTrigger>
                 </TabsList>
               </div>
 
-              <TabsContent value="chat" className="flex-1 min-h-0 overflow-hidden m-0 data-[state=inactive]:hidden" forceMount>
+              <TabsContent value="chat" className="min-h-0 overflow-hidden m-0 data-[state=inactive]:hidden" forceMount>
                 <MultilingualChat 
                    supabase={supabase} 
                    userId={user.id} 
@@ -75,13 +74,13 @@ export const UnifiedAISystem: React.FC = () => {
                 />
               </TabsContent>
 
-              <TabsContent value="assistant" className="flex-1 min-h-0 overflow-hidden m-0">
+              <TabsContent value="assistant" className="min-h-0 overflow-hidden m-0 data-[state=inactive]:hidden" forceMount>
                 <KnowledgeAI embedded />
               </TabsContent>
             </Tabs>
 
             {/* Footer / Context Note */}
-            <div className="px-6 py-3 bg-gray-50/50 border-t border-gray-100 text-[10px] text-gray-400 text-center uppercase tracking-widest font-bold">
+            <div className="border-t border-border bg-muted/30 px-5 py-2.5 text-center text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
               AI метавонад хато кунад. Натиҷаҳоро санҷед.
             </div>
           </motion.div>
@@ -94,14 +93,14 @@ export const UnifiedAISystem: React.FC = () => {
         onClick={() => setIsOpen(!isOpen)}
         className={`flex items-center gap-3 px-5 h-14 rounded-full shadow-2xl transition-all ${
           isOpen
-            ? "bg-gray-900 text-white"
-            : "bg-gradient-to-r from-[#1e3a8a] via-[#2563eb] to-[#3b82f6] text-white"
+            ? "bg-secondary text-secondary-foreground"
+            : "bg-secondary text-secondary-foreground"
         }`}
       >
         {isOpen ? <X className="h-6 w-6" /> : <Sparkles className="h-6 w-6" />}
         {!isOpen && <span className="font-semibold text-sm">AI Ёрдамчӣ</span>}
         {!isOpen && (
-          <span className="absolute -top-1 -right-1 w-3 h-3 bg-emerald-400 rounded-full border-2 border-white" />
+          <span className="absolute -right-1 -top-1 h-3 w-3 rounded-full border-2 border-card bg-success" />
         )}
       </motion.button>
     </div>
