@@ -67,7 +67,7 @@ export const UnifiedAISystem: React.FC = () => {
                 </TabsList>
               </div>
 
-              <TabsContent value="chat" className="flex-1 overflow-hidden m-0">
+              <TabsContent value="chat" className="flex-1 min-h-0 overflow-hidden m-0 data-[state=inactive]:hidden" forceMount>
                 <MultilingualChat 
                    supabase={supabase} 
                    userId={user.id} 
@@ -75,7 +75,7 @@ export const UnifiedAISystem: React.FC = () => {
                 />
               </TabsContent>
 
-              <TabsContent value="assistant" className="flex-1 overflow-hidden m-0">
+              <TabsContent value="assistant" className="flex-1 min-h-0 overflow-hidden m-0">
                 <KnowledgeAI embedded />
               </TabsContent>
             </Tabs>
