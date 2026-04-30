@@ -1,204 +1,342 @@
-// Universal AI Assistant for SMART UMS
-// - Uses Lovable AI Gateway (google/gemini-3-flash-preview) with tool calling
-// - Validates user JWT and resolves their roles
-// - Tools query the DB through the user's RLS via the user's JWT (anon client + Authorization header)
-//   so the assistant can ONLY see what the user is allowed to see.
+// AI Assistant — RBAC-scoped tool-calling chatbot for university analytics.
+// Tools are server-defined; LLM can only invoke whitelisted ones.
+// All DB queries run via userClient → RLS enforces row-level access automatically.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
+const json = (b: unknown, s = 200) =>
+  new Response(JSON.stringify(b), { status: s, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
-const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY")!;
+const GROQ_API_KEY = Deno.env.get("GROQ_API_KEY") ?? "";
+const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY") ?? "";
 
-interface ChatMsg { role: "system" | "user" | "assistant" | "tool"; content: string; tool_calls?: any[]; tool_call_id?: string; name?: string }
-
+// ───────────────────────── TOOL DEFINITIONS (OpenAI tool-call schema) ─────────────────────────
 const TOOLS = [
   {
     type: "function",
     function: {
-      name: "list_my_groups",
-      description: "Return the groups the current user is associated with (curator, dean's faculty, teacher's loads, student's group, parent's children groups).",
-      parameters: { type: "object", properties: {}, additionalProperties: false },
+      name: "list_student_debtors",
+      description: "List students with unpaid balance on their tuition contracts. Returns student name, group, balance amount.",
+      parameters: {
+        type: "object",
+        properties: {
+          min_balance: { type: "number", description: "Minimum debt amount (default 1)", default: 1 },
+          limit: { type: "integer", default: 50 },
+        },
+      },
     },
   },
   {
     type: "function",
     function: {
-      name: "list_students",
-      description: "List students. RLS will filter to scope.",
-      parameters: { type: "object", properties: { group_id: { type: "string", description: "Optional group UUID to filter." }, limit: { type: "number" } }, additionalProperties: false },
+      name: "list_at_risk_students",
+      description: "List students flagged as at-risk (medium/high/critical) by the risk engine. Useful for HoD/dean to follow up.",
+      parameters: {
+        type: "object",
+        properties: {
+          risk_level: { type: "string", enum: ["medium", "high", "critical"], default: "high" },
+          limit: { type: "integer", default: 50 },
+        },
+      },
     },
   },
   {
     type: "function",
     function: {
-      name: "get_schedule",
-      description: "Return the weekly schedule of lessons for a group in a semester.",
-      parameters: { type: "object", properties: { group_id: { type: "string" }, semester_id: { type: "string" } }, required: ["group_id"], additionalProperties: false },
+      name: "list_failing_students",
+      description: "List students with failing final results (grade F or score below 50). Group by subject if requested.",
+      parameters: {
+        type: "object",
+        properties: {
+          limit: { type: "integer", default: 50 },
+        },
+      },
     },
   },
   {
     type: "function",
     function: {
-      name: "get_grades",
-      description: "Return final results / grades for the current user (or for a student if allowed).",
-      parameters: { type: "object", properties: { student_id: { type: "string" }, semester_id: { type: "string" } }, additionalProperties: false },
+      name: "faculty_performance_summary",
+      description: "Aggregate performance metrics: average final score, pass rate, total students per faculty/group.",
+      parameters: {
+        type: "object",
+        properties: {
+          group_by: { type: "string", enum: ["faculty", "group"], default: "faculty" },
+        },
+      },
     },
   },
   {
     type: "function",
     function: {
-      name: "get_attendance_summary",
-      description: "Return attendance percentage summary for a student or for a group (RLS filtered).",
-      parameters: { type: "object", properties: { group_id: { type: "string" }, student_id: { type: "string" } }, additionalProperties: false },
-    },
-  },
-  {
-    type: "function",
-    function: {
-      name: "list_teacher_loads",
-      description: "Return teacher loads for current semester (admin/dean/HoD scope).",
-      parameters: { type: "object", properties: { semester_id: { type: "string" } }, additionalProperties: false },
-    },
-  },
-  {
-    type: "function",
-    function: {
-      name: "faculty_overview",
-      description: "Return high-level KPIs: total students, teachers, groups, contracts paid/pending. RLS filtered.",
-      parameters: { type: "object", properties: {}, additionalProperties: false },
+      name: "count_students_by_status",
+      description: "Count students grouped by their status (active, expelled, graduated, academic_leave, transferred).",
+      parameters: { type: "object", properties: {} },
     },
   },
 ];
 
-async function runTool(name: string, args: any, userClient: any) {
-  switch (name) {
-    case "list_my_groups": {
-      const { data, error } = await userClient.from("groups").select("id, code, name, course, faculty_id").is("deleted_at", null).limit(50);
-      return error ? { error: error.message } : data;
-    }
-    case "list_students": {
-      let q = userClient.from("students").select("id, student_id_number, group_id, course, status, gpa, profiles!inner(first_name, last_name, middle_name)").is("deleted_at", null);
-      if (args?.group_id) q = q.eq("group_id", args.group_id);
-      const { data, error } = await q.limit(args?.limit ?? 50);
-      return error ? { error: error.message } : data;
-    }
-    case "get_schedule": {
-      let q = userClient.from("schedule_lessons").select("weekday, lesson_kind, time_slots(slot_number,start_time,end_time), subjects(code,name_tg), classrooms(building,number), profiles!schedule_lessons_teacher_id_fkey(first_name,last_name)").eq("group_id", args.group_id);
-      if (args.semester_id) q = q.eq("semester_id", args.semester_id);
-      const { data, error } = await q.limit(200);
-      return error ? { error: error.message } : data;
-    }
-    case "get_grades": {
-      let q = userClient.from("final_results").select("student_id, subject_id, semester_id, final_score, letter_grade, is_passed, subjects(code,name_tg)");
-      if (args?.student_id) q = q.eq("student_id", args.student_id);
-      if (args?.semester_id) q = q.eq("semester_id", args.semester_id);
-      const { data, error } = await q.limit(200);
-      return error ? { error: error.message } : data;
-    }
-    case "get_attendance_summary": {
-      let q = userClient.from("attendance").select("student_id, status");
-      const { data, error } = await q.limit(1000);
-      if (error) return { error: error.message };
-      const byStudent: Record<string, { present: number; total: number }> = {};
-      for (const row of data ?? []) {
-        const s = byStudent[row.student_id] ??= { present: 0, total: 0 };
-        s.total += 1;
-        if (row.status === "present" || row.status === "late") s.present += 1;
-      }
-      return Object.entries(byStudent).map(([sid, v]) => ({ student_id: sid, attendance_pct: v.total ? Math.round((v.present / v.total) * 100) : null, total_lessons: v.total }));
-    }
-    case "list_teacher_loads": {
-      let q = userClient.from("teacher_loads").select("teacher_id, group_id, subject_id, lecture_hours, seminar_hours, lab_hours, status, subjects(code,name_tg), groups(code,name)");
-      if (args?.semester_id) q = q.eq("semester_id", args.semester_id);
-      const { data, error } = await q.limit(200);
-      return error ? { error: error.message } : data;
-    }
-    case "faculty_overview": {
-      const [stu, tea, grp, con] = await Promise.all([
-        userClient.from("students").select("id", { count: "exact", head: true }).is("deleted_at", null),
-        userClient.from("teacher_profiles").select("id", { count: "exact", head: true }).is("deleted_at", null),
-        userClient.from("groups").select("id", { count: "exact", head: true }).is("deleted_at", null),
-        userClient.from("student_contracts").select("status"),
-      ]);
-      const cs = con.data ?? [];
-      return {
-        students: stu.count ?? 0,
-        teachers: tea.count ?? 0,
-        groups: grp.count ?? 0,
-        contracts_paid: cs.filter((c: any) => c.status === "paid").length,
-        contracts_pending: cs.filter((c: any) => c.status !== "paid").length,
-      };
-    }
-    default:
-      return { error: `Unknown tool: ${name}` };
+// ───────────────────────── TOOL EXECUTORS ─────────────────────────
+type SB = ReturnType<typeof createClient>;
+
+async function exec_list_student_debtors(sb: SB, args: any) {
+  const min = Math.max(1, Number(args?.min_balance ?? 1));
+  const lim = Math.min(200, Math.max(1, Number(args?.limit ?? 50)));
+  const { data, error } = await sb
+    .from("student_contracts")
+    .select("balance_amount, contract_number, status, student:students(student_id_number, group:groups(name), profile:profiles!students_user_id_fkey(first_name, last_name))")
+    .gte("balance_amount", min)
+    .order("balance_amount", { ascending: false })
+    .limit(lim);
+  if (error) return { error: error.message };
+  const rows = (data ?? []).map((r: any) => ({
+    student: `${r.student?.profile?.last_name ?? ""} ${r.student?.profile?.first_name ?? ""}`.trim(),
+    student_number: r.student?.student_id_number,
+    group: r.student?.group?.name,
+    contract: r.contract_number,
+    balance: Number(r.balance_amount ?? 0),
+    status: r.status,
+  }));
+  return { count: rows.length, rows };
+}
+
+async function exec_list_at_risk_students(sb: SB, args: any) {
+  const level = (args?.risk_level ?? "high") as string;
+  const allowed = ["medium", "high", "critical"];
+  if (!allowed.includes(level)) return { error: "invalid risk_level" };
+  const lim = Math.min(200, Math.max(1, Number(args?.limit ?? 50)));
+  const levels = level === "medium" ? ["medium", "high", "critical"]
+    : level === "high" ? ["high", "critical"] : ["critical"];
+  const { data, error } = await sb
+    .from("risk_scores")
+    .select("risk_level, composite_score, attendance_score, rating_score, student:students(student_id_number, group:groups(name), profile:profiles!students_user_id_fkey(first_name, last_name))")
+    .in("risk_level", levels)
+    .order("composite_score", { ascending: true })
+    .limit(lim);
+  if (error) return { error: error.message };
+  const rows = (data ?? []).map((r: any) => ({
+    student: `${r.student?.profile?.last_name ?? ""} ${r.student?.profile?.first_name ?? ""}`.trim(),
+    student_number: r.student?.student_id_number,
+    group: r.student?.group?.name,
+    risk: r.risk_level,
+    composite: Number(r.composite_score ?? 0),
+    attendance: Number(r.attendance_score ?? 0),
+    avg_grade: Number(r.rating_score ?? 0),
+  }));
+  return { count: rows.length, rows };
+}
+
+async function exec_list_failing_students(sb: SB, args: any) {
+  const lim = Math.min(200, Math.max(1, Number(args?.limit ?? 50)));
+  const { data, error } = await sb
+    .from("final_results")
+    .select("final_score, letter_grade, subject:subjects(name_tg, code), student:students(student_id_number, group:groups(name), profile:profiles!students_user_id_fkey(first_name, last_name))")
+    .or("letter_grade.eq.F,final_score.lt.50")
+    .order("final_score", { ascending: true })
+    .limit(lim);
+  if (error) return { error: error.message };
+  const rows = (data ?? []).map((r: any) => ({
+    student: `${r.student?.profile?.last_name ?? ""} ${r.student?.profile?.first_name ?? ""}`.trim(),
+    student_number: r.student?.student_id_number,
+    group: r.student?.group?.name,
+    subject: r.subject?.name_tg,
+    subject_code: r.subject?.code,
+    final_score: Number(r.final_score ?? 0),
+    grade: r.letter_grade,
+  }));
+  return { count: rows.length, rows };
+}
+
+async function exec_faculty_performance_summary(sb: SB, args: any) {
+  const groupBy = args?.group_by === "group" ? "group" : "faculty";
+  // Fetch finals with joins (RLS scopes per role)
+  const { data, error } = await sb
+    .from("final_results")
+    .select("final_score, is_passed, student:students(faculty_id, group_id, faculty:faculties(name_tg), group:groups(name))")
+    .limit(2000);
+  if (error) return { error: error.message };
+  const buckets: Record<string, { total: number; passed: number; sum: number; label: string }> = {};
+  for (const r of (data ?? []) as any[]) {
+    const key = groupBy === "faculty" ? r.student?.faculty?.name_tg ?? "—" : r.student?.group?.name ?? "—";
+    if (!buckets[key]) buckets[key] = { total: 0, passed: 0, sum: 0, label: key };
+    buckets[key].total++;
+    if (r.is_passed) buckets[key].passed++;
+    buckets[key].sum += Number(r.final_score ?? 0);
   }
+  const rows = Object.values(buckets).map((b) => ({
+    [groupBy]: b.label,
+    total_results: b.total,
+    pass_rate_pct: b.total ? Math.round((b.passed / b.total) * 100) : 0,
+    avg_score: b.total ? Math.round((b.sum / b.total) * 10) / 10 : 0,
+  })).sort((a: any, b: any) => b.avg_score - a.avg_score);
+  return { count: rows.length, rows };
+}
+
+async function exec_count_students_by_status(sb: SB) {
+  const { data, error } = await sb.from("students").select("status").is("deleted_at", null).limit(5000);
+  if (error) return { error: error.message };
+  const counts: Record<string, number> = {};
+  for (const r of (data ?? []) as any[]) counts[r.status ?? "unknown"] = (counts[r.status ?? "unknown"] ?? 0) + 1;
+  const rows = Object.entries(counts).map(([status, count]) => ({ status, count })).sort((a, b) => b.count - a.count);
+  return { count: rows.length, rows };
+}
+
+const EXECUTORS: Record<string, (sb: SB, args: any) => Promise<any>> = {
+  list_student_debtors: exec_list_student_debtors,
+  list_at_risk_students: exec_list_at_risk_students,
+  list_failing_students: exec_list_failing_students,
+  faculty_performance_summary: exec_faculty_performance_summary,
+  count_students_by_status: (sb, _a) => exec_count_students_by_status(sb),
+};
+
+// ───────────────────────── ROLE → ALLOWED TOOLS ─────────────────────────
+const ROLE_TOOLS: Record<string, string[]> = {
+  super_admin: Object.keys(EXECUTORS),
+  rector: Object.keys(EXECUTORS),
+  dean: ["list_at_risk_students", "list_failing_students", "faculty_performance_summary", "count_students_by_status"],
+  vice_dean: ["list_at_risk_students", "list_failing_students", "faculty_performance_summary"],
+  head_of_department: ["list_at_risk_students", "list_failing_students", "faculty_performance_summary"],
+  registrar: ["list_student_debtors", "count_students_by_status"],
+  academic_council: ["faculty_performance_summary", "count_students_by_status"],
+  curator: ["list_at_risk_students", "list_failing_students"],
+  teacher: ["list_failing_students"],
+};
+
+function detectLanguage(text: string): "tg" | "ru" | "en" {
+  if (/[ҳқғҷӣӯ]/.test(text.toLowerCase())) return "tg";
+  if (/[а-яё]/.test(text.toLowerCase())) return "ru";
+  return "en";
+}
+
+const SYSTEM_PROMPT = (lang: string, role: string, tools: string[]) => `You are an AI assistant for the SMART UMS university management system at DDHBST.
+You speak ${lang === "tg" ? "Tajik (тоҷикӣ)" : lang === "ru" ? "Russian (русский)" : "English"} and respond in that language.
+The current user has role: ${role}.
+You have these tools available: ${tools.join(", ")}.
+Use a tool whenever the user asks about: debtors, at-risk students, failing students, performance, statistics. Never make up data — only report what tools return.
+After receiving tool results, present them concisely as a markdown table or bullet list. Mention the row count.
+If the user asks for something outside your role's permissions or tools, politely explain you cannot access that data.`;
+
+async function chatWithLLM(messages: any[], tools: any[]) {
+  if (GROQ_API_KEY) {
+    try {
+      const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+        method: "POST",
+        headers: { "Authorization": `Bearer ${GROQ_API_KEY}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: "llama-3.3-70b-versatile",
+          messages,
+          tools,
+          tool_choice: "auto",
+          temperature: 0.2,
+          max_tokens: 2048,
+        }),
+      });
+      if (r.ok) return await r.json();
+      console.warn("GROQ failed", r.status, await r.text());
+    } catch (e) { console.warn("GROQ error", e); }
+  }
+  if (LOVABLE_API_KEY) {
+    const r = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+      method: "POST",
+      headers: { "Authorization": `Bearer ${LOVABLE_API_KEY}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "google/gemini-2.5-flash",
+        messages, tools, tool_choice: "auto", temperature: 0.2,
+      }),
+    });
+    if (!r.ok) throw new Error(`Lovable AI failed: ${r.status} ${await r.text()}`);
+    return await r.json();
+  }
+  throw new Error("No AI provider configured");
 }
 
 Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
-
+  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
   try {
-    const authHeader = req.headers.get("Authorization") ?? "";
-    if (!authHeader.startsWith("Bearer ")) {
-      return new Response(JSON.stringify({ error: "Missing bearer token" }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
-    }
-
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader) return json({ error: "Unauthorized" }, 401);
     const userClient = createClient(SUPABASE_URL, ANON, { global: { headers: { Authorization: authHeader } } });
-    const { data: { user }, error: userErr } = await userClient.auth.getUser();
-    if (userErr || !user) {
-      return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
-    }
+    const { data: ud, error: ae } = await userClient.auth.getUser();
+    if (ae || !ud?.user?.id) return json({ error: "Unauthorized" }, 401);
 
-    const { messages = [], system_hint } = await req.json();
-    const { data: roles } = await userClient.from("user_roles").select("role").is("revoked_at", null);
-    const roleNames = (roles ?? []).map((r: any) => r.role).join(", ");
+    const { question, history } = await req.json() as {
+      question: string; history?: { role: "user" | "assistant"; content: string }[];
+    };
+    if (!question?.trim()) return json({ error: "question required" }, 400);
 
-    const sys = `Шумо ёрдамчии зеҳнии SMART UMS барои корбари донишгоҳ ҳастед.
-Ҷавобҳо асосан бо забони тоҷикӣ. Корбари ҷорӣ нақш(ҳо)и зеринро дорад: ${roleNames || "номаълум"}.
-Танҳо ба маълумоте, ки RLS иҷозат медиҳад, дастрасӣ доред — tools-ро истифода кунед барои гирифтани маълумоти воқеӣ. Ҳеҷ гоҳ маълумоти бофта надиҳед.
-Дар ҷавоб формати markdown-ро истифода кунед: рӯйхатҳо, ҷадвалҳо, унвонҳо. ${system_hint ?? ""}`;
+    // Determine primary role (highest-priority among user's roles)
+    const { data: roles } = await userClient.from("user_roles").select("role").is("revoked_at", null).eq("user_id", ud.user.id);
+    const userRoles = (roles ?? []).map((r: any) => r.role);
+    const ROLE_PRIORITY = ["super_admin", "rector", "dean", "vice_dean", "head_of_department", "registrar", "academic_council", "curator", "teacher"];
+    const primaryRole = ROLE_PRIORITY.find((r) => userRoles.includes(r)) ?? userRoles[0] ?? "student";
 
-    const convo: ChatMsg[] = [{ role: "system", content: sys }, ...messages];
-
-    // Iterative tool-calling loop
-    for (let iter = 0; iter < 4; iter++) {
-      const r = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${LOVABLE_API_KEY}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ model: "google/gemini-3-flash-preview", messages: convo, tools: TOOLS }),
+    const allowed = ROLE_TOOLS[primaryRole] ?? [];
+    if (allowed.length === 0) {
+      return json({
+        answer: "Шумо ба AI Assistant дастрасӣ надоред. Танҳо нақшҳои идоракунӣ метавонанд истифода кунанд.",
+        tool_calls: [],
       });
-      if (r.status === 429) return new Response(JSON.stringify({ error: "Лимити дархост гузашт. Лутфан баъдтар кӯшиш кунед." }), { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } });
-      if (r.status === 402) return new Response(JSON.stringify({ error: "Кредит барои AI тамом шуд. Workspace-и худро пур кунед." }), { status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" } });
-      if (!r.ok) {
-        const t = await r.text();
-        return new Response(JSON.stringify({ error: "AI gateway error", detail: t }), { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });
-      }
-      const data = await r.json();
-      const msg = data.choices?.[0]?.message;
-      if (!msg) return new Response(JSON.stringify({ error: "No reply" }), { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+    const filteredTools = TOOLS.filter((t) => allowed.includes(t.function.name));
+    const lang = detectLanguage(question);
 
-      if (msg.tool_calls && msg.tool_calls.length > 0) {
-        convo.push(msg as any);
-        for (const tc of msg.tool_calls) {
-          let args: any = {};
-          try { args = JSON.parse(tc.function.arguments || "{}"); } catch {}
-          const result = await runTool(tc.function.name, args, userClient);
-          convo.push({ role: "tool", tool_call_id: tc.id, name: tc.function.name, content: JSON.stringify(result).slice(0, 12000) });
+    const messages: any[] = [
+      { role: "system", content: SYSTEM_PROMPT(lang, primaryRole, allowed) },
+      ...(history ?? []).map((m) => ({ role: m.role, content: m.content })),
+      { role: "user", content: question },
+    ];
+
+    // First LLM call
+    let llmResp = await chatWithLLM(messages, filteredTools);
+    const toolCallsLog: any[] = [];
+
+    // Up to 3 tool-call rounds
+    for (let round = 0; round < 3; round++) {
+      const choice = llmResp.choices?.[0]?.message;
+      if (!choice) break;
+      messages.push(choice);
+      const calls = choice.tool_calls;
+      if (!calls || calls.length === 0) break;
+
+      for (const call of calls) {
+        const fnName = call.function?.name;
+        if (!allowed.includes(fnName)) {
+          messages.push({
+            role: "tool", tool_call_id: call.id, name: fnName,
+            content: JSON.stringify({ error: "Not authorized for your role" }),
+          });
+          continue;
         }
-        continue;
+        let parsedArgs: any = {};
+        try { parsedArgs = JSON.parse(call.function?.arguments ?? "{}"); } catch {}
+        const exec = EXECUTORS[fnName];
+        let result: any;
+        try { result = await exec(userClient, parsedArgs); }
+        catch (e: any) { result = { error: e.message }; }
+        toolCallsLog.push({ name: fnName, args: parsedArgs, result });
+        messages.push({
+          role: "tool", tool_call_id: call.id, name: fnName,
+          content: JSON.stringify(result).slice(0, 12000),
+        });
       }
-
-      return new Response(JSON.stringify({ reply: msg.content ?? "" }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      // Next LLM call to summarize tool output
+      llmResp = await chatWithLLM(messages, filteredTools);
     }
 
-    return new Response(JSON.stringify({ reply: "Натавонистам ба натиҷа расам — кӯшиши тӯлонӣ." }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
-  } catch (e) {
-    console.error(e);
-    return new Response(JSON.stringify({ error: e instanceof Error ? e.message : "Unknown error" }), { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    const finalAnswer = llmResp.choices?.[0]?.message?.content ?? "";
+    return json({
+      answer: finalAnswer,
+      tool_calls: toolCallsLog,
+      role: primaryRole,
+      language: lang,
+    });
+  } catch (e: any) {
+    console.error("ai-assistant error:", e);
+    return json({ error: e.message ?? "Server error" }, 500);
   }
 });
