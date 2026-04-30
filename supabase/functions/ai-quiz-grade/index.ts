@@ -30,9 +30,8 @@ Deno.serve(async (req) => {
     });
     const adminClient = createClient(SUPABASE_URL, SUPABASE_SERVICE);
 
-    const token = authHeader.replace("Bearer ", "");
-    const { data: claims } = await userClient.auth.getClaims(token);
-    if (!claims?.claims?.sub) return json({ error: "Unauthorized" }, 401);
+    const { data: userData } = await userClient.auth.getUser();
+    if (!userData?.user?.id) return json({ error: "Unauthorized" }, 401);
 
     const { attempt_id } = await req.json();
     if (!attempt_id) return json({ error: "attempt_id required" }, 400);
