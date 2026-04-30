@@ -275,7 +275,7 @@ export default function SyllabusPage() {
                         </div>
                         <div className="flex-1 min-w-0">
                           <p className="font-bold text-slate-700 truncate">{t.topic_tg}</p>
-                          <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest mt-0.5">{t.lesson_type} · {t.hours} СОАТ</p>
+                          <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest mt-0.5">{t.lesson_kind} · {t.hours} СОАТ</p>
                         </div>
                         {canEdit && <Button variant="ghost" size="icon" className="text-slate-300 hover:text-rose-500"><Trash2 className="h-4 w-4" /></Button>}
                       </div>

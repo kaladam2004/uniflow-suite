@@ -23,8 +23,9 @@ export default function TeacherSchedulePage() {
     queryFn: async () => {
       const { data } = await supabase
         .from("schedule_lessons")
-        .select("id, weekday, lesson_kind, subject:subjects(name_tg), group:groups(name), classroom:classrooms(name), time_slot:time_slots(start_time, end_time, slot_index)")
-        .eq("teacher_id", user!.id);
+        .select("id, weekday, lesson_kind, subject:subjects(name_tg), group:groups(name), classroom:classrooms(building, number), time_slot:time_slots(start_time, end_time, slot_number)")
+        .eq("teacher_id", user!.id)
+        .is("deleted_at", null);
       return data ?? [];
     },
   });
@@ -55,7 +56,7 @@ export default function TeacherSchedulePage() {
                       <div className="text-xs font-mono font-bold text-primary w-12">{l.time_slot?.start_time?.slice(0, 5)}</div>
                       <div className="flex-1">
                         <p className="text-sm font-medium">{l.subject?.name_tg}</p>
-                        <p className="text-xs text-muted-foreground">{l.group?.name} · {l.classroom?.name ?? "—"} · {l.lesson_kind}</p>
+                        <p className="text-xs text-muted-foreground">{l.group?.name} · {l.classroom ? `${l.classroom.building ?? ""} ${l.classroom.number ?? ""}`.trim() : "—"} · {l.lesson_kind}</p>
                       </div>
                     </div>
                   ))}
