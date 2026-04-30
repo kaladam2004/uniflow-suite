@@ -403,7 +403,20 @@ export default function SyllabusPage() {
                   <div className="w-6 h-6 rounded-full bg-slate-200 border-2 border-white overflow-hidden" />
                   <p className="text-[10px] font-bold text-slate-500">{s.teacher?.first_name} {s.teacher?.last_name}</p>
                 </div>
-                <ChevronRight className="h-4 w-4 text-slate-300 group-hover:translate-x-1 transition-transform" />
+                <div className="flex items-center gap-1">
+                  {(isTeacher || primaryRole === "super_admin") && (s.status === "draft" || s.status === "rejected") && (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="h-8 px-2 text-indigo-600 hover:bg-indigo-50 rounded-xl"
+                      onClick={(e) => { e.stopPropagation(); setAiWizardSyllabus(s); }}
+                    >
+                      <Sparkles className="h-3.5 w-3.5 mr-1" />
+                      <span className="text-[10px] font-black uppercase tracking-wider">AI</span>
+                    </Button>
+                  )}
+                  <ChevronRight className="h-4 w-4 text-slate-300 group-hover:translate-x-1 transition-transform" />
+                </div>
               </div>
             </Card>
           ))
