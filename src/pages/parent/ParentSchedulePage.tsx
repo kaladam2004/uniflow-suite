@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { SmartCard, SmartBadge } from "@/components/smart";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Calendar } from "lucide-react";
+
 
 interface Child {
   id: string;
@@ -144,7 +144,6 @@ export default function ParentSchedulePage() {
       <SmartCard
         title="Ҷадвали ҳафтаинаи фарзанд"
         number="01"
-        icon={Calendar}
         action={
           children.length > 1 ? (
             <Select value={selectedChild} onValueChange={setSelectedChild}>

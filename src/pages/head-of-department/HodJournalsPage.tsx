@@ -5,7 +5,7 @@ import { SmartCard, SmartTable, SmartBadge } from "@/components/smart";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
-import { BookOpen } from "lucide-react";
+
 import { format } from "date-fns";
 
 interface Lesson {
@@ -95,7 +95,7 @@ export default function HodJournalsPage() {
       let attMap = new Map<string, { present: number; absent: number; late: number; excused: number }>();
       if (insIds.length > 0) {
         const { data: attendance } = await supabase
-          .from("attendance_records")
+          .from("attendance")
           .select("lesson_instance_id, status")
           .in("lesson_instance_id", insIds);
         ((attendance ?? []) as any[]).forEach((a) => {
@@ -190,7 +190,7 @@ export default function HodJournalsPage() {
         </div>
       </SmartCard>
 
-      <SmartCard title={`Дарсҳо (${filtered.length})`} number="03" icon={BookOpen}>
+      <SmartCard title={`Дарсҳо (${filtered.length})`} number="03">
         {loading ? (
           <div className="space-y-2">{Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-10" />)}</div>
         ) : (
