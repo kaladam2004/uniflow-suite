@@ -39,4 +39,5 @@ export const DEAN_NAV: SmartSidebarItem[] = [
   { to: "/dean/orders", label: "Фармонҳои факултет", icon: ScrollText, group: "Ҳуҷҷатҳо" },
   { to: "/dean/reports", label: "Гузоришҳо", icon: FileText, group: "Ҳуҷҷатҳо" },
   { to: "/dean/announcements", label: "Эълонҳо", icon: Megaphone, group: "Ҳуҷҷатҳо" },
+  { to: "/dean/ai-assistant", label: "AI Ёрдамчӣ", icon: Sparkles, group: "Ҳуҷҷатҳо" },
 ];
