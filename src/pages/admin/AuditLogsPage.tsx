@@ -1,13 +1,19 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { SmartCard, SmartTable, SmartBadge, SmartStatCard } from "@/components/smart";
-import { Search, ShieldAlert, History, UserCheck, Smartphone } from "lucide-react";
+import { SmartCard, SmartTable, SmartBadge, SmartStatCard, SmartPagination } from "@/components/smart";
+import { Search, ShieldAlert, History, UserCheck, Smartphone, Download } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { format } from "date-fns";
+import { downloadCsv } from "@/lib/exportCsv";
+
+const PAGE_SIZE = 25;
 
 export default function AuditLogsPage() {
   const [search, setSearch] = useState("");
+  const [page, setPage] = useState(0);
 
   const { data: logs = [], isLoading } = useQuery({
     queryKey: ["audit-logs"],
