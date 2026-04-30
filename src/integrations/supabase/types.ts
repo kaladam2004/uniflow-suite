@@ -380,6 +380,53 @@ export type Database = {
           },
         ]
       }
+      book_chunks: {
+        Row: {
+          book_id: string
+          chunk_index: number
+          content: string
+          created_at: string
+          embedding: string | null
+          id: string
+          metadata: Json
+          page_number: number | null
+          section_title: string | null
+          token_count: number | null
+        }
+        Insert: {
+          book_id: string
+          chunk_index: number
+          content: string
+          created_at?: string
+          embedding?: string | null
+          id?: string
+          metadata?: Json
+          page_number?: number | null
+          section_title?: string | null
+          token_count?: number | null
+        }
+        Update: {
+          book_id?: string
+          chunk_index?: number
+          content?: string
+          created_at?: string
+          embedding?: string | null
+          id?: string
+          metadata?: Json
+          page_number?: number | null
+          section_title?: string | null
+          token_count?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "book_chunks_book_id_fkey"
+            columns: ["book_id"]
+            isOneToOne: false
+            referencedRelation: "books"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       book_download_logs: {
         Row: {
           book_id: string
@@ -409,23 +456,78 @@ export type Database = {
           },
         ]
       }
+      book_ingestion_jobs: {
+        Row: {
+          book_id: string
+          chunks_processed: number
+          chunks_total: number
+          completed_at: string | null
+          created_at: string
+          created_by: string | null
+          error: string | null
+          id: string
+          started_at: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          book_id: string
+          chunks_processed?: number
+          chunks_total?: number
+          completed_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          error?: string | null
+          id?: string
+          started_at?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          book_id?: string
+          chunks_processed?: number
+          chunks_total?: number
+          completed_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          error?: string | null
+          id?: string
+          started_at?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "book_ingestion_jobs_book_id_fkey"
+            columns: ["book_id"]
+            isOneToOne: false
+            referencedRelation: "books"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       books: {
         Row: {
           author: string | null
           category_id: string | null
+          chunks_count: number
           cover_url: string | null
           created_at: string
           deleted_at: string | null
           description: string | null
           downloads_count: number
           file_url: string | null
+          full_text: string | null
           id: string
+          ingestion_status: string
           is_published: boolean
           isbn: string | null
           language: string
           pages: number | null
+          parsed_at: string | null
           publish_year: number | null
           publisher: string | null
+          source_filename: string | null
           title: string
           updated_at: string
           uploaded_by: string | null
@@ -433,19 +535,24 @@ export type Database = {
         Insert: {
           author?: string | null
           category_id?: string | null
+          chunks_count?: number
           cover_url?: string | null
           created_at?: string
           deleted_at?: string | null
           description?: string | null
           downloads_count?: number
           file_url?: string | null
+          full_text?: string | null
           id?: string
+          ingestion_status?: string
           is_published?: boolean
           isbn?: string | null
           language?: string
           pages?: number | null
+          parsed_at?: string | null
           publish_year?: number | null
           publisher?: string | null
+          source_filename?: string | null
           title: string
           updated_at?: string
           uploaded_by?: string | null
@@ -453,19 +560,24 @@ export type Database = {
         Update: {
           author?: string | null
           category_id?: string | null
+          chunks_count?: number
           cover_url?: string | null
           created_at?: string
           deleted_at?: string | null
           description?: string | null
           downloads_count?: number
           file_url?: string | null
+          full_text?: string | null
           id?: string
+          ingestion_status?: string
           is_published?: boolean
           isbn?: string | null
           language?: string
           pages?: number | null
+          parsed_at?: string | null
           publish_year?: number | null
           publisher?: string | null
+          source_filename?: string | null
           title?: string
           updated_at?: string
           uploaded_by?: string | null
@@ -4220,6 +4332,25 @@ export type Database = {
           p_user_id: string
         }
         Returns: string
+      }
+      match_book_chunks: {
+        Args: {
+          filter_book_ids?: string[]
+          match_count?: number
+          query_embedding: string
+          similarity_threshold?: number
+        }
+        Returns: {
+          book_author: string
+          book_id: string
+          book_title: string
+          chunk_index: number
+          content: string
+          id: string
+          page_number: number
+          section_title: string
+          similarity: number
+        }[]
       }
       recompute_final_result: {
         Args: { _semester_id: string; _student_id: string; _subject_id: string }
