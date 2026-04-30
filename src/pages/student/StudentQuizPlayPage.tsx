@@ -312,6 +312,35 @@ function QuestionInput({
     );
   }
 
+  if (question.question_type === "true_false") {
+    const sel = value?.selected_bool;
+    return (
+      <div className="grid grid-cols-2 gap-3">
+        {[
+          { val: true, label: "Дуруст", icon: "✓" },
+          { val: false, label: "Нодуруст", icon: "✗" },
+        ].map((o) => (
+          <label
+            key={String(o.val)}
+            className={`flex items-center justify-center gap-2 p-4 rounded border cursor-pointer transition ${
+              sel === o.val ? "border-primary bg-primary/5 font-medium" : "border-border hover:bg-muted/50"
+            }`}
+          >
+            <input
+              type="radio"
+              name={`q-${question.id}`}
+              checked={sel === o.val}
+              onChange={() => onChange({ selected_bool: o.val })}
+              className="sr-only"
+            />
+            <span className="text-lg">{o.icon}</span>
+            <span>{o.label}</span>
+          </label>
+        ))}
+      </div>
+    );
+  }
+
   if (question.question_type === "short_answer") {
     return (
       <Input
