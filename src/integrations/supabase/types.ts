@@ -385,6 +385,7 @@ export type Database = {
           book_id: string
           chunk_index: number
           content: string
+          content_tsv: unknown
           created_at: string
           embedding: string | null
           id: string
@@ -397,6 +398,7 @@ export type Database = {
           book_id: string
           chunk_index: number
           content: string
+          content_tsv?: unknown
           created_at?: string
           embedding?: string | null
           id?: string
@@ -409,6 +411,7 @@ export type Database = {
           book_id?: string
           chunk_index?: number
           content?: string
+          content_tsv?: unknown
           created_at?: string
           embedding?: string | null
           id?: string
@@ -4355,6 +4358,24 @@ export type Database = {
       recompute_final_result: {
         Args: { _semester_id: string; _student_id: string; _subject_id: string }
         Returns: undefined
+      }
+      search_book_chunks_text: {
+        Args: {
+          filter_book_ids?: string[]
+          match_count?: number
+          query_text: string
+        }
+        Returns: {
+          book_author: string
+          book_id: string
+          book_title: string
+          chunk_index: number
+          content: string
+          id: string
+          page_number: number
+          rank: number
+          section_title: string
+        }[]
       }
       set_schedule_version_active: {
         Args: {
