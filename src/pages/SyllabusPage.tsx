@@ -424,6 +424,15 @@ export default function SyllabusPage() {
         )}
       </div>
     </div>
+    {aiWizardSyllabus && (
+      <SyllabusAIWizard
+        open={!!aiWizardSyllabus}
+        onOpenChange={(o) => { if (!o) setAiWizardSyllabus(null); }}
+        syllabus={aiWizardSyllabus}
+        onCompleted={() => queryClient.invalidateQueries({ queryKey: ["syllabi"] })}
+      />
+    )}
+    </>
   );
 }
 
