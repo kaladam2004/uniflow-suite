@@ -139,7 +139,7 @@ export const MultilingualChat: React.FC<MultilingualChatProps> = ({
             <div
               className={`max-w-[82%] rounded-2xl px-4 py-2.5 text-sm whitespace-pre-wrap break-words leading-relaxed ${
                 m.role === 'user'
-                  ? 'bg-gradient-hero text-secondary-foreground rounded-tr-none shadow-md'
+                  ? 'bg-secondary text-secondary-foreground rounded-tr-none shadow-md'
                   : 'bg-card text-card-foreground rounded-tl-none border border-border shadow-sm'
               }`}
             >
@@ -178,7 +178,7 @@ export const MultilingualChat: React.FC<MultilingualChatProps> = ({
             onClick={send}
             disabled={loading || !input.trim()}
             size="icon"
-            className="h-9 w-9 shrink-0 rounded-xl bg-gradient-hero text-secondary-foreground hover:opacity-90"
+            className="h-9 w-9 shrink-0 rounded-xl bg-secondary text-secondary-foreground hover:bg-secondary/90"
           >
             {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
           </Button>
