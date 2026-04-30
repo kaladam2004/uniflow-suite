@@ -101,6 +101,15 @@ Deno.serve(async (req) => {
         if (ans) {
           updates.push({ id: ans.id, is_correct: ok, awarded_points: awarded, ai_feedback: null });
         }
+      } else if (q.question_type === "true_false") {
+        const correctBool = (q.payload as any)?.correct_bool;
+        const sel = (studentPayload as any)?.selected_bool;
+        const ok = typeof sel === "boolean" && sel === correctBool;
+        const awarded = ok ? points : 0;
+        if (ok) totalScore += points;
+        if (ans) {
+          updates.push({ id: ans.id, is_correct: ok, awarded_points: awarded, ai_feedback: null });
+        }
       } else if (q.question_type === "drag_drop") {
         const mode = (q.payload as any)?.mode;
         let ok = false;

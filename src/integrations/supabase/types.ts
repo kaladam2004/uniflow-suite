@@ -4327,7 +4327,7 @@ export type Database = {
       quiz_attempt_status: "in_progress" | "submitted" | "graded" | "expired"
       quiz_difficulty: "easy" | "medium" | "hard" | "mixed"
       quiz_language: "tg" | "ru" | "en"
-      quiz_question_type: "mcq" | "short_answer" | "drag_drop"
+      quiz_question_type: "mcq" | "short_answer" | "drag_drop" | "true_false"
       quiz_set_status:
         | "draft"
         | "generating"
@@ -4592,7 +4592,7 @@ export const Constants = {
       quiz_attempt_status: ["in_progress", "submitted", "graded", "expired"],
       quiz_difficulty: ["easy", "medium", "hard", "mixed"],
       quiz_language: ["tg", "ru", "en"],
-      quiz_question_type: ["mcq", "short_answer", "drag_drop"],
+      quiz_question_type: ["mcq", "short_answer", "drag_drop", "true_false"],
       quiz_set_status: [
         "draft",
         "generating",

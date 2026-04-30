@@ -15,7 +15,7 @@ import { Slider } from "@/components/ui/slider";
 import { UploadCloud, Loader2, Sparkles, FileText } from "lucide-react";
 import { toast } from "sonner";
 
-type QType = "mcq" | "short_answer" | "drag_drop";
+type QType = "mcq" | "true_false" | "short_answer" | "drag_drop";
 
 export default function TeacherQuizBuilderPage() {
   const { user } = useAuth();
@@ -259,9 +259,10 @@ export default function TeacherQuizBuilderPage() {
 
           <div>
             <Label className="mb-2 block">Навъҳои савол *</Label>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
               {([
                 { id: "mcq", label: "MCQ (4 вариант)" },
+                { id: "true_false", label: "Дуруст / Нодуруст" },
                 { id: "short_answer", label: "Ҷавоби кӯтоҳ" },
                 { id: "drag_drop", label: "Drag & Drop" },
               ] as { id: QType; label: string }[]).map((t) => (

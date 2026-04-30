@@ -151,6 +151,7 @@ Distribute the question types roughly evenly across the requested types.
 
 Rules:
 - For "mcq": provide exactly 4 plausible options and a single correct_index (0-3). Avoid "all of the above" / "none of the above".
+- For "true_false": question_text is a clear statement; set correct_bool to true or false. No options needed.
 - For "short_answer": provide 1–3 expected_answers as short factual strings (≤ 8 words each). Set case_sensitive=false.
 - For "drag_drop":
     * mode="matching": provide 4–6 pairs as { left, right }. The student matches left to right.
@@ -177,7 +178,7 @@ ${sourceText}
                 items: {
                   type: "object",
                   properties: {
-                    question_type: { type: "string", enum: ["mcq", "short_answer", "drag_drop"] },
+                    question_type: { type: "string", enum: ["mcq", "true_false", "short_answer", "drag_drop"] },
                     question_text: { type: "string" },
                     explanation: { type: "string" },
                     difficulty: { type: "string", enum: ["easy", "medium", "hard"] },
@@ -185,6 +186,8 @@ ${sourceText}
                     // MCQ
                     options: { type: "array", items: { type: "string" } },
                     correct_index: { type: "integer" },
+                    // TRUE_FALSE
+                    correct_bool: { type: "boolean" },
                     // SHORT
                     expected_answers: { type: "array", items: { type: "string" } },
                     case_sensitive: { type: "boolean" },
@@ -302,6 +305,10 @@ ${sourceText}
         base.payload = {
           options: Array.isArray(q.options) ? q.options.slice(0, 6) : [],
           correct_index: typeof q.correct_index === "number" ? q.correct_index : 0,
+        };
+      } else if (q.question_type === "true_false") {
+        base.payload = {
+          correct_bool: typeof q.correct_bool === "boolean" ? q.correct_bool : true,
         };
       } else if (q.question_type === "short_answer") {
         base.payload = {
