@@ -92,16 +92,16 @@ export const UnifiedAISystem: React.FC = () => {
         whileHover={{ scale: 1.05 }}
         whileTap={{ scale: 0.95 }}
         onClick={() => setIsOpen(!isOpen)}
-        className={`flex items-center gap-3 px-6 h-14 rounded-full shadow-2xl transition-all ${
-          isOpen 
-            ? "bg-gray-900 text-white" 
-            : "bg-gradient-to-r from-[#1e3a8a] to-[#3b82f6] text-white"
+        className={`flex items-center gap-3 px-5 h-14 rounded-full shadow-2xl transition-all ${
+          isOpen
+            ? "bg-gray-900 text-white"
+            : "bg-gradient-to-r from-[#1e3a8a] via-[#2563eb] to-[#3b82f6] text-white"
         }`}
       >
-        {isOpen ? <X className="h-6 w-6" /> : <Bot className="h-6 w-6" />}
-        {!isOpen && <span className="font-bold text-sm">Smart AI Assistant</span>}
+        {isOpen ? <X className="h-6 w-6" /> : <Sparkles className="h-6 w-6" />}
+        {!isOpen && <span className="font-semibold text-sm">AI Ёрдамчӣ</span>}
         {!isOpen && (
-          <div className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 rounded-full border-2 border-white animate-pulse" />
+          <span className="absolute -top-1 -right-1 w-3 h-3 bg-emerald-400 rounded-full border-2 border-white" />
         )}
       </motion.button>
     </div>
