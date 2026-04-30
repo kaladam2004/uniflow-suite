@@ -342,6 +342,7 @@ export default function SyllabusPage() {
   }
 
   return (
+    <>
     <div className="space-y-8 pb-10">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div>
