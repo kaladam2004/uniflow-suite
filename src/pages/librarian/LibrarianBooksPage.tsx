@@ -139,11 +139,10 @@ export default function LibrarianBooksPage() {
   };
 
   const deleteBook = async (book: Book) => {
-    const ok = await confirm({
+    const ok = await confirmDialog({
       title: "Нест кардани китоб",
       description: `Воқеан китоби "${book.title}" нест карда шавад? Ҳамаи қисмҳо ва файлҳои он нест мешаванд.`,
       confirmText: "Нест кардан",
-      variant: "destructive",
     });
     if (!ok) return;
     try {
@@ -171,7 +170,6 @@ export default function LibrarianBooksPage() {
 
   return (
     <div className="space-y-6 p-6">
-      {dialog}
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold flex items-center gap-2"><BookOpen className="h-6 w-6" /> Китобхонаи AI</h1>
