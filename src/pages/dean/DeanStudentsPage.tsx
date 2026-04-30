@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -6,6 +7,7 @@ import { SmartCard, SmartTable, SmartBadge, SmartStatCard } from "@/components/s
 import { Users, GraduationCap, UserCheck, UserX } from "lucide-react";
 
 export default function DeanStudentsPage() {
+  const navigate = useNavigate();
   const { roles } = useAuth();
   const facultyId = roles.find((r) => r.role === "dean")?.faculty_id;
   const [filterCourse, setFilterCourse] = useState<string>("all");
@@ -79,12 +81,15 @@ export default function DeanStudentsPage() {
           rowKey={(r) => r.id}
           emptyMessage={isLoading ? "Боргузорӣ…" : "Ягон донишҷӯ ёфт нашуд"}
           columns={[
-            { 
-              key: "name", 
-              header: "Донишҷӯ", 
+            {
+              key: "name",
+              header: "Донишҷӯ",
               render: (r) => (
-                <div className="flex items-center gap-2">
-                  <div className="h-8 w-8 rounded-full bg-slate-100 overflow-hidden border border-slate-200">
+                <button
+                  onClick={() => navigate(`/shared/students/${r.id}`)}
+                  className="flex items-center gap-2 text-left hover:opacity-80 transition-opacity"
+                >
+                  <div className="h-8 w-8 rounded-full bg-slate-100 overflow-hidden border border-slate-200 shrink-0">
                     {r.profile?.avatar_url ? (
                       <img src={r.profile.avatar_url} className="h-full w-full object-cover" />
                     ) : (
@@ -94,15 +99,15 @@ export default function DeanStudentsPage() {
                     )}
                   </div>
                   <div>
-                    <div className="font-semibold text-sm">
+                    <div className="font-semibold text-sm text-[hsl(var(--sm-primary))] hover:underline">
                       {r.profile?.last_name} {r.profile?.first_name}
                     </div>
                     <div className="text-[10px] text-muted-foreground font-mono uppercase">
                       {r.student_id_number}
                     </div>
                   </div>
-                </div>
-              ) 
+                </button>
+              )
             },
             { key: "group", header: "Гурӯҳ", render: (r) => r.group?.name ?? "—", width: "120px" },
             { 

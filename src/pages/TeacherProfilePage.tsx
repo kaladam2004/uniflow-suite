@@ -101,33 +101,72 @@ export default function TeacherProfilePage() {
 
   return (
     <div className="space-y-5">
-      <h1 className="text-2xl font-bold text-gray-800">Танзимотхо</h1>
-
       <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-        {/* Profile header */}
-        <div className="p-6 border-b border-gray-100 flex items-center gap-5">
-          <div className="relative">
-            <Avatar className="h-20 w-20 text-2xl font-bold border-2 border-white shadow-sm rounded-full">
-              <AvatarImage src={(profile as any)?.avatar_url ?? undefined} className="object-cover" />
-              <AvatarFallback className="bg-[#1e3a8a] text-white">{initials(profile?.first_name, profile?.last_name)}</AvatarFallback>
-            </Avatar>
-            {canEdit && (
-              <button className="absolute bottom-0 right-0 bg-white border border-gray-200 rounded-full p-1 shadow-sm hover:bg-gray-50 transition-colors">
-                <Camera className="h-3.5 w-3.5 text-gray-500" />
-              </button>
+        {/* LinkedIn-style cover photo */}
+        <div className="h-36 bg-gradient-to-r from-[#1e3a8a] to-[#3b82f6]" />
+
+        {/* Avatar + name row */}
+        <div className="px-6 pb-5">
+          <div className="flex items-end justify-between -mt-12 mb-4">
+            <div className="relative">
+              <Avatar className="h-24 w-24 text-2xl font-bold border-4 border-white shadow-md rounded-full">
+                <AvatarImage src={(profile as any)?.avatar_url ?? undefined} className="object-cover" />
+                <AvatarFallback className="bg-[#1e3a8a] text-white text-2xl">{initials(profile?.first_name, profile?.last_name)}</AvatarFallback>
+              </Avatar>
+              {canEdit && (
+                <button className="absolute bottom-1 right-1 bg-white border border-gray-200 rounded-full p-1 shadow-sm hover:bg-gray-50 transition-colors">
+                  <Camera className="h-3.5 w-3.5 text-gray-500" />
+                </button>
+              )}
+            </div>
+            <Button variant="outline" size="sm" className="shrink-0 gap-2 mb-1" onClick={() => window.print()}>
+              <Printer className="h-4 w-4" /> Чопи CV
+            </Button>
+          </div>
+
+          <h2 className="text-xl font-bold text-gray-800">{profile?.last_name} {profile?.first_name} {(profile as any)?.middle_name}</h2>
+          {teacherProfile?.position && (
+            <p className="text-sm font-medium text-[#1e3a8a] mt-0.5">{teacherProfile.position}</p>
+          )}
+          <p className="text-sm text-gray-400 mt-0.5">{profile?.email}</p>
+
+          <div className="flex flex-wrap gap-2 mt-3">
+            {(teacherProfile as any)?.department?.name_tg && (
+              <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs bg-blue-50 text-blue-700 border border-blue-100 font-medium">
+                {(teacherProfile as any).department.name_tg}
+              </span>
+            )}
+            {(teacherProfile as any)?.faculty?.name_tg && (
+              <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs bg-gray-100 text-gray-600 font-medium">
+                {(teacherProfile as any).faculty.name_tg}
+              </span>
+            )}
+            {teacherProfile?.academic_degree && teacherProfile.academic_degree !== "none" && (
+              <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs bg-violet-50 text-violet-700 border border-violet-100 font-medium">
+                {degreeLabel[teacherProfile.academic_degree]}
+              </span>
             )}
           </div>
-          <div className="flex-1">
-            <h2 className="text-lg font-bold text-gray-800">{profile?.last_name} {profile?.first_name} {(profile as any)?.middle_name}</h2>
-            <p className="text-sm text-gray-500">{profile?.email}</p>
-            <div className="flex flex-wrap gap-2 mt-2">
-              {teacherProfile?.position && <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs bg-gray-100 text-gray-700">{teacherProfile.position}</span>}
-              {(teacherProfile as any)?.department?.name_tg && <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs bg-blue-50 text-blue-700 border border-blue-100">{(teacherProfile as any).department.name_tg}</span>}
+
+          {/* Quick stats row */}
+          <div className="flex gap-6 mt-4 pt-4 border-t border-gray-100">
+            <div className="text-center">
+              <div className="text-lg font-bold text-[#1e3a8a]">{(educations as any[]).length}</div>
+              <div className="text-xs text-gray-400">Таҳсилот</div>
+            </div>
+            <div className="text-center">
+              <div className="text-lg font-bold text-[#1e3a8a]">{(publications as any[]).length}</div>
+              <div className="text-xs text-gray-400">Нашрия</div>
+            </div>
+            <div className="text-center">
+              <div className="text-lg font-bold text-[#1e3a8a]">{(awards as any[]).length}</div>
+              <div className="text-xs text-gray-400">Мукофот</div>
+            </div>
+            <div className="text-center">
+              <div className="text-lg font-bold text-[#1e3a8a]">{(skills as any[]).length}</div>
+              <div className="text-xs text-gray-400">Малака</div>
             </div>
           </div>
-          <Button variant="outline" size="sm" className="shrink-0 gap-2" onClick={() => window.print()}>
-            <Printer className="h-4 w-4" /> Чопи CV
-          </Button>
         </div>
 
         {/* Tabs */}

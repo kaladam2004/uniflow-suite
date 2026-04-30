@@ -1,9 +1,12 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { SmartCard, SmartBadge } from "@/components/smart";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@/components/ui/button";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { ExternalLink, Plus } from "lucide-react";
 
 interface SubjectRow {
   id: string;
@@ -25,6 +28,7 @@ interface PlanRow {
 }
 
 export default function ViceDeanCurriculumPage() {
+  const navigate = useNavigate();
   const { roles } = useAuth();
   const facultyId = roles.find((r) => r.role === "vice_dean")?.faculty_id;
   const [rows, setRows] = useState<PlanRow[]>([]);
@@ -73,7 +77,20 @@ export default function ViceDeanCurriculumPage() {
   }
 
   return (
-    <SmartCard title="Нақшаҳои таълимии факултет (танҳо хондан)" number="01">
+    <SmartCard
+      title="Нақшаҳои таълимии факултет"
+      number="01"
+      action={
+        <div className="flex gap-2">
+          <Button size="sm" variant="outline" className="h-8" onClick={() => navigate("/admin/curriculum")}>
+            <ExternalLink className="h-3.5 w-3.5 mr-1" /> Редактор
+          </Button>
+          <Button size="sm" className="h-8" onClick={() => navigate("/admin/curriculum")}>
+            <Plus className="h-3.5 w-3.5 mr-1" /> Нақша
+          </Button>
+        </div>
+      }
+    >
       {loading ? (
         <div className="space-y-2">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-12" />)}</div>
       ) : rows.length === 0 ? (

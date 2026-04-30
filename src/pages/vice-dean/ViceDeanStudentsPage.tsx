@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { SmartCard, SmartTable, SmartBadge } from "@/components/smart";
@@ -13,6 +14,7 @@ interface Row {
 }
 
 export default function ViceDeanStudentsPage() {
+  const navigate = useNavigate();
   const { roles } = useAuth();
   const facultyId = roles.find((r) => r.role === "vice_dean")?.faculty_id;
   const [rows, setRows] = useState<Row[]>([]);
@@ -83,12 +85,15 @@ export default function ViceDeanStudentsPage() {
             key: "name",
             header: "Ному насаб",
             render: (r) => (
-              <div>
-                <div className="font-medium">{r.fullName}</div>
+              <button
+                onClick={() => navigate(`/shared/students/${r.id}`)}
+                className="text-left hover:opacity-80 transition-opacity"
+              >
+                <div className="font-medium text-[hsl(var(--sm-primary))] hover:underline">{r.fullName}</div>
                 {r.studentNumber && (
                   <div className="text-[10px] text-muted-foreground font-mono uppercase">{r.studentNumber}</div>
                 )}
-              </div>
+              </button>
             ),
           },
           { key: "group", header: "Гурӯҳ", render: (r) => r.groupName ?? "—", width: "120px" },

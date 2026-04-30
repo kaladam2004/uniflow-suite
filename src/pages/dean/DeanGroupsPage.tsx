@@ -1,42 +1,66 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { SmartCard, SmartTable, SmartBadge } from "@/components/smart";
+import { SmartCard, SmartTable, SmartBadge, SmartStatCard } from "@/components/smart";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import { Users2, GraduationCap, BookOpen, ChevronRight } from "lucide-react";
+import { initials } from "@/lib/utils";
 
-interface Row {
+interface GroupRow {
   id: string;
   name: string;
+  code: string;
   course: number;
   studentCount: number;
   curatorName: string | null;
   avgGpa: number | null;
 }
 
+interface StudentRow {
+  id: string;
+  user_id: string;
+  fullName: string;
+  studentNumber: string | null;
+  status: string | null;
+  fundingType: string | null;
+}
+
 export default function DeanGroupsPage() {
+  const navigate = useNavigate();
   const { roles } = useAuth();
   const facultyId = roles.find((r) => r.role === "dean")?.faculty_id;
-  const [rows, setRows] = useState<Row[]>([]);
+
+  const [groups, setGroups] = useState<GroupRow[]>([]);
   const [loading, setLoading] = useState(true);
+
+  // Sheet state
+  const [selectedGroup, setSelectedGroup] = useState<GroupRow | null>(null);
+  const [groupStudents, setGroupStudents] = useState<StudentRow[]>([]);
+  const [studentsLoading, setStudentsLoading] = useState(false);
 
   useEffect(() => {
     if (!facultyId) return;
     (async () => {
       setLoading(true);
-      const { data: groups } = await supabase
+      const { data: grps } = await supabase
         .from("groups")
-        .select("id, name, course, curator_id")
+        .select("id, name, code, course, curator_id")
         .eq("faculty_id", facultyId)
         .is("deleted_at", null)
         .order("course")
         .order("name");
 
-      const enriched: Row[] = await Promise.all(
-        (groups ?? []).map(async (g) => {
+      const enriched: GroupRow[] = await Promise.all(
+        (grps ?? []).map(async (g) => {
           const [{ data: students }, { data: curator }] = await Promise.all([
             supabase.from("students").select("id").eq("group_id", g.id),
             g.curator_id
               ? supabase.from("profiles").select("first_name, last_name").eq("id", g.curator_id).maybeSingle()
-              : Promise.resolve({ data: null } as const),
+              : Promise.resolve({ data: null }),
           ]);
           const sids = (students ?? []).map((s) => s.id);
           let avgGpa: number | null = null;
@@ -46,13 +70,13 @@ export default function DeanGroupsPage() {
               .select("numeric_grade")
               .in("student_id", sids);
             const valid = (results ?? []).filter((r) => r.numeric_grade != null);
-            if (valid.length > 0) {
+            if (valid.length > 0)
               avgGpa = valid.reduce((a, r) => a + Number(r.numeric_grade), 0) / valid.length;
-            }
           }
           return {
             id: g.id,
             name: g.name,
+            code: g.code ?? g.name,
             course: g.course,
             studentCount: sids.length,
             curatorName: curator
@@ -62,38 +86,167 @@ export default function DeanGroupsPage() {
           };
         })
       );
-      setRows(enriched);
+      setGroups(enriched);
       setLoading(false);
     })();
   }, [facultyId]);
 
+  const openGroup = async (g: GroupRow) => {
+    setSelectedGroup(g);
+    setStudentsLoading(true);
+    const { data: studs } = await supabase
+      .from("students")
+      .select("id, user_id, student_id_number, status, funding_type")
+      .eq("group_id", g.id)
+      .is("deleted_at", null)
+      .order("created_at");
+    const userIds = (studs ?? []).map((s) => s.user_id).filter(Boolean);
+    const { data: profs } = userIds.length
+      ? await supabase.from("profiles").select("user_id, first_name, last_name").in("user_id", userIds)
+      : { data: [] as any[] };
+    const pMap = new Map((profs ?? []).map((p: any) => [p.user_id, p]));
+    setGroupStudents(
+      (studs ?? []).map((s) => {
+        const p = pMap.get(s.user_id);
+        return {
+          id: s.id,
+          user_id: s.user_id,
+          fullName: p ? `${p.last_name ?? ""} ${p.first_name ?? ""}`.trim() || "—" : "—",
+          studentNumber: s.student_id_number ?? null,
+          status: s.status ?? null,
+          fundingType: s.funding_type ?? null,
+        };
+      })
+    );
+    setStudentsLoading(false);
+  };
+
   return (
-    <SmartCard title="Гурӯҳҳои факултет" number="01">
-      <SmartTable
-        rows={rows}
-        rowKey={(r) => r.id}
-        emptyMessage={loading ? "Боргузорӣ…" : "Гурӯҳҳо нестанд"}
-        columns={[
-          { key: "name", header: "Гурӯҳ", render: (r) => <span className="font-medium">{r.name}</span> },
-          { key: "course", header: "Курс", render: (r) => `${r.course}`, width: "70px", numeric: true },
-          { key: "stu", header: "Донишҷӯён", render: (r) => <SmartBadge variant="info">{r.studentCount}</SmartBadge>, numeric: true, width: "100px" },
-          { key: "cur", header: "Кафедрадор", render: (r) => r.curatorName ?? <span className="text-[hsl(var(--sm-text-muted))]">—</span> },
-          {
-            key: "gpa",
-            header: "GPA",
-            numeric: true,
-            width: "90px",
-            render: (r) =>
-              r.avgGpa == null ? (
-                <SmartBadge variant="neutral">—</SmartBadge>
+    <>
+      <SmartCard
+        title={`Гурӯҳҳои факултет (${groups.length})`}
+        number="01"
+      >
+        {loading ? (
+          <div className="space-y-2">{Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-10" />)}</div>
+        ) : (
+          <SmartTable
+            rows={groups}
+            rowKey={(r) => r.id}
+            emptyMessage="Гурӯҳ нест"
+            columns={[
+              {
+                key: "name",
+                header: "Гурӯҳ",
+                render: (r) => (
+                  <button
+                    onClick={() => openGroup(r)}
+                    className="flex items-center gap-1.5 font-semibold text-[hsl(var(--sm-primary))] hover:underline text-left"
+                  >
+                    {r.name}
+                    <ChevronRight className="h-3.5 w-3.5 opacity-60" />
+                  </button>
+                ),
+              },
+              { key: "course", header: "Курс", render: (r) => `${r.course}`, width: "70px", numeric: true },
+              {
+                key: "stu",
+                header: "Донишҷӯён",
+                render: (r) => <SmartBadge variant="info">{r.studentCount}</SmartBadge>,
+                numeric: true,
+                width: "110px",
+              },
+              { key: "cur", header: "Куратор", render: (r) => r.curatorName ?? <span className="text-muted-foreground">—</span> },
+              {
+                key: "gpa",
+                header: "GPA",
+                numeric: true,
+                width: "90px",
+                render: (r) =>
+                  r.avgGpa == null ? (
+                    <SmartBadge variant="neutral">—</SmartBadge>
+                  ) : (
+                    <SmartBadge variant={r.avgGpa >= 76 ? "success" : r.avgGpa >= 70 ? "info" : r.avgGpa >= 50 ? "warn" : "danger"}>
+                      {r.avgGpa.toFixed(1)}
+                    </SmartBadge>
+                  ),
+              },
+            ]}
+          />
+        )}
+      </SmartCard>
+
+      {/* ── Group detail sheet ─────────────────────────────────────────────── */}
+      <Sheet open={!!selectedGroup} onOpenChange={(o) => !o && setSelectedGroup(null)}>
+        <SheetContent className="w-full sm:max-w-2xl overflow-y-auto">
+          {selectedGroup && (
+            <>
+              <SheetHeader className="mb-4">
+                <SheetTitle className="text-xl">{selectedGroup.name}</SheetTitle>
+                <div className="flex flex-wrap gap-2 text-sm text-muted-foreground">
+                  <span>Курс {selectedGroup.course}</span>
+                  {selectedGroup.curatorName && <span>· Куратор: {selectedGroup.curatorName}</span>}
+                  {selectedGroup.avgGpa && <span>· GPA: {selectedGroup.avgGpa.toFixed(1)}</span>}
+                </div>
+              </SheetHeader>
+
+              <div className="grid grid-cols-3 gap-3 mb-5">
+                <SmartStatCard label="Донишҷӯён" value={selectedGroup.studentCount} icon={GraduationCap} tone="blue" />
+                <SmartStatCard label="Курс" value={selectedGroup.course} icon={BookOpen} tone="violet" />
+                <SmartStatCard
+                  label="GPA"
+                  value={selectedGroup.avgGpa?.toFixed(1) ?? "—"}
+                  icon={Users2}
+                  tone={selectedGroup.avgGpa && selectedGroup.avgGpa >= 76 ? "green" : "amber"}
+                />
+              </div>
+
+              <h3 className="text-sm font-semibold mb-2 text-[hsl(var(--sm-text-muted))] uppercase tracking-wide">
+                Донишҷӯёни гурӯҳ
+              </h3>
+
+              {studentsLoading ? (
+                <div className="space-y-2">{Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-12" />)}</div>
+              ) : groupStudents.length === 0 ? (
+                <p className="text-sm text-muted-foreground py-6 text-center">Донишҷӯ нест</p>
               ) : (
-                <SmartBadge variant={r.avgGpa >= 76 ? "success" : r.avgGpa >= 70 ? "info" : r.avgGpa >= 50 ? "warn" : "danger"}>
-                  {r.avgGpa.toFixed(1)}
-                </SmartBadge>
-              ),
-          },
-        ]}
-      />
-    </SmartCard>
+                <div className="space-y-1">
+                  {groupStudents.map((s) => (
+                    <button
+                      key={s.id}
+                      onClick={() => {
+                        setSelectedGroup(null);
+                        navigate(`/shared/students/${s.id}`);
+                      }}
+                      className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-[hsl(var(--sm-primary))]/5 transition-colors text-left group"
+                    >
+                      <Avatar className="h-9 w-9 shrink-0">
+                        <AvatarFallback className="bg-[hsl(var(--sm-primary))]/10 text-[hsl(var(--sm-primary))] text-xs font-bold">
+                          {initials(s.fullName.split(" ")[1], s.fullName.split(" ")[0])}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="flex-1 min-w-0">
+                        <div className="font-medium text-sm group-hover:text-[hsl(var(--sm-primary))] transition-colors">
+                          {s.fullName}
+                        </div>
+                        {s.studentNumber && (
+                          <div className="text-[10px] font-mono text-muted-foreground uppercase">{s.studentNumber}</div>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <SmartBadge variant={s.status === "active" ? "success" : s.status === "expelled" ? "danger" : "neutral"}>
+                          {s.status === "active" ? "Фаъол" : s.status ?? "—"}
+                        </SmartBadge>
+                        <ChevronRight className="h-4 w-4 text-muted-foreground group-hover:text-[hsl(var(--sm-primary))] transition-colors" />
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+        </SheetContent>
+      </Sheet>
+    </>
   );
 }

@@ -526,6 +526,9 @@ const App = () => (
             <Route path="/admin/import-export"  element={<ProtectedRoute roles={["super_admin"]}><ImportExportPage /></ProtectedRoute>} />
             <Route path="/admin/ai-settings"    element={<ProtectedRoute roles={["super_admin"]}><AISettingsPage /></ProtectedRoute>} />
 
+            {/* ── Shared student profile (dean/vice_dean/curator/registrar) ── */}
+            <Route path="/shared/students/:studentId" element={<ProtectedRoute roles={["super_admin", "rector", "dean", "vice_dean", "curator", "registrar", "head_of_department"]}><StudentProfilePage /></ProtectedRoute>} />
+
             {/* ── 404 ────────────────────────────────────────────────────── */}
             <Route path="*" element={<NotFound />} />
 

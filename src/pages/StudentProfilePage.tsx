@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { useParams } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
@@ -58,39 +59,59 @@ const contractStatusLabel: Record<string, { label: string; variant: "default" | 
 
 // ═════════════════════════════════════════════════════════════
 export default function StudentProfilePage() {
+  const { studentId } = useParams<{ studentId?: string }>();
   const { user } = useAuth();
+  const isViewingOther = !!studentId;
+
+  // When viewing another student, first resolve their user_id
+  const { data: studentLookup } = useQuery({
+    queryKey: ["student-lookup-by-id", studentId],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("students")
+        .select("id, user_id")
+        .eq("id", studentId!)
+        .maybeSingle();
+      return data;
+    },
+    enabled: isViewingOther,
+  });
+
+  const targetUserId = isViewingOther ? studentLookup?.user_id : user?.id;
 
   // ── base profile ──────────────────────────────────────────
   const { data: profile } = useQuery({
-    queryKey: ["profile", user?.id],
+    queryKey: ["profile", targetUserId],
     queryFn: async () => {
       const { data } = await supabase
         .from("profiles")
         .select("*")
-        .eq("user_id", user!.id)
+        .eq("user_id", targetUserId!)
         .single();
       return data;
     },
-    enabled: !!user,
+    enabled: !!targetUserId,
   });
 
   // ── student record ────────────────────────────────────────
   const { data: student } = useQuery({
-    queryKey: ["student-self", user?.id],
+    queryKey: ["student-record", studentId ?? targetUserId],
     queryFn: async () => {
-      const { data } = await supabase
-        .from("students")
-        .select(`
+      let q = supabase.from("students").select(`
           *,
           faculty:faculties(id, name_tg),
           group:groups(id, name, code),
           department:departments(id, name_tg)
-        `)
-        .eq("user_id", user!.id)
-        .maybeSingle();
+        `);
+      if (studentId) {
+        q = q.eq("id", studentId);
+      } else {
+        q = q.eq("user_id", user!.id);
+      }
+      const { data } = await q.maybeSingle();
       return data;
     },
-    enabled: !!user,
+    enabled: studentId ? true : !!user,
   });
 
   // ── attendance summary ────────────────────────────────────
