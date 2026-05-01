@@ -31,6 +31,7 @@ import {
 } from "@/components/ui/select";
 import { PremiumCard } from "@/components/ui/PremiumCard";
 import { Skeleton } from "@/components/ui/skeleton";
+import { PremiumEmpty } from "@/components/premium/PremiumStates";
 import { supabase } from "@/integrations/supabase/client";
 import { confirmDialog } from "@/lib/confirmDialog";
 import { toast } from "sonner";
@@ -230,11 +231,12 @@ export default function DepartmentsPage() {
                 ))
               ) : filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={4} className="text-center py-12 text-muted-foreground">
-                    <div className="flex flex-col items-center gap-2">
-                      <Library className="h-8 w-8 opacity-20" />
-                      <p>Маълумот ёфт нашуд</p>
-                    </div>
+                  <td colSpan={4} className="p-0">
+                    <PremiumEmpty
+                      icon={<Library className="h-7 w-7" />}
+                      title="Кафедраҳо ёфт нашуданд"
+                      subtitle={search ? "Ҷустуҷӯро тағйир диҳед" : "Кафедраи нав эҷод кунед"}
+                    />
                   </td>
                 </tr>
               ) : (

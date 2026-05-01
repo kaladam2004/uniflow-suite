@@ -32,6 +32,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { PremiumCard } from "@/components/ui/PremiumCard";
 import { Skeleton } from "@/components/ui/skeleton";
+import { PremiumEmpty } from "@/components/premium/PremiumStates";
 import { supabase } from "@/integrations/supabase/client";
 import { confirmDialog } from "@/lib/confirmDialog";
 import { toast } from "sonner";
@@ -246,11 +247,12 @@ export default function GroupsPage() {
                 ))
               ) : filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="text-center py-12 text-muted-foreground">
-                    <div className="flex flex-col items-center gap-2">
-                      <Users className="h-8 w-8 opacity-20" />
-                      <p>Маълумот ёфт нашуд</p>
-                    </div>
+                  <td colSpan={7} className="p-0">
+                    <PremiumEmpty
+                      icon={<Users className="h-7 w-7" />}
+                      title="Гурӯҳҳо ёфт нашуданд"
+                      subtitle={search ? "Ҷустуҷӯро тағйир диҳед" : "Гурӯҳи нав эҷод кунед"}
+                    />
                   </td>
                 </tr>
               ) : (
