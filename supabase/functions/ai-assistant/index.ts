@@ -114,20 +114,30 @@ async function exec_list_at_risk_students(sb: SB, args: any) {
     : level === "high" ? ["high", "critical"] : ["critical"];
   const { data, error } = await sb
     .from("risk_scores")
-    .select("risk_level, composite_score, attendance_score, rating_score, student:students(student_id_number, group:groups(name), profile:profiles!students_user_id_fkey(first_name, last_name))")
+    .select("risk_level, composite_score, attendance_score, rating_score, student:students(user_id, student_id_number, group:groups(name))")
     .in("risk_level", levels)
     .order("composite_score", { ascending: true })
     .limit(lim);
+  // Fetch profiles separately to avoid FK ambiguity
+  const userIds = Array.from(new Set((data ?? []).map((r: any) => r.student?.user_id).filter(Boolean)));
+  const profMap = new Map<string, { first_name: string | null; last_name: string | null }>();
+  if (userIds.length) {
+    const { data: profs } = await sb.from("profiles").select("user_id, first_name, last_name").in("user_id", userIds);
+    for (const p of (profs ?? []) as any[]) profMap.set(p.user_id, p);
+  }
   if (error) return { error: error.message };
-  const rows = (data ?? []).map((r: any) => ({
-    student: `${r.student?.profile?.last_name ?? ""} ${r.student?.profile?.first_name ?? ""}`.trim(),
-    student_number: r.student?.student_id_number,
-    group: r.student?.group?.name,
-    risk: r.risk_level,
-    composite: Number(r.composite_score ?? 0),
-    attendance: Number(r.attendance_score ?? 0),
-    avg_grade: Number(r.rating_score ?? 0),
-  }));
+  const rows = (data ?? []).map((r: any) => {
+    const p = profMap.get(r.student?.user_id);
+    return {
+      student: `${p?.last_name ?? ""} ${p?.first_name ?? ""}`.trim() || "—",
+      student_number: r.student?.student_id_number,
+      group: r.student?.group?.name,
+      risk: r.risk_level,
+      composite: Number(r.composite_score ?? 0),
+      attendance: Number(r.attendance_score ?? 0),
+      avg_grade: Number(r.rating_score ?? 0),
+    };
+  });
   return { count: rows.length, rows };
 }
 
@@ -198,9 +208,9 @@ const EXECUTORS: Record<string, (sb: SB, args: any) => Promise<any>> = {
 const ROLE_TOOLS: Record<string, string[]> = {
   super_admin: Object.keys(EXECUTORS),
   rector: Object.keys(EXECUTORS),
-  dean: ["list_at_risk_students", "list_failing_students", "faculty_performance_summary", "count_students_by_status"],
-  vice_dean: ["list_at_risk_students", "list_failing_students", "faculty_performance_summary"],
-  head_of_department: ["list_at_risk_students", "list_failing_students", "faculty_performance_summary"],
+  dean: ["list_student_debtors", "list_at_risk_students", "list_failing_students", "faculty_performance_summary", "count_students_by_status"],
+  vice_dean: ["list_at_risk_students", "list_failing_students", "faculty_performance_summary", "count_students_by_status"],
+  head_of_department: ["list_at_risk_students", "list_failing_students", "faculty_performance_summary", "count_students_by_status"],
   registrar: ["list_student_debtors", "count_students_by_status"],
   academic_council: ["faculty_performance_summary", "count_students_by_status"],
   curator: ["list_at_risk_students", "list_failing_students"],
