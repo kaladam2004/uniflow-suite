@@ -6,11 +6,20 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Loader2, Send, Sparkles, Download, Wrench, FileSpreadsheet } from "lucide-react";
+import { Loader2, Send, Sparkles, Wrench, FileSpreadsheet, FileText } from "lucide-react";
 import { toast } from "sonner";
 import ReactMarkdown from "react-markdown";
 import { downloadCsv } from "@/lib/exportCsv";
+import { downloadPdf } from "@/lib/exportPdf";
 import { cn } from "@/lib/utils";
+
+const TOOL_LABELS: Record<string, string> = {
+  list_student_debtors: "Рӯйхати қарздорон",
+  list_at_risk_students: "Донишҷӯёни хатарнок",
+  list_failing_students: "Имтиҳон супоридан натавонистагон",
+  faculty_performance_summary: "Натиҷаи факултетҳо",
+  count_students_by_status: "Шумора аз рӯи статус",
+};
 
 interface ToolCall {
   name: string;
@@ -71,14 +80,30 @@ export default function AIAssistantPage() {
     }
   };
 
-  const exportCall = (call: ToolCall) => {
+  const exportCsv = (call: ToolCall) => {
     if (!call.result?.rows?.length) {
       toast.info("Маълумот барои содирот нест");
       return;
     }
     const ts = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
     downloadCsv(`${call.name}_${ts}.csv`, call.result.rows);
-    toast.success(`Содирот шуд: ${call.result.rows.length} сатр`);
+    toast.success(`CSV содирот шуд: ${call.result.rows.length} сатр`);
+  };
+
+  const exportPdf = (call: ToolCall) => {
+    if (!call.result?.rows?.length) {
+      toast.info("Маълумот барои содирот нест");
+      return;
+    }
+    const ts = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
+    const title = TOOL_LABELS[call.name] ?? call.name;
+    downloadPdf({
+      filename: `${call.name}_${ts}.pdf`,
+      title: `SMART UMS — ${title}`,
+      subtitle: `Ҳисоботи AI Assistant  •  ${call.result.rows.length} сатр`,
+      rows: call.result.rows as Record<string, unknown>[],
+    });
+    toast.success(`PDF тайёр шуд: ${call.result.rows.length} сатр`);
   };
 
   return (
@@ -146,15 +171,28 @@ export default function AIAssistantPage() {
                           )}
                         </div>
                         {tc.result?.rows && tc.result.rows.length > 0 && (
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            className="h-7 px-2 text-indigo-600 hover:bg-indigo-50"
-                            onClick={() => exportCall(tc)}
-                          >
-                            <FileSpreadsheet className="h-3 w-3 mr-1" />
-                            CSV
-                          </Button>
+                          <div className="flex items-center gap-1">
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              className="h-7 px-2 text-emerald-700 hover:bg-emerald-50"
+                              onClick={() => exportCsv(tc)}
+                              title="Содирот ба CSV (Excel)"
+                            >
+                              <FileSpreadsheet className="h-3 w-3 mr-1" />
+                              CSV
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              className="h-7 px-2 text-rose-700 hover:bg-rose-50"
+                              onClick={() => exportPdf(tc)}
+                              title="Содирот ба PDF"
+                            >
+                              <FileText className="h-3 w-3 mr-1" />
+                              PDF
+                            </Button>
+                          </div>
                         )}
                       </div>
                     ))}
