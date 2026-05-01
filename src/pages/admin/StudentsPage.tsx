@@ -14,6 +14,7 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -61,8 +62,8 @@ const studentSchema = z.object({
   group_id: z.string().min(1, "Гурӯҳро интихоб кунед"),
   faculty_id: z.string().min(1, "Факултетро интихоб кунед"),
   course: z.number().min(1).max(6),
-  study_form: z.enum(["full_time", "part_time", "distance"]),
-  funding_type: z.enum(["budget", "contract"]),
+  study_form: z.enum(["full_time", "part_time", "evening", "distance"]),
+  funding_type: z.enum(["budget", "contract", "grant"]),
   admission_year: z.number().min(2000).max(new Date().getFullYear() + 1),
   birth_date: z.string().optional(),
   passport_number: z.string().optional(),
