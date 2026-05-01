@@ -175,13 +175,21 @@ export default function ViceDeanSchedulePage() {
     },
   });
   const { data: allTeachers = [] } = useQuery({
-    queryKey: ["all-teachers"],
+    queryKey: ["all-teachers-via-profiles"],
     queryFn: async () => {
-      const { data: roles } = await supabase.from("user_roles").select("user_id").eq("role", "teacher").is("revoked_at", null);
-      const ids = (roles ?? []).map((r: any) => r.user_id);
-      if (!ids.length) return [];
-      const { data } = await supabase.from("profiles").select("user_id, first_name, last_name").in("user_id", ids).is("deleted_at", null).order("last_name");
-      return data ?? [];
+      // teacher_profiles RLS allows dean/vice_dean/hod to see teachers; use it instead of user_roles
+      const { data, error } = await supabase
+        .from("teacher_profiles")
+        .select("user_id, profile:profiles(user_id, first_name, last_name)")
+        .is("deleted_at", null);
+      if (error) {
+        console.error("Failed to load teachers:", error);
+        return [];
+      }
+      return (data ?? [])
+        .map((t: any) => t.profile)
+        .filter((p: any) => p && p.user_id)
+        .sort((a: any, b: any) => (a.last_name ?? "").localeCompare(b.last_name ?? ""));
     },
   });
   const { data: allRooms = [] } = useQuery({
