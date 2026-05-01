@@ -221,45 +221,8 @@ export default function FacultiesPage() {
               )}
             </tbody>
           </table>
-        </TableResponsive>
-
-        {/* Mobile Card View */}
-        <TableCard>
-          {loading ? (
-            Array.from({ length: 3 }).map((_, i) => (
-              <TableRowCard key={i}>
-                <Skeleton className="h-5 w-32 mb-2" />
-                <div className="space-y-1">
-                  <Skeleton className="h-4 w-48" />
-                  <Skeleton className="h-4 w-48" />
-                </div>
-              </TableRowCard>
-            ))
-          ) : filtered.length === 0 ? (
-            <div className="text-center py-12 text-muted-foreground">
-              <div className="flex flex-col items-center gap-2">
-                <Building2 className="h-8 w-8 opacity-20" />
-                <p>Маълумот ёфт нашуд</p>
-              </div>
-            </div>
-          ) : (
-            filtered.map((f) => (
-              <TableRowCard key={f.id}>
-                <div className="font-medium text-[14px] text-foreground mb-2">{f.name_tg}</div>
-                <TableCellCard label="Код" value={<span className="font-mono text-xs">{f.code}</span>} />
-                <TableCellCard label="Название (РУ)" value={<span className="text-sm">{f.name_ru}</span>} />
-                <div className="flex items-center justify-end gap-1 pt-2">
-                  <Button variant="ghost" size="icon" onClick={() => openEdit(f)} className="h-8 w-8 hover:text-primary">
-                    <Pencil className="h-4 w-4" />
-                  </Button>
-                  <Button variant="ghost" size="icon" onClick={() => remove(f)} className="h-8 w-8 hover:text-destructive hover:bg-destructive/10">
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </div>
-              </TableRowCard>
-            ))
-          )}
-        </TableCard>
+        </div>
+        )}
       </PremiumCard>
 
       <Dialog open={open} onOpenChange={setOpen}>
