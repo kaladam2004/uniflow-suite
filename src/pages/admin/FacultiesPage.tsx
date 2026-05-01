@@ -24,7 +24,7 @@ import {
 } from "@/components/ui/dialog";
 import { PremiumCard } from "@/components/ui/PremiumCard";
 import { Skeleton } from "@/components/ui/skeleton";
-import { TableResponsive, TableCard, TableRowCard, TableCellCard } from "@/components/ui/TableResponsive";
+import { PremiumEmpty } from "@/components/premium/PremiumStates";
 import { supabase } from "@/integrations/supabase/client";
 import { confirmDialog } from "@/lib/confirmDialog";
 import { toast } from "sonner";
@@ -173,8 +173,15 @@ export default function FacultiesPage() {
           </div>
         </div>
 
-        <TableResponsive>
-          <table className="smart-table">
+        {!loading && filtered.length === 0 ? (
+          <PremiumEmpty
+            icon={<Building2 className="h-7 w-7" />}
+            title="Факултетҳо ёфт нашуданд"
+            subtitle={search ? "Ҷустуҷӯро тағйир диҳед ё нав эҷод кунед" : "Факултети нав эҷод кунед"}
+          />
+        ) : (
+        <div className="overflow-x-auto">
+          <table className="smart-table min-w-full">
             <thead>
               <tr>
                 <th>Код</th>
@@ -193,15 +200,6 @@ export default function FacultiesPage() {
                     <td className="text-right"><Skeleton className="h-8 w-16 ml-auto" /></td>
                   </tr>
                 ))
-              ) : filtered.length === 0 ? (
-                <tr>
-                  <td colSpan={4} className="text-center py-12 text-muted-foreground">
-                    <div className="flex flex-col items-center gap-2">
-                      <Building2 className="h-8 w-8 opacity-20" />
-                      <p>Маълумот ёфт нашуд</p>
-                    </div>
-                  </td>
-                </tr>
               ) : (
                 filtered.map((f) => (
                   <tr key={f.id} className="group">
