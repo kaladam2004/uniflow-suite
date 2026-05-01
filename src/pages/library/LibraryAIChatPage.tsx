@@ -1,16 +1,18 @@
-import { useState, useMemo } from "react";
+// Library AI Chat — Premium/Apple-style redesign (Loop 2).
+// NotebookLM-style: select books → ask questions → answers with citations.
+import { useState, useMemo, useRef, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Checkbox } from "@/components/ui/checkbox";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Loader2, Send, BookOpen, Sparkles, FileText, Quote } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Loader2, Send, BookOpen, Sparkles, FileText, Quote, X, Search,
+} from "lucide-react";
 import { toast } from "sonner";
 import ReactMarkdown from "react-markdown";
+import { PremiumPage, PremiumCard, PremiumEmpty, PremiumSkeleton } from "@/components/premium";
+import { cn } from "@/lib/utils";
 
 interface Citation {
   book_id: string;
@@ -27,11 +29,24 @@ interface Msg {
   citations?: Citation[];
 }
 
+const EXAMPLES = [
+  "Усулҳои ададӣ чист?",
+  "Интерполятсияи Лагранж чӣ гуна кор мекунад?",
+  "Тарзи ҳалли СЛАУ бо Гаусс",
+  "Хатогии муқобилати тахминӣ чист?",
+];
+
 export default function LibraryAIChatPage() {
   const [selectedBooks, setSelectedBooks] = useState<Set<string>>(new Set());
   const [messages, setMessages] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
+  const [search, setSearch] = useState("");
+  const bottomRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages, loading]);
 
   const { data: books, isLoading: booksLoading } = useQuery({
     queryKey: ["library-published-books"],
@@ -49,9 +64,17 @@ export default function LibraryAIChatPage() {
   });
 
   const filterIds = useMemo(() => Array.from(selectedBooks), [selectedBooks]);
+  const filteredBooks = useMemo(() => {
+    if (!books) return [];
+    const q = search.trim().toLowerCase();
+    if (!q) return books;
+    return books.filter((b: any) =>
+      [b.title, b.author].filter(Boolean).join(" ").toLowerCase().includes(q),
+    );
+  }, [books, search]);
 
-  const send = async () => {
-    const q = input.trim();
+  const send = async (override?: string) => {
+    const q = (override ?? input).trim();
     if (!q || loading) return;
     const next: Msg[] = [...messages, { role: "user", content: q }];
     setMessages(next);
@@ -62,22 +85,25 @@ export default function LibraryAIChatPage() {
         body: {
           question: q,
           book_ids: filterIds.length > 0 ? filterIds : undefined,
-          history: messages.slice(-6).map(m => ({ role: m.role, content: m.content })),
+          history: messages.slice(-6).map((m) => ({ role: m.role, content: m.content })),
         },
       });
       if (error) throw error;
-      if (data?.error) throw new Error(data.error);
-      setMessages([...next, { role: "assistant", content: data.answer, citations: data.citations }]);
+      if ((data as any)?.error) throw new Error((data as any).error);
+      setMessages([
+        ...next,
+        { role: "assistant", content: (data as any).answer, citations: (data as any).citations },
+      ]);
     } catch (e: any) {
       toast.error(e.message ?? "Хато");
-      setMessages([...next, { role: "assistant", content: `Хато: ${e.message}` }]);
+      setMessages([...next, { role: "assistant", content: `❌ Хато: ${e.message}` }]);
     } finally {
       setLoading(false);
     }
   };
 
   const toggleBook = (id: string) => {
-    setSelectedBooks(prev => {
+    setSelectedBooks((prev) => {
       const next = new Set(prev);
       next.has(id) ? next.delete(id) : next.add(id);
       return next;
@@ -85,122 +111,237 @@ export default function LibraryAIChatPage() {
   };
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-[320px_1fr] gap-4 p-4 h-[calc(100vh-100px)]">
-      {/* Sidebar: book selector */}
-      <Card className="flex flex-col overflow-hidden">
-        <CardHeader className="pb-3">
-          <CardTitle className="text-sm flex items-center gap-2">
-            <BookOpen className="h-4 w-4" /> Китобҳои дастрас
-          </CardTitle>
-          <p className="text-xs text-muted-foreground">
-            {selectedBooks.size === 0 ? "Ҳама китобҳо" : `${selectedBooks.size} китоб интихоб шуд`}
-          </p>
-        </CardHeader>
-        <ScrollArea className="flex-1">
-          <CardContent className="space-y-1.5">
-            {booksLoading ? (
-              [1,2,3].map(i => <Skeleton key={i} className="h-12 w-full" />)
-            ) : !books?.length ? (
-              <p className="text-xs text-muted-foreground text-center py-8">Китоб мавҷуд нест</p>
-            ) : (
-              books.map((b: any) => (
-                <label key={b.id} className="flex items-start gap-2 rounded-md p-2 hover:bg-muted cursor-pointer">
-                  <Checkbox checked={selectedBooks.has(b.id)} onCheckedChange={() => toggleBook(b.id)} className="mt-0.5" />
-                  <div className="flex-1 min-w-0">
-                    <div className="text-sm font-medium leading-tight truncate">{b.title}</div>
-                    {b.author && <div className="text-xs text-muted-foreground truncate">{b.author}</div>}
-                    <div className="text-[10px] text-muted-foreground uppercase mt-0.5">{b.language} • {b.chunks_count}</div>
+    <PremiumPage
+      eyebrow="Китобхона • AI"
+      title="Сӯҳбат бо китобҳо"
+      subtitle="Аз китобҳои интихобшуда пурсед — AI бо нишон додани манбаъ ва саҳифа ҷавоб медиҳад. Танҳо аз китобхона маълумот мегирад, ҳеҷ чизи дигар."
+    >
+      <div className="grid grid-cols-1 lg:grid-cols-[340px_1fr] gap-5 h-[calc(100vh-260px)] min-h-[560px]">
+        {/* Sidebar: book selector */}
+        <PremiumCard padding="none" className="overflow-hidden flex flex-col">
+          <div className="px-5 py-4 border-b border-slate-100">
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                <BookOpen className="h-4 w-4 text-primary" /> Манбаъҳо
+              </h3>
+              <span className="text-[11px] font-semibold text-slate-500">
+                {selectedBooks.size === 0 ? "Ҳама" : `${selectedBooks.size} интихоб`}
+              </span>
+            </div>
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Ҷустуҷӯ..."
+                className="w-full h-9 pl-9 pr-3 text-sm rounded-lg bg-slate-50 border border-slate-100 focus:bg-white focus:border-primary/40 focus:ring-2 focus:ring-primary/10 outline-none transition-all"
+              />
+            </div>
+          </div>
+          <ScrollArea className="flex-1">
+            <div className="p-2 space-y-1">
+              {booksLoading ? (
+                Array.from({ length: 4 }).map((_, i) => (
+                  <PremiumSkeleton key={i} className="h-14 w-full" />
+                ))
+              ) : !filteredBooks?.length ? (
+                <PremiumEmpty
+                  icon={<BookOpen className="h-7 w-7" />}
+                  title="Китоб нест"
+                  subtitle="Дар китобхона ҳоло китоби нашршуда мавҷуд нест"
+                  className="!py-10"
+                />
+              ) : (
+                filteredBooks.map((b: any) => {
+                  const active = selectedBooks.has(b.id);
+                  return (
+                    <label
+                      key={b.id}
+                      className={cn(
+                        "flex items-start gap-2.5 rounded-xl p-2.5 cursor-pointer transition-all border",
+                        active
+                          ? "bg-primary/5 border-primary/20"
+                          : "border-transparent hover:bg-slate-50",
+                      )}
+                    >
+                      <Checkbox
+                        checked={active}
+                        onCheckedChange={() => toggleBook(b.id)}
+                        className="mt-0.5"
+                      />
+                      <div className="flex-1 min-w-0">
+                        <div className="text-sm font-semibold text-slate-900 leading-snug line-clamp-2">
+                          {b.title}
+                        </div>
+                        {b.author && (
+                          <div className="text-xs text-slate-500 truncate mt-0.5">{b.author}</div>
+                        )}
+                        <div className="flex items-center gap-1.5 mt-1.5">
+                          <span className="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">
+                            {b.language}
+                          </span>
+                          <span className="text-[10px] font-medium text-slate-400">
+                            {b.chunks_count} қисм
+                          </span>
+                        </div>
+                      </div>
+                    </label>
+                  );
+                })
+              )}
+            </div>
+          </ScrollArea>
+          {selectedBooks.size > 0 && (
+            <div className="p-3 border-t border-slate-100">
+              <button
+                onClick={() => setSelectedBooks(new Set())}
+                className="w-full premium-btn-ghost justify-center"
+              >
+                <X className="h-3.5 w-3.5" /> Тоза кардан ({selectedBooks.size})
+              </button>
+            </div>
+          )}
+        </PremiumCard>
+
+        {/* Chat */}
+        <PremiumCard padding="none" className="overflow-hidden flex flex-col">
+          <ScrollArea className="flex-1">
+            <div className="p-6 space-y-5 max-w-3xl mx-auto">
+              {messages.length === 0 && (
+                <div className="py-8">
+                  <div className="flex flex-col items-center text-center mb-8">
+                    <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-amber-100 to-amber-50 border border-amber-200/50 flex items-center justify-center mb-4">
+                      <Sparkles className="h-7 w-7 text-amber-600" />
+                    </div>
+                    <h2 className="text-xl font-bold tracking-tight text-slate-900 mb-2">
+                      Аз китобҳо пурсед
+                    </h2>
+                    <p className="text-sm text-slate-500 max-w-md">
+                      AI танҳо аз китобҳои интихобшуда ҷавоб медиҳад ва саҳифаҳои аслиро нишон медиҳад
+                    </p>
                   </div>
-                </label>
-              ))
-            )}
-          </CardContent>
-        </ScrollArea>
-        {selectedBooks.size > 0 && (
-          <div className="p-2 border-t">
-            <Button variant="ghost" size="sm" className="w-full" onClick={() => setSelectedBooks(new Set())}>Тоза кардан</Button>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {EXAMPLES.map((ex) => (
+                      <button
+                        key={ex}
+                        onClick={() => send(ex)}
+                        className="text-left text-sm p-3 rounded-xl border border-slate-100 bg-white hover:border-primary/30 hover:bg-primary/[0.02] text-slate-700 transition-all"
+                      >
+                        💡 {ex}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {messages.map((m, i) => (
+                <ChatBubble key={i} msg={m} />
+              ))}
+
+              {loading && (
+                <div className="flex gap-3 justify-start">
+                  <div className="w-8 h-8 rounded-full bg-gradient-to-br from-amber-500 to-amber-600 flex items-center justify-center shrink-0">
+                    <Sparkles className="h-4 w-4 text-white" />
+                  </div>
+                  <div className="bg-slate-50 border border-slate-100 rounded-2xl px-5 py-3 flex items-center gap-2">
+                    <Loader2 className="h-4 w-4 animate-spin text-amber-600" />
+                    <span className="text-sm text-slate-500">Дар китобҳо ҷустуҷӯ...</span>
+                  </div>
+                </div>
+              )}
+
+              <div ref={bottomRef} />
+            </div>
+          </ScrollArea>
+          <div className="border-t border-slate-100 p-4 bg-gradient-to-b from-white to-slate-50/50">
+            <div className="max-w-3xl mx-auto flex items-end gap-2 bg-white rounded-2xl border border-slate-200 focus-within:border-primary/40 focus-within:ring-4 focus-within:ring-primary/5 p-2 transition-all">
+              <Textarea
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                placeholder={
+                  selectedBooks.size > 0
+                    ? `Аз ${selectedBooks.size} китоб пурсед...`
+                    : "Аз ҳамаи китобхона пурсед..."
+                }
+                className="resize-none border-0 shadow-none focus-visible:ring-0 min-h-[40px] max-h-32 text-sm"
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    send();
+                  }
+                }}
+              />
+              <button
+                onClick={() => send()}
+                disabled={loading || !input.trim()}
+                className="premium-btn-primary h-9 px-4 shrink-0"
+              >
+                {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+              </button>
+            </div>
+          </div>
+        </PremiumCard>
+      </div>
+    </PremiumPage>
+  );
+}
+
+function ChatBubble({ msg }: { msg: Msg }) {
+  const isUser = msg.role === "user";
+  return (
+    <div className={cn("flex gap-3", isUser ? "justify-end" : "justify-start")}>
+      {!isUser && (
+        <div className="w-8 h-8 rounded-full bg-gradient-to-br from-amber-500 to-amber-600 flex items-center justify-center shrink-0 shadow-sm shadow-amber-500/20">
+          <Sparkles className="h-4 w-4 text-white" />
+        </div>
+      )}
+      <div
+        className={cn(
+          "max-w-[85%] rounded-2xl px-5 py-3",
+          isUser
+            ? "bg-gradient-to-br from-primary to-primary/90 text-white shadow-md shadow-primary/20"
+            : "bg-white border border-slate-100 shadow-sm",
+        )}
+      >
+        {isUser ? (
+          <p className="whitespace-pre-wrap text-sm font-medium leading-relaxed">{msg.content}</p>
+        ) : (
+          <div className="prose prose-sm max-w-none prose-slate prose-p:leading-relaxed">
+            <ReactMarkdown>{msg.content}</ReactMarkdown>
           </div>
         )}
-      </Card>
 
-      {/* Chat */}
-      <Card className="flex flex-col overflow-hidden">
-        <CardHeader className="border-b py-3">
-          <CardTitle className="text-base flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-primary" /> AI Чат бо китобхона
-          </CardTitle>
-          <p className="text-xs text-muted-foreground">
-            Ҷавобҳо танҳо аз китобхона мегиранд бо нишон додани манбаъ
-          </p>
-        </CardHeader>
-        <ScrollArea className="flex-1">
-          <div className="p-4 space-y-4">
-            {messages.length === 0 && (
-              <div className="text-center py-12 text-muted-foreground">
-                <BookOpen className="h-12 w-12 mx-auto mb-3 opacity-30" />
-                <p className="text-sm">Саволи худро дар бораи китобҳо бипурсед</p>
-                <div className="mt-4 space-y-1.5 max-w-md mx-auto text-left">
-                  {[
-                    "Усулҳои ададӣ чист?",
-                    "Интерполятсияи Лагранж чӣ гуна кор мекунад?",
-                    "Тарзи ҳалли СЛАУ бо Гаусс",
-                  ].map(ex => (
-                    <button key={ex} onClick={() => setInput(ex)} className="block w-full text-left text-xs px-3 py-2 rounded-md bg-muted hover:bg-muted/70">
-                      💡 {ex}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-            {messages.map((m, i) => (
-              <div key={i} className={m.role === "user" ? "flex justify-end" : "flex justify-start"}>
-                <div className={`max-w-[85%] rounded-2xl px-4 py-2.5 ${m.role === "user" ? "bg-primary text-primary-foreground" : "bg-muted"}`}>
-                  <div className="prose prose-sm dark:prose-invert max-w-none">
-                    <ReactMarkdown>{m.content}</ReactMarkdown>
+        {msg.citations && msg.citations.length > 0 && (
+          <div className="mt-4 pt-4 border-t border-slate-100">
+            <div className="text-[10px] uppercase font-bold tracking-widest text-slate-400 flex items-center gap-1.5 mb-2">
+              <Quote className="h-3 w-3" /> Манбаъҳо ({msg.citations.length})
+            </div>
+            <div className="space-y-1.5">
+              {msg.citations.map((c, j) => (
+                <div
+                  key={j}
+                  className="text-xs rounded-xl bg-amber-50/60 border border-amber-100 px-3 py-2"
+                >
+                  <div className="flex items-center gap-1.5 font-semibold text-slate-800 mb-1">
+                    <span className="inline-flex items-center justify-center w-4 h-4 rounded bg-amber-500 text-white text-[10px] font-bold">
+                      {j + 1}
+                    </span>
+                    <FileText className="h-3 w-3 text-amber-700" />
+                    <span className="truncate">{c.book_title}</span>
+                    {c.page_number && (
+                      <span className="text-amber-700 font-medium ml-auto shrink-0">
+                        саҳ. {c.page_number}
+                      </span>
+                    )}
                   </div>
-                  {m.citations && m.citations.length > 0 && (
-                    <div className="mt-3 pt-3 border-t border-border/50 space-y-1.5">
-                      <div className="text-[10px] uppercase font-semibold opacity-70 flex items-center gap-1">
-                        <Quote className="h-3 w-3" /> Манбаъҳо ({m.citations.length})
-                      </div>
-                      {m.citations.map((c, j) => (
-                        <div key={j} className="text-xs bg-background/50 rounded px-2 py-1.5">
-                          <div className="font-medium flex items-center gap-1.5">
-                            <Badge variant="outline" className="text-[10px] px-1 py-0">[{j + 1}]</Badge>
-                            <FileText className="h-3 w-3" />
-                            {c.book_title}
-                            {c.page_number && <span className="text-muted-foreground">саҳ. {c.page_number}</span>}
-                          </div>
-                          <p className="text-muted-foreground line-clamp-2 mt-0.5">{c.excerpt}...</p>
-                        </div>
-                      ))}
-                    </div>
-                  )}
+                  <p className="text-slate-600 line-clamp-2 leading-relaxed">{c.excerpt}...</p>
                 </div>
-              </div>
-            ))}
-            {loading && (
-              <div className="flex justify-start">
-                <div className="bg-muted rounded-2xl px-4 py-3 flex items-center gap-2 text-sm text-muted-foreground">
-                  <Loader2 className="h-3 w-3 animate-spin" /> Дар китобҳо ҷустуҷӯ...
-                </div>
-              </div>
-            )}
+              ))}
+            </div>
           </div>
-        </ScrollArea>
-        <div className="border-t p-3 flex gap-2">
-          <Textarea
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            placeholder="Саволи худро бипурсед..."
-            className="min-h-[44px] resize-none"
-            onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}
-          />
-          <Button onClick={send} disabled={loading || !input.trim()}>
-            <Send className="h-4 w-4" />
-          </Button>
-        </div>
-      </Card>
+        )}
+      </div>
     </div>
   );
 }
