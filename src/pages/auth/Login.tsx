@@ -31,8 +31,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 
 const schema = z.object({
-  email: z.string().email(),
-  password: z.string().min(6),
+  email: z.string().trim().min(1, "Почтаи электрониро ворид кунед").email("Формати почта нодуруст"),
+  password: z.string().min(6, "Парол бояд камаш 6 аломат бошад"),
 });
 type FormValues = z.infer<typeof schema>;
 
