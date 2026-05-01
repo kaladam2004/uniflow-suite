@@ -67,7 +67,7 @@ export default function LibrarianDashboard() {
   return (
     <div className="space-y-5">
       {/* Hero */}
-      <div className="smart-card relative overflow-hidden bg-gradient-to-r from-[hsl(var(--sm-navy))] to-[hsl(var(--sm-navy-soft))] text-white">
+      <div className="smart-card relative overflow-hidden bg-gradient-to-r from-secondary to-secondary/80 text-secondary-foreground">
         <div className="relative z-10 p-6 flex items-center justify-between gap-4 flex-wrap">
           <div className="min-w-0">
             <div className="flex items-center gap-2 text-xs uppercase tracking-wider opacity-80">
@@ -80,12 +80,12 @@ export default function LibrarianDashboard() {
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Link to="/librarian/catalog" className="smart-pill bg-white/10 hover:bg-white/20 text-white border-white/20">
+            <Link to="/librarian/catalog" className="smart-pill bg-background/10 hover:bg-background/20 text-secondary-foreground border-background/20">
               <BookMarked className="h-3.5 w-3.5 mr-1" /> Каталог
             </Link>
-            <Link to="/librarian/submissions" className="smart-pill bg-white/10 hover:bg-white/20 text-white border-white/20">
+            <Link to="/librarian/submissions" className="smart-pill bg-background/10 hover:bg-background/20 text-secondary-foreground border-background/20">
               <Inbox className="h-3.5 w-3.5 mr-1" /> Фиристодаҳо
-              {stats?.pendingSubs ? <span className="ml-1.5 rounded-full bg-amber-400 text-amber-900 text-[10px] px-1.5">{stats.pendingSubs}</span> : null}
+              {stats?.pendingSubs ? <span className="ml-1.5 rounded-full bg-accent text-accent-foreground text-[10px] px-1.5">{stats.pendingSubs}</span> : null}
             </Link>
           </div>
         </div>
