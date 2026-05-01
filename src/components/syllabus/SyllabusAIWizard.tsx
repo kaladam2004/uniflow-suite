@@ -13,7 +13,8 @@ import { Card } from "@/components/ui/card";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
 } from "@/components/ui/dialog";
-import { Sparkles, ArrowLeft, ArrowRight, Loader2, BookOpen, Check, Send } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Sparkles, ArrowLeft, ArrowRight, Loader2, BookOpen, Check, Send, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -34,7 +35,11 @@ export default function SyllabusAIWizard({ open, onOpenChange, syllabus, onCompl
 
   // Step 1 — inputs
   const [descriptionInput, setDescriptionInput] = useState("");
-  const [objectivesInput, setObjectivesInput] = useState("");
+  const [outcomeKnow, setOutcomeKnow] = useState("");
+  const [outcomeAble, setOutcomeAble] = useState("");
+  const [outcomeMaster, setOutcomeMaster] = useState("");
+  const [targetLanguage, setTargetLanguage] = useState<"tg" | "ru" | "en">("tg");
+  const [topics, setTopics] = useState<{ id: string; name: string; lecture_hours: number; practice_hours: number }[]>([]);
   const [weeks, setWeeks] = useState<number>(15);
 
   // Step 2 — sources
@@ -69,9 +74,11 @@ export default function SyllabusAIWizard({ open, onOpenChange, syllabus, onCompl
         semester_label: syllabus.semester?.type,
         group_name: syllabus.group?.name,
         description_input: descriptionInput,
-        objectives_input: objectivesInput,
+        target_language: targetLanguage,
+        outcomes: { know: outcomeKnow, able: outcomeAble, master: outcomeMaster },
+        manual_topics: topics,
         source_book_ids: selectedBookIds,
-        weeks,
+        weeks: topics.length > 0 ? topics.length : weeks,
       };
       const { data, error } = await supabase.functions.invoke("syllabus-generate", { body: payload });
       if (error) throw error;
@@ -126,8 +133,8 @@ export default function SyllabusAIWizard({ open, onOpenChange, syllabus, onCompl
   });
 
   const reset = () => {
-    setStep(1); setDescriptionInput(""); setObjectivesInput("");
-    setSelectedBookIds([]); setGenerated(null); setWeeks(15);
+    setStep(1); setDescriptionInput(""); setOutcomeKnow(""); setOutcomeAble(""); setOutcomeMaster("");
+    setTopics([]); setSelectedBookIds([]); setGenerated(null); setWeeks(15);
   };
 
   const handleClose = (v: boolean) => {
@@ -171,31 +178,83 @@ export default function SyllabusAIWizard({ open, onOpenChange, syllabus, onCompl
 
         <div className="flex-1 overflow-y-auto pr-2 space-y-4">
           {step === 1 && (
-            <div className="space-y-4">
-              <p className="text-sm text-muted-foreground">
-                Маълумотро дар забони дилхоҳ дохил кунед — AI забонро худаш муайян мекунад (тоҷикӣ / русӣ / англисӣ).
-              </p>
-              <div className="space-y-2">
-                <Label>Тавсифи мухтасар</Label>
-                <Textarea
-                  rows={3}
-                  placeholder="Масалан: Курси асосии барномасозӣ бо забони Python барои донишҷӯёни соли якум..."
-                  value={descriptionInput}
-                  onChange={(e) => setDescriptionInput(e.target.value)}
-                />
+            <div className="space-y-6">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Забони фан</Label>
+                  <Select value={targetLanguage} onValueChange={(v: any) => setTargetLanguage(v)}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="tg">Тоҷикӣ</SelectItem>
+                      <SelectItem value="ru">Русӣ</SelectItem>
+                      <SelectItem value="en">English</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label>Тавсифи мухтасар</Label>
+                  <Textarea
+                    rows={1}
+                    placeholder="Масалан: Курси асосии барномасозӣ..."
+                    value={descriptionInput}
+                    onChange={(e) => setDescriptionInput(e.target.value)}
+                  />
+                </div>
               </div>
-              <div className="space-y-2">
-                <Label>Ҳадафҳо ва натиҷаҳои интизорӣ</Label>
-                <Textarea
-                  rows={3}
-                  placeholder="Донишҷӯ дар охири курс бояд ..."
-                  value={objectivesInput}
-                  onChange={(e) => setObjectivesInput(e.target.value)}
-                />
+
+              <div className="space-y-4 border p-4 rounded-xl bg-slate-50/50">
+                <Label className="text-base font-bold">Натиҷаҳои омӯзиш</Label>
+                <div className="space-y-3">
+                  <div className="space-y-1">
+                     <Label className="text-xs text-slate-500">Донишҷӯ бояд ДОНАД (Знать):</Label>
+                     <Input value={outcomeKnow} onChange={e => setOutcomeKnow(e.target.value)} placeholder="Асосҳои..." />
+                  </div>
+                  <div className="space-y-1">
+                     <Label className="text-xs text-slate-500">Донишҷӯ бояд ТАВОНАД (Уметь):</Label>
+                     <Input value={outcomeAble} onChange={e => setOutcomeAble(e.target.value)} placeholder="Ҳал кардани..." />
+                  </div>
+                  <div className="space-y-1">
+                     <Label className="text-xs text-slate-500">Донишҷӯ бояд МАҲОРАТ ДОШТА БОШАД (Владеть):</Label>
+                     <Input value={outcomeMaster} onChange={e => setOutcomeMaster(e.target.value)} placeholder="Усулҳои..." />
+                  </div>
+                </div>
               </div>
-              <div className="space-y-2">
-                <Label>Шумораи ҳафтаҳо</Label>
-                <Input type="number" min={4} max={20} value={weeks} onChange={(e) => setWeeks(Math.max(4, Math.min(20, Number(e.target.value) || 15)))} className="w-32" />
+
+              <div className="space-y-4 border p-4 rounded-xl bg-slate-50/50">
+                <div className="flex justify-between items-center">
+                  <Label className="text-base font-bold">Мавзӯъҳо ва соатҳо</Label>
+                  <Button variant="outline" size="sm" onClick={() => setTopics([...topics, { id: crypto.randomUUID(), name: "", lecture_hours: 2, practice_hours: 2 }])}>
+                    <Plus className="h-4 w-4 mr-2" /> Иловаи мавзӯъ
+                  </Button>
+                </div>
+                <div className="space-y-2 max-h-60 overflow-y-auto">
+                  {topics.map((t, idx) => (
+                    <div key={t.id} className="flex items-center gap-2">
+                      <span className="text-xs font-bold text-slate-400 w-4">{idx + 1}.</span>
+                      <Input className="flex-1" placeholder="Номи мавзӯъ..." value={t.name} onChange={e => {
+                        const newT = [...topics]; newT[idx].name = e.target.value; setTopics(newT);
+                      }} />
+                      <Input type="number" className="w-20" placeholder="Лексия" value={t.lecture_hours} onChange={e => {
+                        const newT = [...topics]; newT[idx].lecture_hours = Number(e.target.value); setTopics(newT);
+                      }} />
+                      <Input type="number" className="w-20" placeholder="Амалӣ" value={t.practice_hours} onChange={e => {
+                        const newT = [...topics]; newT[idx].practice_hours = Number(e.target.value); setTopics(newT);
+                      }} />
+                      <Button variant="ghost" size="icon" className="text-red-500 hover:bg-red-50" onClick={() => setTopics(topics.filter((_, i) => i !== idx))}>
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  ))}
+                  {topics.length === 0 && (
+                    <div className="space-y-2">
+                      <p className="text-xs text-muted-foreground text-center py-2">Рӯйхати мавзӯъҳо холӣ аст. Шумо метавонед ба таври худкор тавлид кунед ё дастӣ илова кунед.</p>
+                      <div className="flex items-center gap-2 justify-center">
+                         <Label className="text-xs">Агар холӣ бошад, чанд ҳафта тавлид шавад?</Label>
+                         <Input type="number" min={4} max={20} value={weeks} onChange={(e) => setWeeks(Math.max(4, Math.min(20, Number(e.target.value) || 15)))} className="w-20 h-8 text-xs" />
+                      </div>
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           )}

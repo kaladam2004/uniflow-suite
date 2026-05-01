@@ -7,16 +7,17 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { BookOpen, Plus, Clock, CheckCircle, Send, FileUp, FileText, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
+import { PremiumCard } from "@/components/ui/PremiumCard";
 
 const STATUS_STYLE: Record<string, string> = {
-  pending: "bg-gray-100 text-gray-600",
-  submitted: "bg-blue-100 text-blue-700",
-  graded: "bg-green-100 text-green-700",
-  late: "bg-red-100 text-red-700",
+  pending: "bg-muted text-muted-foreground border border-border",
+  submitted: "bg-blue-50 text-blue-700 border border-blue-200",
+  graded: "bg-emerald-50 text-emerald-700 border border-emerald-200",
+  late: "bg-red-50 text-red-700 border border-red-200",
 };
 const STATUS_LABEL: Record<string, string> = {
   pending: "Ирсол нашуд",
@@ -177,170 +178,191 @@ export default function HomeworkPage() {
   if (isTeacher) {
     const selectedHwData = homeworks.find((h: any) => h.id === selectedHw);
     return (
-      <div className="space-y-5">
+      <div className="space-y-6 animate-in fade-in duration-500">
         {/* Header */}
-        <div className="flex items-center justify-between">
-          <h1 className="text-2xl font-bold text-gray-800">Вазифаҳои хонагӣ</h1>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h1 className="smart-page-h1 flex items-center gap-2">
+              <BookOpen className="h-6 w-6 text-primary" />
+              Вазифаҳои хонагӣ
+            </h1>
+            <p className="smart-page-subtitle">Идоракунии супоришҳо ва баҳогузорӣ</p>
+          </div>
           <Button
             onClick={() => setCreateDialog(true)}
-            className="bg-[#1e3a8a] hover:bg-[#1e40af] text-white h-9 px-4 rounded-lg text-sm flex items-center gap-2"
+            className="premium-btn-primary"
           >
-            <Plus className="h-4 w-4" /> Вазифа додан
+            <Plus className="h-4 w-4 mr-2" /> Вазифа додан
           </Button>
         </div>
 
-        <div className="grid lg:grid-cols-[320px_1fr] gap-5">
+        <div className="grid lg:grid-cols-[350px_1fr] gap-6 items-start">
           {/* Left: homework list */}
-          <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-            <div className="px-4 py-3 border-b border-gray-100 bg-gray-50">
-              <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Вазифаҳо</span>
+          <PremiumCard className="p-0 overflow-hidden flex flex-col max-h-[700px]">
+            <div className="px-5 py-4 border-b border-border bg-muted/30">
+              <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest">Вазифаҳо</span>
             </div>
-            {isLoading ? (
-              <div className="p-6 text-center text-sm text-gray-400">Боркунӣ…</div>
-            ) : homeworks.length === 0 ? (
-              <div className="p-8 text-center">
-                <BookOpen className="h-10 w-10 mx-auto mb-2 text-gray-200" />
-                <p className="text-sm text-gray-400">Вазифа нест</p>
-              </div>
-            ) : (
-              <div className="divide-y divide-gray-100">
-                {homeworks.map((hw: any) => {
+            <div className="overflow-y-auto flex-1 p-2 space-y-1">
+              {isLoading ? (
+                <div className="p-6 text-center text-sm text-muted-foreground flex flex-col items-center">
+                  <div className="h-4 w-4 border-2 border-primary border-t-transparent rounded-full animate-spin mb-2" />
+                  Боркунӣ…
+                </div>
+              ) : homeworks.length === 0 ? (
+                <div className="p-8 text-center flex flex-col items-center justify-center h-full">
+                  <BookOpen className="h-10 w-10 text-muted-foreground/30 mb-3" />
+                  <p className="text-sm font-medium text-muted-foreground">Вазифа нест</p>
+                </div>
+              ) : (
+                homeworks.map((hw: any) => {
                   const isExpired = hw.due_date && new Date(hw.due_date) < new Date();
                   const isActive = hw.id === selectedHw;
                   return (
                     <button
                       key={hw.id}
                       onClick={() => setSelectedHw(hw.id === selectedHw ? null : hw.id)}
-                      className={`w-full text-left px-4 py-3 transition-colors flex items-center justify-between gap-2 ${isActive ? "bg-blue-50" : "hover:bg-gray-50"}`}
+                      className={`w-full text-left p-3 rounded-xl transition-all flex items-center justify-between gap-3 border ${isActive ? "bg-primary/5 border-primary/20 shadow-sm" : "border-transparent hover:bg-muted/50"}`}
                     >
-                      <div className="min-w-0">
-                        <p className="font-medium text-sm text-gray-800 truncate">{hw.title}</p>
-                        <p className="text-xs text-gray-400 mt-0.5">{hw.subject?.name_tg} · {hw.group?.name}</p>
+                      <div className="min-w-0 flex-1">
+                        <p className={`font-bold text-sm truncate ${isActive ? "text-primary" : "text-foreground"}`}>{hw.title}</p>
+                        <p className="text-xs text-muted-foreground mt-1 truncate">{hw.subject?.name_tg} · {hw.group?.name}</p>
                         {hw.due_date && (
-                          <p className={`text-xs mt-0.5 flex items-center gap-1 ${isExpired ? "text-red-500" : "text-gray-400"}`}>
+                          <div className={`text-[11px] mt-1.5 flex items-center gap-1 font-medium ${isExpired ? "text-destructive" : "text-muted-foreground"}`}>
                             <Clock className="h-3 w-3" />
                             {new Date(hw.due_date).toLocaleDateString("ru-RU")}
-                          </p>
+                          </div>
                         )}
                       </div>
-                      <ChevronRight className={`h-4 w-4 flex-shrink-0 ${isActive ? "text-[#1e3a8a]" : "text-gray-300"}`} />
+                      <ChevronRight className={`h-4 w-4 flex-shrink-0 transition-transform ${isActive ? "text-primary translate-x-1" : "text-muted-foreground/40"}`} />
                     </button>
                   );
-                })}
-              </div>
-            )}
-          </div>
+                })
+              )}
+            </div>
+          </PremiumCard>
 
           {/* Right: submissions table */}
-          <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+          <PremiumCard className="p-0 overflow-hidden">
             {!selectedHw ? (
               <div className="flex flex-col items-center justify-center h-64">
-                <BookOpen className="h-12 w-12 text-gray-200 mb-3" />
-                <p className="text-sm text-gray-400">Вазифаро интихоб кунед</p>
+                <BookOpen className="h-12 w-12 text-muted-foreground/20 mb-3" />
+                <p className="text-sm font-medium text-muted-foreground">Вазифаро аз рӯйхат интихоб кунед</p>
               </div>
             ) : (
-              <>
-                <div className="px-4 py-3 border-b border-gray-100 bg-gray-50 flex items-center justify-between">
+              <div className="flex flex-col h-full">
+                <div className="px-5 py-4 border-b border-border bg-muted/30 flex items-center justify-between">
                   <div>
-                    <span className="text-sm font-semibold text-gray-700">{selectedHwData?.title}</span>
-                    <span className="text-xs text-gray-400 ml-2">{selectedHwData?.group?.name}</span>
+                    <h3 className="text-sm font-bold text-foreground">{selectedHwData?.title}</h3>
+                    <p className="text-xs text-muted-foreground mt-0.5">{selectedHwData?.group?.name}</p>
                   </div>
-                  <span className="text-xs text-gray-500">{hwSubmissions.length} ирсолот</span>
+                  <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest bg-background px-2 py-1 rounded-md border shadow-sm">
+                    {hwSubmissions.length} ирсолот
+                  </span>
                 </div>
-                <table className="w-full">
-                  <thead>
-                    <tr className="text-xs text-gray-400 border-b border-gray-100 bg-gray-50">
-                      <th className="text-left px-4 py-2 font-medium">№</th>
-                      <th className="text-left px-4 py-2 font-medium">Донишҷӯ</th>
-                      <th className="text-left px-4 py-2 font-medium">Ҳолат</th>
-                      <th className="text-left px-4 py-2 font-medium">Баҳо</th>
-                      <th className="text-left px-4 py-2 font-medium">Амал</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {hwSubmissions.length === 0 ? (
+                <div className="overflow-x-auto">
+                  <table className="smart-table">
+                    <thead>
                       <tr>
-                        <td colSpan={5} className="text-center py-10 text-sm text-gray-400">
-                          Ирсолот нест
-                        </td>
+                        <th className="w-12 text-center">№</th>
+                        <th>Донишҷӯ</th>
+                        <th>Ҳолат</th>
+                        <th>Баҳо</th>
+                        <th className="text-right">Амал</th>
                       </tr>
-                    ) : hwSubmissions.map((sub: any, idx: number) => (
-                      <tr key={sub.id} className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
-                        <td className="px-4 py-3 text-sm text-gray-400">{idx + 1}</td>
-                        <td className="px-4 py-3">
-                          <span className="text-sm font-medium text-gray-800">
-                            {sub.student?.profile?.last_name} {sub.student?.profile?.first_name}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3">
-                          <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium ${STATUS_STYLE[sub.status] ?? "bg-gray-100 text-gray-600"}`}>
-                            {STATUS_LABEL[sub.status] ?? sub.status}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3 text-sm text-gray-700">{sub.score ?? "—"}</td>
-                        <td className="px-4 py-3">
-                          {(sub.status === "submitted" || sub.status === "late") && (
-                            <button
-                              onClick={() => { setGradeDialog(sub); setGradeForm({ score: "", feedback: "" }); }}
-                              className="text-xs text-[#1e3a8a] hover:underline font-medium"
-                            >
-                              Баҳо гузоштан
-                            </button>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </>
+                    </thead>
+                    <tbody>
+                      {hwSubmissions.length === 0 ? (
+                        <tr>
+                          <td colSpan={5} className="text-center py-12 text-sm text-muted-foreground">
+                            Ирсолот нест
+                          </td>
+                        </tr>
+                      ) : hwSubmissions.map((sub: any, idx: number) => (
+                        <tr key={sub.id} className="hover:bg-muted/30 transition-colors">
+                          <td className="text-center font-mono text-xs text-muted-foreground">{idx + 1}</td>
+                          <td>
+                            <span className="text-sm font-bold text-foreground">
+                              {sub.student?.profile?.last_name} {sub.student?.profile?.first_name}
+                            </span>
+                            <div className="text-[11px] text-muted-foreground font-mono mt-0.5">{sub.student?.student_id_number}</div>
+                          </td>
+                          <td>
+                            <span className={`inline-flex px-2 py-0.5 rounded-full text-[11px] font-bold ${STATUS_STYLE[sub.status] ?? "bg-muted text-muted-foreground"}`}>
+                              {STATUS_LABEL[sub.status] ?? sub.status}
+                            </span>
+                          </td>
+                          <td className="text-sm font-bold text-foreground">{sub.score ?? "—"}</td>
+                          <td className="text-right">
+                            {(sub.status === "submitted" || sub.status === "late") && (
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => { setGradeDialog(sub); setGradeForm({ score: "", feedback: "" }); }}
+                                className="text-primary hover:text-primary hover:bg-primary/10 h-8 font-bold"
+                              >
+                                Баҳо гузоштан
+                              </Button>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
             )}
-          </div>
+          </PremiumCard>
         </div>
 
         {/* Create Dialog */}
         <Dialog open={createDialog} onOpenChange={setCreateDialog}>
-          <DialogContent className="max-w-lg rounded-2xl">
-            <DialogHeader><DialogTitle className="text-lg font-bold text-gray-800">Вазифаи нав</DialogTitle></DialogHeader>
-            <div className="space-y-3">
-              <div>
-                <Label className="text-xs text-gray-500 mb-1 block">Сарлавҳа *</Label>
-                <Input value={form.title} onChange={e => setForm(p => ({ ...p, title: e.target.value }))} className="rounded-lg border-gray-200" />
+          <DialogContent className="sm:max-w-[500px]">
+            <DialogHeader>
+              <DialogTitle>Вазифаи нав</DialogTitle>
+              <DialogDescription>Маълумоти вазифаро барои донишҷӯён ворид кунед.</DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4 py-2">
+              <div className="space-y-1.5">
+                <Label className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Сарлавҳа <span className="text-destructive">*</span></Label>
+                <Input value={form.title} onChange={e => setForm(p => ({ ...p, title: e.target.value }))} className="bg-background" placeholder="Масалан: Кори мустақилона #1" />
               </div>
-              <div>
-                <Label className="text-xs text-gray-500 mb-1 block">Тавсиф</Label>
-                <Textarea value={form.description} onChange={e => setForm(p => ({ ...p, description: e.target.value }))} rows={3} className="rounded-lg border-gray-200 resize-none" />
+              <div className="space-y-1.5">
+                <Label className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Тавсиф</Label>
+                <Textarea value={form.description} onChange={e => setForm(p => ({ ...p, description: e.target.value }))} rows={3} className="bg-background resize-none" placeholder="Шарҳи вазифа..." />
               </div>
-              <div>
-                <Label className="text-xs text-gray-500 mb-1 block">Фан *</Label>
-                <Select value={form.subject_id} onValueChange={v => setForm(p => ({ ...p, subject_id: v }))}>
-                  <SelectTrigger className="rounded-lg border-gray-200"><SelectValue placeholder="Фанро интихоб кунед…" /></SelectTrigger>
-                  <SelectContent>{uniqueSubjects.map((s: any) => <SelectItem key={s.id} value={s.id}>{s.name_tg}</SelectItem>)}</SelectContent>
-                </Select>
-              </div>
-              <div>
-                <Label className="text-xs text-gray-500 mb-1 block">Гурӯҳ *</Label>
-                <Select value={form.group_id} onValueChange={v => setForm(p => ({ ...p, group_id: v }))}>
-                  <SelectTrigger className="rounded-lg border-gray-200"><SelectValue placeholder="Гурӯҳро интихоб кунед…" /></SelectTrigger>
-                  <SelectContent>{uniqueGroups.map((g: any) => <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>)}</SelectContent>
-                </Select>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <Label className="text-xs text-gray-500 mb-1 block">Мӯҳлат</Label>
-                  <Input type="datetime-local" value={form.due_date} onChange={e => setForm(p => ({ ...p, due_date: e.target.value }))} className="rounded-lg border-gray-200" />
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Фан <span className="text-destructive">*</span></Label>
+                  <Select value={form.subject_id} onValueChange={v => setForm(p => ({ ...p, subject_id: v }))}>
+                    <SelectTrigger className="bg-background"><SelectValue placeholder="Интихоб…" /></SelectTrigger>
+                    <SelectContent>{uniqueSubjects.map((s: any) => <SelectItem key={s.id} value={s.id}>{s.name_tg}</SelectItem>)}</SelectContent>
+                  </Select>
                 </div>
-                <div>
-                  <Label className="text-xs text-gray-500 mb-1 block">Бал (макс)</Label>
-                  <Input type="number" value={form.max_score} onChange={e => setForm(p => ({ ...p, max_score: e.target.value }))} className="rounded-lg border-gray-200" />
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Гурӯҳ <span className="text-destructive">*</span></Label>
+                  <Select value={form.group_id} onValueChange={v => setForm(p => ({ ...p, group_id: v }))}>
+                    <SelectTrigger className="bg-background"><SelectValue placeholder="Интихоб…" /></SelectTrigger>
+                    <SelectContent>{uniqueGroups.map((g: any) => <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>)}</SelectContent>
+                  </Select>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Мӯҳлат</Label>
+                  <Input type="datetime-local" value={form.due_date} onChange={e => setForm(p => ({ ...p, due_date: e.target.value }))} className="bg-background" />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Бал (макс)</Label>
+                  <Input type="number" value={form.max_score} onChange={e => setForm(p => ({ ...p, max_score: e.target.value }))} className="bg-background" />
                 </div>
               </div>
             </div>
-            <DialogFooter className="gap-2">
-              <Button variant="outline" onClick={() => setCreateDialog(false)} className="rounded-lg">Бекор</Button>
+            <DialogFooter className="pt-4">
+              <Button variant="outline" onClick={() => setCreateDialog(false)}>Бекор кардан</Button>
               <Button
                 onClick={() => { if (!form.title || !form.subject_id || !form.group_id) return; createHw.mutate(); }}
                 disabled={createHw.isPending}
-                className="bg-[#1e3a8a] hover:bg-[#1e40af] text-white rounded-lg"
+                className="premium-btn-primary"
               >
                 Нашр кардан
               </Button>
@@ -350,26 +372,31 @@ export default function HomeworkPage() {
 
         {/* Grade Dialog */}
         <Dialog open={!!gradeDialog} onOpenChange={() => setGradeDialog(null)}>
-          <DialogContent className="rounded-2xl">
-            <DialogHeader><DialogTitle className="text-lg font-bold text-gray-800">Баҳо гузоштан</DialogTitle></DialogHeader>
-            <div className="space-y-3">
-              <div>
-                <Label className="text-xs text-gray-500 mb-1 block">Баҳо *</Label>
-                <Input type="number" value={gradeForm.score} onChange={e => setGradeForm(p => ({ ...p, score: e.target.value }))} className="rounded-lg border-gray-200" />
+          <DialogContent className="sm:max-w-[400px]">
+            <DialogHeader>
+              <DialogTitle>Баҳо гузоштан</DialogTitle>
+              <DialogDescription>
+                Донишҷӯ: {gradeDialog?.student?.profile?.last_name} {gradeDialog?.student?.profile?.first_name}
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4 py-2">
+              <div className="space-y-1.5">
+                <Label className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Баҳо <span className="text-destructive">*</span></Label>
+                <Input type="number" value={gradeForm.score} onChange={e => setGradeForm(p => ({ ...p, score: e.target.value }))} className="bg-background" placeholder="0-100" />
               </div>
-              <div>
-                <Label className="text-xs text-gray-500 mb-1 block">Тавсия</Label>
-                <Textarea value={gradeForm.feedback} onChange={e => setGradeForm(p => ({ ...p, feedback: e.target.value }))} rows={3} className="rounded-lg border-gray-200 resize-none" />
+              <div className="space-y-1.5">
+                <Label className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Тавсия / Эзоҳ</Label>
+                <Textarea value={gradeForm.feedback} onChange={e => setGradeForm(p => ({ ...p, feedback: e.target.value }))} rows={3} className="bg-background resize-none" placeholder="Фикри худро нависед..." />
               </div>
             </div>
-            <DialogFooter className="gap-2">
-              <Button variant="outline" onClick={() => setGradeDialog(null)} className="rounded-lg">Бекор</Button>
+            <DialogFooter className="pt-4">
+              <Button variant="outline" onClick={() => setGradeDialog(null)}>Бекор</Button>
               <Button
                 onClick={() => { if (!gradeForm.score) return; gradeSubmission.mutate({ id: gradeDialog.id }); }}
                 disabled={gradeSubmission.isPending}
-                className="bg-[#1e3a8a] hover:bg-[#1e40af] text-white rounded-lg"
+                className="premium-btn-primary"
               >
-                Захира
+                Захира кардан
               </Button>
             </DialogFooter>
           </DialogContent>
@@ -385,144 +412,153 @@ export default function HomeworkPage() {
   });
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6 animate-in fade-in duration-500 max-w-5xl mx-auto">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-gray-800">Вазифаҳои хонагӣ</h1>
+      <div>
+        <h1 className="smart-page-h1 flex items-center gap-2">
+          <BookOpen className="h-6 w-6 text-primary" />
+          Вазифаҳои хонагӣ
+        </h1>
+        <p className="smart-page-subtitle">Вазифаҳоро иҷро кунед ва баҳо гиред</p>
       </div>
 
       {/* Active homework cards */}
-      <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-        <div className="px-4 py-3 border-b border-gray-100 bg-gray-50 flex items-center justify-between">
-          <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Вазифаҳои ҷорӣ</span>
-          <span className="text-xs text-gray-400">{activeHomeworks.length} вазифа</span>
+      <PremiumCard className="p-0 overflow-hidden border-primary/20 bg-primary/5">
+        <div className="px-5 py-4 border-b border-primary/10 bg-primary/10 flex items-center justify-between">
+          <span className="text-[11px] font-black text-primary uppercase tracking-widest">Вазифаҳои ҷорӣ</span>
+          <span className="text-[11px] font-bold text-primary bg-background/50 px-2 py-0.5 rounded-full border border-primary/20">{activeHomeworks.length} вазифа</span>
         </div>
         {activeHomeworks.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16">
-            <CheckCircle className="h-12 w-12 text-green-400 mb-3" />
-            <p className="font-semibold text-gray-700">Ҳамаи вазифаҳо иҷро шуданд!</p>
-            <p className="text-sm text-gray-400 mt-1">Шумо дар тӯдаи пешсафон ҳастед</p>
+            <CheckCircle className="h-12 w-12 text-emerald-500 mb-4" />
+            <p className="text-lg font-bold text-foreground">Ҳамаи вазифаҳо иҷро шуданд!</p>
+            <p className="text-sm text-muted-foreground mt-1">Шумо дар тӯдаи пешсафон ҳастед</p>
           </div>
         ) : (
-          <div className="divide-y divide-gray-100">
+          <div className="divide-y divide-primary/10">
             {activeHomeworks.map((hw: any) => {
               const isExpired = hw.due_date && new Date(hw.due_date) < new Date();
               return (
-                <div key={hw.id} className="px-4 py-4 flex items-center justify-between gap-4">
-                  <div className="min-w-0">
-                    <p className="font-semibold text-sm text-gray-800">{hw.title}</p>
-                    <p className="text-xs text-gray-400 mt-0.5">{hw.subject?.name_tg}</p>
-                    {hw.description && <p className="text-xs text-gray-500 mt-1 line-clamp-1 italic">{hw.description}</p>}
+                <div key={hw.id} className="px-6 py-5 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-background/40 transition-colors">
+                  <div className="min-w-0 flex-1">
+                    <p className="font-bold text-lg text-foreground">{hw.title}</p>
+                    <p className="text-sm font-medium text-muted-foreground mt-0.5">{hw.subject?.name_tg}</p>
+                    {hw.description && <p className="text-sm text-foreground/70 mt-2 line-clamp-2">{hw.description}</p>}
                     {hw.due_date && (
-                      <p className={`text-xs mt-1 flex items-center gap-1 ${isExpired ? "text-red-500" : "text-gray-400"}`}>
-                        <Clock className="h-3 w-3" />
+                      <p className={`text-xs mt-3 flex items-center gap-1.5 font-bold px-2 py-1 bg-background/50 inline-flex rounded-md border ${isExpired ? "text-destructive border-destructive/20" : "text-muted-foreground border-border"}`}>
+                        <Clock className="h-3.5 w-3.5" />
                         Мӯҳлат: {new Date(hw.due_date).toLocaleString("ru-RU")}
                         {isExpired && " (гузашт)"}
                       </p>
                     )}
                   </div>
-                  <div className="flex items-center gap-3 flex-shrink-0">
-                    <span className="text-xs text-gray-400">Макс: {hw.max_score}</span>
-                    <button
+                  <div className="flex items-center gap-4 flex-shrink-0">
+                    <div className="text-center bg-background rounded-xl p-2 min-w-[70px] border shadow-sm">
+                      <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-0.5">Макс</p>
+                      <p className="font-black text-foreground">{hw.max_score}</p>
+                    </div>
+                    <Button
                       onClick={() => { setSubmitSheet(hw); setSubmitForm({ file_url: "", text_answer: "" }); }}
-                      className="flex items-center gap-1.5 bg-[#1e3a8a] hover:bg-[#1e40af] text-white text-xs font-medium px-3 py-1.5 rounded-lg transition-colors"
+                      className="premium-btn-primary"
                     >
-                      <Send className="h-3.5 w-3.5" /> Ирсол кардан
-                    </button>
+                      <Send className="h-4 w-4 mr-2" /> Ирсол кардан
+                    </Button>
                   </div>
                 </div>
               );
             })}
           </div>
         )}
-      </div>
+      </PremiumCard>
 
       {/* Submitted history */}
-      <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-        <div className="px-4 py-3 border-b border-gray-100 bg-gray-50">
-          <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Ирсолшудаҳо</span>
+      <PremiumCard className="p-0 overflow-hidden">
+        <div className="px-5 py-4 border-b border-border bg-muted/30">
+          <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest">Ирсолшудаҳо</span>
         </div>
-        <table className="w-full">
-          <thead>
-            <tr className="text-xs text-gray-400 border-b border-gray-100 bg-gray-50">
-              <th className="text-left px-4 py-2 font-medium">Вазифа</th>
-              <th className="text-left px-4 py-2 font-medium">Фан</th>
-              <th className="text-left px-4 py-2 font-medium">Ҳолат</th>
-              <th className="text-left px-4 py-2 font-medium">Баҳо</th>
-              <th className="text-left px-4 py-2 font-medium">Тавсия</th>
-            </tr>
-          </thead>
-          <tbody>
-            {submissions.length === 0 ? (
+        <div className="overflow-x-auto">
+          <table className="smart-table">
+            <thead>
               <tr>
-                <td colSpan={5} className="text-center py-10 text-sm text-gray-400">
-                  Шумо ҳанӯз ягон вазифаро ирсол накардаед
-                </td>
+                <th>Вазифа</th>
+                <th>Фан</th>
+                <th>Ҳолат</th>
+                <th>Баҳо</th>
+                <th>Тавсия</th>
               </tr>
-            ) : submissions.map((sub: any) => (
-              <tr key={sub.id} className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
-                <td className="px-4 py-3 text-sm font-medium text-gray-800">{sub.assignment?.title}</td>
-                <td className="px-4 py-3 text-sm text-gray-500">{sub.assignment?.subject?.name_tg}</td>
-                <td className="px-4 py-3">
-                  <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium ${STATUS_STYLE[sub.status] ?? "bg-gray-100 text-gray-600"}`}>
-                    {STATUS_LABEL[sub.status] ?? sub.status}
-                  </span>
-                </td>
-                <td className="px-4 py-3">
-                  {sub.score !== null ? (
-                    <span className="text-sm font-bold text-[#1e3a8a]">{sub.score} <span className="text-xs font-normal text-gray-400">/ {sub.assignment?.max_score}</span></span>
-                  ) : (
-                    <span className="text-xs text-gray-400 italic">Дар интизорӣ</span>
-                  )}
-                </td>
-                <td className="px-4 py-3 text-xs text-gray-500 max-w-[200px]">
-                  <span className="line-clamp-2">{sub.feedback || "—"}</span>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              {submissions.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="text-center py-12 text-sm text-muted-foreground">
+                    Шумо ҳанӯз ягон вазифаро ирсол накардаед
+                  </td>
+                </tr>
+              ) : submissions.map((sub: any) => (
+                <tr key={sub.id} className="hover:bg-muted/30 transition-colors">
+                  <td className="font-bold text-foreground">{sub.assignment?.title}</td>
+                  <td className="text-muted-foreground font-medium">{sub.assignment?.subject?.name_tg}</td>
+                  <td>
+                    <span className={`inline-flex px-2 py-0.5 rounded-full text-[11px] font-bold ${STATUS_STYLE[sub.status] ?? "bg-muted text-muted-foreground border border-border"}`}>
+                      {STATUS_LABEL[sub.status] ?? sub.status}
+                    </span>
+                  </td>
+                  <td>
+                    {sub.score !== null ? (
+                      <span className="font-black text-primary text-lg">{sub.score} <span className="text-xs font-bold text-muted-foreground opacity-60">/ {sub.assignment?.max_score}</span></span>
+                    ) : (
+                      <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest px-2 py-1 bg-muted rounded-md">Дар интизорӣ</span>
+                    )}
+                  </td>
+                  <td className="text-sm text-foreground/80 max-w-[250px]">
+                    <span className="line-clamp-2">{sub.feedback || "—"}</span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </PremiumCard>
 
       {/* Submit Sheet */}
       <Sheet open={!!submitSheet} onOpenChange={() => setSubmitSheet(null)}>
-        <SheetContent className="sm:max-w-md">
+        <SheetContent className="sm:max-w-md w-full sm:w-[400px]">
           <SheetHeader className="mb-6">
-            <SheetTitle className="text-xl font-bold text-gray-800">Супоридани вазифа</SheetTitle>
-            <SheetDescription className="text-[#1e3a8a] font-medium">
+            <SheetTitle className="text-2xl font-black text-foreground">Супоридани вазифа</SheetTitle>
+            <SheetDescription className="text-primary font-bold text-base">
               {submitSheet?.title}
             </SheetDescription>
           </SheetHeader>
-          <div className="space-y-5">
-            <div>
-              <Label className="flex items-center gap-2 text-xs text-gray-500 mb-1">
-                <FileUp className="h-3.5 w-3.5" /> Линки файл (Google Drive/Dropbox)
+          <div className="space-y-6">
+            <div className="space-y-2">
+              <Label className="flex items-center gap-2 text-xs font-bold text-muted-foreground uppercase tracking-wider">
+                <FileUp className="h-4 w-4" /> Линки файл (Google Drive/Dropbox)
               </Label>
               <Input
                 value={submitForm.file_url}
                 onChange={e => setSubmitForm(p => ({ ...p, file_url: e.target.value }))}
                 placeholder="https://drive.google.com/…"
-                className="rounded-lg border-gray-200"
+                className="bg-background h-10"
               />
-              <p className="text-xs text-gray-400 mt-1">Линки маводи омодакардаатонро ворид кунед</p>
+              <p className="text-xs text-muted-foreground mt-1">Линки маводи омодакардаатонро ворид кунед (агар бошад)</p>
             </div>
-            <div>
-              <Label className="flex items-center gap-2 text-xs text-gray-500 mb-1">
-                <FileText className="h-3.5 w-3.5" /> Ҷавоби хаттӣ
+            <div className="space-y-2">
+              <Label className="flex items-center gap-2 text-xs font-bold text-muted-foreground uppercase tracking-wider">
+                <FileText className="h-4 w-4" /> Ҷавоби хаттӣ
               </Label>
               <Textarea
                 value={submitForm.text_answer}
                 onChange={e => setSubmitForm(p => ({ ...p, text_answer: e.target.value }))}
                 rows={8}
                 placeholder="Ҷавоби худро дар ин ҷо нависед..."
-                className="rounded-lg border-gray-200 resize-none"
+                className="bg-background resize-none"
               />
             </div>
           </div>
-          <SheetFooter className="mt-8 gap-2">
-            <Button variant="outline" className="flex-1 rounded-lg" onClick={() => setSubmitSheet(null)}>Бекор</Button>
+          <SheetFooter className="mt-8 flex-row gap-3 sm:justify-end">
+            <Button variant="outline" className="flex-1 sm:flex-none" onClick={() => setSubmitSheet(null)}>Бекор кардан</Button>
             <Button
-              className="flex-1 bg-[#1e3a8a] hover:bg-[#1e40af] text-white rounded-lg"
+              className="flex-1 sm:flex-none premium-btn-primary"
               onClick={() => { if (!submitForm.file_url && !submitForm.text_answer) return; submitHw.mutate(submitSheet.id); }}
               disabled={submitHw.isPending}
             >

@@ -1,17 +1,39 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Plus, UserPlus, KeyRound } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
+import { Plus, UserPlus, KeyRound, Search, GraduationCap, Loader2 } from "lucide-react";
+import { useForm } from "react-hook-form";
+import * as z from "zod";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
+import { PremiumCard } from "@/components/ui/PremiumCard";
+import { Skeleton } from "@/components/ui/skeleton";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { PageHeader, EmptyState } from "@/components/PageHeader";
 import { STUDY_FORMS, FUNDING_TYPES, useEnumLabels } from "@/lib/enums";
 import type { Database } from "@/integrations/supabase/types";
 
@@ -27,6 +49,27 @@ interface Student {
 }
 interface Profile { user_id: string; first_name: string | null; last_name: string | null; email: string | null; }
 
+// Zod Schema
+const studentSchema = z.object({
+  email: z.string().email("Почтаи электронӣ нодуруст аст"),
+  first_name: z.string().min(2, "Ном ҳатмӣ аст"),
+  last_name: z.string().min(2, "Насаб ҳатмӣ аст"),
+  middle_name: z.string().optional(),
+  phone: z.string().optional(),
+  student_id_number: z.string().min(1, "Рақами донишҷӯӣ ҳатмӣ аст"),
+  group_id: z.string().min(1, "Гурӯҳро интихоб кунед"),
+  faculty_id: z.string().min(1, "Факултетро интихоб кунед"),
+  course: z.number().min(1).max(6),
+  study_form: z.enum(["full_time", "part_time", "distance"]),
+  funding_type: z.enum(["budget", "contract"]),
+  admission_year: z.number().min(2000).max(new Date().getFullYear() + 1),
+  birth_date: z.string().optional(),
+  passport_number: z.string().optional(),
+  address: z.string().optional(),
+});
+
+type StudentFormValues = z.infer<typeof studentSchema>;
+
 export default function StudentsPage() {
   const { t, i18n } = useTranslation();
   const labels = useEnumLabels();
@@ -39,12 +82,19 @@ export default function StudentsPage() {
   const [creating, setCreating] = useState(false);
   const [tempPassword, setTempPassword] = useState<{ email: string; password: string } | null>(null);
   const [filterFac, setFilterFac] = useState<string>("all");
-  const [form, setForm] = useState({
-    email: "", first_name: "", last_name: "", middle_name: "", phone: "",
-    student_id_number: "", group_id: "", faculty_id: "", course: 1,
-    study_form: "full_time" as StudyForm, funding_type: "budget" as FundingType,
-    admission_year: new Date().getFullYear(), birth_date: "", passport_number: "", address: "",
+  const [search, setSearch] = useState("");
+
+  const form = useForm<StudentFormValues>({
+    resolver: zodResolver(studentSchema),
+    defaultValues: {
+      email: "", first_name: "", last_name: "", middle_name: "", phone: "",
+      student_id_number: "", group_id: "", faculty_id: "", course: 1,
+      study_form: "full_time" as StudyForm, funding_type: "budget" as FundingType,
+      admission_year: new Date().getFullYear(), birth_date: "", passport_number: "", address: "",
+    },
   });
+
+  const facultyId = form.watch("faculty_id");
 
   const load = async () => {
     setLoading(true);
@@ -55,7 +105,9 @@ export default function StudentsPage() {
     ]);
     if (s.error) toast.error(s.error.message);
     const studs = (s.data ?? []) as Student[];
-    setStudents(studs); setFaculties((f.data ?? []) as Faculty[]); setGroups((g.data ?? []) as Group[]);
+    setStudents(studs);
+    setFaculties((f.data ?? []) as Faculty[]);
+    setGroups((g.data ?? []) as Group[]);
 
     const userIds = studs.map((x) => x.user_id);
     if (userIds.length > 0) {
@@ -66,160 +118,327 @@ export default function StudentsPage() {
     }
     setLoading(false);
   };
+
   useEffect(() => { void load(); }, []);
 
-  const facName = (id: string) => { const f = faculties.find((x) => x.id === id); return f ? (i18n.language === "ru" ? f.name_ru : f.name_tg) : "—"; };
-  const grpName = (id: string) => groups.find((g) => g.id === id)?.name ?? "—";
-
   const openCreate = () => {
-    setForm({ email: "", first_name: "", last_name: "", middle_name: "", phone: "",
+    form.reset({
+      email: "", first_name: "", last_name: "", middle_name: "", phone: "",
       student_id_number: "", group_id: "", faculty_id: faculties[0]?.id ?? "", course: 1,
       study_form: "full_time", funding_type: "budget",
-      admission_year: new Date().getFullYear(), birth_date: "", passport_number: "", address: "" });
+      admission_year: new Date().getFullYear(), birth_date: "", passport_number: "", address: "",
+    });
     setOpen(true);
   };
 
-  const submit = async () => {
-    if (!form.email || !form.first_name || !form.last_name || !form.student_id_number || !form.group_id || !form.faculty_id) {
-      toast.error(t("common.required")); return;
-    }
+  const onSubmit = async (values: StudentFormValues) => {
     setCreating(true);
     try {
-      const { data, error } = await supabase.functions.invoke("admin-create-student", { body: form });
+      const { data, error } = await supabase.functions.invoke("admin-create-student", { body: values });
       if (error) throw error;
       const result = data as { temp_password: string; email: string };
       setTempPassword({ email: result.email, password: result.temp_password });
       toast.success(t("common.success"));
       setOpen(false);
       void load();
-    } catch (e) {
-      toast.error((e as Error).message);
-    } finally { setCreating(false); }
+    } catch (e: any) {
+      toast.error(e.message || "Хатогӣ ҳангоми эҷоди донишҷӯ");
+    } finally {
+      setCreating(false);
+    }
   };
 
-  const filteredGroups = form.faculty_id ? groups.filter((g) => g.faculty_id === form.faculty_id) : groups;
-  const visible = filterFac === "all" ? students : students.filter((s) => s.faculty_id === filterFac);
+  const filteredGroups = facultyId ? groups.filter((g) => g.faculty_id === facultyId) : groups;
+  
+  let visible = filterFac === "all" ? students : students.filter((s) => s.faculty_id === filterFac);
+  if (search.trim()) {
+    const q = search.toLowerCase();
+    visible = visible.filter((s) => {
+      const p = profiles.get(s.user_id);
+      const name = `${p?.first_name ?? ""} ${p?.last_name ?? ""}`.toLowerCase();
+      return name.includes(q) || s.student_id_number.toLowerCase().includes(q) || p?.email?.toLowerCase().includes(q);
+    });
+  }
+
+  const getFacultyName = (id: string) => {
+    const f = faculties.find((x) => x.id === id);
+    return f ? (i18n.language === "ru" ? f.name_ru : f.name_tg) : "—";
+  };
+  const getGroupName = (id: string) => groups.find((g) => g.id === id)?.name ?? "—";
 
   return (
-    <div className="space-y-4 max-w-7xl">
-      <PageHeader
-        title={t("nav.students")}
-        actions={<Button onClick={openCreate} className="bg-gradient-primary"><UserPlus className="h-4 w-4 mr-2" />{t("students.addStudent")}</Button>}
-      />
+    <div className="space-y-6 animate-in fade-in duration-500">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="smart-page-h1 flex items-center gap-2">
+            <GraduationCap className="h-6 w-6 text-primary" />
+            {t("nav.students")}
+          </h1>
+          <p className="smart-page-subtitle">
+            Идоракунии пойгоҳи маълумоти донишҷӯён
+          </p>
+        </div>
+        <Button onClick={openCreate} className="premium-btn-primary">
+          <UserPlus className="h-4 w-4 mr-2" />
+          {t("students.addStudent")}
+        </Button>
+      </div>
 
-      <Card><CardContent className="pt-6 space-y-4">
-        <div className="flex gap-3 items-center">
-          <Label className="text-xs">{t("common.filter")}:</Label>
-          <Select value={filterFac} onValueChange={setFilterFac}>
-            <SelectTrigger className="w-[280px]"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">{t("common.all")}</SelectItem>
-              {faculties.map((f) => <SelectItem key={f.id} value={f.id}>{i18n.language === "ru" ? f.name_ru : f.name_tg}</SelectItem>)}
-            </SelectContent>
-          </Select>
+      <PremiumCard className="p-0">
+        <div className="p-4 sm:p-6 border-b border-border/50 bg-muted/20 flex flex-col sm:flex-row gap-4 items-center">
+          <div className="relative w-full max-w-md">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder={t("common.search") || "Ҷустуҷӯ (Ном, почта, рамз)..."}
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="pl-9 h-10 bg-background"
+            />
+          </div>
+          <div className="flex items-center gap-2 w-full sm:w-auto ml-auto">
+            <span className="text-sm font-medium text-muted-foreground whitespace-nowrap">Факултет:</span>
+            <Select value={filterFac} onValueChange={setFilterFac}>
+              <SelectTrigger className="w-[200px] h-10 bg-background">
+                <SelectValue placeholder="Ҳамаи факултетҳо" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{t("common.all")}</SelectItem>
+                {faculties.map((f) => (
+                  <SelectItem key={f.id} value={f.id}>
+                    {i18n.language === "ru" ? f.name_ru : f.name_tg}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
         </div>
-        <div className="rounded-md border overflow-hidden">
-          <Table>
-            <TableHeader><TableRow>
-              <TableHead>{t("students.studentId")}</TableHead>
-              <TableHead>{t("students.fullName")}</TableHead>
-              <TableHead>{t("students.group")}</TableHead>
-              <TableHead>{t("students.course")}</TableHead>
-              <TableHead>{t("students.studyForm")}</TableHead>
-              <TableHead>{t("students.fundingType")}</TableHead>
-              <TableHead>{t("common.status")}</TableHead>
-            </TableRow></TableHeader>
-            <TableBody>
-              {loading ? <TableRow><TableCell colSpan={7} className="text-center py-8 text-sm text-muted-foreground">{t("common.loading")}</TableCell></TableRow>
-                : visible.length === 0 ? <TableRow><TableCell colSpan={7}><EmptyState /></TableCell></TableRow>
-                  : visible.map((s) => {
-                    const p = profiles.get(s.user_id);
-                    return (
-                      <TableRow key={s.id}>
-                        <TableCell className="font-mono text-xs">{s.student_id_number}</TableCell>
-                        <TableCell className="font-medium">{p ? `${p.last_name ?? ""} ${p.first_name ?? ""}` : "—"}<div className="text-xs text-muted-foreground">{p?.email}</div></TableCell>
-                        <TableCell>{grpName(s.group_id)}</TableCell>
-                        <TableCell>{s.course}</TableCell>
-                        <TableCell><Badge variant="outline">{labels.studyForm(s.study_form)}</Badge></TableCell>
-                        <TableCell>{labels.fundingType(s.funding_type)}</TableCell>
-                        <TableCell><Badge variant="secondary">{labels.studentStatus(s.status)}</Badge></TableCell>
-                      </TableRow>
-                    );
-                  })}
-            </TableBody>
-          </Table>
+
+        <div className="overflow-x-auto">
+          <table className="smart-table">
+            <thead>
+              <tr>
+                <th>{t("students.studentId")}</th>
+                <th>{t("students.fullName")}</th>
+                <th>{t("students.group")}</th>
+                <th>{t("students.course")}</th>
+                <th>{t("students.studyForm")}</th>
+                <th>{t("students.fundingType")}</th>
+                <th>{t("common.status")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {loading ? (
+                Array.from({ length: 4 }).map((_, i) => (
+                  <tr key={i}>
+                    <td><Skeleton className="h-5 w-16" /></td>
+                    <td><div className="space-y-1"><Skeleton className="h-5 w-32" /><Skeleton className="h-4 w-24" /></div></td>
+                    <td><Skeleton className="h-5 w-16" /></td>
+                    <td><Skeleton className="h-5 w-8" /></td>
+                    <td><Skeleton className="h-5 w-24" /></td>
+                    <td><Skeleton className="h-5 w-24" /></td>
+                    <td><Skeleton className="h-5 w-16" /></td>
+                  </tr>
+                ))
+              ) : visible.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="text-center py-12 text-muted-foreground">
+                    <div className="flex flex-col items-center gap-2">
+                      <GraduationCap className="h-8 w-8 opacity-20" />
+                      <p>Донишҷӯён ёфт нашуданд</p>
+                    </div>
+                  </td>
+                </tr>
+              ) : (
+                visible.map((s) => {
+                  const p = profiles.get(s.user_id);
+                  return (
+                    <tr key={s.id} className="group">
+                      <td className="font-mono text-xs text-muted-foreground">{s.student_id_number}</td>
+                      <td>
+                        <div className="font-medium text-[14px] text-foreground">
+                          {p ? `${p.last_name ?? ""} ${p.first_name ?? ""}` : "—"}
+                        </div>
+                        <div className="text-[12px] text-muted-foreground">{p?.email}</div>
+                      </td>
+                      <td className="font-medium text-[13.5px]">{getGroupName(s.group_id)}</td>
+                      <td>{s.course}</td>
+                      <td><Badge variant="outline" className="font-normal">{labels.studyForm(s.study_form)}</Badge></td>
+                      <td className="text-[13px]">{labels.fundingType(s.funding_type)}</td>
+                      <td>
+                        <Badge className={`smart-badge ${s.status === 'active' ? 'smart-badge--success' : s.status === 'graduated' ? 'smart-badge--violet' : 'smart-badge--danger'}`}>
+                          {labels.studentStatus(s.status)}
+                        </Badge>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
         </div>
-      </CardContent></Card>
+      </PremiumCard>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>{t("students.addStudent")}</DialogTitle>
-            <DialogDescription>{t("students.tempPassword")}</DialogDescription>
+        <DialogContent className="sm:max-w-[700px] max-h-[90vh] flex flex-col p-0 overflow-hidden">
+          <DialogHeader className="px-6 py-4 border-b border-border/50 shrink-0">
+            <DialogTitle className="text-xl">{t("students.addStudent")}</DialogTitle>
+            <DialogDescription className="text-[13px]">
+              {t("students.tempPassword")}
+            </DialogDescription>
           </DialogHeader>
-          <div className="grid grid-cols-2 gap-3 max-h-[60vh] overflow-y-auto pr-2">
-            <div className="space-y-1.5"><Label>{t("auth.email")} *</Label><Input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></div>
-            <div className="space-y-1.5"><Label>{t("students.studentId")} *</Label><Input value={form.student_id_number} onChange={(e) => setForm({ ...form, student_id_number: e.target.value })} /></div>
-            <div className="space-y-1.5"><Label>{t("students.lastName")} *</Label><Input value={form.last_name} onChange={(e) => setForm({ ...form, last_name: e.target.value })} /></div>
-            <div className="space-y-1.5"><Label>{t("students.firstName")} *</Label><Input value={form.first_name} onChange={(e) => setForm({ ...form, first_name: e.target.value })} /></div>
-            <div className="space-y-1.5"><Label>{t("students.middleName")}</Label><Input value={form.middle_name} onChange={(e) => setForm({ ...form, middle_name: e.target.value })} /></div>
-            <div className="space-y-1.5"><Label>{t("students.phone")}</Label><Input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></div>
+          
+          <div className="overflow-y-auto px-6 py-4">
+            <Form {...form}>
+              <form id="student-create-form" onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                <div className="space-y-4">
+                  <h3 className="text-sm font-semibold text-primary uppercase tracking-wider">Маълумоти шахсӣ</h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <FormField control={form.control} name="first_name" render={({ field }) => (
+                      <FormItem><FormLabel>Ном *</FormLabel><FormControl><Input placeholder="Ном..." {...field} /></FormControl><FormMessage /></FormItem>
+                    )} />
+                    <FormField control={form.control} name="last_name" render={({ field }) => (
+                      <FormItem><FormLabel>Насаб *</FormLabel><FormControl><Input placeholder="Насаб..." {...field} /></FormControl><FormMessage /></FormItem>
+                    )} />
+                    <FormField control={form.control} name="middle_name" render={({ field }) => (
+                      <FormItem><FormLabel>Номи падар</FormLabel><FormControl><Input placeholder="Номи падар..." {...field} /></FormControl><FormMessage /></FormItem>
+                    )} />
+                    <FormField control={form.control} name="birth_date" render={({ field }) => (
+                      <FormItem><FormLabel>Санаи таваллуд</FormLabel><FormControl><Input type="date" {...field} /></FormControl><FormMessage /></FormItem>
+                    )} />
+                    <FormField control={form.control} name="passport_number" render={({ field }) => (
+                      <FormItem><FormLabel>Рақами шиноснома</FormLabel><FormControl><Input placeholder="Масалан: A1234567" {...field} /></FormControl><FormMessage /></FormItem>
+                    )} />
+                    <FormField control={form.control} name="address" render={({ field }) => (
+                      <FormItem><FormLabel>Суроға</FormLabel><FormControl><Input placeholder="Суроғаи зист..." {...field} /></FormControl><FormMessage /></FormItem>
+                    )} />
+                  </div>
+                </div>
 
-            <div className="space-y-1.5"><Label>{t("students.faculty")} *</Label>
-              <Select value={form.faculty_id} onValueChange={(v) => setForm({ ...form, faculty_id: v, group_id: "" })}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>{faculties.map((f) => <SelectItem key={f.id} value={f.id}>{i18n.language === "ru" ? f.name_ru : f.name_tg}</SelectItem>)}</SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-1.5"><Label>{t("students.group")} *</Label>
-              <Select value={form.group_id} onValueChange={(v) => { const g = groups.find((x) => x.id === v); setForm({ ...form, group_id: v, course: g?.course ?? form.course }); }} disabled={!form.faculty_id}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>{filteredGroups.map((g) => <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>)}</SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-1.5"><Label>{t("students.course")} *</Label>
-              <Select value={String(form.course)} onValueChange={(v) => setForm({ ...form, course: Number(v) })}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>{[1,2,3,4,5,6].map((c) => <SelectItem key={c} value={String(c)}>{c}</SelectItem>)}</SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-1.5"><Label>{t("students.admissionYear")} *</Label><Input type="number" value={form.admission_year} onChange={(e) => setForm({ ...form, admission_year: Number(e.target.value) })} /></div>
-            <div className="space-y-1.5"><Label>{t("students.studyForm")}</Label>
-              <Select value={form.study_form} onValueChange={(v) => setForm({ ...form, study_form: v as StudyForm })}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>{STUDY_FORMS.map((s) => <SelectItem key={s} value={s}>{labels.studyForm(s)}</SelectItem>)}</SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-1.5"><Label>{t("students.fundingType")}</Label>
-              <Select value={form.funding_type} onValueChange={(v) => setForm({ ...form, funding_type: v as FundingType })}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>{FUNDING_TYPES.map((f) => <SelectItem key={f} value={f}>{labels.fundingType(f)}</SelectItem>)}</SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-1.5"><Label>{t("students.birthDate")}</Label><Input type="date" value={form.birth_date} onChange={(e) => setForm({ ...form, birth_date: e.target.value })} /></div>
-            <div className="space-y-1.5"><Label>{t("students.passport")}</Label><Input value={form.passport_number} onChange={(e) => setForm({ ...form, passport_number: e.target.value })} /></div>
-            <div className="space-y-1.5 col-span-2"><Label>{t("students.address")}</Label><Input value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} /></div>
+                <div className="space-y-4">
+                  <h3 className="text-sm font-semibold text-primary uppercase tracking-wider">Тамос ва Дастрасӣ</h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <FormField control={form.control} name="email" render={({ field }) => (
+                      <FormItem><FormLabel>Почтаи электронӣ (Барои воридшавӣ) *</FormLabel><FormControl><Input type="email" placeholder="student@example.com" {...field} /></FormControl><FormMessage /></FormItem>
+                    )} />
+                    <FormField control={form.control} name="phone" render={({ field }) => (
+                      <FormItem><FormLabel>Телефон</FormLabel><FormControl><Input placeholder="+992..." {...field} /></FormControl><FormMessage /></FormItem>
+                    )} />
+                  </div>
+                </div>
+
+                <div className="space-y-4">
+                  <h3 className="text-sm font-semibold text-primary uppercase tracking-wider">Маълумоти таълимӣ</h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <FormField control={form.control} name="student_id_number" render={({ field }) => (
+                      <FormItem><FormLabel>Рақами донишҷӯӣ *</FormLabel><FormControl><Input placeholder="Масалан: S-2023-001" {...field} /></FormControl><FormMessage /></FormItem>
+                    )} />
+                    <FormField control={form.control} name="admission_year" render={({ field }) => (
+                      <FormItem><FormLabel>Соли қабул *</FormLabel><FormControl><Input type="number" {...field} onChange={(e) => field.onChange(Number(e.target.value))} /></FormControl><FormMessage /></FormItem>
+                    )} />
+                    
+                    <FormField control={form.control} name="faculty_id" render={({ field }) => (
+                      <FormItem><FormLabel>Факултет *</FormLabel>
+                        <Select onValueChange={(v) => { field.onChange(v); form.setValue("group_id", ""); }} value={field.value}>
+                          <FormControl><SelectTrigger><SelectValue placeholder="Интихоб кунед..." /></SelectTrigger></FormControl>
+                          <SelectContent>{faculties.map((f) => <SelectItem key={f.id} value={f.id}>{i18n.language === "ru" ? f.name_ru : f.name_tg}</SelectItem>)}</SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )} />
+                    
+                    <FormField control={form.control} name="group_id" render={({ field }) => (
+                      <FormItem><FormLabel>Гурӯҳ *</FormLabel>
+                        <Select disabled={!facultyId} onValueChange={(v) => {
+                          field.onChange(v);
+                          const g = groups.find((x) => x.id === v);
+                          if (g) form.setValue("course", g.course);
+                        }} value={field.value}>
+                          <FormControl><SelectTrigger><SelectValue placeholder="Интихоб кунед..." /></SelectTrigger></FormControl>
+                          <SelectContent>{filteredGroups.map((g) => <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>)}</SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )} />
+
+                    <FormField control={form.control} name="course" render={({ field }) => (
+                      <FormItem><FormLabel>Курс *</FormLabel>
+                        <Select onValueChange={(v) => field.onChange(Number(v))} value={String(field.value)}>
+                          <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
+                          <SelectContent>{[1,2,3,4,5,6].map((c) => <SelectItem key={c} value={String(c)}>{c}</SelectItem>)}</SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )} />
+
+                    <FormField control={form.control} name="study_form" render={({ field }) => (
+                      <FormItem><FormLabel>Шакли таҳсил</FormLabel>
+                        <Select onValueChange={field.onChange} value={field.value}>
+                          <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
+                          <SelectContent>{STUDY_FORMS.map((s) => <SelectItem key={s} value={s}>{labels.studyForm(s)}</SelectItem>)}</SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )} />
+
+                    <FormField control={form.control} name="funding_type" render={({ field }) => (
+                      <FormItem><FormLabel>Навъи маблағгузорӣ</FormLabel>
+                        <Select onValueChange={field.onChange} value={field.value}>
+                          <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
+                          <SelectContent>{FUNDING_TYPES.map((f) => <SelectItem key={f} value={f}>{labels.fundingType(f)}</SelectItem>)}</SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )} />
+                  </div>
+                </div>
+              </form>
+            </Form>
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setOpen(false)} disabled={creating}>{t("common.cancel")}</Button>
-            <Button onClick={submit} disabled={creating} className="bg-gradient-primary">{creating ? t("common.saving") : t("common.save")}</Button>
+
+          <DialogFooter className="px-6 py-4 border-t border-border/50 shrink-0 bg-muted/20">
+            <Button type="button" variant="outline" onClick={() => setOpen(false)} disabled={creating}>
+              Бекор кардан
+            </Button>
+            <Button type="submit" form="student-create-form" className="premium-btn-primary" disabled={creating}>
+              {creating && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {creating ? "Дар ҳоли эҷод..." : "Эҷод кардан"}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
       <Dialog open={!!tempPassword} onOpenChange={(o) => !o && setTempPassword(null)}>
-        <DialogContent>
+        <DialogContent className="sm:max-w-[450px]">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2"><KeyRound className="h-5 w-5 text-primary" />{t("students.tempPassword")}</DialogTitle>
-            <DialogDescription>Захира кунед, дигар нишон дода намешавад / Сохраните, больше показано не будет</DialogDescription>
+            <DialogTitle className="flex items-center gap-2">
+              <KeyRound className="h-5 w-5 text-primary" />
+              Рамзи муваққатӣ
+            </DialogTitle>
+            <DialogDescription className="text-destructive font-medium mt-2">
+              Лутфан ин маълумотро ҳозир нусхабардорӣ кунед. Он дигар ба шумо нишон дода намешавад!
+            </DialogDescription>
           </DialogHeader>
           {tempPassword && (
-            <div className="space-y-3">
-              <div><Label className="text-xs">{t("auth.email")}</Label><Input readOnly value={tempPassword.email} className="font-mono" /></div>
-              <div><Label className="text-xs">{t("auth.password")}</Label><Input readOnly value={tempPassword.password} className="font-mono text-base" /></div>
+            <div className="space-y-4 p-4 bg-muted/30 rounded-lg border">
+              <div className="space-y-1">
+                <Label className="text-xs text-muted-foreground uppercase tracking-wider">{t("auth.email")}</Label>
+                <div className="font-mono text-[14px] p-2 bg-background border rounded-md select-all">
+                  {tempPassword.email}
+                </div>
+              </div>
+              <div className="space-y-1">
+                <Label className="text-xs text-muted-foreground uppercase tracking-wider">{t("auth.password")}</Label>
+                <div className="font-mono text-[16px] font-bold p-2 bg-background border border-primary/30 text-primary rounded-md select-all">
+                  {tempPassword.password}
+                </div>
+              </div>
             </div>
           )}
-          <DialogFooter><Button onClick={() => setTempPassword(null)}>{t("common.close")}</Button></DialogFooter>
+          <DialogFooter>
+            <Button onClick={() => setTempPassword(null)} className="premium-btn-primary w-full">
+              Фаҳмидам ва нусхабардорӣ кардам
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

@@ -1,9 +1,19 @@
 // AI Assistant — RBAC-scoped chat with analytics tools, CSV/PDF export.
 // Premium/Apple-style redesign — Loop 2.
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useMemo, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import {
   Loader2,
   Send,
@@ -13,6 +23,7 @@ import {
   FileText,
   Trash2,
   ArrowDown,
+  Download,
 } from "lucide-react";
 import { toast } from "sonner";
 import ReactMarkdown from "react-markdown";
@@ -113,12 +124,34 @@ export default function AIAssistantPage() {
     toast.success(`PDF тайёр шуд: ${call.result.rows.length} сатр`);
   };
 
+  const [clearDialogOpen, setClearDialogOpen] = useState(false);
+
   const clear = () => {
     if (messages.length === 0) return;
-    if (confirm("Сӯҳбатро тоза кардан мехоҳед?")) setMessages([]);
+    setClearDialogOpen(true);
   };
 
   return (
+    <>
+    <AlertDialog open={clearDialogOpen} onOpenChange={setClearDialogOpen}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Сӯҳбатро тоза кунем?</AlertDialogTitle>
+          <AlertDialogDescription>
+            Ҳамаи паёмҳо нест мешаванд. Ин амал баргардонида намешавад.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Бекор кардан</AlertDialogCancel>
+          <AlertDialogAction
+            className="bg-rose-600 hover:bg-rose-700"
+            onClick={() => { setMessages([]); setClearDialogOpen(false); }}
+          >
+            Тоза кардан
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
     <PremiumPage
       eyebrow="AI Ёрдамчӣ"
       title="Таҳлили зеҳнӣ ва ҳисоботҳо"
@@ -243,6 +276,17 @@ export default function AIAssistantPage() {
         </div>
       </PremiumCard>
     </PremiumPage>
+    </>
+  );
+}
+
+/** Convert "📄 filename.pdf" or "filename.csv" patterns in AI text into
+ *  special markdown links so ReactMarkdown can render them as download buttons. */
+function injectFileLinks(content: string): string {
+  return content.replace(
+    /(?:📄\s*)?([\w\-А-Яа-яёЁҒғҶҷҚқӢӣӮӯҲҳ]+\.(pdf|csv))/gi,
+    (_match, filename, ext) =>
+      `[📄 ${filename}](download://${ext}/${encodeURIComponent(filename)})`,
   );
 }
 
@@ -256,6 +300,58 @@ function MessageBubble({
   onPdf: (c: ToolCall) => void;
 }) {
   const isUser = msg.role === "user";
+
+  // Pre-process content so file mentions become clickable links
+  const processedContent = useMemo(
+    () => (isUser ? msg.content : injectFileLinks(msg.content || "_..._")),
+    [isUser, msg.content],
+  );
+
+  // Click handler for download:// links embedded in markdown
+  const handleDownloadLink = useCallback(
+    (href: string) => {
+      const m = href.match(/^download:\/\/(\w+)\//);
+      if (!m) return;
+      const ext = m[1]; // "pdf" or "csv"
+      // Use the first tool_call with rows, or the first one available
+      const call = msg.tool_calls?.find((tc) => tc.result?.rows?.length);
+      if (!call) {
+        toast.info("Маълумот барои зеркашӣ мавҷуд нест");
+        return;
+      }
+      if (ext === "pdf") onPdf(call);
+      else onCsv(call);
+    },
+    [msg.tool_calls, onCsv, onPdf],
+  );
+
+  // Custom ReactMarkdown components — intercept download:// links
+  const markdownComponents = useMemo(
+    () => ({
+      a: ({ href, children }: { href?: string; children?: React.ReactNode }) => {
+        if (href?.startsWith("download://")) {
+          return (
+            <button
+              type="button"
+              onClick={() => handleDownloadLink(href)}
+              className="inline-flex items-center gap-1 text-primary font-semibold underline decoration-primary/40 hover:decoration-primary transition-colors cursor-pointer"
+              title="Зеркашӣ кардан"
+            >
+              {children}
+              <Download className="h-3 w-3 shrink-0" />
+            </button>
+          );
+        }
+        return (
+          <a href={href} target="_blank" rel="noopener noreferrer" className="text-primary underline">
+            {children}
+          </a>
+        );
+      },
+    }),
+    [handleDownloadLink],
+  );
+
   return (
     <div className={cn("flex gap-3", isUser ? "justify-end" : "justify-start")}>
       {!isUser && (
@@ -275,7 +371,7 @@ function MessageBubble({
           <p className="whitespace-pre-wrap text-sm font-medium leading-relaxed">{msg.content}</p>
         ) : (
           <div className="prose prose-sm max-w-none prose-slate prose-table:text-xs prose-th:bg-slate-50 prose-th:px-2 prose-th:py-1.5 prose-th:text-left prose-th:font-semibold prose-td:px-2 prose-td:py-1.5 prose-td:border-slate-100 prose-table:rounded-lg prose-table:overflow-hidden">
-            <ReactMarkdown>{msg.content || "_..._"}</ReactMarkdown>
+            <ReactMarkdown components={markdownComponents as any}>{processedContent}</ReactMarkdown>
           </div>
         )}
 

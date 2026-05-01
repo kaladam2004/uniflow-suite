@@ -10,6 +10,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card } from "@/components/ui/card";
 import {
+  Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle,
+} from "@/components/ui/dialog";
+import {
   FileText, Book, Users, Info, ListOrdered,
   Layers, Database, Terminal, Settings,
   ShieldCheck, Percent, Calculator,
@@ -61,7 +64,9 @@ export default function SyllabusPage() {
   const [selectedSyllabus, setSelectedSyllabus] = useState<any>(null);
   const [activeSection, setActiveSection] = useState("general");
   const [aiWizardSyllabus, setAiWizardSyllabus] = useState<any>(null);
-  
+  const [createOpen, setCreateOpen] = useState(false);
+  const [newLoadId, setNewLoadId] = useState("");
+
   // Local form state for the editor
   const [formData, setFormData] = useState<Record<string, any>>({});
 
@@ -76,17 +81,94 @@ export default function SyllabusPage() {
     queryKey: ["syllabi", user?.id],
     queryFn: async () => {
       let q = supabase.from("syllabi").select(`
-        *, 
-        subject:subjects(name_tg, code, total_hours), 
-        group:groups(name), 
+        *,
+        subject:subjects(name_tg, code),
+        group:groups(name),
         teacher:profiles!syllabi_teacher_id_fkey(first_name, last_name)
       `).is("deleted_at", null);
-      
+
       if (isTeacher) q = q.eq("teacher_id", user?.id!);
-      
+
       const { data } = await q.order("created_at", { ascending: false });
       return data ?? [];
     },
+  });
+
+  // Fetch active semester for syllabus creation
+  const { data: activeSemester } = useQuery({
+    queryKey: ["active-semester-for-syllabus"],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("semesters")
+        .select("id, type")
+        .eq("is_current", true)
+        .maybeSingle();
+      return data;
+    },
+    enabled: isTeacher,
+  });
+
+  // Fetch teacher loads to populate create form (subject + group combos)
+  const { data: teacherLoads = [] } = useQuery({
+    queryKey: ["teacher-loads-for-syllabus", user?.id, activeSemester?.id],
+    enabled: isTeacher && !!user?.id && !!activeSemester?.id,
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("teacher_loads")
+        .select("id, subject:subjects(id, name_tg, code), group:groups(id, name)")
+        .eq("teacher_id", user!.id)
+        .eq("semester_id", activeSemester!.id)
+        .is("deleted_at", null);
+      return data ?? [];
+    },
+  });
+
+  // Create new syllabus mutation — uses teacher_load_id (includes subject, group, semester)
+  const createSyllabus = useMutation({
+    mutationFn: async () => {
+      if (!newLoadId) throw new Error("Юкламаро интихоб кунед");
+      const load = (teacherLoads as any[]).find((l: any) => l.id === newLoadId);
+      if (!load) throw new Error("Юклама ёфт нашуд");
+
+      const subjectId = load.subject?.id;
+      const groupId = load.group?.id;
+      const semesterId = activeSemester!.id;
+
+      // Check if already exists
+      const { data: existing } = await supabase
+        .from("syllabi")
+        .select("id")
+        .eq("teacher_id", user!.id)
+        .eq("subject_id", subjectId)
+        .eq("group_id", groupId)
+        .is("deleted_at", null)
+        .maybeSingle();
+      if (existing) throw new Error("Барои ин фан ва гурӯҳ силлабус аллакай вуҷуд дорад");
+
+      const { data, error } = await supabase
+        .from("syllabi")
+        .insert({
+          teacher_id: user!.id,
+          teacher_load_id: newLoadId,
+          subject_id: subjectId,
+          group_id: groupId,
+          semester_id: semesterId,
+          status: "draft",
+        })
+        .select(`*, subject:subjects(name_tg, code), group:groups(name), teacher:profiles!syllabi_teacher_id_fkey(first_name, last_name)`)
+        .single();
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: (created) => {
+      queryClient.invalidateQueries({ queryKey: ["syllabi"] });
+      setCreateOpen(false);
+      setNewLoadId("");
+      toast.success("Силлабус эҷод шуд");
+      // Auto-open editor immediately
+      handleEdit(created);
+    },
+    onError: (e: any) => toast.error(e.message),
   });
 
   // Fetch topics for the selected syllabus
@@ -108,9 +190,20 @@ export default function SyllabusPage() {
 
   const saveSyllabus = useMutation({
     mutationFn: async () => {
+      // Save all editable section fields
       const payload: Record<string, unknown> = {
         description: formData.description,
         objectives: formData.objectives,
+        content: formData.content,
+        section_iii_description: formData.section_iii_description,
+        section_v_content: formData.section_v_content,
+        section_vi_practice: formData.section_vi_practice,
+        section_vii_coursework: formData.section_vii_coursework,
+        section_viii_lab: formData.section_viii_lab,
+        section_ix_literature: formData.section_ix_literature,
+        section_x_technical: formData.section_x_technical,
+        section_xi_methodology: formData.section_xi_methodology,
+        section_xii_independent: formData.section_xii_independent,
       };
       const { error } = await supabase
         .from("syllabi")
@@ -120,7 +213,7 @@ export default function SyllabusPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["syllabi"] });
-      toast.success("Силлабус муваффақият захира шуд");
+      toast.success("Силлабус муваффақият захира шуд ✓");
     },
     onError: (e: any) => toast.error(e.message),
   });
@@ -154,6 +247,12 @@ export default function SyllabusPage() {
     if (key === null) return formData[col] ?? fallback;
     return (formData[col] ?? {})[key] ?? fallback;
   };
+
+  // Selected load details for preview in dialog
+  const selectedLoad = useMemo(
+    () => (teacherLoads as any[]).find((l: any) => l.id === newLoadId) ?? null,
+    [newLoadId, teacherLoads],
+  );
 
   if (activeTab === "editor" && selectedSyllabus) {
     return (
@@ -209,13 +308,13 @@ export default function SyllabusPage() {
             {/* Context Header */}
             <div className="flex items-start justify-between border-b border-slate-100 pb-10">
               <div className="space-y-2">
-                <h2 className="text-4xl font-black text-slate-800 leading-tight">{selectedSyllabus.subject?.name_tg}</h2>
+                <h2 className="smart-page-h1 text-3xl">{selectedSyllabus.subject?.name_tg}</h2>
                 <div className="flex flex-wrap items-center gap-3 text-slate-400 font-bold text-xs uppercase tracking-widest">
-                  <Badge variant="outline" className="bg-slate-50 border-slate-200 text-slate-500 font-black">{selectedSyllabus.subject?.code}</Badge>
+                  <Badge variant="outline" className="bg-slate-50 border-slate-200 text-slate-500 font-black tracking-widest">{selectedSyllabus.subject?.code}</Badge>
                   <span>·</span>
-                  <span>{selectedSyllabus.group?.name}</span>
+                  <span className="text-foreground">{selectedSyllabus.group?.name}</span>
                   <span>·</span>
-                  <span>{selectedSyllabus.teacher?.first_name} {selectedSyllabus.teacher?.last_name}</span>
+                  <span className="text-foreground">{selectedSyllabus.teacher?.first_name} {selectedSyllabus.teacher?.last_name}</span>
                 </div>
               </div>
               <Badge className={cn("px-4 py-1.5 rounded-full border text-[10px] font-black uppercase tracking-widest animate-pulse", STATUS_STYLE[selectedSyllabus.status])}>
@@ -234,24 +333,23 @@ export default function SyllabusPage() {
                     </PremiumCard>
                     <PremiumCard title="Масъул" icon={Users}>
                       <p className="font-bold text-slate-800">{selectedSyllabus.teacher?.first_name} {selectedSyllabus.teacher?.last_name}</p>
-                      <Input value={getFieldValue("content", "position")} onChange={e => updateField("content", "position", e.target.value)} placeholder="Вазифа..." disabled={!canEdit} className="mt-2 h-9 rounded-xl border-slate-100 bg-slate-50/50" />
+                      <Input value={getFieldValue("section_general", "position")} onChange={e => updateField("section_general", "position", e.target.value)} placeholder="Вазифа..." disabled={!canEdit} className="mt-2 h-9 rounded-xl border-slate-100 bg-slate-50/50" />
                     </PremiumCard>
                   </div>
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                    <FieldGroup label="Кредитҳо" value={getFieldValue("content", "credits", "5")} onChange={v => updateField("content", "credits", v)} disabled={!canEdit} />
-                    <FieldGroup label="Соатҳо" value={selectedSyllabus.subject?.total_hours?.toString() || "0"} disabled={true} />
-                    <FieldGroup label="Шакли имтиҳон" value={getFieldValue("content", "exam_form", "Тестӣ")} onChange={v => updateField("content", "exam_form", v)} disabled={!canEdit} />
-                    <FieldGroup label="Семестр" value={getFieldValue("content", "semester", "1")} onChange={v => updateField("content", "semester", v)} disabled={!canEdit} />
+                  <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                    <FieldGroup label="Кредитҳо" value={getFieldValue("section_general", "credits", "5")} onChange={v => updateField("section_general", "credits", v)} disabled={!canEdit} />
+                    <FieldGroup label="Шакли имтиҳон" value={getFieldValue("section_general", "exam_form", "Тестӣ")} onChange={v => updateField("section_general", "exam_form", v)} disabled={!canEdit} />
+                    <FieldGroup label="Семестр" value={getFieldValue("section_general", "semester", "1")} onChange={v => updateField("section_general", "semester", v)} disabled={!canEdit} />
                   </div>
                 </div>
               )}
 
               {activeSection === "contacts" && (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                  <FieldArea label="Телефон" value={getFieldValue("content", "phone")} onChange={v => updateField("content", "phone", v)} disabled={!canEdit} placeholder="+992..." />
-                  <FieldArea label="Email" value={getFieldValue("content", "email")} onChange={v => updateField("content", "email", v)} disabled={!canEdit} placeholder="user@domain.com" />
-                  <FieldArea label="Кабинет" value={getFieldValue("content", "office")} onChange={v => updateField("content", "office", v)} disabled={!canEdit} />
-                  <FieldArea label="Соатҳои қабул" value={getFieldValue("content", "consultation")} onChange={v => updateField("content", "consultation", v)} disabled={!canEdit} />
+                  <FieldArea label="Телефон" value={getFieldValue("section_contacts", "phone")} onChange={v => updateField("section_contacts", "phone", v)} disabled={!canEdit} placeholder="+992..." />
+                  <FieldArea label="Email" value={getFieldValue("section_contacts", "email")} onChange={v => updateField("section_contacts", "email", v)} disabled={!canEdit} placeholder="user@domain.com" />
+                  <FieldArea label="Кабинет" value={getFieldValue("section_contacts", "office")} onChange={v => updateField("section_contacts", "office", v)} disabled={!canEdit} />
+                  <FieldArea label="Соатҳои қабул" value={getFieldValue("section_contacts", "consultation")} onChange={v => updateField("section_contacts", "consultation", v)} disabled={!canEdit} />
                 </div>
               )}
 
@@ -266,8 +364,8 @@ export default function SyllabusPage() {
               {activeSection === "calendar" && (
                 <div className="space-y-6">
                   <div className="flex items-center justify-between">
-                    <h3 className="font-black text-slate-800 uppercase tracking-widest text-sm">Ҷадвали тақвимии мавзӯъҳо</h3>
-                    <Badge className="bg-slate-800 text-white font-mono">{topics.length} МАВЗӮЪ</Badge>
+                    <h3 className="text-sm font-black uppercase tracking-[0.2em] text-slate-500">Ҷадвали тақвимии мавзӯъҳо</h3>
+                    <Badge className="bg-slate-900 text-white font-mono tracking-widest">{topics.length} МАВЗӮЪ</Badge>
                   </div>
                   <div className="space-y-2">
                     {topics.map((t: any) => (
@@ -343,15 +441,108 @@ export default function SyllabusPage() {
 
   return (
     <>
+    {/* Create Syllabus Dialog */}
+    {isTeacher && (
+      <Dialog open={createOpen} onOpenChange={(o) => { setCreateOpen(o); if (!o) setNewLoadId(""); }}>
+        <DialogContent className="rounded-3xl max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-black text-slate-800">Силлабуси нав эҷод кардан</DialogTitle>
+            <p className="text-sm text-slate-500 mt-1">
+              Юкламаи ҷориро интихоб кунед — системаи силлабусро автоматӣ месозад.
+            </p>
+          </DialogHeader>
+
+          <div className="space-y-4 py-2">
+            <div className="space-y-2">
+              <Label className="text-xs font-black uppercase tracking-widest text-slate-400">Фан · Гурӯҳ</Label>
+              <Select value={newLoadId} onValueChange={setNewLoadId}>
+                <SelectTrigger className="h-12 rounded-2xl border-slate-200 font-semibold">
+                  <SelectValue placeholder="Юкламаро интихоб кунед..." />
+                </SelectTrigger>
+                <SelectContent className="rounded-2xl">
+                  {(teacherLoads as any[]).length === 0 ? (
+                    <div className="p-4 text-sm text-slate-400 text-center">
+                      Барои семестри ҷорӣ юклама ёфт нашуд
+                    </div>
+                  ) : (
+                    (teacherLoads as any[]).map((l: any) => (
+                      <SelectItem key={l.id} value={l.id}>
+                        <span className="font-semibold">{l.subject?.name_tg}</span>
+                        <span className="text-slate-400 ml-2">— {l.group?.name}</span>
+                      </SelectItem>
+                    ))
+                  )}
+                </SelectContent>
+              </Select>
+            </div>
+
+            {selectedLoad && (
+              <div className="rounded-2xl border border-indigo-100 bg-indigo-50/60 p-4 space-y-2">
+                <div className="flex items-center gap-2 text-indigo-700 font-black text-xs uppercase tracking-widest">
+                  <FileText className="h-3.5 w-3.5" /> Хулоса
+                </div>
+                <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
+                  <span className="text-slate-500">Фан:</span>
+                  <span className="font-semibold text-slate-800">{selectedLoad.subject?.name_tg}</span>
+                  <span className="text-slate-500">Рамзи фан:</span>
+                  <span className="font-mono text-xs font-bold text-slate-600">{selectedLoad.subject?.code}</span>
+                  <span className="text-slate-500">Гурӯҳ:</span>
+                  <span className="font-semibold text-slate-800">{selectedLoad.group?.name}</span>
+                </div>
+                <p className="text-xs text-indigo-600 font-medium pt-1 border-t border-indigo-100 mt-2">
+                  Ҳолат: <strong>Лоиҳа</strong> — пур кун, баъд барои тасдиқ фирист
+                </p>
+              </div>
+            )}
+
+            {(teacherLoads as any[]).length === 0 && activeSemester && (
+              <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-700">
+                Барои семестри ҷорӣ юклама мавҷуд нест. Бо мудири кафедра тамос гиред.
+              </div>
+            )}
+          </div>
+
+          <DialogFooter className="gap-2">
+            <Button variant="outline" className="rounded-2xl" onClick={() => { setCreateOpen(false); setNewLoadId(""); }}>
+              Бекор кардан
+            </Button>
+            <Button
+              className="rounded-2xl bg-indigo-600 hover:bg-indigo-700 font-bold px-6"
+              disabled={!newLoadId || createSyllabus.isPending}
+              onClick={() => createSyllabus.mutate()}
+            >
+              {createSyllabus.isPending ? (
+                <span className="flex items-center gap-2">
+                  <span className="h-4 w-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />
+                  Эҷод...
+                </span>
+              ) : (
+                <span className="flex items-center gap-2">
+                  <Plus className="h-4 w-4" /> Эҷод ва Кушодан
+                </span>
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    )}
+
     <div className="space-y-8 pb-10">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div>
-          <h1 className="text-4xl font-black text-slate-800 tracking-tight leading-none">Силлабусҳо</h1>
-          <p className="text-slate-400 font-bold text-xs uppercase tracking-[0.3em] mt-3 flex items-center gap-2">
-            <Sparkles className="h-3 w-3 text-indigo-500" /> academic curriculum management
-          </p>
+          <h1 className="smart-page-h1">Силлабусҳо</h1>
+          <p className="smart-page-subtitle">Academic curriculum management system</p>
         </div>
         <div className="flex items-center gap-3">
+          {isTeacher && (
+            <Button
+              className="h-11 rounded-2xl bg-indigo-600 hover:bg-indigo-700 font-bold shadow-lg shadow-indigo-500/20 px-5"
+              onClick={() => setCreateOpen(true)}
+            >
+              <Plus className="h-4 w-4 mr-2" />
+              Силлабуси нав
+            </Button>
+          )}
           <div className="bg-white/80 backdrop-blur-md px-4 py-2 rounded-2xl border border-white shadow-sm flex items-center gap-4">
             <div className="text-right">
               <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Ҷамъбаст</p>
@@ -369,18 +560,32 @@ export default function SyllabusPage() {
         {isLoading ? (
           Array.from({ length: 6 }).map((_, i) => <Card key={i} className="h-72 animate-pulse bg-slate-100 rounded-[40px] border-none" />)
         ) : syllabi.length === 0 ? (
-          <div className="col-span-full py-32 text-center space-y-4">
-            <div className="w-24 h-24 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-6">
-              <FileText className="h-10 w-10 text-slate-200" />
+          <div className="col-span-full py-24 text-center space-y-5">
+            <div className="w-20 h-20 bg-indigo-50 rounded-3xl flex items-center justify-center mx-auto">
+              <FileText className="h-9 w-9 text-indigo-300" />
             </div>
-            <h3 className="text-xl font-black text-slate-400">Силлабусҳо ёфт нашуданд</h3>
-            <p className="text-slate-300 text-sm max-w-xs mx-auto">Дар айни замон барои шумо ягон силлабуси фаъол вуҷуд надорад.</p>
+            <div>
+              <h3 className="text-xl font-black text-slate-500">Силлабусҳо ёфт нашуданд</h3>
+              <p className="text-slate-400 text-sm max-w-xs mx-auto mt-2">
+                {isTeacher
+                  ? "Барои фан ва гурӯҳи худ силлабус эҷод кунед"
+                  : "Дар айни замон силлабуси фаъол вуҷуд надорад"}
+              </p>
+            </div>
+            {isTeacher && (
+              <Button
+                className="rounded-2xl bg-indigo-600 hover:bg-indigo-700 font-bold shadow-lg shadow-indigo-500/20"
+                onClick={() => setCreateOpen(true)}
+              >
+                <Plus className="h-4 w-4 mr-2" /> Силлабуси нав эҷод кардан
+              </Button>
+            )}
           </div>
         ) : (
           syllabi.map((s: any) => (
-            <Card 
+            <PremiumCard 
               key={s.id} 
-              className="group relative overflow-hidden p-8 bg-white/70 backdrop-blur-md border-white hover:border-indigo-100 hover:shadow-2xl hover:shadow-indigo-500/10 transition-all duration-500 cursor-pointer rounded-[40px]"
+              className="group cursor-pointer"
               onClick={() => handleEdit(s)}
             >
               <div className="absolute top-0 right-0 w-32 h-32 bg-indigo-500/5 rounded-full -mr-16 -mt-16 group-hover:scale-150 transition-transform duration-700" />
@@ -419,7 +624,7 @@ export default function SyllabusPage() {
                   <ChevronRight className="h-4 w-4 text-slate-300 group-hover:translate-x-1 transition-transform" />
                 </div>
               </div>
-            </Card>
+            </PremiumCard>
           ))
         )}
       </div>

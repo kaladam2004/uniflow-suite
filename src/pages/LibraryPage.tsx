@@ -9,8 +9,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Plus, Search, Download, CheckCircle, XCircle } from "lucide-react";
+import { Plus, Search, Download, CheckCircle, XCircle, BookOpen } from "lucide-react";
 import { toast } from "sonner";
+import { PremiumCard } from "@/components/ui/PremiumCard";
 
 const SUB_STATUS: Record<string, { label: string; cls: string }> = {
   submitted:    { label: "Фиристода",  cls: "bg-amber-50 text-amber-700 border border-amber-200" },
@@ -72,13 +73,13 @@ export default function LibraryPage() {
   const uniqueCategories = new Set(books.map((b: any) => b.category?.name_tg).filter(Boolean)).size;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6 animate-in fade-in duration-500">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-gray-800">Китобхона</h1>
+        <h1 className="smart-page-h1">Китобхона</h1>
         <div className="flex gap-2">
           {isTeacher && (
-            <Button variant="outline" size="sm" className="border-gray-200 text-gray-700" onClick={() => setSubDialog(true)}>
+            <Button variant="outline" size="sm" className="border-border text-foreground" onClick={() => setSubDialog(true)}>
               <Plus className="h-4 w-4 mr-2" /> Китоб юборидан
             </Button>
           )}
@@ -100,15 +101,15 @@ export default function LibraryPage() {
         {/* Catalog */}
         <TabsContent value="catalog" className="mt-4 space-y-4">
           {/* Search + filters */}
-          <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-4">
+          <PremiumCard className="p-4">
             <div className="flex items-center gap-3 flex-wrap">
               <div className="relative flex-1 min-w-[180px]">
-                <Search className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
-                <Input placeholder="Ҷустуҷӯи китоб..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9 h-9 text-sm border-gray-200" />
+                <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Input placeholder="Ҷустуҷӯи китоб..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9 h-10 bg-background" />
               </div>
               <div className="min-w-[160px]">
                 <Select value={catFilter} onValueChange={setCatFilter}>
-                  <SelectTrigger className="h-9 text-sm border-gray-200"><SelectValue placeholder="Категория" /></SelectTrigger>
+                  <SelectTrigger className="h-10 bg-background"><SelectValue placeholder="Категория" /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">Ҳама категорияҳо</SelectItem>
                     {(categories as any[]).map((c: any) => <SelectItem key={c.id} value={c.id}>{c.name_tg}</SelectItem>)}
@@ -116,16 +117,32 @@ export default function LibraryPage() {
                 </Select>
               </div>
             </div>
-          </div>
+          </PremiumCard>
 
           {/* Books table */}
-          <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+          <PremiumCard className="p-0 overflow-hidden">
             {isLoading ? (
-              <div className="py-10 text-center text-sm text-gray-400">Боркунӣ...</div>
+              <div className="p-4 space-y-3">
+                {[1, 2, 3, 4, 5].map((i) => (
+                  <div key={i} className="flex items-center gap-4 py-2">
+                    <div className="w-6 h-4 bg-muted rounded animate-pulse" />
+                    <div className="flex-1 h-4 bg-muted rounded animate-pulse" />
+                    <div className="w-32 h-4 bg-muted rounded animate-pulse" />
+                    <div className="w-24 h-4 bg-muted rounded animate-pulse" />
+                    <div className="w-16 h-4 bg-muted rounded animate-pulse" />
+                    <div className="w-12 h-4 bg-muted rounded animate-pulse ml-auto" />
+                  </div>
+                ))}
+              </div>
             ) : books.length === 0 ? (
-              <div className="py-10 text-center text-sm text-gray-400">Китоб ёфт нашуд</div>
+              <div className="py-16 flex flex-col items-center gap-3 text-center">
+                <BookOpen className="h-12 w-12 text-muted-foreground opacity-20" />
+                <p className="text-sm font-medium text-muted-foreground">Китоб ёфт нашуд</p>
+                <p className="text-xs text-muted-foreground/60">Ҷустуҷӯро тағйир диҳед ё категорияи дигар интихоб кунед</p>
+              </div>
             ) : (
-              <table className="w-full text-sm">
+              <div className="overflow-x-auto">
+                <table className="smart-table w-full">
                 <thead>
                   <tr className="text-xs text-gray-400 border-b border-gray-100 bg-gray-50">
                     <th className="px-4 py-3 text-left font-medium">№</th>
@@ -138,16 +155,16 @@ export default function LibraryPage() {
                 </thead>
                 <tbody>
                   {(books as any[]).map((b: any, i: number) => (
-                    <tr key={b.id} className="border-b border-gray-50 last:border-0 hover:bg-gray-50/50">
-                      <td className="px-4 py-3 text-gray-400">{i + 1}</td>
-                      <td className="px-4 py-3 font-medium text-gray-800">{b.title}</td>
-                      <td className="px-4 py-3 text-gray-600">{b.author ?? "—"}</td>
-                      <td className="px-4 py-3 text-gray-600">{(b.category as any)?.name_tg ?? "—"}</td>
-                      <td className="px-4 py-3">
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs bg-gray-100 text-gray-600">{b.language?.toUpperCase()}</span>
+                    <tr key={b.id} className="hover:bg-muted/30 transition-colors">
+                      <td className="text-muted-foreground font-mono text-xs">{i + 1}</td>
+                      <td className="font-bold text-foreground">{b.title}</td>
+                      <td className="text-muted-foreground font-medium">{b.author ?? "—"}</td>
+                      <td className="text-muted-foreground font-medium">{(b.category as any)?.name_tg ?? "—"}</td>
+                      <td>
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold tracking-widest bg-muted text-foreground">{b.language?.toUpperCase()}</span>
                       </td>
-                      <td className="px-4 py-3 text-right">
-                        <button onClick={() => downloadBook(b)} disabled={!b.file_url} className="flex items-center gap-1 text-[#1e3a8a] hover:underline text-xs font-medium disabled:text-gray-300 ml-auto">
+                      <td className="text-right">
+                        <button onClick={() => downloadBook(b)} disabled={!b.file_url} className="flex items-center gap-1 text-primary hover:underline text-xs font-bold disabled:text-muted-foreground/40 ml-auto">
                           <Download className="h-3.5 w-3.5" /> {b.file_url ? "PDF" : "Йўқ"}
                         </button>
                       </td>
@@ -155,21 +172,22 @@ export default function LibraryPage() {
                   ))}
                 </tbody>
               </table>
+              </div>
             )}
-          </div>
+          </PremiumCard>
 
           {/* Stats */}
-          <div className="grid grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             {[
               { label: "Китобхона умумй", value: books.length },
               { label: "Категорияҳо",     value: uniqueCategories },
               { label: "Зеркашӣ",         value: (books as any[]).reduce((a: number, b: any) => a + (b.downloads_count ?? 0), 0) },
               { label: "Баргардондашуда", value: 0 },
             ].map((s, i) => (
-              <div key={i} className="bg-white rounded-xl border border-gray-200 shadow-sm p-4 text-center">
-                <p className="text-2xl font-bold text-gray-800">{s.value}</p>
-                <p className="text-xs text-gray-400 mt-0.5">{s.label}</p>
-              </div>
+              <PremiumCard key={i} className="p-4 text-center">
+                <p className="text-2xl font-black text-foreground">{s.value}</p>
+                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mt-1">{s.label}</p>
+              </PremiumCard>
             ))}
           </div>
         </TabsContent>
@@ -177,60 +195,62 @@ export default function LibraryPage() {
         {/* Submissions */}
         {(isLibrarian || isTeacher) && (
           <TabsContent value="submissions" className="mt-4">
-            <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="text-xs text-gray-400 border-b border-gray-100 bg-gray-50">
-                    <th className="px-4 py-3 text-left font-medium">Унвон</th>
-                    {isLibrarian && <th className="px-4 py-3 text-left font-medium">Омӯзгор</th>}
-                    <th className="px-4 py-3 text-left font-medium">Ҳолат</th>
-                    <th className="px-4 py-3 text-left font-medium">Сана</th>
-                    {isLibrarian && <th className="px-4 py-3 text-right font-medium">Амал</th>}
-                  </tr>
-                </thead>
-                <tbody>
-                  {(submissions as any[]).length === 0 ? (
-                    <tr><td colSpan={5} className="px-4 py-10 text-center text-sm text-gray-400">Фиристода нест</td></tr>
-                  ) : (submissions as any[]).map((s: any) => {
-                    const st = SUB_STATUS[s.status] ?? { label: s.status, cls: "bg-gray-100 text-gray-600" };
-                    return (
-                      <tr key={s.id} className="border-b border-gray-50 last:border-0 hover:bg-gray-50/50">
-                        <td className="px-4 py-3 font-medium text-gray-800">{s.title}</td>
-                        {isLibrarian && <td className="px-4 py-3 text-gray-600">{s.teacher?.last_name} {s.teacher?.first_name}</td>}
-                        <td className="px-4 py-3"><span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs ${st.cls}`}>{st.label}</span></td>
-                        <td className="px-4 py-3 text-gray-400 text-xs">{new Date(s.created_at).toLocaleDateString("tg-TJ")}</td>
-                        {isLibrarian && (
-                          <td className="px-4 py-3 text-right">
-                            {(s.status === "submitted" || s.status === "under_review") && (
-                              <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => setReviewDialog(s)}>Кӯрас</Button>
-                            )}
-                          </td>
-                        )}
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+            <PremiumCard className="p-0 overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="smart-table w-full">
+                  <thead>
+                    <tr>
+                      <th>Унвон</th>
+                      {isLibrarian && <th>Омӯзгор</th>}
+                      <th>Ҳолат</th>
+                      <th>Сана</th>
+                      {isLibrarian && <th className="text-right">Амал</th>}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(submissions as any[]).length === 0 ? (
+                      <tr><td colSpan={5} className="py-10 text-center text-sm text-muted-foreground">Фиристода нест</td></tr>
+                    ) : (submissions as any[]).map((s: any) => {
+                      const st = SUB_STATUS[s.status] ?? { label: s.status, cls: "bg-muted text-muted-foreground" };
+                      return (
+                        <tr key={s.id} className="hover:bg-muted/30 transition-colors">
+                          <td className="font-bold text-foreground">{s.title}</td>
+                          {isLibrarian && <td className="text-muted-foreground">{s.teacher?.last_name} {s.teacher?.first_name}</td>}
+                          <td><span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold tracking-widest ${st.cls}`}>{st.label}</span></td>
+                          <td className="text-muted-foreground text-xs font-mono">{new Date(s.created_at).toLocaleDateString("tg-TJ")}</td>
+                          {isLibrarian && (
+                            <td className="text-right">
+                              {(s.status === "submitted" || s.status === "under_review") && (
+                                <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => setReviewDialog(s)}>Кӯрас</Button>
+                              )}
+                            </td>
+                          )}
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </PremiumCard>
           </TabsContent>
         )}
 
         {/* Stats tab */}
         {isLibrarian && (
           <TabsContent value="stats" className="mt-4">
-            <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-5">
-              <h3 className="font-semibold text-gray-700 mb-4">10 китоби бештар зеркашидашуда</h3>
+            <PremiumCard className="p-5">
+              <h3 className="font-bold text-foreground mb-4">10 китоби бештар зеркашидашуда</h3>
               <div className="space-y-2">
-                {downloadStats.length === 0 ? <p className="text-sm text-gray-400">Омор нест</p> :
+                {downloadStats.length === 0 ? <p className="text-sm text-muted-foreground">Омор нест</p> :
                   downloadStats.map(([id, { title, count }], i) => (
-                    <div key={id} className="flex items-center gap-3 py-2 border-b border-gray-50 last:border-0">
-                      <span className="text-gray-400 text-sm w-5">{i + 1}.</span>
-                      <span className="flex-1 text-sm text-gray-700">{title}</span>
-                      <span className="text-xs font-semibold text-[#1e3a8a]">{count} бор</span>
+                    <div key={id} className="flex items-center gap-3 py-2 border-b border-border last:border-0">
+                      <span className="text-muted-foreground text-sm font-mono w-5">{i + 1}.</span>
+                      <span className="flex-1 text-sm font-medium text-foreground">{title}</span>
+                      <span className="text-xs font-black text-primary bg-primary/10 px-2 py-1 rounded-lg">{count} бор</span>
                     </div>
                   ))}
               </div>
-            </div>
+            </PremiumCard>
           </TabsContent>
         )}
       </Tabs>

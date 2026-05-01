@@ -202,171 +202,184 @@ export default function JournalPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-w-7xl mx-auto animate-in fade-in duration-500">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-black tracking-tight text-slate-800">Журнали электронӣ</h1>
-          <p className="text-sm text-slate-500 font-medium font-mono uppercase tracking-widest mt-1">Academic Gradebook v2.0</p>
+          <h1 className="smart-page-h1 flex items-center gap-2">
+            <BookOpen className="h-6 w-6 text-primary" />
+            Журнали электронӣ
+          </h1>
+          <p className="smart-page-subtitle">Идоракунии давомот ва баҳогузорӣ</p>
         </div>
         <div className="flex items-center gap-2">
           {instance && canEdit && (
-            <Button size="lg" className="rounded-full bg-emerald-600 hover:bg-emerald-700 shadow-lg shadow-emerald-500/20" onClick={saveAll} disabled={saving}>
+            <Button className="premium-btn-primary bg-emerald-600 hover:bg-emerald-700 text-white" onClick={saveAll} disabled={saving}>
               <Save className="h-4 w-4 mr-2" /> {saving ? "Сабт..." : "Захира кардан"}
             </Button>
           )}
-          <Button variant="outline" size="lg" className="rounded-full bg-white shadow-sm" onClick={() => window.print()}>
+          <Button variant="outline" className="h-10 rounded-xl" onClick={() => window.print()}>
             <Printer className="h-4 w-4 mr-2" /> Чоп
           </Button>
         </div>
       </div>
 
-      <PremiumCard className="border-slate-200 shadow-md">
+      <PremiumCard>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-end">
           <div className="space-y-2">
-            <label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 flex items-center gap-1.5">
-              <Calendar className="h-3 w-3" /> Санаи дарс
+            <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+              <Calendar className="h-3.5 w-3.5" /> Санаи дарс
             </label>
-            <Input type="date" value={date} onChange={e => setDate(e.target.value)} className="h-11 rounded-xl border-slate-200 bg-slate-50 font-bold" />
+            <Input type="date" value={date} onChange={e => setDate(e.target.value)} className="h-11 bg-background" />
           </div>
           <div className="space-y-2 md:col-span-2">
-            <label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 flex items-center gap-1.5">
-              <BookOpen className="h-3 w-3" /> Интихоби фан ва гурӯҳ
+            <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+              <BookOpen className="h-3.5 w-3.5" /> Интихоби фан ва гурӯҳ
             </label>
             <div className="flex gap-2">
               <Select value={lessonId} onValueChange={setLessonId}>
-                <SelectTrigger className="h-11 rounded-xl border-slate-200 bg-slate-50 font-bold flex-1">
+                <SelectTrigger className="h-11 bg-background flex-1">
                   <SelectValue placeholder="Дарсро интихоб кунед" />
                 </SelectTrigger>
-                <SelectContent className="rounded-xl">
+                <SelectContent>
                   {lessons.map(l => <SelectItem key={l.id} value={l.id}>{lessonLabel(l)}</SelectItem>)}
                 </SelectContent>
               </Select>
-              <Button size="lg" className="h-11 rounded-xl bg-indigo-600 hover:bg-indigo-700 font-bold px-6" onClick={loadOrCreateInstance} disabled={!lessonId || loading}>
-                {loading ? "..." : canEdit ? "Кушодан" : "Дидан"}
+              <Button className="premium-btn-primary h-11 px-6 min-w-[120px]" onClick={loadOrCreateInstance} disabled={!lessonId || loading}>
+                {loading ? (
+                  <span className="flex items-center gap-2">
+                    <span className="h-4 w-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />
+                    Боргузорӣ
+                  </span>
+                ) : canEdit ? "Кушодан" : "Дидан"}
               </Button>
             </div>
           </div>
         </div>
 
         {instance && (
-          <div className="mt-6 pt-6 border-t border-dashed border-slate-100 flex flex-col sm:flex-row items-start sm:items-center gap-4">
-            <label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 flex items-center gap-1.5">
-              <BookOpen className="h-3 w-3" /> Мавзӯи дарс
+          <div className="mt-6 pt-6 border-t border-border flex flex-col sm:flex-row items-start sm:items-center gap-4">
+            <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5 whitespace-nowrap">
+              <BookOpen className="h-3.5 w-3.5" /> Мавзӯи дарс:
             </label>
             {syllabusTopics.length > 0 && canEdit ? (
               <Select value={topic} onValueChange={setTopic}>
-                <SelectTrigger className="h-10 rounded-xl border-indigo-100 bg-indigo-50/30 font-bold flex-1">
+                <SelectTrigger className="h-10 bg-primary/5 border-primary/20 flex-1">
                   <SelectValue placeholder="Мавзӯи силлабусро интихоб кунед" />
                 </SelectTrigger>
-                <SelectContent className="rounded-xl max-w-2xl">
+                <SelectContent className="max-w-2xl">
                   {syllabusTopics.map((t) => (
-                    <SelectItem key={t.id} value={t.topic_tg} className="text-xs">
-                      <span className="font-bold text-indigo-600 mr-2">Ҳафтаи {t.week_number}:</span> {t.topic_tg}
+                    <SelectItem key={t.id} value={t.topic_tg}>
+                      <span className="font-bold text-primary mr-2">Ҳафтаи {t.week_number}:</span> {t.topic_tg}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             ) : (
-              <Input value={topic} onChange={(e) => setTopic(e.target.value)} readOnly={!canEdit} placeholder="Мавзӯро дастӣ ворид кунед" className="h-10 rounded-xl border-slate-200 font-medium flex-1 text-sm" />
+              <Input value={topic} onChange={(e) => setTopic(e.target.value)} readOnly={!canEdit} placeholder="Мавзӯро дастӣ ворид кунед" className="h-10 bg-background flex-1" />
             )}
           </div>
         )}
       </PremiumCard>
 
       {instance && (
-        <div className="bg-white rounded-3xl border border-slate-200 shadow-xl overflow-hidden animate-in fade-in slide-in-from-bottom-4 overflow-x-auto">
-          <table className="w-full min-w-[800px]">
-            <thead>
-              <tr className="bg-slate-50/50 border-b border-slate-100">
-                <th className="w-12 px-6 py-4 text-left text-[10px] font-black uppercase tracking-widest text-slate-400">№</th>
-                <th className="px-6 py-4 text-left text-[10px] font-black uppercase tracking-widest text-slate-400">Донишҷӯ</th>
-                <th className="px-10 py-4 text-left text-[10px] font-black uppercase tracking-widest text-slate-400 flex items-center gap-3">
-                  Иштирок
-                  {canEdit && (
-                    <button onClick={() => {
-                        const all: Record<string, AttStatus> = {};
-                        students.forEach(s => all[s.id] = "present");
-                        setAttendance(all);
-                      }} className="text-[9px] font-black bg-emerald-50 text-emerald-600 px-2 py-0.5 rounded-full hover:bg-emerald-100 transition-colors">
-                      ҲАМАРО ҲОЗИР <CheckCircle2 className="h-2 w-2 inline ml-1" />
-                    </button>
-                  )}
-                </th>
-                <th className="w-20 px-6 py-4 text-left text-[10px] font-black uppercase tracking-widest text-slate-400">Баҳо</th>
-                <th className="w-32 px-6 py-4 text-left text-[10px] font-black uppercase tracking-widest text-slate-400">Навъ</th>
-                <th className="px-6 py-4 text-left text-[10px] font-black uppercase tracking-widest text-slate-400">Шарҳ</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-50">
-              {students.length === 0 ? (
-                <tr><td colSpan={6} className="py-20 text-center text-slate-400 italic">Рӯйхат холист</td></tr>
-              ) : (
-                students.map((s, i) => (
-                  <tr key={s.id} className="group hover:bg-slate-50/30 transition-colors">
-                    <td className="px-6 py-4 text-xs font-bold text-slate-300">{i + 1}</td>
-                    <td className="px-6 py-4">
-                      <div className="font-black text-slate-800 text-sm">{s.last_name} {s.first_name}</div>
-                      <div className="text-[10px] text-slate-400 font-mono tracking-tighter mt-0.5 uppercase">{s.student_id_number}</div>
-                    </td>
-                    <td className="px-6 py-4">
-                      <div className="flex gap-1">
-                        {ATTENDANCE_STATUSES.map(st => (
-                          <button
-                            key={st}
-                            disabled={!canEdit}
-                            onClick={() => setAttendance({ ...attendance, [s.id]: st })}
-                            className={cn(
-                              "h-9 w-9 rounded-xl border text-[11px] font-black transition-all duration-200 hover:scale-105 active:scale-95",
-                              attendance[s.id] === st ? ATT_STYLE[st] : "border-slate-100 bg-white text-slate-300 hover:border-slate-300 hover:text-slate-500"
-                            )}
-                          >
-                            {ATT_LABEL[st]}
-                          </button>
-                        ))}
-                      </div>
-                    </td>
-                    <td className="px-6 py-4">
-                      <Input
-                        type="number"
-                        min="0" max="100"
-                        value={grades[s.id]?.grade ?? ""}
-                        onChange={e => setGrades({ ...grades, [s.id]: { grade: e.target.value, kind: grades[s.id]?.kind ?? "oral" } })}
-                        readOnly={!canEdit}
-                        className="h-10 w-16 rounded-xl border-slate-200 font-black text-center focus:ring-indigo-500 transition-shadow"
-                      />
-                    </td>
-                    <td className="px-6 py-4">
-                      <Select 
-                        disabled={!canEdit}
-                        value={grades[s.id]?.kind ?? "oral"} 
-                        onValueChange={v => setGrades({ ...grades, [s.id]: { grade: grades[s.id]?.grade ?? "", kind: v as GradeKind } })}
-                      >
-                        <SelectTrigger className="h-10 w-32 rounded-xl border-slate-200 text-[10px] font-black uppercase tracking-tight">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent className="rounded-xl">
-                          {GRADE_KINDS.map(k => <SelectItem key={k} value={k} className="text-xs">{labels.gradeKind(k)}</SelectItem>)}
-                        </SelectContent>
-                      </Select>
-                    </td>
-                    <td className="px-6 py-4">
-                      <div className="relative flex items-center group/input">
-                        <MessageSquare className="absolute left-3 h-3 w-3 text-slate-300 group-focus-within/input:text-indigo-400 transition-colors" />
+        <PremiumCard className="p-0 overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="smart-table w-full min-w-[800px]">
+              <thead>
+                <tr>
+                  <th className="w-12 text-center">№</th>
+                  <th>Донишҷӯ</th>
+                  <th>
+                    <div className="flex items-center justify-between">
+                      <span>Иштирок</span>
+                      {canEdit && (
+                        <button onClick={() => {
+                            const all: Record<string, AttStatus> = {};
+                            students.forEach(s => all[s.id] = "present");
+                            setAttendance(all);
+                          }} className="text-[9px] font-bold bg-primary/10 text-primary px-2 py-0.5 rounded-full hover:bg-primary/20 transition-colors flex items-center gap-1">
+                          ҲАМАРО ҲОЗИР <CheckCircle2 className="h-2.5 w-2.5" />
+                        </button>
+                      )}
+                    </div>
+                  </th>
+                  <th className="w-24 text-center">Баҳо</th>
+                  <th className="w-40">Навъ</th>
+                  <th>Шарҳ</th>
+                </tr>
+              </thead>
+              <tbody>
+                {students.length === 0 ? (
+                  <tr><td colSpan={6} className="py-20 text-center text-muted-foreground italic">Рӯйхат холист</td></tr>
+                ) : (
+                  students.map((s, i) => (
+                    <tr key={s.id} className="hover:bg-muted/30 transition-colors">
+                      <td className="text-center font-mono text-xs text-muted-foreground">{i + 1}</td>
+                      <td>
+                        <div className="font-bold text-foreground text-sm">{s.last_name} {s.first_name}</div>
+                        <div className="text-[10px] text-muted-foreground font-mono mt-0.5">{s.student_id_number}</div>
+                      </td>
+                      <td>
+                        <div className="flex gap-1.5">
+                          {ATTENDANCE_STATUSES.map(st => (
+                            <button
+                              key={st}
+                              disabled={!canEdit}
+                              onClick={() => setAttendance({ ...attendance, [s.id]: st })}
+                              className={cn(
+                                "h-9 w-9 rounded-lg border text-[11px] font-bold transition-all duration-200 active:scale-95 flex items-center justify-center",
+                                attendance[s.id] === st ? ATT_STYLE[st] : "border-border bg-background text-muted-foreground hover:border-primary/40 hover:text-foreground"
+                              )}
+                            >
+                              {ATT_LABEL[st]}
+                            </button>
+                          ))}
+                        </div>
+                      </td>
+                      <td className="text-center">
                         <Input
-                          value={comments[s.id] ?? ""}
-                          onChange={e => setComments({ ...comments, [s.id]: e.target.value })}
+                          type="number"
+                          min="0" max="100"
+                          value={grades[s.id]?.grade ?? ""}
+                          onChange={e => setGrades({ ...grades, [s.id]: { grade: e.target.value, kind: grades[s.id]?.kind ?? "oral" } })}
                           readOnly={!canEdit}
-                          placeholder="Шарҳи муаллим..."
-                          className="h-9 rounded-xl border-slate-100 bg-slate-50/50 pl-8 text-xs font-medium focus:bg-white focus:ring-1 focus:ring-indigo-200 transition-all"
+                          className="h-9 w-16 mx-auto text-center font-bold bg-background focus:ring-primary transition-shadow"
+                          placeholder="0"
                         />
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+                      </td>
+                      <td>
+                        <Select 
+                          disabled={!canEdit}
+                          value={grades[s.id]?.kind ?? "oral"} 
+                          onValueChange={v => setGrades({ ...grades, [s.id]: { grade: grades[s.id]?.grade ?? "", kind: v as GradeKind } })}
+                        >
+                          <SelectTrigger className="h-9 bg-background text-xs font-medium">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {GRADE_KINDS.map(k => <SelectItem key={k} value={k} className="text-xs">{labels.gradeKind(k)}</SelectItem>)}
+                          </SelectContent>
+                        </Select>
+                      </td>
+                      <td>
+                        <div className="relative flex items-center group/input">
+                          <MessageSquare className="absolute left-3 h-3.5 w-3.5 text-muted-foreground/50 group-focus-within/input:text-primary transition-colors" />
+                          <Input
+                            value={comments[s.id] ?? ""}
+                            onChange={e => setComments({ ...comments, [s.id]: e.target.value })}
+                            readOnly={!canEdit}
+                            placeholder="Шарҳи муаллим..."
+                            className="h-9 bg-background pl-9 text-xs transition-all focus:bg-background"
+                          />
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </PremiumCard>
       )}
     </div>
   );

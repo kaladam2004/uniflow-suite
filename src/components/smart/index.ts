@@ -8,3 +8,4 @@ export { SmartBadge } from "./SmartBadge";
 export { SmartTable } from "./SmartTable";
 export { SmartPagination } from "./SmartPagination";
 export { useConfirm } from "./ConfirmDialog";
+export { SmartEmptyState } from "./SmartEmptyState";

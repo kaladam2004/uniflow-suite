@@ -12,6 +12,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import { LESSON_KINDS, WEEK_TYPES, useEnumLabels } from "@/lib/enums";
+import { PremiumCard } from "@/components/ui/PremiumCard";
 import {
   DndContext,
   PointerSensor,
@@ -818,12 +819,12 @@ export default function SchedulePage() {
     : "Ҷадвали дарсии гурӯҳро дар формати равшан ва хонданӣ бинед.";
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6 animate-in fade-in duration-500">
       {/* Header */}
-      <div className="flex items-center justify-between flex-wrap gap-4 pb-2">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2">
         <div>
-          <h1 className="text-3xl font-black text-gray-900 tracking-tight">Ҷадвали дарсӣ</h1>
-          <p className="text-sm text-gray-400 mt-1">{pageDescription}</p>
+          <h1 className="smart-page-h1">Ҷадвали дарсӣ</h1>
+          <p className="smart-page-subtitle">{pageDescription}</p>
         </div>
         {canEdit && (
           <div className="flex items-center gap-2 flex-wrap">
@@ -845,11 +846,11 @@ export default function SchedulePage() {
         )}
       </div>
 
-      <div className="grid gap-5 xl:grid-cols-[300px_minmax(0,1fr)]">
+      <div className="grid gap-6 xl:grid-cols-[300px_minmax(0,1fr)] items-start">
         {/* Left: config sidebar */}
-        <div className="space-y-4">
-          <div className="bg-white rounded-3xl border border-gray-100 shadow-xl p-5 space-y-4">
-            <p className="text-xs font-bold text-gray-400 uppercase tracking-widest">Танзимот</p>
+        <div className="space-y-6">
+          <PremiumCard className="space-y-4">
+            <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Танзимот</p>
 
             {!isStudent && !isParent && (
               <div>
@@ -932,26 +933,26 @@ export default function SchedulePage() {
                 </label>
               </>
             )}
-          </div>
+          </PremiumCard>
 
           {/* Stats */}
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-4">
             {[
-              { label: "Ҷорӣ", value: stats.total, color: "text-gray-800" },
-              { label: "Пешнамоиш", value: stats.preview, color: "text-blue-600" },
-              { label: "Конфликт", value: stats.conflicts, color: stats.conflicts > 0 ? "text-red-600" : "text-gray-800" },
-              { label: "Рӯзҳо", value: stats.selectedDays, color: "text-gray-800" },
+              { label: "Ҷорӣ", value: stats.total, color: "text-foreground" },
+              { label: "Пешнамоиш", value: stats.preview, color: "text-primary" },
+              { label: "Конфликт", value: stats.conflicts, color: stats.conflicts > 0 ? "text-destructive" : "text-foreground" },
+              { label: "Рӯзҳо", value: stats.selectedDays, color: "text-foreground" },
             ].map((stat) => (
-              <div key={stat.label} className="bg-white rounded-2xl border border-gray-200 shadow-sm p-3">
-                <p className="text-xs text-gray-400">{stat.label}</p>
-                <p className={`text-2xl font-bold mt-0.5 ${stat.color}`}>{stat.value}</p>
-              </div>
+              <PremiumCard key={stat.label} className="p-4">
+                <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider">{stat.label}</p>
+                <p className={`text-2xl font-black mt-1 ${stat.color}`}>{stat.value}</p>
+              </PremiumCard>
             ))}
           </div>
 
           {canEdit && versions.length > 0 && (
-            <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-              <div className="px-4 py-3 border-b border-gray-100 bg-gray-50 flex items-center gap-2">
+            <PremiumCard className="p-0 overflow-hidden">
+              <div className="px-5 py-4 border-b border-border bg-muted/30 flex items-center gap-2">
                 <History className="h-3.5 w-3.5 text-gray-400" />
                 <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Таърих</span>
               </div>
@@ -969,13 +970,13 @@ export default function SchedulePage() {
                   ))}
                 </div>
               </ScrollArea>
-            </div>
+            </PremiumCard>
           )}
         </div>
 
         {/* Right: schedule grid */}
-        <div className="bg-white rounded-3xl border border-gray-100 shadow-xl overflow-hidden">
-          <div className="px-6 py-4 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white flex items-center justify-between">
+        <PremiumCard className="p-0 overflow-hidden h-full flex flex-col">
+          <div className="px-6 py-4 border-b border-border bg-muted/30 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               <span className="text-sm font-bold text-gray-800">Ҷадвали дарсӣ</span>
               {groupId && <span className="text-xs font-medium text-gray-400 bg-gray-100 px-2 py-1 rounded-lg">{groupMap.get(groupId)?.name ?? ""}</span>}
@@ -1104,7 +1105,7 @@ export default function SchedulePage() {
               </div>
             </div>
           )}
-        </div>
+        </PremiumCard>
       </div>
 
       <Dialog open={open} onOpenChange={setOpen}>

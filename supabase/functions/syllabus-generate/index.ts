@@ -38,12 +38,12 @@ interface GenerateBody {
   semester_label?: string;
   group_name?: string;
   teacher_name?: string;
-  description_input?: string;   // teacher's free-form short input
-  objectives_input?: string;
+  description_input?: string;
+  target_language?: "tg" | "ru" | "en";
+  outcomes?: { know: string; able: string; master: string };
+  manual_topics?: { name: string; lecture_hours: number; practice_hours: number }[];
   source_book_ids?: string[];
-  weeks?: number;               // default 15
-  lectures_per_week?: number;
-  practice_per_week?: number;
+  weeks?: number;
 }
 
 const SYSTEM_PROMPT = (lang: string) => `You are an academic syllabus generation assistant for Tajik universities (DDHBST). 
@@ -53,43 +53,48 @@ Output STRICTLY valid JSON matching the schema provided. Do NOT include markdown
 When library source excerpts are provided, base the literature section (IX) and content (V) on them and cite book titles.`;
 
 const USER_TEMPLATE = (b: GenerateBody, sources: string, lang: string) => `
-Generate a syllabus in ${LANG_LABEL[lang]} for:
+Generate a detailed and academic syllabus strictly in ${LANG_LABEL[lang]} for:
 - Subject: ${b.subject_name} (${b.subject_code ?? ""})
 - Credits: ${b.credits ?? 5}
 - Total hours: ${b.total_hours ?? 150}
 - Semester: ${b.semester_label ?? ""}
 - Group: ${b.group_name ?? ""}
 - Teacher: ${b.teacher_name ?? ""}
-- Weeks: ${b.weeks ?? 15}
-- Lectures per week: ${b.lectures_per_week ?? 2}
-- Practice per week: ${b.practice_per_week ?? 2}
+- Total Weeks: ${b.weeks ?? 15}
 
 Teacher's brief description:
-${b.description_input ?? "(none)"}
+${b.description_input || "(none)"}
 
-Teacher's objectives input:
-${b.objectives_input ?? "(none)"}
+Required Learning Outcomes:
+- Know (Знать): ${b.outcomes?.know || "(generate automatically)"}
+- Be able to (Уметь): ${b.outcomes?.able || "(generate automatically)"}
+- Master (Владеть): ${b.outcomes?.master || "(generate automatically)"}
 
-${sources ? `Available library source excerpts (use these for content & literature):\n${sources}\n` : ""}
+${b.manual_topics && b.manual_topics.length > 0 ? `
+CRITICAL REQUIREMENT: The teacher has explicitly provided the following list of topics. You MUST use exactly these topics in the "calendar_plan" and "section_v_content" and "section_vi_practice". Generate detailed lectures, examples, and practical tasks for EACH of these topics:
+${b.manual_topics.map((t, i) => `${i + 1}. ${t.name} (Lecture: ${t.lecture_hours}h, Practice: ${t.practice_hours}h)`).join("\n")}
+` : "Generate a logical sequence of topics for the calendar plan."}
+
+${sources ? `Available library source excerpts (use these for creating detailed lecture content, exercises, and literature IX):\n${sources}\n` : ""}
 
 Return JSON with this exact shape:
 {
   "title": "string",
   "section_iii_description": { "summary": "string (2-4 paragraphs)", "prerequisites": "string" },
-  "objectives": "string (3-6 numbered objectives)",
-  "section_v_content": { "modules": [{ "title": "string", "topics": ["string"] }] },
-  "section_vi_practice": { "items": [{ "topic": "string", "hours": number, "outcome": "string" }] },
+  "objectives": "string (combining Know, Able to, Master)",
+  "section_v_content": { "modules": [{ "title": "string (module name)", "topics": ["string (detailed lecture content, definitions, key concepts)"] }] },
+  "section_vi_practice": { "items": [{ "topic": "string", "hours": number, "outcome": "string (practical examples and exercises)" }] },
   "section_vii_coursework": { "themes": ["string"], "requirements": "string" },
   "section_viii_lab": { "labs": [{ "title": "string", "hours": number, "tools": "string" }] },
-  "section_ix_literature": { "main": ["string"], "additional": ["string"], "online": ["string"] },
+  "section_ix_literature": { "main": ["string (must include provided library sources if relevant)"], "additional": ["string"], "online": ["string"] },
   "section_x_technical": { "software": ["string"], "hardware": ["string"], "rooms": ["string"] },
   "section_xi_methodology": { "methods": ["string"], "assessment_methods": ["string"] },
   "section_xii_independent": { "tasks": [{ "topic": "string", "hours": number, "form": "string" }] },
   "calendar_plan": [
-    { "week": 1, "lecture_topic": "string", "practice_topic": "string", "hours_lecture": 2, "hours_practice": 2, "srs": "string" }
+    { "week": number, "lecture_topic": "string", "practice_topic": "string", "hours_lecture": number, "hours_practice": number, "srs": "string" }
   ]
 }
-Generate exactly ${b.weeks ?? 15} weeks in calendar_plan. Be concrete and academically rigorous.`;
+Make sure your calendar_plan perfectly aligns with the provided manual_topics (if any), assigning topics week by week.`;
 
 async function callLLM(system: string, user: string): Promise<string> {
   // Try GROQ first
@@ -165,8 +170,8 @@ Deno.serve(async (req) => {
       return json({ error: "syllabus_id and subject_name required" }, 400);
     }
 
-    const detectionInput = `${body.subject_name} ${body.description_input ?? ""} ${body.objectives_input ?? ""}`;
-    const lang = detectLanguage(detectionInput);
+    const detectionInput = `${body.subject_name} ${body.description_input ?? ""}`;
+    const lang = body.target_language || detectLanguage(detectionInput);
 
     // Fetch source excerpts from selected books (top relevant chunks)
     let sourcesText = "";

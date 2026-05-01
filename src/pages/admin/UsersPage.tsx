@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
@@ -13,7 +13,9 @@ import { Label } from "@/components/ui/label";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
-import { Trash2, ShieldPlus } from "lucide-react";
+import { Trash2, ShieldPlus, Search, Users, Loader2 } from "lucide-react";
+import { PremiumCard } from "@/components/ui/PremiumCard";
+import { Skeleton } from "@/components/ui/skeleton";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useConfirm } from "@/components/smart";
@@ -48,6 +50,8 @@ export default function UsersPage() {
   const [open, setOpen] = useState(false);
   const [target, setTarget] = useState<UserRow | null>(null);
   const [newRole, setNewRole] = useState<AppRole>("student");
+  const [search, setSearch] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const load = async () => {
     setLoading(true);
@@ -75,40 +79,51 @@ export default function UsersPage() {
 
   const grantRole = async () => {
     if (!target) return;
-    const { data, error } = await supabase.from("user_roles").insert({
-      user_id: target.user_id,
-      role: newRole,
-    }).select("id").single();
-    if (error) return toast.error(error.message);
-    await logAudit({
-      action: "role.granted",
-      resource_type: "user_roles",
-      resource_id: data?.id,
-      details: { target_user: target.user_id, role: newRole },
-      user_id: user?.id,
-    });
-    toast.success("Нақш таъин шуд");
-    setOpen(false);
-    void load();
+    setIsSubmitting(true);
+    try {
+      const { data, error } = await supabase.from("user_roles").insert({
+        user_id: target.user_id,
+        role: newRole,
+      }).select("id").single();
+      if (error) throw error;
+      await logAudit({
+        action: "role.granted",
+        resource_type: "user_roles",
+        resource_id: data?.id,
+        details: { target_user: target.user_id, role: newRole },
+        user_id: user?.id,
+      });
+      toast.success("Нақш таъин шуд");
+      setOpen(false);
+      void load();
+    } catch (e: any) {
+      toast.error(e.message || "Хатогӣ ҳангоми таъини нақш");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const revokeRole = async (id: string, role: AppRole) => {
     if (!(await confirm({
       title: "Нақшро бекор кардан?",
-      description: `Нақши "${role}" аз ин корбар хориҷ мешавад.`,
+      description: `Нақши "${t(`roles.${role}`)}" аз ин корбар хориҷ мешавад.`,
       destructive: true,
     }))) return;
-    const { error } = await supabase.from("user_roles").delete().eq("id", id);
-    if (error) return toast.error(error.message);
-    await logAudit({
-      action: "role.revoked",
-      resource_type: "user_roles",
-      resource_id: id,
-      details: { role },
-      user_id: user?.id,
-    });
-    toast.success("Нақш бекор шуд");
-    void load();
+    try {
+      const { error } = await supabase.from("user_roles").delete().eq("id", id);
+      if (error) throw error;
+      await logAudit({
+        action: "role.revoked",
+        resource_type: "user_roles",
+        resource_id: id,
+        details: { role },
+        user_id: user?.id,
+      });
+      toast.success("Нақш бекор шуд");
+      void load();
+    } catch (e: any) {
+      toast.error(e.message);
+    }
   };
 
   const openManage = (u: UserRow) => {
@@ -117,88 +132,147 @@ export default function UsersPage() {
     setOpen(true);
   };
 
+  const filtered = users.filter((u) => {
+    const term = search.toLowerCase();
+    const name = `${u.first_name || ""} ${u.last_name || ""}`.toLowerCase();
+    return name.includes(term) || (u.email || "").toLowerCase().includes(term);
+  });
+
   return (
-    <div className="space-y-4 max-w-7xl">
+    <div className="space-y-6 animate-in fade-in duration-500">
       {dialog}
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("nav.users")}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="rounded-md border overflow-hidden">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Email</TableHead>
-                  <TableHead>Ном</TableHead>
-                  <TableHead>{t("common.status")}</TableHead>
-                  <TableHead>{t("nav.roles")}</TableHead>
-                  <TableHead className="text-right">{t("common.actions")}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {loading ? (
-                  <TableRow><TableCell colSpan={5} className="text-center text-sm py-8 text-muted-foreground">{t("common.loading")}</TableCell></TableRow>
-                ) : users.length === 0 ? (
-                  <TableRow><TableCell colSpan={5} className="text-center text-sm py-8 text-muted-foreground">—</TableCell></TableRow>
-                ) : users.map((u) => (
-                  <TableRow key={u.user_id}>
-                    <TableCell className="text-sm">{u.email}</TableCell>
-                    <TableCell className="text-sm">
+      
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="smart-page-h1 flex items-center gap-2">
+            <Users className="h-6 w-6 text-primary" />
+            {t("nav.users")}
+          </h1>
+          <p className="smart-page-subtitle">
+            Идоракунии корбарон ва нақшҳои система
+          </p>
+        </div>
+      </div>
+
+      <PremiumCard className="p-0">
+        <div className="p-4 sm:p-6 border-b border-border/50 bg-muted/20">
+          <div className="relative max-w-md">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder={t("common.search") || "Ҷустуҷӯи корбар (Ном ё Email)..."}
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="pl-9 h-10 bg-background"
+            />
+          </div>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="smart-table">
+            <thead>
+              <tr>
+                <th>Email</th>
+                <th>Ном ва Насаб</th>
+                <th>{t("common.status") || "Ҳолат"}</th>
+                <th>{t("nav.roles") || "Нақшҳо"}</th>
+                <th className="text-right">{t("common.actions") || "Амалҳо"}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {loading ? (
+                Array.from({ length: 5 }).map((_, i) => (
+                  <tr key={i}>
+                    <td><Skeleton className="h-5 w-48" /></td>
+                    <td><Skeleton className="h-5 w-32" /></td>
+                    <td><Skeleton className="h-5 w-16" /></td>
+                    <td><Skeleton className="h-5 w-24" /></td>
+                    <td className="text-right"><Skeleton className="h-8 w-24 ml-auto" /></td>
+                  </tr>
+                ))
+              ) : filtered.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="text-center py-12 text-muted-foreground">
+                    <div className="flex flex-col items-center gap-2">
+                      <Users className="h-8 w-8 opacity-20" />
+                      <p>Корбар ёфт нашуд</p>
+                    </div>
+                  </td>
+                </tr>
+              ) : (
+                filtered.map((u) => (
+                  <tr key={u.user_id} className="group">
+                    <td className="text-sm font-medium text-foreground">{u.email}</td>
+                    <td className="text-sm">
                       {[u.last_name, u.first_name].filter(Boolean).join(" ") || "—"}
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant={u.status === "active" ? "secondary" : "outline"}>
+                    </td>
+                    <td>
+                      <Badge className={`smart-badge ${u.status === "active" ? "smart-badge--success" : "smart-badge--neutral"}`}>
                         {t(`status.${u.status}`)}
                       </Badge>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex flex-wrap gap-1">
+                    </td>
+                    <td>
+                      <div className="flex flex-wrap gap-1.5">
                         {u.role_ids.length === 0 ? (
                           <span className="text-xs text-muted-foreground">—</span>
                         ) : u.role_ids.map((r) => (
-                          <Badge key={r.id} variant="outline" className="text-[10px] gap-1">
+                          <Badge key={r.id} variant="outline" className="text-[11px] font-normal gap-1 pl-2 pr-1 py-0.5 bg-background">
                             {t(`roles.${r.role}`)}
-                            <button onClick={() => revokeRole(r.id, r.role)} className="hover:text-destructive">
+                            <button 
+                              onClick={() => revokeRole(r.id, r.role)} 
+                              className="text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-full p-0.5 transition-colors"
+                              title="Бекор кардан"
+                            >
                               <Trash2 className="h-3 w-3" />
                             </button>
                           </Badge>
                         ))}
                       </div>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <Button size="sm" variant="outline" onClick={() => openManage(u)}>
-                        <ShieldPlus className="h-3.5 w-3.5 mr-1.5" />
-                        Нақш
+                    </td>
+                    <td className="text-right">
+                      <Button size="sm" variant="outline" onClick={() => openManage(u)} className="h-8 text-[12px]">
+                        <ShieldPlus className="h-3.5 w-3.5 mr-1.5 text-primary" />
+                        Таъини нақш
                       </Button>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-        </CardContent>
-      </Card>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </PremiumCard>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent>
+        <DialogContent className="sm:max-w-[425px]">
           <DialogHeader>
-            <DialogTitle>Таъини нақш — {target?.email}</DialogTitle>
+            <DialogTitle>Таъини нақши нав</DialogTitle>
           </DialogHeader>
-          <div className="space-y-3">
-            <Label>Нақш</Label>
-            <Select value={newRole} onValueChange={(v) => setNewRole(v as AppRole)}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {ALL_ROLES.map((r) => (
-                  <SelectItem key={r} value={r}>{t(`roles.${r}`)}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+          <div className="space-y-4 pt-4">
+            <div className="p-3 bg-muted/30 rounded-lg text-sm border">
+              <span className="text-muted-foreground">Корбар:</span> <span className="font-medium">{target?.email}</span>
+            </div>
+            <div className="space-y-1.5">
+              <Label>Нақшро интихоб кунед <span className="text-destructive">*</span></Label>
+              <Select value={newRole} onValueChange={(v) => setNewRole(v as AppRole)}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {ALL_ROLES.map((r) => (
+                    <SelectItem key={r} value={r}>{t(`roles.${r}`)}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setOpen(false)}>{t("common.cancel")}</Button>
-            <Button onClick={grantRole} className="bg-gradient-primary">{t("common.save")}</Button>
+          <DialogFooter className="pt-4">
+            <Button variant="outline" onClick={() => setOpen(false)} disabled={isSubmitting}>
+              {t("common.cancel")}
+            </Button>
+            <Button onClick={grantRole} className="premium-btn-primary" disabled={isSubmitting}>
+              {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Таъин кардан
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

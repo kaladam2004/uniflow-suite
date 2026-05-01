@@ -1,14 +1,15 @@
 import { confirmDialog } from "@/lib/confirmDialog";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Plus, Pencil, Trash2, Save, ChevronLeft, Send, Eye } from "lucide-react";
+import { Plus, Pencil, Trash2, Save, ChevronLeft, Send, Eye, ClipboardList } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { PremiumCard } from "@/components/ui/PremiumCard";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Database } from "@/integrations/supabase/types";
@@ -27,8 +28,8 @@ interface Student   { id: string; student_id_number: string; first_name?: string
 interface Result    { id: string; student_id: string; score: number | null; is_absent: boolean; is_locked: boolean; }
 
 function StatusBadge({ published }: { published: boolean }) {
-  if (published) return <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-green-50 text-green-700 border border-green-200">Нашр шуд</span>;
-  return <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-600">Лоиҳа</span>;
+  if (published) return <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Нашр шуд</span>;
+  return <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-muted text-muted-foreground border border-border">Лоиҳа</span>;
 }
 
 export default function ExamsPage() {
@@ -136,213 +137,254 @@ export default function ExamsPage() {
   // Results editor view
   if (activeExam) {
     return (
-      <div className="space-y-5">
-        <div className="flex items-center justify-between">
+      <div className="space-y-6 animate-in fade-in duration-500">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-gray-800">Имтиҳон натиҷалари</h1>
-            <p className="text-sm text-gray-500 mt-0.5">{subjName(activeExam.subject_id)} · {groupName(activeExam.group_id)}</p>
+            <h1 className="smart-page-h1">Имтиҳон натиҷалари</h1>
+            <p className="smart-page-subtitle">{subjName(activeExam.subject_id)} · {groupName(activeExam.group_id)}</p>
           </div>
           <div className="flex gap-2">
             <Button variant="outline" size="sm" onClick={() => { setActiveExam(null); setStudents([]); setResults({}); }}>
-              <ChevronLeft className="h-4 w-4 mr-1" /> Орқа
+              <ChevronLeft className="h-4 w-4 mr-1" /> Ба ақиб
             </Button>
-            <Button size="sm" className="bg-[#1e3a8a] hover:bg-[#1e40af] text-white" onClick={saveResults} disabled={savingRes}>
+            <Button size="sm" className="premium-btn-primary" onClick={saveResults} disabled={savingRes}>
               <Save className="h-4 w-4 mr-1" /> {savingRes ? "Сабт..." : "Захира"}
             </Button>
           </div>
         </div>
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-          {students.length === 0 ? (
-            <div className="py-10 text-center text-sm text-gray-400">Донишҷӯ ёфт нашуд</div>
-          ) : (
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-xs text-gray-400 border-b border-gray-100 bg-gray-50">
-                  <th className="px-4 py-3 text-left font-medium">№</th>
-                  <th className="px-4 py-3 text-left font-medium">Ном ва насаб</th>
-                  <th className="px-4 py-3 text-left font-medium">Иҷозат</th>
-                  <th className="px-4 py-3 text-left font-medium">Балл (0-100)</th>
-                  <th className="px-4 py-3 text-center font-medium">Ғоиб</th>
-                  <th className="px-4 py-3 text-left font-medium">Сабаб</th>
-                </tr>
-              </thead>
-              <tbody>
-                {students.map((s: any, i) => {
-                  const r = results[s.id] ?? { score: "", absent: false, reason: "" };
-                  return (
-                    <tr key={s.id} className={`border-b border-gray-50 last:border-0 ${!s.isAdmitted ? "bg-red-50/30" : "hover:bg-gray-50/50"}`}>
-                      <td className="px-4 py-3 text-gray-400">{i + 1}</td>
-                      <td className="px-4 py-3">
-                        <div className="font-medium text-gray-800">{s.last_name} {s.first_name}</div>
-                        <div className="text-[11px] text-gray-400 font-mono">{s.student_id_number}</div>
-                      </td>
-                      <td className="px-4 py-3">
-                        {s.isAdmitted
-                          ? <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs bg-green-50 text-green-700 border border-green-200">Роҳ дода шуд</span>
-                          : <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs bg-red-50 text-red-700 border border-red-200">Рад шуд</span>
-                        }
-                      </td>
-                      <td className="px-4 py-3">
-                        <Input type="number" min={0} max={100} step="0.5" disabled={r.absent || !s.isAdmitted} value={r.score} onChange={(e) => setResults({ ...results, [s.id]: { ...r, score: e.target.value } })} className="w-24 h-8 text-sm border-gray-200" />
-                      </td>
-                      <td className="px-4 py-3 text-center">
-                        <Checkbox checked={r.absent} disabled={!s.isAdmitted} onCheckedChange={(v) => setResults({ ...results, [s.id]: { ...r, absent: v === true } })} />
-                      </td>
-                      <td className="px-4 py-3">
-                        <Input disabled={!r.absent || !s.isAdmitted} value={r.reason} onChange={(e) => setResults({ ...results, [s.id]: { ...r, reason: e.target.value } })} className="h-8 text-sm border-gray-200" />
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          )}
-        </div>
+
+        <PremiumCard className="p-0">
+          <div className="overflow-x-auto">
+            {students.length === 0 ? (
+              <div className="py-12 text-center text-sm text-muted-foreground">Донишҷӯ ёфт нашуд</div>
+            ) : (
+              <table className="smart-table">
+                <thead>
+                  <tr>
+                    <th className="w-12 text-center">№</th>
+                    <th>Ном ва насаб</th>
+                    <th>Иҷозат</th>
+                    <th>Балл (0-100)</th>
+                    <th className="text-center">Ғоиб</th>
+                    <th>Сабаб</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {students.map((s: any, i) => {
+                    const r = results[s.id] ?? { score: "", absent: false, reason: "" };
+                    return (
+                      <tr key={s.id} className={`${!s.isAdmitted ? "bg-red-50/30 hover:bg-red-50/50" : "hover:bg-muted/30"}`}>
+                        <td className="text-center font-mono text-xs text-muted-foreground">{i + 1}</td>
+                        <td>
+                          <div className="font-medium text-foreground">{s.last_name} {s.first_name}</div>
+                          <div className="text-[11px] text-muted-foreground font-mono">{s.student_id_number}</div>
+                        </td>
+                        <td>
+                          {s.isAdmitted
+                            ? <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Роҳ дода шуд</span>
+                            : <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-red-50 text-red-700 border border-red-200">Рад шуд</span>
+                          }
+                        </td>
+                        <td>
+                          <Input 
+                            type="number" 
+                            min={0} max={100} step="0.5" 
+                            disabled={r.absent || !s.isAdmitted} 
+                            value={r.score} 
+                            onChange={(e) => setResults({ ...results, [s.id]: { ...r, score: e.target.value } })} 
+                            className="w-24 h-9 bg-background focus:ring-primary" 
+                          />
+                        </td>
+                        <td className="text-center">
+                          <Checkbox checked={r.absent} disabled={!s.isAdmitted} onCheckedChange={(v) => setResults({ ...results, [s.id]: { ...r, absent: v === true } })} />
+                        </td>
+                        <td>
+                          <Input 
+                            disabled={!r.absent || !s.isAdmitted} 
+                            value={r.reason} 
+                            onChange={(e) => setResults({ ...results, [s.id]: { ...r, reason: e.target.value } })} 
+                            className="h-9 bg-background" 
+                            placeholder="Сабаб..."
+                          />
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            )}
+          </div>
+        </PremiumCard>
       </div>
     );
   }
 
   // Main list view
   const published = exams.filter(e => e.is_published).length;
-  const draft     = exams.filter(e => !e.is_published).length;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6 animate-in fade-in duration-500">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-gray-800">Санҷишҳо ва тестҳо</h1>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="smart-page-h1 flex items-center gap-2">
+            <ClipboardList className="h-6 w-6 text-primary" />
+            Санҷишҳо ва тестҳо
+          </h1>
+          <p className="smart-page-subtitle">Идоракунии имтиҳонҳо ва натиҷаҳо</p>
+        </div>
         {canManage && (
-          <Button size="sm" className="bg-[#1e3a8a] hover:bg-[#1e40af] text-white" onClick={openCreate}>
+          <Button className="premium-btn-primary" onClick={openCreate}>
             <Plus className="h-4 w-4 mr-2" /> Эрод кардани санҷишхо
           </Button>
         )}
       </div>
 
-      <Tabs defaultValue="exams">
-        <TabsList className="bg-gray-100 p-1 rounded-xl h-auto">
-          <TabsTrigger value="exams" className="rounded-lg px-5 py-2 text-sm data-[state=active]:bg-white data-[state=active]:shadow-sm">Санҷишхо</TabsTrigger>
-          <TabsTrigger value="results" className="rounded-lg px-5 py-2 text-sm data-[state=active]:bg-white data-[state=active]:shadow-sm">Натиҷаи тестҳо</TabsTrigger>
+      <Tabs defaultValue="exams" className="space-y-6">
+        <TabsList className="bg-muted/50 p-1 rounded-xl">
+          <TabsTrigger value="exams" className="rounded-lg px-6 py-2 text-sm font-medium">Санҷишхо</TabsTrigger>
+          <TabsTrigger value="results" className="rounded-lg px-6 py-2 text-sm font-medium">Натиҷаи тестҳо</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="exams" className="mt-4 space-y-4">
-          <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-            {loading ? (
-              <div className="py-10 text-center text-sm text-gray-400">Боркунӣ...</div>
-            ) : exams.length === 0 ? (
-              <div className="py-10 text-center text-sm text-gray-400">Санҷиш ёфт нашуд</div>
-            ) : (
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="text-xs text-gray-400 border-b border-gray-100 bg-gray-50">
-                    <th className="px-4 py-3 text-left font-medium">№</th>
-                    <th className="px-4 py-3 text-left font-medium">Фани</th>
-                    <th className="px-4 py-3 text-left font-medium">Гурӯҳ</th>
-                    <th className="px-4 py-3 text-left font-medium">Навъ</th>
-                    <th className="px-4 py-3 text-left font-medium">Ҳолат</th>
-                    <th className="px-4 py-3 text-left font-medium">Сана</th>
-                    <th className="px-4 py-3 text-right font-medium">Амалиёт</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {exams.map((e, i) => (
-                    <tr key={e.id} className="border-b border-gray-50 last:border-0 hover:bg-gray-50/50 cursor-pointer" onClick={() => openResults(e)}>
-                      <td className="px-4 py-3 text-gray-400">{i + 1}</td>
-                      <td className="px-4 py-3 font-medium text-gray-800">{subjName(e.subject_id)}</td>
-                      <td className="px-4 py-3 text-gray-600">{groupName(e.group_id)}</td>
-                      <td className="px-4 py-3 text-gray-600 text-xs">{labels.examSession(e.session)}</td>
-                      <td className="px-4 py-3"><StatusBadge published={e.is_published} /></td>
-                      <td className="px-4 py-3 text-gray-600 text-xs font-mono">{new Date(e.exam_date).toLocaleDateString("tg-TJ")}</td>
-                      <td className="px-4 py-3 text-right" onClick={ev => ev.stopPropagation()}>
-                        <div className="flex items-center justify-end gap-1">
-                          <button onClick={() => openResults(e)} className="text-gray-400 hover:text-blue-600 p-1"><Eye className="h-4 w-4" /></button>
-                          {canManage && <>
-                            <button onClick={() => togglePublish(e)} className="text-gray-400 hover:text-green-600 p-1"><Send className="h-4 w-4" /></button>
-                            <button onClick={() => openEdit(e)} className="text-gray-400 hover:text-orange-500 p-1"><Pencil className="h-4 w-4" /></button>
-                            <button onClick={() => remove(e)} className="text-gray-400 hover:text-red-500 p-1"><Trash2 className="h-4 w-4" /></button>
-                          </>}
-                        </div>
-                      </td>
+        <TabsContent value="exams" className="space-y-6 outline-none">
+          <PremiumCard className="p-0">
+            <div className="overflow-x-auto">
+              {loading ? (
+                <div className="py-12 text-center text-sm text-muted-foreground flex flex-col items-center">
+                  <ClipboardList className="h-8 w-8 opacity-20 mb-2" />
+                  Боркунӣ...
+                </div>
+              ) : exams.length === 0 ? (
+                <div className="py-12 text-center text-sm text-muted-foreground flex flex-col items-center">
+                  <ClipboardList className="h-8 w-8 opacity-20 mb-2" />
+                  Санҷиш ёфт нашуд
+                </div>
+              ) : (
+                <table className="smart-table">
+                  <thead>
+                    <tr>
+                      <th className="w-12 text-center">№</th>
+                      <th>Фани</th>
+                      <th>Гурӯҳ</th>
+                      <th>Навъ</th>
+                      <th>Ҳолат</th>
+                      <th>Сана</th>
+                      <th className="text-right">Амалиёт</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </div>
+                  </thead>
+                  <tbody>
+                    {exams.map((e, i) => (
+                      <tr key={e.id} className="cursor-pointer group" onClick={() => openResults(e)}>
+                        <td className="text-center font-mono text-xs text-muted-foreground">{i + 1}</td>
+                        <td className="font-medium text-foreground">{subjName(e.subject_id)}</td>
+                        <td className="text-[13.5px] font-medium text-foreground/80">{groupName(e.group_id)}</td>
+                        <td>
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-primary/10 text-primary">
+                            {labels.examSession(e.session)}
+                          </span>
+                        </td>
+                        <td><StatusBadge published={e.is_published} /></td>
+                        <td className="text-xs font-mono text-muted-foreground">
+                          {new Date(e.exam_date).toLocaleDateString("tg-TJ")}
+                        </td>
+                        <td className="text-right" onClick={ev => ev.stopPropagation()}>
+                          <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <button onClick={() => openResults(e)} className="text-muted-foreground hover:text-primary p-1.5 rounded-md hover:bg-primary/10 transition-colors" title="Натиҷаҳо"><Eye className="h-4 w-4" /></button>
+                            {canManage && <>
+                              <button onClick={() => togglePublish(e)} className="text-muted-foreground hover:text-emerald-600 p-1.5 rounded-md hover:bg-emerald-50 transition-colors" title={e.is_published ? "Бекор кардан" : "Нашр кардан"}><Send className="h-4 w-4" /></button>
+                              <button onClick={() => openEdit(e)} className="text-muted-foreground hover:text-amber-600 p-1.5 rounded-md hover:bg-amber-50 transition-colors" title="Таҳрир"><Pencil className="h-4 w-4" /></button>
+                              <button onClick={() => remove(e)} className="text-muted-foreground hover:text-destructive p-1.5 rounded-md hover:bg-destructive/10 transition-colors" title="Нобуд кардан"><Trash2 className="h-4 w-4" /></button>
+                            </>}
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          </PremiumCard>
 
-          {/* Stats */}
-          <div className="grid grid-cols-4 gap-3">
+          {/* Stats Grid */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             {[
               { label: "Комиссия",     value: exams.filter(e => e.session === "commission").length },
               { label: "Маркази тест", value: exams.filter(e => e.session === "regular").length },
               { label: "Ҳамагй",       value: exams.length },
               { label: "Нашр шуд",     value: published },
             ].map((s, i) => (
-              <div key={i} className="bg-white rounded-xl border border-gray-200 shadow-sm p-4 text-center">
-                <p className="text-2xl font-bold text-gray-800">{s.value}</p>
-                <p className="text-xs text-gray-400 mt-0.5">{s.label}</p>
-              </div>
+              <PremiumCard key={i} className="p-5 text-center">
+                <p className="text-3xl font-black text-foreground">{s.value}</p>
+                <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider mt-1">{s.label}</p>
+              </PremiumCard>
             ))}
           </div>
         </TabsContent>
 
-        <TabsContent value="results" className="mt-4">
-          <div className="bg-white rounded-2xl border border-gray-200 shadow-sm py-12 text-center text-sm text-gray-400">
-            Тестни танлаб натиҷаларни кўринг
-          </div>
+        <TabsContent value="results" className="outline-none">
+          <PremiumCard className="py-16 text-center text-sm text-muted-foreground border-dashed bg-muted/10">
+            <ClipboardList className="h-10 w-10 mx-auto opacity-20 mb-3" />
+            Санҷишро аз ҷадвали "Санҷишхо" интихоб кунед то натиҷаҳоро бинед
+          </PremiumCard>
         </TabsContent>
       </Tabs>
 
       {/* Create / Edit dialog */}
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-2xl rounded-2xl">
-          <DialogHeader><DialogTitle>{editing ? "Таҳрир кардан" : "Санҷиши нав"}</DialogTitle></DialogHeader>
-          <div className="space-y-3">
-            <div className="grid grid-cols-2 gap-3">
+        <DialogContent className="sm:max-w-[600px]">
+          <DialogHeader>
+            <DialogTitle>{editing ? "Таҳрир кардан" : "Санҷиши нав"}</DialogTitle>
+            <DialogDescription>
+              Лутфан маълумоти санҷишро ворид кунед.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <Label className="text-xs">Семестр *</Label>
+                <Label className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Семестр <span className="text-destructive">*</span></Label>
                 <Select value={form.semester_id} onValueChange={(v) => setForm({ ...form, semester_id: v })}>
-                  <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="h-10"><SelectValue /></SelectTrigger>
                   <SelectContent>{semesters.map((s) => <SelectItem key={s.id} value={s.id}>{labels.semesterType(s.type as any)}{s.is_current ? " ★" : ""}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
               <div className="space-y-1.5">
-                <Label className="text-xs">Навъ *</Label>
+                <Label className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Навъ <span className="text-destructive">*</span></Label>
                 <Select value={form.session} onValueChange={(v) => setForm({ ...form, session: v as ExamSession })}>
-                  <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="h-10"><SelectValue /></SelectTrigger>
                   <SelectContent>{EXAM_SESSIONS.map((s) => <SelectItem key={s} value={s}>{labels.examSession(s)}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <Label className="text-xs">Фани *</Label>
+                <Label className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Фан <span className="text-destructive">*</span></Label>
                 <Select value={form.subject_id} onValueChange={(v) => setForm({ ...form, subject_id: v })}>
-                  <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="h-10"><SelectValue /></SelectTrigger>
                   <SelectContent>{subjects.map((s) => <SelectItem key={s.id} value={s.id}>{s.code} — {i18n.language === "ru" ? s.name_ru : s.name_tg}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
               <div className="space-y-1.5">
-                <Label className="text-xs">Гурӯҳ *</Label>
+                <Label className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Гурӯҳ <span className="text-destructive">*</span></Label>
                 <Select value={form.group_id} onValueChange={(v) => setForm({ ...form, group_id: v })}>
-                  <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="h-10"><SelectValue /></SelectTrigger>
                   <SelectContent>{groups.map((g) => <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
             </div>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-3 gap-4">
               <div className="space-y-1.5 col-span-2">
-                <Label className="text-xs">Сана *</Label>
-                <Input type="datetime-local" value={form.exam_date} onChange={(e) => setForm({ ...form, exam_date: e.target.value })} className="h-9" />
+                <Label className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Сана ва Вақт <span className="text-destructive">*</span></Label>
+                <Input type="datetime-local" value={form.exam_date} onChange={(e) => setForm({ ...form, exam_date: e.target.value })} className="h-10 bg-background" />
               </div>
               <div className="space-y-1.5">
-                <Label className="text-xs">Давомийлик (дақ.)</Label>
-                <Input type="number" min={15} value={form.duration_minutes} onChange={(e) => setForm({ ...form, duration_minutes: Number(e.target.value) })} className="h-9" />
+                <Label className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Давомнокӣ (дақ)</Label>
+                <Input type="number" min={15} value={form.duration_minutes} onChange={(e) => setForm({ ...form, duration_minutes: Number(e.target.value) })} className="h-10 bg-background" />
               </div>
             </div>
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setOpen(false)}>Бекор</Button>
-            <Button className="bg-[#1e3a8a] hover:bg-[#1e40af] text-white" onClick={save}>Захира</Button>
+          <DialogFooter className="pt-4">
+            <Button variant="outline" onClick={() => setOpen(false)}>Бекор кардан</Button>
+            <Button className="premium-btn-primary" onClick={save}>Захира кардан</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

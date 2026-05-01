@@ -1,9 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { SmartCard, SmartTable, SmartBadge, SmartStatCard } from "@/components/smart";
-import { BookOpen, Users, Clock, GraduationCap } from "lucide-react";
+import { PremiumCard } from "@/components/ui/PremiumCard";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
+import { BookOpen, Users, Clock, GraduationCap, ChevronRight } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 export default function TeacherSubjectsPage() {
   const { user } = useAuth();
@@ -36,59 +39,82 @@ export default function TeacherSubjectsPage() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center gap-3">
-        <BookOpen className="h-6 w-6 text-primary" />
-        <h1 className="text-2xl font-bold">Сарбории таълимӣ (Workload)</h1>
+    <div className="space-y-8 animate-in fade-in duration-500">
+      <div className="space-y-1">
+        <h1 className="smart-page-h1">Сарбории таълимӣ (Workload)</h1>
+        <p className="smart-page-subtitle">Рӯйхати фанҳо ва гурӯҳҳои таъинотшуда барои семестри ҷорӣ</p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-        <SmartStatCard label="Ҳамаи фанҳо" value={stats.totalSubjects} icon={BookOpen} tone="blue" />
-        <SmartStatCard label="Гурӯҳҳо" value={stats.totalGroups} icon={Users} tone="green" />
-        <SmartStatCard label="Соатҳои умумӣ" value={stats.totalHours} icon={Clock} tone="amber" />
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <PremiumCard title="Ҳамаи фанҳо" icon={BookOpen} iconColor="text-blue-500">
+           <div className="text-3xl font-black">{isLoading ? <Skeleton className="h-9 w-12" /> : stats.totalSubjects}</div>
+        </PremiumCard>
+        <PremiumCard title="Гурӯҳҳо" icon={Users} iconColor="text-emerald-500">
+           <div className="text-3xl font-black">{isLoading ? <Skeleton className="h-9 w-12" /> : stats.totalGroups}</div>
+        </PremiumCard>
+        <PremiumCard title="Соатҳои умумӣ" icon={Clock} iconColor="text-amber-500">
+           <div className="text-3xl font-black">{isLoading ? <Skeleton className="h-9 w-12" /> : stats.totalHours}</div>
+        </PremiumCard>
       </div>
 
-      <SmartCard title="Рӯйхати фанҳо ва гурӯҳҳо" number="01">
-        <SmartTable
-          rows={loads}
-          rowKey={(r) => r.id}
-          emptyMessage={isLoading ? "Боргузорӣ…" : "Шумо сарборӣ надоред"}
-          columns={[
-            { 
-              key: "subject", 
-              header: "Фан", 
-              render: (r) => (
-                <div>
-                  <div className="font-semibold text-sm">{r.subject?.name_tg}</div>
-                  <div className="text-[10px] text-muted-foreground font-mono">{r.subject?.code}</div>
-                </div>
-              ) 
-            },
-            { key: "group", header: "Гурӯҳ", render: (r) => <span className="font-bold">{r.group?.name}</span>, width: "120px" },
-            { key: "semester", header: "Семестр", render: (r) => <span className="text-xs">{r.semester?.academic_year?.name} · {r.semester?.type === "autumn" ? "Тирамоҳ" : "Баҳор"}</span>, width: "160px" },
-            { 
-              key: "hours", 
-              header: "Соат", 
-              width: "120px", 
-              numeric: true,
-              render: (r) => {
-                const total = (Number(r.lecture_hours) || 0) + (Number(r.seminar_hours) || 0) + (Number(r.lab_hours) || 0);
-                return <SmartBadge variant="info">{total} соат</SmartBadge>;
-              }
-            },
-            {
-              key: "actions",
-              header: "Амал",
-              width: "100px",
-              render: () => (
-                <Button variant="ghost" size="sm" className="h-7 text-[10px] font-bold uppercase text-primary">
-                  Журнал
-                </Button>
-              )
-            }
-          ]}
-        />
-      </SmartCard>
+      <PremiumCard title="Рӯйхати фанҳо ва гурӯҳҳо" icon={BookOpen} className="p-0 overflow-hidden shadow-md">
+        <div className="overflow-x-auto">
+          <table className="smart-table">
+            <thead>
+              <tr>
+                <th>Фан</th>
+                <th>Гурӯҳ</th>
+                <th>Семестр</th>
+                <th className="text-center">Соат</th>
+                <th className="text-right">Амал</th>
+              </tr>
+            </thead>
+            <tbody>
+              {isLoading ? (
+                Array.from({ length: 5 }).map((_, i) => (
+                  <tr key={i}>
+                    <td><Skeleton className="h-4 w-48" /></td>
+                    <td><Skeleton className="h-4 w-12" /></td>
+                    <td><Skeleton className="h-4 w-24" /></td>
+                    <td className="text-center"><Skeleton className="h-4 w-8 mx-auto" /></td>
+                    <td className="text-right"><Skeleton className="h-7 w-16 ml-auto" /></td>
+                  </tr>
+                ))
+              ) : loads.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="text-center py-12 text-muted-foreground font-medium">Шумо сарборӣ надоред</td>
+                </tr>
+              ) : (
+                loads.map((r) => {
+                  const total = (Number(r.lecture_hours) || 0) + (Number(r.seminar_hours) || 0) + (Number(r.lab_hours) || 0);
+                  return (
+                    <tr key={r.id} className="hover:bg-slate-50/50 transition-colors">
+                      <td>
+                        <div className="font-bold text-slate-800">{r.subject?.name_tg}</div>
+                        <div className="text-[10px] text-muted-foreground font-mono font-bold uppercase">{r.subject?.code}</div>
+                      </td>
+                      <td className="font-black text-sm text-primary">{r.group?.name}</td>
+                      <td className="text-xs text-muted-foreground font-medium">
+                        {r.semester?.academic_year?.name} · {r.semester?.type === "autumn" ? "Тирамоҳ" : "Баҳор"}
+                      </td>
+                      <td className="text-center">
+                        <Badge variant="secondary" className="bg-blue-50 text-blue-600 font-black border-none px-2 py-0.5 text-[11px]">
+                          {total} соат
+                        </Badge>
+                      </td>
+                      <td className="text-right">
+                        <Button variant="ghost" size="sm" className="h-8 text-[11px] font-black tracking-widest text-primary uppercase hover:bg-primary/5">
+                          Журнал <ChevronRight className="h-3.5 w-3.5 ml-1" />
+                        </Button>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      </PremiumCard>
     </div>
   );
 }

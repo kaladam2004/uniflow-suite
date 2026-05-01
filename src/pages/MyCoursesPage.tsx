@@ -1,7 +1,6 @@
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
-import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -10,6 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { BookOpen, Search, User, ChevronRight, GraduationCap } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useState } from "react";
+import { PremiumCard } from "@/components/ui/PremiumCard";
 
 export default function MyCoursesPage() {
   const { user } = useAuth();
@@ -100,25 +100,23 @@ export default function MyCoursesPage() {
   );
 
   return (
-    <div className="space-y-6 max-w-7xl">
+    <div className="space-y-6 animate-in fade-in duration-500">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="h-12 w-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center">
-            <BookOpen className="h-6 w-6" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-extrabold tracking-tight">Курсҳои ман</h1>
-            <p className="text-sm text-muted-foreground">
-              Гурӯҳи {student?.group?.name ?? "—"} • Курси {student?.course ?? "—"} • {filteredCourses.length} фан
-            </p>
-          </div>
+        <div>
+          <h1 className="smart-page-h1 flex items-center gap-2">
+            <BookOpen className="h-6 w-6 text-primary" />
+            Курсҳои ман
+          </h1>
+          <p className="smart-page-subtitle">
+            Гурӯҳи {student?.group?.name ?? "—"} • Курси {student?.course ?? "—"} • {filteredCourses.length} фан
+          </p>
         </div>
 
-        <div className="relative w-full md:w-72">
-          <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+        <div className="relative w-full max-w-md">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
             placeholder="Ҷустуҷӯи курс…"
-            className="pl-9"
+            className="pl-9 h-10 bg-background"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
           />
@@ -128,28 +126,28 @@ export default function MyCoursesPage() {
       {isLoading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {[1, 2, 3, 4, 5, 6].map((i) => (
-            <Skeleton key={i} className="h-56 w-full rounded-lg" />
+            <Skeleton key={i} className="h-56 w-full rounded-2xl" />
           ))}
         </div>
       ) : filteredCourses.length === 0 ? (
-        <Card className="p-12 text-center border-dashed">
+        <PremiumCard className="p-12 text-center border-dashed bg-muted/10">
           <BookOpen className="h-12 w-12 mx-auto text-muted-foreground mb-4 opacity-30" />
           <h3 className="text-lg font-semibold">Курсҳо ёфт нашуданд</h3>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-sm text-muted-foreground mt-1">
             {searchTerm
               ? "Кӯшиш кунед бо калимаи дигар ҷустуҷӯ кунед."
               : "Ҳоло барои гурӯҳи шумо ягон фан таъин нашудааст."}
           </p>
-        </Card>
+        </PremiumCard>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredCourses.map((course: any) => (
-            <Card
+            <PremiumCard
               key={course.id}
-              className="group hover:shadow-lg transition-all border-none bg-card shadow-md cursor-pointer"
+              className="cursor-pointer group hover:border-primary/30"
               onClick={() => navigate(`/course-detail/${course.id}`)}
             >
-              <CardHeader className="pb-3">
+              <div className="space-y-4">
                 <div className="flex justify-between items-start mb-2">
                   <Badge variant="secondary" className="bg-primary/10 text-primary hover:bg-primary/20 border-0 font-mono">
                     {course.code}
@@ -160,34 +158,35 @@ export default function MyCoursesPage() {
                     </Badge>
                   )}
                 </div>
-                <CardTitle className="text-base line-clamp-2 group-hover:text-primary transition-colors min-h-[2.5rem]">
+                
+                <h3 className="text-lg font-bold line-clamp-2 group-hover:text-primary transition-colors min-h-[3.5rem]">
                   {course.name}
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
+                </h3>
+                
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <User className="h-4 w-4 shrink-0" />
                   <span className="line-clamp-1">{course.teacher}</span>
                 </div>
 
-                <div className="space-y-1.5">
+                <div className="space-y-1.5 pt-4 border-t border-border/50">
                   <div className="flex justify-between text-xs font-medium">
                     <span className="text-muted-foreground">Пешравӣ</span>
                     <span className="text-primary font-bold">{course.progress}%</span>
                   </div>
                   <Progress value={course.progress} className="h-1.5" />
                 </div>
-              </CardContent>
-              <CardFooter className="pt-0 border-t flex justify-end p-3">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="text-primary hover:text-primary hover:bg-primary/5 font-semibold"
-                >
-                  Дидан <ChevronRight className="h-4 w-4 ml-1" />
-                </Button>
-              </CardFooter>
-            </Card>
+                
+                <div className="flex justify-end pt-2">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="text-primary hover:text-primary hover:bg-primary/5 font-semibold -mr-2"
+                  >
+                    Дидан <ChevronRight className="h-4 w-4 ml-1" />
+                  </Button>
+                </div>
+              </div>
+            </PremiumCard>
           ))}
         </div>
       )}

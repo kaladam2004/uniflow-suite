@@ -3,14 +3,14 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { PremiumCard } from "@/components/ui/PremiumCard";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { FileCheck, CheckCircle, XCircle, Clock, AlertTriangle, Search, CreditCard, History, Printer, Upload, Eye } from "lucide-react";
@@ -261,60 +261,55 @@ export default function ContractsPage() {
 
         {/* Financial Summary Cards */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <Card className="border-none shadow-premium bg-gradient-to-br from-indigo-600 to-blue-700 text-white">
-            <CardContent className="p-6">
-              <p className="text-indigo-100 text-xs font-bold uppercase tracking-wider mb-1">Маблағи умумӣ</p>
-              <h3 className="text-3xl font-black">{myContract?.amount?.toLocaleString() || "0"} <span className="text-sm font-normal opacity-80">{myContract?.currency}</span></h3>
-              <div className="mt-4 flex items-center gap-2 text-indigo-100 text-[10px]">
-                <FileCheck className="h-3 w-3" /> Рақами: {myContract?.contract_number || "—"}
-              </div>
-            </CardContent>
-          </Card>
+          <PremiumCard className="bg-gradient-to-br from-indigo-600 to-blue-700 text-white p-6">
+            <p className="text-indigo-100 text-[10px] font-bold uppercase tracking-wider mb-1">Маблағи умумӣ</p>
+            <h3 className="text-3xl font-black">{myContract?.amount?.toLocaleString() || "0"} <span className="text-sm font-normal opacity-80">{myContract?.currency}</span></h3>
+            <div className="mt-4 flex items-center gap-2 text-indigo-100 text-[10px] font-bold">
+              <FileCheck className="h-3 w-3" /> Рақами: {myContract?.contract_number || "—"}
+            </div>
+          </PremiumCard>
 
-          <Card className="border-none shadow-premium bg-white">
-            <CardContent className="p-6">
-              <p className="text-muted-foreground text-xs font-bold uppercase tracking-wider mb-1 text-green-600">Пардохт шудааст</p>
-              <h3 className="text-3xl font-black text-gray-800">{myContract?.paid_amount?.toLocaleString() || "0"} <span className="text-sm font-normal text-muted-foreground">{myContract?.currency}</span></h3>
-              <div className="mt-4">
-                <Progress value={(myContract?.paid_amount / myContract?.amount) * 100 || 0} className="h-1.5 bg-green-50" />
-              </div>
-            </CardContent>
-          </Card>
+          <PremiumCard className="p-6">
+            <p className="text-[10px] font-bold uppercase tracking-wider mb-1 text-emerald-600">Пардохт шудааст</p>
+            <h3 className="text-3xl font-black text-foreground">{myContract?.paid_amount?.toLocaleString() || "0"} <span className="text-sm font-normal text-muted-foreground">{myContract?.currency}</span></h3>
+            <div className="mt-4">
+              <Progress value={(myContract?.paid_amount / myContract?.amount) * 100 || 0} className="h-1.5 bg-emerald-50 [&>div]:bg-emerald-500" />
+            </div>
+          </PremiumCard>
 
-          <Card className="border-none shadow-premium bg-white">
-            <CardContent className="p-6">
-              <p className="text-muted-foreground text-xs font-bold uppercase tracking-wider mb-1 text-rose-600">Қарзи боқимонда</p>
-              <h3 className="text-3xl font-black text-gray-800">{myContract?.balance_amount?.toLocaleString() || "0"} <span className="text-sm font-normal text-muted-foreground">{myContract?.currency}</span></h3>
-              <div className="mt-4 flex items-center gap-1.5 text-rose-600 font-bold text-xs">
-                <AlertTriangle className="h-3.5 w-3.5" /> Лутфан сари вақт пардохт кунед
-              </div>
-            </CardContent>
-          </Card>
+          <PremiumCard className="p-6">
+            <p className="text-[10px] font-bold uppercase tracking-wider mb-1 text-destructive">Қарзи боқимонда</p>
+            <h3 className="text-3xl font-black text-foreground">{myContract?.balance_amount?.toLocaleString() || "0"} <span className="text-sm font-normal text-muted-foreground">{myContract?.currency}</span></h3>
+            <div className="mt-4 flex items-center gap-1.5 text-destructive font-bold text-[10px] uppercase tracking-wider">
+              <AlertTriangle className="h-3.5 w-3.5" /> Лутфан сари вақт пардохт кунед
+            </div>
+          </PremiumCard>
         </div>
 
         {/* Transaction History (Simplified for now) */}
-        <Card className="border-none shadow-premium bg-white overflow-hidden">
-          <CardHeader className="bg-gray-50/50 border-b border-gray-100 px-6 py-4">
-            <CardTitle className="text-lg font-bold flex items-center gap-2">
+        {/* Transaction History */}
+        <PremiumCard className="p-0 overflow-hidden">
+          <div className="bg-muted/30 border-b border-border px-6 py-4">
+            <h3 className="text-lg font-bold flex items-center gap-2">
               <History className="h-5 w-5 text-indigo-600" /> Таърихи ҳолат ва пардохтҳо
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="p-0">
+            </h3>
+          </div>
+          <div className="p-0">
             {(!myContract?.history || myContract.history.length === 0) ? (
-              <div className="p-12 text-center text-muted-foreground italic">
+              <div className="p-12 text-center text-muted-foreground text-sm font-medium">
                 Таърихи пардохтҳо мавҷуд нест.
               </div>
             ) : (
-              <div className="divide-y divide-gray-50">
+              <div className="divide-y divide-border">
                 {myContract.history.map((h: any) => (
-                  <div key={h.id} className="p-4 flex items-center justify-between hover:bg-gray-50/30 transition-colors">
+                  <div key={h.id} className="p-4 flex items-center justify-between hover:bg-muted/30 transition-colors">
                     <div className="flex items-center gap-4">
-                      <div className="h-10 w-10 rounded-full bg-muted flex items-center justify-center font-bold text-xs uppercase">
+                      <div className="h-10 w-10 rounded-xl bg-muted flex items-center justify-center font-bold text-xs uppercase">
                         {h.new_status?.charAt(0)}
                       </div>
                       <div>
-                        <p className="text-sm font-bold text-gray-800">Тағйири ҳолат ба "{statusLabel(h.new_status)}"</p>
-                        <p className="text-xs text-muted-foreground">{new Date(h.changed_at).toLocaleString("tg-TJ")}</p>
+                        <p className="text-sm font-bold text-foreground">Тағйири ҳолат ба "{statusLabel(h.new_status)}"</p>
+                        <p className="text-xs text-muted-foreground font-mono mt-0.5">{new Date(h.changed_at).toLocaleString("tg-TJ")}</p>
                       </div>
                     </div>
                     {h.notes && (
@@ -326,8 +321,8 @@ export default function ContractsPage() {
                 ))}
               </div>
             )}
-          </CardContent>
-        </Card>
+          </div>
+        </PremiumCard>
         
         <div className="bg-indigo-50 border border-indigo-100 rounded-2xl p-6 flex flex-col md:flex-row items-center justify-between gap-6">
           <div className="flex items-center gap-4">
@@ -349,41 +344,40 @@ export default function ContractsPage() {
         </div>
 
         {/* Check Submissions History */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <FileCheck className="h-5 w-5" />
-              Таърихи чеки пардохтҳо
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="p-0">
+        <PremiumCard className="p-0 overflow-hidden">
+          <div className="bg-muted/30 border-b border-border px-6 py-4">
+            <h3 className="text-lg font-bold flex items-center gap-2">
+              <FileCheck className="h-5 w-5 text-primary" /> Таърихи чеки пардохтҳо
+            </h3>
+          </div>
+          <div className="p-0">
             {myCheckSubmissions.length === 0 ? (
-              <div className="p-12 text-center text-muted-foreground italic">
+              <div className="p-12 text-center text-muted-foreground text-sm font-medium">
                 Чеки пардохт фиристода нашудааст.
               </div>
             ) : (
-              <div className="divide-y divide-gray-50">
+              <div className="divide-y divide-border">
                 {myCheckSubmissions.map((check: any) => (
-                  <div key={check.id} className="p-4 flex items-center justify-between hover:bg-gray-50/30 transition-colors">
+                  <div key={check.id} className="p-4 flex items-center justify-between hover:bg-muted/30 transition-colors">
                     <div className="flex items-center gap-4">
-                      <div className={`h-10 w-10 rounded-full flex items-center justify-center font-bold text-xs ${
-                        check.status === 'approved' ? 'bg-green-100 text-green-700' :
-                        check.status === 'rejected' ? 'bg-red-100 text-red-700' :
-                        'bg-blue-100 text-blue-700'
+                      <div className={`h-10 w-10 rounded-xl flex items-center justify-center font-black text-xs ${
+                        check.status === 'approved' ? 'bg-emerald-100 text-emerald-700' :
+                        check.status === 'rejected' ? 'bg-destructive/10 text-destructive' :
+                        'bg-primary/10 text-primary'
                       }`}>
                         {check.status === 'approved' ? '✓' :
                          check.status === 'rejected' ? '✗' : '○'}
                       </div>
                       <div>
-                        <p className="text-sm font-bold text-gray-800">
+                        <p className="text-sm font-bold text-foreground">
                           Чек #{check.check_number} - {check.amount} {check.currency}
                         </p>
-                        <p className="text-xs text-muted-foreground">
+                        <p className="text-xs text-muted-foreground font-mono mt-0.5">
                           {new Date(check.created_at).toLocaleDateString('tg-TJ')}
                           {check.reviewed_at && ` • Баррасӣ шуд: ${new Date(check.reviewed_at).toLocaleDateString('tg-TJ')}`}
                         </p>
                         {check.rejection_reason && (
-                          <p className="text-xs text-red-600 mt-1">
+                          <p className="text-xs text-destructive mt-1 font-medium">
                             Сабаби рад: {check.rejection_reason}
                           </p>
                         )}
@@ -393,7 +387,7 @@ export default function ContractsPage() {
                       check.status === 'approved' ? 'default' :
                       check.status === 'rejected' ? 'destructive' :
                       'secondary'
-                    } className="text-xs">
+                    } className="text-[10px] tracking-widest uppercase font-bold">
                       {check.status === 'approved' ? 'Тасдиқ шудааст' :
                        check.status === 'rejected' ? 'Рад шудааст' :
                        check.status === 'submitted' ? 'Фиристода шудааст' :
@@ -403,8 +397,8 @@ export default function ContractsPage() {
                 ))}
               </div>
             )}
-          </CardContent>
-        </Card>
+          </div>
+        </PremiumCard>
       </div>
     );
   }
@@ -413,10 +407,10 @@ export default function ContractsPage() {
   // ─────────────────────────────────────────────────────────
   // MANAGER VIEW
   return (
-    <div className="p-6 space-y-6 max-w-7xl">
+    <div className="p-6 space-y-6 max-w-7xl mx-auto animate-in fade-in duration-500">
       <div className="flex items-center gap-3">
         <FileCheck className="h-6 w-6 text-primary" />
-        <h1 className="text-2xl font-bold">Идоракунии шартномаҳо ва пардохтҳо</h1>
+        <h1 className="smart-page-h1">Идоракунии шартномаҳо ва пардохтҳо</h1>
         <Badge variant="outline">{currentYear?.name}</Badge>
       </div>
 
@@ -434,27 +428,27 @@ export default function ContractsPage() {
         </TabsList>
 
         <TabsContent value="contracts" className="space-y-6">
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
             {[
               { label: t("common.all"),                          value: stats.total,         color: "bg-muted/40" },
-              { label: t("contractStatus.verified"),             value: stats.verified,      color: "bg-green-50 dark:bg-green-950" },
-              { label: t("contractStatus.submitted"),            value: stats.submitted,     color: "bg-blue-50 dark:bg-blue-950" },
-              { label: t("contractStatus.not_submitted"),        value: stats.not_submitted, color: "bg-yellow-50 dark:bg-yellow-950" },
+              { label: t("contractStatus.verified"),             value: stats.verified,      color: "bg-emerald-50 text-emerald-900" },
+              { label: t("contractStatus.submitted"),            value: stats.submitted,     color: "bg-blue-50 text-blue-900" },
+              { label: t("contractStatus.not_submitted"),        value: stats.not_submitted, color: "bg-amber-50 text-amber-900" },
             ].map(s => (
-              <div key={s.label} className={`rounded-lg p-4 ${s.color}`}>
-                <p className="text-xs text-muted-foreground">{s.label}</p>
-                <p className="text-2xl font-bold">{s.value}</p>
-              </div>
+              <PremiumCard key={s.label} className={`p-4 ${s.color} border-none shadow-sm`}>
+                <p className="text-[10px] uppercase font-bold tracking-widest opacity-80 mb-1">{s.label}</p>
+                <p className="text-3xl font-black">{s.value}</p>
+              </PremiumCard>
             ))}
           </div>
 
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-wrap gap-3 p-4 bg-background border border-border rounded-xl shadow-sm">
             <div className="relative flex-1 min-w-48">
               <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-              <Input placeholder="Ҷустуҷӯи донишҷӯ…" value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
+              <Input placeholder="Ҷустуҷӯи донишҷӯ…" value={search} onChange={e => setSearch(e.target.value)} className="pl-9 h-10 bg-muted/30" />
             </div>
             <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className="w-48"><SelectValue placeholder={t("common.status")} /></SelectTrigger>
+              <SelectTrigger className="w-48 h-10 bg-muted/30"><SelectValue placeholder={t("common.status")} /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">{t("common.all")}</SelectItem>
                 {Object.keys(CONTRACT_STATUS_META).map((k) => (
@@ -464,76 +458,76 @@ export default function ContractsPage() {
             </Select>
           </div>
 
-          <Card>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t("students.fullName")}</TableHead>
-                  <TableHead>{t("students.group")}</TableHead>
-                  <TableHead>Шартнома</TableHead>
-                  <TableHead>Пардохт/Қарз</TableHead>
-                  <TableHead>{t("common.status")}</TableHead>
-                  <TableHead>{t("common.actions")}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {isLoading ? (
-                  <TableRow><TableCell colSpan={6} className="text-center py-8 text-muted-foreground">{t("common.loading")}</TableCell></TableRow>
-                ) : filtered.length === 0 ? (
-                  <TableRow><TableCell colSpan={6} className="text-center py-8 text-muted-foreground">{t("common.noData")}</TableCell></TableRow>
-                ) : filtered.map(c => {
-                  const s = statusMeta(c.status);
-                  const Icon = s?.icon ?? Clock;
-                  return (
-                    <TableRow key={c.id}>
-                      <TableCell>
-                        <div>
-                          <p className="font-medium">{(c.student as any)?.profile?.last_name} {(c.student as any)?.profile?.first_name}</p>
-                          <p className="text-xs text-muted-foreground font-mono">{(c.student as any)?.student_id_number}</p>
-                        </div>
-                      </TableCell>
-                      <TableCell>{c.student?.group?.name ?? "—"}</TableCell>
-                      <TableCell>
-                        <p className="text-xs font-mono">{c.contract_number ?? "—"}</p>
-                        <p className="text-[10px] text-muted-foreground">{c.amount} {c.currency}</p>
-                      </TableCell>
-                      <TableCell>
-                        <div className="space-y-1">
-                          <div className="flex justify-between text-[10px]">
-                            <span>Пардохт:</span>
-                            <span className="font-medium text-success">{c.paid_amount} {c.currency}</span>
+          <PremiumCard className="p-0 overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="smart-table w-full">
+                <thead>
+                  <tr>
+                    <th>{t("students.fullName")}</th>
+                    <th>{t("students.group")}</th>
+                    <th>Шартнома</th>
+                    <th>Пардохт/Қарз</th>
+                    <th>{t("common.status")}</th>
+                    <th className="text-right">{t("common.actions")}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {isLoading ? (
+                    <tr><td colSpan={6} className="text-center py-8 text-muted-foreground">{t("common.loading")}</td></tr>
+                  ) : filtered.length === 0 ? (
+                    <tr><td colSpan={6} className="text-center py-8 text-muted-foreground">{t("common.noData")}</td></tr>
+                  ) : filtered.map(c => {
+                    const s = statusMeta(c.status);
+                    const Icon = s?.icon ?? Clock;
+                    return (
+                      <tr key={c.id} className="hover:bg-muted/30 transition-colors">
+                        <td>
+                          <div className="font-bold text-foreground">{(c.student as any)?.profile?.last_name} {(c.student as any)?.profile?.first_name}</div>
+                          <div className="text-[10px] text-muted-foreground font-mono mt-0.5">{(c.student as any)?.student_id_number}</div>
+                        </td>
+                        <td className="font-medium text-muted-foreground">{c.student?.group?.name ?? "—"}</td>
+                        <td>
+                          <p className="text-xs font-bold font-mono">{c.contract_number ?? "—"}</p>
+                          <p className="text-[10px] text-muted-foreground mt-0.5">{c.amount} {c.currency}</p>
+                        </td>
+                        <td>
+                          <div className="space-y-1">
+                            <div className="flex justify-between text-[10px] font-bold">
+                              <span className="text-muted-foreground">Пардохт:</span>
+                              <span className="text-emerald-600">{c.paid_amount} {c.currency}</span>
+                            </div>
+                            <div className="flex justify-between text-[10px] font-bold">
+                              <span className="text-muted-foreground">Қарз:</span>
+                              <span className="text-destructive">{c.balance_amount} {c.currency}</span>
+                            </div>
                           </div>
-                          <div className="flex justify-between text-[10px]">
-                            <span>Қарз:</span>
-                            <span className="font-medium text-destructive">{c.balance_amount} {c.currency}</span>
-                          </div>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant={s?.variant ?? "secondary"} className="text-xs">
-                          <Icon className="h-3 w-3 mr-1" />
-                          {statusLabel(c.status)}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex gap-2">
-                          <Button size="sm" variant="outline" onClick={() => { setReviewDialog(c); setNewStatus(c.status === "submitted" ? "verified" : c.status); }}>
-                            {t("common.edit")}
-                          </Button>
-                          {canManage && (
-                            <Button size="sm" className="bg-primary/10 text-primary hover:bg-primary/20 border-0" onClick={() => setPaymentDialogContract(c)}>
-                              <CreditCard className="h-3.5 w-3.5 mr-1" />
-                              Пардохт
+                        </td>
+                        <td>
+                          <Badge variant={s?.variant ?? "secondary"} className="text-[10px] uppercase tracking-widest font-bold">
+                            <Icon className="h-3 w-3 mr-1" />
+                            {statusLabel(c.status)}
+                          </Badge>
+                        </td>
+                        <td className="text-right">
+                          <div className="flex justify-end gap-2">
+                            <Button size="sm" variant="outline" className="h-8 text-xs font-bold" onClick={() => { setReviewDialog(c); setNewStatus(c.status === "submitted" ? "verified" : c.status); }}>
+                              {t("common.edit")}
                             </Button>
-                          )}
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </Card>
+                            {canManage && (
+                              <Button size="sm" className="h-8 text-xs font-bold bg-primary/10 text-primary hover:bg-primary/20 border-0" onClick={() => setPaymentDialogContract(c)}>
+                                <CreditCard className="h-3.5 w-3.5 mr-1" />
+                                Пардохт
+                              </Button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </PremiumCard>
         </TabsContent>
 
         <TabsContent value="checks" className="space-y-6">
@@ -542,67 +536,68 @@ export default function ContractsPage() {
             <Badge variant="outline">{checkSubmissions.length} чек</Badge>
           </div>
 
-          <Card>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Донишҷӯ</TableHead>
-                  <TableHead>Чек</TableHead>
-                  <TableHead>Маблағ</TableHead>
-                  <TableHead>Сана</TableHead>
-                  <TableHead>Ҳолат</TableHead>
-                  <TableHead>Амал</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {checkSubmissions.length === 0 ? (
-                  <TableRow><TableCell colSpan={6} className="text-center py-8 text-muted-foreground">Чеки пардохт барои тасдиқ мавҷуд нест</TableCell></TableRow>
-                ) : checkSubmissions.map((check: any) => (
-                  <TableRow key={check.id}>
-                    <TableCell>
-                      <div>
-                        <p className="font-medium">{check.student?.profile?.last_name} {check.student?.profile?.first_name}</p>
-                        <p className="text-xs text-muted-foreground font-mono">{check.student?.student_id_number}</p>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <p className="font-mono text-sm">#{check.check_number}</p>
-                      {check.bank_name && <p className="text-xs text-muted-foreground">{check.bank_name}</p>}
-                    </TableCell>
-                    <TableCell>
-                      <p className="font-semibold">{check.amount} {check.currency}</p>
-                    </TableCell>
-                    <TableCell>
-                      <p className="text-sm">{new Date(check.created_at).toLocaleDateString('tg-TJ')}</p>
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant={
-                        check.status === 'submitted' ? 'secondary' :
-                        check.status === 'under_review' ? 'outline' :
-                        check.status === 'approved' ? 'default' :
-                        'destructive'
-                      } className="text-xs">
-                        {check.status === 'submitted' ? 'Фиристода шудааст' :
-                         check.status === 'under_review' ? 'Дар баррасӣ' :
-                         check.status === 'approved' ? 'Тасдиқ шудааст' :
-                         'Рад шудааст'}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => setCheckApprovalDialog(check)}
-                      >
-                        <Eye className="h-3.5 w-3.5 mr-1" />
-                        Дидан
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </Card>
+          <PremiumCard className="p-0 overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="smart-table w-full">
+                <thead>
+                  <tr>
+                    <th>Донишҷӯ</th>
+                    <th>Чек</th>
+                    <th>Маблағ</th>
+                    <th>Сана</th>
+                    <th>Ҳолат</th>
+                    <th className="text-right">Амал</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {checkSubmissions.length === 0 ? (
+                    <tr><td colSpan={6} className="text-center py-8 text-muted-foreground text-sm font-medium">Чеки пардохт барои тасдиқ мавҷуд нест</td></tr>
+                  ) : checkSubmissions.map((check: any) => (
+                    <tr key={check.id} className="hover:bg-muted/30 transition-colors">
+                      <td>
+                        <div className="font-bold text-foreground">{check.student?.profile?.last_name} {check.student?.profile?.first_name}</div>
+                        <div className="text-[10px] text-muted-foreground font-mono mt-0.5">{check.student?.student_id_number}</div>
+                      </td>
+                      <td>
+                        <p className="font-mono text-sm font-bold text-primary">#{check.check_number}</p>
+                        {check.bank_name && <p className="text-[10px] font-bold tracking-widest uppercase text-muted-foreground mt-0.5">{check.bank_name}</p>}
+                      </td>
+                      <td className="font-black text-foreground">
+                        {check.amount} {check.currency}
+                      </td>
+                      <td className="text-xs font-mono text-muted-foreground">
+                        {new Date(check.created_at).toLocaleDateString('tg-TJ')}
+                      </td>
+                      <td>
+                        <Badge variant={
+                          check.status === 'submitted' ? 'secondary' :
+                          check.status === 'under_review' ? 'outline' :
+                          check.status === 'approved' ? 'default' :
+                          'destructive'
+                        } className="text-[10px] font-bold tracking-widest uppercase">
+                          {check.status === 'submitted' ? 'Фиристода шудааст' :
+                           check.status === 'under_review' ? 'Дар баррасӣ' :
+                           check.status === 'approved' ? 'Тасдиқ шудааст' :
+                           'Рад шудааст'}
+                        </Badge>
+                      </td>
+                      <td className="text-right">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="h-8 text-xs font-bold"
+                          onClick={() => setCheckApprovalDialog(check)}
+                        >
+                          <Eye className="h-3.5 w-3.5 mr-1" />
+                          Дидан
+                        </Button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </PremiumCard>
         </TabsContent>
       </Tabs>
 

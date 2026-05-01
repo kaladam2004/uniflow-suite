@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { PremiumCard } from "@/components/ui/PremiumCard";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -107,10 +107,10 @@ export default function CourseDetailPage() {
             <Badge variant="outline">{course.code}</Badge>
             <span className="text-sm text-muted-foreground">• Фанни таълимӣ</span>
           </div>
-          <h1 className="text-3xl font-extrabold tracking-tight">{course.name_tg}</h1>
+          <h1 className="smart-page-h1 text-4xl">{course.name_tg}</h1>
           <div className="flex items-center gap-2 text-muted-foreground mt-2">
             <User className="h-4 w-4" />
-            <span className="font-medium text-sm">Омӯзгор: {teacherName}</span>
+            <span className="smart-page-subtitle">Омӯзгор: {teacherName}</span>
           </div>
         </div>
       </div>
@@ -137,10 +137,10 @@ export default function CourseDetailPage() {
           ) : (
             <div className="space-y-4">
               {topics.sort((a:any, b:any) => a.week_number - b.week_number).map((topic: any) => (
-                <Card key={topic.id} className="border border-gray-100 shadow-sm bg-white overflow-hidden group hover:shadow-md transition-all">
+                <PremiumCard key={topic.id} className="p-0 overflow-hidden group hover:shadow-md transition-all">
                   <div className="flex flex-col sm:flex-row">
                     {/* Week Badge */}
-                    <div className="bg-gradient-to-b from-muted/50 to-muted/20 p-4 sm:w-28 flex flex-col items-center justify-center border-b sm:border-b-0 sm:border-r border-gray-100 shrink-0">
+                    <div className="bg-primary/5 p-4 sm:w-28 flex flex-col items-center justify-center border-b sm:border-b-0 sm:border-r border-border shrink-0">
                       <span className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider mb-1">Ҳафтаи</span>
                       <span className="text-3xl font-black text-primary/80">{topic.week_number}</span>
                     </div>
@@ -148,12 +148,12 @@ export default function CourseDetailPage() {
                     {/* Topic Detail */}
                     <div className="p-4 flex-1 flex flex-col justify-between gap-3">
                       <div>
-                        <h4 className="font-bold text-gray-900 text-lg leading-tight">{topic.topic_tg}</h4>
+                        <h4 className="font-bold text-foreground text-lg leading-tight">{topic.topic_tg}</h4>
                         {topic.topic_ru && <p className="text-sm text-muted-foreground mt-1">{topic.topic_ru}</p>}
                       </div>
                       
                       <div className="flex flex-wrap gap-2 mt-2">
-                        <Badge variant="secondary" className="bg-gray-100 text-gray-700 font-medium border-none shadow-none">{topic.hours || 2} соат</Badge>
+                        <Badge variant="secondary" className="bg-muted text-foreground font-medium border-none shadow-none">{topic.hours || 2} соат</Badge>
                         {topic.lesson_kind === 'lecture' ? (
                           <Badge variant="outline" className="text-blue-600 bg-blue-50 border-blue-100 shadow-none">Лексия</Badge>
                         ) : topic.lesson_kind === 'seminar' ? (
@@ -162,7 +162,7 @@ export default function CourseDetailPage() {
                       </div>
                     </div>
                   </div>
-                </Card>
+                </PremiumCard>
               ))}
             </div>
           )}
@@ -177,29 +177,27 @@ export default function CourseDetailPage() {
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {materials.map((mat: any) => (
-                <Card key={mat.id} className="border-gray-100 shadow-sm hover:shadow-md transition-all group">
-                  <CardContent className="p-4 flex items-center justify-between">
-                    <div className="flex items-center gap-3 overflow-hidden">
-                      <div className="h-10 w-10 rounded bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
-                        <FileIcon className="h-5 w-5" />
-                      </div>
-                      <div className="overflow-hidden">
-                        <p className="text-sm font-bold truncate group-hover:text-primary transition-colors">{mat.name}</p>
-                        {mat.week_number && (
-                          <p className="text-[10px] text-muted-foreground">Ҳафтаи {mat.week_number}</p>
-                        )}
-                      </div>
+                <PremiumCard key={mat.id} className="p-4 flex items-center justify-between hover:shadow-md transition-all group">
+                  <div className="flex items-center gap-3 overflow-hidden">
+                    <div className="h-10 w-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                      <FileIcon className="h-5 w-5" />
                     </div>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="shrink-0 hover:bg-primary/10 hover:text-primary"
-                      onClick={() => window.open(mat.url, "_blank")}
-                    >
-                      <Download className="h-4 w-4" />
-                    </Button>
-                  </CardContent>
-                </Card>
+                    <div className="overflow-hidden">
+                      <p className="text-sm font-bold truncate group-hover:text-primary transition-colors">{mat.name}</p>
+                      {mat.week_number && (
+                        <p className="text-[10px] text-muted-foreground uppercase tracking-widest font-bold">Ҳафтаи {mat.week_number}</p>
+                      )}
+                    </div>
+                  </div>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="shrink-0 hover:bg-primary/10 hover:text-primary"
+                    onClick={() => window.open(mat.url, "_blank")}
+                  >
+                    <Download className="h-4 w-4" />
+                  </Button>
+                </PremiumCard>
               ))}
             </div>
           )}
@@ -217,36 +215,34 @@ export default function CourseDetailPage() {
                 const sub = hw.submissions?.[0];
                 const isLate = new Date() > new Date(hw.due_date);
                 return (
-                  <Card key={hw.id} className="border-none shadow-premium bg-white group hover:translate-x-1 transition-all">
-                    <CardContent className="p-5 flex items-center justify-between gap-4">
-                      <div className="flex items-center gap-4">
-                        <div className={`h-12 w-12 rounded-xl flex items-center justify-center ${sub ? 'bg-green-50 text-green-600' : 'bg-primary/5 text-primary'}`}>
-                          {sub ? <CheckCircle className="h-6 w-6" /> : <Clock className="h-6 w-6" />}
+                  <PremiumCard key={hw.id} className="p-5 flex items-center justify-between gap-4 group hover:translate-x-1 transition-all">
+                    <div className="flex items-center gap-4">
+                      <div className={`h-12 w-12 rounded-xl flex items-center justify-center ${sub ? 'bg-emerald-50 text-emerald-600' : 'bg-primary/10 text-primary'}`}>
+                        {sub ? <CheckCircle className="h-6 w-6" /> : <Clock className="h-6 w-6" />}
+                      </div>
+                      <div className="space-y-1">
+                        <p className="font-bold text-foreground">{hw.title}</p>
+                        <div className="flex items-center gap-3 text-xs">
+                          <span className={`flex items-center gap-1 ${isLate && !sub ? 'text-destructive font-semibold' : 'text-muted-foreground'}`}>
+                            <Clock className="h-3 w-3" /> Мӯҳлат: {new Date(hw.due_date).toLocaleDateString("tg-TJ")}
+                          </span>
+                          <span className="text-muted-foreground font-medium">• Макс. {hw.max_score} бал</span>
                         </div>
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      {sub ? (
                         <div className="space-y-1">
-                          <p className="font-bold text-gray-800">{hw.title}</p>
-                          <div className="flex items-center gap-3 text-xs">
-                            <span className={`flex items-center gap-1 ${isLate && !sub ? 'text-rose-500 font-semibold' : 'text-muted-foreground'}`}>
-                              <Clock className="h-3 w-3" /> Мӯҳлат: {new Date(hw.due_date).toLocaleDateString("tg-TJ")}
-                            </span>
-                            <span className="text-muted-foreground">• Макс. {hw.max_score} бал</span>
-                          </div>
+                          <Badge className="bg-emerald-600">Супорида шуд</Badge>
+                          {sub.score !== null && <p className="text-xs font-bold text-emerald-700">{sub.score} бал</p>}
                         </div>
-                      </div>
-                      <div className="text-right">
-                        {sub ? (
-                          <div className="space-y-1">
-                            <Badge className="bg-green-600">Супорида шуд</Badge>
-                            {sub.score !== null && <p className="text-xs font-bold text-green-700">{sub.score} бал</p>}
-                          </div>
-                        ) : (
-                          <Button variant="outline" size="sm" onClick={() => navigate('/homework')}>
-                            Супоридан <ExternalLink className="h-3 w-3 ml-2" />
-                          </Button>
-                        )}
-                      </div>
-                    </CardContent>
-                  </Card>
+                      ) : (
+                        <Button variant="outline" size="sm" onClick={() => navigate('/homework')}>
+                          Супоридан <ExternalLink className="h-3 w-3 ml-2" />
+                        </Button>
+                      )}
+                    </div>
+                  </PremiumCard>
                 );
               })}
             </div>

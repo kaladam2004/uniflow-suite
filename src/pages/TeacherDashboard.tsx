@@ -16,6 +16,7 @@ import {
   ChevronRight,
   Zap,
 } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 
@@ -144,10 +145,14 @@ export default function TeacherDashboard() {
           iconColor="text-blue-500"
           className="bg-blue-50/30 border-blue-100"
         >
-          <div className="flex items-end justify-between">
-            <span className="text-4xl font-black text-blue-600">{stats.subjects}</span>
-            <Badge variant="outline" className="bg-blue-100/50 border-blue-200 text-blue-700">Актив</Badge>
-          </div>
+          {loadsLoading ? (
+            <Skeleton className="h-10 w-16 rounded-lg" />
+          ) : (
+            <div className="flex items-end justify-between">
+              <span className="text-4xl font-black text-blue-600">{stats.subjects}</span>
+              <Badge variant="outline" className="bg-blue-100/50 border-blue-200 text-blue-700">Актив</Badge>
+            </div>
+          )}
         </PremiumCard>
 
         {/* Block 2: Student Groups */}
@@ -158,10 +163,14 @@ export default function TeacherDashboard() {
           iconColor="text-emerald-500"
           className="bg-emerald-50/30 border-emerald-100"
         >
-          <div className="flex items-end justify-between">
-            <span className="text-4xl font-black text-emerald-600">{stats.groups}</span>
-            <Badge variant="outline" className="bg-emerald-100/50 border-emerald-200 text-emerald-700">Гурӯҳ</Badge>
-          </div>
+          {loadsLoading ? (
+            <Skeleton className="h-10 w-16 rounded-lg" />
+          ) : (
+            <div className="flex items-end justify-between">
+              <span className="text-4xl font-black text-emerald-600">{stats.groups}</span>
+              <Badge variant="outline" className="bg-emerald-100/50 border-emerald-200 text-emerald-700">Гурӯҳ</Badge>
+            </div>
+          )}
         </PremiumCard>
 
         {/* Block 3: Weekly Hours */}
@@ -172,26 +181,34 @@ export default function TeacherDashboard() {
           iconColor="text-amber-500"
           className="bg-amber-50/30 border-amber-100"
         >
-          <div className="flex items-end justify-between">
-            <span className="text-4xl font-black text-amber-600">{stats.hours}</span>
-            <span className="text-xs font-semibold text-amber-700">соат / ҳафта</span>
-          </div>
+          {loadsLoading ? (
+            <Skeleton className="h-10 w-16 rounded-lg" />
+          ) : (
+            <div className="flex items-end justify-between">
+              <span className="text-4xl font-black text-amber-600">{stats.hours}</span>
+              <span className="text-xs font-semibold text-amber-700">соат / ҳафта</span>
+            </div>
+          )}
         </PremiumCard>
 
         {/* Block 4: Today's Lessons */}
         <PremiumCard
-          title={stats.lessonsToday > 0 ? "Дарсҳои имрӯз" : "Озод"}
+          title={scheduleLoading ? "Дарсҳои имрӯз" : (stats.lessonsToday > 0 ? "Дарсҳои имрӯз" : "Озод")}
           description={format(new Date(), "EEEE")}
           icon={LayoutGrid}
           iconColor="text-indigo-500"
           className="bg-indigo-50/30 border-indigo-100"
         >
-          <div className="flex items-end justify-between">
-            <span className="text-4xl font-black text-indigo-600">{stats.lessonsToday}</span>
-            <Link to="/teacher/schedule" className="text-xs font-bold text-indigo-700 flex items-center hover:underline">
-              Ҷадвал <ChevronRight className="h-3 w-3 ml-0.5" />
-            </Link>
-          </div>
+          {scheduleLoading ? (
+            <Skeleton className="h-10 w-16 rounded-lg" />
+          ) : (
+            <div className="flex items-end justify-between">
+              <span className="text-4xl font-black text-indigo-600">{stats.lessonsToday}</span>
+              <Link to="/teacher/schedule" className="text-xs font-bold text-indigo-700 flex items-center hover:underline">
+                Ҷадвал <ChevronRight className="h-3 w-3 ml-0.5" />
+              </Link>
+            </div>
+          )}
         </PremiumCard>
 
         {/* Block 5: Today's Schedule List (Spans 2 blocks) */}
@@ -206,9 +223,23 @@ export default function TeacherDashboard() {
           }
         >
           {scheduleLoading ? (
-            <div className="py-10 text-center text-muted-foreground animate-pulse">Боргузорӣ...</div>
+            <div className="space-y-3">
+              {[1, 2, 3].map((i) => (
+                <div key={i} className="flex items-center gap-4 p-3 rounded-xl">
+                  <Skeleton className="w-16 h-10 rounded-lg" />
+                  <div className="flex-1 space-y-1.5">
+                    <Skeleton className="h-4 w-2/3 rounded" />
+                    <Skeleton className="h-3 w-1/2 rounded" />
+                  </div>
+                </div>
+              ))}
+            </div>
           ) : !schedule || schedule.length === 0 ? (
-            <div className="py-10 text-center text-muted-foreground italic">Имрӯз дарс нест</div>
+            <div className="py-10 flex flex-col items-center text-center gap-2">
+              <CalendarClock className="h-10 w-10 text-muted-foreground/30" />
+              <p className="text-sm font-medium text-muted-foreground">Имрӯз дарс нест</p>
+              <p className="text-xs text-muted-foreground/60">Рӯзи истироҳат ё ҷадвал пур нашудааст</p>
+            </div>
           ) : (
             <div className="space-y-3">
               {schedule.map((lesson: any) => (

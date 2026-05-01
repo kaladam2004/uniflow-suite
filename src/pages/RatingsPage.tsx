@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useEnumLabels } from "@/lib/enums";
 import { useAuth } from "@/contexts/AuthContext";
+import { PremiumCard } from "@/components/ui/PremiumCard";
 
 interface Group    { id: string; name: string; }
 interface Subject  { id: string; code: string; name_tg: string; name_ru: string; }
@@ -159,10 +160,10 @@ export default function RatingsPage() {
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6 animate-in fade-in duration-500">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-gray-800">Рейтингхо</h1>
+        <h1 className="smart-page-h1">Рейтингхо</h1>
         <div className="flex gap-2">
           <Button variant="outline" size="sm" className="border-green-600 text-green-700 hover:bg-green-50"
             onClick={() => {
@@ -191,12 +192,12 @@ export default function RatingsPage() {
       </div>
 
       {/* Filters */}
-      <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-4">
+      <PremiumCard className="p-4">
         <div className="flex items-end gap-3 flex-wrap">
           <div className="min-w-[140px]">
-            <p className="text-xs text-gray-500 mb-1">Давр</p>
+            <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-1.5">Давр</p>
             <Select value={kind} onValueChange={(v) => setKind(v as any)}>
-              <SelectTrigger className="h-9 text-sm border-gray-200"><SelectValue /></SelectTrigger>
+              <SelectTrigger className="h-10 bg-background"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="R1">Рейтинг 1</SelectItem>
                 <SelectItem value="R2">Рейтинг 2</SelectItem>
@@ -204,27 +205,27 @@ export default function RatingsPage() {
             </Select>
           </div>
           <div className="min-w-[180px] flex-1">
-            <p className="text-xs text-gray-500 mb-1">Фани</p>
+            <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-1.5">Фани</p>
             <Select value={subjectId} onValueChange={setSubjectId}>
-              <SelectTrigger className="h-9 text-sm border-gray-200"><SelectValue placeholder="Интихоб кунед" /></SelectTrigger>
+              <SelectTrigger className="h-10 bg-background"><SelectValue placeholder="Интихоб кунед" /></SelectTrigger>
               <SelectContent>
                 {visibleSubjects.map((s) => <SelectItem key={s.id} value={s.id}>{s.name_tg}</SelectItem>)}
               </SelectContent>
             </Select>
           </div>
           <div className="min-w-[140px]">
-            <p className="text-xs text-gray-500 mb-1">Гурӯҳ</p>
+            <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-1.5">Гурӯҳ</p>
             <Select value={groupId} onValueChange={setGroupId}>
-              <SelectTrigger className="h-9 text-sm border-gray-200"><SelectValue placeholder="Интихоб кунед" /></SelectTrigger>
+              <SelectTrigger className="h-10 bg-background"><SelectValue placeholder="Интихоб кунед" /></SelectTrigger>
               <SelectContent>
                 {visibleGroups.map((g) => <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>)}
               </SelectContent>
             </Select>
           </div>
           <div className="min-w-[140px]">
-            <p className="text-xs text-gray-500 mb-1">Семестр</p>
+            <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-1.5">Семестр</p>
             <Select value={semesterId} onValueChange={setSemesterId}>
-              <SelectTrigger className="h-9 text-sm border-gray-200"><SelectValue /></SelectTrigger>
+              <SelectTrigger className="h-10 bg-background"><SelectValue /></SelectTrigger>
               <SelectContent>
                 {semesters.map((s) => (
                   <SelectItem key={s.id} value={s.id}>{labels.semesterType(s.type as any)}{s.is_current ? " ★" : ""}</SelectItem>
@@ -233,13 +234,13 @@ export default function RatingsPage() {
             </Select>
           </div>
           {canLock && students.length > 0 && (
-            <Button variant="outline" size="sm" className="h-9 mt-auto" onClick={toggleLock}>
+            <Button variant="outline" size="sm" className="h-10 mt-auto" onClick={toggleLock}>
               {isAnyLocked ? <Unlock className="h-4 w-4 mr-1" /> : <Lock className="h-4 w-4 mr-1" />}
               {isAnyLocked ? "Очидан" : "Блоклаш"}
             </Button>
           )}
         </div>
-      </div>
+      </PremiumCard>
 
       {/* Active period indicator */}
       {groupId && subjectId && isPeriodActive !== null && (
@@ -257,73 +258,75 @@ export default function RatingsPage() {
 
       {/* Table */}
       {groupId && subjectId ? (
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+        <PremiumCard className="p-0 overflow-hidden">
           {students.length === 0 ? (
-            <div className="py-12 text-center text-sm text-gray-400">Донишҷӯ ёфт нашуд</div>
+            <div className="py-12 text-center text-sm text-muted-foreground">Донишҷӯ ёфт нашуд</div>
           ) : (
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-xs text-gray-400 border-b border-gray-100 bg-gray-50">
-                  <th className="px-4 py-3 text-left font-medium">№</th>
-                  <th className="px-4 py-3 text-left font-medium">Ном ва насаб</th>
-                  <th className="px-4 py-3 text-center font-medium">R1</th>
-                  <th className="px-4 py-3 text-center font-medium">R2</th>
-                  <th className="px-4 py-3 text-center font-medium">Миёна</th>
-                  <th className="px-4 py-3 text-left font-medium">Ҳолат</th>
-                  <th className="px-4 py-3 text-left font-medium">{kind} балл</th>
-                </tr>
-              </thead>
-              <tbody>
-                {students.map((s, i) => {
-                  const r1 = ratingFor(s.id, "R1");
-                  const r2 = ratingFor(s.id, "R2");
-                  const st = statusLabel(s.id);
-                  return (
-                    <tr key={s.id} className="border-b border-gray-50 last:border-0 hover:bg-gray-50/50">
-                      <td className="px-4 py-3 text-gray-400">{i + 1}</td>
-                      <td className="px-4 py-3 font-medium text-gray-800">
-                        {s.last_name} {s.first_name}
-                        <div className="text-[11px] text-gray-400 font-mono">{s.student_id_number}</div>
-                      </td>
-                      <td className="px-4 py-3 text-center font-mono">
-                        {r1 ? (r1.score === -1 ? <span className="text-red-500 text-xs font-bold">НБ</span> : r1.score) : "—"}
-                      </td>
-                      <td className="px-4 py-3 text-center font-mono">
-                        {r2 ? (r2.score === -1 ? <span className="text-red-500 text-xs font-bold">НБ</span> : r2.score) : "—"}
-                      </td>
-                      <td className="px-4 py-3 text-center font-semibold text-gray-700">{avg(s.id)}</td>
-                      <td className={`px-4 py-3 text-xs ${st.cls}`}>{st.text}</td>
-                      <td className="px-4 py-3">
-                        <div className="flex items-center gap-1">
-                          <Input
-                            type="number" min={-1} max={100} step="0.5"
-                            disabled={isAnyLocked}
-                            value={scores[s.id] ?? ""}
-                            onChange={(e) => setScores({ ...scores, [s.id]: e.target.value })}
-                            className="w-20 h-8 text-sm border-gray-200"
-                          />
-                          <button
-                            disabled={isAnyLocked}
-                            onClick={() => setScores({ ...scores, [s.id]: "-1" })}
-                            className={`px-2 py-1 rounded text-xs font-bold border transition-colors ${
-                              scores[s.id] === "-1"
-                                ? "bg-red-500 text-white border-red-500"
-                                : "border-gray-200 text-gray-500 hover:border-red-300 hover:text-red-500"
-                            } disabled:opacity-40`}
-                          >НБ</button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+            <div className="overflow-x-auto">
+              <table className="smart-table w-full">
+                <thead>
+                  <tr>
+                    <th className="w-12 text-center">№</th>
+                    <th>Ном ва насаб</th>
+                    <th className="w-24 text-center">R1</th>
+                    <th className="w-24 text-center">R2</th>
+                    <th className="w-24 text-center">Миёна</th>
+                    <th className="w-32">Ҳолат</th>
+                    <th className="w-40">{kind} балл</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {students.map((s, i) => {
+                    const r1 = ratingFor(s.id, "R1");
+                    const r2 = ratingFor(s.id, "R2");
+                    const st = statusLabel(s.id);
+                    return (
+                      <tr key={s.id} className="hover:bg-muted/30 transition-colors">
+                        <td className="text-center font-mono text-xs text-muted-foreground">{i + 1}</td>
+                        <td>
+                          <div className="font-bold text-foreground text-sm">{s.last_name} {s.first_name}</div>
+                          <div className="text-[10px] text-muted-foreground font-mono mt-0.5">{s.student_id_number}</div>
+                        </td>
+                        <td className="text-center font-mono text-xs font-bold">
+                          {r1 ? (r1.score === -1 ? <span className="text-destructive">НБ</span> : r1.score) : <span className="text-muted-foreground/30">—</span>}
+                        </td>
+                        <td className="text-center font-mono text-xs font-bold">
+                          {r2 ? (r2.score === -1 ? <span className="text-destructive">НБ</span> : r2.score) : <span className="text-muted-foreground/30">—</span>}
+                        </td>
+                        <td className="text-center font-bold text-foreground">{avg(s.id)}</td>
+                        <td className={`text-xs ${st.cls}`}>{st.text}</td>
+                        <td>
+                          <div className="flex items-center gap-1.5">
+                            <Input
+                              type="number" min={-1} max={100} step="0.5"
+                              disabled={isAnyLocked}
+                              value={scores[s.id] ?? ""}
+                              onChange={(e) => setScores({ ...scores, [s.id]: e.target.value })}
+                              className="w-16 h-9 text-center font-bold bg-background focus:ring-primary transition-shadow"
+                            />
+                            <button
+                              disabled={isAnyLocked}
+                              onClick={() => setScores({ ...scores, [s.id]: "-1" })}
+                              className={`h-9 px-2 rounded-lg text-xs font-bold border transition-colors ${
+                                scores[s.id] === "-1"
+                                  ? "bg-destructive text-destructive-foreground border-destructive"
+                                  : "bg-background border-border text-muted-foreground hover:border-destructive/50 hover:text-destructive"
+                              } disabled:opacity-40`}
+                            >НБ</button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           )}
-        </div>
+        </PremiumCard>
       ) : (
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm py-12 text-center text-sm text-gray-400">
+        <PremiumCard className="py-12 text-center text-sm text-muted-foreground">
           Фани ва гурӯҳро интихоб кунед
-        </div>
+        </PremiumCard>
       )}
 
       {/* Formula */}

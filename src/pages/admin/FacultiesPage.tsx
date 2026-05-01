@@ -1,20 +1,42 @@
-import { confirmDialog } from "@/lib/confirmDialog";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Plus, Pencil, Trash2, Search } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Plus, Pencil, Trash2, Search, Building2, Loader2 } from "lucide-react";
+import { useForm } from "react-hook-form";
+import * as z from "zod";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from "@/components/ui/table";
-import {
-  Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger,
-} from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { PremiumCard } from "@/components/ui/PremiumCard";
+import { Skeleton } from "@/components/ui/skeleton";
 import { supabase } from "@/integrations/supabase/client";
+import { confirmDialog } from "@/lib/confirmDialog";
 import { toast } from "sonner";
+
+// Zod Schema
+const facultySchema = z.object({
+  code: z.string().min(1, "Код ҳатмӣ аст").max(20, "Рамз хеле дароз аст"),
+  name_tg: z.string().min(3, "Ном (Тоҷикӣ) ҳатмӣ аст"),
+  name_ru: z.string().min(3, "Ном (Русӣ) ҳатмӣ аст"),
+  description: z.string().optional(),
+});
+
+type FacultyFormValues = z.infer<typeof facultySchema>;
 
 interface Faculty {
   id: string;
@@ -31,7 +53,12 @@ export default function FacultiesPage() {
   const [search, setSearch] = useState("");
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<Faculty | null>(null);
-  const [form, setForm] = useState({ code: "", name_tg: "", name_ru: "", description: "" });
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const form = useForm<FacultyFormValues>({
+    resolver: zodResolver(facultySchema),
+    defaultValues: { code: "", name_tg: "", name_ru: "", description: "" },
+  });
 
   const load = async () => {
     setLoading(true);
@@ -40,132 +67,238 @@ export default function FacultiesPage() {
       .select("*")
       .is("deleted_at", null)
       .order("code");
-    if (error) toast.error(error.message);
-    setItems((data ?? []) as Faculty[]);
+    if (error) {
+      toast.error(error.message);
+    } else {
+      setItems((data ?? []) as Faculty[]);
+    }
     setLoading(false);
   };
 
-  useEffect(() => { void load(); }, []);
+  useEffect(() => {
+    void load();
+  }, []);
 
   const openCreate = () => {
     setEditing(null);
-    setForm({ code: "", name_tg: "", name_ru: "", description: "" });
-    setOpen(true);
-  };
-  const openEdit = (f: Faculty) => {
-    setEditing(f);
-    setForm({ code: f.code, name_tg: f.name_tg, name_ru: f.name_ru, description: f.description ?? "" });
+    form.reset({ code: "", name_tg: "", name_ru: "", description: "" });
     setOpen(true);
   };
 
-  const save = async () => {
-    if (!form.code || !form.name_tg || !form.name_ru) {
-      toast.error("Лутфан ҳамаи майдонҳои ҳатмиро пур кунед");
-      return;
+  const openEdit = (f: Faculty) => {
+    setEditing(f);
+    form.reset({
+      code: f.code,
+      name_tg: f.name_tg,
+      name_ru: f.name_ru,
+      description: f.description || "",
+    });
+    setOpen(true);
+  };
+
+  const onSubmit = async (values: FacultyFormValues) => {
+    setIsSubmitting(true);
+    try {
+      if (editing) {
+        const { error } = await supabase
+          .from("faculties")
+          .update(values)
+          .eq("id", editing.id);
+        if (error) throw error;
+        toast.success("Тағирот бомуваффақият захира шуд!");
+      } else {
+        const { error } = await supabase.from("faculties").insert(values);
+        if (error) throw error;
+        toast.success("Факултети нав бомуваффақият эҷод шуд!");
+      }
+      setOpen(false);
+      void load();
+    } catch (error: any) {
+      toast.error(error.message || "Хатогӣ ҳангоми нигоҳдорӣ");
+    } finally {
+      setIsSubmitting(false);
     }
-    if (editing) {
-      const { error } = await supabase.from("faculties").update(form).eq("id", editing.id);
-      if (error) return toast.error(error.message);
-      toast.success("Захира шуд");
-    } else {
-      const { error } = await supabase.from("faculties").insert(form);
-      if (error) return toast.error(error.message);
-      toast.success("Эҷод шуд");
-    }
-    setOpen(false);
-    void load();
   };
 
   const remove = async (f: Faculty) => {
     if (!(await confirmDialog(`${t("common.delete")} "${f.name_tg}"?`))) return;
-    const { error } = await supabase.from("faculties").update({ deleted_at: new Date().toISOString() }).eq("id", f.id);
-    if (error) return toast.error(error.message);
-    toast.success("Нест шуд");
-    void load();
+    try {
+      const { error } = await supabase
+        .from("faculties")
+        .update({ deleted_at: new Date().toISOString() })
+        .eq("id", f.id);
+      if (error) throw error;
+      toast.success("Факултет нест карда шуд");
+      void load();
+    } catch (e: any) {
+      toast.error(e.message);
+    }
   };
 
   const filtered = items.filter((f) =>
-    [f.code, f.name_tg, f.name_ru].some((x) => x.toLowerCase().includes(search.toLowerCase())),
+    [f.code, f.name_tg, f.name_ru].some((x) =>
+      x.toLowerCase().includes(search.toLowerCase()),
+    ),
   );
 
   return (
-    <div className="space-y-4 max-w-7xl">
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle>{t("nav.faculties")}</CardTitle>
-          <Dialog open={open} onOpenChange={setOpen}>
-            <DialogTrigger asChild>
-              <Button onClick={openCreate} className="bg-gradient-primary">
-                <Plus className="h-4 w-4 mr-2" />
-                {t("common.create")}
-              </Button>
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>{editing ? t("common.edit") : t("common.create")} — {t("nav.faculties")}</DialogTitle>
-              </DialogHeader>
-              <div className="space-y-3">
-                <div className="space-y-1.5">
-                  <Label>Код</Label>
-                  <Input value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} />
-                </div>
-                <div className="space-y-1.5">
-                  <Label>Ном (Тоҷикӣ)</Label>
-                  <Input value={form.name_tg} onChange={(e) => setForm({ ...form, name_tg: e.target.value })} />
-                </div>
-                <div className="space-y-1.5">
-                  <Label>Название (Русский)</Label>
-                  <Input value={form.name_ru} onChange={(e) => setForm({ ...form, name_ru: e.target.value })} />
-                </div>
-                <div className="space-y-1.5">
-                  <Label>Тавсиф / Описание</Label>
-                  <Textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
-                </div>
-              </div>
-              <DialogFooter>
-                <Button variant="outline" onClick={() => setOpen(false)}>{t("common.cancel")}</Button>
-                <Button onClick={save} className="bg-gradient-primary">{t("common.save")}</Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
-        </CardHeader>
-        <CardContent>
-          <div className="relative mb-4 max-w-sm">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input placeholder={t("common.search")} value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9" />
-          </div>
+    <div className="space-y-6 animate-in fade-in duration-500">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="smart-page-h1 flex items-center gap-2">
+            <Building2 className="h-6 w-6 text-primary" />
+            {t("nav.faculties") || "Факултетҳо"}
+          </h1>
+          <p className="smart-page-subtitle">
+            Идоракунии рӯйхати факултетҳои донишгоҳ
+          </p>
+        </div>
+        <Button onClick={openCreate} className="premium-btn-primary">
+          <Plus className="h-4 w-4 mr-2" />
+          {t("common.create") || "Эҷод кардан"}
+        </Button>
+      </div>
 
-          <div className="rounded-md border overflow-hidden">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Код</TableHead>
-                  <TableHead>Ном (ТҶ)</TableHead>
-                  <TableHead>Название (РУ)</TableHead>
-                  <TableHead className="text-right">{t("common.actions")}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {loading ? (
-                  <TableRow><TableCell colSpan={4} className="text-center text-sm text-muted-foreground py-8">{t("common.loading")}</TableCell></TableRow>
-                ) : filtered.length === 0 ? (
-                  <TableRow><TableCell colSpan={4} className="text-center text-sm text-muted-foreground py-8">—</TableCell></TableRow>
-                ) : filtered.map((f) => (
-                  <TableRow key={f.id}>
-                    <TableCell className="font-mono text-xs">{f.code}</TableCell>
-                    <TableCell className="font-medium">{f.name_tg}</TableCell>
-                    <TableCell>{f.name_ru}</TableCell>
-                    <TableCell className="text-right">
-                      <Button variant="ghost" size="icon" onClick={() => openEdit(f)}><Pencil className="h-4 w-4" /></Button>
-                      <Button variant="ghost" size="icon" onClick={() => remove(f)} className="text-destructive"><Trash2 className="h-4 w-4" /></Button>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+      <PremiumCard className="p-0">
+        <div className="p-4 sm:p-6 border-b border-border/50 bg-muted/20">
+          <div className="relative max-w-md">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder={t("common.search") || "Ҷустуҷӯ..."}
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="pl-9 h-10 bg-background"
+            />
           </div>
-        </CardContent>
-      </Card>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="smart-table">
+            <thead>
+              <tr>
+                <th>Код</th>
+                <th>Ном (ТҶ)</th>
+                <th>Название (РУ)</th>
+                <th className="text-right">{t("common.actions") || "Амалҳо"}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {loading ? (
+                Array.from({ length: 3 }).map((_, i) => (
+                  <tr key={i}>
+                    <td><Skeleton className="h-5 w-16" /></td>
+                    <td><Skeleton className="h-5 w-48" /></td>
+                    <td><Skeleton className="h-5 w-48" /></td>
+                    <td className="text-right"><Skeleton className="h-8 w-16 ml-auto" /></td>
+                  </tr>
+                ))
+              ) : filtered.length === 0 ? (
+                <tr>
+                  <td colSpan={4} className="text-center py-12 text-muted-foreground">
+                    <div className="flex flex-col items-center gap-2">
+                      <Building2 className="h-8 w-8 opacity-20" />
+                      <p>Маълумот ёфт нашуд</p>
+                    </div>
+                  </td>
+                </tr>
+              ) : (
+                filtered.map((f) => (
+                  <tr key={f.id} className="group">
+                    <td className="font-mono text-xs">{f.code}</td>
+                    <td className="font-medium text-[14px] text-foreground">{f.name_tg}</td>
+                    <td className="text-[13.5px]">{f.name_ru}</td>
+                    <td className="text-right">
+                      <div className="flex items-center justify-end gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+                        <Button variant="ghost" size="icon" onClick={() => openEdit(f)} className="h-8 w-8 hover:text-primary">
+                          <Pencil className="h-4 w-4" />
+                        </Button>
+                        <Button variant="ghost" size="icon" onClick={() => remove(f)} className="h-8 w-8 hover:text-destructive hover:bg-destructive/10">
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </PremiumCard>
+
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="sm:max-w-[500px]">
+          <DialogHeader>
+            <DialogTitle>
+              {editing ? "Таҳрири факултет" : "Эҷоди факултети нав"}
+            </DialogTitle>
+          </DialogHeader>
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 pt-4">
+              <FormField
+                control={form.control}
+                name="code"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Код <span className="text-destructive">*</span></FormLabel>
+                    <FormControl>
+                      <Input placeholder="Масалан: ITF" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="name_tg"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Ном (Тоҷикӣ) <span className="text-destructive">*</span></FormLabel>
+                    <FormControl>
+                      <Input placeholder="Номи факултет бо тоҷикӣ..." {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="name_ru"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Название (Русский) <span className="text-destructive">*</span></FormLabel>
+                    <FormControl>
+                      <Input placeholder="Номи факултет бо русӣ..." {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="description"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Тавсиф / Описание (Ихтиёрӣ)</FormLabel>
+                    <FormControl>
+                      <Textarea placeholder="Маълумоти иловагӣ..." className="resize-none" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <DialogFooter className="pt-4">
+                <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
+                  Бекор кардан
+                </Button>
+                <Button type="submit" className="premium-btn-primary" disabled={isSubmitting}>
+                  {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  {editing ? "Захира кардан" : "Эҷод кардан"}
+                </Button>
+              </DialogFooter>
+            </form>
+          </Form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -1,11 +1,11 @@
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
-import { Card, CardContent } from "@/components/ui/card";
+import { PremiumCard } from "@/components/ui/PremiumCard";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Users, TrendingUp, AlertTriangle, FileCheck, GraduationCap, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -123,13 +123,13 @@ export default function CuratorDashboardPage() {
   }
 
   return (
-    <div className="space-y-6 max-w-6xl">
+    <div className="space-y-6 max-w-6xl mx-auto animate-in fade-in duration-500">
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <Users className="h-6 w-6 text-primary" />
           <div>
-            <h1 className="text-2xl font-bold">{group?.name ?? "Гурӯҳи ман"}</h1>
-            <p className="text-sm text-muted-foreground">{group?.faculty?.name_tg}</p>
+            <h1 className="smart-page-h1">{group?.name ?? "Гурӯҳи ман"}</h1>
+            <p className="smart-page-subtitle">{group?.faculty?.name_tg}</p>
           </div>
         </div>
         <Button
@@ -159,30 +159,22 @@ export default function CuratorDashboardPage() {
 
       {/* Stats */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <Card>
-          <CardContent className="p-4">
-            <p className="text-xs text-muted-foreground uppercase tracking-wide">Донишҷӯён</p>
-            <p className="text-3xl font-bold mt-1">{students.length}</p>
-          </CardContent>
-        </Card>
-        <Card className={verified === students.length ? "border-green-300 dark:border-green-700" : "border-yellow-300 dark:border-yellow-700"}>
-          <CardContent className="p-4">
-            <p className="text-xs text-muted-foreground uppercase tracking-wide">Шартнома</p>
-            <p className="text-3xl font-bold mt-1">{verified} / {students.length}</p>
-          </CardContent>
-        </Card>
-        <Card className={nbCount > 0 ? "border-red-300 dark:border-red-700" : ""}>
-          <CardContent className="p-4">
-            <p className="text-xs text-muted-foreground uppercase tracking-wide">НБ</p>
-            <p className={`text-3xl font-bold mt-1 ${nbCount > 0 ? "text-destructive" : ""}`}>{nbCount}</p>
-          </CardContent>
-        </Card>
-        <Card className={highRisk > 0 ? "border-orange-300 dark:border-orange-700" : ""}>
-          <CardContent className="p-4">
-            <p className="text-xs text-muted-foreground uppercase tracking-wide">Хавфи баланд</p>
-            <p className={`text-3xl font-bold mt-1 ${highRisk > 0 ? "text-orange-600" : ""}`}>{highRisk}</p>
-          </CardContent>
-        </Card>
+        <PremiumCard className="p-4 border-none shadow-sm text-center">
+          <p className="text-[10px] text-muted-foreground uppercase tracking-widest font-bold">Донишҷӯён</p>
+          <p className="text-3xl font-black mt-1 text-foreground">{students.length}</p>
+        </PremiumCard>
+        <PremiumCard className={`p-4 border-none shadow-sm text-center ${verified === students.length ? "bg-emerald-50 text-emerald-900" : "bg-amber-50 text-amber-900"}`}>
+          <p className="text-[10px] uppercase tracking-widest font-bold opacity-80">Шартнома</p>
+          <p className="text-3xl font-black mt-1">{verified} / {students.length}</p>
+        </PremiumCard>
+        <PremiumCard className={`p-4 border-none shadow-sm text-center ${nbCount > 0 ? "bg-destructive/10 text-destructive" : ""}`}>
+          <p className="text-[10px] uppercase tracking-widest font-bold opacity-80">НБ</p>
+          <p className={`text-3xl font-black mt-1 ${nbCount > 0 ? "text-destructive" : ""}`}>{nbCount}</p>
+        </PremiumCard>
+        <PremiumCard className={`p-4 border-none shadow-sm text-center ${highRisk > 0 ? "bg-orange-50 text-orange-900" : ""}`}>
+          <p className="text-[10px] uppercase tracking-widest font-bold opacity-80">Хавфи баланд</p>
+          <p className={`text-3xl font-black mt-1 ${highRisk > 0 ? "text-orange-600" : ""}`}>{highRisk}</p>
+        </PremiumCard>
       </div>
 
       <Tabs defaultValue="students">
@@ -193,132 +185,140 @@ export default function CuratorDashboardPage() {
           <TabsTrigger value="risk"><TrendingUp className="h-3.5 w-3.5 mr-1" />Хавф</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="students">
-          <Card>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Донишҷӯ</TableHead>
-                  <TableHead>ID</TableHead>
-                  <TableHead>Иштирок</TableHead>
-                  <TableHead>НБ</TableHead>
-                  <TableHead>Шартнома</TableHead>
-                  <TableHead>Хавф</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {studentStats.map(s => (
-                  <TableRow key={s.id}>
-                    <TableCell>
-                      <div className="flex items-center gap-2">
-                        <Avatar className="h-7 w-7">
-                          <AvatarFallback className="text-xs bg-primary/10">{initials(s.profile?.first_name, s.profile?.last_name)}</AvatarFallback>
-                        </Avatar>
-                        <span className="text-sm font-medium">{s.profile?.last_name} {s.profile?.first_name}</span>
-                      </div>
-                    </TableCell>
-                    <TableCell className="font-mono text-xs">{s.student_id_number}</TableCell>
-                    <TableCell>
-                      {s.pct !== null ? (
-                        <div className="flex items-center gap-2">
-                          <Progress value={s.pct} className="h-1.5 w-16" />
-                          <span className={`text-xs font-medium ${s.pct < 50 ? "text-red-600" : s.pct < 75 ? "text-yellow-600" : "text-green-600"}`}>{s.pct}%</span>
+        <TabsContent value="students" className="mt-4">
+          <PremiumCard className="p-0 overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="smart-table w-full">
+                <thead>
+                  <tr>
+                    <th>Донишҷӯ</th>
+                    <th>ID</th>
+                    <th>Иштирок</th>
+                    <th>НБ</th>
+                    <th>Шартнома</th>
+                    <th>Хавф</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {studentStats.map(s => (
+                    <tr key={s.id} className="hover:bg-muted/30 transition-colors">
+                      <td>
+                        <div className="flex items-center gap-3">
+                          <Avatar className="h-8 w-8 shadow-sm">
+                            <AvatarFallback className="text-xs font-bold bg-primary/10 text-primary">{initials(s.profile?.first_name, s.profile?.last_name)}</AvatarFallback>
+                          </Avatar>
+                          <span className="text-sm font-bold text-foreground">{s.profile?.last_name} {s.profile?.first_name}</span>
                         </div>
-                      ) : <span className="text-xs text-muted-foreground">—</span>}
-                    </TableCell>
-                    <TableCell>
-                      {s.nb.length > 0 ? <Badge variant="destructive" className="text-xs">{s.nb.length} фан</Badge> : <Badge variant="secondary" className="text-xs">—</Badge>}
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant={s.contract?.status === "verified" ? "default" : s.contract?.status === "rejected" ? "destructive" : "secondary"} className="text-xs">
-                        {s.contract?.status === "verified" ? "✓" : s.contract?.status === "rejected" ? "✗" : s.contract ? "…" : "—"}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      {s.risk ? <span className={`text-xs font-medium ${riskColor[s.risk.risk_level] ?? ""}`}>{s.risk.risk_level}</span> : <span className="text-xs text-muted-foreground">—</span>}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </Card>
+                      </td>
+                      <td className="font-mono text-xs text-muted-foreground">{s.student_id_number}</td>
+                      <td>
+                        {s.pct !== null ? (
+                          <div className="flex items-center gap-2">
+                            <Progress value={s.pct} className="h-1.5 w-16" />
+                            <span className={`text-xs font-black ${s.pct < 50 ? "text-destructive" : s.pct < 75 ? "text-amber-600" : "text-emerald-600"}`}>{s.pct}%</span>
+                          </div>
+                        ) : <span className="text-xs text-muted-foreground/50">—</span>}
+                      </td>
+                      <td>
+                        {s.nb.length > 0 ? <Badge variant="destructive" className="text-[10px] font-bold tracking-widest uppercase">{s.nb.length} фан</Badge> : <Badge variant="secondary" className="text-[10px] font-bold tracking-widest uppercase opacity-50">—</Badge>}
+                      </td>
+                      <td>
+                        <Badge variant={s.contract?.status === "verified" ? "default" : s.contract?.status === "rejected" ? "destructive" : "secondary"} className="text-[10px] font-bold">
+                          {s.contract?.status === "verified" ? "✓" : s.contract?.status === "rejected" ? "✗" : s.contract ? "…" : "—"}
+                        </Badge>
+                      </td>
+                      <td>
+                        {s.risk ? <span className={`text-[10px] font-black uppercase tracking-widest ${riskColor[s.risk.risk_level] ?? ""}`}>{s.risk.risk_level}</span> : <span className="text-xs text-muted-foreground/50">—</span>}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </PremiumCard>
         </TabsContent>
 
-        <TabsContent value="nb">
-          <Card>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Донишҷӯ</TableHead>
-                  <TableHead>Фан</TableHead>
-                  <TableHead>Ғоибӣ</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {nbRecords.length === 0 ? <TableRow><TableCell colSpan={3} className="text-center py-6 text-muted-foreground">НБ нест</TableCell></TableRow>
-                : nbRecords.map((nb: any, i: number) => {
-                  const st = students.find(s => s.id === nb.student_id);
-                  return (
-                    <TableRow key={i}>
-                      <TableCell className="font-medium text-sm">{st?.profile?.last_name} {st?.profile?.first_name}</TableCell>
-                      <TableCell className="text-sm">{nb.subject?.name_tg}</TableCell>
-                      <TableCell><Badge variant="destructive" className="text-xs">{nb.absence_count} дарс</Badge></TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </Card>
+        <TabsContent value="nb" className="mt-4">
+          <PremiumCard className="p-0 overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="smart-table w-full">
+                <thead>
+                  <tr>
+                    <th>Донишҷӯ</th>
+                    <th>Фан</th>
+                    <th>Ғоибӣ</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {nbRecords.length === 0 ? <tr><td colSpan={3} className="text-center py-6 text-muted-foreground font-medium">НБ нест</td></tr>
+                  : nbRecords.map((nb: any, i: number) => {
+                    const st = students.find(s => s.id === nb.student_id);
+                    return (
+                      <tr key={i} className="hover:bg-muted/30 transition-colors">
+                        <td className="font-bold text-foreground">{st?.profile?.last_name} {st?.profile?.first_name}</td>
+                        <td className="text-sm font-medium text-muted-foreground">{nb.subject?.name_tg}</td>
+                        <td><Badge variant="destructive" className="text-[10px] font-bold tracking-widest uppercase">{nb.absence_count} дарс</Badge></td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </PremiumCard>
         </TabsContent>
 
-        <TabsContent value="contracts">
-          <Card>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Донишҷӯ</TableHead>
-                  <TableHead>Ҳолат</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {studentStats.map(s => (
-                  <TableRow key={s.id}>
-                    <TableCell className="font-medium text-sm">{s.profile?.last_name} {s.profile?.first_name}</TableCell>
-                    <TableCell>
-                      <Badge variant={s.contract?.status === "verified" ? "default" : s.contract?.status === "rejected" ? "destructive" : "secondary"} className="text-xs">
-                        {s.contract?.status === "verified" ? "Тасдиқ" : s.contract?.status === "rejected" ? "Рад" : s.contract?.status === "submitted" ? "Дар коркард" : "Ирсол нашуд"}
-                      </Badge>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </Card>
+        <TabsContent value="contracts" className="mt-4">
+          <PremiumCard className="p-0 overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="smart-table w-full">
+                <thead>
+                  <tr>
+                    <th>Донишҷӯ</th>
+                    <th>Ҳолат</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {studentStats.map(s => (
+                    <tr key={s.id} className="hover:bg-muted/30 transition-colors">
+                      <td className="font-bold text-foreground">{s.profile?.last_name} {s.profile?.first_name}</td>
+                      <td>
+                        <Badge variant={s.contract?.status === "verified" ? "default" : s.contract?.status === "rejected" ? "destructive" : "secondary"} className="text-[10px] uppercase font-bold tracking-widest">
+                          {s.contract?.status === "verified" ? "Тасдиқ" : s.contract?.status === "rejected" ? "Рад" : s.contract?.status === "submitted" ? "Дар коркард" : "Ирсол нашуд"}
+                        </Badge>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </PremiumCard>
         </TabsContent>
 
-        <TabsContent value="risk">
-          <Card>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Донишҷӯ</TableHead>
-                  <TableHead>Сатҳи хавф</TableHead>
-                  <TableHead>Хол</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {studentStats.sort((a, b) => (b.risk?.composite_score ?? 0) - (a.risk?.composite_score ?? 0)).map(s => (
-                  <TableRow key={s.id}>
-                    <TableCell className="font-medium text-sm">{s.profile?.last_name} {s.profile?.first_name}</TableCell>
-                    <TableCell>
-                      {s.risk ? <span className={`text-sm font-medium ${riskColor[s.risk.risk_level] ?? ""}`}>{s.risk.risk_level}</span> : <span className="text-muted-foreground text-sm">—</span>}
-                    </TableCell>
-                    <TableCell className="text-sm">{s.risk?.composite_score?.toFixed(1) ?? "—"}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </Card>
+        <TabsContent value="risk" className="mt-4">
+          <PremiumCard className="p-0 overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="smart-table w-full">
+                <thead>
+                  <tr>
+                    <th>Донишҷӯ</th>
+                    <th>Сатҳи хавф</th>
+                    <th>Хол</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {studentStats.sort((a, b) => (b.risk?.composite_score ?? 0) - (a.risk?.composite_score ?? 0)).map(s => (
+                    <tr key={s.id} className="hover:bg-muted/30 transition-colors">
+                      <td className="font-bold text-foreground">{s.profile?.last_name} {s.profile?.first_name}</td>
+                      <td>
+                        {s.risk ? <span className={`text-[10px] font-black uppercase tracking-widest ${riskColor[s.risk.risk_level] ?? ""}`}>{s.risk.risk_level}</span> : <span className="text-muted-foreground text-sm opacity-50">—</span>}
+                      </td>
+                      <td className="text-xs font-mono font-medium">{s.risk?.composite_score?.toFixed(1) ?? "—"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </PremiumCard>
         </TabsContent>
       </Tabs>
     </div>

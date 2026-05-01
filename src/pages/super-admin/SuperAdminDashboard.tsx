@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import {
-  SmartCard,
-  SmartStatCard,
-  SmartTable,
-  SmartBadge,
-} from "@/components/smart";
+import { PremiumCard } from "@/components/ui/PremiumCard";
+import { EightBlockGrid } from "@/components/dashboard/EightBlockGrid";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import {
   Users,
   Network,
@@ -20,6 +20,19 @@ import {
   Pencil,
   Trash2,
   Eye,
+  ChevronRight,
+  Activity,
+  ShieldCheck,
+  Zap,
+  Globe,
+  Database,
+  Terminal,
+  Bell,
+  BookOpen,
+  ClipboardList,
+  Library,
+  Bed,
+  FileText,
 } from "lucide-react";
 
 // ==================== Types ====================
@@ -237,200 +250,285 @@ export default function SuperAdminDashboard() {
   }, []);
 
   return (
-    <>
-      {/* ROW 1: KPI cards */}
-      <section className="mb-4">
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-4">
-          <SmartStatCard label="Донишҷӯён"   value={counts?.students   ?? "—"} icon={GraduationCap} tone="blue"   delta={{ value: "+12 ин ҳафта", direction: "up" }} />
-          <SmartStatCard label="Муаллимон"   value={counts?.teachers   ?? "—"} icon={Users}         tone="violet" delta={{ value: "+2 ин ҳафта",  direction: "up" }} />
-          <SmartStatCard label="Кафедраҳо"   value={counts?.departments ?? "—"} icon={Network}      tone="amber"  />
-          <SmartStatCard label="Факултетҳо"  value={counts?.faculties  ?? "—"} icon={Building2}     tone="rose"   />
-          <SmartStatCard label="Гурӯҳҳо"     value={counts?.groups     ?? "—"} icon={Users2}        tone="green"  />
-          <SmartStatCard label="Аудиторияҳо" value={counts?.classrooms ?? "—"} icon={Presentation}  tone="cyan"   />
-          <SmartStatCard label="Имтиҳонҳо"   value={counts?.exams      ?? "—"} icon={GanttChartSquare} tone="orange" />
-          <SmartStatCard label="Корбарон"    value={counts?.users      ?? "—"} icon={UserPlus}      tone="slate"  delta={{ value: "+5 ин ҳафта",  direction: "up" }} />
+    <div className="space-y-8 animate-in fade-in duration-700">
+      {/* System Status Header */}
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 p-8 text-white shadow-2xl border border-white/5">
+        <div className="relative z-10 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+          <div className="space-y-4">
+            <div className="flex items-center gap-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/20 text-primary ring-1 ring-primary/30">
+                <ShieldCheck className="h-6 w-6" />
+              </div>
+              <div>
+                <div className="flex items-center gap-2 text-primary-foreground/60 text-[10px] font-black uppercase tracking-[0.2em]">
+                  <Activity className="h-3 w-3 text-emerald-400 animate-pulse" />
+                  System Core v6.0.4 · Production
+                </div>
+                <h1 className="text-3xl font-black tracking-tight">Super Admin Console</h1>
+              </div>
+            </div>
+            <p className="text-slate-400 text-sm font-medium max-w-lg leading-relaxed">
+              Global control center for Smart UMS. Monitor academic infrastructure, manage global permissions, and track system-wide audit logs.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <Button className="premium-btn-primary rounded-xl" onClick={() => navigate("/super-admin/users")}>
+              <UserPlus className="h-4 w-4 mr-2" />
+              New Operator
+            </Button>
+            <Button variant="outline" className="bg-white/5 border-white/10 hover:bg-white/10 text-white rounded-xl">
+              <Terminal className="h-4 w-4 mr-2" />
+              System Logs
+            </Button>
+          </div>
         </div>
-      </section>
+        
+        {/* Dynamic Background Elements */}
+        <div className="absolute top-0 right-0 p-8 opacity-10 pointer-events-none">
+          <Database className="h-48 w-48 text-primary" />
+        </div>
+      </div>
 
-      {/* ROW 2: Users table / Org tree / Faculty stats */}
-      <section className="mb-4 grid grid-cols-1 gap-3 lg:grid-cols-12">
-        <SmartCard
-          number={2}
-          title="Идоракунии корбарон"
-          flush
-          className="lg:col-span-5"
-          action={
-            <button className="smart-btn smart-btn-primary" onClick={() => navigate("/super-admin/users")}>
-              <Plus className="h-3.5 w-3.5" />
-              Корбари нав
-            </button>
+      {/* Primary Infrastructure Grid */}
+      <EightBlockGrid>
+        <PremiumCard title="Students" icon={GraduationCap} iconColor="text-blue-500" className="bg-blue-50/20 border-blue-100/30">
+          <div className="flex items-end justify-between">
+            <span className="text-4xl font-black tabular-nums">{loading ? <Skeleton className="h-10 w-16" /> : counts?.students.toLocaleString()}</span>
+            <Badge className="bg-blue-500/10 text-blue-600 border-blue-200">ACTIVE</Badge>
+          </div>
+        </PremiumCard>
+
+        <PremiumCard title="Teachers" icon={Users} iconColor="text-violet-500" className="bg-violet-50/20 border-violet-100/30">
+          <div className="flex items-end justify-between">
+            <span className="text-4xl font-black tabular-nums">{loading ? <Skeleton className="h-10 w-16" /> : counts?.teachers.toLocaleString()}</span>
+            <Badge className="bg-violet-500/10 text-violet-600 border-violet-200">STAFF</Badge>
+          </div>
+        </PremiumCard>
+
+        <PremiumCard title="Departments" icon={Network} iconColor="text-amber-500" className="bg-amber-50/20 border-amber-100/30">
+          <div className="flex items-end justify-between">
+            <span className="text-4xl font-black tabular-nums">{loading ? <Skeleton className="h-10 w-16" /> : counts?.departments.toLocaleString()}</span>
+            <div className="text-[10px] font-black text-amber-600 uppercase tracking-tighter">UNITS</div>
+          </div>
+        </PremiumCard>
+
+        <PremiumCard title="Faculties" icon={Building2} iconColor="text-rose-500" className="bg-rose-50/20 border-rose-100/30">
+          <div className="flex items-end justify-between">
+            <span className="text-4xl font-black tabular-nums">{loading ? <Skeleton className="h-10 w-16" /> : counts?.faculties.toLocaleString()}</span>
+            <div className="text-[10px] font-black text-rose-600 uppercase tracking-tighter">GLOBAL</div>
+          </div>
+        </PremiumCard>
+
+        <PremiumCard title="Groups" icon={Users2} iconColor="text-emerald-500" className="bg-emerald-50/20 border-emerald-100/30">
+          <div className="flex items-end justify-between">
+            <span className="text-4xl font-black tabular-nums">{loading ? <Skeleton className="h-10 w-16" /> : counts?.groups.toLocaleString()}</span>
+            <div className="text-[10px] font-black text-emerald-600 uppercase tracking-tighter">ACADEMIC</div>
+          </div>
+        </PremiumCard>
+
+        <PremiumCard title="Exams" icon={GanttChartSquare} iconColor="text-orange-500" className="bg-orange-50/20 border-orange-100/30">
+          <div className="flex items-end justify-between">
+            <span className="text-4xl font-black tabular-nums">{loading ? <Skeleton className="h-10 w-16" /> : counts?.exams.toLocaleString()}</span>
+            <Badge className="bg-orange-500/10 text-orange-600 border-orange-200">ACTIVE</Badge>
+          </div>
+        </PremiumCard>
+
+        <PremiumCard title="Audit Logs" icon={Activity} iconColor="text-slate-500" className="bg-slate-50/50 border-slate-200/50">
+          <div className="flex items-end justify-between">
+            <span className="text-4xl font-black tabular-nums">{loading ? <Skeleton className="h-10 w-16" /> : counts?.audit.toLocaleString()}</span>
+            <div className="text-[10px] font-black text-slate-500 uppercase tracking-tighter">ENTRIES</div>
+          </div>
+        </PremiumCard>
+
+        <PremiumCard title="Total Users" icon={UserPlus} iconColor="text-indigo-500" className="bg-indigo-50/20 border-indigo-100/30">
+          <div className="flex items-end justify-between">
+            <span className="text-4xl font-black tabular-nums">{loading ? <Skeleton className="h-10 w-16" /> : counts?.users.toLocaleString()}</span>
+            <Badge className="bg-indigo-500 text-white animate-pulse">LIVE</Badge>
+          </div>
+        </PremiumCard>
+      </EightBlockGrid>
+
+      {/* Operational Section */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {/* User Management Table */}
+        <PremiumCard
+          title="Recent Account Activity"
+          description="Last 5 registered or updated user profiles"
+          icon={Users}
+          className="lg:col-span-8 p-0 overflow-hidden"
+          actions={
+            <Button variant="ghost" size="sm" onClick={() => navigate("/super-admin/users")} className="text-xs font-bold text-primary">
+              Manage All <ChevronRight className="h-4 w-4 ml-1" />
+            </Button>
           }
         >
-          <SmartTable
-            columns={[
-              { key: "n",      header: "№",        width: "40px", render: (_, i) => <span className="text-[hsl(var(--sm-text-muted))]">{i + 1}</span> },
-              { key: "name",   header: "Ном ва насаб",            render: (r: UserRow) => <span className="font-medium text-[hsl(var(--sm-text))]">{r.full_name}</span> },
-              { key: "email",  header: "Email",                    render: (r: UserRow) => <span className="text-[hsl(var(--sm-text-muted))]">{r.email}</span> },
-              { key: "role",   header: "Роль",                     render: (r: UserRow) => <SmartBadge variant="info">{r.role.toUpperCase()}</SmartBadge> },
-              { key: "status", header: "Статус",                   render: (r: UserRow) => <SmartBadge variant={r.status === "active" ? "success" : "neutral"}>{r.status}</SmartBadge> },
-              {
-                key: "actions", header: "Амалиёт", width: "100px",
-                render: () => (
-                  <div className="flex gap-1">
-                    <button className="smart-btn-ghost smart-btn"><Pencil className="h-3.5 w-3.5" /></button>
-                    <button className="smart-btn-danger-ghost smart-btn"><Trash2 className="h-3.5 w-3.5" /></button>
-                  </div>
-                ),
-              },
-            ]}
-            rows={recentUsers}
-            rowKey={(r) => r.user_id}
-            emptyMessage={loading ? "Бор шуда истодааст..." : "Корбарон ҳоло нестанд"}
-          />
-        </SmartCard>
+          <div className="overflow-x-auto">
+            <table className="smart-table">
+              <thead>
+                <tr>
+                  <th>User Profile</th>
+                  <th>Email Address</th>
+                  <th>System Role</th>
+                  <th>Status</th>
+                  <th className="text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {loading ? (
+                  Array.from({ length: 5 }).map((_, i) => (
+                    <tr key={i}>
+                      <td><Skeleton className="h-4 w-48" /></td>
+                      <td><Skeleton className="h-4 w-32" /></td>
+                      <td><Skeleton className="h-4 w-20" /></td>
+                      <td><Skeleton className="h-4 w-16" /></td>
+                      <td className="text-right"><Skeleton className="h-8 w-8 ml-auto" /></td>
+                    </tr>
+                  ))
+                ) : recentUsers.map((r) => (
+                  <tr key={r.user_id}>
+                    <td>
+                      <div className="font-bold text-slate-800">{r.full_name}</div>
+                    </td>
+                    <td className="text-xs text-muted-foreground font-medium">{r.email}</td>
+                    <td>
+                      <Badge variant="outline" className="bg-slate-50 text-slate-600 font-bold text-[10px] tracking-widest border-slate-200">
+                        {r.role.toUpperCase()}
+                      </Badge>
+                    </td>
+                    <td>
+                      <div className="flex items-center gap-1.5">
+                        <div className={cn("h-1.5 w-1.5 rounded-full", r.status === "active" ? "bg-emerald-500" : "bg-slate-300")} />
+                        <span className="text-[11px] font-bold text-slate-500 capitalize">{r.status}</span>
+                      </div>
+                    </td>
+                    <td className="text-right">
+                       <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-primary">
+                         <Pencil className="h-4 w-4" />
+                       </Button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </PremiumCard>
 
-        <SmartCard
-          number={3}
-          title="Сохтори ташкилотӣ"
-          className="lg:col-span-3"
-          action={<button className="smart-btn-ghost smart-btn"><Eye className="h-3.5 w-3.5" /></button>}
-        >
-          <ul className="space-y-1.5 text-[12.5px]">
-            {facultyTree.length === 0 ? (
-              <li className="text-[hsl(var(--sm-text-muted))]">{loading ? "Бор шуда..." : "Маълумот нест"}</li>
-            ) : (
-              facultyTree.map((f, idx) => (
-                <li key={idx}>
-                  <div className="flex items-center justify-between">
-                    <span className="font-medium text-[hsl(var(--sm-text))]">{idx + 1}. {f.faculty}</span>
-                    <SmartBadge variant="violet">{f.departments}</SmartBadge>
-                  </div>
-                  <div className="ml-3 mt-0.5 text-[11.5px] text-[hsl(var(--sm-text-muted))]">
-                    {f.groups} гурӯҳ · {f.students} донишҷӯ
-                  </div>
-                </li>
-              ))
-            )}
-          </ul>
-        </SmartCard>
-
-        <SmartCard number={4} title="Гурӯҳҳо аз рӯи факултетҳо" flush className="lg:col-span-4">
-          <SmartTable
-            columns={[
-              { key: "f",  header: "Факултет",   render: (r: FacultyTreeRow) => <span className="font-medium">{r.faculty}</span> },
-              { key: "g",  header: "Гурӯҳҳо",   numeric: true, render: (r: FacultyTreeRow) => r.groups },
-              { key: "s",  header: "Донишҷӯён", numeric: true, render: (r: FacultyTreeRow) => r.students },
-              { key: "st", header: "Статус",    render: () => <SmartBadge variant="success">ACTIVE</SmartBadge> },
-            ]}
-            rows={facultyTree}
-            rowKey={(r, i) => `${r.faculty}-${i}`}
-            emptyMessage={loading ? "Бор шуда..." : "Маълумот нест"}
-          />
-        </SmartCard>
-      </section>
-
-      {/* ROW 3: Module quick-access cards */}
-      <section className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <SmartCard number={5} title="Тайиноти муаллимон">
-          <ModuleCount value={counts?.assignments ?? 0} label="тайинот"  cta="Идоракунӣ" onClick={() => navigate("/super-admin/journal")} />
-        </SmartCard>
-        <SmartCard number={6} title="Силлабусҳо">
-          <ModuleCount value={counts?.syllabi    ?? 0} label="силлабус" cta="Дидан"      onClick={() => navigate("/super-admin/syllabus")} />
-        </SmartCard>
-        <SmartCard number={7} title="Вазифаҳо (Homework)">
-          <ModuleCount value={counts?.homework   ?? 0} label="вазифа"   cta="Дидан"      onClick={() => navigate("/super-admin/homework")} />
-        </SmartCard>
-        <SmartCard number={8} title="Журнали электронӣ">
-          <ModuleCount value={counts?.schedules  ?? 0} label="дарс"     cta="Назорат"    onClick={() => navigate("/super-admin/journal")} />
-        </SmartCard>
-      </section>
-
-      {/* ROW 4: Schedule / Exams / Results / Contracts */}
-      <section className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <SmartCard number={9}  title="Ҷадвали дарсҳо">
-          <ModuleCount value={counts?.schedules    ?? 0} label="ҷадвал"   cta="Дидан"      onClick={() => navigate("/super-admin/schedule")} />
-        </SmartCard>
-        <SmartCard number={10} title="Имтиҳонҳо">
-          <ModuleCount value={counts?.exams        ?? 0} label="имтиҳон"  cta="Идоракунӣ" onClick={() => navigate("/super-admin/exams")} />
-        </SmartCard>
-        <SmartCard number={11} title="Натиҷаҳои ниҳоӣ">
-          <ModuleCount value={counts?.finalResults ?? 0} label="натиҷа"   cta="Дидан"      onClick={() => navigate("/super-admin/results")} />
-        </SmartCard>
-        <SmartCard number={12} title="Шартномаҳо">
-          <ModuleCount value={counts?.contracts    ?? 0} label="шартнома" cta="Идоракунӣ" onClick={() => navigate("/super-admin/contracts")} />
-        </SmartCard>
-      </section>
-
-      {/* ROW 5: Library / Dormitory / Announcements / Audit */}
-      <section className="grid grid-cols-1 gap-3 lg:grid-cols-12">
-        <SmartCard number={13} title="Китобхона" className="lg:col-span-3">
-          <ModuleCount value={counts?.books ?? 0} label="китоб" cta="Дидан" onClick={() => navigate("/super-admin/library")} />
-        </SmartCard>
-
-        <SmartCard number={14} title="Хобгоҳ" className="lg:col-span-3">
-          <ModuleCount value={counts?.dorms ?? 0} label="ҷой" cta="Идоракунӣ" onClick={() => navigate("/super-admin/dormitory")} />
-        </SmartCard>
-
-        <SmartCard
-          number={15}
-          title="Эълонҳо"
-          flush
-          className="lg:col-span-3"
-          action={
-            <button className="smart-btn smart-btn-primary" onClick={() => navigate("/super-admin/announcements")}>
-              <Plus className="h-3.5 w-3.5" />
-              Нав
-            </button>
+        {/* Global News & Announcements */}
+        <PremiumCard
+          title="Global Broadcasts"
+          description="System-wide announcements"
+          icon={Bell}
+          className="lg:col-span-4 p-0 overflow-hidden"
+          actions={
+            <Button variant="ghost" size="sm" onClick={() => navigate("/super-admin/announcements")} className="h-8 w-8 p-0">
+               <Plus className="h-4 w-4" />
+            </Button>
           }
         >
-          <ul className="divide-y divide-[hsl(var(--sm-divider))]">
-            {announcements.length === 0 ? (
-              <li className="px-4 py-6 text-center text-[12.5px] text-[hsl(var(--sm-text-muted))]">
-                {loading ? "Бор шуда..." : "Эълон нест"}
-              </li>
-            ) : (
-              announcements.map((a) => (
-                <li key={a.id} className="px-4 py-2.5">
-                  <div className="line-clamp-1 text-[13px] font-medium text-[hsl(var(--sm-text))]">{a.title}</div>
-                  <div className="mt-0.5 flex items-center gap-2 text-[11px] text-[hsl(var(--sm-text-muted))]">
-                    <SmartBadge variant="info">{a.category ?? "umumi"}</SmartBadge>
-                    <span>{new Date(a.created_at).toLocaleDateString("ru-RU")}</span>
-                  </div>
-                </li>
-              ))
-            )}
-          </ul>
-        </SmartCard>
+          <div className="divide-y divide-border">
+            {loading ? (
+               Array.from({ length: 4 }).map((_, i) => (
+                 <div key={i} className="p-4 space-y-2">
+                   <Skeleton className="h-4 w-full" />
+                   <Skeleton className="h-3 w-24" />
+                 </div>
+               ))
+            ) : announcements.length === 0 ? (
+              <div className="p-12 text-center text-muted-foreground text-sm font-medium">No broadcasts found</div>
+            ) : announcements.map((a) => (
+              <div key={a.id} className="p-4 hover:bg-slate-50/50 transition-colors group cursor-pointer">
+                <h4 className="text-sm font-bold text-slate-700 line-clamp-1 group-hover:text-primary transition-colors">{a.title}</h4>
+                <div className="flex items-center justify-between mt-2">
+                   <Badge variant="secondary" className="text-[9px] font-black tracking-tighter uppercase px-1.5 bg-slate-100">
+                     {a.category || "General"}
+                   </Badge>
+                   <span className="text-[10px] font-bold text-slate-400">{new Date(a.created_at).toLocaleDateString()}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </PremiumCard>
+      </div>
 
-        <SmartCard
-          number={16}
-          title="Audit Logs"
-          flush
-          className="lg:col-span-3"
-          action={<button className="smart-btn-ghost smart-btn" onClick={() => navigate("/super-admin/audit-logs")}>Ҳама</button>}
-        >
-          <ul className="divide-y divide-[hsl(var(--sm-divider))]">
-            {auditRows.length === 0 ? (
-              <li className="px-4 py-6 text-center text-[12.5px] text-[hsl(var(--sm-text-muted))]">
-                {loading ? "Бор шуда..." : "Лог нест"}
-              </li>
-            ) : (
-              auditRows.map((a) => (
-                <li key={a.id} className="px-4 py-2.5">
-                  <div className="line-clamp-1 text-[13px] font-medium text-[hsl(var(--sm-text))]">{a.action}</div>
-                  <div className="mt-0.5 flex items-center justify-between text-[11px] text-[hsl(var(--sm-text-muted))]">
-                    <span className="truncate">{a.actor} → {a.entity_type}</span>
-                    <span className="shrink-0 font-mono">
-                      {new Date(a.created_at).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" })}
-                    </span>
-                  </div>
-                </li>
-              ))
-            )}
-          </ul>
-        </SmartCard>
-      </section>
-    </>
+      {/* Module Overview Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <OperationalTile title="Academic Loads" count={counts?.assignments} icon={BookOpen} color="blue" onClick={() => navigate("/super-admin/journal")} />
+        <PremiumCard title="Syllabi" icon={FileText} className="p-4 bg-violet-50/30 border-violet-100">
+           <div className="flex items-center justify-between">
+              <span className="text-3xl font-black">{counts?.syllabi}</span>
+              <Button size="sm" variant="ghost" onClick={() => navigate("/super-admin/syllabus")} className="text-violet-600 font-bold h-7 px-2">View</Button>
+           </div>
+        </PremiumCard>
+        <OperationalTile title="Homework" count={counts?.homework} icon={ClipboardList} color="emerald" onClick={() => navigate("/super-admin/homework")} />
+        <OperationalTile title="Sessions" count={counts?.schedules} icon={Zap} color="orange" onClick={() => navigate("/super-admin/schedule")} />
+      </div>
+
+      {/* System Infrastructure Details */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+         <PremiumCard title="Organizational Structure" icon={Globe} className="p-4 space-y-4">
+            <div className="space-y-3">
+               {facultyTree.slice(0, 4).map((f, i) => (
+                 <div key={i} className="flex flex-col gap-1 p-2 rounded-lg bg-slate-50/50 border border-slate-100">
+                    <div className="flex justify-between items-center">
+                       <span className="text-xs font-bold text-slate-700">{f.faculty}</span>
+                       <Badge variant="outline" className="text-[10px] font-black">{f.departments} DEPS</Badge>
+                    </div>
+                    <div className="text-[10px] font-medium text-slate-400">{f.groups} Groups · {f.students} Students</div>
+                 </div>
+               ))}
+            </div>
+            <Button variant="ghost" size="sm" className="w-full text-[10px] font-black tracking-widest text-slate-400 uppercase hover:text-primary transition-colors">
+               Full Infrastructure Map <ChevronRight className="h-3 w-3 ml-1" />
+            </Button>
+         </PremiumCard>
+
+         <PremiumCard title="Audit Stream" icon={Terminal} className="lg:col-span-2 p-0 overflow-hidden">
+            <div className="overflow-x-auto">
+               <table className="smart-table">
+                  <thead>
+                     <tr>
+                        <th>Operator</th>
+                        <th>Action</th>
+                        <th>Target Entity</th>
+                        <th className="text-right">Timestamp</th>
+                     </tr>
+                  </thead>
+                  <tbody>
+                     {auditRows.map((a) => (
+                       <tr key={a.id} className="text-xs">
+                          <td className="font-bold text-slate-700">{a.actor}</td>
+                          <td>
+                             <Badge className="bg-slate-100 text-slate-600 border-none font-bold text-[9px]">{a.action}</Badge>
+                          </td>
+                          <td className="font-mono text-slate-400 uppercase tracking-tighter">{a.entity_type}</td>
+                          <td className="text-right text-slate-500 font-mono">
+                             {new Date(a.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                          </td>
+                       </tr>
+                     ))}
+                  </tbody>
+               </table>
+            </div>
+         </PremiumCard>
+      </div>
+    </div>
+  );
+}
+
+function OperationalTile({ title, count, icon: Icon, color, onClick }: any) {
+  const colors: any = {
+    blue: "bg-blue-50 border-blue-100 text-blue-600",
+    violet: "bg-violet-50 border-violet-100 text-violet-600",
+    emerald: "bg-emerald-50 border-emerald-100 text-emerald-600",
+    orange: "bg-orange-50 border-orange-100 text-orange-600",
+  };
+  return (
+    <PremiumCard title={title} icon={Icon} className={cn("p-4 transition-all hover:scale-[1.02] cursor-pointer", colors[color])} onClick={onClick}>
+       <div className="flex items-center justify-between">
+          <span className="text-3xl font-black">{count || 0}</span>
+          <ChevronRight className="h-5 w-5 opacity-40" />
+       </div>
+    </PremiumCard>
   );
 }
 

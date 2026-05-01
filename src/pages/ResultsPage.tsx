@@ -7,6 +7,7 @@ import { toast } from "sonner";
 
 import { letterGradeColor, useEnumLabels } from "@/lib/enums";
 import { useAuth } from "@/contexts/AuthContext";
+import { PremiumCard } from "@/components/ui/PremiumCard";
 
 interface Group    { id: string; name: string; }
 interface Subject  { id: string; code: string; name_tg: string; name_ru: string; }
@@ -86,10 +87,10 @@ export default function ResultsPage() {
     results.find((r) => r.student_id === sid && r.subject_id === subId);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6 animate-in fade-in duration-500">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-gray-800">Натиҷаҳо</h1>
+        <h1 className="smart-page-h1">Натиҷаҳо</h1>
         <div className="flex gap-2">
           <Button variant="outline" size="sm" className="border-green-600 text-green-700 hover:bg-green-50"
             disabled={!students.length || !usedSubjects.length}
@@ -119,12 +120,12 @@ export default function ResultsPage() {
       </div>
 
       {/* Filters */}
-      <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-4">
+      <PremiumCard className="p-4">
         <div className="flex items-end gap-3 flex-wrap">
           <div className="min-w-[140px]">
-            <p className="text-xs text-gray-500 mb-1">Семестр</p>
+            <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-1.5">Семестр</p>
             <Select value={semesterId} onValueChange={setSemesterId}>
-              <SelectTrigger className="h-9 text-sm border-gray-200"><SelectValue /></SelectTrigger>
+              <SelectTrigger className="h-10 bg-background"><SelectValue /></SelectTrigger>
               <SelectContent>
                 {semesters.map((s) => (
                   <SelectItem key={s.id} value={s.id}>{labels.semesterType(s.type as any)}{s.is_current ? " ★" : ""}</SelectItem>
@@ -133,77 +134,80 @@ export default function ResultsPage() {
             </Select>
           </div>
           <div className="min-w-[160px]">
-            <p className="text-xs text-gray-500 mb-1">Гурӯҳ</p>
+            <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-1.5">Гурӯҳ</p>
             <Select value={groupId} onValueChange={setGroupId}>
-              <SelectTrigger className="h-9 text-sm border-gray-200"><SelectValue placeholder="Интихоб кунед" /></SelectTrigger>
+              <SelectTrigger className="h-10 bg-background"><SelectValue placeholder="Интихоб кунед" /></SelectTrigger>
               <SelectContent>
                 {groups.map((g) => <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>)}
               </SelectContent>
             </Select>
           </div>
         </div>
-      </div>
+      </PremiumCard>
 
       {/* Table */}
       {!groupId ? (
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm py-12 text-center text-sm text-gray-400">
+        <PremiumCard className="py-12 text-center text-sm text-muted-foreground">
           Гурӯҳро интихоб кунед
-        </div>
+        </PremiumCard>
       ) : loading ? (
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm py-12 text-center text-sm text-gray-400">
+        <PremiumCard className="py-12 text-center text-sm text-muted-foreground flex items-center justify-center gap-2">
+          <span className="h-4 w-4 border-2 border-primary border-t-transparent rounded-full animate-spin" />
           Боркунӣ...
-        </div>
+        </PremiumCard>
       ) : students.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm py-12 text-center text-sm text-gray-400">
+        <PremiumCard className="py-12 text-center text-sm text-muted-foreground">
           Донишҷӯ ёфт нашуд
-        </div>
+        </PremiumCard>
       ) : (
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="text-xs text-gray-400 border-b border-gray-100 bg-gray-50">
-                <th className="px-4 py-3 text-left font-medium sticky left-0 bg-gray-50">№</th>
-                <th className="px-4 py-3 text-left font-medium sticky left-8 bg-gray-50 min-w-[180px]">Ном ва насаб</th>
-                {usedSubjects.map((sb) => (
-                  <th key={sb.id} className="px-4 py-3 text-center font-medium min-w-[110px]">
-                    <div>{sb.code}</div>
-                    <div className="text-[10px] font-normal text-gray-300 truncate max-w-[100px]">{sb.name_tg}</div>
-                  </th>
-                ))}
-                {usedSubjects.length === 0 && <th className="px-4 py-3 text-center font-medium">Фан</th>}
-              </tr>
-            </thead>
-            <tbody>
-              {students.map((s, i) => (
-                <tr key={s.id} className="border-b border-gray-50 last:border-0 hover:bg-gray-50/50">
-                  <td className="px-4 py-3 text-gray-400 sticky left-0 bg-white">{i + 1}</td>
-                  <td className="px-4 py-3 sticky left-8 bg-white">
-                    <div className="font-medium text-gray-800">{s.last_name} {s.first_name}</div>
-                    <div className="text-[11px] text-gray-400 font-mono">{s.student_id_number}</div>
-                  </td>
-                  {usedSubjects.map((sb) => {
-                    const c = cellFor(s.id, sb.id);
-                    if (!c) return <td key={sb.id} className="px-4 py-3 text-center text-gray-300">—</td>;
-                    return (
-                      <td key={sb.id} className="px-4 py-3 text-center">
-                        <div className={`text-base leading-tight ${gradeStyle(c.letter_grade)}`}>
-                          {c.final_score !== null ? Number(c.final_score).toFixed(1) : "—"}
-                        </div>
-                        <div className={`text-xs font-bold ${gradeStyle(c.letter_grade)}`}>{c.letter_grade ?? ""}</div>
-                        {isStaff && (
-                          <div className="text-[10px] text-gray-300 font-mono">
-                            {c.r1_score ?? "−"}/{c.r2_score ?? "−"}/{c.exam_score ?? "−"}
-                          </div>
-                        )}
-                      </td>
-                    );
-                  })}
-                  {usedSubjects.length === 0 && <td className="px-4 py-3 text-center text-gray-300">—</td>}
+        <PremiumCard className="p-0 overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="smart-table w-full">
+              <thead>
+                <tr>
+                  <th className="w-12 text-center sticky left-0 z-10 bg-muted/50">№</th>
+                  <th className="sticky left-12 z-10 bg-muted/50 min-w-[200px]">Ном ва насаб</th>
+                  {usedSubjects.map((sb) => (
+                    <th key={sb.id} className="text-center min-w-[120px]">
+                      <div className="font-bold">{sb.code}</div>
+                      <div className="text-[9px] font-normal text-muted-foreground truncate max-w-[110px] mt-0.5">{sb.name_tg}</div>
+                    </th>
+                  ))}
+                  {usedSubjects.length === 0 && <th className="text-center">Фан</th>}
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {students.map((s, i) => (
+                  <tr key={s.id} className="hover:bg-muted/30 transition-colors">
+                    <td className="text-center font-mono text-xs text-muted-foreground sticky left-0 z-10 bg-background">{i + 1}</td>
+                    <td className="sticky left-12 z-10 bg-background">
+                      <div className="font-bold text-foreground text-sm">{s.last_name} {s.first_name}</div>
+                      <div className="text-[10px] text-muted-foreground font-mono mt-0.5">{s.student_id_number}</div>
+                    </td>
+                    {usedSubjects.map((sb) => {
+                      const c = cellFor(s.id, sb.id);
+                      if (!c) return <td key={sb.id} className="text-center text-muted-foreground/30">—</td>;
+                      return (
+                        <td key={sb.id} className="text-center">
+                          <div className={`text-base font-black leading-tight ${gradeStyle(c.letter_grade)}`}>
+                            {c.final_score !== null ? Number(c.final_score).toFixed(1) : "—"}
+                          </div>
+                          <div className={`text-[10px] font-bold ${gradeStyle(c.letter_grade)} mt-0.5`}>{c.letter_grade ?? ""}</div>
+                          {isStaff && (
+                            <div className="text-[9px] text-muted-foreground font-mono mt-1 opacity-60">
+                              {c.r1_score ?? "−"}/{c.r2_score ?? "−"}/{c.exam_score ?? "−"}
+                            </div>
+                          )}
+                        </td>
+                      );
+                    })}
+                    {usedSubjects.length === 0 && <td className="text-center text-muted-foreground/30">—</td>}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </PremiumCard>
       )}
 
       {/* Grade legend + formula */}

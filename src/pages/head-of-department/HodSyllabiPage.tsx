@@ -1,13 +1,14 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { PremiumCard } from "@/components/ui/PremiumCard";
 import { Badge } from "@/components/ui/badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ScrollText, CheckCircle, XCircle } from "lucide-react";
+import { ScrollText, CheckCircle, XCircle, Clock, FileText, User, BookOpen } from "lucide-react";
 import { toast } from "sonner";
+import { cn } from "@/lib/utils";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export default function HodSyllabiPage() {
   const { user } = useAuth();
@@ -53,61 +54,120 @@ export default function HodSyllabiPage() {
 
   const filterBy = (status: string) => (syllabi as any[]).filter((s) => s.status === status);
 
-  const renderTable = (rows: any[], showActions: boolean) => (
-    <Card>
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Унвон</TableHead>
-            <TableHead>Омӯзгор</TableHead>
-            <TableHead>Фан</TableHead>
-            <TableHead>Семестр</TableHead>
-            <TableHead>Ҳолат</TableHead>
-            {showActions && <TableHead>Амал</TableHead>}
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {rows.length === 0 ? (
-            <TableRow><TableCell colSpan={showActions ? 6 : 5} className="text-center py-6 text-muted-foreground">Маълумот нест</TableCell></TableRow>
-          ) : rows.map((s) => (
-            <TableRow key={s.id}>
-              <TableCell className="font-medium text-sm">{s.title}</TableCell>
-              <TableCell className="text-sm">{s.teacher?.last_name} {s.teacher?.first_name}</TableCell>
-              <TableCell className="text-sm">{s.subject?.name_tg}</TableCell>
-              <TableCell className="text-sm text-muted-foreground">{s.semester?.academic_year?.name} — {s.semester?.type}</TableCell>
-              <TableCell><Badge variant="outline" className="text-xs">{s.status}</Badge></TableCell>
-              {showActions && (
-                <TableCell>
-                  <div className="flex gap-2">
-                    <Button size="sm" className="bg-green-600 hover:bg-green-700 h-7 text-xs" onClick={() => review.mutate({ id: s.id, status: "approved" })}><CheckCircle className="h-3 w-3 mr-1" />Тасдиқ</Button>
-                    <Button size="sm" variant="destructive" className="h-7 text-xs" onClick={() => review.mutate({ id: s.id, status: "rejected" })}><XCircle className="h-3 w-3 mr-1" />Рад</Button>
-                  </div>
-                </TableCell>
-              )}
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </Card>
+  const renderTable = (rows: any[], status: string) => (
+    <PremiumCard className="p-0 overflow-hidden shadow-sm border-slate-200">
+      <div className="overflow-x-auto">
+        <table className="smart-table">
+          <thead>
+            <tr>
+              <th>Силлабус</th>
+              <th>Омӯзгор</th>
+              <th>Фан</th>
+              <th>Семестр</th>
+              {status === "submitted" && <th className="text-right">Амалҳо</th>}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.length === 0 ? (
+              <tr>
+                <td colSpan={status === "submitted" ? 5 : 4} className="text-center py-16 text-muted-foreground font-medium">
+                   <div className="flex flex-col items-center gap-2 opacity-40">
+                      <FileText className="h-10 w-10" />
+                      <p>Маълумот дар ин бахш вуҷуд надорад</p>
+                   </div>
+                </td>
+              </tr>
+            ) : (
+              rows.map((s) => (
+                <tr key={s.id} className="hover:bg-slate-50/50 transition-colors">
+                  <td>
+                    <div className="font-bold text-slate-800">{s.title}</div>
+                    <div className="text-[10px] text-muted-foreground font-bold flex items-center gap-1 mt-0.5 uppercase tracking-tighter">
+                       <Clock className="h-3 w-3" /> {new Date(s.created_at).toLocaleDateString()}
+                    </div>
+                  </td>
+                  <td>
+                    <div className="flex items-center gap-2">
+                       <div className="h-7 w-7 rounded-full bg-slate-100 flex items-center justify-center text-[10px] font-bold text-slate-500 border border-slate-200">
+                          {s.teacher?.last_name?.[0]}{s.teacher?.first_name?.[0]}
+                       </div>
+                       <div className="text-sm font-medium text-slate-700">
+                          {s.teacher?.last_name} {s.teacher?.first_name}
+                       </div>
+                    </div>
+                  </td>
+                  <td>
+                    <div className="flex items-center gap-2 text-sm font-semibold text-slate-600">
+                       <BookOpen className="h-3.5 w-3.5 opacity-40" />
+                       {s.subject?.name_tg}
+                    </div>
+                  </td>
+                  <td className="text-xs font-medium text-muted-foreground">
+                    {s.semester?.academic_year?.name} <br/> 
+                    <span className="text-[10px] uppercase font-black tracking-widest opacity-60">{s.semester?.type === "autumn" ? "Тирамоҳ" : "Баҳор"}</span>
+                  </td>
+                  {status === "submitted" && (
+                    <td className="text-right">
+                      <div className="flex justify-end gap-2">
+                        <Button 
+                          size="sm" 
+                          className="h-8 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-[11px]" 
+                          onClick={() => review.mutate({ id: s.id, status: "approved" })}
+                        >
+                          <CheckCircle className="h-3.5 w-3.5 mr-1" /> Тасдиқ
+                        </Button>
+                        <Button 
+                          size="sm" 
+                          variant="ghost" 
+                          className="h-8 rounded-lg text-rose-600 hover:bg-rose-50 font-bold text-[11px]" 
+                          onClick={() => review.mutate({ id: s.id, status: "rejected" })}
+                        >
+                          <XCircle className="h-3.5 w-3.5 mr-1" /> Рад
+                        </Button>
+                      </div>
+                    </td>
+                  )}
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+    </PremiumCard>
   );
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center gap-2">
-        <ScrollText className="h-5 w-5 text-primary" />
-        <h2 className="text-xl font-bold">Силлабусҳои кафедра</h2>
+    <div className="space-y-8 animate-in fade-in duration-500">
+      <div className="space-y-1">
+        <h1 className="smart-page-h1 text-slate-800">Силлабусҳои кафедра</h1>
+        <p className="smart-page-subtitle">Баррасӣ ва тасдиқи нақшаҳои таълимии омӯзгорони кафедра</p>
       </div>
-      <Tabs defaultValue="submitted">
-        <TabsList>
-          <TabsTrigger value="submitted">Дар интизор <Badge className="ml-1 text-xs" variant="secondary">{filterBy("submitted").length}</Badge></TabsTrigger>
-          <TabsTrigger value="approved">Тасдиқшуда</TabsTrigger>
-          <TabsTrigger value="rejected">Радшуда</TabsTrigger>
-          <TabsTrigger value="draft">Лоиҳа</TabsTrigger>
+
+      <Tabs defaultValue="submitted" className="w-full">
+        <TabsList className="bg-slate-100 p-1 rounded-xl mb-6">
+          <TabsTrigger value="submitted" className="rounded-lg px-4 font-bold text-xs uppercase tracking-widest data-[state=active]:bg-white data-[state=active]:shadow-sm">
+            Дар интизор 
+            <Badge className="ml-2 bg-blue-500 text-white border-none text-[10px] px-1.5 h-4 min-w-[1.25rem] flex items-center justify-center">
+              {filterBy("submitted").length}
+            </Badge>
+          </TabsTrigger>
+          <TabsTrigger value="approved" className="rounded-lg px-4 font-bold text-xs uppercase tracking-widest data-[state=active]:bg-white data-[state=active]:shadow-sm">
+            Тасдиқшуда
+          </TabsTrigger>
+          <TabsTrigger value="rejected" className="rounded-lg px-4 font-bold text-xs uppercase tracking-widest data-[state=active]:bg-white data-[state=active]:shadow-sm">
+            Радшуда
+          </TabsTrigger>
+          <TabsTrigger value="draft" className="rounded-lg px-4 font-bold text-xs uppercase tracking-widest data-[state=active]:bg-white data-[state=active]:shadow-sm">
+            Лоиҳа
+          </TabsTrigger>
         </TabsList>
-        <TabsContent value="submitted">{renderTable(filterBy("submitted"), true)}</TabsContent>
-        <TabsContent value="approved">{renderTable(filterBy("approved"), false)}</TabsContent>
-        <TabsContent value="rejected">{renderTable(filterBy("rejected"), false)}</TabsContent>
-        <TabsContent value="draft">{renderTable(filterBy("draft"), false)}</TabsContent>
+        
+        <div className="mt-4">
+           <TabsContent value="submitted" className="focus-visible:outline-none">{renderTable(filterBy("submitted"), "submitted")}</TabsContent>
+           <TabsContent value="approved" className="focus-visible:outline-none">{renderTable(filterBy("approved"), "approved")}</TabsContent>
+           <TabsContent value="rejected" className="focus-visible:outline-none">{renderTable(filterBy("rejected"), "rejected")}</TabsContent>
+           <TabsContent value="draft" className="focus-visible:outline-none">{renderTable(filterBy("draft"), "draft")}</TabsContent>
+        </div>
       </Tabs>
     </div>
   );

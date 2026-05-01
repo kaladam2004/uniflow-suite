@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Send, Loader2, Trash2 } from 'lucide-react';
 import { sendAIMessage, type ChatHistoryItem } from '@/lib/aiChat';
+import ReactMarkdown from 'react-markdown';
 
 interface Msg {
   role: 'user' | 'bot';
@@ -137,13 +138,19 @@ export const MultilingualChat: React.FC<MultilingualChatProps> = ({
         {messages.map((m, i) => (
           <div key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
             <div
-              className={`max-w-[82%] rounded-2xl px-4 py-2.5 text-sm whitespace-pre-wrap break-words leading-relaxed ${
+              className={`max-w-[82%] rounded-2xl px-4 py-2.5 text-sm break-words leading-relaxed ${
                 m.role === 'user'
-                  ? 'bg-secondary text-secondary-foreground rounded-tr-none shadow-md'
+                  ? 'bg-secondary text-secondary-foreground rounded-tr-none shadow-md whitespace-pre-wrap'
                   : 'bg-card text-card-foreground rounded-tl-none border border-border shadow-sm'
               }`}
             >
-              {m.text}
+              {m.role === 'user' ? (
+                m.text
+              ) : (
+                <div className="prose prose-sm max-w-none prose-p:my-1 prose-ul:my-1 prose-li:my-0.5 prose-headings:font-semibold prose-headings:text-foreground prose-a:text-primary prose-code:bg-muted prose-code:px-1 prose-code:rounded prose-code:text-xs">
+                  <ReactMarkdown>{m.text}</ReactMarkdown>
+                </div>
+              )}
               {m.lang && (
                 <div className={`mt-1 text-[10px] ${m.role === 'user' ? 'text-secondary-foreground/70' : 'text-muted-foreground'}`}>
                   {LANG_LABELS[m.lang]}

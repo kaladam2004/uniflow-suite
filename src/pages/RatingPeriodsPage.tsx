@@ -2,13 +2,13 @@ import { useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Card, CardContent } from "@/components/ui/card";
+import { PremiumCard } from "@/components/ui/PremiumCard";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { TrendingUp, Plus, Play, Square, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
@@ -75,70 +75,72 @@ export default function RatingPeriodsPage() {
   const activeCount = periods.filter(p => p.status === "active").length;
 
   return (
-    <div className="p-6 space-y-6 max-w-5xl">
+    <div className="p-6 space-y-6 max-w-5xl mx-auto animate-in fade-in duration-500">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <TrendingUp className="h-6 w-6 text-primary" />
-          <h1 className="text-2xl font-bold">Давраҳои рейтинг</h1>
-          {activeCount > 0 && <Badge className="bg-green-600 text-white">{activeCount} фаъол</Badge>}
+          <h1 className="smart-page-h1">Давраҳои рейтинг</h1>
+          {activeCount > 0 && <Badge className="bg-emerald-600 text-emerald-50 tracking-widest">{activeCount} фаъол</Badge>}
         </div>
-        {canManage && <Button onClick={() => setCreateDialog(true)}><Plus className="h-4 w-4 mr-1" />Давра сохтан</Button>}
+        {canManage && <Button className="shadow-sm" onClick={() => setCreateDialog(true)}><Plus className="h-4 w-4 mr-1" />Давра сохтан</Button>}
       </div>
 
       {activeCount > 0 && (
-        <div className="p-4 rounded-lg border border-green-200 bg-green-50 dark:bg-green-950 flex items-center gap-3">
-          <AlertCircle className="h-5 w-5 text-green-600 shrink-0" />
-          <p className="text-sm text-green-800 dark:text-green-200">
-            Ҳозир <strong>{activeCount}</strong> давраи рейтинг фаъол аст. Омӯзгорон метавонанд рейтинг ворид кунанд.
+        <div className="p-4 rounded-xl border border-emerald-200 bg-emerald-50 dark:bg-emerald-950/20 flex items-center gap-3 shadow-sm">
+          <AlertCircle className="h-5 w-5 text-emerald-600 shrink-0" />
+          <p className="text-sm font-medium text-emerald-800 dark:text-emerald-200">
+            Ҳозир <strong className="font-black text-emerald-900">{activeCount}</strong> давраи рейтинг фаъол аст. Омӯзгорон метавонанд рейтинг ворид кунанд.
           </p>
         </div>
       )}
 
-      <Card>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Семестр</TableHead>
-              <TableHead>Намуд</TableHead>
-              <TableHead>Оғоз</TableHead>
-              <TableHead>Анҷом</TableHead>
-              <TableHead>Ҳолат</TableHead>
-              <TableHead>Фаъолсозанда</TableHead>
-              {canManage && <TableHead>Амал</TableHead>}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading ? (
-              <TableRow><TableCell colSpan={7} className="text-center py-6 text-muted-foreground">Боркунӣ…</TableCell></TableRow>
-            ) : periods.length === 0 ? (
-              <TableRow><TableCell colSpan={7} className="text-center py-6 text-muted-foreground">Давра нест</TableCell></TableRow>
-            ) : periods.map((p: any) => (
-              <TableRow key={p.id}>
-                <TableCell className="text-sm">{p.semester?.academic_year?.name} — {p.semester?.type}</TableCell>
-                <TableCell><Badge variant="outline" className="text-xs font-bold">{p.kind}</Badge></TableCell>
-                <TableCell className="text-sm">{p.start_date}</TableCell>
-                <TableCell className="text-sm">{p.end_date}</TableCell>
-                <TableCell><Badge variant={STATUS_VARIANTS[p.status] ?? "secondary"} className="text-xs">{STATUS_LABELS[p.status]}</Badge></TableCell>
-                <TableCell className="text-sm text-muted-foreground">{p.activator ? `${p.activator.last_name} ${p.activator.first_name}` : "—"}</TableCell>
-                {canManage && (
-                  <TableCell>
-                    {p.status === "draft" && (
-                      <Button size="sm" className="bg-green-600 hover:bg-green-700" onClick={() => updateStatus.mutate({ id: p.id, status: "active" })}>
-                        <Play className="h-3.5 w-3.5 mr-1" />Фаъол кардан
-                      </Button>
-                    )}
-                    {p.status === "active" && (
-                      <Button size="sm" variant="outline" onClick={() => updateStatus.mutate({ id: p.id, status: "closed" })}>
-                        <Square className="h-3.5 w-3.5 mr-1" />Бастан
-                      </Button>
-                    )}
-                  </TableCell>
-                )}
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </Card>
+      <PremiumCard className="p-0 overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="smart-table w-full">
+            <thead>
+              <tr>
+                <th>Семестр</th>
+                <th>Намуд</th>
+                <th>Оғоз</th>
+                <th>Анҷом</th>
+                <th>Ҳолат</th>
+                <th>Фаъолсозанда</th>
+                {canManage && <th className="text-right">Амал</th>}
+              </tr>
+            </thead>
+            <tbody>
+              {isLoading ? (
+                <tr><td colSpan={7} className="text-center py-6 text-muted-foreground font-medium">Боркунӣ…</td></tr>
+              ) : periods.length === 0 ? (
+                <tr><td colSpan={7} className="text-center py-6 text-muted-foreground font-medium">Давра нест</td></tr>
+              ) : periods.map((p: any) => (
+                <tr key={p.id} className="hover:bg-muted/30 transition-colors">
+                  <td className="font-bold text-foreground">{p.semester?.academic_year?.name} — {p.semester?.type}</td>
+                  <td><Badge variant="outline" className="text-[10px] font-black uppercase tracking-widest">{p.kind}</Badge></td>
+                  <td className="text-xs text-muted-foreground font-mono">{p.start_date}</td>
+                  <td className="text-xs text-muted-foreground font-mono">{p.end_date}</td>
+                  <td><Badge variant={STATUS_VARIANTS[p.status] ?? "secondary"} className="text-[10px] font-bold uppercase tracking-widest">{STATUS_LABELS[p.status]}</Badge></td>
+                  <td className="text-xs font-medium text-muted-foreground">{p.activator ? `${p.activator.last_name} ${p.activator.first_name}` : "—"}</td>
+                  {canManage && (
+                    <td className="text-right">
+                      {p.status === "draft" && (
+                        <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 h-8 text-xs font-bold shadow-sm" onClick={() => updateStatus.mutate({ id: p.id, status: "active" })}>
+                          <Play className="h-3 w-3 mr-1" />Фаъол кардан
+                        </Button>
+                      )}
+                      {p.status === "active" && (
+                        <Button size="sm" variant="outline" className="h-8 text-xs font-bold" onClick={() => updateStatus.mutate({ id: p.id, status: "closed" })}>
+                          <Square className="h-3 w-3 mr-1" />Бастан
+                        </Button>
+                      )}
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </PremiumCard>
 
       <Dialog open={createDialog} onOpenChange={setCreateDialog}>
         <DialogContent>

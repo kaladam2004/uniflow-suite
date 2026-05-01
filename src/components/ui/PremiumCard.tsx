@@ -27,10 +27,9 @@ export function PremiumCard({
   return (
     <Card
       className={cn(
-        "eight-block-item overflow-hidden transition-all duration-300",
+        "premium-card premium-card-hover",
         glass && "premium-glass",
         gradient && "premium-gradient-card",
-        "border-border/50 shadow-sm hover:shadow-lg",
         className
       )}
       {...props}
