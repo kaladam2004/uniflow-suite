@@ -80,14 +80,30 @@ export default function AIAssistantPage() {
     }
   };
 
-  const exportCall = (call: ToolCall) => {
+  const exportCsv = (call: ToolCall) => {
     if (!call.result?.rows?.length) {
       toast.info("Маълумот барои содирот нест");
       return;
     }
     const ts = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
     downloadCsv(`${call.name}_${ts}.csv`, call.result.rows);
-    toast.success(`Содирот шуд: ${call.result.rows.length} сатр`);
+    toast.success(`CSV содирот шуд: ${call.result.rows.length} сатр`);
+  };
+
+  const exportPdf = (call: ToolCall) => {
+    if (!call.result?.rows?.length) {
+      toast.info("Маълумот барои содирот нест");
+      return;
+    }
+    const ts = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
+    const title = TOOL_LABELS[call.name] ?? call.name;
+    downloadPdf({
+      filename: `${call.name}_${ts}.pdf`,
+      title: `SMART UMS — ${title}`,
+      subtitle: `Ҳисоботи AI Assistant  •  ${call.result.rows.length} сатр`,
+      rows: call.result.rows as Record<string, unknown>[],
+    });
+    toast.success(`PDF тайёр шуд: ${call.result.rows.length} сатр`);
   };
 
   return (
