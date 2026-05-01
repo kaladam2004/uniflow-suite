@@ -12,6 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Plus, Search, Download, CheckCircle, XCircle, BookOpen } from "lucide-react";
 import { toast } from "sonner";
 import { PremiumCard } from "@/components/ui/PremiumCard";
+import { TableResponsive } from "@/components/ui/TableResponsive";
 
 const SUB_STATUS: Record<string, { label: string; cls: string }> = {
   submitted:    { label: "Фиристода",  cls: "bg-amber-50 text-amber-700 border border-amber-200" },
@@ -141,38 +142,33 @@ export default function LibraryPage() {
                 <p className="text-xs text-muted-foreground/60">Ҷустуҷӯро тағйир диҳед ё категорияи дигар интихоб кунед</p>
               </div>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="smart-table w-full">
-                <thead>
-                  <tr className="text-xs text-gray-400 border-b border-gray-100 bg-gray-50">
-                    <th className="px-4 py-3 text-left font-medium">№</th>
-                    <th className="px-4 py-3 text-left font-medium">Ном</th>
-                    <th className="px-4 py-3 text-left font-medium">Муаллиф</th>
-                    <th className="px-4 py-3 text-left font-medium">Категория</th>
-                    <th className="px-4 py-3 text-left font-medium">Забон</th>
-                    <th className="px-4 py-3 text-right font-medium">Зеркашӣ</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {(books as any[]).map((b: any, i: number) => (
-                    <tr key={b.id} className="hover:bg-muted/30 transition-colors">
-                      <td className="text-muted-foreground font-mono text-xs">{i + 1}</td>
-                      <td className="font-bold text-foreground">{b.title}</td>
-                      <td className="text-muted-foreground font-medium">{b.author ?? "—"}</td>
-                      <td className="text-muted-foreground font-medium">{(b.category as any)?.name_tg ?? "—"}</td>
-                      <td>
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold tracking-widest bg-muted text-foreground">{b.language?.toUpperCase()}</span>
-                      </td>
-                      <td className="text-right">
-                        <button onClick={() => downloadBook(b)} disabled={!b.file_url} className="flex items-center gap-1 text-primary hover:underline text-xs font-bold disabled:text-muted-foreground/40 ml-auto">
-                          <Download className="h-3.5 w-3.5" /> {b.file_url ? "PDF" : "Йўқ"}
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              </div>
+              <TableResponsive
+                data={(books as any[]).map((b: any, i: number) => ({
+                  id: b.id,
+                  number: i + 1,
+                  title: b.title,
+                  author: b.author ?? "—",
+                  category: (b.category as any)?.name_tg ?? "—",
+                  language: b.language?.toUpperCase(),
+                  download: b.file_url ? "PDF" : "Йўқ",
+                  downloadUrl: b.file_url,
+                  onDownload: () => downloadBook(b)
+                }))}
+                columns={[
+                  { key: "number", label: "№", className: "text-muted-foreground font-mono text-xs w-12" },
+                  { key: "title", label: "Ном", className: "font-bold text-foreground" },
+                  { key: "author", label: "Муаллиф", className: "text-muted-foreground font-medium" },
+                  { key: "category", label: "Категория", className: "text-muted-foreground font-medium" },
+                  { key: "language", label: "Забон", render: (value) => (
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold tracking-widest bg-muted text-foreground">{value}</span>
+                  )},
+                  { key: "download", label: "Зеркашӣ", className: "text-right", render: (_, row) => (
+                    <button onClick={row.onDownload} disabled={!row.downloadUrl} className="flex items-center gap-1 text-primary hover:underline text-xs font-bold disabled:text-muted-foreground/40 ml-auto">
+                      <Download className="h-3.5 w-3.5" /> {row.download}
+                    </button>
+                  )}
+                ]}
+              />
             )}
           </PremiumCard>
 
@@ -196,41 +192,35 @@ export default function LibraryPage() {
         {(isLibrarian || isTeacher) && (
           <TabsContent value="submissions" className="mt-4">
             <PremiumCard className="p-0 overflow-hidden">
-              <div className="overflow-x-auto">
-                <table className="smart-table w-full">
-                  <thead>
-                    <tr>
-                      <th>Унвон</th>
-                      {isLibrarian && <th>Омӯзгор</th>}
-                      <th>Ҳолат</th>
-                      <th>Сана</th>
-                      {isLibrarian && <th className="text-right">Амал</th>}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {(submissions as any[]).length === 0 ? (
-                      <tr><td colSpan={5} className="py-10 text-center text-sm text-muted-foreground">Фиристода нест</td></tr>
-                    ) : (submissions as any[]).map((s: any) => {
-                      const st = SUB_STATUS[s.status] ?? { label: s.status, cls: "bg-muted text-muted-foreground" };
-                      return (
-                        <tr key={s.id} className="hover:bg-muted/30 transition-colors">
-                          <td className="font-bold text-foreground">{s.title}</td>
-                          {isLibrarian && <td className="text-muted-foreground">{s.teacher?.last_name} {s.teacher?.first_name}</td>}
-                          <td><span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold tracking-widest ${st.cls}`}>{st.label}</span></td>
-                          <td className="text-muted-foreground text-xs font-mono">{new Date(s.created_at).toLocaleDateString("tg-TJ")}</td>
-                          {isLibrarian && (
-                            <td className="text-right">
-                              {(s.status === "submitted" || s.status === "under_review") && (
-                                <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => setReviewDialog(s)}>Кӯрас</Button>
-                              )}
-                            </td>
-                          )}
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
+              <TableResponsive
+                data={(submissions as any[]).map((s: any) => {
+                  const st = SUB_STATUS[s.status] ?? { label: s.status, cls: "bg-muted text-muted-foreground" };
+                  return {
+                    id: s.id,
+                    title: s.title,
+                    teacher: isLibrarian ? `${s.teacher?.last_name} ${s.teacher?.first_name}` : undefined,
+                    status: st.label,
+                    statusClass: st.cls,
+                    date: new Date(s.created_at).toLocaleDateString("tg-TJ"),
+                    canReview: isLibrarian && (s.status === "submitted" || s.status === "under_review"),
+                    onReview: () => setReviewDialog(s)
+                  };
+                })}
+                columns={[
+                  { key: "title", label: "Унвон", className: "font-bold text-foreground" },
+                  ...(isLibrarian ? [{ key: "teacher", label: "Омӯзгор", className: "text-muted-foreground" }] : []),
+                  { key: "status", label: "Ҳолат", render: (value, row) => (
+                    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold tracking-widest ${row.statusClass}`}>{value}</span>
+                  )},
+                  { key: "date", label: "Сана", className: "text-muted-foreground text-xs font-mono" },
+                  ...(isLibrarian ? [{ key: "action", label: "Амал", className: "text-right", render: (_, row) => (
+                    row.canReview ? (
+                      <Button size="sm" variant="outline" className="h-7 text-xs" onClick={row.onReview}>Кӯрас</Button>
+                    ) : null
+                  )}] : [])
+                ]}
+                emptyMessage="Фиристода нест"
+              />
             </PremiumCard>
           </TabsContent>
         )}

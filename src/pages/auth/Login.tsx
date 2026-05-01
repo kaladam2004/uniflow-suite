@@ -82,8 +82,9 @@ export default function Login() {
     register,
     handleSubmit,
     setValue,
-    formState: { errors },
-  } = useForm<FormValues>({ resolver: zodResolver(schema) });
+    watch,
+    formState: { errors, isValid },
+  } = useForm<FormValues>({ resolver: zodResolver(schema), mode: "onChange" });
 
   const onSubmit = async (values: FormValues) => {
     setSubmitting(true);
@@ -154,7 +155,7 @@ export default function Login() {
 
         <Button
           type="submit"
-          disabled={submitting}
+          disabled={submitting || !isValid}
           className="w-full bg-gradient-primary hover:opacity-95 shadow-elegant"
           size="lg"
         >

@@ -16,6 +16,7 @@ import {
 import { Trash2, ShieldPlus, Search, Users, Loader2 } from "lucide-react";
 import { PremiumCard } from "@/components/ui/PremiumCard";
 import { Skeleton } from "@/components/ui/skeleton";
+import { TableResponsive, TableCard, TableRowCard, TableCellCard } from "@/components/ui/TableResponsive";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useConfirm } from "@/components/smart";
@@ -167,7 +168,7 @@ export default function UsersPage() {
           </div>
         </div>
 
-        <div className="overflow-x-auto">
+        <TableResponsive>
           <table className="smart-table">
             <thead>
               <tr>
@@ -239,7 +240,65 @@ export default function UsersPage() {
               )}
             </tbody>
           </table>
-        </div>
+        </TableResponsive>
+
+        {/* Mobile Card View */}
+        <TableCard>
+          {loading ? (
+            Array.from({ length: 5 }).map((_, i) => (
+              <TableRowCard key={i}>
+                <Skeleton className="h-5 w-48 mb-2" />
+                <div className="space-y-1">
+                  <Skeleton className="h-4 w-32" />
+                  <Skeleton className="h-4 w-16" />
+                </div>
+              </TableRowCard>
+            ))
+          ) : filtered.length === 0 ? (
+            <div className="text-center py-12 text-muted-foreground">
+              <div className="flex flex-col items-center gap-2">
+                <Users className="h-8 w-8 opacity-20" />
+                <p>Корбар ёфт нашуд</p>
+              </div>
+            </div>
+          ) : (
+            filtered.map((u) => (
+              <TableRowCard key={u.user_id}>
+                <div className="font-medium text-sm text-foreground mb-2">{u.email}</div>
+                <TableCellCard label="Ном ва Насаб" value={[u.last_name, u.first_name].filter(Boolean).join(" ") || "—"} />
+                <TableCellCard label="Ҳолат" value={
+                  <Badge className={`smart-badge ${u.status === "active" ? "smart-badge--success" : "smart-badge--neutral"} text-xs`}>
+                    {t(`status.${u.status}`)}
+                  </Badge>
+                } />
+                <TableCellCard label="Нақшҳо" value={
+                  <div className="flex flex-wrap gap-1">
+                    {u.role_ids.length === 0 ? (
+                      <span className="text-xs text-muted-foreground">—</span>
+                    ) : u.role_ids.map((r) => (
+                      <Badge key={r.id} variant="outline" className="text-[10px] font-normal gap-1 pl-1.5 pr-1 py-0.5 bg-background">
+                        {t(`roles.${r.role}`)}
+                        <button 
+                          onClick={() => revokeRole(r.id, r.role)} 
+                          className="text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-full p-0.5 transition-colors"
+                          title="Бекор кардан"
+                        >
+                          <Trash2 className="h-2.5 w-2.5" />
+                        </button>
+                      </Badge>
+                    ))}
+                  </div>
+                } />
+                <div className="flex justify-end pt-2">
+                  <Button size="sm" variant="outline" onClick={() => openManage(u)} className="h-8 text-[12px]">
+                    <ShieldPlus className="h-3.5 w-3.5 mr-1.5 text-primary" />
+                    Таъини нақш
+                  </Button>
+                </div>
+              </TableRowCard>
+            ))
+          )}
+        </TableCard>
       </PremiumCard>
 
       <Dialog open={open} onOpenChange={setOpen}>

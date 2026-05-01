@@ -32,6 +32,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { PremiumCard } from "@/components/ui/PremiumCard";
 import { Skeleton } from "@/components/ui/skeleton";
+import { TableResponsive, TableCard, TableRowCard, TableCellCard } from "@/components/ui/TableResponsive";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { STUDY_FORMS, FUNDING_TYPES, useEnumLabels } from "@/lib/enums";
@@ -78,6 +79,7 @@ export default function StudentsPage() {
   const [faculties, setFaculties] = useState<Faculty[]>([]);
   const [groups, setGroups] = useState<Group[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [creating, setCreating] = useState(false);
   const [tempPassword, setTempPassword] = useState<{ email: string; password: string } | null>(null);
@@ -98,25 +100,34 @@ export default function StudentsPage() {
 
   const load = async () => {
     setLoading(true);
-    const [s, f, g] = await Promise.all([
-      supabase.from("students").select("*").is("deleted_at", null).order("created_at", { ascending: false }),
-      supabase.from("faculties").select("id, name_tg, name_ru").is("deleted_at", null),
-      supabase.from("groups").select("id, name, faculty_id, course").is("deleted_at", null),
-    ]);
-    if (s.error) toast.error(s.error.message);
-    const studs = (s.data ?? []) as Student[];
-    setStudents(studs);
-    setFaculties((f.data ?? []) as Faculty[]);
-    setGroups((g.data ?? []) as Group[]);
+    setError(null);
+    try {
+      const [s, f, g] = await Promise.all([
+        supabase.from("students").select("*").is("deleted_at", null).order("created_at", { ascending: false }),
+        supabase.from("faculties").select("id, name_tg, name_ru").is("deleted_at", null),
+        supabase.from("groups").select("id, name, faculty_id, course").is("deleted_at", null),
+      ]);
+      if (s.error) throw s.error;
+      if (f.error) throw f.error;
+      if (g.error) throw g.error;
+      const studs = (s.data ?? []) as Student[];
+      setStudents(studs);
+      setFaculties((f.data ?? []) as Faculty[]);
+      setGroups((g.data ?? []) as Group[]);
 
-    const userIds = studs.map((x) => x.user_id);
-    if (userIds.length > 0) {
-      const { data: pData } = await supabase.from("profiles").select("user_id, first_name, last_name, email").in("user_id", userIds);
-      const map = new Map<string, Profile>();
-      (pData ?? []).forEach((p) => map.set(p.user_id, p as Profile));
-      setProfiles(map);
+      const userIds = studs.map((x) => x.user_id);
+      if (userIds.length > 0) {
+        const { data: pData } = await supabase.from("profiles").select("user_id, first_name, last_name, email").in("user_id", userIds);
+        const map = new Map<string, Profile>();
+        (pData ?? []).forEach((p) => map.set(p.user_id, p as Profile));
+        setProfiles(map);
+      }
+    } catch (err: any) {
+      setError(err.message || "Хатогӣ ҳангоми боркунии маълумот");
+      toast.error(err.message || "Хатогӣ ҳангоми боркунии маълумот");
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
   useEffect(() => { void load(); }, []);
@@ -213,7 +224,7 @@ export default function StudentsPage() {
           </div>
         </div>
 
-        <div className="overflow-x-auto">
+        <TableResponsive>
           <table className="smart-table">
             <thead>
               <tr>
@@ -239,6 +250,21 @@ export default function StudentsPage() {
                     <td><Skeleton className="h-5 w-16" /></td>
                   </tr>
                 ))
+              ) : error ? (
+                <tr>
+                  <td colSpan={7} className="text-center py-12 text-destructive">
+                    <div className="flex flex-col items-center gap-2">
+                      <div className="h-8 w-8 rounded-full bg-destructive/10 flex items-center justify-center">
+                        <span className="text-destructive text-lg">!</span>
+                      </div>
+                      <p className="font-medium">Хатогӣ ҳангоми боркунии маълумот</p>
+                      <p className="text-sm text-muted-foreground">{error}</p>
+                      <Button variant="outline" onClick={load} className="mt-2">
+                        Кӯшиш дубора
+                      </Button>
+                    </div>
+                  </td>
+                </tr>
               ) : visible.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="text-center py-12 text-muted-foreground">
@@ -275,7 +301,64 @@ export default function StudentsPage() {
               )}
             </tbody>
           </table>
-        </div>
+        </TableResponsive>
+
+        {/* Mobile Card View */}
+        <TableCard>
+          {loading ? (
+            Array.from({ length: 4 }).map((_, i) => (
+              <TableRowCard key={i}>
+                <Skeleton className="h-5 w-32 mb-2" />
+                <div className="space-y-1">
+                  <Skeleton className="h-4 w-24" />
+                  <Skeleton className="h-4 w-20" />
+                </div>
+              </TableRowCard>
+            ))
+          ) : error ? (
+            <div className="text-center py-12 text-destructive">
+              <div className="flex flex-col items-center gap-2">
+                <div className="h-8 w-8 rounded-full bg-destructive/10 flex items-center justify-center">
+                  <span className="text-destructive text-lg">!</span>
+                </div>
+                <p className="font-medium">Хатогӣ ҳангоми боркунии маълумот</p>
+                <p className="text-sm text-muted-foreground">{error}</p>
+                <Button variant="outline" onClick={load} className="mt-2">
+                  Кӯшиш дубора
+                </Button>
+              </div>
+            </div>
+          ) : visible.length === 0 ? (
+            <div className="text-center py-12 text-muted-foreground">
+              <div className="flex flex-col items-center gap-2">
+                <GraduationCap className="h-8 w-8 opacity-20" />
+                <p>Донишҷӯён ёфт нашуданд</p>
+              </div>
+            </div>
+          ) : (
+            visible.map((s) => {
+              const p = profiles.get(s.user_id);
+              return (
+                <TableRowCard key={s.id}>
+                  <div className="font-medium text-[14px] text-foreground mb-2">
+                    {p ? `${p.last_name ?? ""} ${p.first_name ?? ""}` : "—"}
+                  </div>
+                  <TableCellCard label="Рақами донишҷӯӣ" value={<span className="font-mono text-xs">{s.student_id_number}</span>} />
+                  <TableCellCard label="Почта" value={<span className="text-xs text-muted-foreground">{p?.email}</span>} />
+                  <TableCellCard label="Гурӯҳ" value={<span className="font-medium">{getGroupName(s.group_id)}</span>} />
+                  <TableCellCard label="Курс" value={s.course} />
+                  <TableCellCard label="Шакли таҳсил" value={<Badge variant="outline" className="font-normal text-xs">{labels.studyForm(s.study_form)}</Badge>} />
+                  <TableCellCard label="Маблағгузорӣ" value={<span className="text-xs">{labels.fundingType(s.funding_type)}</span>} />
+                  <TableCellCard label="Ҳолат" value={
+                    <Badge className={`smart-badge ${s.status === 'active' ? 'smart-badge--success' : s.status === 'graduated' ? 'smart-badge--violet' : 'smart-badge--danger'} text-xs`}>
+                      {labels.studentStatus(s.status)}
+                    </Badge>
+                  } />
+                </TableRowCard>
+              );
+            })
+          )}
+        </TableCard>
       </PremiumCard>
 
       <Dialog open={open} onOpenChange={setOpen}>

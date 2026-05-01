@@ -3,7 +3,7 @@ import { useParams } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { PremiumCard } from "@/components/ui/PremiumCard";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -307,8 +307,8 @@ export default function StudentProfilePage() {
   return (
     <div className="max-w-5xl mx-auto p-6 space-y-6">
       {/* ── HEADER ── */}
-      <Card>
-        <CardContent className="flex flex-col sm:flex-row items-center sm:items-start gap-6 pt-6">
+      <PremiumCard>
+        <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6">
           <Avatar className="h-24 w-24 text-2xl">
             <AvatarImage src={profile?.avatar_url ?? undefined} />
             <AvatarFallback className="bg-primary text-primary-foreground">
@@ -363,8 +363,8 @@ export default function StudentProfilePage() {
             />
             <StatCard label="Дарс" value={totalLessons} />
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </PremiumCard>
 
       {/* ── TABS ── */}
       <Tabs defaultValue="schedule">
@@ -388,9 +388,8 @@ export default function StudentProfilePage() {
 
         {/* ── INFO ── */}
         <TabsContent value="info">
-          <Card>
-            <CardHeader><CardTitle className="text-base">Маълумоти шахсӣ ва таҳсилотӣ</CardTitle></CardHeader>
-            <CardContent className="space-y-6">
+          <PremiumCard title="Маълумоти шахсӣ ва таҳсилотӣ" icon={User}>
+            <div className="space-y-6">
               <div>
                 <p className="text-xs font-semibold text-muted-foreground uppercase mb-2">Шахсӣ</p>
                 <InfoRow label="Насаб, Ном, Отасм" value={`${profile?.last_name ?? ""} ${profile?.first_name ?? ""} ${profile?.middle_name ?? ""}`} />
@@ -414,21 +413,19 @@ export default function StudentProfilePage() {
                 <InfoRow label="Соли хатм" value={student?.graduation_year?.toString() ?? undefined} />
                 <InfoRow label="Манбаи маблағгузорӣ" value={student?.funding_type === "budget" ? "Буҷет" : student?.funding_type === "contract" ? "Шартнома" : student?.funding_type ?? undefined} />
               </div>
-            </CardContent>
-          </Card>
+            </div>
+          </PremiumCard>
         </TabsContent>
 
         {/* ── SCHEDULE ── */}
         <TabsContent value="schedule">
-          <Card>
-            <CardHeader><CardTitle className="text-base">Ҷадвали дарсӣ</CardTitle></CardHeader>
-            <CardContent>
-              {schedule.length === 0 ? (
-                <p className="text-sm text-muted-foreground italic py-4 text-center">Ҷадвал нест</p>
-              ) : (
-                <div className="space-y-4">
-                  {["mon","tue","wed","thu","fri","sat"].map(day => {
-                    const dayLessons = (schedule as any[]).filter(l => l.weekday === day);
+          <PremiumCard title="Ҷадвали дарсӣ" icon={CalendarClock}>
+            {schedule.length === 0 ? (
+              <p className="text-sm text-muted-foreground italic py-4 text-center">Ҷадвал нест</p>
+            ) : (
+              <div className="space-y-4">
+                {["mon","tue","wed","thu","fri","sat"].map(day => {
+                  const dayLessons = (schedule as any[]).filter(l => l.weekday === day);
                     if (!dayLessons.length) return null;
                     const dayNames: Record<string,string> = { mon:"Душанбе", tue:"Сешанбе", wed:"Чоршанбе", thu:"Панҷшанбе", fri:"Ҷумъа", sat:"Шанбе" };
                     return (
@@ -457,15 +454,13 @@ export default function StudentProfilePage() {
                   })}
                 </div>
               )}
-            </CardContent>
-          </Card>
+          </PremiumCard>
         </TabsContent>
 
         {/* ── ATTENDANCE ── */}
         <TabsContent value="attendance">
-          <Card>
-            <CardHeader><CardTitle className="text-base">Иштирок дар дарсҳо</CardTitle></CardHeader>
-            <CardContent className="space-y-4">
+          <PremiumCard title="Иштирок дар дарсҳо" icon={TrendingUp}>
+            <div className="space-y-4">
               <div className="flex items-center gap-4">
                 <div className="flex-1">
                   <div className="flex justify-between text-sm mb-1">
@@ -514,36 +509,34 @@ export default function StudentProfilePage() {
                   ))}
                 </div>
               )}
-            </CardContent>
-          </Card>
+            </div>
+          </PremiumCard>
         </TabsContent>
 
         {/* ── RATINGS ── */}
         <TabsContent value="ratings">
-          <Card>
-            <CardHeader><CardTitle className="text-base">Рейтинги семестрӣ</CardTitle></CardHeader>
-            <CardContent>
-              {ratings.length === 0 ? (
-                <p className="text-sm text-muted-foreground italic py-4 text-center">Рейтинг ворид нашудааст</p>
-              ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr className="border-b text-muted-foreground text-xs uppercase">
-                        <th className="text-left py-2">Фан</th>
-                        <th className="text-center py-2">R1</th>
-                        <th className="text-center py-2">R2</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {Object.entries(
-                        ratings.reduce<Record<string, { name: string; R1?: number; R2?: number }>>((acc, r) => {
-                          const key = r.subject_id;
-                          if (!acc[key]) acc[key] = { name: r.subject?.name_tg ?? r.subject_id };
-                          acc[key][r.kind] = r.score;
-                          return acc;
-                        }, {})
-                      ).map(([subId, row]) => (
+          <PremiumCard title="Рейтинги семестрӣ" icon={Star}>
+            {ratings.length === 0 ? (
+              <p className="text-sm text-muted-foreground italic py-4 text-center">Рейтинг ворид нашудааст</p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b text-muted-foreground text-xs uppercase">
+                      <th className="text-left py-2">Фан</th>
+                      <th className="text-center py-2">R1</th>
+                      <th className="text-center py-2">R2</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {Object.entries(
+                      ratings.reduce<Record<string, { name: string; R1?: number; R2?: number }>>((acc, r) => {
+                        const key = r.subject_id;
+                        if (!acc[key]) acc[key] = { name: r.subject?.name_tg ?? r.subject_id };
+                        acc[key][r.kind] = r.score;
+                        return acc;
+                      }, {})
+                    ).map(([subId, row]) => (
                         <tr key={subId} className="border-b last:border-0 hover:bg-muted/30">
                           <td className="py-2 font-medium">{row.name}</td>
                           <td className="py-2 text-center">
@@ -566,230 +559,211 @@ export default function StudentProfilePage() {
                   </table>
                 </div>
               )}
-            </CardContent>
-          </Card>
+          </PremiumCard>
         </TabsContent>
 
         {/* ── EXAMS ── */}
         <TabsContent value="exams">
-          <Card>
-            <CardHeader><CardTitle className="text-base">Имтиҳонҳо</CardTitle></CardHeader>
-            <CardContent>
-              {exams.length === 0 ? (
-                <p className="text-sm text-muted-foreground italic py-4 text-center">Имтиҳон нест</p>
-              ) : (
-                <div className="space-y-2">
-                  {exams.map(er => (
-                    <div key={er.id} className="flex items-center justify-between p-3 rounded-md border">
-                      <div>
-                        <p className="font-medium text-sm">{er.exam?.subject?.name_tg}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {er.exam?.session} • {er.exam?.exam_date ? new Date(er.exam.exam_date).toLocaleDateString("tg-TJ") : "—"}
-                        </p>
-                      </div>
-                      <div className="text-right">
-                        {er.is_absent ? (
-                          <Badge variant="destructive">Ғоиб</Badge>
-                        ) : er.score !== null && er.score !== undefined ? (
-                          <Badge className="text-lg font-bold px-3 py-1">{er.score}</Badge>
-                        ) : (
-                          <Badge variant="secondary">Интизор</Badge>
-                        )}
-                      </div>
+          <PremiumCard title="Имтиҳонҳо" icon={GraduationCap}>
+            {exams.length === 0 ? (
+              <p className="text-sm text-muted-foreground italic py-4 text-center">Имтиҳон нест</p>
+            ) : (
+              <div className="space-y-2">
+                {exams.map(er => (
+                  <div key={er.id} className="flex items-center justify-between p-3 rounded-md border">
+                    <div>
+                      <p className="font-medium text-sm">{er.exam?.subject?.name_tg}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {er.exam?.session} • {er.exam?.exam_date ? new Date(er.exam.exam_date).toLocaleDateString("tg-TJ") : "—"}
+                      </p>
                     </div>
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
+                    <div className="text-right">
+                      {er.is_absent ? (
+                        <Badge variant="destructive">Ғоиб</Badge>
+                      ) : er.score !== null && er.score !== undefined ? (
+                        <Badge className="text-lg font-bold px-3 py-1">{er.score}</Badge>
+                      ) : (
+                        <Badge variant="secondary">Интизор</Badge>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </PremiumCard>
         </TabsContent>
 
         {/* ── FINAL RESULTS ── */}
         <TabsContent value="results">
-          <Card>
-            <CardHeader>
-              <div className="flex items-center justify-between">
-                <CardTitle className="text-base">Натиҷаҳои ниҳоӣ</CardTitle>
-                <div className="text-sm text-muted-foreground">
-                  Миёна: <span className="font-bold text-foreground">{avgScore}</span>
-                </div>
+          <PremiumCard title="Натиҷаҳои ниҳоӣ" icon={ScrollText}>
+            <div className="flex items-center justify-between mb-4">
+              <div className="text-sm text-muted-foreground">
+                Миёна: <span className="font-bold text-foreground">{avgScore}</span>
               </div>
-            </CardHeader>
-            <CardContent>
-              {results.length === 0 ? (
-                <p className="text-sm text-muted-foreground italic py-4 text-center">Натиҷа нест</p>
-              ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr className="border-b text-muted-foreground text-xs uppercase">
-                        <th className="text-left py-2">Фан</th>
-                        <th className="text-center py-2">R1</th>
-                        <th className="text-center py-2">R2</th>
-                        <th className="text-center py-2">Имт.</th>
-                        <th className="text-center py-2">Ниҳоӣ</th>
-                        <th className="text-center py-2">Баҳо</th>
-                        <th className="text-center py-2">Ҳолат</th>
+            </div>
+            {results.length === 0 ? (
+              <p className="text-sm text-muted-foreground italic py-4 text-center">Натиҷа нест</p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b text-muted-foreground text-xs uppercase">
+                      <th className="text-left py-2">Фан</th>
+                      <th className="text-center py-2">R1</th>
+                      <th className="text-center py-2">R2</th>
+                      <th className="text-center py-2">Имт.</th>
+                      <th className="text-center py-2">Ниҳоӣ</th>
+                      <th className="text-center py-2">Баҳо</th>
+                      <th className="text-center py-2">Ҳолат</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {results.map(r => (
+                      <tr key={r.id} className="border-b last:border-0 hover:bg-muted/30">
+                        <td className="py-2 font-medium">{r.subject?.name_tg}</td>
+                        <td className="py-2 text-center text-muted-foreground">{r.r1_score ?? "—"}</td>
+                        <td className="py-2 text-center text-muted-foreground">{r.r2_score ?? "—"}</td>
+                        <td className="py-2 text-center text-muted-foreground">{r.exam_score ?? "—"}</td>
+                        <td className="py-2 text-center font-bold">{r.final_score?.toFixed(1) ?? "—"}</td>
+                        <td className="py-2 text-center">
+                          {r.letter_grade ? (
+                            <span className={`inline-block px-2 py-0.5 rounded text-xs font-bold ${gradeColor[r.letter_grade] ?? ""}`}>
+                              {r.letter_grade} ({r.numeric_grade})
+                            </span>
+                          ) : "—"}
+                        </td>
+                        <td className="py-2 text-center">
+                          {r.is_passed === null || r.is_passed === undefined ? (
+                            <Badge variant="secondary" className="text-xs">Интизор</Badge>
+                          ) : r.is_passed ? (
+                            <Badge className="text-xs bg-green-600">Гузашт</Badge>
+                          ) : (
+                            <Badge variant="destructive" className="text-xs">Нагузашт</Badge>
+                          )}
+                        </td>
                       </tr>
-                    </thead>
-                    <tbody>
-                      {results.map(r => (
-                        <tr key={r.id} className="border-b last:border-0 hover:bg-muted/30">
-                          <td className="py-2 font-medium">{r.subject?.name_tg}</td>
-                          <td className="py-2 text-center text-muted-foreground">{r.r1_score ?? "—"}</td>
-                          <td className="py-2 text-center text-muted-foreground">{r.r2_score ?? "—"}</td>
-                          <td className="py-2 text-center text-muted-foreground">{r.exam_score ?? "—"}</td>
-                          <td className="py-2 text-center font-bold">{r.final_score?.toFixed(1) ?? "—"}</td>
-                          <td className="py-2 text-center">
-                            {r.letter_grade ? (
-                              <span className={`inline-block px-2 py-0.5 rounded text-xs font-bold ${gradeColor[r.letter_grade] ?? ""}`}>
-                                {r.letter_grade} ({r.numeric_grade})
-                              </span>
-                            ) : "—"}
-                          </td>
-                          <td className="py-2 text-center">
-                            {r.is_passed === null || r.is_passed === undefined ? (
-                              <Badge variant="secondary" className="text-xs">Интизор</Badge>
-                            ) : r.is_passed ? (
-                              <Badge className="text-xs bg-green-600">Гузашт</Badge>
-                            ) : (
-                              <Badge variant="destructive" className="text-xs">Нагузашт</Badge>
-                            )}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </CardContent>
-          </Card>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </PremiumCard>
         </TabsContent>
 
         {/* ── HOMEWORK ── */}
         <TabsContent value="homework">
-          <Card>
-            <CardHeader><CardTitle className="text-base">Вазифаҳои хонагӣ</CardTitle></CardHeader>
-            <CardContent>
-              {homework.length === 0 ? (
-                <p className="text-sm text-muted-foreground italic py-4 text-center">Вазифа нест</p>
-              ) : (
-                <div className="space-y-3">
-                  {homework.map(hw => {
-                    const mySub = hw.submissions?.[0];
-                    const isLate = mySub && new Date(mySub.submitted_at) > new Date(hw.due_date);
-                    return (
-                      <div key={hw.id} className="p-3 rounded-md border space-y-1">
-                        <div className="flex items-start justify-between">
-                          <div>
-                            <p className="font-medium text-sm">{hw.title}</p>
-                            <p className="text-xs text-muted-foreground">{hw.subject?.name_tg}</p>
-                          </div>
-                          <div className="text-right shrink-0">
-                            {mySub ? (
-                              <Badge variant={mySub.status === "graded" ? "default" : isLate ? "destructive" : "secondary"} className="text-xs">
-                                {mySub.status === "graded" ? `${mySub.score} / ${hw.max_score}` : isLate ? "Дер" : "Фиристода"}
-                              </Badge>
-                            ) : (
-                              <Badge variant="outline" className="text-xs">Нафиристода</Badge>
-                            )}
-                          </div>
+          <PremiumCard title="Вазифаҳои хонагӣ" icon={BookOpen}>
+            {homework.length === 0 ? (
+              <p className="text-sm text-muted-foreground italic py-4 text-center">Вазифа нест</p>
+            ) : (
+              <div className="space-y-3">
+                {homework.map(hw => {
+                  const mySub = hw.submissions?.[0];
+                  const isLate = mySub && new Date(mySub.submitted_at) > new Date(hw.due_date);
+                  return (
+                    <div key={hw.id} className="p-3 rounded-md border space-y-1">
+                      <div className="flex items-start justify-between">
+                        <div>
+                          <p className="font-medium text-sm">{hw.title}</p>
+                          <p className="text-xs text-muted-foreground">{hw.subject?.name_tg}</p>
                         </div>
-                        <p className="text-xs text-muted-foreground">
-                          Мӯҳлат: {new Date(hw.due_date).toLocaleDateString("tg-TJ")}
-                        </p>
+                        <div className="text-right shrink-0">
+                          {mySub ? (
+                            <Badge variant={mySub.status === "graded" ? "default" : isLate ? "destructive" : "secondary"} className="text-xs">
+                              {mySub.status === "graded" ? `${mySub.score} / ${hw.max_score}` : isLate ? "Дер" : "Фиристода"}
+                            </Badge>
+                          ) : (
+                            <Badge variant="outline" className="text-xs">Нафиристода</Badge>
+                          )}
+                        </div>
                       </div>
-                    );
-                  })}
-                </div>
-              )}
-            </CardContent>
-          </Card>
+                      <p className="text-xs text-muted-foreground">
+                        Мӯҳлат: {new Date(hw.due_date).toLocaleDateString("tg-TJ")}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </PremiumCard>
         </TabsContent>
 
         {/* ── SYLLABUS ── */}
         <TabsContent value="syllabus">
-          <Card>
-            <CardHeader><CardTitle className="text-base">Силлабусҳо</CardTitle></CardHeader>
-            <CardContent>
-              {syllabi.length === 0 ? (
-                <p className="text-sm text-muted-foreground italic py-4 text-center">Силлабус нест</p>
-              ) : (
-                <div className="space-y-3">
-                  {(syllabi as any[]).map(s => (
-                    <div key={s.id} className="p-3 rounded-md border flex items-center justify-between">
-                      <div>
-                        <p className="font-medium text-sm">{s.title}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {s.subject?.name_tg} • {s.teacher?.last_name} {s.teacher?.first_name}
-                        </p>
-                      </div>
-                      <Badge className="text-xs bg-green-600">Тасдиқ шуд</Badge>
+          <PremiumCard title="Силлабусҳо" icon={Library}>
+            {syllabi.length === 0 ? (
+              <p className="text-sm text-muted-foreground italic py-4 text-center">Силлабус нест</p>
+            ) : (
+              <div className="space-y-3">
+                {(syllabi as any[]).map(s => (
+                  <div key={s.id} className="p-3 rounded-md border flex items-center justify-between">
+                    <div>
+                      <p className="font-medium text-sm">{s.title}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {s.subject?.name_tg} • {s.teacher?.last_name} {s.teacher?.first_name}
+                      </p>
                     </div>
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
+                    <Badge className="text-xs bg-green-600">Тасдиқ шуд</Badge>
+                  </div>
+                ))}
+              </div>
+            )}
+          </PremiumCard>
         </TabsContent>
 
         {/* ── CONTRACT ── */}
         <TabsContent value="contract">
-          <Card>
-            <CardHeader><CardTitle className="text-base">Шартномаи таҳсил</CardTitle></CardHeader>
-            <CardContent>
-              {!contract ? (
-                <div className="py-8 text-center space-y-2">
-                  <FileCheck className="h-10 w-10 mx-auto text-muted-foreground" />
-                  <p className="text-sm text-muted-foreground">Шартнома ирсол нашудааст</p>
+          <PremiumCard title="Шартномаи таҳсил" icon={FileCheck}>
+            {!contract ? (
+              <div className="py-8 text-center space-y-2">
+                <FileCheck className="h-10 w-10 mx-auto text-muted-foreground" />
+                <p className="text-sm text-muted-foreground">Шартнома ирсол нашудааст</p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-muted-foreground">Ҳолат</span>
+                  <Badge variant={contractStatusLabel[contract.status]?.variant ?? "secondary"}>
+                    {contractStatusLabel[contract.status]?.label ?? contract.status}
+                  </Badge>
                 </div>
-              ) : (
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-muted-foreground">Ҳолат</span>
-                    <Badge variant={contractStatusLabel[contract.status]?.variant ?? "secondary"}>
-                      {contractStatusLabel[contract.status]?.label ?? contract.status}
-                    </Badge>
-                  </div>
-                  <Separator />
-                  <InfoRow label="Рақами шартнома" value={contract.contract_number} />
-                  <InfoRow label="Санаи шартнома" value={contract.contract_date} />
-                  <InfoRow label="Маблағ" value={contract.amount ? `${contract.amount} ${contract.currency}` : undefined} />
+                <Separator />
+                <InfoRow label="Рақами шартнома" value={contract.contract_number} />
+                <InfoRow label="Санаи шартнома" value={contract.contract_date} />
+                <InfoRow label="Маблағ" value={contract.amount ? `${contract.amount} ${contract.currency}` : undefined} />
 
-                  {contract.history && contract.history.length > 0 && (
-                    <>
-                      <Separator />
-                      <p className="text-xs font-semibold text-muted-foreground uppercase">Таърихи ҳолат</p>
-                      <div className="space-y-2">
-                        {contract.history.map((h: any) => (
-                          <div key={h.id} className="flex items-center gap-2 text-sm">
-                            <Badge variant="outline" className="text-xs">{contractStatusLabel[h.from_status ?? ""]?.label ?? h.from_status ?? "—"}</Badge>
-                            <span className="text-muted-foreground">→</span>
-                            <Badge className="text-xs">{contractStatusLabel[h.to_status]?.label ?? h.to_status}</Badge>
-                            <span className="text-xs text-muted-foreground ml-auto">
-                              {new Date(h.created_at).toLocaleDateString("tg-TJ")}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    </>
-                  )}
-                </div>
-              )}
-            </CardContent>
-          </Card>
+                {contract.history && contract.history.length > 0 && (
+                  <>
+                    <Separator />
+                    <p className="text-xs font-semibold text-muted-foreground uppercase">Таърихи ҳолат</p>
+                    <div className="space-y-2">
+                      {contract.history.map((h: any) => (
+                        <div key={h.id} className="flex items-center gap-2 text-sm">
+                          <Badge variant="outline" className="text-xs">{contractStatusLabel[h.from_status ?? ""]?.label ?? h.from_status ?? "—"}</Badge>
+                          <span className="text-muted-foreground">→</span>
+                          <Badge className="text-xs">{contractStatusLabel[h.to_status]?.label ?? h.to_status}</Badge>
+                          <span className="text-xs text-muted-foreground ml-auto">
+                            {new Date(h.created_at).toLocaleDateString("tg-TJ")}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
+          </PremiumCard>
         </TabsContent>
 
         {/* ── DORM ── */}
         {dormApp && (
           <TabsContent value="dorm">
-            <Card>
-              <CardHeader><CardTitle className="text-base">Дархости хобгоҳ</CardTitle></CardHeader>
-              <CardContent className="space-y-3">
+            <PremiumCard title="Дархости хобгоҳ" icon={Home}>
+              <div className="space-y-3">
                 <InfoRow label="Ҳолат" value={dormApp.status} />
                 <InfoRow label="Санаи дархост" value={dormApp.created_at ? new Date(dormApp.created_at).toLocaleDateString("tg-TJ") : undefined} />
-              </CardContent>
-            </Card>
+              </div>
+            </PremiumCard>
           </TabsContent>
         )}
       </Tabs>
