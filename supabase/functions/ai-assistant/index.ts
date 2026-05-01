@@ -114,10 +114,17 @@ async function exec_list_at_risk_students(sb: SB, args: any) {
     : level === "high" ? ["high", "critical"] : ["critical"];
   const { data, error } = await sb
     .from("risk_scores")
-    .select("risk_level, composite_score, attendance_score, rating_score, student:students(student_id_number, group:groups(name), profile:profiles!students_user_id_fkey(first_name, last_name))")
+    .select("risk_level, composite_score, attendance_score, rating_score, student:students(user_id, student_id_number, group:groups(name))")
     .in("risk_level", levels)
     .order("composite_score", { ascending: true })
     .limit(lim);
+  // Fetch profiles separately to avoid FK ambiguity
+  const userIds = Array.from(new Set((data ?? []).map((r: any) => r.student?.user_id).filter(Boolean)));
+  const profMap = new Map<string, { first_name: string | null; last_name: string | null }>();
+  if (userIds.length) {
+    const { data: profs } = await sb.from("profiles").select("user_id, first_name, last_name").in("user_id", userIds);
+    for (const p of (profs ?? []) as any[]) profMap.set(p.user_id, p);
+  }
   if (error) return { error: error.message };
   const rows = (data ?? []).map((r: any) => ({
     student: `${r.student?.profile?.last_name ?? ""} ${r.student?.profile?.first_name ?? ""}`.trim(),
