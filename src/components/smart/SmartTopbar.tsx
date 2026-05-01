@@ -165,7 +165,7 @@ export function SmartTopbar({ onSearchClick }: { onSearchClick?: () => void } = 
             </div>
           </DropdownMenuLabel>
           <DropdownMenuSeparator />
-          <DropdownMenuItem onClick={() => navigate("/profile")}>
+          <DropdownMenuItem onClick={() => navigate(profilePathFor(primaryRole))}>
             <UserIcon className="mr-2 h-4 w-4" />
             {t("common.profile") || "Профил"}
           </DropdownMenuItem>
