@@ -370,117 +370,81 @@ export default function Dashboard() {
       </div>
     );
   }
-  // --- Admin / Staff UI (Default) ---
-  const statCards = adminStats ? [
+  // --- Admin / Staff UI (Default — Premium) ---
+  const premiumStats = adminStats ? [
     {
+      icon: <Building2 className="h-5 w-5" />,
       label: t("nav.faculties"),
       value: adminStats.faculties,
-      icon: Building2,
-      color: "text-blue-600",
-      bgColor: "bg-blue-50/50",
-      borderColor: "border-blue-100",
+      tone: "info" as const,
     },
     {
+      icon: <GraduationCap className="h-5 w-5" />,
       label: t("nav.departments"),
       value: adminStats.departments,
-      icon: GraduationCap,
-      color: "text-emerald-600",
-      bgColor: "bg-emerald-50/50",
-      borderColor: "border-emerald-100",
+      tone: "success" as const,
     },
     {
+      icon: <AlertCircle className="h-5 w-5" />,
       label: "Донишҷӯён дар хатар",
       value: adminStats.studentsAtRisk,
-      icon: AlertCircle,
-      color: "text-rose-600",
-      bgColor: "bg-rose-50/50",
-      borderColor: "border-rose-100",
+      tone: "rose" as const,
     },
     {
+      icon: <TrendingUp className="h-5 w-5" />,
       label: "Қарзи умумӣ (TJS)",
       value: adminStats.totalDebt.toLocaleString(),
-      icon: TrendingUp,
-      color: "text-amber-600",
-      bgColor: "bg-amber-50/50",
-      borderColor: "border-amber-100",
+      tone: "warning" as const,
     },
   ] : [];
 
   return (
-    <div className="space-y-8 pb-10">
-      {/* Welcome banner */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-800 to-slate-900 p-8 text-white shadow-xl">
-        <div className="relative z-10 space-y-3">
-          <div className="flex items-center gap-2 text-slate-400 font-bold text-xs uppercase tracking-widest">
-            <Sparkles className="h-4 w-4 text-amber-500" />
-            Панели идоракунии Smart UMS
-          </div>
-          <h1 className="text-3xl font-black">
-            {t("dashboard.welcome")}, {fullName}
-          </h1>
-          <div className="flex items-center gap-2">
-            {primaryRole && (
-              <Badge className="bg-amber-500 text-slate-900 border-0 font-bold uppercase tracking-tighter">
-                {t(`roles.${primaryRole}`)}
-              </Badge>
-            )}
-            <span className="text-slate-400 text-sm font-medium">· Система дар ҳолати муқаррарӣ кор мекунад</span>
-          </div>
-        </div>
-        <div className="absolute -right-12 -bottom-12 h-64 w-64 rounded-full bg-primary/10 blur-3xl pointer-events-none" />
-      </div>
-
-      <InsightWidgets />
-
-      <EightBlockGrid>
-        {statCards.map((s) => (
-          <PremiumCard
-            key={s.label}
-            title={s.label}
-            icon={s.icon}
-            iconColor={s.color}
-            className={cn(s.bgColor, s.borderColor)}
-          >
-            <div className="flex items-end justify-between">
-              <span className="text-3xl font-black">{s.value}</span>
-              <div className="h-2 w-16 bg-muted rounded-full overflow-hidden">
-                <div className={cn("h-full w-2/3", s.color.replace("text-", "bg-"))} />
+    <PremiumRoleDashboard
+      eyebrow="Smart UMS"
+      title={`${t("dashboard.welcome")}, ${fullName}`}
+      subtitle={primaryRole ? `${t(`roles.${primaryRole}`)} · Система дар ҳолати муқаррарӣ` : undefined}
+      stats={premiumStats}
+      sections={[
+        {
+          id: "insights",
+          title: "Таҳлили зеҳнӣ",
+          description: "Шохисҳои асосии система",
+          icon: <Sparkles className="h-4 w-4" />,
+          span: 2,
+          children: <InsightWidgets />,
+        },
+        {
+          id: "roles",
+          title: t("nav.roles"),
+          description: "Масъулиятҳои ҷории шумо",
+          children: (
+            <div className="flex flex-wrap gap-2">
+              {roles.map((r) => (
+                <Badge key={r.id} variant="secondary" className="text-xs">
+                  {t(`roles.${r.role}`)}
+                </Badge>
+              ))}
+            </div>
+          ),
+        },
+        {
+          id: "system",
+          title: "Ҳолати система",
+          children: (
+            <div className="space-y-3">
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-muted-foreground">Сервер</span>
+                <Badge className="bg-emerald-500 hover:bg-emerald-600 border-0 text-xs">ONLINE</Badge>
+              </div>
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-muted-foreground">Базаи маълумот</span>
+                <Badge className="bg-emerald-500 hover:bg-emerald-600 border-0 text-xs">STABLE</Badge>
               </div>
             </div>
-          </PremiumCard>
-        ))}
-
-        {/* Roles Details Card */}
-        <PremiumCard
-          title={t("nav.roles")}
-          description="Масъулиятҳои ҷории шумо"
-          className="lg:col-span-2"
-          glass
-        >
-          <div className="flex flex-wrap gap-2">
-            {roles.map((r) => (
-              <Badge key={r.id} variant="secondary" className="px-3 py-1 bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors uppercase text-[10px] font-black tracking-widest border-slate-200">
-                {t(`roles.${r.role}`)}
-              </Badge>
-            ))}
-          </div>
-        </PremiumCard>
-
-        {/* System Health Card */}
-        <PremiumCard title="Ҳолати система" className="bg-slate-50 border-slate-200">
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-muted-foreground uppercase text-[9px] tracking-widest">Сервер</span>
-              <Badge className="bg-emerald-500 hover:bg-emerald-600 border-0 text-[9px]">ONLINE</Badge>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-muted-foreground uppercase text-[9px] tracking-widest">Базаи маълумот</span>
-              <Badge className="bg-emerald-500 hover:bg-emerald-600 border-0 text-[9px]">STABLE</Badge>
-            </div>
-          </div>
-        </PremiumCard>
-      </EightBlockGrid>
-    </div>
+          ),
+        },
+      ]}
+    />
   );
 }
 
