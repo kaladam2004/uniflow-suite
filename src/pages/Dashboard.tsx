@@ -29,6 +29,7 @@ import { useQuery } from "@tanstack/react-query";
 import { InsightWidgets } from "@/components/dashboard/InsightWidgets";
 import { EightBlockGrid } from "@/components/dashboard/EightBlockGrid";
 import { PremiumCard } from "@/components/ui/PremiumCard";
+import { PremiumRoleDashboard } from "@/components/premium/PremiumRoleDashboard";
 import { cn } from "@/lib/utils";
 
 export default function Dashboard() {
