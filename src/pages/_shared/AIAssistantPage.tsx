@@ -1,16 +1,24 @@
-// AI Assistant — RBAC-scoped chat that can call analytics tools and export CSV
+// AI Assistant — RBAC-scoped chat with analytics tools, CSV/PDF export.
+// Premium/Apple-style redesign — Loop 2.
 import { useState, useRef, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Loader2, Send, Sparkles, Wrench, FileSpreadsheet, FileText } from "lucide-react";
+import {
+  Loader2,
+  Send,
+  Sparkles,
+  Wrench,
+  FileSpreadsheet,
+  FileText,
+  Trash2,
+  ArrowDown,
+} from "lucide-react";
 import { toast } from "sonner";
 import ReactMarkdown from "react-markdown";
 import { downloadCsv } from "@/lib/exportCsv";
 import { downloadPdf } from "@/lib/exportPdf";
+import { PremiumPage, PremiumCard } from "@/components/premium";
 import { cn } from "@/lib/utils";
 
 const TOOL_LABELS: Record<string, string> = {
@@ -32,22 +40,24 @@ interface Msg {
   tool_calls?: ToolCall[];
 }
 
-const SUGGESTIONS_TG = [
-  "Рӯйхати донишҷӯёни қарздорро нишон деҳ",
-  "Кадом донишҷӯён дар хатари баланд ҳастанд?",
-  "Кадом донишҷӯён имтиҳонро супорида натавонистанд?",
-  "Натиҷаи факултетҳоро муқоиса кун",
-  "Шумораи донишҷӯёнро аз рӯи статус нишон деҳ",
+const SUGGESTIONS = [
+  { icon: "💰", label: "Қарздорон", text: "Рӯйхати донишҷӯёни қарздорро нишон деҳ" },
+  { icon: "⚠️", label: "Хатарҳо", text: "Кадом донишҷӯён дар хатари баланд ҳастанд?" },
+  { icon: "📉", label: "Нокомҳо", text: "Кадом донишҷӯён имтиҳонро супорида натавонистанд?" },
+  { icon: "📊", label: "Муқоиса", text: "Натиҷаи факултетҳоро муқоиса кун" },
+  { icon: "👥", label: "Статус", text: "Шумораи донишҷӯёнро аз рӯи статус нишон деҳ" },
 ];
 
 export default function AIAssistantPage() {
   const [messages, setMessages] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
+  const [showScrollBtn, setShowScrollBtn] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
+    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, loading]);
 
   const send = async (override?: string) => {
@@ -74,27 +84,24 @@ export default function AIAssistantPage() {
       ]);
     } catch (e: any) {
       toast.error(e.message ?? "Хато");
-      setMessages([...next, { role: "assistant", content: `❌ Хато: ${e.message ?? "Server error"}` }]);
+      setMessages([
+        ...next,
+        { role: "assistant", content: `❌ Хато: ${e.message ?? "Server error"}` },
+      ]);
     } finally {
       setLoading(false);
     }
   };
 
   const exportCsv = (call: ToolCall) => {
-    if (!call.result?.rows?.length) {
-      toast.info("Маълумот барои содирот нест");
-      return;
-    }
+    if (!call.result?.rows?.length) return toast.info("Маълумот барои содирот нест");
     const ts = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
     downloadCsv(`${call.name}_${ts}.csv`, call.result.rows);
     toast.success(`CSV содирот шуд: ${call.result.rows.length} сатр`);
   };
 
   const exportPdf = (call: ToolCall) => {
-    if (!call.result?.rows?.length) {
-      toast.info("Маълумот барои содирот нест");
-      return;
-    }
+    if (!call.result?.rows?.length) return toast.info("Маълумот барои содирот нест");
     const ts = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
     const title = TOOL_LABELS[call.name] ?? call.name;
     downloadPdf({
@@ -106,134 +113,219 @@ export default function AIAssistantPage() {
     toast.success(`PDF тайёр шуд: ${call.result.rows.length} сатр`);
   };
 
+  const clear = () => {
+    if (messages.length === 0) return;
+    if (confirm("Сӯҳбатро тоза кардан мехоҳед?")) setMessages([]);
+  };
+
   return (
-    <div className="flex flex-col h-[calc(100vh-100px)] bg-white/40 rounded-3xl border border-white shadow-xl overflow-hidden">
-      {/* Header */}
-      <div className="px-8 py-5 border-b border-slate-100 flex items-center gap-3 bg-gradient-to-r from-indigo-50/60 to-white">
-        <div className="w-10 h-10 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-md shadow-indigo-500/30">
-          <Sparkles className="h-5 w-5" />
-        </div>
-        <div>
-          <h1 className="text-xl font-black tracking-tight">AI Assistant</h1>
-          <p className="text-xs text-slate-400 font-bold uppercase tracking-widest">Ҳисобот ва таҳлил аз рӯи нақши шумо</p>
-        </div>
-      </div>
-
-      {/* Messages */}
-      <ScrollArea className="flex-1 px-6 py-6" ref={scrollRef as any}>
-        <div className="space-y-6 max-w-4xl mx-auto">
-          {messages.length === 0 && (
-            <Card className="p-6 bg-indigo-50/30 border-indigo-100">
-              <p className="font-bold text-slate-700 mb-3">Намунаҳои савол:</p>
-              <div className="grid gap-2">
-                {SUGGESTIONS_TG.map((s) => (
-                  <button
-                    key={s}
-                    onClick={() => send(s)}
-                    className="text-left px-4 py-2.5 rounded-xl bg-white border border-slate-100 hover:border-indigo-300 hover:bg-indigo-50/50 text-sm font-medium transition-colors"
-                  >
-                    {s}
-                  </button>
-                ))}
-              </div>
-            </Card>
-          )}
-
-          {messages.map((m, i) => (
-            <div key={i} className={cn("flex gap-3", m.role === "user" ? "justify-end" : "justify-start")}>
-              <div className={cn(
-                "max-w-[85%] rounded-2xl px-5 py-3",
-                m.role === "user" ? "bg-indigo-600 text-white" : "bg-white border border-slate-100 shadow-sm"
-              )}>
-                {m.role === "assistant" ? (
-                  <div className="prose prose-sm max-w-none prose-slate prose-table:text-xs prose-th:bg-slate-50 prose-th:px-2 prose-th:py-1 prose-td:px-2 prose-td:py-1">
-                    <ReactMarkdown>{m.content || "_..._"}</ReactMarkdown>
+    <PremiumPage
+      eyebrow="AI Ёрдамчӣ"
+      title="Таҳлили зеҳнӣ ва ҳисоботҳо"
+      subtitle="Аз AI пурсед — ҷавоб ҳамчун ҷадвал ва бо имкони зеркашӣ ба CSV ё PDF мегиред. Ҳамаи маълумот аз нақши шумо ва қоидаҳои амниятӣ муҳофизат шудааст."
+      actions={
+        messages.length > 0 && (
+          <button onClick={clear} className="premium-btn-ghost text-rose-600 hover:bg-rose-50">
+            <Trash2 className="h-3.5 w-3.5" /> Тоза кардан
+          </button>
+        )
+      }
+    >
+      <PremiumCard padding="none" className="overflow-hidden flex flex-col h-[calc(100vh-260px)] min-h-[500px]">
+        {/* Messages */}
+        <div className="flex-1 relative min-h-0">
+          <ScrollArea
+            className="h-full px-6 py-6"
+            ref={scrollRef as any}
+            onScrollCapture={(e: any) => {
+              const el = e.target;
+              if (!el) return;
+              const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+              setShowScrollBtn(!atBottom);
+            }}
+          >
+            <div className="space-y-5 max-w-3xl mx-auto">
+              {messages.length === 0 && (
+                <div className="py-8">
+                  <div className="flex flex-col items-center text-center mb-8">
+                    <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-primary/20 to-primary/5 border border-primary/20 flex items-center justify-center mb-4">
+                      <Sparkles className="h-7 w-7 text-primary" />
+                    </div>
+                    <h2 className="text-xl font-bold tracking-tight text-slate-900 mb-2">
+                      Чӣ медонед мехоҳед?
+                    </h2>
+                    <p className="text-sm text-slate-500 max-w-md">
+                      Дар бораи донишҷӯён, факултетҳо, қарздорон, имтиҳонҳо ва натиҷаҳои таҳсил пурсед
+                    </p>
                   </div>
-                ) : (
-                  <p className="whitespace-pre-wrap text-sm font-medium">{m.content}</p>
-                )}
-
-                {/* Tool calls + export */}
-                {m.tool_calls && m.tool_calls.length > 0 && (
-                  <div className="mt-3 pt-3 border-t border-slate-100 space-y-2">
-                    {m.tool_calls.map((tc, j) => (
-                      <div key={j} className="flex items-center justify-between gap-2 text-xs">
-                        <div className="flex items-center gap-2 text-slate-500">
-                          <Wrench className="h-3 w-3" />
-                          <span className="font-mono">{tc.name}</span>
-                          {tc.result?.count !== undefined && (
-                            <Badge variant="secondary" className="h-5 text-[10px]">
-                              {tc.result.count} сатр
-                            </Badge>
-                          )}
-                          {tc.result?.error && (
-                            <Badge variant="destructive" className="h-5 text-[10px]">{tc.result.error}</Badge>
-                          )}
-                        </div>
-                        {tc.result?.rows && tc.result.rows.length > 0 && (
-                          <div className="flex items-center gap-1">
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              className="h-7 px-2 text-emerald-700 hover:bg-emerald-50"
-                              onClick={() => exportCsv(tc)}
-                              title="Содирот ба CSV (Excel)"
-                            >
-                              <FileSpreadsheet className="h-3 w-3 mr-1" />
-                              CSV
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              className="h-7 px-2 text-rose-700 hover:bg-rose-50"
-                              onClick={() => exportPdf(tc)}
-                              title="Содирот ба PDF"
-                            >
-                              <FileText className="h-3 w-3 mr-1" />
-                              PDF
-                            </Button>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {SUGGESTIONS.map((s) => (
+                      <button
+                        key={s.text}
+                        onClick={() => send(s.text)}
+                        className="group flex items-start gap-3 p-4 text-left rounded-2xl border border-slate-100 bg-white hover:border-primary/30 hover:bg-primary/[0.02] transition-all"
+                      >
+                        <span className="text-xl shrink-0 mt-0.5">{s.icon}</span>
+                        <div className="min-w-0 flex-1">
+                          <div className="text-xs font-semibold text-primary uppercase tracking-wider mb-1">
+                            {s.label}
                           </div>
-                        )}
-                      </div>
+                          <div className="text-sm text-slate-700 group-hover:text-slate-900 line-clamp-2">
+                            {s.text}
+                          </div>
+                        </div>
+                      </button>
                     ))}
                   </div>
-                )}
-              </div>
-            </div>
-          ))}
+                </div>
+              )}
 
-          {loading && (
-            <div className="flex gap-3 justify-start">
-              <div className="bg-white border border-slate-100 rounded-2xl px-5 py-3 shadow-sm flex items-center gap-2">
-                <Loader2 className="h-4 w-4 animate-spin text-indigo-600" />
-                <span className="text-sm text-slate-500">AI таҳлил мекунад...</span>
-              </div>
+              {messages.map((m, i) => (
+                <MessageBubble key={i} msg={m} onCsv={exportCsv} onPdf={exportPdf} />
+              ))}
+
+              {loading && (
+                <div className="flex gap-3 justify-start">
+                  <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary to-primary/70 flex items-center justify-center shrink-0">
+                    <Sparkles className="h-4 w-4 text-white" />
+                  </div>
+                  <div className="bg-slate-50 border border-slate-100 rounded-2xl px-5 py-3 flex items-center gap-2">
+                    <Loader2 className="h-4 w-4 animate-spin text-primary" />
+                    <span className="text-sm text-slate-500">AI таҳлил мекунад...</span>
+                  </div>
+                </div>
+              )}
+
+              <div ref={bottomRef} />
             </div>
+          </ScrollArea>
+
+          {showScrollBtn && (
+            <button
+              onClick={() => bottomRef.current?.scrollIntoView({ behavior: "smooth" })}
+              className="absolute bottom-4 right-6 w-9 h-9 rounded-full bg-white border border-slate-200 shadow-lg flex items-center justify-center text-slate-600 hover:bg-slate-50"
+            >
+              <ArrowDown className="h-4 w-4" />
+            </button>
           )}
         </div>
-      </ScrollArea>
 
-      {/* Input */}
-      <div className="border-t border-slate-100 px-6 py-4 bg-white/60 backdrop-blur">
-        <div className="max-w-4xl mx-auto flex gap-2">
-          <Textarea
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); }
-            }}
-            placeholder="Саволатонро нависед... (тоҷикӣ / русӣ / english)"
-            rows={2}
-            className="resize-none rounded-2xl"
-            disabled={loading}
-          />
-          <Button onClick={() => send()} disabled={loading || !input.trim()} className="h-auto px-5 bg-indigo-600 hover:bg-indigo-700 rounded-2xl">
-            {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-          </Button>
+        {/* Input */}
+        <div className="border-t border-slate-100 px-6 py-4 bg-gradient-to-b from-white to-slate-50/50">
+          <div className="max-w-3xl mx-auto">
+            <div className="flex items-end gap-2 bg-white rounded-2xl border border-slate-200 focus-within:border-primary/40 focus-within:ring-4 focus-within:ring-primary/5 transition-all p-2">
+              <Textarea
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    send();
+                  }
+                }}
+                placeholder="Саволатонро нависед... (тоҷикӣ / русӣ / english)"
+                rows={1}
+                className="resize-none border-0 shadow-none focus-visible:ring-0 min-h-[40px] max-h-32 px-3 py-2 text-sm"
+                disabled={loading}
+              />
+              <button
+                onClick={() => send()}
+                disabled={loading || !input.trim()}
+                className="premium-btn-primary h-9 px-4 shrink-0"
+              >
+                {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+              </button>
+            </div>
+            <p className="text-[11px] text-slate-400 mt-2 text-center">
+              AI метавонад хато кунад. Ҳамаи дархостҳо тавассути RLS амнгардонида мешаванд.
+            </p>
+          </div>
         </div>
-        <p className="text-[10px] text-slate-400 mt-2 max-w-4xl mx-auto">
-          AI танҳо ба маълумоти ба нақши шумо иҷозатдодашуда дастрасӣ дорад. Ҳамаи дархостҳо тавассути RLS амнгардонида мешаванд.
-        </p>
+      </PremiumCard>
+    </PremiumPage>
+  );
+}
+
+function MessageBubble({
+  msg,
+  onCsv,
+  onPdf,
+}: {
+  msg: Msg;
+  onCsv: (c: ToolCall) => void;
+  onPdf: (c: ToolCall) => void;
+}) {
+  const isUser = msg.role === "user";
+  return (
+    <div className={cn("flex gap-3", isUser ? "justify-end" : "justify-start")}>
+      {!isUser && (
+        <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary to-primary/70 flex items-center justify-center shrink-0 shadow-sm shadow-primary/20">
+          <Sparkles className="h-4 w-4 text-white" />
+        </div>
+      )}
+      <div
+        className={cn(
+          "max-w-[85%] rounded-2xl px-5 py-3",
+          isUser
+            ? "bg-gradient-to-br from-primary to-primary/90 text-white shadow-md shadow-primary/20"
+            : "bg-white border border-slate-100 shadow-sm",
+        )}
+      >
+        {isUser ? (
+          <p className="whitespace-pre-wrap text-sm font-medium leading-relaxed">{msg.content}</p>
+        ) : (
+          <div className="prose prose-sm max-w-none prose-slate prose-table:text-xs prose-th:bg-slate-50 prose-th:px-2 prose-th:py-1.5 prose-th:text-left prose-th:font-semibold prose-td:px-2 prose-td:py-1.5 prose-td:border-slate-100 prose-table:rounded-lg prose-table:overflow-hidden">
+            <ReactMarkdown>{msg.content || "_..._"}</ReactMarkdown>
+          </div>
+        )}
+
+        {msg.tool_calls && msg.tool_calls.length > 0 && (
+          <div className="mt-3 pt-3 border-t border-slate-100 space-y-2">
+            {msg.tool_calls.map((tc, j) => (
+              <div
+                key={j}
+                className="flex items-center justify-between gap-2 rounded-xl bg-slate-50/80 px-3 py-2 border border-slate-100"
+              >
+                <div className="flex items-center gap-2 min-w-0">
+                  <Wrench className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                  <span className="text-xs font-semibold text-slate-700 truncate">
+                    {TOOL_LABELS[tc.name] ?? tc.name}
+                  </span>
+                  {tc.result?.count !== undefined && (
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-primary/10 text-primary shrink-0">
+                      {tc.result.count} сатр
+                    </span>
+                  )}
+                  {tc.result?.error && (
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 shrink-0">
+                      {tc.result.error}
+                    </span>
+                  )}
+                </div>
+                {tc.result?.rows && tc.result.rows.length > 0 && (
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      onClick={() => onCsv(tc)}
+                      className="inline-flex items-center gap-1 h-7 px-2.5 rounded-lg text-[11px] font-semibold text-emerald-700 bg-white border border-emerald-200 hover:bg-emerald-50 transition-colors"
+                      title="Содирот ба CSV (Excel)"
+                    >
+                      <FileSpreadsheet className="h-3 w-3" />
+                      CSV
+                    </button>
+                    <button
+                      onClick={() => onPdf(tc)}
+                      className="inline-flex items-center gap-1 h-7 px-2.5 rounded-lg text-[11px] font-semibold text-rose-700 bg-white border border-rose-200 hover:bg-rose-50 transition-colors"
+                      title="Содирот ба PDF"
+                    >
+                      <FileText className="h-3 w-3" />
+                      PDF
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );
