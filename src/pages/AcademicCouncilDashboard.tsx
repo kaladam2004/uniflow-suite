@@ -137,7 +137,7 @@ export default function AcademicCouncilDashboard() {
           </div>
         </Card>
 
-        <Card className="p-8 rounded-[40px] border-none bg-[#1e3a8a] text-white shadow-2xl shadow-blue-900/30 overflow-hidden relative">
+        <Card className="p-8 rounded-[40px] border-none bg-secondary text-secondary-foreground shadow-2xl shadow-secondary/30 overflow-hidden relative">
           <div className="absolute top-0 right-0 w-64 h-64 bg-white/5 rounded-full -mr-32 -mt-32" />
           <h3 className="text-xl font-black mb-4 relative z-10">AI Academic Report</h3>
           <p className="text-blue-100 text-sm leading-relaxed mb-8 relative z-10">
