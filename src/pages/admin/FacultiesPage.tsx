@@ -108,7 +108,7 @@ export default function FacultiesPage() {
         if (error) throw error;
         toast.success("Тағирот бомуваффақият захира шуд!");
       } else {
-        const { error } = await supabase.from("faculties").insert(values);
+        const { error } = await supabase.from("faculties").insert(values as any);
         if (error) throw error;
         toast.success("Факултети нав бомуваффақият эҷод шуд!");
       }

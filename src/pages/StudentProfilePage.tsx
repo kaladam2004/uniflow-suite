@@ -13,7 +13,7 @@ import { Progress } from "@/components/ui/progress";
 import {
   User, CalendarDays, BookOpen, TrendingUp,
   GraduationCap, FileCheck, Home, AlertTriangle, ScrollText,
-  Printer, CalendarClock, Library,
+  Printer, CalendarClock, Library, Star,
 } from "lucide-react";
 import { initials } from "@/lib/utils";
 

@@ -149,7 +149,7 @@ export default function GroupsPage() {
         if (error) throw error;
         toast.success("Тағирот бомуваффақият захира шуд!");
       } else {
-        const { error } = await supabase.from("groups").insert(values);
+        const { error } = await supabase.from("groups").insert(values as any);
         if (error) throw error;
         toast.success("Гурӯҳи нав бомуваффақият эҷод шуд!");
       }
