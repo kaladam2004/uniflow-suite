@@ -198,9 +198,9 @@ const EXECUTORS: Record<string, (sb: SB, args: any) => Promise<any>> = {
 const ROLE_TOOLS: Record<string, string[]> = {
   super_admin: Object.keys(EXECUTORS),
   rector: Object.keys(EXECUTORS),
-  dean: ["list_at_risk_students", "list_failing_students", "faculty_performance_summary", "count_students_by_status"],
-  vice_dean: ["list_at_risk_students", "list_failing_students", "faculty_performance_summary"],
-  head_of_department: ["list_at_risk_students", "list_failing_students", "faculty_performance_summary"],
+  dean: ["list_student_debtors", "list_at_risk_students", "list_failing_students", "faculty_performance_summary", "count_students_by_status"],
+  vice_dean: ["list_at_risk_students", "list_failing_students", "faculty_performance_summary", "count_students_by_status"],
+  head_of_department: ["list_at_risk_students", "list_failing_students", "faculty_performance_summary", "count_students_by_status"],
   registrar: ["list_student_debtors", "count_students_by_status"],
   academic_council: ["faculty_performance_summary", "count_students_by_status"],
   curator: ["list_at_risk_students", "list_failing_students"],
