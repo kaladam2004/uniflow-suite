@@ -175,21 +175,35 @@ export default function ViceDeanSchedulePage() {
     },
   });
   const { data: allTeachers = [] } = useQuery({
-    queryKey: ["all-teachers-via-profiles"],
+    queryKey: ["all-teachers-for-dialog"],
     queryFn: async () => {
-      // teacher_profiles RLS allows dean/vice_dean/hod to see teachers; use it instead of user_roles
-      const { data, error } = await supabase
-        .from("teacher_profiles")
-        .select("user_id, profile:profiles(user_id, first_name, last_name)")
-        .is("deleted_at", null);
-      if (error) {
-        console.error("Failed to load teachers:", error);
+      // Load all teachers from user_roles (no faculty filter —
+      // teachers belong to departments, not faculties directly)
+      const { data: urData, error: urError } = await supabase
+        .from("user_roles")
+        .select("user_id")
+        .eq("role", "teacher")
+        .is("revoked_at", null);
+      if (urError) {
+        console.error("Failed to load user_roles teacher ids:", urError);
         return [];
       }
-      return (data ?? [])
-        .map((t: any) => t.profile)
-        .filter((p: any) => p && p.user_id)
-        .sort((a: any, b: any) => (a.last_name ?? "").localeCompare(b.last_name ?? ""));
+      const teacherIds = Array.from(
+        new Set((urData ?? []).map((r: any) => r.user_id).filter(Boolean))
+      );
+      if (teacherIds.length === 0) return [];
+
+      const { data: profiles, error: profilesError } = await supabase
+        .from("profiles")
+        .select("user_id, first_name, last_name")
+        .in("user_id", teacherIds);
+      if (profilesError) {
+        console.error("Failed to load teacher profiles:", profilesError);
+        return [];
+      }
+      return (profiles ?? []).sort((a: any, b: any) =>
+        (a.last_name ?? "").localeCompare(b.last_name ?? "")
+      );
     },
   });
   const { data: allRooms = [] } = useQuery({
@@ -400,7 +414,7 @@ export default function ViceDeanSchedulePage() {
           editing={editing}
           onClose={() => setEditing(null)}
           allSubjects={allSubjects as any[]}
-          allTeachers={allTeachers as any[]}
+          teacherMap={teacherMap}
           allRooms={allRooms as any[]}
           timeSlots={timeSlots as any[]}
           semesterId={semesterId}
@@ -412,7 +426,7 @@ export default function ViceDeanSchedulePage() {
 }
 
 function EditLessonDialog({
-  editing, onClose, allSubjects, allTeachers, allRooms, timeSlots, semesterId, onSaved,
+  editing, onClose, allSubjects, teacherMap, allRooms, timeSlots, semesterId, onSaved,
 }: any) {
   const [form, setForm] = useState({ ...editing });
   const [validating, setValidating] = useState(false);
@@ -518,7 +532,7 @@ function EditLessonDialog({
             <Select value={form.teacher_id} onValueChange={(v) => set("teacher_id", v)}>
               <SelectTrigger><SelectValue placeholder="Омӯзгор" /></SelectTrigger>
               <SelectContent>
-                {allTeachers.map((t: any) => (
+                {Array.from((teacherMap as Map<string, any>).values()).map((t) => (
                   <SelectItem key={t.user_id} value={t.user_id}>
                     {t.last_name} {t.first_name}
                   </SelectItem>

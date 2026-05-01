@@ -91,8 +91,21 @@ Deno.serve(async (req) => {
       supabase.from("groups").select("name, code, course").eq("id", group_id).maybeSingle(),
     ]);
 
+    let teacherProfile = tProf;
+    if (!teacherProfile) {
+      const { data: teacherProfileRow, error: teacherProfileError } = await supabase
+        .from("teacher_profiles")
+        .select("profile:profiles(first_name, last_name)")
+        .eq("user_id", teacher_id)
+        .maybeSingle();
+      if (teacherProfileError) {
+        console.error("Failed to resolve teacher profile fallback:", teacherProfileError);
+      }
+      teacherProfile = teacherProfileRow?.profile ?? null;
+    }
+
     if (!subj) warnings.push("Фан ёфт нашуд");
-    if (!tProf) warnings.push("Омӯзгор ёфт нашуд");
+    if (!teacherProfile) warnings.push("Омӯзгор ёфт нашуд");
 
     // Optional AI sanity check
     let ai_advice: string | undefined;
