@@ -126,15 +126,18 @@ async function exec_list_at_risk_students(sb: SB, args: any) {
     for (const p of (profs ?? []) as any[]) profMap.set(p.user_id, p);
   }
   if (error) return { error: error.message };
-  const rows = (data ?? []).map((r: any) => ({
-    student: `${r.student?.profile?.last_name ?? ""} ${r.student?.profile?.first_name ?? ""}`.trim(),
-    student_number: r.student?.student_id_number,
-    group: r.student?.group?.name,
-    risk: r.risk_level,
-    composite: Number(r.composite_score ?? 0),
-    attendance: Number(r.attendance_score ?? 0),
-    avg_grade: Number(r.rating_score ?? 0),
-  }));
+  const rows = (data ?? []).map((r: any) => {
+    const p = profMap.get(r.student?.user_id);
+    return {
+      student: `${p?.last_name ?? ""} ${p?.first_name ?? ""}`.trim() || "—",
+      student_number: r.student?.student_id_number,
+      group: r.student?.group?.name,
+      risk: r.risk_level,
+      composite: Number(r.composite_score ?? 0),
+      attendance: Number(r.attendance_score ?? 0),
+      avg_grade: Number(r.rating_score ?? 0),
+    };
+  });
   return { count: rows.length, rows };
 }
 
