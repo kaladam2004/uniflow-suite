@@ -171,15 +171,28 @@ export default function AIAssistantPage() {
                           )}
                         </div>
                         {tc.result?.rows && tc.result.rows.length > 0 && (
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            className="h-7 px-2 text-indigo-600 hover:bg-indigo-50"
-                            onClick={() => exportCall(tc)}
-                          >
-                            <FileSpreadsheet className="h-3 w-3 mr-1" />
-                            CSV
-                          </Button>
+                          <div className="flex items-center gap-1">
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              className="h-7 px-2 text-emerald-700 hover:bg-emerald-50"
+                              onClick={() => exportCsv(tc)}
+                              title="Содирот ба CSV (Excel)"
+                            >
+                              <FileSpreadsheet className="h-3 w-3 mr-1" />
+                              CSV
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              className="h-7 px-2 text-rose-700 hover:bg-rose-50"
+                              onClick={() => exportPdf(tc)}
+                              title="Содирот ба PDF"
+                            >
+                              <FileText className="h-3 w-3 mr-1" />
+                              PDF
+                            </Button>
+                          </div>
                         )}
                       </div>
                     ))}
