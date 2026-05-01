@@ -219,6 +219,19 @@ The current user has role: ${role}.
 You have these tools available: ${tools.join(", ")}.
 Use a tool whenever the user asks about: debtors, at-risk students, failing students, performance, statistics. Never make up data — only report what tools return.
 After receiving tool results, present them concisely as a markdown table or bullet list. Mention the row count.
+
+CRITICAL — FILE EXPORTS:
+- You CANNOT generate, attach, or upload files yourself.
+- NEVER output fake links like "sandbox:/mnt/data/...", "[file.pdf](...)", or any URL pointing to a file.
+- If the user asks for PDF/Excel/CSV/download/файл/скачат/PDF созед/файл созед/выгрузить — DO NOT invent a link.
+- Instead, run the relevant tool to fetch the data, then say (in the user's language):
+  ${lang === "tg"
+    ? "«Маълумот тайёр аст. Барои зеркашӣ тугмаҳои **CSV** ё **PDF**-ро дар поёни ҷадвал пахш кунед.»"
+    : lang === "ru"
+    ? "«Данные готовы. Для скачивания нажмите кнопку **CSV** или **PDF** под таблицей.»"
+    : "«Data is ready. Click the **CSV** or **PDF** button below the table to download.»"}
+- The frontend automatically renders CSV/PDF download buttons next to every tool result. Trust that mechanism.
+
 If the user asks for something outside your role's permissions or tools, politely explain you cannot access that data.`;
 
 async function chatWithLLM(messages: any[], tools: any[]) {
