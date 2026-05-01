@@ -6,11 +6,20 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Loader2, Send, Sparkles, Download, Wrench, FileSpreadsheet } from "lucide-react";
+import { Loader2, Send, Sparkles, Wrench, FileSpreadsheet, FileText } from "lucide-react";
 import { toast } from "sonner";
 import ReactMarkdown from "react-markdown";
 import { downloadCsv } from "@/lib/exportCsv";
+import { downloadPdf } from "@/lib/exportPdf";
 import { cn } from "@/lib/utils";
+
+const TOOL_LABELS: Record<string, string> = {
+  list_student_debtors: "Рӯйхати қарздорон",
+  list_at_risk_students: "Донишҷӯёни хатарнок",
+  list_failing_students: "Имтиҳон супоридан натавонистагон",
+  faculty_performance_summary: "Натиҷаи факултетҳо",
+  count_students_by_status: "Шумора аз рӯи статус",
+};
 
 interface ToolCall {
   name: string;
