@@ -1,333 +1,237 @@
+// Notion-inspired minimal Teacher Dashboard
+// Sections: greeting · quick stats · today's timeline · groups list · quick actions
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { useTranslation } from "react-i18next";
-import {
-  ArrowUpRight,
-  BookOpen,
-  CalendarClock,
-  ClipboardList,
-  FileText,
-  GraduationCap,
-  LayoutGrid,
-  Sparkles,
-  Star,
-  Users,
-  ChevronRight,
-  Zap,
-} from "lucide-react";
-import { Skeleton } from "@/components/ui/skeleton";
 import { format } from "date-fns";
+import {
+  ArrowUpRight, BookOpen, CalendarDays, Clock, ClipboardList, FileText,
+  GraduationCap, Sparkles, Users, ChevronRight, MapPin,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
-
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { EightBlockGrid } from "@/components/dashboard/EightBlockGrid";
-import { PremiumCard } from "@/components/ui/PremiumCard";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+
+const WEEKDAY_KEYS = ["sunday","monday","tuesday","wednesday","thursday","friday","saturday"];
+const WEEKDAY_LABELS: Record<string,string> = {
+  sunday:"Якшанбе",monday:"Душанбе",tuesday:"Сешанбе",wednesday:"Чоршанбе",
+  thursday:"Панҷшанбе",friday:"Ҷумъа",saturday:"Шанбе"
+};
 
 export default function TeacherDashboard() {
-  const { t } = useTranslation();
   const { user, profile } = useAuth();
   const teacherId = user?.id;
 
-  // 1. Active semester
   const { data: semester } = useQuery({
     queryKey: ["active-semester"],
+    queryFn: async () => (await supabase.from("semesters").select("id, type").eq("is_current", true).maybeSingle()).data,
+  });
+
+  const { data: loads = [], isLoading: loadsL } = useQuery({
+    queryKey: ["td-loads", teacherId, semester?.id],
+    enabled: !!teacherId && !!semester,
     queryFn: async () => {
       const { data } = await supabase
-        .from("semesters")
-        .select("id, type, is_current")
-        .eq("is_current", true)
-        .maybeSingle();
-      return data;
-    },
-  });
-  const semesterId = semester?.id ?? null;
-
-  // 2. Teacher loads
-  const { data: loads, isLoading: loadsLoading } = useQuery({
-    queryKey: ["teacher-loads", teacherId, semesterId],
-    enabled: !!teacherId && !!semesterId,
-    queryFn: async () => {
-      const { data, error } = await supabase
         .from("teacher_loads")
-        .select("id, hours_per_week, subject:subjects(id,name,code), group:groups(id,name)")
-        .eq("teacher_id", teacherId!)
-        .eq("semester_id", semesterId!)
-        .is("deleted_at", null);
-      if (error) throw error;
+        .select("id, hours_per_week, subject:subjects(id,name_tg,code), group:groups(id,name)")
+        .eq("teacher_id", teacherId!).eq("semester_id", semester!.id).is("deleted_at", null);
       return data ?? [];
     },
   });
 
-  // 3. Today's schedule
-  const weekdays = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
-  const todayKey = weekdays[new Date().getDay()];
-
-  const { data: schedule, isLoading: scheduleLoading } = useQuery({
-    queryKey: ["teacher-today-schedule", teacherId, semesterId, todayKey],
-    enabled: !!teacherId && !!semesterId,
+  const todayKey = WEEKDAY_KEYS[new Date().getDay()];
+  const { data: today = [], isLoading: todayL } = useQuery({
+    queryKey: ["td-today", teacherId, semester?.id, todayKey],
+    enabled: !!teacherId && !!semester,
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data } = await supabase
         .from("schedule_lessons")
-        .select(`
-          id, lesson_kind,
-          subject:subjects(id, name, code),
-          group:groups(id, name),
-          classroom:classrooms(id, name),
-          time_slot:time_slots(id, slot_number, start_time, end_time)
-        `)
-        .eq("teacher_id", teacherId!)
-        .eq("semester_id", semesterId!)
-        .eq("weekday", todayKey as any);
-      if (error) throw error;
-      return (data ?? []).sort((a: any, b: any) => 
-        (a.time_slot?.start_time || "").localeCompare(b.time_slot?.start_time || "")
-      );
+        .select(`id, lesson_kind,
+          subject:subjects(name_tg,code),
+          group:groups(name),
+          classroom:classrooms(building,number),
+          time_slot:time_slots(start_time,end_time,slot_number)`)
+        .eq("teacher_id", teacherId!).eq("semester_id", semester!.id).eq("weekday", todayKey as any);
+      return (data ?? []).sort((a: any, b: any) =>
+        (a.time_slot?.start_time ?? "").localeCompare(b.time_slot?.start_time ?? ""));
     },
   });
 
-  // Aggregated stats for the first row
   const stats = useMemo(() => {
-    const subjectIds = new Set((loads ?? []).map((l: any) => l.subject?.id));
-    const groupIds = new Set((loads ?? []).map((l: any) => l.group?.id));
-    const totalHours = (loads ?? []).reduce((acc: number, l: any) => acc + (l.hours_per_week ?? 0), 0);
-    return {
-      subjects: subjectIds.size,
-      groups: groupIds.size,
-      hours: totalHours,
-      lessonsToday: schedule?.length ?? 0,
-    };
-  }, [loads, schedule]);
+    const subjects = new Set(loads.map((l: any) => l.subject?.id));
+    const groups = new Set(loads.map((l: any) => l.group?.id));
+    const hours = loads.reduce((s: number, l: any) => s + (l.hours_per_week ?? 0), 0);
+    return { subjects: subjects.size, groups: groups.size, hours, today: today.length };
+  }, [loads, today]);
+
+  const groupRows = useMemo(() => {
+    const map = new Map<string, { id: string; name: string; subjects: Set<string> }>();
+    loads.forEach((l: any) => {
+      if (!l.group?.id) return;
+      const r = map.get(l.group.id) ?? { id: l.group.id, name: l.group.name, subjects: new Set() };
+      if (l.subject?.name_tg) r.subjects.add(l.subject.name_tg);
+      map.set(l.group.id, r);
+    });
+    return Array.from(map.values());
+  }, [loads]);
 
   return (
-    <div className="space-y-8 pb-10">
-      {/* Top Welcome Section */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 bg-gradient-to-br from-primary/5 via-primary/2 to-transparent p-8 rounded-3xl border border-primary/10 relative overflow-hidden">
-        <div className="relative z-10 space-y-2">
-          <div className="flex items-center gap-2 text-primary/80 font-bold text-xs uppercase tracking-widest">
-            <Zap className="h-4 w-4" />
-            {semester?.type === "autumn" ? "Семестри тирамоҳ" : "Семестри баҳор"} · {format(new Date(), "yyyy")}
-          </div>
-          <h2 className="text-3xl font-black text-foreground">
-            {t("dashboard.welcome")}, {profile?.first_name || "Устод"}!
-          </h2>
-          <p className="text-muted-foreground font-medium">
-            Имрӯз {format(new Date(), "EEEE, d MMMM")}. Шумо {stats.lessonsToday} дарс доред.
-          </p>
-        </div>
-        <div className="relative z-10 flex flex-wrap gap-3">
-          <Button asChild size="lg" className="rounded-full shadow-lg shadow-primary/20">
-            <Link to="/teacher/journal">
-              <BookOpen className="h-4 w-4 mr-2" />
-              Журнали электронӣ
-            </Link>
-          </Button>
-          <Button asChild variant="outline" size="lg" className="rounded-full bg-white/50 backdrop-blur-sm border-primary/20">
-            <Link to="/teacher/quizzes/new">
-              <Sparkles className="h-4 w-4 mr-2 text-amber-500" />
-              AI Quiz
-            </Link>
-          </Button>
-        </div>
-        {/* Background Sparkle */}
-        <div className="absolute right-[-20px] top-[-20px] w-48 h-48 bg-primary/10 rounded-full blur-3xl pointer-events-none" />
-      </div>
+    <div className="space-y-8">
+      {/* Greeting */}
+      <header className="flex flex-col gap-1">
+        <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+          {format(new Date(), "EEEE, d MMMM yyyy")}
+        </span>
+        <h1 className="text-3xl font-semibold tracking-tight text-foreground">
+          Салом, {profile?.first_name || "Устод"}.
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          {stats.today > 0
+            ? `Имрӯз ${stats.today} дарс доред. Журналро тайёр кунед.`
+            : "Имрӯз дарс надоред. Рӯзи бобарор!"}
+        </p>
+      </header>
 
-      <EightBlockGrid>
-        {/* Block 1: Active Subjects */}
-        <PremiumCard
-          title={t("teacher.stats.subjects", "Фанҳо")}
-          description="Фанҳои ҷорӣ"
-          icon={BookOpen}
-          iconColor="text-blue-500"
-          className="bg-blue-50/30 border-blue-100"
-        >
-          {loadsLoading ? (
-            <Skeleton className="h-10 w-16 rounded-lg" />
-          ) : (
-            <div className="flex items-end justify-between">
-              <span className="text-4xl font-black text-blue-600">{stats.subjects}</span>
-              <Badge variant="outline" className="bg-blue-100/50 border-blue-200 text-blue-700">Актив</Badge>
+      {/* Quick stats */}
+      <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <Stat label="Дарсҳои имрӯз" value={stats.today} loading={todayL} icon={CalendarDays} />
+        <Stat label="Гурӯҳҳо" value={stats.groups} loading={loadsL} icon={Users} />
+        <Stat label="Фанҳо" value={stats.subjects} loading={loadsL} icon={BookOpen} />
+        <Stat label="Соат / ҳафта" value={stats.hours} loading={loadsL} icon={Clock} />
+      </section>
+
+      {/* Two-column body */}
+      <section className="grid gap-6 lg:grid-cols-3">
+        {/* Today timeline (2 cols) */}
+        <div className="rounded-xl border border-border bg-card lg:col-span-2">
+          <div className="flex items-center justify-between border-b border-border px-5 py-3">
+            <div>
+              <h2 className="text-sm font-semibold tracking-tight text-foreground">Ҷадвали имрӯз</h2>
+              <p className="text-xs text-muted-foreground">{WEEKDAY_LABELS[todayKey]}</p>
             </div>
-          )}
-        </PremiumCard>
-
-        {/* Block 2: Student Groups */}
-        <PremiumCard
-          title={t("teacher.stats.groups", "Гурӯҳҳо")}
-          description="Гурӯҳҳои таълимӣ"
-          icon={Users}
-          iconColor="text-emerald-500"
-          className="bg-emerald-50/30 border-emerald-100"
-        >
-          {loadsLoading ? (
-            <Skeleton className="h-10 w-16 rounded-lg" />
-          ) : (
-            <div className="flex items-end justify-between">
-              <span className="text-4xl font-black text-emerald-600">{stats.groups}</span>
-              <Badge variant="outline" className="bg-emerald-100/50 border-emerald-200 text-emerald-700">Гурӯҳ</Badge>
-            </div>
-          )}
-        </PremiumCard>
-
-        {/* Block 3: Weekly Hours */}
-        <PremiumCard
-          title={t("teacher.stats.hours", "Сарборӣ")}
-          description="Соат дар як ҳафта"
-          icon={CalendarClock}
-          iconColor="text-amber-500"
-          className="bg-amber-50/30 border-amber-100"
-        >
-          {loadsLoading ? (
-            <Skeleton className="h-10 w-16 rounded-lg" />
-          ) : (
-            <div className="flex items-end justify-between">
-              <span className="text-4xl font-black text-amber-600">{stats.hours}</span>
-              <span className="text-xs font-semibold text-amber-700">соат / ҳафта</span>
-            </div>
-          )}
-        </PremiumCard>
-
-        {/* Block 4: Today's Lessons */}
-        <PremiumCard
-          title={scheduleLoading ? "Дарсҳои имрӯз" : (stats.lessonsToday > 0 ? "Дарсҳои имрӯз" : "Озод")}
-          description={format(new Date(), "EEEE")}
-          icon={LayoutGrid}
-          iconColor="text-indigo-500"
-          className="bg-indigo-50/30 border-indigo-100"
-        >
-          {scheduleLoading ? (
-            <Skeleton className="h-10 w-16 rounded-lg" />
-          ) : (
-            <div className="flex items-end justify-between">
-              <span className="text-4xl font-black text-indigo-600">{stats.lessonsToday}</span>
-              <Link to="/teacher/schedule" className="text-xs font-bold text-indigo-700 flex items-center hover:underline">
-                Ҷадвал <ChevronRight className="h-3 w-3 ml-0.5" />
-              </Link>
-            </div>
-          )}
-        </PremiumCard>
-
-        {/* Block 5: Today's Schedule List (Spans 2 blocks) */}
-        <PremiumCard
-          title="Ҷадвали дарсҳои имрӯз"
-          className="lg:col-span-2"
-          glass
-          actions={
-            <Button variant="ghost" size="sm" asChild className="text-xs font-bold">
-              <Link to="/teacher/schedule">Ҳамааш <ArrowUpRight className="h-3 w-3 ml-1" /></Link>
+            <Button asChild variant="ghost" size="sm" className="text-xs">
+              <Link to="/teacher/schedule">Ҳамаи ҳафта <ArrowUpRight className="ml-1 h-3 w-3" /></Link>
             </Button>
-          }
-        >
-          {scheduleLoading ? (
-            <div className="space-y-3">
-              {[1, 2, 3].map((i) => (
-                <div key={i} className="flex items-center gap-4 p-3 rounded-xl">
-                  <Skeleton className="w-16 h-10 rounded-lg" />
-                  <div className="flex-1 space-y-1.5">
-                    <Skeleton className="h-4 w-2/3 rounded" />
-                    <Skeleton className="h-3 w-1/2 rounded" />
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : !schedule || schedule.length === 0 ? (
-            <div className="py-10 flex flex-col items-center text-center gap-2">
-              <CalendarClock className="h-10 w-10 text-muted-foreground/30" />
-              <p className="text-sm font-medium text-muted-foreground">Имрӯз дарс нест</p>
-              <p className="text-xs text-muted-foreground/60">Рӯзи истироҳат ё ҷадвал пур нашудааст</p>
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {schedule.map((lesson: any) => (
-                <div key={lesson.id} className="flex items-center gap-4 p-3 rounded-xl hover:bg-primary/5 transition-colors border border-transparent hover:border-primary/10">
-                  <div className="w-16 h-10 flex items-center justify-center rounded-lg bg-primary/10 text-primary font-bold text-sm">
-                    {lesson.time_slot?.start_time?.slice(0, 5)}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="font-bold text-sm truncate">{lesson.subject?.name}</p>
-                    <p className="text-xs text-muted-foreground italic">{lesson.group?.name} · {lesson.classroom?.name} · {lesson.lesson_kind}</p>
-                  </div>
-                  <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full" asChild>
-                    <Link to={`/teacher/journal?lesson=${lesson.id}`}>
-                      <ChevronRight className="h-4 w-4" />
+          </div>
+          <div className="p-2">
+            {todayL ? (
+              <div className="space-y-2 p-3">
+                {[1,2,3].map(i => <Skeleton key={i} className="h-14 rounded-md" />)}
+              </div>
+            ) : today.length === 0 ? (
+              <div className="flex flex-col items-center justify-center gap-1 py-12 text-center">
+                <CalendarDays className="h-8 w-8 text-muted-foreground/40" />
+                <p className="text-sm font-medium text-muted-foreground">Имрӯз дарс нест</p>
+              </div>
+            ) : (
+              <ul className="divide-y divide-border">
+                {today.map((l: any) => (
+                  <li key={l.id}>
+                    <Link
+                      to="/teacher/journal"
+                      className="flex items-center gap-3 rounded-md px-3 py-3 hover:bg-muted/40"
+                    >
+                      <div className="flex w-14 shrink-0 flex-col items-center">
+                        <span className="text-sm font-bold tabular-nums text-foreground">
+                          {l.time_slot?.start_time?.slice(0,5)}
+                        </span>
+                        <span className="text-[10px] tabular-nums text-muted-foreground">
+                          {l.time_slot?.end_time?.slice(0,5)}
+                        </span>
+                      </div>
+                      <span className={cn(
+                        "h-10 w-1 rounded-full",
+                        l.lesson_kind === "lab" ? "bg-rose-500" :
+                        l.lesson_kind === "seminar" ? "bg-emerald-500" :
+                        l.lesson_kind === "practice" ? "bg-violet-500" : "bg-blue-500"
+                      )} />
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-sm font-semibold text-foreground">{l.subject?.name_tg}</div>
+                        <div className="mt-0.5 flex items-center gap-3 text-[11px] text-muted-foreground">
+                          <span className="inline-flex items-center gap-1"><Users className="h-3 w-3" />{l.group?.name}</span>
+                          {l.classroom && (
+                            <span className="inline-flex items-center gap-1"><MapPin className="h-3 w-3" />{l.classroom.building} {l.classroom.number}</span>
+                          )}
+                        </div>
+                      </div>
+                      <ChevronRight className="h-4 w-4 text-muted-foreground" />
                     </Link>
-                  </Button>
-                </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+
+        {/* Quick actions + groups */}
+        <div className="space-y-6">
+          <div className="rounded-xl border border-border bg-card">
+            <div className="border-b border-border px-5 py-3">
+              <h2 className="text-sm font-semibold tracking-tight">Амалҳои зуд</h2>
+            </div>
+            <div className="grid grid-cols-2 gap-2 p-3">
+              {[
+                { to: "/teacher/journal",  label: "Журнал",   icon: BookOpen },
+                { to: "/teacher/schedule", label: "Ҷадвал",   icon: CalendarDays },
+                { to: "/teacher/exams",    label: "Имтиҳон",  icon: GraduationCap },
+                { to: "/teacher/homework", label: "Вазифа",   icon: ClipboardList },
+                { to: "/teacher/quizzes",  label: "AI Quiz",  icon: Sparkles },
+                { to: "/teacher/reports",  label: "Гузориш",  icon: FileText },
+              ].map(a => (
+                <Link key={a.to} to={a.to}
+                  className="flex items-center gap-2 rounded-md border border-transparent px-3 py-2 text-xs font-medium text-foreground hover:border-border hover:bg-muted/40"
+                >
+                  <a.icon className="h-4 w-4 text-muted-foreground" />
+                  {a.label}
+                </Link>
               ))}
             </div>
-          )}
-        </PremiumCard>
-
-        {/* Block 6: Quick Access */}
-        <PremiumCard title="Дастрасии тез" className="lg:col-span-1">
-          <div className="grid grid-cols-2 gap-2">
-            {[
-              { icon: BookOpen, label: "Журнал", to: "/teacher/journal", color: "bg-blue-50 text-blue-600" },
-              { icon: Star, label: "Рейтинг", to: "/teacher/ratings", color: "bg-amber-50 text-amber-600" },
-              { icon: ClipboardList, label: "Имтиҳон", to: "/teacher/exams", color: "bg-rose-50 text-rose-600" },
-              { icon: FileText, label: "Вазифа", to: "/teacher/homework", color: "bg-violet-50 text-violet-600" },
-              { icon: GraduationCap, label: "Силлабус", to: "/teacher/syllabus", color: "bg-emerald-50 text-emerald-600" },
-              { icon: Sparkles, label: "AI Quiz", to: "/teacher/quizzes", color: "bg-indigo-50 text-indigo-600" },
-            ].map((item) => (
-              <Link
-                key={item.to}
-                to={item.to}
-                className={cn(
-                  "flex flex-col items-center justify-center gap-2 p-3 rounded-xl border border-transparent hover:border-current/10 transition-all hover:scale-105",
-                  item.color
-                )}
-              >
-                <item.icon className="h-5 w-5" />
-                <span className="text-[10px] font-bold uppercase tracking-wider">{item.label}</span>
-              </Link>
-            ))}
           </div>
-        </PremiumCard>
 
-        {/* Block 7: AI Insights (Premium Look) */}
-        <PremiumCard
-          title="AI Тавсияҳо"
-          description="Таҳлили суръати гузаштан"
-          icon={Sparkles}
-          iconColor="text-purple-500"
-          className="border-purple-200/50 bg-gradient-to-br from-white to-purple-50/30"
-          glass
-        >
-          <div className="space-y-4">
-            <div className="flex items-start gap-3">
-              <div className="mt-1 h-2 w-2 rounded-full bg-amber-500 shrink-0" />
-              <p className="text-xs text-muted-foreground">Гурӯҳи <b>2501А</b> дар фанни Математика аз нақша 1 мавзӯъ ақиб мондааст.</p>
+          <div className="rounded-xl border border-border bg-card">
+            <div className="flex items-center justify-between border-b border-border px-5 py-3">
+              <h2 className="text-sm font-semibold tracking-tight">Гурӯҳҳои ман</h2>
+              <Badge variant="outline" className="text-[10px]">{groupRows.length}</Badge>
             </div>
-            <div className="flex items-start gap-3">
-              <div className="mt-1 h-2 w-2 rounded-full bg-emerald-500 shrink-0" />
-              <p className="text-xs text-muted-foreground">Силлабуси <b>Физика</b> барои нимсолаи ҷорӣ 100% пурра шудааст.</p>
-            </div>
+            <ul className="divide-y divide-border">
+              {loadsL ? (
+                <li className="p-4"><Skeleton className="h-6 w-full" /></li>
+              ) : groupRows.length === 0 ? (
+                <li className="px-4 py-6 text-center text-xs text-muted-foreground">Гурӯҳ нест</li>
+              ) : groupRows.slice(0, 6).map(g => (
+                <li key={g.id}>
+                  <Link to="/teacher/groups" className="flex items-center justify-between px-4 py-2.5 hover:bg-muted/40">
+                    <div className="min-w-0">
+                      <div className="text-sm font-semibold text-foreground">{g.name}</div>
+                      <div className="truncate text-[11px] text-muted-foreground">
+                        {Array.from(g.subjects).join(" · ")}
+                      </div>
+                    </div>
+                    <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
           </div>
-        </PremiumCard>
+        </div>
+      </section>
+    </div>
+  );
+}
 
-        {/* Block 8: Reports & Exports */}
-        <PremiumCard
-          title="Ҳисоботҳо"
-          description="Экспорт ба PDF/Excel"
-          icon={FileText}
-          iconColor="text-slate-500"
-        >
-          <div className="space-y-2">
-            <Button variant="outline" className="w-full justify-start text-xs font-semibold h-9 rounded-xl border-slate-200 hover:bg-slate-50">
-              <FileText className="h-3.5 w-3.5 mr-2" />
-              Ҳисоботи ҳафтаина
-            </Button>
-            <Button variant="outline" className="w-full justify-start text-xs font-semibold h-9 rounded-xl border-slate-200 hover:bg-slate-50">
-              <Users className="h-3.5 w-3.5 mr-2" />
-              Рӯйхати донишҷӯён
-            </Button>
-          </div>
-        </PremiumCard>
-      </EightBlockGrid>
+function Stat({ label, value, loading, icon: Icon }: { label: string; value: number; loading?: boolean; icon: any }) {
+  return (
+    <div className="rounded-xl border border-border bg-card p-4">
+      <div className="flex items-center justify-between">
+        <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">{label}</span>
+        <Icon className="h-3.5 w-3.5 text-muted-foreground/60" />
+      </div>
+      {loading
+        ? <Skeleton className="mt-2 h-8 w-12" />
+        : <div className="mt-2 text-3xl font-semibold tabular-nums text-foreground">{value}</div>}
     </div>
   );
 }

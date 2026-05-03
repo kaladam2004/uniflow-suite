@@ -1,172 +1,250 @@
+// Google Calendar–inspired weekly timetable for the teacher
+// - Week grid with time rail and 6 weekday columns
+// - Lesson cards colored by lesson kind (left bar accent)
+// - Hover popover with full details
+// - Day/Week view toggle, week navigation
+import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { addWeeks, subWeeks, startOfWeek, addDays, format, isToday, isSameDay } from "date-fns";
+import {
+  CalendarDays, ChevronLeft, ChevronRight, Clock, MapPin, Users, BookOpen, GraduationCap, FlaskConical,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { CalendarDays, Users } from "lucide-react";
-import { cn } from "@/lib/utils";
-import React from "react";
 
 const WEEKDAYS = [
-  { key: "monday", label: "Душанбе" },
-  { key: "tuesday", label: "Сешанбе" },
-  { key: "wednesday", label: "Чоршанбе" },
-  { key: "thursday", label: "Панҷшанбе" },
-  { key: "friday", label: "Ҷумъа" },
-  { key: "saturday", label: "Шанбе" },
+  { key: "monday",    label: "Душанбе",  short: "Дш" },
+  { key: "tuesday",   label: "Сешанбе",  short: "Сш" },
+  { key: "wednesday", label: "Чоршанбе", short: "Чш" },
+  { key: "thursday",  label: "Панҷшанбе", short: "Пш" },
+  { key: "friday",    label: "Ҷумъа",    short: "Ҷм" },
+  { key: "saturday",  label: "Шанбе",    short: "Шб" },
 ];
+
+const KIND: Record<string, { label: string; bar: string; bg: string; text: string; icon: any }> = {
+  lecture:  { label: "Лексия",      bar: "bg-blue-500",    bg: "bg-blue-50",    text: "text-blue-700",    icon: BookOpen },
+  seminar:  { label: "Семинар",     bar: "bg-emerald-500", bg: "bg-emerald-50", text: "text-emerald-700", icon: GraduationCap },
+  lab:      { label: "Лаборатория", bar: "bg-rose-500",    bg: "bg-rose-50",    text: "text-rose-700",    icon: FlaskConical },
+  practice: { label: "Амалӣ",       bar: "bg-violet-500",  bg: "bg-violet-50",  text: "text-violet-700",  icon: GraduationCap },
+};
 
 export default function TeacherSchedulePage() {
   const { user } = useAuth();
+  const [view, setView] = useState<"week" | "day">("week");
+  const [anchor, setAnchor] = useState(new Date());
 
-  const { data: activeSemester } = useQuery({
+  const weekStart = startOfWeek(anchor, { weekStartsOn: 1 });
+  const weekDays = useMemo(() => Array.from({ length: 6 }, (_, i) => addDays(weekStart, i)), [weekStart]);
+  const today = new Date();
+
+  const { data: semester } = useQuery({
     queryKey: ["active-semester"],
-    queryFn: async () => {
-      const { data } = await supabase
-        .from("semesters")
-        .select("id, is_current")
-        .eq("is_current", true)
-        .maybeSingle();
-      return data;
-    },
-  });
-
-  const { data: lessons = [], isLoading } = useQuery({
-    queryKey: ["teacher-schedule-page", user?.id, activeSemester?.id],
-    enabled: !!user && !!activeSemester,
-    queryFn: async () => {
-      const { data } = await supabase
-        .from("schedule_lessons")
-        .select("id, weekday, lesson_kind, subject:subjects(name_tg), group:groups(name), classroom:classrooms(building, number), time_slot:time_slots(start_time, end_time, slot_number)")
-        .eq("teacher_id", user!.id)
-        .eq("semester_id", activeSemester!.id);
-      return data ?? [];
-    },
+    queryFn: async () => (await supabase.from("semesters").select("id, type").eq("is_current", true).maybeSingle()).data,
   });
 
   const { data: slots = [] } = useQuery({
     queryKey: ["time-slots"],
+    queryFn: async () => (await supabase.from("time_slots").select("*").order("slot_number")).data ?? [],
+  });
+
+  const { data: lessons = [], isLoading } = useQuery({
+    queryKey: ["teacher-week-schedule", user?.id, semester?.id],
+    enabled: !!user && !!semester,
     queryFn: async () => {
       const { data } = await supabase
-        .from("time_slots")
-        .select("*")
-        .order("slot_number");
+        .from("schedule_lessons")
+        .select(`
+          id, weekday, lesson_kind, time_slot_id,
+          subject:subjects(name_tg, code),
+          group:groups(name),
+          classroom:classrooms(building, number),
+          time_slot:time_slots(start_time, end_time, slot_number)
+        `)
+        .eq("teacher_id", user!.id)
+        .eq("semester_id", semester!.id);
       return data ?? [];
     },
   });
 
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center h-[400px]">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-      </div>
-    );
-  }
-
-  const getLessonForSlot = (dayKey: string, slotId: string) => {
-    return lessons.filter(l => l.weekday === dayKey && l.time_slot_id === slotId);
-  };
-
-  const getLessonKindColor = (kind: string) => {
-    switch (kind?.toLowerCase()) {
-      case "lecture": return "bg-blue-500/10 text-blue-600 border-blue-200";
-      case "seminar": return "bg-emerald-500/10 text-emerald-600 border-emerald-200";
-      case "lab":     return "bg-rose-500/10 text-rose-600 border-rose-200";
-      default:        return "bg-slate-500/10 text-slate-600 border-slate-200";
-    }
-  };
+  const cell = (dayKey: string, slotId: string) => lessons.filter((l: any) => l.weekday === dayKey && l.time_slot_id === slotId);
+  const visibleDays = view === "day"
+    ? WEEKDAYS.filter(d => d.key === ["sunday","monday","tuesday","wednesday","thursday","friday","saturday"][anchor.getDay()])
+    : WEEKDAYS;
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-500">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div className="space-y-5">
+      {/* Header */}
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
-          <div className="flex items-center gap-2 mb-1">
-            <CalendarDays className="h-6 w-6 text-primary" />
-            <h1 className="text-2xl font-bold tracking-tight">Ҷадвали ҳафтавӣ</h1>
+          <div className="flex items-center gap-2">
+            <CalendarDays className="h-5 w-5 text-primary" />
+            <h1 className="text-2xl font-semibold tracking-tight">Ҷадвали ҳафтавӣ</h1>
           </div>
-          <p className="text-muted-foreground text-sm">
-            Нақшаи дарсҳои шумо барои нимсолаи ҷорӣ
+          <p className="mt-1 text-sm text-muted-foreground">
+            {format(weekStart, "d MMM")} – {format(addDays(weekStart, 5), "d MMM yyyy")} · {lessons.length} дарс дар ҳафта
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <Badge variant="outline" className="px-3 py-1 bg-background">
-            {activeSemester?.type === "autumn" ? "Тирамоҳӣ" : "Баҳорӣ"}
-          </Badge>
-          <Badge className="bg-primary shadow-sm px-3 py-1">
-            {lessons.length} дарс дар ҳафта
-          </Badge>
-        </div>
-      </div>
 
-      <div className="overflow-x-auto pb-4 -mx-4 px-4 md:mx-0 md:px-0">
-        <div className="min-w-[800px] grid grid-cols-[100px_repeat(6,1fr)] gap-4">
-          {/* Header Row */}
-          <div className="bg-muted/50 rounded-lg p-2 flex items-center justify-center font-bold text-xs uppercase tracking-wider text-muted-foreground">
-            Вақт
+        <div className="flex flex-wrap items-center gap-2">
+          <Tabs value={view} onValueChange={(v) => setView(v as any)}>
+            <TabsList className="h-9">
+              <TabsTrigger value="day" className="text-xs">Рӯз</TabsTrigger>
+              <TabsTrigger value="week" className="text-xs">Ҳафта</TabsTrigger>
+            </TabsList>
+          </Tabs>
+          <div className="flex items-center rounded-lg border border-border bg-card">
+            <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => setAnchor(view === "day" ? addDays(anchor, -1) : subWeeks(anchor, 1))}>
+              <ChevronLeft className="h-4 w-4" />
+            </Button>
+            <Button variant="ghost" size="sm" className="h-9 px-3 text-xs font-semibold" onClick={() => setAnchor(new Date())}>
+              Имрӯз
+            </Button>
+            <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => setAnchor(view === "day" ? addDays(anchor, 1) : addWeeks(anchor, 1))}>
+              <ChevronRight className="h-4 w-4" />
+            </Button>
           </div>
-          {WEEKDAYS.map(day => (
-            <div key={day.key} className="bg-muted/50 rounded-lg p-2 text-center font-bold text-xs uppercase tracking-wider text-muted-foreground">
-              {day.label}
-            </div>
-          ))}
-
-          {/* Grid Rows */}
-          {slots.map(slot => (
-            <React.Fragment key={slot.id}>
-              {/* Time Column */}
-              <div className="flex flex-col items-center justify-center p-3 bg-background border rounded-xl shadow-sm">
-                <span className="text-lg font-bold text-primary">{slot.slot_number}</span>
-                <span className="text-[10px] font-medium text-muted-foreground mt-1">
-                  {slot.start_time?.slice(0, 5)} - {slot.end_time?.slice(0, 5)}
-                </span>
-              </div>
-
-              {/* Day Columns */}
-              {WEEKDAYS.map(day => {
-                const dayLessons = getLessonForSlot(day.key, slot.id);
-                return (
-                  <div key={`${day.key}-${slot.id}`} className="min-h-[100px]">
-                    {dayLessons.length > 0 ? (
-                      dayLessons.map(l => (
-                        <div key={l.id} className="h-full">
-                          <Card className="h-full p-3 border-l-4 border-l-primary hover:shadow-md transition-all cursor-default group">
-                            <div className="flex flex-col h-full justify-between gap-2">
-                              <div>
-                                <Badge className={cn("text-[9px] mb-2 font-bold uppercase tracking-tighter", getLessonKindColor(l.lesson_kind))}>
-                                  {l.lesson_kind}
-                                </Badge>
-                                <h4 className="text-xs font-bold leading-tight group-hover:text-primary transition-colors">
-                                  {l.subject?.name_tg}
-                                </h4>
-                              </div>
-                              <div className="space-y-1">
-                                <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
-                                  <Users className="h-3 w-3" />
-                                  <span className="font-medium">{l.group?.name}</span>
-                                </div>
-                                <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
-                                  <div className="h-3 w-3 rounded-full bg-accent/20 flex items-center justify-center text-[8px] font-bold text-accent-foreground">
-                                    №
-                                  </div>
-                                  <span>{l.classroom ? `${l.classroom.building} ${l.classroom.number}` : "—"}</span>
-                                </div>
-                              </div>
-                            </div>
-                          </Card>
-                        </div>
-                      ))
-                    ) : (
-                      <div className="h-full border border-dashed rounded-xl flex items-center justify-center opacity-20">
-                        <span className="text-[10px] font-medium italic">Озод</span>
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </React.Fragment>
-          ))}
         </div>
       </div>
+
+      {/* Calendar grid */}
+      <div className="overflow-hidden rounded-xl border border-border bg-card">
+        {/* Day header */}
+        <div className={cn(
+          "grid border-b border-border bg-muted/40",
+          view === "day" ? "grid-cols-[80px_1fr]" : "grid-cols-[80px_repeat(6,1fr)]"
+        )}>
+          <div className="px-3 py-3 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Вақт</div>
+          {visibleDays.map((d, i) => {
+            const date = view === "day" ? anchor : weekDays[i];
+            const isCurrent = isSameDay(date, today);
+            return (
+              <div key={d.key} className={cn("px-3 py-3 text-center border-l border-border", isCurrent && "bg-primary/5")}>
+                <div className={cn("text-[10px] font-semibold uppercase tracking-wider", isCurrent ? "text-primary" : "text-muted-foreground")}>
+                  {d.label}
+                </div>
+                <div className={cn(
+                  "mt-1 inline-flex h-7 min-w-7 items-center justify-center rounded-full px-2 text-sm font-bold tabular-nums",
+                  isCurrent ? "bg-primary text-primary-foreground" : "text-foreground"
+                )}>
+                  {format(date, "d")}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Slot rows */}
+        {isLoading ? (
+          <div className="flex h-[400px] items-center justify-center text-sm text-muted-foreground">Боргузорӣ…</div>
+        ) : slots.length === 0 ? (
+          <div className="flex h-[300px] items-center justify-center text-sm text-muted-foreground">Слотҳои вақт сабт нашудаанд</div>
+        ) : (
+          <div>
+            {slots.map((slot: any) => (
+              <div
+                key={slot.id}
+                className={cn(
+                  "grid border-b border-border last:border-b-0 hover:bg-muted/20",
+                  view === "day" ? "grid-cols-[80px_1fr]" : "grid-cols-[80px_repeat(6,1fr)]"
+                )}
+              >
+                <div className="flex flex-col items-center justify-center border-r border-border px-2 py-3">
+                  <span className="text-[10px] font-semibold uppercase text-muted-foreground">№{slot.slot_number}</span>
+                  <span className="mt-0.5 text-xs font-bold tabular-nums text-foreground">{slot.start_time?.slice(0, 5)}</span>
+                  <span className="text-[10px] tabular-nums text-muted-foreground">{slot.end_time?.slice(0, 5)}</span>
+                </div>
+                {visibleDays.map((d) => {
+                  const items = cell(d.key, slot.id);
+                  return (
+                    <div key={d.key} className="min-h-[80px] border-l border-border p-1.5">
+                      {items.length === 0 ? (
+                        <div className="h-full" />
+                      ) : (
+                        <div className="space-y-1">
+                          {items.map((l: any) => <LessonCard key={l.id} lesson={l} />)}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Legend */}
+      <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+        {Object.entries(KIND).map(([k, v]) => (
+          <span key={k} className="inline-flex items-center gap-1.5">
+            <span className={cn("h-2.5 w-2.5 rounded-sm", v.bar)} /> {v.label}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function LessonCard({ lesson }: { lesson: any }) {
+  const meta = KIND[lesson.lesson_kind] ?? KIND.lecture;
+  const Icon = meta.icon;
+  return (
+    <HoverCard openDelay={150} closeDelay={80}>
+      <HoverCardTrigger asChild>
+        <div className={cn(
+          "group relative h-full cursor-pointer overflow-hidden rounded-md border border-border bg-card p-2 transition-all hover:shadow-md hover:-translate-y-0.5"
+        )}>
+          <span className={cn("absolute left-0 top-0 h-full w-1", meta.bar)} />
+          <div className="pl-1.5">
+            <div className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+              <Icon className="h-3 w-3" /> {meta.label}
+            </div>
+            <div className="mt-0.5 line-clamp-2 text-xs font-bold leading-tight text-foreground">
+              {lesson.subject?.name_tg}
+            </div>
+            <div className="mt-1 flex items-center gap-2 text-[10px] text-muted-foreground">
+              <span className="inline-flex items-center gap-0.5"><Users className="h-2.5 w-2.5" />{lesson.group?.name}</span>
+              {lesson.classroom && (
+                <span className="inline-flex items-center gap-0.5"><MapPin className="h-2.5 w-2.5" />{lesson.classroom.building} {lesson.classroom.number}</span>
+              )}
+            </div>
+          </div>
+        </div>
+      </HoverCardTrigger>
+      <HoverCardContent side="right" sideOffset={10} className="w-72 p-0 overflow-hidden">
+        <div className={cn("h-1 w-full", meta.bar)} />
+        <div className="space-y-3 p-4">
+          <div className="flex items-start justify-between">
+            <div>
+              <Badge className={cn("mb-1", meta.bg, meta.text, "border-0")}>
+                <Icon className="mr-1 h-3 w-3" /> {meta.label}
+              </Badge>
+              <h4 className="text-sm font-bold leading-tight">{lesson.subject?.name_tg}</h4>
+              {lesson.subject?.code && <p className="text-[11px] text-muted-foreground">{lesson.subject.code}</p>}
+            </div>
+          </div>
+          <div className="space-y-2 text-xs">
+            <Row icon={Clock} label="Вақт" value={`${lesson.time_slot?.start_time?.slice(0,5)} – ${lesson.time_slot?.end_time?.slice(0,5)}`} />
+            <Row icon={Users} label="Гурӯҳ" value={lesson.group?.name} />
+            <Row icon={MapPin} label="Аудитория" value={lesson.classroom ? `${lesson.classroom.building} · ${lesson.classroom.number}` : "—"} />
+          </div>
+        </div>
+      </HoverCardContent>
+    </HoverCard>
+  );
+}
+
+function Row({ icon: Icon, label, value }: any) {
+  return (
+    <div className="flex items-center gap-2">
+      <Icon className="h-3.5 w-3.5 text-muted-foreground" />
+      <span className="text-muted-foreground">{label}:</span>
+      <span className="ml-auto font-semibold text-foreground">{value}</span>
     </div>
   );
 }
