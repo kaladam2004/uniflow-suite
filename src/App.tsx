@@ -17,6 +17,7 @@ import ChangePassword from "./pages/auth/ChangePassword";
 // ── Shared module pages ───────────────────────────────────────────────────────
 import Dashboard from "./pages/Dashboard";
 import ProfilePage from "./pages/ProfilePage";
+import TeacherProfilePage from "./pages/TeacherProfilePage";
 import NotificationsPage from "./pages/NotificationsPage";
 import AnnouncementsPage from "./pages/AnnouncementsPage";
 import SchedulePage from "./pages/SchedulePage";
@@ -367,7 +368,8 @@ const App = () => (
               <Route path="/teacher/reports"          element={<TeacherReportsPage />} />
               <Route path="/teacher/library"          element={<LibraryPage />} />
               <Route path="/teacher/announcements"    element={<AnnouncementsPage />} />
-              <Route path="/teacher/profile"          element={<ProfilePage />} />
+              <Route path="/teacher/profile"          element={<TeacherProfilePage />} />
+              <Route path="/teacher/profile/:teacherId" element={<TeacherProfilePage />} />
             </Route>
 
             {/* ══════════════════════════════════════════════════════════════

@@ -18,13 +18,14 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 
 const WEEKDAYS = [
-  { key: "monday",    label: "Душанбе",  short: "Дш" },
-  { key: "tuesday",   label: "Сешанбе",  short: "Сш" },
-  { key: "wednesday", label: "Чоршанбе", short: "Чш" },
-  { key: "thursday",  label: "Панҷшанбе", short: "Пш" },
-  { key: "friday",    label: "Ҷумъа",    short: "Ҷм" },
-  { key: "saturday",  label: "Шанбе",    short: "Шб" },
+  { key: "mon", label: "Душанбе",   short: "Дш" },
+  { key: "tue", label: "Сешанбе",   short: "Сш" },
+  { key: "wed", label: "Чоршанбе",  short: "Чш" },
+  { key: "thu", label: "Панҷшанбе", short: "Пш" },
+  { key: "fri", label: "Ҷумъа",     short: "Ҷм" },
+  { key: "sat", label: "Шанбе",     short: "Шб" },
 ];
+const DOW_TO_KEY = ["sun","mon","tue","wed","thu","fri","sat"];
 
 const KIND: Record<string, { label: string; bar: string; bg: string; text: string; icon: any }> = {
   lecture:  { label: "Лексия",      bar: "bg-blue-500",    bg: "bg-blue-50",    text: "text-blue-700",    icon: BookOpen },
@@ -73,7 +74,7 @@ export default function TeacherSchedulePage() {
 
   const cell = (dayKey: string, slotId: string) => lessons.filter((l: any) => l.weekday === dayKey && l.time_slot_id === slotId);
   const visibleDays = view === "day"
-    ? WEEKDAYS.filter(d => d.key === ["sunday","monday","tuesday","wednesday","thursday","friday","saturday"][anchor.getDay()])
+    ? WEEKDAYS.filter(d => d.key === DOW_TO_KEY[anchor.getDay()])
     : WEEKDAYS;
 
   return (

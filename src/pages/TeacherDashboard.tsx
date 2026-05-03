@@ -15,10 +15,10 @@ import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 
-const WEEKDAY_KEYS = ["sunday","monday","tuesday","wednesday","thursday","friday","saturday"];
+const WEEKDAY_KEYS = ["sun","mon","tue","wed","thu","fri","sat"];
 const WEEKDAY_LABELS: Record<string,string> = {
-  sunday:"Якшанбе",monday:"Душанбе",tuesday:"Сешанбе",wednesday:"Чоршанбе",
-  thursday:"Панҷшанбе",friday:"Ҷумъа",saturday:"Шанбе"
+  sun:"Якшанбе",mon:"Душанбе",tue:"Сешанбе",wed:"Чоршанбе",
+  thu:"Панҷшанбе",fri:"Ҷумъа",sat:"Шанбе"
 };
 
 export default function TeacherDashboard() {
