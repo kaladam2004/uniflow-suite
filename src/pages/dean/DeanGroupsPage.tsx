@@ -259,11 +259,19 @@ export default function DeanGroupsPage() {
           {selectedGroup && (
             <>
               <SheetHeader className="mb-4">
-                <SheetTitle className="text-xl">{selectedGroup.name}</SheetTitle>
-                <div className="flex flex-wrap gap-2 text-sm text-muted-foreground">
-                  <span>Курс {selectedGroup.course}</span>
-                  {selectedGroup.curatorName && <span>· Куратор: {selectedGroup.curatorName}</span>}
-                  {selectedGroup.avgGpa && <span>· GPA: {selectedGroup.avgGpa.toFixed(1)}</span>}
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <SheetTitle className="text-xl">{selectedGroup.name}</SheetTitle>
+                    <div className="flex flex-wrap gap-2 text-sm text-muted-foreground mt-1">
+                      <span>Курс {selectedGroup.course}</span>
+                      {selectedGroup.curatorName && <span>· Куратор: {selectedGroup.curatorName}</span>}
+                      {selectedGroup.avgGpa && <span>· GPA: {selectedGroup.avgGpa.toFixed(1)}</span>}
+                    </div>
+                  </div>
+                  <Button size="sm" variant="outline" onClick={openCuratorDialog} className="gap-1.5 shrink-0">
+                    <UserPlus className="h-3.5 w-3.5" />
+                    {selectedGroup.curatorName ? "Тағйир" : "Куратор таъин"}
+                  </Button>
                 </div>
               </SheetHeader>
 
