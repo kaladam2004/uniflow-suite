@@ -177,7 +177,7 @@ export default function Dashboard() {
           </CardContent>
           <CardFooter>
             <Button variant="outline" onClick={handleBackToLogin}>
-              Ба саҳифаи воридшавӣ
+              {t("dashboard.backToLogin")}
             </Button>
           </CardFooter>
         </Card>
