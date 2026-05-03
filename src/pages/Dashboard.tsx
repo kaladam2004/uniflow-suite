@@ -35,7 +35,7 @@ import { cn } from "@/lib/utils";
 export default function Dashboard() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { profile, primaryRole, roles } = useAuth();
+  const { profile, primaryRole, roles, signOut } = useAuth();
 
   // Redirect each role to its dedicated workspace
   useEffect(() => {
@@ -155,6 +155,11 @@ export default function Dashboard() {
 
   const fullName = [profile?.last_name, profile?.first_name].filter(Boolean).join(" ") || profile?.email;
 
+  const handleBackToLogin = async () => {
+    await signOut();
+    navigate("/login", { replace: true });
+  };
+
   if (roles.length === 0) {
     return (
       <div className="max-w-2xl mx-auto mt-12">
@@ -170,6 +175,11 @@ export default function Dashboard() {
           <CardContent>
             <p className="text-sm text-muted-foreground">{t("dashboard.noRoleDescription")}</p>
           </CardContent>
+          <CardFooter>
+            <Button variant="outline" onClick={handleBackToLogin}>
+              Ба саҳифаи воридшавӣ
+            </Button>
+          </CardFooter>
         </Card>
       </div>
     );
