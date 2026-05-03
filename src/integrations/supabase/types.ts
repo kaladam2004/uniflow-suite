@@ -4416,6 +4416,7 @@ export type Database = {
         }
         Returns: string
       }
+      curator_group_ids: { Args: { _user_id: string }; Returns: string[] }
       current_user_is_super_admin: { Args: never; Returns: boolean }
       detect_message_language: {
         Args: { message_text: string }

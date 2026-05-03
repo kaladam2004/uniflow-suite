@@ -126,9 +126,9 @@ import TeacherQuizDetailPage from "./pages/teacher/TeacherQuizDetailPage";
 import CuratorDashboardPage from "./pages/CuratorDashboardPage";
 import CuratorStudentsPage from "./pages/curator/CuratorStudentsPage";
 import CuratorAttendancePage from "./pages/curator/CuratorAttendancePage";
-import CuratorNbPage from "./pages/curator/CuratorNbPage";
-import CuratorContractsPage from "./pages/curator/CuratorContractsPage";
-import CuratorRiskPage from "./pages/curator/CuratorRiskPage";
+import CuratorSchedulePage from "./pages/curator/CuratorSchedulePage";
+import CuratorJournalPage from "./pages/curator/CuratorJournalPage";
+import CuratorHomeworkPage from "./pages/curator/CuratorHomeworkPage";
 
 // ── Student ───────────────────────────────────────────────────────────────────
 import StudentProfilePage from "./pages/StudentProfilePage";
@@ -379,14 +379,10 @@ const App = () => (
               <Route path="/curator"                  element={<CuratorDashboardPage />} />
               <Route path="/curator/students"         element={<CuratorStudentsPage />} />
               <Route path="/curator/attendance"       element={<CuratorAttendancePage />} />
-              <Route path="/curator/nb"               element={<CuratorNbPage />} />
-              <Route path="/curator/contracts"        element={<CuratorContractsPage />} />
-              <Route path="/curator/risk"             element={<CuratorRiskPage />} />
               <Route path="/curator/performance"      element={<RatingsPage />} />
-              <Route path="/curator/schedule"         element={<SchedulePage />} />
-              <Route path="/curator/homework"         element={<HomeworkPage />} />
-              <Route path="/curator/journal"          element={<JournalPage />} />
-              <Route path="/curator/announcements"    element={<AnnouncementsPage />} />
+              <Route path="/curator/schedule"         element={<CuratorSchedulePage />} />
+              <Route path="/curator/homework"         element={<CuratorHomeworkPage />} />
+              <Route path="/curator/journal"          element={<CuratorJournalPage />} />
               <Route path="/curator/profile"          element={<ProfilePage />} />
             </Route>
 
