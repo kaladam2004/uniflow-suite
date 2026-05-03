@@ -11,7 +11,7 @@ import {
   CalendarDays, BookOpen, ClipboardCheck, ArrowRight,
 } from "lucide-react";
 import { initials } from "@/lib/utils";
-import { useCuratorGroup } from "./useCuratorGroup";
+import { useCuratorGroup } from "./curator/useCuratorGroup";
 
 export default function CuratorDashboardPage() {
   const { groupId, group, loading } = useCuratorGroup();
