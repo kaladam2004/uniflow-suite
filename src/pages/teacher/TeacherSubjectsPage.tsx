@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { PremiumCard } from "@/components/ui/PremiumCard";
@@ -10,6 +11,7 @@ import { cn } from "@/lib/utils";
 
 export default function TeacherSubjectsPage() {
   const { user } = useAuth();
+  const navigate = useNavigate();
 
   const { data: loads = [], isLoading } = useQuery({
     queryKey: ["teacher-loads", user?.id],
@@ -103,7 +105,12 @@ export default function TeacherSubjectsPage() {
                         </Badge>
                       </td>
                       <td className="text-right">
-                        <Button variant="ghost" size="sm" className="h-8 text-[11px] font-black tracking-widest text-primary uppercase hover:bg-primary/5">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-8 text-[11px] font-black tracking-widest text-primary uppercase hover:bg-primary/5"
+                          onClick={() => navigate(`/teacher/journal?group=${r.group?.id}&subject=${r.subject?.id}&load=${r.id}`)}
+                        >
                           Журнал <ChevronRight className="h-3.5 w-3.5 ml-1" />
                         </Button>
                       </td>

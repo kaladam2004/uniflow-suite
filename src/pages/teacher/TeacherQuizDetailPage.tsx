@@ -50,6 +50,7 @@ export default function TeacherQuizDetailPage() {
 
   const publishMut = useMutation({
     mutationFn: async () => {
+      if (!questions?.length) throw new Error("Нашр мумкин нест — саволҳо ҳанӯз тавлид нашудаанд");
       const { error } = await supabase
         .from("quiz_sets")
         .update({ status: "published", published_at: new Date().toISOString() })

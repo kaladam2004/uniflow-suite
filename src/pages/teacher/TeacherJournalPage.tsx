@@ -155,9 +155,12 @@ export default function TeacherJournalPage() {
     return () => { cancelled = true; };
   }, [groupId, subjectId, semesterId, monthDate, scheduleLessons]);
 
-  // Ensure / get a lesson_instance for date
+  // Ensure / get a lesson_instance for date — uses the matching weekday lesson
   const ensureInstance = async (date: string): Promise<string | null> => {
-    const lessonId = scheduleLessons[0]?.id;
+    const dayOfWeek = new Date(date + "T00:00:00").getDay();
+    const weekday = WEEKDAY_KEYS[dayOfWeek];
+    const matchingLesson = (scheduleLessons as any[]).find(l => l.weekday === weekday);
+    const lessonId = matchingLesson?.id ?? (scheduleLessons as any[])[0]?.id;
     if (!lessonId) return null;
     const { data: ex } = await supabase
       .from("lesson_instances").select("id")

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Lock, Save, Unlock, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -140,22 +141,26 @@ export default function RatingsPage() {
     void loadData();
   };
 
-  const avg = (sid: string) => {
+  const avgNum = (sid: string): number | null => {
     const r1 = ratingFor(sid, "R1");
     const r2 = ratingFor(sid, "R2");
-    if (!r1 && !r2) return "—";
     const vals = [r1?.score, r2?.score].filter((v) => v !== undefined && v !== null && v !== -1) as number[];
-    if (!vals.length) return "—";
-    return (vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(1);
+    if (!vals.length) return null;
+    return vals.reduce((a, b) => a + b, 0) / vals.length;
+  };
+
+  const avg = (sid: string): string => {
+    const n = avgNum(sid);
+    return n !== null ? n.toFixed(1) : "—";
   };
 
   const statusLabel = (sid: string) => {
-    const a = avg(sid);
-    if (a === "—") return { text: "Йўқ", cls: "text-gray-400" };
-    const n = Number(a);
-    if (n >= 86) return { text: "Аъло",  cls: "text-blue-600 font-semibold" };
-    if (n >= 71) return { text: "Хуб",   cls: "text-green-600 font-semibold" };
-    if (n >= 56) return { text: "Қонеъ", cls: "text-orange-500 font-semibold" };
+    const n = avgNum(sid);
+    if (n === null) return { text: "Йўқ", cls: "text-gray-400" };
+    if (n >= 90) return { text: "Аъло",   cls: "text-emerald-600 font-semibold" };
+    if (n >= 76) return { text: "Хуб",    cls: "text-blue-600 font-semibold" };
+    if (n >= 70) return { text: "Қонеъ",  cls: "text-amber-500 font-semibold" };
+    if (n >= 50) return { text: "Заиф",   cls: "text-orange-500 font-semibold" };
     return { text: "Норасо", cls: "text-red-500 font-semibold" };
   };
 
@@ -183,11 +188,28 @@ export default function RatingsPage() {
             }}>
             <Download className="h-4 w-4 mr-2" /> Экспорт (CSV)
           </Button>
-          <Button size="sm" className="bg-[#1e3a8a] hover:bg-[#1e40af] text-white"
-            onClick={saveAll} disabled={saving || isAnyLocked || !groupId || !subjectId || !isPeriodActive}>
-            <Save className="h-4 w-4 mr-2" />
-            {saving ? "Сабт..." : "Ирсол рейтинг"}
-          </Button>
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span>
+                  <Button size="sm" className="bg-[#1e3a8a] hover:bg-[#1e40af] text-white"
+                    onClick={saveAll}
+                    disabled={saving || isAnyLocked || !groupId || !subjectId || !isPeriodActive}>
+                    <Save className="h-4 w-4 mr-2" />
+                    {saving ? "Сабт..." : "Ирсол рейтинг"}
+                  </Button>
+                </span>
+              </TooltipTrigger>
+              {(isAnyLocked || !groupId || !subjectId || !isPeriodActive) && (
+                <TooltipContent>
+                  {!groupId ? "Гурӯҳро интихоб кунед" :
+                   !subjectId ? "Фанро интихоб кунед" :
+                   !isPeriodActive ? "Давраи баҳогузорӣ фаъол нест" :
+                   "Баҳоҳо қулф шудаанд"}
+                </TooltipContent>
+              )}
+            </Tooltip>
+          </TooltipProvider>
         </div>
       </div>
 
@@ -331,7 +353,7 @@ export default function RatingsPage() {
 
       {/* Formula */}
       <p className="text-xs text-gray-400 px-1">
-        Хисоб формула: [(R1 + R2) / 4 + 1] × (Имтиҳон / 2) → Ниҳоӣ
+        Хисоб формула: ((R1 + R2) / 4 − 1) + (Имтиҳон / 2 + 1) → Ниҳоӣ · A≥90 · B≥76 · C≥70 · D≥50 · F&lt;50
       </p>
     </div>
   );

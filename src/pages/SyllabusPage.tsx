@@ -1,6 +1,7 @@
 import { useState, useMemo, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
+import { confirmDialog } from "@/lib/confirmDialog";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -65,6 +66,8 @@ export default function SyllabusPage() {
   const [activeSection, setActiveSection] = useState("general");
   const [aiWizardSyllabus, setAiWizardSyllabus] = useState<any>(null);
   const [createOpen, setCreateOpen] = useState(false);
+  const [topicDialog, setTopicDialog] = useState(false);
+  const [topicForm, setTopicForm] = useState({ week_number: "", topic_tg: "", topic_ru: "", lesson_kind: "lecture", hours: "2" });
   const [newLoadId, setNewLoadId] = useState("");
 
   // Local form state for the editor
@@ -188,6 +191,36 @@ export default function SyllabusPage() {
     setActiveSection("general");
   };
 
+  const addTopic = useMutation({
+    mutationFn: async () => {
+      if (!topicForm.topic_tg || !topicForm.week_number) throw new Error("Ҳафта рақами ва мавзӯи тоҷикӣ зарур");
+      const { error } = await supabase.from("syllabus_topics").insert({
+        syllabus_id: selectedSyllabus.id,
+        week_number: Number(topicForm.week_number),
+        topic_tg: topicForm.topic_tg,
+        topic_ru: topicForm.topic_ru || topicForm.topic_tg,
+        lesson_kind: topicForm.lesson_kind,
+        hours: Number(topicForm.hours) || 2,
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      refetchTopics();
+      setTopicDialog(false);
+      setTopicForm({ week_number: "", topic_tg: "", topic_ru: "", lesson_kind: "lecture", hours: "2" });
+      toast.success("Мавзӯъ илова шуд");
+    },
+    onError: (e: any) => toast.error(e.message),
+  });
+
+  const deleteTopic = async (topicId: string) => {
+    if (!await confirmDialog("Мавзӯъни ҳазф кунем?")) return;
+    const { error } = await supabase.from("syllabus_topics").delete().eq("id", topicId);
+    if (error) return toast.error(error.message);
+    toast.success("Ҳазф шуд");
+    refetchTopics();
+  };
+
   const saveSyllabus = useMutation({
     mutationFn: async () => {
       // Save all editable section fields
@@ -213,6 +246,7 @@ export default function SyllabusPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["syllabi"] });
+      setSelectedSyllabus((prev: any) => ({ ...prev, ...formData }));
       toast.success("Силлабус муваффақият захира шуд ✓");
     },
     onError: (e: any) => toast.error(e.message),
@@ -377,11 +411,11 @@ export default function SyllabusPage() {
                           <p className="font-bold text-slate-700 truncate">{t.topic_tg}</p>
                           <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest mt-0.5">{t.lesson_kind} · {t.hours} СОАТ</p>
                         </div>
-                        {canEdit && <Button variant="ghost" size="icon" className="text-slate-300 hover:text-rose-500"><Trash2 className="h-4 w-4" /></Button>}
+                        {canEdit && <Button variant="ghost" size="icon" className="text-slate-300 hover:text-rose-500" onClick={() => deleteTopic(t.id)}><Trash2 className="h-4 w-4" /></Button>}
                       </div>
                     ))}
                     {canEdit && (
-                      <Button variant="outline" className="w-full h-14 rounded-3xl border-dashed border-slate-200 text-slate-400 hover:text-indigo-600 hover:border-indigo-200">
+                      <Button variant="outline" className="w-full h-14 rounded-3xl border-dashed border-slate-200 text-slate-400 hover:text-indigo-600 hover:border-indigo-200" onClick={() => setTopicDialog(true)}>
                         <Plus className="h-4 w-4 mr-2" /> ИЛОВАИ МАВЗӮЪИ НАВ
                       </Button>
                     )}
@@ -637,6 +671,38 @@ export default function SyllabusPage() {
         onCompleted={() => queryClient.invalidateQueries({ queryKey: ["syllabi"] })}
       />
     )}
+
+    {/* Topic add dialog */}
+    <Dialog open={topicDialog} onOpenChange={o => { if (!o) { setTopicDialog(false); setTopicForm({ week_number: "", topic_tg: "", topic_ru: "", lesson_kind: "lecture", hours: "2" }); } }}>
+      <DialogContent className="rounded-2xl">
+        <DialogHeader><DialogTitle>Мавзӯъи нав илова кардан</DialogTitle></DialogHeader>
+        <div className="space-y-3">
+          <div className="grid grid-cols-2 gap-3">
+            <div><Label className="text-xs">Ҳафта *</Label><Input className="h-9 mt-1" type="number" min={1} max={32} value={topicForm.week_number} onChange={e => setTopicForm(p => ({ ...p, week_number: e.target.value }))} placeholder="1" /></div>
+            <div><Label className="text-xs">Соатҳо</Label><Input className="h-9 mt-1" type="number" min={1} max={8} value={topicForm.hours} onChange={e => setTopicForm(p => ({ ...p, hours: e.target.value }))} /></div>
+          </div>
+          <div><Label className="text-xs">Мавзӯъ (тоҷикӣ) *</Label><Input className="h-9 mt-1" value={topicForm.topic_tg} onChange={e => setTopicForm(p => ({ ...p, topic_tg: e.target.value }))} /></div>
+          <div><Label className="text-xs">Мавзӯъ (русӣ)</Label><Input className="h-9 mt-1" value={topicForm.topic_ru} onChange={e => setTopicForm(p => ({ ...p, topic_ru: e.target.value }))} /></div>
+          <div><Label className="text-xs">Намуди дарс</Label>
+            <Select value={topicForm.lesson_kind} onValueChange={v => setTopicForm(p => ({ ...p, lesson_kind: v }))}>
+              <SelectTrigger className="h-9 mt-1"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="lecture">Маъруза</SelectItem>
+                <SelectItem value="seminar">Семинар</SelectItem>
+                <SelectItem value="lab">Лаборатория</SelectItem>
+                <SelectItem value="practice">Амалия</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => setTopicDialog(false)}>Бекор</Button>
+          <Button disabled={addTopic.isPending} onClick={() => addTopic.mutate()}>
+            {addTopic.isPending ? "Сабт..." : "Илова кардан"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
     </>
   );
 }

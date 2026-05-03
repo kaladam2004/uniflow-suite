@@ -9,7 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { BookOpen, Plus, Clock, CheckCircle, Send, FileUp, FileText, ChevronRight } from "lucide-react";
+import { BookOpen, Plus, Clock, CheckCircle, Send, FileUp, FileText, ChevronRight, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { PremiumCard } from "@/components/ui/PremiumCard";
 
@@ -153,10 +153,12 @@ export default function HomeworkPage() {
 
   const submitHw = useMutation({
     mutationFn: async (assignmentId: string) => {
-      const isLate = submitSheet?.due_date && new Date() > new Date(submitSheet.due_date);
+      if (!submitForm.file_url && !submitForm.text_answer) {
+        throw new Error("Файл ё матнли ҷавоб киритинг");
+      }
+      const isLate = submitSheet?.due_date && new Date().toISOString() > new Date(submitSheet.due_date).toISOString();
       const { error } = await supabase.from("homework_submissions").upsert({
         assignment_id: assignmentId,
-        homework_id: assignmentId,
         student_id: myStudent!.id,
         file_url: submitForm.file_url || null,
         text_answer: submitForm.text_answer || null,
@@ -559,9 +561,10 @@ export default function HomeworkPage() {
             <Button variant="outline" className="flex-1 sm:flex-none" onClick={() => setSubmitSheet(null)}>Бекор кардан</Button>
             <Button
               className="flex-1 sm:flex-none premium-btn-primary"
-              onClick={() => { if (!submitForm.file_url && !submitForm.text_answer) return; submitHw.mutate(submitSheet.id); }}
+              onClick={() => submitHw.mutate(submitSheet.id)}
               disabled={submitHw.isPending}
             >
+              {submitHw.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
               Ирсол кардан
             </Button>
           </SheetFooter>

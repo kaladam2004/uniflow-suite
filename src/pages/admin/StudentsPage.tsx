@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Plus, UserPlus, KeyRound, Search, GraduationCap, Loader2 } from "lucide-react";
+import { Plus, UserPlus, KeyRound, Search, GraduationCap, Loader2, Pencil } from "lucide-react";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -86,6 +86,10 @@ export default function StudentsPage() {
   const [tempPassword, setTempPassword] = useState<{ email: string; password: string } | null>(null);
   const [filterFac, setFilterFac] = useState<string>("all");
   const [search, setSearch] = useState("");
+  const [editTarget, setEditTarget] = useState<Student | null>(null);
+  const [editFacultyId, setEditFacultyId] = useState("");
+  const [editForm, setEditForm] = useState({ group_id: "", course: 1, study_form: "full_time" as StudyForm, funding_type: "budget" as FundingType, status: "active" as StudentStatus });
+  const [editSaving, setEditSaving] = useState(false);
 
   const form = useForm<StudentFormValues>({
     resolver: zodResolver(studentSchema),
@@ -160,7 +164,38 @@ export default function StudentsPage() {
     }
   };
 
+  const openEdit = (s: Student) => {
+    const fac = faculties.find(f => f.id === s.faculty_id);
+    setEditTarget(s);
+    setEditFacultyId(s.faculty_id ?? "");
+    setEditForm({ group_id: s.group_id, course: s.course, study_form: s.study_form, funding_type: s.funding_type, status: s.status });
+  };
+
+  const onEditSubmit = async () => {
+    if (!editTarget || !editForm.group_id) { toast.error("Гурӯҳро интихоб кунед"); return; }
+    setEditSaving(true);
+    try {
+      const { error } = await supabase.from("students").update({
+        group_id: editForm.group_id,
+        faculty_id: editFacultyId || editTarget.faculty_id,
+        course: editForm.course,
+        study_form: editForm.study_form,
+        funding_type: editForm.funding_type,
+        status: editForm.status,
+      }).eq("id", editTarget.id);
+      if (error) throw error;
+      toast.success("Маълумот навсозӣ шуд");
+      setEditTarget(null);
+      void load();
+    } catch (e: any) {
+      toast.error(e.message);
+    } finally {
+      setEditSaving(false);
+    }
+  };
+
   const filteredGroups = facultyId ? groups.filter((g) => g.faculty_id === facultyId) : groups;
+  const editFilteredGroups = editFacultyId ? groups.filter((g) => g.faculty_id === editFacultyId) : groups;
   
   let visible = filterFac === "all" ? students : students.filter((s) => s.faculty_id === filterFac);
   if (search.trim()) {
@@ -236,6 +271,7 @@ export default function StudentsPage() {
                 <th>{t("students.studyForm")}</th>
                 <th>{t("students.fundingType")}</th>
                 <th>{t("common.status")}</th>
+                <th></th>
               </tr>
             </thead>
             <tbody>
@@ -249,11 +285,12 @@ export default function StudentsPage() {
                     <td><Skeleton className="h-5 w-24" /></td>
                     <td><Skeleton className="h-5 w-24" /></td>
                     <td><Skeleton className="h-5 w-16" /></td>
+                    <td></td>
                   </tr>
                 ))
               ) : error ? (
                 <tr>
-                  <td colSpan={7} className="text-center py-12 text-destructive">
+                  <td colSpan={8} className="text-center py-12 text-destructive">
                     <div className="flex flex-col items-center gap-2">
                       <div className="h-8 w-8 rounded-full bg-destructive/10 flex items-center justify-center">
                         <span className="text-destructive text-lg">!</span>
@@ -268,7 +305,7 @@ export default function StudentsPage() {
                 </tr>
               ) : visible.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="text-center py-12 text-muted-foreground">
+                  <td colSpan={8} className="text-center py-12 text-muted-foreground">
                     <div className="flex flex-col items-center gap-2">
                       <GraduationCap className="h-8 w-8 opacity-20" />
                       <p>Донишҷӯён ёфт нашуданд</p>
@@ -295,6 +332,14 @@ export default function StudentsPage() {
                         <Badge className={`smart-badge ${s.status === 'active' ? 'smart-badge--success' : s.status === 'graduated' ? 'smart-badge--violet' : 'smart-badge--danger'}`}>
                           {labels.studentStatus(s.status)}
                         </Badge>
+                      </td>
+                      <td className="text-right">
+                        <button
+                          onClick={() => openEdit(s)}
+                          className="opacity-0 group-hover:opacity-100 transition-opacity inline-flex items-center gap-1 text-xs text-blue-500 hover:text-blue-700 px-2 py-1 rounded"
+                        >
+                          <Pencil className="h-3.5 w-3.5" /> Таҳрир
+                        </button>
                       </td>
                     </tr>
                   );
@@ -486,6 +531,78 @@ export default function StudentsPage() {
             <Button type="submit" form="student-create-form" className="premium-btn-primary" disabled={creating}>
               {creating && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               {creating ? "Дар ҳоли эҷод..." : "Эҷод кардан"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Dialog */}
+      <Dialog open={!!editTarget} onOpenChange={o => { if (!o) setEditTarget(null); }}>
+        <DialogContent className="sm:max-w-[500px]">
+          <DialogHeader>
+            <DialogTitle>Донишҷӯро таҳрир кардан</DialogTitle>
+            <DialogDescription className="text-xs">
+              {editTarget && (() => { const p = profiles.get(editTarget.user_id); return p ? `${p.last_name ?? ""} ${p.first_name ?? ""}`.trim() : editTarget.student_id_number; })()}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <div className="grid grid-cols-2 gap-4">
+              <div className="col-span-2">
+                <Label className="text-xs mb-1 block">Факултет</Label>
+                <Select value={editFacultyId} onValueChange={v => { setEditFacultyId(v); setEditForm(p => ({ ...p, group_id: "" })); }}>
+                  <SelectTrigger><SelectValue placeholder="Интихоб кунед…" /></SelectTrigger>
+                  <SelectContent>{faculties.map(f => <SelectItem key={f.id} value={f.id}>{i18n.language === "ru" ? f.name_ru : f.name_tg}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+              <div className="col-span-2">
+                <Label className="text-xs mb-1 block">Гурӯҳ *</Label>
+                <Select value={editForm.group_id} onValueChange={v => {
+                  const g = groups.find(x => x.id === v);
+                  setEditForm(p => ({ ...p, group_id: v, course: g?.course ?? p.course }));
+                }}>
+                  <SelectTrigger><SelectValue placeholder="Гурӯҳ…" /></SelectTrigger>
+                  <SelectContent>{editFilteredGroups.map(g => <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label className="text-xs mb-1 block">Курс</Label>
+                <Select value={String(editForm.course)} onValueChange={v => setEditForm(p => ({ ...p, course: Number(v) }))}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>{[1,2,3,4,5,6].map(c => <SelectItem key={c} value={String(c)}>{c}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label className="text-xs mb-1 block">Ҳолат</Label>
+                <Select value={editForm.status} onValueChange={v => setEditForm(p => ({ ...p, status: v as StudentStatus }))}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {(["applicant","active","academic_leave","expelled","graduated","transferred"] as StudentStatus[]).map(s => (
+                      <SelectItem key={s} value={s}>{labels.studentStatus(s)}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label className="text-xs mb-1 block">Шакли таҳсил</Label>
+                <Select value={editForm.study_form} onValueChange={v => setEditForm(p => ({ ...p, study_form: v as StudyForm }))}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>{STUDY_FORMS.map(s => <SelectItem key={s} value={s}>{labels.studyForm(s)}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label className="text-xs mb-1 block">Маблағгузорӣ</Label>
+                <Select value={editForm.funding_type} onValueChange={v => setEditForm(p => ({ ...p, funding_type: v as FundingType }))}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>{FUNDING_TYPES.map(f => <SelectItem key={f} value={f}>{labels.fundingType(f)}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditTarget(null)}>Бекор</Button>
+            <Button disabled={editSaving} onClick={onEditSubmit} className="premium-btn-primary">
+              {editSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Сабт кардан
             </Button>
           </DialogFooter>
         </DialogContent>

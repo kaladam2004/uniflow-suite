@@ -8,7 +8,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Plus, FileText, Sparkles, Clock, Loader2, Trash2, Eye, ArrowRight } from "lucide-react";
+import { Plus, FileText, Sparkles, Clock, Loader2, Trash2, ArrowRight } from "lucide-react";
 import { toast } from "sonner";
 import { formatDistanceToNow } from "date-fns";
 
@@ -117,11 +117,6 @@ export default function TeacherQuizListPage() {
                       </div>
                     </div>
                     <div className="flex items-center gap-1">
-                      <Button variant="ghost" size="icon" asChild>
-                        <Link to={`/teacher/quizzes/${q.id}`}>
-                          <Eye className="h-4 w-4" />
-                        </Link>
-                      </Button>
                       <Button
                         variant="ghost"
                         size="icon"

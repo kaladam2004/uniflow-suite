@@ -10,8 +10,9 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { TrendingUp, Plus, Play, Square, AlertCircle } from "lucide-react";
+import { TrendingUp, Plus, Play, Square, AlertCircle, Pencil, Trash2, Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { confirmDialog } from "@/lib/confirmDialog";
 
 const STATUS_VARIANTS: Record<string, "default"|"secondary"|"destructive"|"outline"> = {
   draft: "secondary", active: "default", closed: "outline", archived: "secondary",
@@ -26,6 +27,8 @@ export default function RatingPeriodsPage() {
   const canManage = hasAnyRole(["super_admin", "dean", "vice_dean"]);
   const [createDialog, setCreateDialog] = useState(false);
   const [form, setForm] = useState({ semester_id: "", kind: "R1", start_date: "", end_date: "" });
+  const [editTarget, setEditTarget] = useState<any>(null);
+  const [editForm, setEditForm] = useState({ start_date: "", end_date: "" });
 
   const { data: currentSemester } = useQuery({
     queryKey: ["current-semester"],
@@ -59,6 +62,30 @@ export default function RatingPeriodsPage() {
     onSuccess: () => { qc.invalidateQueries({ queryKey: ["rating-periods"] }); setCreateDialog(false); toast.success("Давра сохта шуд"); setForm({ semester_id: "", kind: "R1", start_date: "", end_date: "" }); },
     onError: (e: any) => toast.error(e.message),
   });
+
+  const updatePeriod = useMutation({
+    mutationFn: async () => {
+      if (!editForm.start_date || !editForm.end_date) throw new Error("Санаҳоро пур кунед");
+      const { error } = await supabase.from("rating_periods").update({
+        start_date: editForm.start_date,
+        end_date: editForm.end_date,
+      }).eq("id", editTarget.id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["rating-periods"] });
+      setEditTarget(null);
+      toast.success("Давра навсозӣ шуд");
+    },
+    onError: (e: any) => toast.error(e.message),
+  });
+
+  const deletePeriod = async (id: string) => {
+    if (!await confirmDialog("Давраро ҳазф кунем? Ин амал барнагардонидашаванда аст.")) return;
+    const { error } = await supabase.from("rating_periods").delete().eq("id", id);
+    if (error) toast.error(error.message);
+    else { qc.invalidateQueries({ queryKey: ["rating-periods"] }); toast.success("Ҳазф шуд"); }
+  };
 
   const updateStatus = useMutation({
     mutationFn: async ({ id, status }: { id: string; status: string }) => {
@@ -123,16 +150,26 @@ export default function RatingPeriodsPage() {
                   <td className="text-xs font-medium text-muted-foreground">{p.activator ? `${p.activator.last_name} ${p.activator.first_name}` : "—"}</td>
                   {canManage && (
                     <td className="text-right">
-                      {p.status === "draft" && (
-                        <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 h-8 text-xs font-bold shadow-sm" onClick={() => updateStatus.mutate({ id: p.id, status: "active" })}>
-                          <Play className="h-3 w-3 mr-1" />Фаъол кардан
-                        </Button>
-                      )}
-                      {p.status === "active" && (
-                        <Button size="sm" variant="outline" className="h-8 text-xs font-bold" onClick={() => updateStatus.mutate({ id: p.id, status: "closed" })}>
-                          <Square className="h-3 w-3 mr-1" />Бастан
-                        </Button>
-                      )}
+                      <div className="flex items-center justify-end gap-1.5">
+                        {p.status === "draft" && (
+                          <>
+                            <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 h-8 text-xs font-bold shadow-sm" onClick={() => updateStatus.mutate({ id: p.id, status: "active" })}>
+                              <Play className="h-3 w-3 mr-1" />Фаъол кардан
+                            </Button>
+                            <Button size="sm" variant="outline" className="h-8 w-8 p-0" title="Таҳрир" onClick={() => { setEditTarget(p); setEditForm({ start_date: p.start_date ?? "", end_date: p.end_date ?? "" }); }}>
+                              <Pencil className="h-3.5 w-3.5" />
+                            </Button>
+                            <Button size="sm" variant="outline" className="h-8 w-8 p-0 text-red-500 hover:text-red-700 hover:border-red-300" title="Ҳазф" onClick={() => deletePeriod(p.id)}>
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </Button>
+                          </>
+                        )}
+                        {p.status === "active" && (
+                          <Button size="sm" variant="outline" className="h-8 text-xs font-bold" onClick={() => updateStatus.mutate({ id: p.id, status: "closed" })}>
+                            <Square className="h-3 w-3 mr-1" />Бастан
+                          </Button>
+                        )}
+                      </div>
                     </td>
                   )}
                 </tr>
@@ -141,6 +178,25 @@ export default function RatingPeriodsPage() {
           </table>
         </div>
       </PremiumCard>
+
+      {/* Edit Dialog */}
+      <Dialog open={!!editTarget} onOpenChange={o => { if (!o) setEditTarget(null); }}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Давраро таҳрир кардан</DialogTitle></DialogHeader>
+          <div className="space-y-3">
+            <div className="grid grid-cols-2 gap-2">
+              <div><Label>Санаи оғоз *</Label><Input type="date" value={editForm.start_date} onChange={e => setEditForm(p => ({ ...p, start_date: e.target.value }))} /></div>
+              <div><Label>Санаи анҷом *</Label><Input type="date" value={editForm.end_date} onChange={e => setEditForm(p => ({ ...p, end_date: e.target.value }))} /></div>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditTarget(null)}>Бекор</Button>
+            <Button disabled={updatePeriod.isPending} onClick={() => updatePeriod.mutate()}>
+              {updatePeriod.isPending ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Сабт...</> : "Сабт кардан"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={createDialog} onOpenChange={setCreateDialog}>
         <DialogContent>

@@ -8,8 +8,9 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Megaphone, Plus, Pin, Clock, Trash2 } from "lucide-react";
+import { Megaphone, Plus, Pin, Clock, Trash2, Pencil } from "lucide-react";
 import { toast } from "sonner";
+import { confirmDialog } from "@/lib/confirmDialog";
 
 const AUDIENCE_LABELS: Record<string, string> = {
   all: "Ҳама", students: "Донишҷӯён", teachers: "Омӯзгорон",
@@ -23,12 +24,15 @@ const AUDIENCE_STYLE: Record<string, string> = {
   staff: "bg-gray-100 text-gray-600",
 };
 
+const EMPTY_FORM = { title: "", body: "", audience: "all", is_pinned: false, expires_at: "" };
+
 export default function AnnouncementsPage() {
   const { user, hasAnyRole } = useAuth();
   const qc = useQueryClient();
   const canCreate = hasAnyRole(["super_admin", "rector", "dean", "vice_dean", "head_of_department", "registrar"]);
   const [dialog, setDialog] = useState(false);
-  const [form, setForm] = useState({ title: "", body: "", audience: "all", is_pinned: false, expires_at: "" });
+  const [editTarget, setEditTarget] = useState<any>(null);
+  const [form, setForm] = useState({ ...EMPTY_FORM });
 
   const { data: announcements = [], isLoading } = useQuery({
     queryKey: ["announcements"],
@@ -43,8 +47,17 @@ export default function AnnouncementsPage() {
     },
   });
 
+  const openCreate = () => { setEditTarget(null); setForm({ ...EMPTY_FORM }); setDialog(true); };
+  const openEdit   = (a: any) => {
+    setEditTarget(a);
+    setForm({ title: a.title, body: a.body, audience: a.audience, is_pinned: a.is_pinned, expires_at: a.expires_at?.slice(0, 10) ?? "" });
+    setDialog(true);
+  };
+
   const create = useMutation({
     mutationFn: async () => {
+      if (!form.title.trim()) throw new Error("Сарлавҳа зарур");
+      if (!form.body.trim()) throw new Error("Матн зарур");
       const { error } = await supabase.from("announcements").insert({
         title: form.title,
         body: form.body,
@@ -59,8 +72,28 @@ export default function AnnouncementsPage() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["announcements"] });
       setDialog(false);
-      setForm({ title: "", body: "", audience: "all", is_pinned: false, expires_at: "" });
       toast.success("Эъломия нашр шуд");
+    },
+    onError: (e: any) => toast.error(e.message),
+  });
+
+  const update = useMutation({
+    mutationFn: async () => {
+      if (!form.title.trim()) throw new Error("Сарлавҳа зарур");
+      if (!form.body.trim()) throw new Error("Матн зарур");
+      const { error } = await supabase.from("announcements").update({
+        title: form.title,
+        body: form.body,
+        audience: form.audience as any,
+        is_pinned: form.is_pinned,
+        expires_at: form.expires_at || null,
+      } as any).eq("id", editTarget.id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["announcements"] });
+      setDialog(false);
+      toast.success("Эъломия янгиланди");
     },
     onError: (e: any) => toast.error(e.message),
   });
@@ -74,8 +107,13 @@ export default function AnnouncementsPage() {
     onError: () => toast.error("Хато"),
   });
 
-  const pinned = announcements.filter((a: any) => a.is_pinned);
+  const handleDelete = async (id: string) => {
+    if (await confirmDialog("Эъломияни ҳазф кунем?")) remove.mutate(id);
+  };
+
+  const pinned  = announcements.filter((a: any) => a.is_pinned);
   const regular = announcements.filter((a: any) => !a.is_pinned);
+  const isPending = create.isPending || update.isPending;
 
   return (
     <div className="space-y-5">
@@ -86,19 +124,14 @@ export default function AnnouncementsPage() {
           <span className="text-xs bg-gray-100 text-gray-500 px-2 py-0.5 rounded-full font-medium">{announcements.length}</span>
         </div>
         {canCreate && (
-          <Button
-            onClick={() => setDialog(true)}
-            className="bg-[#1e3a8a] hover:bg-[#1e40af] text-white h-9 px-4 rounded-lg text-sm flex items-center gap-2"
-          >
+          <Button onClick={openCreate} className="bg-[#1e3a8a] hover:bg-[#1e40af] text-white h-9 px-4 rounded-lg text-sm flex items-center gap-2">
             <Plus className="h-4 w-4" /> Эъломия илова кардан
           </Button>
         )}
       </div>
 
       {isLoading ? (
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-10 text-center text-sm text-gray-400">
-          Боркунӣ…
-        </div>
+        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-10 text-center text-sm text-gray-400">Боркунӣ…</div>
       ) : announcements.length === 0 ? (
         <div className="bg-white rounded-2xl border border-gray-200 shadow-sm py-20 text-center">
           <Megaphone className="h-12 w-12 mx-auto mb-3 text-gray-200" />
@@ -106,7 +139,6 @@ export default function AnnouncementsPage() {
         </div>
       ) : (
         <div className="space-y-4">
-          {/* Pinned */}
           {pinned.length > 0 && (
             <div className="space-y-3">
               <div className="flex items-center gap-2">
@@ -114,29 +146,29 @@ export default function AnnouncementsPage() {
                 <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Сабтшуда</span>
               </div>
               {pinned.map((a: any) => (
-                <ACard key={a.id} a={a} canCreate={canCreate} onDelete={() => remove.mutate(a.id)} isPinned />
+                <ACard key={a.id} a={a} canCreate={canCreate} onEdit={() => openEdit(a)} onDelete={() => handleDelete(a.id)} isPinned />
               ))}
             </div>
           )}
-
-          {/* Regular */}
           {regular.length > 0 && (
             <div className="space-y-3">
-              {pinned.length > 0 && (
-                <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide block">Ҳама эъломияҳо</span>
-              )}
+              {pinned.length > 0 && <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide block">Ҳама эъломияҳо</span>}
               {regular.map((a: any) => (
-                <ACard key={a.id} a={a} canCreate={canCreate} onDelete={() => remove.mutate(a.id)} />
+                <ACard key={a.id} a={a} canCreate={canCreate} onEdit={() => openEdit(a)} onDelete={() => handleDelete(a.id)} />
               ))}
             </div>
           )}
         </div>
       )}
 
-      {/* Create Dialog */}
-      <Dialog open={dialog} onOpenChange={setDialog}>
+      {/* Create / Edit Dialog */}
+      <Dialog open={dialog} onOpenChange={o => { if (!o) { setDialog(false); setEditTarget(null); } }}>
         <DialogContent className="max-w-lg rounded-2xl">
-          <DialogHeader><DialogTitle className="text-lg font-bold text-gray-800">Эъломияи нав</DialogTitle></DialogHeader>
+          <DialogHeader>
+            <DialogTitle className="text-lg font-bold text-gray-800">
+              {editTarget ? "Эъломияни таҳрир кардан" : "Эъломияи нав"}
+            </DialogTitle>
+          </DialogHeader>
           <div className="space-y-3">
             <div>
               <Label className="text-xs text-gray-500 mb-1 block">Сарлавҳа *</Label>
@@ -161,13 +193,7 @@ export default function AnnouncementsPage() {
                 <Input type="date" value={form.expires_at} onChange={e => setForm(p => ({ ...p, expires_at: e.target.value }))} className="rounded-lg border-gray-200" />
               </div>
               <div className="flex items-center gap-2 pt-5">
-                <input
-                  type="checkbox"
-                  id="pinned"
-                  checked={form.is_pinned}
-                  onChange={e => setForm(p => ({ ...p, is_pinned: e.target.checked }))}
-                  className="w-4 h-4 rounded accent-[#1e3a8a]"
-                />
+                <input type="checkbox" id="pinned" checked={form.is_pinned} onChange={e => setForm(p => ({ ...p, is_pinned: e.target.checked }))} className="w-4 h-4 rounded accent-[#1e3a8a]" />
                 <Label htmlFor="pinned" className="text-sm cursor-pointer">Сабт кардан</Label>
               </div>
             </div>
@@ -175,11 +201,11 @@ export default function AnnouncementsPage() {
           <DialogFooter className="gap-2">
             <Button variant="outline" onClick={() => setDialog(false)} className="rounded-lg">Бекор</Button>
             <Button
-              onClick={() => { if (!form.title || !form.body) return; create.mutate(); }}
-              disabled={create.isPending}
+              onClick={() => editTarget ? update.mutate() : create.mutate()}
+              disabled={isPending}
               className="bg-[#1e3a8a] hover:bg-[#1e40af] text-white rounded-lg"
             >
-              Нашр кардан
+              {isPending ? "Сабт..." : editTarget ? "Сабт кардан" : "Нашр кардан"}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -188,7 +214,9 @@ export default function AnnouncementsPage() {
   );
 }
 
-function ACard({ a, canCreate, onDelete, isPinned }: { a: any; canCreate: boolean; onDelete: () => void; isPinned?: boolean }) {
+function ACard({ a, canCreate, onEdit, onDelete, isPinned }: {
+  a: any; canCreate: boolean; onEdit: () => void; onDelete: () => void; isPinned?: boolean;
+}) {
   const expired = a.expires_at && new Date(a.expires_at) < new Date();
   const authorName = [a.author?.last_name, a.author?.first_name].filter(Boolean).join(" ") || "—";
   const dateStr = new Date(a.created_at).toLocaleDateString("ru-RU", { day: "2-digit", month: "short", year: "numeric" });
@@ -207,9 +235,7 @@ function ACard({ a, canCreate, onDelete, isPinned }: { a: any; canCreate: boolea
           <span className={`text-xs px-2.5 py-1 rounded-full font-medium ${AUDIENCE_STYLE[a.audience] ?? "bg-gray-100 text-gray-600"}`}>
             {AUDIENCE_LABELS[a.audience] ?? a.audience}
           </span>
-          {expired && (
-            <span className="text-xs bg-red-100 text-red-600 px-2 py-0.5 rounded-full font-medium">Мӯҳлат гузашт</span>
-          )}
+          {expired && <span className="text-xs bg-red-100 text-red-600 px-2 py-0.5 rounded-full font-medium">Мӯҳлат гузашт</span>}
         </div>
       </div>
 
@@ -218,18 +244,18 @@ function ACard({ a, canCreate, onDelete, isPinned }: { a: any; canCreate: boolea
           <span className="font-medium text-gray-500">{authorName}</span>
           <span>{dateStr}</span>
           {a.expires_at && (
-            <span className="flex items-center gap-1">
-              <Clock className="h-3 w-3" /> То {new Date(a.expires_at).toLocaleDateString("ru-RU")}
-            </span>
+            <span className="flex items-center gap-1"><Clock className="h-3 w-3" /> То {new Date(a.expires_at).toLocaleDateString("ru-RU")}</span>
           )}
         </div>
         {canCreate && (
-          <button
-            onClick={onDelete}
-            className="flex items-center gap-1 text-xs text-red-400 hover:text-red-600 transition-colors"
-          >
-            <Trash2 className="h-3.5 w-3.5" /> Ҳазф
-          </button>
+          <div className="flex items-center gap-2">
+            <button onClick={onEdit} className="flex items-center gap-1 text-xs text-blue-400 hover:text-blue-600 transition-colors">
+              <Pencil className="h-3.5 w-3.5" /> Таҳрир
+            </button>
+            <button onClick={onDelete} className="flex items-center gap-1 text-xs text-red-400 hover:text-red-600 transition-colors">
+              <Trash2 className="h-3.5 w-3.5" /> Ҳазф
+            </button>
+          </div>
         )}
       </div>
     </div>

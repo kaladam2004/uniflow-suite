@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -11,10 +11,11 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   BookOpen, Briefcase, Award, Globe, Link2,
-  Plus, Trash2, GraduationCap, FlaskConical, Printer, User, Camera,
+  Plus, Trash2, GraduationCap, FlaskConical, Printer, User, Camera, Loader2,
 } from "lucide-react";
 import { toast } from "sonner";
 import { initials } from "@/lib/utils";
+import { confirmDialog } from "@/lib/confirmDialog";
 
 const degreeLabel: Record<string, string> = { none: "—", bachelor: "Бакалавр", specialist: "Мутахассис", master: "Магистр", phd: "Номзади илм (PhD)", professor: "Профессор" };
 
@@ -45,6 +46,31 @@ export default function TeacherProfilePage() {
   const isOwner = user?.id === profile?.user_id;
   const isAdmin = hasAnyRole(["super_admin", "rector", "dean", "head_of_department"]);
   const canEdit = isOwner || isAdmin;
+
+  const avatarInputRef = useRef<HTMLInputElement>(null);
+  const [avatarUploading, setAvatarUploading] = useState(false);
+
+  const handleAvatarUpload = async (file: File) => {
+    if (!user?.id) return;
+    if (!file.type.startsWith("image/")) return toast.error("Танҳо расм қабул карда мешавад");
+    if (file.size > 2 * 1024 * 1024) return toast.error("Расм 2 МБ-дан калон бўлмасин");
+    setAvatarUploading(true);
+    try {
+      const ext = file.name.split(".").pop();
+      const path = `${user.id}/avatar.${ext}`;
+      const { error: upErr } = await supabase.storage.from("avatars").upload(path, file, { upsert: true });
+      if (upErr) throw upErr;
+      const { data: { publicUrl } } = supabase.storage.from("avatars").getPublicUrl(path);
+      const { error: dbErr } = await supabase.from("profiles").update({ avatar_url: publicUrl }).eq("user_id", user.id);
+      if (dbErr) throw dbErr;
+      qc.invalidateQueries({ queryKey: ["teacher-profile"] });
+      toast.success("Аватар янгиланди");
+    } catch (e: any) {
+      toast.error(e.message);
+    } finally {
+      setAvatarUploading(false);
+    }
+  };
 
   const [activeTab, setActiveTab] = useState("profile");
   const [eduDialog,    setEduDialog]    = useState(false);
@@ -114,9 +140,22 @@ export default function TeacherProfilePage() {
                 <AvatarFallback className="bg-[#1e3a8a] text-white text-2xl">{initials(profile?.first_name, profile?.last_name)}</AvatarFallback>
               </Avatar>
               {canEdit && (
-                <button className="absolute bottom-1 right-1 bg-white border border-gray-200 rounded-full p-1 shadow-sm hover:bg-gray-50 transition-colors">
-                  <Camera className="h-3.5 w-3.5 text-gray-500" />
-                </button>
+                <>
+                  <button
+                    onClick={() => avatarInputRef.current?.click()}
+                    disabled={avatarUploading}
+                    className="absolute bottom-1 right-1 bg-white border border-gray-200 rounded-full p-1 shadow-sm hover:bg-gray-50 transition-colors disabled:opacity-50"
+                  >
+                    {avatarUploading ? <Loader2 className="h-3.5 w-3.5 animate-spin text-gray-500" /> : <Camera className="h-3.5 w-3.5 text-gray-500" />}
+                  </button>
+                  <input
+                    ref={avatarInputRef}
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={e => { const f = e.target.files?.[0]; if (f) handleAvatarUpload(f); e.target.value = ""; }}
+                  />
+                </>
               )}
             </div>
             <Button variant="outline" size="sm" className="shrink-0 gap-2 mb-1" onClick={() => window.print()}>
@@ -212,7 +251,7 @@ export default function TeacherProfilePage() {
                   {(educations as any[]).map((e: any) => (
                     <div key={e.id} className="flex items-start justify-between p-4 rounded-xl border border-gray-100 bg-gray-50">
                       <div><p className="font-medium text-gray-800">{e.degree} — {e.institution}</p>{e.field && <p className="text-sm text-gray-500">{e.field}</p>}<p className="text-xs text-gray-400 mt-1">{e.start_year} – {e.end_year ?? "…"}</p></div>
-                      {canEdit && <button onClick={() => delEdu.mutate(e.id)} className="text-red-400 hover:text-red-600 p-1"><Trash2 className="h-4 w-4" /></button>}
+                      {canEdit && <button onClick={async () => { if (await confirmDialog("Таҳсилотни ҳазф кунем?")) delEdu.mutate(e.id); }} className="text-red-400 hover:text-red-600 p-1"><Trash2 className="h-4 w-4" /></button>}
                     </div>
                   ))}
                 </div>}
@@ -228,7 +267,7 @@ export default function TeacherProfilePage() {
                   {(experiences as any[]).map((e: any) => (
                     <div key={e.id} className="flex items-start justify-between p-4 rounded-xl border border-gray-100 bg-gray-50">
                       <div><p className="font-medium text-gray-800">{e.position} — {e.organization}</p>{e.description && <p className="text-sm text-gray-500">{e.description}</p>}<p className="text-xs text-gray-400 mt-1">{e.start_date?.slice(0,7)} – {e.is_current ? "ҳозир" : e.end_date?.slice(0,7) ?? "—"}</p></div>
-                      {canEdit && <button onClick={() => delExp.mutate(e.id)} className="text-red-400 hover:text-red-600 p-1"><Trash2 className="h-4 w-4" /></button>}
+                      {canEdit && <button onClick={async () => { if (await confirmDialog("Таҷрибани ҳазф кунем?")) delExp.mutate(e.id); }} className="text-red-400 hover:text-red-600 p-1"><Trash2 className="h-4 w-4" /></button>}
                     </div>
                   ))}
                 </div>}
@@ -244,7 +283,7 @@ export default function TeacherProfilePage() {
                   {(publications as any[]).map((p: any) => (
                     <div key={p.id} className="flex items-start justify-between p-4 rounded-xl border border-gray-100 bg-gray-50">
                       <div><p className="font-medium text-gray-800">{p.title}</p>{p.journal && <p className="text-sm text-gray-500">{p.journal}</p>}<div className="flex gap-3 text-xs text-gray-400 mt-1">{p.year && <span>{p.year}</span>}{p.doi && <a href={`https://doi.org/${p.doi}`} target="_blank" rel="noreferrer" className="text-[#1e3a8a] underline">DOI</a>}</div></div>
-                      {canEdit && <button onClick={() => delPub.mutate(p.id)} className="text-red-400 hover:text-red-600 p-1"><Trash2 className="h-4 w-4" /></button>}
+                      {canEdit && <button onClick={async () => { if (await confirmDialog("Нашрияни ҳазф кунем?")) delPub.mutate(p.id); }} className="text-red-400 hover:text-red-600 p-1"><Trash2 className="h-4 w-4" /></button>}
                     </div>
                   ))}
                 </div>}
@@ -260,7 +299,7 @@ export default function TeacherProfilePage() {
                   {(awards as any[]).map((a: any) => (
                     <div key={a.id} className="flex items-start justify-between p-4 rounded-xl border border-gray-100 bg-gray-50">
                       <div><p className="font-medium text-gray-800">{a.title}</p>{a.issuer && <p className="text-sm text-gray-500">{a.issuer}</p>}{a.year && <p className="text-xs text-gray-400 mt-1">{a.year}</p>}</div>
-                      {canEdit && <button onClick={() => delAward.mutate(a.id)} className="text-red-400 hover:text-red-600 p-1"><Trash2 className="h-4 w-4" /></button>}
+                      {canEdit && <button onClick={async () => { if (await confirmDialog("Мукофотни ҳазф кунем?")) delAward.mutate(a.id); }} className="text-red-400 hover:text-red-600 p-1"><Trash2 className="h-4 w-4" /></button>}
                     </div>
                   ))}
                 </div>}
@@ -311,7 +350,7 @@ export default function TeacherProfilePage() {
                         <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs bg-gray-100 text-gray-700 capitalize">{l.platform}</span>
                         <a href={l.url} target="_blank" rel="noreferrer" className="text-sm text-[#1e3a8a] underline truncate max-w-xs">{l.url}</a>
                       </div>
-                      {canEdit && <button onClick={() => delLink.mutate(l.id)} className="text-red-400 hover:text-red-600 p-1"><Trash2 className="h-4 w-4" /></button>}
+                      {canEdit && <button onClick={async () => { if (await confirmDialog("Ҳаволани ҳазф кунем?")) delLink.mutate(l.id); }} className="text-red-400 hover:text-red-600 p-1"><Trash2 className="h-4 w-4" /></button>}
                     </div>
                   ))}
                 </div>}
@@ -332,7 +371,7 @@ export default function TeacherProfilePage() {
               <div><Label className="text-xs">Соли хатм</Label><Input className="h-9 mt-1" type="number" value={eduForm.end_year} onChange={e => setEduForm(p => ({ ...p, end_year: e.target.value }))} /></div>
             </div>
           </div>
-          <DialogFooter><Button variant="outline" onClick={() => setEduDialog(false)}>Бекор</Button><Button className="bg-[#1e3a8a] text-white" onClick={() => { if (!eduForm.institution || !eduForm.degree) return; addEdu.mutate({ ...eduForm, start_year: eduForm.start_year ? +eduForm.start_year : null, end_year: eduForm.end_year ? +eduForm.end_year : null }); setEduDialog(false); setEduForm({ institution: "", degree: "", field: "", start_year: "", end_year: "" }); }}>Захира</Button></DialogFooter>
+          <DialogFooter><Button variant="outline" onClick={() => setEduDialog(false)}>Бекор</Button><Button className="bg-[#1e3a8a] text-white" disabled={addEdu.isPending} onClick={() => { if (!eduForm.institution || !eduForm.degree) return toast.error("Муассиса ва дараҷа зарур"); addEdu.mutate({ ...eduForm, start_year: eduForm.start_year ? +eduForm.start_year : null, end_year: eduForm.end_year ? +eduForm.end_year : null }, { onSuccess: () => { setEduDialog(false); setEduForm({ institution: "", degree: "", field: "", start_year: "", end_year: "" }); } }); }}>{addEdu.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Захира"}</Button></DialogFooter>
         </DialogContent>
       </Dialog>
 
@@ -347,7 +386,7 @@ export default function TeacherProfilePage() {
             </div>
             <div><Label className="text-xs">Тавсиф</Label><Textarea className="mt-1" value={expForm.description} onChange={e => setExpForm(p => ({ ...p, description: e.target.value }))} rows={2} /></div>
           </div>
-          <DialogFooter><Button variant="outline" onClick={() => setExpDialog(false)}>Бекор</Button><Button className="bg-[#1e3a8a] text-white" onClick={() => { if (!expForm.organization || !expForm.position) return; addExp.mutate(expForm); setExpDialog(false); setExpForm({ organization: "", position: "", start_date: "", end_date: "", description: "" }); }}>Захира</Button></DialogFooter>
+          <DialogFooter><Button variant="outline" onClick={() => setExpDialog(false)}>Бекор</Button><Button className="bg-[#1e3a8a] text-white" disabled={addExp.isPending} onClick={() => { if (!expForm.organization || !expForm.position) return toast.error("Ташкилот ва вазифа зарур"); addExp.mutate(expForm, { onSuccess: () => { setExpDialog(false); setExpForm({ organization: "", position: "", start_date: "", end_date: "", description: "" }); } }); }}>{addExp.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Захира"}</Button></DialogFooter>
         </DialogContent>
       </Dialog>
 

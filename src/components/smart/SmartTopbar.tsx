@@ -61,7 +61,7 @@ export function SmartTopbar({ onSearchClick }: { onSearchClick?: () => void } = 
       .then(({ count }) => setUnread(count ?? 0));
   }, [user]);
 
-  const dateStr = now.toLocaleDateString(lang === "ru" ? "ru-RU" : "ru-RU", {
+  const dateStr = now.toLocaleDateString(lang === "tg" ? "tg-TJ" : "ru-RU", {
     day: "numeric",
     month: "long",
     year: "numeric",

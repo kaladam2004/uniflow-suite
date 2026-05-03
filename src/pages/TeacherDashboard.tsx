@@ -201,19 +201,30 @@ export default function TeacherDashboard() {
                 <li className="p-4"><Skeleton className="h-6 w-full" /></li>
               ) : groupRows.length === 0 ? (
                 <li className="px-4 py-6 text-center text-xs text-muted-foreground">Гурӯҳ нест</li>
-              ) : groupRows.slice(0, 6).map(g => (
-                <li key={g.id}>
-                  <Link to="/teacher/groups" className="flex items-center justify-between px-4 py-2.5 hover:bg-muted/40">
-                    <div className="min-w-0">
-                      <div className="text-sm font-semibold text-foreground">{g.name}</div>
-                      <div className="truncate text-[11px] text-muted-foreground">
-                        {Array.from(g.subjects).join(" · ")}
-                      </div>
-                    </div>
-                    <ChevronRight className="h-4 w-4 text-muted-foreground" />
-                  </Link>
-                </li>
-              ))}
+              ) : (
+                <>
+                  {groupRows.slice(0, 6).map(g => (
+                    <li key={g.id}>
+                      <Link to="/teacher/groups" className="flex items-center justify-between px-4 py-2.5 hover:bg-muted/40">
+                        <div className="min-w-0">
+                          <div className="text-sm font-semibold text-foreground">{g.name}</div>
+                          <div className="truncate text-[11px] text-muted-foreground">
+                            {Array.from(g.subjects).join(" · ")}
+                          </div>
+                        </div>
+                        <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                      </Link>
+                    </li>
+                  ))}
+                  {groupRows.length > 6 && (
+                    <li>
+                      <Link to="/teacher/groups" className="flex items-center justify-center gap-1 px-4 py-2.5 text-xs font-medium text-primary hover:bg-muted/40">
+                        Яна {groupRows.length - 6} та кўриш <ChevronRight className="h-3.5 w-3.5" />
+                      </Link>
+                    </li>
+                  )}
+                </>
+              )}
             </ul>
           </div>
         </div>

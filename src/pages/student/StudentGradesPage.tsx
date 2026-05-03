@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { SmartCard, SmartTable, SmartBadge, SmartStatCard } from "@/components/smart";
 import { TrendingUp, Award, BookOpen, Star } from "lucide-react";
+import { gradeColor } from "@/lib/gradeEngine";
 
 export default function StudentGradesPage() {
   const { user } = useAuth();
@@ -29,7 +30,9 @@ export default function StudentGradesPage() {
     },
   });
 
-  const avgGrade = grades.length > 0 ? Math.round(grades.reduce((acc, g) => acc + (g.score || 0), 0) / grades.length) : 0;
+  const avgGrade = grades.length > 0
+    ? Math.round(grades.reduce((acc, g) => acc + (g.score !== null && g.score !== undefined ? Number(g.score) : 0), 0) / grades.length)
+    : 0;
 
   return (
     <div className="space-y-6">
@@ -71,11 +74,15 @@ export default function StudentGradesPage() {
               header: "Балл", 
               width: "100px", 
               numeric: true,
-              render: (r) => (
-                <span className={`text-lg font-black ${r.score >= 90 ? "text-green-600" : r.score >= 70 ? "text-blue-600" : "text-amber-600"}`}>
-                  {r.score}
-                </span>
-              ) 
+              render: (r) => {
+                const s = r.score !== null && r.score !== undefined ? Number(r.score) : null;
+                const letter = s === null ? null : s >= 90 ? "A" : s >= 76 ? "B" : s >= 70 ? "C" : s >= 50 ? "D" : "F";
+                return (
+                  <span className={`text-lg font-black ${gradeColor(letter)}`}>
+                    {s !== null ? s : "—"}
+                  </span>
+                );
+              }
             },
             { 
               key: "date", 

@@ -28,6 +28,7 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { toast } from "sonner";
+import { confirmDialog } from "@/lib/confirmDialog";
 
 type Weekday = Database["public"]["Enums"]["weekday"];
 type WeekType = Database["public"]["Enums"]["week_type"];
@@ -1204,7 +1205,7 @@ export default function SchedulePage() {
             {editing && !("status" in editing) && (
               <button
                 className="mr-auto flex items-center gap-1.5 text-sm text-red-600 hover:text-red-700 font-medium"
-                onClick={() => { void removeLesson(editing.id); setOpen(false); }}
+                onClick={async () => { if (await confirmDialog("Дарсро нест кунем?")) { void removeLesson(editing.id); setOpen(false); } }}
               >
                 <Trash2 className="h-4 w-4" /> Нест кардан
               </button>
