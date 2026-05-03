@@ -7,8 +7,11 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { Skeleton } from "@/components/ui/skeleton";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Users2, GraduationCap, BookOpen, ChevronRight } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Users2, GraduationCap, BookOpen, ChevronRight, UserPlus, Loader2 } from "lucide-react";
 import { initials } from "@/lib/utils";
+import { toast } from "sonner";
 
 interface GroupRow {
   id: string;
@@ -121,6 +124,80 @@ export default function DeanGroupsPage() {
     setStudentsLoading(false);
   };
 
+  // ── Curator assignment ────────────────────────────────────────────────
+  const [curatorDialog, setCuratorDialog] = useState(false);
+  const [curatorCandidates, setCuratorCandidates] = useState<{ user_id: string; name: string }[]>([]);
+  const [selectedCuratorId, setSelectedCuratorId] = useState<string>("");
+  const [savingCurator, setSavingCurator] = useState(false);
+
+  const openCuratorDialog = async () => {
+    if (!selectedGroup) return;
+    setCuratorDialog(true);
+    setSelectedCuratorId("");
+    // Candidates: existing teachers/curators in the faculty (or any teacher)
+    const { data: roles } = await supabase
+      .from("user_roles")
+      .select("user_id")
+      .in("role", ["teacher", "curator"])
+      .is("revoked_at", null);
+    const ids = Array.from(new Set((roles ?? []).map((r) => r.user_id)));
+    if (ids.length === 0) {
+      setCuratorCandidates([]);
+      return;
+    }
+    const { data: profs } = await supabase
+      .from("profiles")
+      .select("user_id, first_name, last_name")
+      .in("user_id", ids);
+    setCuratorCandidates(
+      (profs ?? []).map((p: any) => ({
+        user_id: p.user_id,
+        name: `${p.last_name ?? ""} ${p.first_name ?? ""}`.trim() || p.user_id.slice(0, 8),
+      })).sort((a, b) => a.name.localeCompare(b.name)),
+    );
+  };
+
+  const assignCurator = async () => {
+    if (!selectedGroup || !selectedCuratorId) return;
+    setSavingCurator(true);
+    try {
+      // 1) Revoke previous curators for this group
+      await supabase
+        .from("user_roles")
+        .update({ revoked_at: new Date().toISOString() })
+        .eq("group_id", selectedGroup.id)
+        .eq("role", "curator")
+        .is("revoked_at", null);
+
+      // 2) Insert new curator role
+      const { error: insErr } = await supabase.from("user_roles").insert({
+        user_id: selectedCuratorId,
+        role: "curator",
+        group_id: selectedGroup.id,
+      });
+      if (insErr) throw insErr;
+
+      // 3) Update groups.curator_id
+      const { error: gErr } = await supabase
+        .from("groups")
+        .update({ curator_id: selectedCuratorId })
+        .eq("id", selectedGroup.id);
+      if (gErr) throw gErr;
+
+      toast.success("Куратор таъин шуд");
+      // refresh local state
+      const cand = curatorCandidates.find((c) => c.user_id === selectedCuratorId);
+      const updatedName = cand?.name ?? null;
+      setGroups((prev) => prev.map((g) => g.id === selectedGroup.id ? { ...g, curatorName: updatedName } : g));
+      setSelectedGroup({ ...selectedGroup, curatorName: updatedName });
+      setCuratorDialog(false);
+    } catch (e: any) {
+      toast.error(e.message ?? "Хатогӣ");
+    } finally {
+      setSavingCurator(false);
+    }
+  };
+
   return (
     <>
       <SmartCard
@@ -182,11 +259,19 @@ export default function DeanGroupsPage() {
           {selectedGroup && (
             <>
               <SheetHeader className="mb-4">
-                <SheetTitle className="text-xl">{selectedGroup.name}</SheetTitle>
-                <div className="flex flex-wrap gap-2 text-sm text-muted-foreground">
-                  <span>Курс {selectedGroup.course}</span>
-                  {selectedGroup.curatorName && <span>· Куратор: {selectedGroup.curatorName}</span>}
-                  {selectedGroup.avgGpa && <span>· GPA: {selectedGroup.avgGpa.toFixed(1)}</span>}
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <SheetTitle className="text-xl">{selectedGroup.name}</SheetTitle>
+                    <div className="flex flex-wrap gap-2 text-sm text-muted-foreground mt-1">
+                      <span>Курс {selectedGroup.course}</span>
+                      {selectedGroup.curatorName && <span>· Куратор: {selectedGroup.curatorName}</span>}
+                      {selectedGroup.avgGpa && <span>· GPA: {selectedGroup.avgGpa.toFixed(1)}</span>}
+                    </div>
+                  </div>
+                  <Button size="sm" variant="outline" onClick={openCuratorDialog} className="gap-1.5 shrink-0">
+                    <UserPlus className="h-3.5 w-3.5" />
+                    {selectedGroup.curatorName ? "Тағйир" : "Куратор таъин"}
+                  </Button>
                 </div>
               </SheetHeader>
 
@@ -247,6 +332,38 @@ export default function DeanGroupsPage() {
           )}
         </SheetContent>
       </Sheet>
+
+      {/* ── Assign Curator dialog ──────────────────────────────────────── */}
+      <Dialog open={curatorDialog} onOpenChange={setCuratorDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Куратор таъин кардан</DialogTitle>
+          </DialogHeader>
+          <div className="py-2">
+            <Select value={selectedCuratorId} onValueChange={setSelectedCuratorId}>
+              <SelectTrigger><SelectValue placeholder="Кураторро интихоб кунед" /></SelectTrigger>
+              <SelectContent>
+                {curatorCandidates.map((c) => (
+                  <SelectItem key={c.user_id} value={c.user_id}>{c.name}</SelectItem>
+                ))}
+                {curatorCandidates.length === 0 && (
+                  <div className="px-3 py-2 text-sm text-muted-foreground">Номзад нест</div>
+                )}
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-muted-foreground mt-2">
+              Як куратор танҳо ба як гурӯҳ таъин мешавад. Кураторҳои қаблии ин гурӯҳ автоматӣ бекор мешаванд.
+            </p>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setCuratorDialog(false)}>Бекор</Button>
+            <Button onClick={assignCurator} disabled={!selectedCuratorId || savingCurator}>
+              {savingCurator && <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />}
+              Тасдиқ
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }

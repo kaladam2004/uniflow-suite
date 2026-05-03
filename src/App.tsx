@@ -189,6 +189,7 @@ import TestCenterAnalyticsPage from "./pages/test-center/TestCenterAnalyticsPage
 // ── Other ─────────────────────────────────────────────────────────────────────
 import RolePlaceholderPage from "./pages/_shared/RolePlaceholderPage";
 import AIAssistantPage from "./pages/_shared/AIAssistantPage";
+import SmartProfileRouter from "./pages/_shared/SmartProfileRouter";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -383,7 +384,7 @@ const App = () => (
               <Route path="/curator/schedule"         element={<CuratorSchedulePage />} />
               <Route path="/curator/homework"         element={<CuratorHomeworkPage />} />
               <Route path="/curator/journal"          element={<CuratorJournalPage />} />
-              <Route path="/curator/profile"          element={<ProfilePage />} />
+              <Route path="/curator/profile"          element={<SmartProfileRouter />} />
             </Route>
 
             {/* ══════════════════════════════════════════════════════════════
