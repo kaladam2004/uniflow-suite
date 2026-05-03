@@ -189,6 +189,7 @@ import TestCenterAnalyticsPage from "./pages/test-center/TestCenterAnalyticsPage
 // ── Other ─────────────────────────────────────────────────────────────────────
 import RolePlaceholderPage from "./pages/_shared/RolePlaceholderPage";
 import AIAssistantPage from "./pages/_shared/AIAssistantPage";
+import SmartProfileRouter from "./pages/_shared/SmartProfileRouter";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
