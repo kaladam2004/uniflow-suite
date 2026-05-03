@@ -60,8 +60,20 @@ export default function JournalPage() {
 
   const loadLessons = async () => {
     setLoading(true);
-    let query = supabase.from("schedule_lessons").select("*").is("deleted_at", null);
     
+    // Get active semester first
+    const { data: activeSemester } = await supabase
+      .from("semesters")
+      .select("id")
+      .eq("is_current", true)
+      .maybeSingle();
+
+    let query = supabase.from("schedule_lessons").select("*");
+    
+    if (activeSemester) {
+      query = query.eq("semester_id", activeSemester.id);
+    }
+
     if (isTeacher) {
       query = query.eq("teacher_id", user?.id!);
     } else if (primaryRole === "vice_dean" || primaryRole === "dean") {
@@ -72,14 +84,19 @@ export default function JournalPage() {
       }
     }
     
-    const [lessonsRes, slotsRes, subjectsRes, groupsRes] = await Promise.all([
-      query,
+    const { data: lessonsRes } = await query;
+    const lessonsData = (lessonsRes ?? []) as Lesson[];
+    
+    const subjectIds = Array.from(new Set(lessonsData.map(l => l.subject_id)));
+    const groupIds = Array.from(new Set(lessonsData.map(l => l.group_id)));
+
+    const [slotsRes, subjectsRes, groupsRes] = await Promise.all([
       supabase.from("time_slots").select("*").order("slot_number"),
-      supabase.from("subjects").select("id, code, name_tg, name_ru").is("deleted_at", null),
-      supabase.from("groups").select("id, name, code").is("deleted_at", null)
+      supabase.from("subjects").select("id, code, name_tg, name_ru").in("id", subjectIds.length > 0 ? subjectIds : ["none"]).is("deleted_at", null),
+      supabase.from("groups").select("id, name, code").in("id", groupIds.length > 0 ? groupIds : ["none"]).is("deleted_at", null)
     ]);
 
-    setLessons((lessonsRes.data ?? []) as Lesson[]);
+    setLessons(lessonsData);
     setSlots((slotsRes.data ?? []) as Slot[]);
     setSubjects((subjectsRes.data ?? []) as Subject[]);
     setGroups((groupsRes.data ?? []) as Group[]);
