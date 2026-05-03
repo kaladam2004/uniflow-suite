@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useNavigate, Link, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useForm } from "react-hook-form";
@@ -66,17 +66,13 @@ const DEMO_USERS: DemoUser[] = [
 
 export default function Login() {
   const { t, i18n } = useTranslation();
-  const { signIn, session } = useAuth();
+  const { signIn } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [submitting, setSubmitting] = useState(false);
   const [quickLoadingEmail, setQuickLoadingEmail] = useState<string | null>(null);
 
   const from = (location.state as { from?: { pathname: string } } | null)?.from?.pathname || "/dashboard";
-
-  useEffect(() => {
-    if (session) navigate(from, { replace: true });
-  }, [session, navigate, from]);
 
   const {
     register,
