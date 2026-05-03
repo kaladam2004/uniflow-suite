@@ -74,7 +74,7 @@ export default function TeacherSchedulePage() {
 
   const cell = (dayKey: string, slotId: string) => lessons.filter((l: any) => l.weekday === dayKey && l.time_slot_id === slotId);
   const visibleDays = view === "day"
-    ? WEEKDAYS.filter(d => d.key === ["sunday","monday","tuesday","wednesday","thursday","friday","saturday"][anchor.getDay()])
+    ? WEEKDAYS.filter(d => d.key === DOW_TO_KEY[anchor.getDay()])
     : WEEKDAYS;
 
   return (
