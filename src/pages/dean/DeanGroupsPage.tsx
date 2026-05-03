@@ -7,8 +7,11 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { Skeleton } from "@/components/ui/skeleton";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Users2, GraduationCap, BookOpen, ChevronRight } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Users2, GraduationCap, BookOpen, ChevronRight, UserPlus, Loader2 } from "lucide-react";
 import { initials } from "@/lib/utils";
+import { toast } from "sonner";
 
 interface GroupRow {
   id: string;
