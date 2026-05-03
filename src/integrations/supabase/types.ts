@@ -4417,6 +4417,10 @@ export type Database = {
         Returns: string
       }
       curator_group_ids: { Args: { _user_id: string }; Returns: string[] }
+      current_user_can_manage_curator_group: {
+        Args: { _group_id: string }
+        Returns: boolean
+      }
       current_user_is_dean_of_faculty: {
         Args: { _faculty_id: string }
         Returns: boolean
