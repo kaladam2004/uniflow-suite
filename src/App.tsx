@@ -21,6 +21,7 @@ import NotificationsPage from "./pages/NotificationsPage";
 import AnnouncementsPage from "./pages/AnnouncementsPage";
 import SchedulePage from "./pages/SchedulePage";
 import JournalPage from "./pages/JournalPage";
+import TeacherJournalPage from "./pages/teacher/TeacherJournalPage";
 import RatingsPage from "./pages/RatingsPage";
 import ExamsPage from "./pages/ExamsPage";
 import ResultsPage from "./pages/ResultsPage";
@@ -354,7 +355,7 @@ const App = () => (
               <Route path="/teacher"                  element={<TeacherDashboard />} />
               <Route path="/teacher/schedule"         element={<TeacherSchedulePage />} />
               <Route path="/teacher/groups"           element={<TeacherGroupsPage />} />
-              <Route path="/teacher/journal"          element={<JournalPage />} />
+              <Route path="/teacher/journal"          element={<TeacherJournalPage />} />
               <Route path="/teacher/syllabus"         element={<SyllabusPage />} />
               <Route path="/teacher/homework"         element={<HomeworkPage />} />
               <Route path="/teacher/ratings"          element={<RatingsPage />} />
