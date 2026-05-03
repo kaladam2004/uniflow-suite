@@ -17,6 +17,7 @@ import ChangePassword from "./pages/auth/ChangePassword";
 // ── Shared module pages ───────────────────────────────────────────────────────
 import Dashboard from "./pages/Dashboard";
 import ProfilePage from "./pages/ProfilePage";
+import TeacherProfilePage from "./pages/TeacherProfilePage";
 import NotificationsPage from "./pages/NotificationsPage";
 import AnnouncementsPage from "./pages/AnnouncementsPage";
 import SchedulePage from "./pages/SchedulePage";
