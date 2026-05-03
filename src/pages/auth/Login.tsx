@@ -66,7 +66,7 @@ const DEMO_USERS: DemoUser[] = [
 
 export default function Login() {
   const { t, i18n } = useTranslation();
-  const { signIn, session } = useAuth();
+  const { signIn, session, loading, primaryRole } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [submitting, setSubmitting] = useState(false);
@@ -75,8 +75,8 @@ export default function Login() {
   const from = (location.state as { from?: { pathname: string } } | null)?.from?.pathname || "/dashboard";
 
   useEffect(() => {
-    if (session) navigate(from, { replace: true });
-  }, [session, navigate, from]);
+    if (!loading && session && primaryRole) navigate(from, { replace: true });
+  }, [loading, session, primaryRole, navigate, from]);
 
   const {
     register,
