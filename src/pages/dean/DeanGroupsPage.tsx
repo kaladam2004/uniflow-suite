@@ -332,6 +332,38 @@ export default function DeanGroupsPage() {
           )}
         </SheetContent>
       </Sheet>
+
+      {/* ── Assign Curator dialog ──────────────────────────────────────── */}
+      <Dialog open={curatorDialog} onOpenChange={setCuratorDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Куратор таъин кардан</DialogTitle>
+          </DialogHeader>
+          <div className="py-2">
+            <Select value={selectedCuratorId} onValueChange={setSelectedCuratorId}>
+              <SelectTrigger><SelectValue placeholder="Кураторро интихоб кунед" /></SelectTrigger>
+              <SelectContent>
+                {curatorCandidates.map((c) => (
+                  <SelectItem key={c.user_id} value={c.user_id}>{c.name}</SelectItem>
+                ))}
+                {curatorCandidates.length === 0 && (
+                  <div className="px-3 py-2 text-sm text-muted-foreground">Номзад нест</div>
+                )}
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-muted-foreground mt-2">
+              Як куратор танҳо ба як гурӯҳ таъин мешавад. Кураторҳои қаблии ин гурӯҳ автоматӣ бекор мешаванд.
+            </p>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setCuratorDialog(false)}>Бекор</Button>
+            <Button onClick={assignCurator} disabled={!selectedCuratorId || savingCurator}>
+              {savingCurator && <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />}
+              Тасдиқ
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }
