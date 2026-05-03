@@ -383,7 +383,7 @@ const App = () => (
               <Route path="/curator/schedule"         element={<CuratorSchedulePage />} />
               <Route path="/curator/homework"         element={<CuratorHomeworkPage />} />
               <Route path="/curator/journal"          element={<CuratorJournalPage />} />
-              <Route path="/curator/profile"          element={<ProfilePage />} />
+              <Route path="/curator/profile"          element={<SmartProfileRouter />} />
             </Route>
 
             {/* ══════════════════════════════════════════════════════════════
