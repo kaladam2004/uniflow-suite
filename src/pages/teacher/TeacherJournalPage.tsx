@@ -29,7 +29,7 @@ const STATUS_META: Record<AttStatus, { label: string; short: string; cell: strin
   excused: { label: "Узрнок", short: "У", cell: "bg-sky-500 text-white",     dot: "bg-sky-500" },
 };
 const KEY_TO_STATUS: Record<string, AttStatus> = { p: "present", h: "present", a: "absent", g: "absent", l: "late", d: "late", e: "excused", u: "excused" };
-const WEEKDAY_KEYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"] as const;
+const WEEKDAY_KEYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const;
 
 interface Cell { studentId: string; date: string; }
 
