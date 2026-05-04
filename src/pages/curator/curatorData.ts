@@ -77,14 +77,13 @@ export function useCuratorSubjects(groupId: string | null, semesterId?: string |
           .eq("semester_id", semesterId!),
         supabase
           .from("teacher_loads")
-          .select("subject:subjects(id, name_tg), teacher:profiles(first_name, last_name), hours_per_week")
+          .select("subject:subjects(id, name_tg), hours_per_week")
           .eq("group_id", groupId!)
           .eq("semester_id", semesterId!)
           .is("deleted_at", null),
       ]);
 
-      const firstError = scheduled.error ?? rated.error ?? loads.error;
-      if (firstError) throw firstError;
+      if (scheduled.error) throw scheduled.error;
 
       const map = new Map<string, CuratorSubject>();
       const add = (subject: any, source: CuratorSubject["source"], teacher?: any, hours?: number | null) => {
@@ -101,7 +100,7 @@ export function useCuratorSubjects(groupId: string | null, semesterId?: string |
 
       (scheduled.data ?? []).forEach((row: any) => add(row.subject, "schedule", row.teacher));
       (rated.data ?? []).forEach((row: any) => add(row.subject, "rating"));
-      (loads.data ?? []).forEach((row: any) => add(row.subject, "load", row.teacher, row.hours_per_week));
+      (loads.data ?? []).forEach((row: any) => add(row.subject, "load", null, row.hours_per_week));
 
       return Array.from(map.values()).sort((a, b) => a.name_tg.localeCompare(b.name_tg, "tg"));
     },
