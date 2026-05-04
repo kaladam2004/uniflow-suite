@@ -129,6 +129,7 @@ import CuratorAttendancePage from "./pages/curator/CuratorAttendancePage";
 import CuratorSchedulePage from "./pages/curator/CuratorSchedulePage";
 import CuratorJournalPage from "./pages/curator/CuratorJournalPage";
 import CuratorHomeworkPage from "./pages/curator/CuratorHomeworkPage";
+import CuratorRatingsPage from "./pages/curator/CuratorRatingsPage";
 
 // ── Student ───────────────────────────────────────────────────────────────────
 import StudentProfilePage from "./pages/StudentProfilePage";
@@ -380,7 +381,7 @@ const App = () => (
               <Route path="/curator"                  element={<CuratorDashboardPage />} />
               <Route path="/curator/students"         element={<CuratorStudentsPage />} />
               <Route path="/curator/attendance"       element={<CuratorAttendancePage />} />
-              <Route path="/curator/performance"      element={<RatingsPage />} />
+              <Route path="/curator/performance"      element={<CuratorRatingsPage />} />
               <Route path="/curator/schedule"         element={<CuratorSchedulePage />} />
               <Route path="/curator/homework"         element={<CuratorHomeworkPage />} />
               <Route path="/curator/journal"          element={<CuratorJournalPage />} />
