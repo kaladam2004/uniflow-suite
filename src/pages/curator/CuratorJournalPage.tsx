@@ -20,13 +20,20 @@ export default function CuratorJournalPage() {
     queryKey: ["curator-journal-subjects", groupId, semester?.id],
     enabled: !!groupId && !!semester,
     queryFn: async () => {
-      const { data } = await supabase
-        .from("schedule_lessons")
-        .select("subject:subjects(id, name_tg)")
-        .eq("group_id", groupId!)
-        .eq("semester_id", semester!.id);
-      const map = new Map();
-      (data ?? []).forEach((r: any) => { if (r.subject) map.set(r.subject.id, r.subject); });
+      const [{ data: scheduled }, { data: rated }] = await Promise.all([
+        supabase
+          .from("schedule_lessons")
+          .select("subject:subjects(id, name_tg)")
+          .eq("group_id", groupId!)
+          .eq("semester_id", semester!.id),
+        supabase
+          .from("ratings")
+          .select("subject:subjects(id, name_tg)")
+          .eq("group_id", groupId!)
+          .eq("semester_id", semester!.id),
+      ]);
+      const map = new Map<string, any>();
+      [...(scheduled ?? []), ...(rated ?? [])].forEach((r: any) => { if (r.subject) map.set(r.subject.id, r.subject); });
       return Array.from(map.values());
     },
   });
@@ -65,11 +72,36 @@ export default function CuratorJournalPage() {
     },
   });
 
+  const { data: ratings = [] } = useQuery({
+    queryKey: ["curator-journal-ratings", groupId, subjectId, semester?.id, students.map((s) => s.id).join(",")],
+    enabled: !!groupId && !!subjectId && !!semester && students.length > 0,
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("ratings")
+        .select("student_id, kind, score")
+        .eq("group_id", groupId!)
+        .eq("subject_id", subjectId)
+        .eq("semester_id", semester!.id)
+        .in("student_id", students.map((s) => s.id));
+      return data ?? [];
+    },
+  });
+
   const resultByStudent = useMemo(() => {
     const map = new Map<string, any>();
     results.forEach((r: any) => map.set(r.student_id, r));
     return map;
   }, [results]);
+
+  const ratingByStudent = useMemo(() => {
+    const map = new Map<string, { R1?: number; R2?: number }>();
+    ratings.forEach((r: any) => {
+      const row = map.get(r.student_id) ?? {};
+      row[r.kind as "R1" | "R2"] = r.score;
+      map.set(r.student_id, row);
+    });
+    return map;
+  }, [ratings]);
 
   if (loading) return <div className="p-8 text-sm text-muted-foreground">Боргузорӣ...</div>;
   if (!groupId) return <div className="p-8 text-center text-muted-foreground">Гурӯҳ таъин нашудааст.</div>;
@@ -113,12 +145,13 @@ export default function CuratorJournalPage() {
             <TableBody>
               {students.map((s, i) => {
                 const r = resultByStudent.get(s.id);
+                const rt = ratingByStudent.get(s.id);
                 return (
                   <TableRow key={s.id}>
                     <TableCell className="text-xs text-muted-foreground">{i + 1}</TableCell>
                     <TableCell className="text-sm font-medium">{s.profile?.last_name} {s.profile?.first_name}</TableCell>
-                    <TableCell className="text-center text-sm">{r?.r1_score ?? "—"}</TableCell>
-                    <TableCell className="text-center text-sm">{r?.r2_score ?? "—"}</TableCell>
+                    <TableCell className="text-center text-sm">{r?.r1_score ?? (rt?.R1 === -1 ? "НБ" : rt?.R1) ?? "—"}</TableCell>
+                    <TableCell className="text-center text-sm">{r?.r2_score ?? (rt?.R2 === -1 ? "НБ" : rt?.R2) ?? "—"}</TableCell>
                     <TableCell className="text-center text-sm">{r?.exam_score ?? "—"}</TableCell>
                     <TableCell className="text-center text-sm font-bold">{r?.final_score ?? "—"}</TableCell>
                     <TableCell className="text-center text-sm font-bold">{r?.letter_grade ?? "—"}</TableCell>
