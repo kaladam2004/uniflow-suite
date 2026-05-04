@@ -2,164 +2,174 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ScrollText } from "lucide-react";
+import { BookOpenCheck, ScrollText } from "lucide-react";
 import { useCuratorGroup } from "./useCuratorGroup";
+import { formatTeacher, studentName, useCurrentSemester, useCuratorStudents, useCuratorSubjects } from "./curatorData";
 
 export default function CuratorJournalPage() {
   const { groupId, group, loading } = useCuratorGroup();
   const [subjectId, setSubjectId] = useState<string>("");
-
-  const { data: semester } = useQuery({
-    queryKey: ["active-semester"],
-    queryFn: async () => (await supabase.from("semesters").select("id").eq("is_current", true).maybeSingle()).data,
-  });
-
-  const { data: subjects = [] } = useQuery({
-    queryKey: ["curator-journal-subjects", groupId, semester?.id],
-    enabled: !!groupId && !!semester,
-    queryFn: async () => {
-      const [{ data: scheduled }, { data: rated }] = await Promise.all([
-        supabase
-          .from("schedule_lessons")
-          .select("subject:subjects(id, name_tg)")
-          .eq("group_id", groupId!)
-          .eq("semester_id", semester!.id),
-        supabase
-          .from("ratings")
-          .select("subject:subjects(id, name_tg)")
-          .eq("group_id", groupId!)
-          .eq("semester_id", semester!.id),
-      ]);
-      const map = new Map<string, any>();
-      [...(scheduled ?? []), ...(rated ?? [])].forEach((r: any) => { if (r.subject) map.set(r.subject.id, r.subject); });
-      return Array.from(map.values());
-    },
-  });
+  const semesterQuery = useCurrentSemester("curator-journal-active-semester");
+  const semester = semesterQuery.data;
+  const subjectsQuery = useCuratorSubjects(groupId, semester?.id);
+  const studentsQuery = useCuratorStudents(groupId);
+  const subjects = subjectsQuery.data ?? [];
+  const students = studentsQuery.data ?? [];
 
   useEffect(() => {
-    if (!subjectId && subjects.length > 0) setSubjectId((subjects[0] as any).id);
-    if (subjectId && subjects.length > 0 && !subjects.some((s: any) => s.id === subjectId)) {
-      setSubjectId((subjects[0] as any).id);
+    if (subjects.length === 0) {
+      if (subjectId) setSubjectId("");
+      return;
     }
+    if (!subjectId || !subjects.some((s) => s.id === subjectId)) setSubjectId(subjects[0].id);
   }, [subjects, subjectId]);
 
-  const { data: students = [] } = useQuery({
-    queryKey: ["curator-journal-students", groupId],
-    enabled: !!groupId,
-    queryFn: async () => {
-      const { data } = await supabase
-        .from("students")
-        .select("id, profile:profiles!students_profile_fkey(first_name, last_name)")
-        .eq("group_id", groupId!)
-        .is("deleted_at", null);
-      return (data ?? []) as any[];
-    },
-  });
+  const studentIds = useMemo(() => students.map((s) => s.id), [students]);
 
-  const { data: results = [] } = useQuery({
-    queryKey: ["curator-journal-results", groupId, subjectId, semester?.id, students.map((s) => s.id).join(",")],
-    enabled: !!groupId && !!subjectId && !!semester && students.length > 0,
+  const resultsQuery = useQuery({
+    queryKey: ["curator-journal-results", groupId, subjectId, semester?.id, studentIds.join(",")],
+    enabled: !!groupId && !!subjectId && !!semester && studentIds.length > 0,
     queryFn: async () => {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("final_results")
-        .select("student_id, r1_score, r2_score, exam_score, final_score, letter_grade")
+        .select("student_id, r1_score, r2_score, exam_score, final_score, letter_grade, verbal_label")
         .eq("subject_id", subjectId)
         .eq("semester_id", semester!.id)
-        .in("student_id", students.map((s) => s.id));
+        .in("student_id", studentIds);
+      if (error) throw error;
       return data ?? [];
     },
   });
 
-  const { data: ratings = [] } = useQuery({
-    queryKey: ["curator-journal-ratings", groupId, subjectId, semester?.id, students.map((s) => s.id).join(",")],
-    enabled: !!groupId && !!subjectId && !!semester && students.length > 0,
+  const ratingsQuery = useQuery({
+    queryKey: ["curator-journal-ratings", groupId, subjectId, semester?.id, studentIds.join(",")],
+    enabled: !!groupId && !!subjectId && !!semester && studentIds.length > 0,
     queryFn: async () => {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("ratings")
-        .select("student_id, kind, score")
+        .select("student_id, kind, score, notes")
         .eq("group_id", groupId!)
         .eq("subject_id", subjectId)
         .eq("semester_id", semester!.id)
-        .in("student_id", students.map((s) => s.id));
+        .in("student_id", studentIds);
+      if (error) throw error;
       return data ?? [];
     },
   });
 
   const resultByStudent = useMemo(() => {
     const map = new Map<string, any>();
-    results.forEach((r: any) => map.set(r.student_id, r));
+    (resultsQuery.data ?? []).forEach((r: any) => map.set(r.student_id, r));
     return map;
-  }, [results]);
+  }, [resultsQuery.data]);
 
   const ratingByStudent = useMemo(() => {
     const map = new Map<string, { R1?: number; R2?: number }>();
-    ratings.forEach((r: any) => {
+    (ratingsQuery.data ?? []).forEach((r: any) => {
       const row = map.get(r.student_id) ?? {};
-      row[r.kind as "R1" | "R2"] = r.score;
+      row[r.kind as "R1" | "R2"] = Number(r.score);
       map.set(r.student_id, row);
     });
     return map;
-  }, [ratings]);
+  }, [ratingsQuery.data]);
+
+  const selectedSubject = subjects.find((s) => s.id === subjectId);
+  const isLoading = loading || semesterQuery.isLoading || subjectsQuery.isLoading || studentsQuery.isLoading || resultsQuery.isLoading || ratingsQuery.isLoading;
+  const error = semesterQuery.error || subjectsQuery.error || studentsQuery.error || resultsQuery.error || ratingsQuery.error;
+  const hasAnyScores = (resultsQuery.data?.length ?? 0) > 0 || (ratingsQuery.data?.length ?? 0) > 0;
 
   if (loading) return <div className="p-8 text-sm text-muted-foreground">Боргузорӣ...</div>;
   if (!groupId) return <div className="p-8 text-center text-muted-foreground">Гурӯҳ таъин нашудааст.</div>;
 
   return (
     <div className="space-y-5 animate-in fade-in duration-300">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <h1 className="text-2xl font-bold flex items-center gap-2">
             <ScrollText className="h-6 w-6 text-primary" />
             Журнали электронии {group?.name}
           </h1>
-          <p className="text-sm text-muted-foreground mt-1">Танҳо хондан</p>
+          <p className="text-sm text-muted-foreground mt-1">Фанҳо, рейтингҳо ва натиҷаҳои гурӯҳи худи куратор</p>
         </div>
-        <Select value={subjectId} onValueChange={setSubjectId}>
-          <SelectTrigger className="w-full sm:w-72"><SelectValue placeholder="Фанро интихоб кунед" /></SelectTrigger>
+        <Select value={subjectId} onValueChange={setSubjectId} disabled={subjects.length === 0}>
+          <SelectTrigger className="w-full lg:w-80"><SelectValue placeholder="Фанро интихоб кунед" /></SelectTrigger>
           <SelectContent>
-            {subjects.map((s: any) => <SelectItem key={s.id} value={s.id}>{s.name_tg}</SelectItem>)}
+            {subjects.map((s) => <SelectItem key={s.id} value={s.id}>{s.name_tg}</SelectItem>)}
           </SelectContent>
         </Select>
       </div>
 
-      <Card>
-        {subjects.length === 0 ? (
-          <div className="p-12 text-center text-sm text-muted-foreground">Барои ин гурӯҳ фан ё ҷадвал ёфт нашуд</div>
-        ) : !subjectId ? (
-          <div className="p-12 text-center text-sm text-muted-foreground">Фан бор мешавад...</div>
+      {error && (
+        <Alert variant="destructive">
+          <AlertTitle>Маълумот гирифта нашуд</AlertTitle>
+          <AlertDescription>{(error as Error).message}</AlertDescription>
+        </Alert>
+      )}
+
+      {selectedSubject && (
+        <Card className="p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-md bg-primary/10 text-primary">
+              <BookOpenCheck className="h-5 w-5" />
+            </div>
+            <div>
+              <div className="font-semibold">{selectedSubject.name_tg}</div>
+              <div className="text-xs text-muted-foreground">Омӯзгор: {formatTeacher(selectedSubject.teacher)}</div>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Badge variant="secondary">{students.length} донишҷӯ</Badge>
+            {!hasAnyScores && <Badge variant="outline">Баҳо ҳанӯз сабт нашудааст</Badge>}
+          </div>
+        </Card>
+      )}
+
+      <Card className="overflow-hidden">
+        {isLoading ? (
+          <div className="p-12 text-center text-sm text-muted-foreground">Боркунӣ...</div>
+        ) : subjects.length === 0 ? (
+          <div className="p-12 text-center text-sm text-muted-foreground">Барои ин гурӯҳ фан ё сарбории омӯзгорон ёфт нашуд</div>
+        ) : students.length === 0 ? (
+          <div className="p-12 text-center text-sm text-muted-foreground">Дар ин гурӯҳ донишҷӯ ёфт нашуд</div>
         ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-10">#</TableHead>
-                <TableHead>Донишҷӯ</TableHead>
-                <TableHead className="text-center">R1</TableHead>
-                <TableHead className="text-center">R2</TableHead>
-                <TableHead className="text-center">Имтиҳон</TableHead>
-                <TableHead className="text-center">Финалӣ</TableHead>
-                <TableHead className="text-center">Баҳо</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {students.map((s, i) => {
-                const r = resultByStudent.get(s.id);
-                const rt = ratingByStudent.get(s.id);
-                return (
-                  <TableRow key={s.id}>
-                    <TableCell className="text-xs text-muted-foreground">{i + 1}</TableCell>
-                    <TableCell className="text-sm font-medium">{s.profile?.last_name} {s.profile?.first_name}</TableCell>
-                    <TableCell className="text-center text-sm">{r?.r1_score ?? (rt?.R1 === -1 ? "НБ" : rt?.R1) ?? "—"}</TableCell>
-                    <TableCell className="text-center text-sm">{r?.r2_score ?? (rt?.R2 === -1 ? "НБ" : rt?.R2) ?? "—"}</TableCell>
-                    <TableCell className="text-center text-sm">{r?.exam_score ?? "—"}</TableCell>
-                    <TableCell className="text-center text-sm font-bold">{r?.final_score ?? "—"}</TableCell>
-                    <TableCell className="text-center text-sm font-bold">{r?.letter_grade ?? "—"}</TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-10">#</TableHead>
+                  <TableHead>Донишҷӯ</TableHead>
+                  <TableHead className="text-center">R1</TableHead>
+                  <TableHead className="text-center">R2</TableHead>
+                  <TableHead className="text-center">Имтиҳон</TableHead>
+                  <TableHead className="text-center">Финалӣ</TableHead>
+                  <TableHead className="text-center">Баҳо</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {students.map((s, i) => {
+                  const r = resultByStudent.get(s.id);
+                  const rt = ratingByStudent.get(s.id);
+                  const r1 = r?.r1_score ?? rt?.R1;
+                  const r2 = r?.r2_score ?? rt?.R2;
+                  return (
+                    <TableRow key={s.id}>
+                      <TableCell className="text-xs text-muted-foreground">{i + 1}</TableCell>
+                      <TableCell className="text-sm font-medium whitespace-nowrap">{studentName(s)}</TableCell>
+                      <TableCell className="text-center text-sm">{r1 === -1 ? "НБ" : r1 ?? "—"}</TableCell>
+                      <TableCell className="text-center text-sm">{r2 === -1 ? "НБ" : r2 ?? "—"}</TableCell>
+                      <TableCell className="text-center text-sm">{r?.exam_score ?? "—"}</TableCell>
+                      <TableCell className="text-center text-sm font-bold">{r?.final_score ?? "—"}</TableCell>
+                      <TableCell className="text-center text-sm font-bold">{r?.letter_grade ?? "—"}</TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </div>
         )}
       </Card>
     </div>
