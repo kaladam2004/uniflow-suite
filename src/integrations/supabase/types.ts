@@ -4421,6 +4421,18 @@ export type Database = {
         Args: { _group_id: string }
         Returns: boolean
       }
+      current_user_can_view_curator_group: {
+        Args: { _group_id: string }
+        Returns: boolean
+      }
+      current_user_can_view_curator_student: {
+        Args: { _student_id: string }
+        Returns: boolean
+      }
+      current_user_can_view_schedule_teacher: {
+        Args: { _teacher_user_id: string }
+        Returns: boolean
+      }
       current_user_is_dean_of_faculty: {
         Args: { _faculty_id: string }
         Returns: boolean
