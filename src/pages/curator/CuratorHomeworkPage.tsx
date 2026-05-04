@@ -16,6 +16,7 @@ import { BookOpen, Plus, Clock, FileUp, X, Youtube, FileText } from "lucide-reac
 import { toast } from "sonner";
 import { startOfDay, startOfWeek, startOfMonth, formatISO } from "date-fns";
 import { useCuratorGroup } from "./useCuratorGroup";
+import { useCurrentSemester, useCuratorSubjects } from "./curatorData";
 
 type Period = "day" | "week" | "month" | "all";
 
@@ -36,25 +37,8 @@ export default function CuratorHomeworkPage() {
   const [file, setFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
 
-  const { data: semester } = useQuery({
-    queryKey: ["active-semester"],
-    queryFn: async () => (await supabase.from("semesters").select("id").eq("is_current", true).maybeSingle()).data,
-  });
-
-  const { data: subjects = [] } = useQuery({
-    queryKey: ["curator-hw-subjects", groupId, semester?.id],
-    enabled: !!groupId && !!semester,
-    queryFn: async () => {
-      const { data } = await supabase
-        .from("schedule_lessons")
-        .select("subject:subjects(id, name_tg)")
-        .eq("group_id", groupId!)
-        .eq("semester_id", semester!.id);
-      const map = new Map();
-      (data ?? []).forEach((r: any) => { if (r.subject) map.set(r.subject.id, r.subject); });
-      return Array.from(map.values()) as any[];
-    },
-  });
+  const { data: semester } = useCurrentSemester("curator-hw-active-semester");
+  const { data: subjects = [] } = useCuratorSubjects(groupId, semester?.id);
 
   const since = useMemo(() => {
     const now = new Date();
