@@ -455,6 +455,8 @@ const App = () => (
             <Route element={<ProtectedRoute roles={["librarian", "super_admin"]}><SmartLayout role="librarian" /></ProtectedRoute>}>
               <Route path="/librarian"                element={<LibrarianDashboard />} />
               <Route path="/librarian/catalog"        element={<LibraryPage />} />
+              <Route path="/librarian/books"          element={<LibrarianBooksPage />} />
+              <Route path="/librarian/ai-chat"        element={<LibraryAIChatPage />} />
               <Route path="/librarian/submissions"    element={<LibrarianSubmissionsPage />} />
               <Route path="/librarian/loans"          element={<LibrarianLoansPage />} />
               <Route path="/librarian/readers"        element={<LibrarianReadersPage />} />

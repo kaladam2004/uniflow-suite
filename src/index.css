@@ -356,6 +356,8 @@
   --sm-sidebar-border: 240 6% 20%;
 
   /* Brand accents (multi-color stat icons aз Figma) */
+  --sm-navy:      220 65% 22%;
+  --sm-navy-soft: 220 50% 32%;
   --sm-blue:    217 91% 56%;
   --sm-blue-soft:    217 91% 95%;
   --sm-green:   152 60% 42%;

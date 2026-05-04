@@ -31,7 +31,7 @@ export default function LibrarianSubmissionsPage() {
     queryFn: async () => {
       let q = supabase
         .from("teacher_book_submissions")
-        .select("*, teacher:profiles!teacher_book_submissions_teacher_id_fkey(first_name, last_name), category:book_categories(name_tg)")
+        .select("*, teacher:profiles!teacher_book_submissions_teacher_id_fkey(first_name, last_name)")
         .order("created_at", { ascending: false });
       if (tab === "pending") q = q.in("status", ["pending", "submitted", "under_review"] as any);
       if (tab === "approved") q = q.eq("status", "approved");
@@ -120,7 +120,6 @@ export default function LibrarianSubmissionsPage() {
                   <th style={{ width: 40 }}>№</th>
                   <th>Унвон</th>
                   <th>Омӯзгор</th>
-                  <th>Категория</th>
                   <th>Ҳолат</th>
                   <th>Сана</th>
                   <th style={{ width: 140 }} className="text-right">Амал</th>
@@ -138,7 +137,6 @@ export default function LibrarianSubmissionsPage() {
                         {s.author && <div className="text-[11.5px] text-[hsl(var(--sm-text-muted))]">{s.author}</div>}
                       </td>
                       <td>{s.teacher?.last_name} {s.teacher?.first_name}</td>
-                      <td>{s.category?.name_tg || "—"}</td>
                       <td><SmartBadge variant={st.variant}>{st.label}</SmartBadge></td>
                       <td className="text-[11.5px] text-[hsl(var(--sm-text-muted))]">
                         {new Date(s.created_at).toLocaleDateString("tg-TJ")}
