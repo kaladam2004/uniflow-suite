@@ -8,458 +8,544 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Home, Plus, CheckCircle, XCircle, Clock, BedDouble, Users, AlertTriangle } from "lucide-react";
+import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from "@/components/ui/select";
+import { Separator } from "@/components/ui/separator";
+import {
+  Home, CheckCircle, Clock, BedDouble, AlertTriangle, FileText,
+  Phone, GraduationCap, Users, CalendarDays, BadgeCheck,
+} from "lucide-react";
 import { toast } from "sonner";
+import { format } from "date-fns";
 
-const APP_STATUS: Record<string, { label: string; variant: "default"|"secondary"|"destructive"|"outline" }> = {
-  submitted:    { label: "Дархост",    variant: "secondary" },
-  under_review: { label: "Кӯрас",      variant: "outline" },
-  approved:     { label: "Тасдиқ",     variant: "default" },
-  rejected:     { label: "Рад",        variant: "destructive" },
-  waitlisted:   { label: "Навбат",     variant: "outline" },
-  allocated:    { label: "Таъин шуд",  variant: "default" },
+// ── Status config ──────────────────────────────────────────────
+const APP_STATUS: Record<string, { label: string; variant: "default" | "secondary" | "destructive" | "outline" }> = {
+  submitted:    { label: "Дархост қабул шуд",  variant: "secondary" },
+  under_review: { label: "Дар баррасӣ",         variant: "outline" },
+  approved:     { label: "Тасдиқшуда",           variant: "default" },
+  rejected:     { label: "Рад шуд",              variant: "destructive" },
+  waitlisted:   { label: "Дар навбати интизорӣ", variant: "outline" },
+  allocated:    { label: "Ҷой таъин шуд",        variant: "default" },
 };
+
+// ── Phone validator ──────────────────────────────────────────
+const PHONE_RE = /^\+?[0-9\s\-()]{7,18}$/;
 
 export default function DormitoryPage() {
   const { user, hasAnyRole } = useAuth();
   const qc = useQueryClient();
-  const isManager = hasAnyRole(["super_admin", "dormitory_manager", "rector"]);
   const isStudent = hasAnyRole(["student"]);
 
-  const [reviewDialog, setReviewDialog] = useState<any>(null);
-  const [allocDialog, setAllocDialog] = useState<any>(null);
-  const [reviewNote, setReviewNote] = useState("");
-  const [newStatus, setNewStatus] = useState("approved");
-  const [selectedBed, setSelectedBed] = useState("");
-  const [appDialog, setAppDialog] = useState(false);
-  const [appReason, setAppReason] = useState("");
+  // ── form state ────────────────────────────────────────────
+  const [formOpen, setFormOpen] = useState(false);
+  const [reason, setReason] = useState("");
+  const [phone, setPhone] = useState("");
+  const [preferredRoomType, setPreferredRoomType] = useState<"2" | "4">("2");
+  const [desiredStartDate, setDesiredStartDate] = useState("");
+  const [extraNotes, setExtraNotes] = useState("");
+  const [errors, setErrors] = useState<Record<string, string>>({});
 
-  // ── dormitory stats ────────────────────────────────────────
-  const { data: dormitories = [] } = useQuery({
-    queryKey: ["dormitories"],
+  // ── queries ───────────────────────────────────────────────
+  const { data: studentFull } = useQuery({
+    queryKey: ["my-student-full", user?.id],
     queryFn: async () => {
-      const { data } = await supabase.from("dormitories").select("*").is("deleted_at", null);
-      return data ?? [];
-    },
-  });
-
-  const { data: roomStats } = useQuery({
-    queryKey: ["dorm-room-stats"],
-    queryFn: async () => {
-      const { count: totalBeds } = await supabase.from("dorm_beds").select("*", { count: "exact", head: true });
-      const { count: freeBeds }  = await supabase.from("dorm_beds").select("*", { count: "exact", head: true }).eq("status", "free");
-      const { count: occupied }  = await supabase.from("dorm_beds").select("*", { count: "exact", head: true }).eq("status", "occupied");
-      return { total: totalBeds ?? 0, free: freeBeds ?? 0, occupied: occupied ?? 0 };
-    },
-    enabled: isManager,
-  });
-
-  // ── applications ───────────────────────────────────────────
-  const { data: applications = [], isLoading } = useQuery({
-    queryKey: ["dorm-applications"],
-    queryFn: async () => {
-      const { data } = await supabase
-        .from("dorm_applications")
+      const { data, error } = await supabase
+        .from("students")
         .select(`
-          *,
-          student:students(
-            id, student_id_number,
-            profile:profiles!students_profile_fkey(first_name, last_name),
-            group:groups(name),
-            faculty:faculties(name_tg)
-          )
+          id, course, admission_year, address,
+          profile:profiles!students_profile_fkey(first_name, last_name, middle_name, phone),
+          faculty:faculties(name_tg),
+          group:groups(name)
         `)
-        .is("deleted_at", null)
-        .order("created_at", { ascending: false });
-      return data ?? [];
-    },
-    enabled: isManager,
-  });
-
-  // ── free beds ──────────────────────────────────────────────
-  const { data: freeBeds = [] } = useQuery({
-    queryKey: ["free-beds"],
-    queryFn: async () => {
-      const { data } = await supabase
-        .from("dorm_beds")
-        .select("*, room:dorm_rooms(room_number, dormitory:dormitories(name))")
-        .eq("status", "free");
-      return data ?? [];
-    },
-    enabled: isManager,
-  });
-
-  // ── student own application ────────────────────────────────
-  const { data: myStudent } = useQuery({
-    queryKey: ["my-student", user?.id],
-    queryFn: async () => {
-      const { data } = await supabase.from("students").select("id").eq("user_id", user!.id).maybeSingle();
-      return data;
+        .eq("user_id", user!.id)
+        .maybeSingle();
+      if (error) throw error;
+      return data as any;
     },
     enabled: isStudent && !!user,
   });
 
   const { data: myApp } = useQuery({
-    queryKey: ["my-dorm-app", myStudent?.id],
+    queryKey: ["my-dorm-app", studentFull?.id],
     queryFn: async () => {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("dorm_applications")
-        .select("*")
-        .eq("student_id", myStudent!.id)
+        .select("id, status, reason, review_notes, preferred_room_type, desired_start_date, created_at")
+        .eq("student_id", studentFull!.id)
         .is("deleted_at", null)
         .order("created_at", { ascending: false })
         .limit(1)
         .maybeSingle();
-      return data;
+      if (error) throw error;
+      return data as any;
     },
-    enabled: isStudent && !!myStudent,
+    enabled: !!studentFull?.id,
   });
 
   const { data: myAllocation } = useQuery({
-    queryKey: ["my-allocation", myStudent?.id],
+    queryKey: ["my-allocation", studentFull?.id],
     queryFn: async () => {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("dorm_allocations")
-        .select("*, bed:dorm_beds(bed_number, room:dorm_rooms(room_number, dormitory:dormitories(name, address)))")
-        .eq("student_id", myStudent!.id)
+        .select(`
+          id, start_date, end_date,
+          bed:dorm_beds(
+            bed_number,
+            room:dorm_rooms(room_number, floor, dormitory:dormitories(name, address))
+          )
+        `)
+        .eq("student_id", studentFull!.id)
         .eq("is_active", true)
         .maybeSingle();
-      return data;
+      if (error) throw error;
+      return data as any;
     },
-    enabled: isStudent && !!myStudent,
+    enabled: !!studentFull?.id,
   });
 
-  // ── mutations ──────────────────────────────────────────────
+  // ── submit application ────────────────────────────────────
   const submitApp = useMutation({
     mutationFn: async () => {
-      const { data: ay } = await supabase.from("academic_years").select("id").eq("is_current", true).maybeSingle();
-      const { error } = await supabase.from("dorm_applications").insert({ student_id: myStudent!.id, reason: appReason, academic_year_id: ay?.id });
+      const errs: Record<string, string> = {};
+      if (!reason.trim() || reason.trim().length < 20)
+        errs.reason = "Сабабро муфассалтар баён кунед (камаш 20 аломат)";
+      if (!phone.trim()) errs.phone = "Рақами телефон ҳатмист";
+      else if (!PHONE_RE.test(phone.trim())) errs.phone = "Рақами телефон нодуруст аст";
+      if (!desiredStartDate) errs.desiredStartDate = "Санаи воридшавӣ ҳатмист";
+
+      if (Object.keys(errs).length > 0) { setErrors(errs); throw new Error("validation"); }
+      setErrors({});
+
+      const { data: ay } = await supabase
+        .from("academic_years")
+        .select("id")
+        .eq("is_current", true)
+        .maybeSingle();
+
+      const { error } = await supabase.from("dorm_applications").insert({
+        student_id: studentFull!.id,
+        academic_year_id: ay?.id ?? null,
+        reason: reason.trim(),
+        phone: phone.trim(),
+        preferred_room_type: Number(preferredRoomType) as any,
+        desired_start_date: desiredStartDate || null,
+        extra_notes: extraNotes.trim() || null,
+      } as any);
       if (error) throw error;
     },
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["my-dorm-app"] }); setAppDialog(false); setAppReason(""); toast.success("Дархост фиристода шуд"); },
-    onError: (e: any) => toast.error(e.message),
-  });
-
-  const updateApp = useMutation({
-    mutationFn: async ({ id, status, note }: { id: string; status: string; note: string }) => {
-      const { error } = await supabase.from("dorm_applications").update({ status: status as any, review_notes: note || null, reviewed_by: user!.id, reviewed_at: new Date().toISOString() }).eq("id", id);
-      if (error) throw error;
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["my-dorm-app"] });
+      setFormOpen(false);
+      setReason(""); setPhone(""); setPreferredRoomType("2");
+      setDesiredStartDate(""); setExtraNotes(""); setErrors({});
+      toast.success("Ариза бомуваффақият фиристода шуд");
     },
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["dorm-applications"] }); setReviewDialog(null); toast.success("Ҳолат навсозӣ шуд"); },
-    onError: () => toast.error("Хато"),
-  });
-
-  const allocateBed = useMutation({
-    mutationFn: async ({ appId, studentId, bedId }: { appId: string; studentId: string; bedId: string }) => {
-      const { error: e1 } = await supabase.from("dorm_allocations").insert({ application_id: appId, student_id: studentId, bed_id: bedId, start_date: new Date().toISOString().slice(0, 10) });
-      if (e1) throw e1;
-      const { error: e2 } = await supabase.from("dorm_beds").update({ status: "occupied" as any }).eq("id", bedId);
-      if (e2) throw e2;
-      await supabase.from("dorm_applications").update({ status: "allocated" as any }).eq("id", appId);
+    onError: (e: any) => {
+      if (e.message !== "validation") toast.error(e.message);
     },
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["dorm-applications", "free-beds", "dorm-room-stats"] }); setAllocDialog(null); toast.success("Ҷой таъин шуд"); },
-    onError: (e: any) => toast.error(e.message),
   });
 
-  // ─────────────────────────────────────────────────────────
-  // STUDENT VIEW
-  if (isStudent) {
-    const appStatus = APP_STATUS[myApp?.status ?? ""];
-    
+  // Open form and prefill phone from profile
+  const openForm = () => {
+    setPhone(studentFull?.profile?.phone ?? "");
+    setDesiredStartDate("");
+    setReason("");
+    setExtraNotes("");
+    setPreferredRoomType("2");
+    setErrors({});
+    setFormOpen(true);
+  };
+
+  if (!isStudent) return null;
+
+  // ── CURRENT ALLOCATION VIEW ────────────────────────────────
+  if (myAllocation) {
     return (
-      <div className="max-w-4xl mx-auto p-6 space-y-8">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="h-12 w-12 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center">
-              <Home className="h-6 w-6" />
-            </div>
-            <div>
-              <h1 className="text-2xl font-extrabold tracking-tight">Хобгоҳ</h1>
-              <p className="text-sm text-muted-foreground">Идоракунии ҷойи истиқомат ва дархостҳо</p>
-            </div>
+      <div className="max-w-3xl mx-auto p-6 space-y-6">
+        <div className="flex items-center gap-3">
+          <div className="h-11 w-11 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center">
+            <Home className="h-6 w-6" />
           </div>
-          {myApp && !myAllocation && (
-            <Badge variant={appStatus?.variant ?? "secondary"} className="h-8 px-4 text-sm font-bold shadow-sm">
-              {appStatus?.label ?? myApp.status}
-            </Badge>
-          )}
+          <div>
+            <h1 className="text-2xl font-extrabold tracking-tight">Хобгоҳ</h1>
+            <p className="text-sm text-muted-foreground">Ҷойгиршавии ҷории шумо</p>
+          </div>
         </div>
 
-        {/* Current allocation Card */}
-        {myAllocation ? (
-          <Card className="border-none shadow-premium bg-gradient-to-br from-indigo-50 to-white overflow-hidden relative">
-            <div className="absolute top-0 left-0 w-1.5 h-full bg-indigo-600" />
-            <CardHeader className="pb-2">
-              <div className="flex items-center gap-2 text-indigo-600 font-bold uppercase tracking-wider text-xs">
-                <CheckCircle className="h-4 w-4" /> Ҷойи ҷории шумо
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-6 pt-2">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                <div className="space-y-4">
-                  <div className="flex items-start gap-3">
-                    <div className="h-10 w-10 rounded bg-indigo-100 text-indigo-600 flex items-center justify-center shrink-0">
-                      <BedDouble className="h-5 w-5" />
-                    </div>
-                    <div>
-                      <p className="text-xs text-muted-foreground uppercase font-bold tracking-tight">Хобгоҳ ва хона</p>
-                      <p className="font-extrabold text-lg">{myAllocation.bed?.room?.dormitory?.name}</p>
-                      <p className="text-sm text-indigo-600 font-medium">Хонаи {myAllocation.bed?.room?.room_number} • Кат №{myAllocation.bed?.bed_number}</p>
-                    </div>
+        <Card className="border-none shadow-md bg-gradient-to-br from-indigo-50 to-white overflow-hidden relative">
+          <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-indigo-500 rounded-l" />
+          <CardHeader className="pb-2 pl-6">
+            <div className="flex items-center gap-2 text-indigo-600 font-bold uppercase tracking-wider text-xs">
+              <BadgeCheck className="h-4 w-4" /> Ҷойи тасдиқшудаи шумо
+            </div>
+          </CardHeader>
+          <CardContent className="pl-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="space-y-4">
+                <div className="flex items-start gap-3">
+                  <div className="h-10 w-10 rounded-lg bg-indigo-100 text-indigo-600 flex items-center justify-center shrink-0">
+                    <BedDouble className="h-5 w-5" />
                   </div>
-                  <div className="flex items-start gap-3">
-                    <div className="h-10 w-10 rounded bg-gray-100 text-gray-600 flex items-center justify-center shrink-0">
-                      <Clock className="h-5 w-5" />
-                    </div>
-                    <div>
-                      <p className="text-xs text-muted-foreground uppercase font-bold tracking-tight">Санаи ҷойгиршавӣ</p>
-                      <p className="font-bold">{new Date(myAllocation.start_date).toLocaleDateString("tg-TJ")}</p>
-                    </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground uppercase font-bold tracking-tight">Хобгоҳ ва ҳуҷра</p>
+                    <p className="font-extrabold text-lg leading-tight">{myAllocation.bed?.room?.dormitory?.name}</p>
+                    <p className="text-sm text-indigo-600 font-medium">
+                      Ҳуҷраи {myAllocation.bed?.room?.room_number}
+                      {myAllocation.bed?.room?.floor ? ` (${myAllocation.bed.room.floor}-қават)` : ""}
+                      {" · "}
+                      Ҷойи {myAllocation.bed?.bed_number}
+                    </p>
+                    {myAllocation.bed?.room?.dormitory?.address && (
+                      <p className="text-xs text-muted-foreground mt-0.5">{myAllocation.bed.room.dormitory.address}</p>
+                    )}
                   </div>
                 </div>
-                <div className="bg-white/60 rounded-2xl p-4 border border-indigo-50 space-y-3">
-                  <p className="text-xs font-bold text-gray-800 uppercase">Талаботҳо:</p>
-                  <ul className="text-sm space-y-2 text-muted-foreground">
-                    <li className="flex items-center gap-2 italic">✓ Риояи тартибот дар хобгоҳ</li>
-                    <li className="flex items-center gap-2 italic">✓ Пардохти саривақтӣ</li>
-                    <li className="flex items-center gap-2 italic">✓ Тозагии ҳуҷра</li>
-                  </ul>
+
+                <div className="flex items-start gap-3">
+                  <div className="h-10 w-10 rounded-lg bg-gray-100 text-gray-600 flex items-center justify-center shrink-0">
+                    <CalendarDays className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground uppercase font-bold tracking-tight">Санаи ҷойгиршавӣ</p>
+                    <p className="font-bold">{format(new Date(myAllocation.start_date), "dd MMMM yyyy")}</p>
+                  </div>
                 </div>
               </div>
-            </CardContent>
-          </Card>
-        ) : myApp ? (
-          /* Application status step-by-step */
-          <Card className="border-none shadow-premium bg-white">
-            <CardHeader>
-              <CardTitle className="text-lg font-bold">Раванди дархости шумо</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-8">
-               <div className="flex items-center w-full">
-                  <div className="flex flex-col items-center flex-1">
-                    <div className="h-10 w-10 rounded-full bg-green-500 text-white flex items-center justify-center font-bold">1</div>
-                    <p className="text-[10px] mt-2 font-bold uppercase">Фиристода шуд</p>
-                  </div>
-                  <div className="h-0.5 flex-1 bg-green-500" />
-                  <div className="flex flex-col items-center flex-1">
-                    <div className={`h-10 w-10 rounded-full flex items-center justify-center font-bold ${['under_review', 'approved', 'allocated'].includes(myApp.status) ? 'bg-green-500 text-white' : 'bg-muted text-muted-foreground'}`}>2</div>
-                    <p className="text-[10px] mt-2 font-bold uppercase">Дар баррасӣ</p>
-                  </div>
-                  <div className={`h-0.5 flex-1 ${['approved', 'allocated'].includes(myApp.status) ? 'bg-green-500' : 'bg-muted'}`} />
-                  <div className="flex flex-col items-center flex-1">
-                    <div className={`h-10 w-10 rounded-full flex items-center justify-center font-bold ${['allocated'].includes(myApp.status) ? 'bg-green-500 text-white' : 'bg-muted text-muted-foreground'}`}>3</div>
-                    <p className="text-[10px] mt-2 font-bold uppercase">Таъин шуд</p>
-                  </div>
-               </div>
 
-               {myApp.review_notes && (
-                 <div className="p-4 rounded-xl bg-rose-50 border border-rose-100 flex gap-3">
-                   <AlertTriangle className="h-5 w-5 text-rose-500 shrink-0" />
-                   <div>
-                     <p className="text-sm font-bold text-rose-900">Изоҳи мудир:</p>
-                     <p className="text-sm text-rose-800/80 italic">"{myApp.review_notes}"</p>
-                   </div>
-                 </div>
-               )}
-               
-               <div className="text-center">
-                 <p className="text-xs text-muted-foreground">Дархости №{myApp.id.slice(0,8)} аз {new Date(myApp.created_at).toLocaleDateString("tg-TJ")}</p>
-               </div>
-            </CardContent>
-          </Card>
-        ) : (
-          /* No application */
-          <Card className="border-none shadow-premium bg-white p-8 text-center">
-            <BedDouble className="h-16 w-16 mx-auto mb-6 text-gray-200" />
-            <h3 className="text-xl font-bold text-gray-800">Дархост барои хобгоҳ</h3>
-            <p className="text-muted-foreground max-w-sm mx-auto mt-2 pb-6">Шумо то ҳол барои гирифтани ҷой дар хобгоҳ дархост нафиристодаед.</p>
-            <Button onClick={() => setAppDialog(true)} className="bg-indigo-600 hover:bg-indigo-700 px-8 shadow-lg shadow-indigo-100">
-              <Plus className="h-4 w-4 mr-2" /> Ҳозир дархост додан
-            </Button>
-          </Card>
-        )}
-
-        <Dialog open={appDialog} onOpenChange={setAppDialog}>
-          <DialogContent className="sm:max-w-[500px]">
-            <DialogHeader>
-              <DialogTitle className="text-2xl font-black">Дархост барои хобгоҳ</DialogTitle>
-              <DialogDescription>Лутфан сабаби зарурияти хобгоҳро муфассал баён кунед.</DialogDescription>
-            </DialogHeader>
-            <div className="space-y-4 py-4">
-              <div className="space-y-2">
-                <Label>Сабаби дархост *</Label>
-                <Textarea 
-                  value={appReason} 
-                  onChange={e => setAppReason(e.target.value)} 
-                  placeholder="Масалан: Ман аз минтақаи дурдаст ҳастам ва ба ҷои зист ниёз дорам…" 
-                  rows={6}
-                  className="bg-muted/30 focus-visible:ring-indigo-500" 
-                />
+              <div className="bg-white/70 rounded-xl p-4 border border-indigo-100 space-y-2.5">
+                <p className="text-xs font-bold text-gray-700 uppercase tracking-wide">Қоидаҳои хобгоҳ:</p>
+                {[
+                  "Риояи тартибот ва низоми хобгоҳ",
+                  "Пардохти саривақтии ҳаққи хобгоҳ",
+                  "Нигоҳ доштани тозагии ҳуҷра",
+                  "Иҷозати воридшавии шабона то соати 23:00",
+                ].map((rule) => (
+                  <div key={rule} className="flex items-start gap-2 text-sm text-muted-foreground">
+                    <CheckCircle className="h-4 w-4 text-green-500 mt-0.5 shrink-0" />
+                    <span>{rule}</span>
+                  </div>
+                ))}
               </div>
             </div>
-            <DialogFooter className="gap-2 sm:gap-0">
-              <Button variant="outline" onClick={() => setAppDialog(false)} className="flex-1">Бекор</Button>
-              <Button onClick={() => submitApp.mutate()} className="bg-indigo-600 hover:bg-indigo-700 flex-1">Фиристодан</Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+          </CardContent>
+        </Card>
       </div>
     );
   }
 
+  // ── APPLICATION STATUS VIEW (application exists but not allocated) ─
+  if (myApp && !formOpen) {
+    const st = APP_STATUS[myApp.status];
+    const steps = [
+      { label: "Фиристода шуд",  done: true },
+      { label: "Дар баррасӣ",   done: ["under_review","approved","waitlisted","allocated"].includes(myApp.status) },
+      { label: "Тасдиқ",         done: ["approved","waitlisted","allocated"].includes(myApp.status) },
+      { label: "Ҷой таъин шуд", done: myApp.status === "allocated" },
+    ];
 
-  // ─────────────────────────────────────────────────────────
-  // MANAGER VIEW
-  return (
-    <div className="p-6 space-y-6 max-w-7xl">
-      <div className="flex items-center gap-3">
-        <Home className="h-6 w-6 text-primary" />
-        <h1 className="text-2xl font-bold">Идораи хобгоҳ</h1>
-      </div>
-
-      {/* Stats */}
-      <div className="grid grid-cols-3 gap-4">
-        <div className="p-4 rounded-lg bg-muted/40 space-y-1">
-          <p className="text-xs text-muted-foreground">Ҳамаи катҳо</p>
-          <p className="text-3xl font-bold">{roomStats?.total ?? 0}</p>
-        </div>
-        <div className="p-4 rounded-lg bg-green-50 dark:bg-green-950 space-y-1">
-          <p className="text-xs text-muted-foreground">Озод</p>
-          <p className="text-3xl font-bold text-green-700 dark:text-green-300">{roomStats?.free ?? 0}</p>
-        </div>
-        <div className="p-4 rounded-lg bg-red-50 dark:bg-red-950 space-y-1">
-          <p className="text-xs text-muted-foreground">Банд</p>
-          <p className="text-3xl font-bold text-red-700 dark:text-red-300">{roomStats?.occupied ?? 0}</p>
-        </div>
-      </div>
-
-      <Tabs defaultValue="applications">
-        <TabsList>
-          <TabsTrigger value="applications"><Users className="h-3.5 w-3.5 mr-1" />Дархостҳо</TabsTrigger>
-          <TabsTrigger value="dormitories"><BedDouble className="h-3.5 w-3.5 mr-1" />Хобгоҳҳо</TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="applications">
-          <Card>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Донишҷӯ</TableHead>
-                  <TableHead>Факулта / Гурӯҳ</TableHead>
-                  <TableHead>Ҳолат</TableHead>
-                  <TableHead>Сана</TableHead>
-                  <TableHead>Амал</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {isLoading ? (
-                  <TableRow><TableCell colSpan={5} className="text-center py-6 text-muted-foreground">Боркунӣ…</TableCell></TableRow>
-                ) : applications.length === 0 ? (
-                  <TableRow><TableCell colSpan={5} className="text-center py-6 text-muted-foreground">Дархост нест</TableCell></TableRow>
-                ) : applications.map(a => {
-                  const st = APP_STATUS[a.status];
-                  return (
-                    <TableRow key={a.id}>
-                      <TableCell>
-                        <p className="font-medium">{(a.student as any)?.profile?.last_name} {(a.student as any)?.profile?.first_name}</p>
-                        <p className="text-xs text-muted-foreground font-mono">{(a.student as any)?.student_id_number}</p>
-                      </TableCell>
-                      <TableCell className="text-sm">{a.student?.faculty?.name_tg} / {a.student?.group?.name}</TableCell>
-                      <TableCell><Badge variant={st?.variant ?? "secondary"} className="text-xs">{st?.label}</Badge></TableCell>
-                      <TableCell className="text-xs text-muted-foreground">{new Date(a.created_at).toLocaleDateString("tg-TJ")}</TableCell>
-                      <TableCell className="flex gap-1">
-                        {(a.status === "submitted" || a.status === "under_review") && (
-                          <>
-                            <Button size="sm" variant="outline" onClick={() => { setReviewDialog(a); setNewStatus("approved"); }}>Кӯрас</Button>
-                            <Button size="sm" variant="default" onClick={() => { setAllocDialog(a); setSelectedBed(""); }}>Ҷой</Button>
-                          </>
-                        )}
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="dormitories">
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {dormitories.map(d => (
-              <Card key={d.id}>
-                <CardHeader><CardTitle className="text-base">{d.name}</CardTitle></CardHeader>
-                <CardContent className="text-sm space-y-1">
-                  {d.address && <p className="text-muted-foreground">{d.address}</p>}
-                  <p>Умумӣ хонаҳо: <strong>{d.total_rooms}</strong></p>
-                </CardContent>
-              </Card>
-            ))}
-            {dormitories.length === 0 && <p className="text-muted-foreground">Хобгоҳ сабт нашудааст</p>}
+    return (
+      <div className="max-w-2xl mx-auto p-6 space-y-6">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="h-11 w-11 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center">
+              <FileText className="h-6 w-6" />
+            </div>
+            <div>
+              <h1 className="text-2xl font-extrabold">Ариза барои хобгоҳ</h1>
+              <p className="text-sm text-muted-foreground">
+                №{myApp.id.slice(0, 8).toUpperCase()} аз{" "}
+                {format(new Date(myApp.created_at), "dd.MM.yyyy")}
+              </p>
+            </div>
           </div>
-        </TabsContent>
-      </Tabs>
+          <Badge variant={st?.variant ?? "secondary"} className="h-7 px-3 text-xs font-bold">
+            {st?.label ?? myApp.status}
+          </Badge>
+        </div>
 
-      {/* Review Dialog */}
-      <Dialog open={!!reviewDialog} onOpenChange={() => setReviewDialog(null)}>
-        <DialogContent>
-          <DialogHeader><DialogTitle>Дархостро кӯрас кардан</DialogTitle></DialogHeader>
-          {reviewDialog && (
-            <div className="space-y-3">
-              <div className="p-3 rounded bg-muted/40 text-sm">
-                <p className="font-medium">{(reviewDialog.student as any)?.profile?.last_name} {(reviewDialog.student as any)?.profile?.first_name}</p>
-                {reviewDialog.reason && <p className="text-muted-foreground mt-1">{reviewDialog.reason}</p>}
-              </div>
-              <Select value={newStatus} onValueChange={setNewStatus}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="approved">Тасдиқ</SelectItem>
-                  <SelectItem value="rejected">Рад</SelectItem>
-                  <SelectItem value="waitlisted">Навбат</SelectItem>
-                  <SelectItem value="under_review">Кӯрас</SelectItem>
-                </SelectContent>
-              </Select>
-              <div><Label>Изоҳ</Label><Textarea value={reviewNote} onChange={e => setReviewNote(e.target.value)} rows={2} /></div>
+        {/* Step tracker */}
+        <Card className="border-none shadow-sm">
+          <CardContent className="pt-6">
+            <div className="flex items-center">
+              {steps.map((step, i) => (
+                <div key={i} className="flex items-center flex-1 last:flex-none">
+                  <div className="flex flex-col items-center">
+                    <div className={`h-9 w-9 rounded-full flex items-center justify-center font-bold text-sm transition-colors
+                      ${step.done ? "bg-indigo-600 text-white" : "bg-muted text-muted-foreground"}`}>
+                      {step.done ? <CheckCircle className="h-4 w-4" /> : i + 1}
+                    </div>
+                    <p className="text-[10px] mt-1.5 font-semibold uppercase tracking-tight text-center w-20 leading-tight">
+                      {step.label}
+                    </p>
+                  </div>
+                  {i < steps.length - 1 && (
+                    <div className={`h-0.5 flex-1 mx-1 transition-colors
+                      ${steps[i + 1].done ? "bg-indigo-600" : "bg-muted"}`} />
+                  )}
+                </div>
+              ))}
             </div>
-          )}
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setReviewDialog(null)}>Бекор</Button>
-            <Button onClick={() => updateApp.mutate({ id: reviewDialog.id, status: newStatus, note: reviewNote })}>Тасдиқ</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </CardContent>
+        </Card>
 
-      {/* Allocate Bed Dialog */}
-      <Dialog open={!!allocDialog} onOpenChange={() => setAllocDialog(null)}>
-        <DialogContent>
-          <DialogHeader><DialogTitle>Ҷой таъин кардан</DialogTitle></DialogHeader>
-          {allocDialog && (
-            <div className="space-y-3">
-              <p className="text-sm font-medium">{(allocDialog.student as any)?.profile?.last_name} {(allocDialog.student as any)?.profile?.first_name}</p>
+        {/* Application summary */}
+        <Card className="border-none shadow-sm">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-bold text-muted-foreground uppercase tracking-wide">Маълумоти ариза</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2 text-sm">
+            <div className="grid grid-cols-2 gap-x-4 gap-y-2">
               <div>
-                <Label>Кат интихоб кунед</Label>
-                <Select value={selectedBed} onValueChange={setSelectedBed}>
-                  <SelectTrigger><SelectValue placeholder="Кат…" /></SelectTrigger>
-                  <SelectContent>
-                    {freeBeds.map(b => (
-                      <SelectItem key={b.id} value={b.id}>
-                        {b.room?.dormitory?.name} — Хона {b.room?.room_number} — Кат {b.bed_number}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <p className="text-xs text-muted-foreground">Навъи ҳуҷра</p>
+                <p className="font-medium">{myApp.preferred_room_type ? `${myApp.preferred_room_type}-нафара` : "—"}</p>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">Санаи воридшавӣ</p>
+                <p className="font-medium">
+                  {myApp.desired_start_date
+                    ? format(new Date(myApp.desired_start_date), "dd.MM.yyyy")
+                    : "—"}
+                </p>
               </div>
             </div>
-          )}
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setAllocDialog(null)}>Бекор</Button>
-            <Button disabled={!selectedBed} onClick={() => allocateBed.mutate({ appId: allocDialog.id, studentId: allocDialog.student_id, bedId: selectedBed })}>Таъин кардан</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+            {myApp.reason && (
+              <div>
+                <p className="text-xs text-muted-foreground">Сабаби дархост</p>
+                <p className="text-sm mt-0.5 text-muted-foreground italic">"{myApp.reason}"</p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Review notes (if any) */}
+        {myApp.review_notes && (
+          <Card className="border-none bg-amber-50 shadow-sm">
+            <CardContent className="pt-4 flex gap-3">
+              <AlertTriangle className="h-5 w-5 text-amber-500 shrink-0 mt-0.5" />
+              <div>
+                <p className="text-sm font-bold text-amber-900">Изоҳи мудири хобгоҳ:</p>
+                <p className="text-sm text-amber-800 italic mt-0.5">"{myApp.review_notes}"</p>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {myApp.status === "rejected" && (
+          <div className="text-center">
+            <p className="text-sm text-muted-foreground mb-3">Шумо метавонед ариза дубора пешниҳод кунед</p>
+            <Button onClick={openForm} variant="outline">Ариза дубора додан</Button>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // ── APPLICATION FORM ───────────────────────────────────────
+  const p = studentFull?.profile;
+  const fullName = [p?.last_name, p?.first_name, p?.middle_name].filter(Boolean).join(" ") || "—";
+
+  return (
+    <div className="max-w-3xl mx-auto p-4 md:p-6 space-y-6">
+
+      {/* Page header */}
+      <div className="flex items-center gap-3">
+        <div className="h-11 w-11 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center">
+          <Home className="h-6 w-6" />
+        </div>
+        <div>
+          <h1 className="text-2xl font-extrabold tracking-tight">Хобгоҳ</h1>
+          <p className="text-sm text-muted-foreground">Ариза барои гирифтани ҷой дар хобгоҳ</p>
+        </div>
+      </div>
+
+      {!myApp ? (
+        /* No application yet — show intro card */
+        <Card className="border-none shadow-sm text-center py-10">
+          <CardContent>
+            <BedDouble className="h-14 w-14 mx-auto text-muted-foreground/30 mb-4" />
+            <h3 className="text-lg font-bold mb-1">Ариза пешниҳод кунед</h3>
+            <p className="text-sm text-muted-foreground max-w-xs mx-auto mb-6">
+              Шумо то ҳол ба хобгоҳ ариза надодаед. Барои гирифтани ҷой формаро пур кунед.
+            </p>
+            <Button onClick={openForm} className="bg-indigo-600 hover:bg-indigo-700 px-8">
+              Ариза додан
+            </Button>
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {(formOpen || (!myApp)) && formOpen && (
+        /* ── Official application form ── */
+        <div className="space-y-0">
+
+          {/* Form header — university document style */}
+          <div className="rounded-t-xl border border-b-0 bg-gradient-to-r from-indigo-700 to-indigo-600 text-white p-5">
+            <div className="flex items-center gap-3">
+              <FileText className="h-6 w-6 opacity-80" />
+              <div>
+                <p className="text-xs uppercase tracking-widest opacity-70 font-medium">Тоҷикистон, Донишгоҳ</p>
+                <h2 className="text-lg font-extrabold tracking-tight">Ариза барои ҷойи хобгоҳ</h2>
+              </div>
+            </div>
+          </div>
+
+          <div className="rounded-b-xl border border-t-0 bg-white dark:bg-card shadow-md divide-y">
+
+            {/* Section 1: Student info (read-only) */}
+            <div className="p-5 space-y-4">
+              <div className="flex items-center gap-2 text-xs uppercase tracking-widest text-muted-foreground font-bold">
+                <GraduationCap className="h-4 w-4" /> Маълумоти донишҷӯ
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <Label className="text-xs text-muted-foreground">Насаб, ном, номи падар</Label>
+                  <p className="mt-1 text-sm font-semibold border rounded-md px-3 py-2 bg-muted/40 text-muted-foreground">
+                    {fullName}
+                  </p>
+                </div>
+                <div>
+                  <Label className="text-xs text-muted-foreground">Рақами донишҷӯӣ</Label>
+                  <p className="mt-1 text-sm font-mono border rounded-md px-3 py-2 bg-muted/40 text-muted-foreground">
+                    {studentFull?.profile ? (studentFull as any)?.student_id_number ?? "—" : "—"}
+                  </p>
+                </div>
+                <div>
+                  <Label className="text-xs text-muted-foreground">Факултет</Label>
+                  <p className="mt-1 text-sm border rounded-md px-3 py-2 bg-muted/40 text-muted-foreground">
+                    {studentFull?.faculty?.name_tg ?? "—"}
+                  </p>
+                </div>
+                <div>
+                  <Label className="text-xs text-muted-foreground">Гурӯҳ / Курс</Label>
+                  <p className="mt-1 text-sm border rounded-md px-3 py-2 bg-muted/40 text-muted-foreground">
+                    {studentFull?.group?.name ?? "—"} · {studentFull?.course ?? "—"}-курс
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Section 2: Contact */}
+            <div className="p-5 space-y-4">
+              <div className="flex items-center gap-2 text-xs uppercase tracking-widest text-muted-foreground font-bold">
+                <Phone className="h-4 w-4" /> Маълумоти тамос
+              </div>
+              <div className="max-w-xs">
+                <Label htmlFor="phone">
+                  Рақами телефон <span className="text-destructive">*</span>
+                </Label>
+                <Input
+                  id="phone"
+                  className={`mt-1 ${errors.phone ? "border-destructive focus-visible:ring-destructive" : ""}`}
+                  value={phone}
+                  onChange={(e) => { setPhone(e.target.value); setErrors((p) => ({ ...p, phone: "" })); }}
+                  placeholder="+992 XX XXX XXXX"
+                />
+                {errors.phone && <p className="text-xs text-destructive mt-1">{errors.phone}</p>}
+              </div>
+            </div>
+
+            {/* Section 3: Application details */}
+            <div className="p-5 space-y-4">
+              <div className="flex items-center gap-2 text-xs uppercase tracking-widest text-muted-foreground font-bold">
+                <Users className="h-4 w-4" /> Тафсилоти ариза
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <Label>
+                    Навъи ҳуҷраи дилхоҳ <span className="text-destructive">*</span>
+                  </Label>
+                  <Select value={preferredRoomType} onValueChange={(v) => setPreferredRoomType(v as "2" | "4")}>
+                    <SelectTrigger className="mt-1">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="2">2-нафара (дублика)</SelectItem>
+                      <SelectItem value="4">4-нафара (блок)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label htmlFor="startDate">
+                    Санаи воридшавӣ <span className="text-destructive">*</span>
+                  </Label>
+                  <Input
+                    id="startDate"
+                    type="date"
+                    className={`mt-1 ${errors.desiredStartDate ? "border-destructive" : ""}`}
+                    value={desiredStartDate}
+                    min={format(new Date(), "yyyy-MM-dd")}
+                    onChange={(e) => { setDesiredStartDate(e.target.value); setErrors((p) => ({ ...p, desiredStartDate: "" })); }}
+                  />
+                  {errors.desiredStartDate && <p className="text-xs text-destructive mt-1">{errors.desiredStartDate}</p>}
+                </div>
+              </div>
+
+              <div>
+                <Label htmlFor="reason">
+                  Сабаби дархост <span className="text-destructive">*</span>
+                  <span className="text-xs text-muted-foreground ml-1 font-normal">(камаш 20 аломат)</span>
+                </Label>
+                <Textarea
+                  id="reason"
+                  className={`mt-1 resize-none ${errors.reason ? "border-destructive focus-visible:ring-destructive" : ""}`}
+                  rows={4}
+                  value={reason}
+                  onChange={(e) => { setReason(e.target.value); setErrors((p) => ({ ...p, reason: "" })); }}
+                  placeholder="Масалан: Ман аз вилояти дурдаст ҳастам ва дар шаҳр ҷойи зисти муносиб надорам. Хобгоҳ ба ман барои таҳсил муҳит фароҳам меовард…"
+                />
+                {errors.reason && <p className="text-xs text-destructive mt-1">{errors.reason}</p>}
+                <p className="text-xs text-muted-foreground mt-1 text-right">
+                  {reason.length} / 20 мин аломат
+                </p>
+              </div>
+            </div>
+
+            {/* Section 4: Extra notes (optional) */}
+            <div className="p-5 space-y-3">
+              <div className="flex items-center gap-2 text-xs uppercase tracking-widest text-muted-foreground font-bold">
+                <FileText className="h-4 w-4" /> Иловагӣ
+                <span className="normal-case font-normal text-muted-foreground">(ихтиёрӣ)</span>
+              </div>
+              <Textarea
+                className="resize-none"
+                rows={2}
+                value={extraNotes}
+                onChange={(e) => setExtraNotes(e.target.value)}
+                placeholder="Маълумоти иловагӣ ё хоҳишҳои махсус..."
+              />
+            </div>
+
+            {/* Disclaimer */}
+            <div className="px-5 py-3 bg-muted/30">
+              <p className="text-[11px] text-muted-foreground leading-relaxed">
+                Бо пешниҳоди ин ариза, шумо тасдиқ мекунед, ки маълумоти дарҷшуда дуруст аст ва
+                бо қоидаҳои хобгоҳи донишгоҳ шинос мебошед.
+              </p>
+            </div>
+
+            {/* Actions */}
+            <div className="p-5 flex flex-col-reverse sm:flex-row gap-3 sm:justify-end">
+              {myApp?.status !== "rejected" && (
+                <Button
+                  variant="outline"
+                  onClick={() => { setFormOpen(false); setErrors({}); }}
+                >
+                  Бекор
+                </Button>
+              )}
+              <Button
+                className="bg-indigo-600 hover:bg-indigo-700 min-w-[140px]"
+                onClick={() => submitApp.mutate()}
+                disabled={submitApp.isPending}
+              >
+                {submitApp.isPending ? "Фиристонда мешавад…" : "Ариза фиристодан"}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

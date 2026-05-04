@@ -1,41 +1,17 @@
-import { useEffect, useState } from "react";
+import { useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/contexts/AuthContext";
-import { SmartShell, SmartCard, SmartStatCard, SmartBadge } from "@/components/smart";
-import { BarChart3, TrendingUp, Award, Users, GraduationCap, AlertTriangle, FileText, Target } from "lucide-react";
-import { RECTOR_NAV } from "./_rectorNav";
-
-interface Snapshot {
-  students: number;
-  teachers: number;
-  faculties: number;
-  departments: number;
-  groups: number;
-  curriculum: number;
-  syllabi: number;
-  finalResults: number;
-  passed: number;
-  failed: number;
-  avgGpa: number;
-  topGrade: number;
-  risks: number;
-  contracts: number;
-  paidContracts: number;
-}
+import { SmartCard, SmartStatCard, SmartBadge } from "@/components/smart";
+import {
+  BarChart3, TrendingUp, Award, Users, GraduationCap,
+  AlertTriangle, FileText, Target,
+} from "lucide-react";
 
 export default function RectorStrategicReportsPage() {
-  const { profile, user } = useAuth();
-  const [snap, setSnap] = useState<Snapshot | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      setLoading(true);
-      const [
-        students, teachers, faculties, departments, groups, curriculum, syllabi,
-        grades, risks, contracts,
-      ] = await Promise.all([
+  const { data: counts } = useQuery({
+    queryKey: ["rector-strategic-counts"],
+    queryFn: async () => {
+      const [students, teachers, faculties, departments, groups, curriculum, syllabi, risks] = await Promise.all([
         supabase.from("students").select("id", { count: "exact", head: true }).is("deleted_at", null),
         supabase.from("user_roles").select("id", { count: "exact", head: true }).eq("role", "teacher").is("revoked_at", null),
         supabase.from("faculties").select("id", { count: "exact", head: true }).is("deleted_at", null),
@@ -43,111 +19,132 @@ export default function RectorStrategicReportsPage() {
         supabase.from("groups").select("id", { count: "exact", head: true }).is("deleted_at", null),
         supabase.from("curriculum_plans").select("id", { count: "exact", head: true }),
         supabase.from("syllabi").select("id", { count: "exact", head: true }),
-        supabase.from("final_results").select("numeric_grade, is_passed"),
         supabase.from("risk_alerts").select("id", { count: "exact", head: true }).eq("is_resolved", false),
-        supabase.from("student_contracts").select("balance_amount, paid_amount"),
       ]);
+      return {
+        students:    students.count    ?? 0,
+        teachers:    teachers.count    ?? 0,
+        faculties:   faculties.count   ?? 0,
+        departments: departments.count ?? 0,
+        groups:      groups.count      ?? 0,
+        curriculum:  curriculum.count  ?? 0,
+        syllabi:     syllabi.count     ?? 0,
+        risks:       risks.count       ?? 0,
+      };
+    },
+  });
 
-      const g = (grades.data ?? []) as any[];
-      const valid = g.filter((x) => x.numeric_grade != null);
-      const avgGpa = valid.length > 0 ? +(valid.reduce((a, x) => a + Number(x.numeric_grade), 0) / valid.length).toFixed(2) : 0;
-      const topGrade = valid.length > 0 ? Math.max(...valid.map((x) => Number(x.numeric_grade))) : 0;
-      const passed = g.filter((x) => x.is_passed).length;
-      const failed = g.filter((x) => x.is_passed === false).length;
+  const { data: grades = [] } = useQuery({
+    queryKey: ["rector-strategic-grades"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("final_results")
+        .select("numeric_grade, is_passed")
+        .limit(10000);
+      if (error) throw error;
+      return (data ?? []) as { numeric_grade: number | null; is_passed: boolean }[];
+    },
+  });
 
-      const c = (contracts.data ?? []) as any[];
-      const paidContracts = c.filter((x) => Number(x.balance_amount ?? 0) === 0 && Number(x.paid_amount ?? 0) > 0).length;
+  const { data: contracts = [] } = useQuery({
+    queryKey: ["rector-strategic-contracts"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("student_contracts")
+        .select("balance_amount, paid_amount");
+      if (error) throw error;
+      return (data ?? []) as { balance_amount: number | null; paid_amount: number | null }[];
+    },
+  });
 
-      if (!cancelled) {
-        setSnap({
-          students: students.count ?? 0,
-          teachers: teachers.count ?? 0,
-          faculties: faculties.count ?? 0,
-          departments: departments.count ?? 0,
-          groups: groups.count ?? 0,
-          curriculum: curriculum.count ?? 0,
-          syllabi: syllabi.count ?? 0,
-          finalResults: g.length,
-          passed,
-          failed,
-          avgGpa,
-          topGrade,
-          risks: risks.count ?? 0,
-          contracts: c.length,
-          paidContracts,
-        });
-        setLoading(false);
-      }
-    })();
-    return () => { cancelled = true; };
-  }, []);
+  const gradeStats = useMemo(() => {
+    const valid = grades.filter((g) => g.numeric_grade != null);
+    const avgGpa = valid.length > 0
+      ? +(valid.reduce((a, g) => a + Number(g.numeric_grade), 0) / valid.length).toFixed(2)
+      : 0;
+    const topGrade = valid.length > 0 ? Math.max(...valid.map((g) => Number(g.numeric_grade))) : 0;
+    const passed = grades.filter((g) => g.is_passed).length;
+    const failed = grades.filter((g) => g.is_passed === false).length;
+    return { avgGpa, topGrade, passed, failed, total: grades.length };
+  }, [grades]);
 
-  const userName = [profile?.first_name, profile?.last_name].filter(Boolean).join(" ") || user?.email || "Ректор";
-  const passRate = snap && snap.finalResults > 0 ? Math.round((snap.passed / snap.finalResults) * 100) : 0;
-  const teacherToStudent = snap && snap.teachers > 0 ? Math.round(snap.students / snap.teachers) : 0;
+  const contractStats = useMemo(() => {
+    const paid = contracts.filter(
+      (c) => Number(c.balance_amount ?? 0) === 0 && Number(c.paid_amount ?? 0) > 0
+    ).length;
+    return { total: contracts.length, paid };
+  }, [contracts]);
+
+  const passRate     = gradeStats.total > 0 ? Math.round((gradeStats.passed / gradeStats.total) * 100) : 0;
+  const teacherRatio = counts && counts.teachers > 0 ? Math.round(counts.students / counts.teachers) : 0;
+  const loading      = !counts;
 
   return (
-    <SmartShell
-      brand="SMART UMS · Ректорат"
-      user={{ name: userName, role: "Ректори донишгоҳ", avatarUrl: profile?.avatar_url }}
-      items={RECTOR_NAV}
-      pageTitle="Гузоришҳои стратегӣ"
-      pageSubtitle="Назари панорамӣ ба ҳолати донишгоҳ"
-    >
-      {loading || !snap ? (
-        <div className="rounded-lg border border-[hsl(var(--sm-border))] bg-[hsl(var(--sm-surface))] p-8 text-center text-[13px] text-[hsl(var(--sm-text-muted))]">
+    <div className="space-y-5">
+      <div className="flex items-center gap-3">
+        <BarChart3 className="h-6 w-6 text-primary" />
+        <div>
+          <h2 className="text-xl font-bold">Гузоришҳои стратегӣ</h2>
+          <p className="text-sm text-muted-foreground">Назари панорамӣ ба ҳолати донишгоҳ</p>
+        </div>
+      </div>
+
+      {loading ? (
+        <div className="rounded-lg border p-8 text-center text-sm text-muted-foreground">
           Бор шуда истодааст...
         </div>
       ) : (
         <>
-          <section className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <SmartStatCard label="GPA-и умумӣ" value={snap.avgGpa || "—"} icon={Award} tone="green" />
-            <SmartStatCard label="Дараҷаи муваффақият" value={`${passRate}%`} icon={TrendingUp} tone="cyan" />
-            <SmartStatCard label="Хатарҳои фаъол" value={snap.risks} icon={AlertTriangle} tone="orange" />
-            <SmartStatCard label="Студент / Муаллим" value={teacherToStudent || "—"} icon={Target} tone="violet" />
+          <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <SmartStatCard label="GPA-и умумӣ"          value={gradeStats.avgGpa || "—"} icon={Award}         tone="green"  />
+            <SmartStatCard label="Дараҷаи муваффақият"  value={`${passRate}%`}           icon={TrendingUp}    tone="cyan"   />
+            <SmartStatCard label="Хатарҳои фаъол"       value={counts.risks}             icon={AlertTriangle} tone="orange" />
+            <SmartStatCard label="Донишҷӯ / Муаллим"   value={teacherRatio || "—"}       icon={Target}        tone="violet" />
           </section>
 
-          <section className="mb-4 grid grid-cols-1 gap-3 lg:grid-cols-12">
+          <section className="grid grid-cols-1 gap-3 lg:grid-cols-12">
             <SmartCard number={1} title="Ҳаҷми донишгоҳ" className="lg:col-span-6">
-              <Row label="Факултетҳо" value={snap.faculties} icon={BarChart3} />
-              <Row label="Кафедраҳо" value={snap.departments} icon={GraduationCap} />
-              <Row label="Гурӯҳҳо" value={snap.groups} icon={Users} />
-              <Row label="Донишҷӯён" value={snap.students} icon={GraduationCap} />
-              <Row label="Профессорон" value={snap.teachers} icon={Users} />
+              <StatRow label="Факултетҳо"   value={counts.faculties}   icon={BarChart3}    />
+              <StatRow label="Кафедраҳо"    value={counts.departments} icon={GraduationCap}/>
+              <StatRow label="Гурӯҳҳо"     value={counts.groups}      icon={Users}        />
+              <StatRow label="Донишҷӯён"   value={counts.students}    icon={GraduationCap}/>
+              <StatRow label="Профессорон"  value={counts.teachers}    icon={Users}        />
             </SmartCard>
 
             <SmartCard number={2} title="Натиҷаҳои таҳсилӣ" className="lg:col-span-6">
-              <Row label="Ҳамаи натиҷаҳо" value={snap.finalResults} icon={FileText} />
-              <Row label="Гузаштаҳо" value={snap.passed} icon={Award} accent="success" />
-              <Row label="Нагузаштаҳо" value={snap.failed} icon={AlertTriangle} accent="danger" />
-              <Row label="Баҳои олӣ" value={snap.topGrade || "—"} icon={TrendingUp} />
-              <Row label="GPA-и миёна" value={snap.avgGpa || "—"} icon={Award} />
+              <StatRow label="Ҳамаи натиҷаҳо"  value={gradeStats.total}   icon={FileText}     />
+              <StatRow label="Гузаштаҳо"        value={gradeStats.passed}  icon={Award}         accent="success" />
+              <StatRow label="Нагузаштаҳо"      value={gradeStats.failed}  icon={AlertTriangle} accent="danger"  />
+              <StatRow label="Баҳои олӣ"        value={gradeStats.topGrade || "—"} icon={TrendingUp} />
+              <StatRow label="GPA-и миёна"      value={gradeStats.avgGpa || "—"}  icon={Award}      />
             </SmartCard>
           </section>
 
-          <section className="mb-4 grid grid-cols-1 gap-3 lg:grid-cols-12">
+          <section className="grid grid-cols-1 gap-3 lg:grid-cols-12">
             <SmartCard number={3} title="Нақшаҳо ва ҳуҷҷатгузорӣ" className="lg:col-span-6">
-              <Row label="Нақшаҳои таълимӣ" value={snap.curriculum} icon={FileText} />
-              <Row label="Силлабусҳо" value={snap.syllabi} icon={FileText} />
+              <StatRow label="Нақшаҳои таълимӣ" value={counts.curriculum} icon={FileText} />
+              <StatRow label="Силлабусҳо"       value={counts.syllabi}    icon={FileText} />
             </SmartCard>
 
             <SmartCard number={4} title="Молиявӣ" className="lg:col-span-6">
-              <Row label="Ҳамаи шартномаҳо" value={snap.contracts} icon={FileText} />
-              <Row label="Пурра пардохтшуда" value={snap.paidContracts} icon={Award} accent="success" />
-              <Row
+              <StatRow label="Ҳамаи шартномаҳо"  value={contractStats.total} icon={FileText} />
+              <StatRow label="Пурра пардохтшуда" value={contractStats.paid}  icon={Award}    accent="success" />
+              <StatRow
                 label="Дараҷаи пардохт"
-                value={snap.contracts > 0 ? `${Math.round((snap.paidContracts / snap.contracts) * 100)}%` : "—"}
+                value={contractStats.total > 0
+                  ? `${Math.round((contractStats.paid / contractStats.total) * 100)}%`
+                  : "—"}
                 icon={TrendingUp}
               />
             </SmartCard>
           </section>
         </>
       )}
-    </SmartShell>
+    </div>
   );
 }
 
-function Row({
+function StatRow({
   label, value, icon: Icon, accent,
 }: {
   label: string;

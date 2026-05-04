@@ -170,7 +170,6 @@ import DormitoryBuildingsPage from "./pages/dormitory/DormitoryBuildingsPage";
 import DormitoryRoomsPage from "./pages/dormitory/DormitoryRoomsPage";
 import DormitoryResidentsPage from "./pages/dormitory/DormitoryResidentsPage";
 import DormitoryApplicationsPage from "./pages/dormitory/DormitoryApplicationsPage";
-import DormitoryWaitingListPage from "./pages/dormitory/DormitoryWaitingListPage";
 import DormitoryPaymentsPage from "./pages/dormitory/DormitoryPaymentsPage";
 
 // ── Exam Manager ──────────────────────────────────────────────────────────────
@@ -475,7 +474,6 @@ const App = () => (
               <Route path="/dormitory-manager/rooms"              element={<DormitoryRoomsPage />} />
               <Route path="/dormitory-manager/residents"          element={<DormitoryResidentsPage />} />
               <Route path="/dormitory-manager/applications"       element={<DormitoryApplicationsPage />} />
-              <Route path="/dormitory-manager/waiting-list"       element={<DormitoryWaitingListPage />} />
               <Route path="/dormitory-manager/payments"           element={<DormitoryPaymentsPage />} />
               <Route path="/dormitory-manager/announcements"      element={<AnnouncementsPage />} />
               <Route path="/dormitory-manager/notifications"      element={<NotificationsPage />} />
