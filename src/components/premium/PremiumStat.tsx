@@ -13,11 +13,11 @@ interface PremiumStatProps {
 
 const toneMap: Record<NonNullable<PremiumStatProps["tone"]>, string> = {
   primary: "bg-primary/10 text-primary",
-  success: "bg-emerald-50 text-emerald-600",
-  warning: "bg-amber-50 text-amber-600",
-  info: "bg-sky-50 text-sky-600",
-  violet: "bg-violet-50 text-violet-600",
-  rose: "bg-rose-50 text-rose-600",
+  success: "bg-success/10 text-success",
+  warning: "bg-warning/10 text-warning",
+  info: "bg-info/10 text-info",
+  violet: "bg-primary/10 text-primary", // Violet is primary in this theme
+  rose: "bg-destructive/10 text-destructive",
 };
 
 export function PremiumStat({ icon, label, value, delta, tone = "primary", className }: PremiumStatProps) {

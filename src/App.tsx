@@ -98,6 +98,7 @@ import ViceDeanAnnouncementsPage from "./pages/vice-dean/ViceDeanAnnouncementsPa
 import ViceDeanReportsPage from "./pages/vice-dean/ViceDeanReportsPage";
 import ViceDeanApprovalHistoryPage from "./pages/vice-dean/ViceDeanApprovalHistoryPage";
 import ViceDeanAISchedulePage from "./pages/vice-dean/ViceDeanAISchedulePage";
+
 import ViceDeanSchedulePage from "./pages/vice-dean/ViceDeanSchedulePage";
 
 // ── Head of Department ────────────────────────────────────────────────────────
@@ -392,6 +393,9 @@ const App = () => (
             ══════════════════════════════════════════════════════════════ */}
             <Route element={<ProtectedRoute roles={["student"]}><SmartLayout role="student" /></ProtectedRoute>}>
               <Route path="/student"                      element={<Dashboard />} />
+
+
+
               <Route path="/student/courses"              element={<MyCoursesPage />} />
               <Route path="/student/courses/:id"          element={<CourseDetailPage />} />
               <Route path="/student/schedule"             element={<SchedulePage />} />

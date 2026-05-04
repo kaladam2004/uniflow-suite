@@ -87,7 +87,13 @@ CREATE POLICY dpl_select ON public.dorm_payment_logs
 FOR SELECT TO authenticated
 USING (
   has_any_role(auth.uid(), ARRAY['super_admin','rector','dormitory_manager','dean',
-                                  'vice_dean','registrar','student','parent']::app_role[])
+                                  'vice_dean','registrar']::app_role[])
+  OR EXISTS (
+    SELECT 1
+    FROM public.dorm_allocations da
+    WHERE da.id = dorm_payment_logs.allocation_id
+      AND public.user_can_view_student(da.student_id)
+  )
 );
 
 DROP POLICY IF EXISTS dpl_modify ON public.dorm_payment_logs;
@@ -172,7 +178,7 @@ BEGIN
     RAISE EXCEPTION 'application not found';
   END IF;
 
-  IF v_app.status NOT IN ('approved','waitlisted','under_review','submitted') THEN
+  IF v_app.status NOT IN ('approved','waitlisted') THEN
     RAISE EXCEPTION 'application not allocatable (status=%)' , v_app.status;
   END IF;
 

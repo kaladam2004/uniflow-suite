@@ -25,7 +25,7 @@ const STATUS_LABEL: Record<string, string> = {
   draft:    "Лоиҳа",
   issued:   "Тасдиқ интизор",
   executed: "Иҷро шуд",
-  cancelled: "Бекор шуд",
+  archived: "Бекор/Архив шуд",
 };
 
 export default function RectorOrdersPage() {
@@ -95,7 +95,7 @@ export default function RectorOrdersPage() {
 
   const cancelOrder = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase.from("student_orders").update({ status: "cancelled" }).eq("id", id);
+      const { error } = await supabase.from("student_orders").update({ status: "archived" }).eq("id", id);
       if (error) throw error;
     },
     onSuccess: () => {
@@ -225,7 +225,7 @@ export default function RectorOrdersPage() {
             {
               key: "status", header: "Ҳолат", width: "130px",
               render: (r: any) => (
-                <SmartBadge variant={r.status === "executed" ? "success" : r.status === "cancelled" ? "neutral" : "warn"}>
+                <SmartBadge variant={r.status === "executed" ? "success" : r.status === "archived" ? "neutral" : "warn"}>
                   {STATUS_LABEL[r.status] || r.status}
                 </SmartBadge>
               ),

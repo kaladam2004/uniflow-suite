@@ -1,30 +1,38 @@
-import { useEffect, useMemo, useState } from "react";
-import { Save, Printer, Calendar, BookOpen, Users, ChevronRight, CheckCircle2, AlertCircle, MessageSquare } from "lucide-react";
+import { useMemo, useState } from "react";
+import { 
+  Save, 
+  Printer, 
+  Calendar, 
+  BookOpen, 
+  CheckCircle2, 
+  MessageSquare,
+  ChevronRight,
+  ClipboardCheck
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { supabase } from "@/integrations/supabase/client";
+import { 
+  Select, 
+  SelectContent, 
+  SelectItem, 
+  SelectTrigger, 
+  SelectValue 
+} from "@/components/ui/select";
 import { toast } from "sonner";
-import { Database } from "@/integrations/supabase/types";
+import { useJournal, StudentWithProfile } from "@/hooks/useJournal";
 import { ATTENDANCE_STATUSES, GRADE_KINDS, useEnumLabels } from "@/lib/enums";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTranslation } from "react-i18next";
 import { PremiumCard } from "@/components/ui/PremiumCard";
-import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { SmartTable, SmartTableColumn } from "@/components/smart/SmartTable";
+import { PremiumTableSkeleton } from "@/components/smart/PremiumSkeleton";
+import { PremiumEmptyState } from "@/components/smart/PremiumEmptyState";
+import { supabase } from "@/integrations/supabase/client";
+import { useQuery } from "@tanstack/react-query";
 
-type AttStatus = Database["public"]["Enums"]["attendance_status"];
-type GradeKind = Database["public"]["Enums"]["grade_kind"];
-
-interface Lesson   { id: string; group_id: string; subject_id: string; teacher_id: string; weekday: string; time_slot_id: string; semester_id: string; }
-interface Slot     { id: string; slot_number: number; start_time: string; end_time: string; }
-interface Subject  { id: string; code: string; name_tg: string; name_ru: string; }
-interface Group    { id: string; name: string; }
-interface Student  { id: string; user_id: string; student_id_number: string; first_name?: string; last_name?: string; }
-interface Instance { id: string; lesson_date: string; topic: string | null; schedule_lesson_id: string; }
-
-const ATT_LABEL: Record<AttStatus, string> = { present: "Ҳ", absent: "Й", late: "К", excused: "У" };
-const ATT_STYLE: Record<AttStatus, string> = {
+const ATT_LABEL: Record<string, string> = { present: "Ҳ", absent: "Й", late: "К", excused: "У" };
+const ATT_STYLE: Record<string, string> = {
   present: "bg-emerald-500 text-white border-emerald-500 shadow-sm shadow-emerald-200",
   absent:  "bg-rose-500 text-white border-rose-500 shadow-sm shadow-rose-200",
   late:    "bg-amber-400 text-white border-amber-400 shadow-sm shadow-amber-200",
@@ -35,255 +43,305 @@ export default function JournalPage() {
   const { t, i18n } = useTranslation();
   const labels = useEnumLabels();
   const { user, roles, primaryRole } = useAuth();
+  const journal = useJournal();
 
+  const [date, setDate] = useState<string>(new Date().toISOString().slice(0, 10));
+  const [selectedLessonId, setSelectedLessonId] = useState("");
+  const [topic, setTopic] = useState("");
+
+  // Permissions
   const isTeacher = primaryRole === "teacher";
   const isManager = ["super_admin", "dean", "vice_dean", "head_of_department", "curator"].includes(primaryRole || "");
   const canEdit = isTeacher || isManager;
 
-  const [lessons, setLessons] = useState<Lesson[]>([]);
-  const [slots,   setSlots]   = useState<Slot[]>([]);
-  const [subjects,setSubjects]= useState<Subject[]>([]);
-  const [groups,  setGroups]  = useState<Group[]>([]);
-  const [lessonId, setLessonId] = useState("");
-  const [date,   setDate]    = useState<string>(new Date().toISOString().slice(0, 10));
-  const [topic,  setTopic]   = useState("");
-  const [instance, setInstance] = useState<Instance | null>(null);
-  const [students,  setStudents]  = useState<Student[]>([]);
-  const [attendance,setAttendance]= useState<Record<string, AttStatus>>({});
-  const [comments,  setComments]  = useState<Record<string, string>>({});
-  const [grades,    setGrades]    = useState<Record<string, { grade: string; kind: GradeKind }>>({});
-  const [loading,   setLoading]   = useState(false);
-  const [saving,    setSaving]    = useState(false);
-  const [syllabusTopics, setSyllabusTopics] = useState<{ id: string; topic_tg: string; week_number: number }[]>([]);
+  // Data Fetching
+  const facultyId = roles.find(r => r.role === primaryRole)?.faculty_id;
+  const { data: lessons, isLoading: lessonsLoading } = journal.useLessons(primaryRole || "", user?.id || "", facultyId);
+  
+  const selectedLesson = useMemo(() => lessons?.find(l => l.id === selectedLessonId), [lessons, selectedLessonId]);
+  
+  const { data: instance, isLoading: instanceLoading, refetch: refetchInstance } = journal.useLessonInstance(selectedLessonId, date);
+  const { data: instanceData, isLoading: dataLoading } = journal.useInstanceData(instance?.id);
+  const { data: students, isLoading: studentsLoading } = journal.useGroupStudents(selectedLesson?.group_id);
 
-  const lesson = useMemo(() => lessons.find(l => l.id === lessonId), [lessons, lessonId]);
+  // Local state for edits
+  const [localAttendance, setLocalAttendance] = useState<Record<string, string>>({});
+  const [localGrades, setLocalGrades] = useState<Record<string, { grade: string; kind: string }>>({});
+  const [localComments, setLocalComments] = useState<Record<string, string>>({});
 
-  const loadLessons = async () => {
-    setLoading(true);
-    
-    // Get active semester first
-    const { data: activeSemester } = await supabase
-      .from("semesters")
-      .select("id")
-      .eq("is_current", true)
-      .maybeSingle();
-
-    let query = supabase.from("schedule_lessons").select("*");
-    
-    if (activeSemester) {
-      query = query.eq("semester_id", activeSemester.id);
+  // Sync local state when instance data loads
+  useMemo(() => {
+    if (instanceData) {
+      setLocalAttendance(instanceData.attendance);
+      setLocalComments(instanceData.notes);
+      const gradeMap: Record<string, { grade: string; kind: string }> = {};
+      Object.entries(instanceData.grades).forEach(([id, g]) => {
+        gradeMap[id] = { grade: String(g.grade), kind: g.kind };
+      });
+      setLocalGrades(gradeMap);
     }
-
-    if (isTeacher) {
-      query = query.eq("teacher_id", user?.id!);
-    } else if (primaryRole === "vice_dean" || primaryRole === "dean") {
-      const facultyId = roles.find(r => r.role === primaryRole)?.faculty_id;
-      if (facultyId) {
-        const { data: facultyGroups } = await supabase.from("groups").select("id").eq("faculty_id", facultyId);
-        if (facultyGroups) query = query.in("group_id", facultyGroups.map(g => g.id));
-      }
+    if (instance) {
+      setTopic(instance.topic || "");
     }
-    
-    const { data: lessonsRes } = await query;
-    const lessonsData = (lessonsRes ?? []) as Lesson[];
-    
-    const subjectIds = Array.from(new Set(lessonsData.map(l => l.subject_id)));
-    const groupIds = Array.from(new Set(lessonsData.map(l => l.group_id)));
+  }, [instanceData, instance]);
 
-    const [slotsRes, subjectsRes, groupsRes] = await Promise.all([
-      supabase.from("time_slots").select("*").order("slot_number"),
-      supabase.from("subjects").select("id, code, name_tg, name_ru").in("id", subjectIds.length > 0 ? subjectIds : ["none"]).is("deleted_at", null),
-      supabase.from("groups").select("id, name, code").in("id", groupIds.length > 0 ? groupIds : ["none"]).is("deleted_at", null)
-    ]);
+  // Syllabi topics for auto-completion
+  const { data: syllabusTopics } = useQuery({
+    queryKey: ["syllabi", "topics", selectedLesson?.id],
+    queryFn: async () => {
+      if (!selectedLesson) return [];
+      const { data: loadData } = await supabase
+        .from("teacher_loads")
+        .select("id")
+        .eq("teacher_id", selectedLesson.teacher_id)
+        .eq("subject_id", selectedLesson.subject_id)
+        .eq("group_id", selectedLesson.group_id)
+        .maybeSingle();
+      
+      if (!loadData) return [];
+      
+      const { data: syllData } = await supabase
+        .from("syllabi")
+        .select("id")
+        .eq("teacher_load_id", loadData.id)
+        .eq("status", "approved")
+        .maybeSingle();
+        
+      if (!syllData) return [];
 
-    setLessons(lessonsData);
-    setSlots((slotsRes.data ?? []) as Slot[]);
-    setSubjects((subjectsRes.data ?? []) as Subject[]);
-    setGroups((groupsRes.data ?? []) as Group[]);
-    setLoading(false);
-  };
+      const { data: topics } = await supabase
+        .from("syllabus_topics")
+        .select("id, topic_tg, week_number")
+        .eq("syllabus_id", syllData.id)
+        .order("week_number");
+      
+      return topics || [];
+    },
+    enabled: !!selectedLesson
+  });
 
-  const loadStudents = async (groupId: string) => {
-    const { data: studs } = await supabase.from("students").select("id, user_id, student_id_number").eq("group_id", groupId).is("deleted_at", null);
-    if (!studs) return;
-
-    const userIds = studs.map(s => s.user_id);
-    const { data: profs } = await supabase.from("profiles").select("user_id, first_name, last_name").in("user_id", userIds);
-    
-    const merged = studs.map(s => {
-      const p = profs?.find(p => p.user_id === s.user_id);
-      return { ...s, first_name: p?.first_name, last_name: p?.last_name };
-    }) as Student[];
-
-    merged.sort((a, b) => (a.last_name ?? "").localeCompare(b.last_name ?? ""));
-    setStudents(merged);
-  };
-
-  const loadOrCreateInstance = async () => {
-    if (!lesson || !date) return;
-    setLoading(true);
-
-    const { data: loadData } = await supabase.from("teacher_loads").select("id").eq("teacher_id", lesson.teacher_id).eq("subject_id", lesson.subject_id).eq("group_id", lesson.group_id).eq("semester_id", lesson.semester_id).is("deleted_at", null).maybeSingle();
-    if (loadData) {
-      const { data: syllData } = await supabase.from("syllabi").select("id").eq("teacher_load_id", loadData.id).eq("status", "approved").maybeSingle();
-      if (syllData) {
-        const { data: topics } = await supabase.from("syllabus_topics").select("id, topic_tg, week_number").eq("syllabus_id", syllData.id).order("week_number");
-        setSyllabusTopics(topics || []);
-      } else setSyllabusTopics([]);
-    }
-
-    const { data: ex } = await supabase.from("lesson_instances").select("*").eq("schedule_lesson_id", lesson.id).eq("lesson_date", date).maybeSingle();
-    let inst = ex as Instance | null;
-    
-    if (!inst) {
-      if (!canEdit) { toast.error("Нақшаи дарсӣ ёфт нашуд"); setLoading(false); return; }
-      const { data, error } = await supabase.from("lesson_instances").insert({ schedule_lesson_id: lesson.id, lesson_date: date, topic: topic || null }).select().single();
-      if (error) { toast.error(error.message); setLoading(false); return; }
-      inst = data as Instance;
-    }
-
-    setInstance(inst);
-    setTopic(inst.topic ?? "");
-    await loadStudents(lesson.group_id);
-
-    const [att, cg] = await Promise.all([
-      supabase.from("attendance").select("*").eq("lesson_instance_id", inst.id),
-      supabase.from("current_grades").select("*").eq("lesson_instance_id", inst.id)
-    ]);
-
-    const attMap: Record<string, AttStatus> = {};
-    const commMap: Record<string, string> = {};
-    (att.data ?? []).forEach((a: any) => { 
-      attMap[a.student_id] = a.status; 
-      commMap[a.student_id] = a.notes || "";
-    });
-    setAttendance(attMap);
-    setComments(commMap);
-
-    const gMap: Record<string, { grade: string; kind: GradeKind }> = {};
-    (cg.data ?? []).forEach((g: any) => { gMap[g.student_id] = { grade: String(g.grade), kind: g.kind }; });
-    setGrades(gMap);
-    
-    setLoading(false);
-  };
-
-  useEffect(() => { loadLessons(); }, [user?.id, primaryRole]);
-  useEffect(() => { setInstance(null); setStudents([]); setAttendance({}); setGrades({}); setComments({}); }, [lessonId, date]);
-
-  const saveAll = async () => {
-    if (!instance || !canEdit) return;
-    setSaving(true);
+  const handleCreateInstance = async () => {
+    if (!selectedLessonId || !date) return;
     try {
-      if (topic !== (instance.topic ?? "")) {
-        await supabase.from("lesson_instances").update({ topic: topic || null }).eq("id", instance.id);
-      }
-      
-      const attRows = students.filter(s => attendance[s.id] || comments[s.id]).map(s => ({
-        lesson_instance_id: instance.id,
-        student_id: s.id,
-        status: attendance[s.id] || "present" as AttStatus,
-        notes: comments[s.id] || null,
-        recorded_by: user?.id
-      }));
-      
-      if (attRows.length) {
-        await supabase.from("attendance").upsert(attRows, { onConflict: "lesson_instance_id,student_id" });
-      }
-
-      const gradeRows = students.filter(s => grades[s.id]?.grade).map(s => ({
-        lesson_instance_id: instance.id,
-        student_id: s.id,
-        grade: Number(grades[s.id].grade),
-        kind: grades[s.id].kind,
-        recorded_by: user?.id
-      }));
-      
-      await supabase.from("current_grades").delete().eq("lesson_instance_id", instance.id);
-      if (gradeRows.length) {
-        await supabase.from("current_grades").insert(gradeRows);
-      }
-      
-      toast.success("Бо муваффақият захира шуд");
+      await journal.createInstance.mutateAsync({ lessonId: selectedLessonId, date });
+      toast.success("Журнал барои ин сана кушода шуд");
     } catch (e: any) {
       toast.error(e.message);
-    } finally {
-      setSaving(false);
     }
   };
 
-  const lessonLabel = (l: Lesson) => {
-    const sub = subjects.find(x => x.id === l.subject_id);
-    const grp = groups.find(x => x.id === l.group_id);
-    const sl  = slots.find(x => x.id === l.time_slot_id);
-    return `${grp?.name ?? "?"} • ${sub ? (i18n.language === "ru" ? sub.name_ru : sub.name_tg) : "?"} • ${labels.weekday(l.weekday as any)} (${sl?.start_time?.slice(0, 5)})`;
+  const handleSave = async () => {
+    if (!instance || !students) return;
+    
+    const attendanceRows = students.filter(s => localAttendance[s.id] || localComments[s.id]).map(s => ({
+      lesson_instance_id: instance.id,
+      student_id: s.id,
+      status: localAttendance[s.id] || "present",
+      notes: localComments[s.id] || null,
+      recorded_by: user?.id
+    }));
+
+    const gradeRows = students.filter(s => localGrades[s.id]?.grade).map(s => ({
+      lesson_instance_id: instance.id,
+      student_id: s.id,
+      grade: Number(localGrades[s.id].grade),
+      kind: localGrades[s.id].kind || "oral",
+      recorded_by: user?.id
+    }));
+
+    await journal.saveJournalData.mutateAsync({
+      instanceId: instance.id,
+      topic,
+      attendanceRows,
+      gradeRows
+    });
   };
 
+  // Table Columns
+  const columns: SmartTableColumn<StudentWithProfile>[] = [
+    {
+      key: "index",
+      label: "№",
+      className: "w-12 text-center font-mono text-xs text-muted-foreground",
+      render: (_, __, idx) => (idx ?? 0) + 1
+    },
+    {
+      key: "name",
+      label: "Донишҷӯ",
+      className: "min-w-[200px]",
+      sortable: true,
+      render: (_, s) => (
+        <div className="flex flex-col">
+          <span className="font-bold text-sm">{s.last_name} {s.first_name}</span>
+          <span className="text-[10px] text-muted-foreground font-mono">{s.student_id_number}</span>
+        </div>
+      )
+    },
+    {
+      key: "attendance",
+      label: "Иштирок",
+      className: "w-48",
+      render: (_, s) => (
+        <div className="flex gap-1.5">
+          {ATTENDANCE_STATUSES.map(st => (
+            <button
+              key={st}
+              disabled={!canEdit}
+              onClick={() => setLocalAttendance(prev => ({ ...prev, [s.id]: st }))}
+              className={cn(
+                "h-8 w-8 rounded-lg border text-[10px] font-bold transition-all duration-200 active:scale-95 flex items-center justify-center",
+                localAttendance[s.id] === st ? ATT_STYLE[st] : "border-border bg-background text-muted-foreground hover:border-primary/40 hover:text-foreground"
+              )}
+            >
+              {ATT_LABEL[st]}
+            </button>
+          ))}
+        </div>
+      )
+    },
+    {
+      key: "grade",
+      label: "Баҳо",
+      className: "w-24 text-center",
+      render: (_, s) => (
+        <Input
+          type="number"
+          min="0" max="100"
+          value={localGrades[s.id]?.grade ?? ""}
+          onChange={e => setLocalGrades(prev => ({ ...prev, [s.id]: { ...prev[s.id], grade: e.target.value } }))}
+          readOnly={!canEdit}
+          className="h-9 w-16 mx-auto text-center font-bold bg-background focus:ring-primary/20"
+          placeholder="0"
+        />
+      )
+    },
+    {
+      key: "kind",
+      label: "Навъ",
+      className: "w-40",
+      render: (_, s) => (
+        <Select 
+          disabled={!canEdit}
+          value={localGrades[s.id]?.kind ?? "oral"} 
+          onValueChange={v => setLocalGrades(prev => ({ ...prev, [s.id]: { ...prev[s.id], kind: v } }))}
+        >
+          <SelectTrigger className="h-9 bg-background text-xs">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {GRADE_KINDS.map(k => <SelectItem key={k} value={k} className="text-xs">{labels.gradeKind(k as any)}</SelectItem>)}
+          </SelectContent>
+        </Select>
+      )
+    },
+    {
+      key: "notes",
+      label: "Шарҳ",
+      render: (_, s) => (
+        <div className="relative flex items-center group">
+          <MessageSquare className="absolute left-3 h-3.5 w-3.5 text-muted-foreground/40 group-focus-within:text-primary transition-colors" />
+          <Input
+            value={localComments[s.id] ?? ""}
+            onChange={e => setLocalComments(prev => ({ ...prev, [s.id]: e.target.value }))}
+            readOnly={!canEdit}
+            placeholder="Шарҳи муаллим..."
+            className="h-9 bg-background pl-9 text-xs"
+          />
+        </div>
+      )
+    }
+  ];
+
+  if (lessonsLoading) return <PremiumTableSkeleton rows={10} />;
+
   return (
-    <div className="space-y-6 max-w-7xl mx-auto animate-in fade-in duration-500">
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="smart-page-h1 flex items-center gap-2">
-            <BookOpen className="h-6 w-6 text-primary" />
+    <div className="space-y-6 max-w-[1600px] mx-auto animate-in fade-in duration-700">
+      {/* Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div className="space-y-1">
+          <h1 className="premium-h1 flex items-center gap-3">
+            <div className="p-2.5 bg-primary/10 rounded-2xl">
+              <BookOpen className="h-7 w-7 text-primary" />
+            </div>
             Журнали электронӣ
           </h1>
-          <p className="smart-page-subtitle">Идоракунии давомот ва баҳогузорӣ</p>
+          <p className="premium-subtitle">Идоракунии мутамаркази давомот ва баҳогузории донишҷӯён</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-3">
           {instance && canEdit && (
-            <Button className="premium-btn-primary bg-emerald-600 hover:bg-emerald-700 text-white" onClick={saveAll} disabled={saving}>
-              <Save className="h-4 w-4 mr-2" /> {saving ? "Сабт..." : "Захира кардан"}
+            <Button 
+              className="premium-btn-primary" 
+              onClick={handleSave} 
+              disabled={journal.saveJournalData.isPending}
+            >
+              <Save className="h-4 w-4 mr-2" /> 
+              {journal.saveJournalData.isPending ? "Дар ҳоли сабт..." : "Захира кардан"}
             </Button>
           )}
-          <Button variant="outline" className="h-10 rounded-xl" onClick={() => window.print()}>
+          <Button variant="outline" className="h-10 rounded-xl px-5" onClick={() => window.print()}>
             <Printer className="h-4 w-4 mr-2" /> Чоп
           </Button>
         </div>
       </div>
 
-      <PremiumCard>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-end">
-          <div className="space-y-2">
-            <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+      {/* Filters Card */}
+      <PremiumCard gradient glass className="border-primary/10">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end">
+          <div className="lg:col-span-3 space-y-2">
+            <label className="premium-eyebrow flex items-center gap-2">
               <Calendar className="h-3.5 w-3.5" /> Санаи дарс
             </label>
-            <Input type="date" value={date} onChange={e => setDate(e.target.value)} className="h-11 bg-background" />
+            <Input 
+              type="date" 
+              value={date} 
+              onChange={e => setDate(e.target.value)} 
+              className="h-11 bg-background/50 border-primary/10 rounded-xl focus:ring-primary/20" 
+            />
           </div>
-          <div className="space-y-2 md:col-span-2">
-            <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
-              <BookOpen className="h-3.5 w-3.5" /> Интихоби фан ва гурӯҳ
+          <div className="lg:col-span-9 space-y-2">
+            <label className="premium-eyebrow flex items-center gap-2">
+              <ClipboardCheck className="h-3.5 w-3.5" /> Интихоби фан ва гурӯҳ
             </label>
-            <div className="flex gap-2">
-              <Select value={lessonId} onValueChange={setLessonId}>
-                <SelectTrigger className="h-11 bg-background flex-1">
-                  <SelectValue placeholder="Дарсро интихоб кунед" />
+            <div className="flex flex-col sm:flex-row gap-3">
+              <Select value={selectedLessonId} onValueChange={setSelectedLessonId}>
+                <SelectTrigger className="h-11 bg-background/50 border-primary/10 rounded-xl flex-1">
+                  <SelectValue placeholder="Дарсро аз рӯи ҷадвал интихоб кунед" />
                 </SelectTrigger>
-                <SelectContent>
-                  {lessons.map(l => <SelectItem key={l.id} value={l.id}>{lessonLabel(l)}</SelectItem>)}
+                <SelectContent className="max-w-[500px]">
+                  {lessons?.map(l => (
+                    <SelectItem key={l.id} value={l.id}>
+                       <span className="font-semibold text-primary">{l.group?.name}</span> • {i18n.language === "ru" ? l.subject?.name_ru : l.subject?.name_tg}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
-              <Button className="premium-btn-primary h-11 px-6 min-w-[120px]" onClick={loadOrCreateInstance} disabled={!lessonId || loading}>
-                {loading ? (
+              <Button 
+                className="premium-btn-primary h-11 px-8 min-w-[140px]" 
+                onClick={handleCreateInstance} 
+                disabled={!selectedLessonId || instanceLoading}
+              >
+                {instanceLoading ? (
                   <span className="flex items-center gap-2">
                     <span className="h-4 w-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />
-                    Боргузорӣ
+                    ...
                   </span>
-                ) : canEdit ? "Кушодан" : "Дидан"}
+                ) : (instance ? "Кушода шуд" : "Кушодани журнал")}
               </Button>
             </div>
           </div>
         </div>
 
         {instance && (
-          <div className="mt-6 pt-6 border-t border-border flex flex-col sm:flex-row items-start sm:items-center gap-4">
-            <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5 whitespace-nowrap">
-              <BookOpen className="h-3.5 w-3.5" /> Мавзӯи дарс:
+          <div className="mt-6 pt-6 border-t border-primary/5 flex flex-col md:flex-row md:items-center gap-4 animate-in slide-in-from-top-2">
+            <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest flex items-center gap-2 whitespace-nowrap">
+              <ChevronRight className="h-4 w-4 text-primary" /> Мавзӯи дарсӣ:
             </label>
-            {syllabusTopics.length > 0 && canEdit ? (
+            {syllabusTopics && syllabusTopics.length > 0 && canEdit ? (
               <Select value={topic} onValueChange={setTopic}>
-                <SelectTrigger className="h-10 bg-primary/5 border-primary/20 flex-1">
+                <SelectTrigger className="h-10 bg-primary/5 border-primary/20 flex-1 rounded-xl">
                   <SelectValue placeholder="Мавзӯи силлабусро интихоб кунед" />
                 </SelectTrigger>
-                <SelectContent className="max-w-2xl">
+                <SelectContent className="max-w-3xl">
                   {syllabusTopics.map((t) => (
                     <SelectItem key={t.id} value={t.topic_tg}>
                       <span className="font-bold text-primary mr-2">Ҳафтаи {t.week_number}:</span> {t.topic_tg}
@@ -292,110 +350,56 @@ export default function JournalPage() {
                 </SelectContent>
               </Select>
             ) : (
-              <Input value={topic} onChange={(e) => setTopic(e.target.value)} readOnly={!canEdit} placeholder="Мавзӯро дастӣ ворид кунед" className="h-10 bg-background flex-1" />
+              <Input 
+                value={topic} 
+                onChange={(e) => setTopic(e.target.value)} 
+                readOnly={!canEdit} 
+                placeholder="Мавзӯро дастӣ ворид кунед ё аз силлабус интихоб кунед" 
+                className="h-10 bg-background/50 border-primary/10 rounded-xl flex-1" 
+              />
             )}
           </div>
         )}
       </PremiumCard>
 
-      {instance && (
-        <PremiumCard className="p-0 overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="smart-table w-full min-w-[800px]">
-              <thead>
-                <tr>
-                  <th className="w-12 text-center">№</th>
-                  <th>Донишҷӯ</th>
-                  <th>
-                    <div className="flex items-center justify-between">
-                      <span>Иштирок</span>
-                      {canEdit && (
-                        <button onClick={() => {
-                            const all: Record<string, AttStatus> = {};
-                            students.forEach(s => all[s.id] = "present");
-                            setAttendance(all);
-                          }} className="text-[9px] font-bold bg-primary/10 text-primary px-2 py-0.5 rounded-full hover:bg-primary/20 transition-colors flex items-center gap-1">
-                          ҲАМАРО ҲОЗИР <CheckCircle2 className="h-2.5 w-2.5" />
-                        </button>
-                      )}
-                    </div>
-                  </th>
-                  <th className="w-24 text-center">Баҳо</th>
-                  <th className="w-40">Навъ</th>
-                  <th>Шарҳ</th>
-                </tr>
-              </thead>
-              <tbody>
-                {students.length === 0 ? (
-                  <tr><td colSpan={6} className="py-20 text-center text-muted-foreground italic">Рӯйхат холист</td></tr>
-                ) : (
-                  students.map((s, i) => (
-                    <tr key={s.id} className="hover:bg-muted/30 transition-colors">
-                      <td className="text-center font-mono text-xs text-muted-foreground">{i + 1}</td>
-                      <td>
-                        <div className="font-bold text-foreground text-sm">{s.last_name} {s.first_name}</div>
-                        <div className="text-[10px] text-muted-foreground font-mono mt-0.5">{s.student_id_number}</div>
-                      </td>
-                      <td>
-                        <div className="flex gap-1.5">
-                          {ATTENDANCE_STATUSES.map(st => (
-                            <button
-                              key={st}
-                              disabled={!canEdit}
-                              onClick={() => setAttendance({ ...attendance, [s.id]: st })}
-                              className={cn(
-                                "h-9 w-9 rounded-lg border text-[11px] font-bold transition-all duration-200 active:scale-95 flex items-center justify-center",
-                                attendance[s.id] === st ? ATT_STYLE[st] : "border-border bg-background text-muted-foreground hover:border-primary/40 hover:text-foreground"
-                              )}
-                            >
-                              {ATT_LABEL[st]}
-                            </button>
-                          ))}
-                        </div>
-                      </td>
-                      <td className="text-center">
-                        <Input
-                          type="number"
-                          min="0" max="100"
-                          value={grades[s.id]?.grade ?? ""}
-                          onChange={e => setGrades({ ...grades, [s.id]: { grade: e.target.value, kind: grades[s.id]?.kind ?? "oral" } })}
-                          readOnly={!canEdit}
-                          className="h-9 w-16 mx-auto text-center font-bold bg-background focus:ring-primary transition-shadow"
-                          placeholder="0"
-                        />
-                      </td>
-                      <td>
-                        <Select 
-                          disabled={!canEdit}
-                          value={grades[s.id]?.kind ?? "oral"} 
-                          onValueChange={v => setGrades({ ...grades, [s.id]: { grade: grades[s.id]?.grade ?? "", kind: v as GradeKind } })}
-                        >
-                          <SelectTrigger className="h-9 bg-background text-xs font-medium">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {GRADE_KINDS.map(k => <SelectItem key={k} value={k} className="text-xs">{labels.gradeKind(k)}</SelectItem>)}
-                          </SelectContent>
-                        </Select>
-                      </td>
-                      <td>
-                        <div className="relative flex items-center group/input">
-                          <MessageSquare className="absolute left-3 h-3.5 w-3.5 text-muted-foreground/50 group-focus-within/input:text-primary transition-colors" />
-                          <Input
-                            value={comments[s.id] ?? ""}
-                            onChange={e => setComments({ ...comments, [s.id]: e.target.value })}
-                            readOnly={!canEdit}
-                            placeholder="Шарҳи муаллим..."
-                            className="h-9 bg-background pl-9 text-xs transition-all focus:bg-background"
-                          />
-                        </div>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
+      {/* Main Table Section */}
+      {instance ? (
+        <div className="animate-in fade-in slide-in-from-bottom-4 duration-700">
+           {studentsLoading || dataLoading ? (
+             <PremiumTableSkeleton rows={8} />
+           ) : (
+             <SmartTable
+               data={students || []}
+               columns={columns}
+               title="Рӯйхати донишҷӯён"
+               subtitle={`Гурӯҳи ${selectedLesson?.group_id.slice(0, 8)}...`}
+               actions={
+                 canEdit && (
+                   <Button 
+                     variant="outline" 
+                     size="sm" 
+                     className="h-10 rounded-xl border-emerald-500/20 text-emerald-600 hover:bg-emerald-50"
+                     onClick={() => {
+                        const all: Record<string, string> = {};
+                        students?.forEach(s => all[s.id] = "present");
+                        setLocalAttendance(all);
+                        toast.success("Ҳама донишҷӯён ҳозир қайд шуданд");
+                     }}
+                   >
+                     <CheckCircle2 className="h-4 w-4 mr-2" /> Ҳамаро ҳозир кун
+                   </Button>
+                 )
+               }
+             />
+           )}
+        </div>
+      ) : (
+        <PremiumCard className="py-24">
+          <PremiumEmptyState 
+            title="Журнал интихоб нашудааст"
+            subtitle="Барои дидан ё сабти баҳогузорӣ, лутфан сана ва дарсро аз панелӣ болоӣ интихоб кунед."
+            icon={<BookOpen className="h-12 w-12 text-primary/20" />}
+          />
         </PremiumCard>
       )}
     </div>

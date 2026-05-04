@@ -38,6 +38,23 @@ function profilePathFor(role: string | null | undefined) {
   return prefix ? `${prefix}/profile` : "/";
 }
 
+function notificationsPathFor(role: string | null | undefined) {
+  if (!role) return "/";
+  const prefix = ROLE_URL_PREFIX[role];
+  if (!prefix) return "/";
+  const notificationsEnabledRoles = new Set([
+    "academic_council",
+    "student",
+    "parent",
+    "registrar",
+    "librarian",
+    "dormitory_manager",
+    "exam_manager",
+    "test_center_admin",
+  ]);
+  return notificationsEnabledRoles.has(role) ? `${prefix}/notifications` : `${prefix}/announcements`;
+}
+
 export function SmartTopbar({ onSearchClick }: { onSearchClick?: () => void } = {}) {
   const { t } = useTranslation();
   const { user, profile, primaryRole, signOut } = useAuth();
@@ -145,7 +162,7 @@ export function SmartTopbar({ onSearchClick }: { onSearchClick?: () => void } = 
       {/* Notifications */}
       <button
         type="button"
-        onClick={() => navigate("/notifications")}
+        onClick={() => navigate(notificationsPathFor(primaryRole))}
         className="relative grid h-9 w-9 place-items-center rounded-md text-[hsl(var(--sm-text-muted))] hover:bg-[hsl(var(--sm-surface-2))]"
         aria-label="Notifications"
       >
@@ -193,7 +210,7 @@ export function SmartTopbar({ onSearchClick }: { onSearchClick?: () => void } = 
             <UserIcon className="mr-2 h-4 w-4" />
             {t("common.profile") || "Профил"}
           </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => navigate("/notifications")}>
+          <DropdownMenuItem onClick={() => navigate(notificationsPathFor(primaryRole))}>
             <Bell className="mr-2 h-4 w-4" />
             {t("nav.notifications") || "Огоҳиҳо"}
           </DropdownMenuItem>
