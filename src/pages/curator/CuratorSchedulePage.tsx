@@ -1,5 +1,3 @@
-// Curator Schedule — read-only weekly grid for the curator's group
-import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
@@ -16,10 +14,10 @@ const WEEKDAYS = [
 ];
 
 const KIND_COLOR: Record<string, string> = {
-  lecture:  "border-l-blue-500 bg-blue-50/50",
-  seminar:  "border-l-emerald-500 bg-emerald-50/50",
-  lab:      "border-l-rose-500 bg-rose-50/50",
-  practice: "border-l-violet-500 bg-violet-50/50",
+  lecture: "border-l-primary bg-primary/5",
+  seminar: "border-l-secondary bg-secondary/5",
+  lab: "border-l-destructive bg-destructive/5",
+  practice: "border-l-accent bg-accent/10",
 };
 
 export default function CuratorSchedulePage() {
@@ -43,6 +41,7 @@ export default function CuratorSchedulePage() {
         .from("schedule_lessons")
         .select(`
           id, weekday, lesson_kind, time_slot_id,
+          teacher_id, classroom_id,
           subject:subjects(name_tg),
           teacher:profiles!schedule_lessons_teacher_id_fkey(first_name, last_name),
           classroom:classrooms(building, number)
@@ -79,7 +78,9 @@ export default function CuratorSchedulePage() {
             </tr>
           </thead>
           <tbody>
-            {slots.map((slot: any) => (
+            {slots.length === 0 ? (
+              <tr><td colSpan={WEEKDAYS.length + 1} className="px-3 py-10 text-center text-muted-foreground">Вақтҳои дарсӣ ёфт нашуд</td></tr>
+            ) : slots.map((slot: any) => (
               <tr key={slot.id} className="border-t">
                 <td className="px-3 py-3 align-top">
                   <div className="text-xs font-bold">{slot.slot_number}</div>
@@ -89,11 +90,11 @@ export default function CuratorSchedulePage() {
                   const items = cell(d.key, slot.id);
                   return (
                     <td key={d.key} className="px-2 py-2 align-top min-w-[140px]">
-                      {items.map((l: any) => (
-                        <div key={l.id} className={`p-2 rounded-md border-l-4 ${KIND_COLOR[l.lesson_kind] ?? "border-l-gray-400 bg-gray-50/50"} mb-1.5`}>
+                      {items.length === 0 ? <div className="text-xs text-muted-foreground/50">—</div> : items.map((l: any) => (
+                        <div key={l.id} className={`p-2 rounded-md border-l-4 ${KIND_COLOR[l.lesson_kind] ?? "border-l-muted bg-muted/40"} mb-1.5`}>
                           <div className="text-xs font-semibold">{l.subject?.name_tg}</div>
                           <div className="text-[10px] text-muted-foreground mt-0.5">
-                            {l.teacher?.last_name} {l.teacher?.first_name?.[0]}.
+                            {l.teacher ? `${l.teacher.last_name ?? ""} ${l.teacher.first_name?.[0] ?? ""}.` : "Омӯзгор —"}
                           </div>
                           {l.classroom && (
                             <div className="text-[10px] text-muted-foreground flex items-center gap-1 mt-0.5">
