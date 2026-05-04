@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -9,7 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Plus, Search, Download, CheckCircle, XCircle, BookOpen } from "lucide-react";
+import { Plus, Search, Download, CheckCircle, XCircle, BookOpen, Upload, FileText, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { PremiumCard } from "@/components/ui/PremiumCard";
 import { TableResponsive } from "@/components/ui/TableResponsive";
@@ -34,7 +34,13 @@ export default function LibraryPage() {
   const [reviewDialog,setReviewDialog]= useState<any>(null);
   const [reviewNote,  setReviewNote]  = useState("");
   const [bookForm,    setBookForm]    = useState({ title: "", author: "", isbn: "", description: "", language: "tg", publish_year: "", category_id: "", is_public: true });
-  const [subForm,     setSubForm]     = useState({ title: "", description: "", file_url: "" });
+  const [subForm,     setSubForm]     = useState({ title: "", description: "" });
+  const [bookFile,    setBookFile]    = useState<File | null>(null);
+  const [subFile,     setSubFile]     = useState<File | null>(null);
+  const [bookUploading, setBookUploading] = useState(false);
+  const [subUploading,  setSubUploading]  = useState(false);
+  const bookFileRef = useRef<HTMLInputElement>(null);
+  const subFileRef  = useRef<HTMLInputElement>(null);
 
   const { data: categories = [] } = useQuery({ queryKey: ["book-categories"], queryFn: async () => { const { data } = await supabase.from("book_categories").select("*").is("deleted_at", null); return data ?? []; } });
   const { data: books = [], isLoading } = useQuery({
@@ -66,8 +72,59 @@ export default function LibraryPage() {
     enabled: isLibrarian,
   });
 
-  const addBook = useMutation({ mutationFn: async (v: typeof bookForm) => { const { is_public, ...rest } = v; const { error } = await supabase.from("books").insert({ ...rest, publish_year: v.publish_year ? +v.publish_year : null, category_id: v.category_id || null, is_published: is_public } as any); if (error) throw error; }, onSuccess: () => { qc.invalidateQueries({ queryKey: ["books"] }); setBookDialog(false); toast.success("Китоб илова шуд"); setBookForm({ title: "", author: "", isbn: "", description: "", language: "tg", publish_year: "", category_id: "", is_public: true }); }, onError: () => toast.error("Хато") });
-  const submitBook = useMutation({ mutationFn: async (v: typeof subForm) => { const { error } = await supabase.from("teacher_book_submissions").insert({ ...v, teacher_id: user!.id }); if (error) throw error; }, onSuccess: () => { qc.invalidateQueries({ queryKey: ["book-submissions"] }); setSubDialog(false); toast.success("Ирсол шуд"); setSubForm({ title: "", description: "", file_url: "" }); }, onError: () => toast.error("Хато") });
+  const uploadPdf = async (file: File, folder: string): Promise<string> => {
+    const path = `${folder}/${Date.now()}_${file.name}`;
+    const { error } = await supabase.storage.from("book-files").upload(path, file, { upsert: true });
+    if (error) throw error;
+    const { data } = supabase.storage.from("book-files").getPublicUrl(path);
+    return data.publicUrl;
+  };
+
+  const handleAddBook = async () => {
+    if (!bookForm.title.trim()) return toast.error("Номи китоб лозим аст");
+    if (!bookFile) return toast.error("PDF файл интихоб кунед");
+    setBookUploading(true);
+    try {
+      const fileUrl = await uploadPdf(bookFile, "books");
+      const { error } = await supabase.from("books").insert({
+        title: bookForm.title, author: bookForm.author || null, isbn: bookForm.isbn || null,
+        description: bookForm.description || null, language: bookForm.language,
+        publish_year: bookForm.publish_year ? +bookForm.publish_year : null,
+        category_id: bookForm.category_id || null, is_published: bookForm.is_public,
+        file_url: fileUrl, source_filename: bookFile.name,
+      } as any);
+      if (error) throw error;
+      qc.invalidateQueries({ queryKey: ["books"] });
+      setBookDialog(false);
+      toast.success("Китоб илова шуд");
+      setBookForm({ title: "", author: "", isbn: "", description: "", language: "tg", publish_year: "", category_id: "", is_public: true });
+      setBookFile(null);
+      if (bookFileRef.current) bookFileRef.current.value = "";
+    } catch (e: any) { toast.error(e.message ?? "Хато"); }
+    finally { setBookUploading(false); }
+  };
+
+  const handleSubmitBook = async () => {
+    if (!subForm.title.trim()) return toast.error("Номи китоб лозим аст");
+    if (!subFile) return toast.error("PDF файл интихоб кунед");
+    setSubUploading(true);
+    try {
+      const fileUrl = await uploadPdf(subFile, `submissions/${user!.id}`);
+      const { error } = await supabase.from("teacher_book_submissions").insert({
+        title: subForm.title, description: subForm.description || null,
+        file_url: fileUrl, teacher_id: user!.id,
+      });
+      if (error) throw error;
+      qc.invalidateQueries({ queryKey: ["book-submissions"] });
+      setSubDialog(false);
+      toast.success("Ирсол шуд");
+      setSubForm({ title: "", description: "" });
+      setSubFile(null);
+      if (subFileRef.current) subFileRef.current.value = "";
+    } catch (e: any) { toast.error(e.message ?? "Хато"); }
+    finally { setSubUploading(false); }
+  };
+
   const reviewSubmission = useMutation({ mutationFn: async ({ id, status, note }: { id: string; status: string; note: string }) => { const { error } = await supabase.from("teacher_book_submissions").update({ status: status as any, review_notes: note || null, reviewed_by: user!.id, reviewed_at: new Date().toISOString() }).eq("id", id); if (error) throw error; }, onSuccess: () => { qc.invalidateQueries({ queryKey: ["book-submissions"] }); setReviewDialog(null); setReviewNote(""); toast.success("Қарор сабт шуд"); }, onError: () => toast.error("Хато") });
   const downloadBook = async (book: any) => { if (!book.file_url) return toast.info("Файл мавҷуд нест"); await supabase.from("book_download_logs").insert({ book_id: book.id, user_id: user!.id }); window.open(book.file_url, "_blank"); };
 
@@ -246,10 +303,10 @@ export default function LibraryPage() {
       </Tabs>
 
       {/* Add Book Dialog */}
-      <Dialog open={bookDialog} onOpenChange={setBookDialog}>
+      <Dialog open={bookDialog} onOpenChange={v => { setBookDialog(v); if (!v) { setBookFile(null); if (bookFileRef.current) bookFileRef.current.value = ""; } }}>
         <DialogContent className="max-w-lg rounded-2xl">
           <DialogHeader><DialogTitle>Китоб илова кардан</DialogTitle></DialogHeader>
-          <div className="space-y-3 max-h-96 overflow-y-auto pr-1">
+          <div className="space-y-3 max-h-[70vh] overflow-y-auto pr-1">
             <div><Label className="text-xs">Унвон *</Label><Input className="h-9 mt-1" value={bookForm.title} onChange={e => setBookForm(p => ({ ...p, title: e.target.value }))} /></div>
             <div><Label className="text-xs">Муаллиф</Label><Input className="h-9 mt-1" value={bookForm.author} onChange={e => setBookForm(p => ({ ...p, author: e.target.value }))} /></div>
             <div className="grid grid-cols-2 gap-2">
@@ -262,26 +319,73 @@ export default function LibraryPage() {
               </div>
             </div>
             <div><Label className="text-xs">Тавсиф</Label><Textarea className="mt-1" value={bookForm.description} onChange={e => setBookForm(p => ({ ...p, description: e.target.value }))} rows={2} /></div>
+            <div>
+              <Label className="text-xs">PDF Файл *</Label>
+              <div
+                className="mt-1 flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border bg-muted/30 px-4 py-5 cursor-pointer hover:bg-muted/50 transition"
+                onClick={() => bookFileRef.current?.click()}
+              >
+                {bookFile ? (
+                  <div className="flex items-center gap-2 text-sm font-medium text-foreground">
+                    <FileText className="h-5 w-5 text-primary" />
+                    <span className="truncate max-w-[280px]">{bookFile.name}</span>
+                    <span className="text-xs text-muted-foreground">({(bookFile.size / 1024 / 1024).toFixed(1)} MB)</span>
+                  </div>
+                ) : (
+                  <>
+                    <Upload className="h-8 w-8 text-muted-foreground" />
+                    <p className="text-sm text-muted-foreground">PDF файлро ин ҷо партоед ё клик кунед</p>
+                    <p className="text-xs text-muted-foreground/60">Танҳо PDF, max 50MB</p>
+                  </>
+                )}
+              </div>
+              <input ref={bookFileRef} type="file" accept=".pdf" className="hidden" onChange={e => setBookFile(e.target.files?.[0] ?? null)} />
+            </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setBookDialog(false)}>Бекор</Button>
-            <Button className="bg-[#1e3a8a] text-white" onClick={() => { if (!bookForm.title) return; addBook.mutate(bookForm); }}>Захира</Button>
+            <Button variant="outline" onClick={() => setBookDialog(false)} disabled={bookUploading}>Бекор</Button>
+            <Button className="bg-[#1e3a8a] text-white" onClick={handleAddBook} disabled={bookUploading}>
+              {bookUploading ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Юкланяпти...</> : "Захира"}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
       {/* Submit Book Dialog */}
-      <Dialog open={subDialog} onOpenChange={setSubDialog}>
+      <Dialog open={subDialog} onOpenChange={v => { setSubDialog(v); if (!v) { setSubFile(null); if (subFileRef.current) subFileRef.current.value = ""; } }}>
         <DialogContent className="rounded-2xl">
           <DialogHeader><DialogTitle>Китоб юбориш ба китобхона</DialogTitle></DialogHeader>
           <div className="space-y-3">
             <div><Label className="text-xs">Унвон *</Label><Input className="h-9 mt-1" value={subForm.title} onChange={e => setSubForm(p => ({ ...p, title: e.target.value }))} /></div>
-            <div><Label className="text-xs">URL файл *</Label><Input className="h-9 mt-1" value={subForm.file_url} onChange={e => setSubForm(p => ({ ...p, file_url: e.target.value }))} placeholder="https://…" /></div>
             <div><Label className="text-xs">Тавсиф</Label><Textarea className="mt-1" value={subForm.description} onChange={e => setSubForm(p => ({ ...p, description: e.target.value }))} rows={2} /></div>
+            <div>
+              <Label className="text-xs">PDF Файл *</Label>
+              <div
+                className="mt-1 flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border bg-muted/30 px-4 py-5 cursor-pointer hover:bg-muted/50 transition"
+                onClick={() => subFileRef.current?.click()}
+              >
+                {subFile ? (
+                  <div className="flex items-center gap-2 text-sm font-medium text-foreground">
+                    <FileText className="h-5 w-5 text-primary" />
+                    <span className="truncate max-w-[260px]">{subFile.name}</span>
+                    <span className="text-xs text-muted-foreground">({(subFile.size / 1024 / 1024).toFixed(1)} MB)</span>
+                  </div>
+                ) : (
+                  <>
+                    <Upload className="h-8 w-8 text-muted-foreground" />
+                    <p className="text-sm text-muted-foreground">PDF файлро ин ҷо партоед ё клик кунед</p>
+                    <p className="text-xs text-muted-foreground/60">Танҳо PDF, max 50MB</p>
+                  </>
+                )}
+              </div>
+              <input ref={subFileRef} type="file" accept=".pdf" className="hidden" onChange={e => setSubFile(e.target.files?.[0] ?? null)} />
+            </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setSubDialog(false)}>Бекор</Button>
-            <Button className="bg-[#1e3a8a] text-white" onClick={() => { if (!subForm.title || !subForm.file_url) return; submitBook.mutate(subForm); }}>Фиристодан</Button>
+            <Button variant="outline" onClick={() => setSubDialog(false)} disabled={subUploading}>Бекор</Button>
+            <Button className="bg-[#1e3a8a] text-white" onClick={handleSubmitBook} disabled={subUploading}>
+              {subUploading ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Юкланяпти...</> : "Фиристодан"}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -293,7 +397,11 @@ export default function LibraryPage() {
           {reviewDialog && (
             <div className="space-y-3">
               <div className="p-3 rounded-xl bg-gray-50 text-sm font-medium text-gray-800">{reviewDialog.title}</div>
-              {reviewDialog.file_url && <a href={reviewDialog.file_url} target="_blank" rel="noreferrer" className="text-sm text-[#1e3a8a] underline">Файлро кушодан</a>}
+              {reviewDialog.file_url && (
+                <a href={reviewDialog.file_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm font-medium text-[#1e3a8a] hover:bg-muted transition">
+                  <FileText className="h-4 w-4" /> PDF файлни кўриш
+                </a>
+              )}
               <div><Label className="text-xs">Изоҳ</Label><Textarea className="mt-1" value={reviewNote} onChange={e => setReviewNote(e.target.value)} rows={2} /></div>
             </div>
           )}

@@ -525,14 +525,6 @@
   .smart-stat-delta--down { color: hsl(var(--sm-danger)); }
   .smart-stat-delta--flat { color: hsl(var(--sm-text-muted)); }
 
-  /* ── Page Headers ─────────────────────────────────────── */
-  .smart-page-h1 {
-    @apply text-2xl font-bold tracking-tight text-foreground;
-  }
-  .smart-page-subtitle {
-    @apply text-sm text-muted-foreground mt-1;
-  }
-
   /* ── Buttons ───────────────────────────────────────────── */
   .premium-btn-primary {
     @apply bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm;

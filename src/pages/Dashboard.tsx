@@ -1,10 +1,10 @@
 import { useTranslation } from "react-i18next";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
+import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import {
   Users,
   GraduationCap,
@@ -16,11 +16,9 @@ import {
   CalendarDays,
   CreditCard,
   ChevronRight,
-  Clock,
   CheckCircle2,
   Bell,
   AlertCircle,
-  Zap,
   ArrowUpRight,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
@@ -28,16 +26,15 @@ import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 import { InsightWidgets } from "@/components/dashboard/InsightWidgets";
 import { EightBlockGrid } from "@/components/dashboard/EightBlockGrid";
-import { PremiumCard } from "@/components/ui/PremiumCard";
+import { SmartCard } from "@/components/smart/SmartCard";
+import { SmartHero } from "@/components/smart/SmartHero";
 import { PremiumRoleDashboard } from "@/components/premium/PremiumRoleDashboard";
-import { cn } from "@/lib/utils";
 
 export default function Dashboard() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { profile, primaryRole, roles, signOut } = useAuth();
 
-  // Redirect each role to its dedicated workspace
   useEffect(() => {
     if (primaryRole) {
       const redirectMap: Record<string, string> = {
@@ -57,15 +54,11 @@ export default function Dashboard() {
         test_center_admin: "/test-center",
         academic_council: "/academic-council",
       };
-
       const redirectPath = redirectMap[primaryRole];
-      if (redirectPath) {
-        navigate(redirectPath, { replace: true });
-      }
+      if (redirectPath) navigate(redirectPath, { replace: true });
     }
   }, [primaryRole, navigate]);
 
-  // --- Student Data Fetching ---
   const isStudent = primaryRole === "student";
 
   const { data: studentData } = useQuery({
@@ -77,7 +70,6 @@ export default function Dashboard() {
         .select("*, group:groups(id, name)")
         .eq("user_id", profile?.id)
         .maybeSingle();
-
       if (!student) return null;
 
       const [
@@ -86,32 +78,29 @@ export default function Dashboard() {
         { data: homework },
         { data: schedule },
         { data: notifs },
-        { data: results }
+        { data: results },
       ] = await Promise.all([
         supabase.from("attendance").select("status").eq("student_id", student.id),
         supabase.from("student_contracts").select("balance_amount, paid_amount, amount").eq("student_id", student.id).maybeSingle(),
         supabase.from("homework_assignments").select("id").eq("group_id", student.group_id).eq("status", "published"),
-        supabase.from("schedule_lessons")
-          .select("id, weekday, slot:time_slots(start_time, end_time), subject:subjects(name_tg)")
-          .eq("group_id", student.group_id),
+        supabase.from("schedule_lessons").select("id, weekday, slot:time_slots(start_time, end_time), subject:subjects(name_tg)").eq("group_id", student.group_id),
         supabase.from("notifications").select("*").eq("user_id", profile?.id).eq("status", "unread").order("created_at", { ascending: false }).limit(5),
-        supabase.from("final_results").select("numeric_grade").eq("student_id", student.id)
+        supabase.from("final_results").select("numeric_grade").eq("student_id", student.id),
       ]);
 
       const totalLessons = attendance?.length || 0;
-      const presentCount = attendance?.filter(a => a.status === "present").length || 0;
+      const presentCount = attendance?.filter((a) => a.status === "present").length || 0;
       const attPct = totalLessons > 0 ? Math.round((presentCount / totalLessons) * 100) : 100;
 
-      // GPA Calculation from final_results
-      const validGrades = results?.filter(r => r.numeric_grade != null) || [];
-      const gpa = validGrades.length > 0 
-        ? (validGrades.reduce((acc, r) => acc + (r.numeric_grade || 0), 0) / validGrades.length).toFixed(2)
-        : "0.00";
+      const validGrades = results?.filter((r) => r.numeric_grade != null) || [];
+      const gpa =
+        validGrades.length > 0
+          ? (validGrades.reduce((acc, r) => acc + (r.numeric_grade || 0), 0) / validGrades.length).toFixed(2)
+          : "0.00";
 
-      // Filter today's schedule
       const weekdays = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
       const today = weekdays[new Date().getDay()];
-      const todayLessons = schedule?.filter(s => s.weekday === today) || [];
+      const todayLessons = schedule?.filter((s) => s.weekday === today) || [];
 
       return {
         student,
@@ -120,13 +109,12 @@ export default function Dashboard() {
         balance: contract?.balance_amount || 0,
         hwCount: homework?.length || 0,
         todayLessons,
-        notifications: notifs || []
+        notifications: notifs || [],
       };
     },
-    enabled: !!profile?.id && isStudent
+    enabled: !!profile?.id && isStudent,
   });
 
-  // --- Admin Stats Fetching ---
   const { data: adminStats } = useQuery({
     queryKey: ["dashboard-admin-stats"],
     queryFn: async () => {
@@ -135,14 +123,13 @@ export default function Dashboard() {
         { count: facCount },
         { count: depCount },
         { count: riskCount },
-        { data: financeData }
+        { data: financeData },
       ] = await Promise.all([
         supabase.from("faculties").select("*", { count: "exact", head: true }).is("deleted_at", null),
         supabase.from("departments").select("*", { count: "exact", head: true }).is("deleted_at", null),
         supabase.from("risk_alerts").select("*", { count: "exact", head: true }).eq("is_resolved", false),
         supabase.from("student_contracts").select("balance_amount").is("deleted_at", null),
       ]);
-
       return {
         faculties: facCount ?? 0,
         departments: depCount ?? 0,
@@ -150,7 +137,7 @@ export default function Dashboard() {
         totalDebt: financeData?.reduce((acc, c) => acc + (Number(c.balance_amount) || 0), 0) ?? 0,
       };
     },
-    enabled: !!primaryRole && !isStudent
+    enabled: !!primaryRole && !isStudent,
   });
 
   const fullName = [profile?.last_name, profile?.first_name].filter(Boolean).join(" ") || profile?.email;
@@ -185,155 +172,150 @@ export default function Dashboard() {
     );
   }
 
-  // --- Student UI ---
+  /* ── Student UI ─────────────────────────────────────────── */
   if (isStudent && studentData) {
     return (
-      <div className="space-y-8 pb-10">
-        {/* Welcome Section */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 bg-gradient-to-br from-indigo-600 via-blue-600 to-blue-700 p-8 rounded-3xl text-white shadow-xl relative overflow-hidden">
-          <div className="relative z-10 space-y-2">
-            <div className="flex items-center gap-2 text-blue-100 font-bold text-xs uppercase tracking-widest">
-              <Zap className="h-4 w-4" />
-              Донишгоҳи давлатии ҳуқуқ, бизнес ва сиёсати Тоҷикистон
-            </div>
-            <h2 className="text-3xl md:text-4xl font-black">
-              Салом, {profile?.first_name}!
-            </h2>
-            <p className="text-blue-100 font-medium">
-              Гурӯҳи <b>{studentData.student.group?.name}</b> · Курси <b>{studentData.student.course}</b>
-            </p>
-          </div>
-          <div className="relative z-10 flex flex-wrap gap-3">
-            <Button asChild size="lg" className="rounded-full bg-white text-blue-600 hover:bg-blue-50 border-0 shadow-lg">
-              <Link to="/student/profile">
-                <Users className="h-4 w-4 mr-2" />
-                Профили ман
-              </Link>
-            </Button>
-            <Button asChild variant="outline" size="lg" className="rounded-full bg-white/10 hover:bg-white/20 border-white/20 text-white backdrop-blur-md">
-              <Link to="/student/notifications">
-                <Bell className="h-4 w-4 mr-2" />
-                Огоҳиҳо
-              </Link>
-            </Button>
-          </div>
-          {/* Background Orbs */}
-          <div className="absolute right-[-40px] top-[-40px] w-64 h-64 bg-white/10 rounded-full blur-3xl pointer-events-none" />
-          <div className="absolute left-[-40px] bottom-[-40px] w-48 h-48 bg-blue-400/20 rounded-full blur-2xl pointer-events-none" />
-        </div>
+      <div className="space-y-6 pb-10">
 
+        {/* Hero */}
+        <SmartHero
+          eyebrow="Донишгоҳи давлатии ҳуқуқ, бизнес ва сиёсати Тоҷикистон"
+          title={`Салом, ${profile?.first_name || "Донишҷӯ"}!`}
+          subtitle={`Гурӯҳи ${studentData.student.group?.name} · Курси ${studentData.student.course}`}
+          actions={
+            <>
+              <Button
+                asChild
+                size="lg"
+                className="rounded-full bg-white text-[hsl(var(--sm-sidebar))] hover:bg-white/90 border-0 shadow-md"
+              >
+                <Link to="/student/profile">
+                  <Users className="h-4 w-4" />
+                  Профили ман
+                </Link>
+              </Button>
+              <Button
+                asChild
+                variant="outline"
+                size="lg"
+                className="rounded-full border-white/25 bg-white/10 text-white hover:bg-white/20 backdrop-blur-md"
+              >
+                <Link to="/student/notifications">
+                  <Bell className="h-4 w-4" />
+                  Огоҳиҳо
+                </Link>
+              </Button>
+            </>
+          }
+        />
+
+        {/* 8-block grid */}
         <EightBlockGrid>
-          {/* Block 1: GPA */}
-          <PremiumCard
-            title="GPA"
-            description="Нишондиҳандаи миёна"
-            icon={TrendingUp}
-            iconColor="text-indigo-500"
-            className="bg-indigo-50/30 border-indigo-100"
-          >
-            <div className="flex items-end justify-between">
-              <span className="text-4xl font-black text-indigo-600">{studentData.gpa}</span>
-              <Badge variant="outline" className="bg-indigo-100/50 border-indigo-200 text-indigo-700">Аъло</Badge>
-            </div>
-          </PremiumCard>
 
-          {/* Block 2: Attendance */}
-          <PremiumCard
-            title="Иштирок"
-            description="Давомот дар дарсҳо"
-            icon={CheckCircle2}
-            iconColor="text-emerald-500"
-            className="bg-emerald-50/30 border-emerald-100"
-          >
-            <div className="flex flex-col gap-3">
+          {/* GPA */}
+          <SmartCard title="GPA" description="Нишондиҳандаи миёна" icon={TrendingUp} tone="violet">
+            <div className="flex items-end justify-between mt-1">
+              <span className="text-4xl font-black text-violet-600">{studentData.gpa}</span>
+              <Badge variant="outline" className="bg-violet-50 border-violet-200 text-violet-700 text-[10px]">Аъло</Badge>
+            </div>
+          </SmartCard>
+
+          {/* Attendance */}
+          <SmartCard title="Иштирок" description="Давомот дар дарсҳо" icon={CheckCircle2} tone="green">
+            <div className="mt-1 flex flex-col gap-3">
               <div className="flex items-end justify-between">
                 <span className="text-4xl font-black text-emerald-600">{studentData.attendance}%</span>
                 <span className="text-xs font-bold text-emerald-700">Муқаррарӣ</span>
               </div>
               <Progress value={studentData.attendance} className="h-1.5 bg-emerald-100" />
             </div>
-          </PremiumCard>
+          </SmartCard>
 
-          {/* Block 3: Debt / Balance */}
-          <PremiumCard
-            title="Шартнома"
-            description="Бақияи қарз"
-            icon={CreditCard}
-            iconColor="text-rose-500"
-            className="bg-rose-50/30 border-rose-100"
-          >
-            <div className="flex items-end justify-between">
-              <span className="text-3xl font-black text-rose-600">{studentData.balance} <small className="text-sm">TJS</small></span>
-              <Link to="/student/contracts" className="text-xs font-bold text-rose-700 flex items-center hover:underline">
+          {/* Contract */}
+          <SmartCard title="Шартнома" description="Бақияи қарз" icon={CreditCard} tone="rose">
+            <div className="mt-1 flex items-end justify-between">
+              <span className="text-3xl font-black text-rose-600">
+                {studentData.balance} <small className="text-sm font-semibold">TJS</small>
+              </span>
+              <Link
+                to="/student/contracts"
+                className="text-xs font-bold text-rose-700 flex items-center hover:underline"
+              >
                 Пардохт <ChevronRight className="h-3 w-3 ml-0.5" />
               </Link>
             </div>
-          </PremiumCard>
+          </SmartCard>
 
-          {/* Block 4: Homework */}
-          <PremiumCard
-            title="Вазифаҳо"
-            description="Вазифаҳои фаъол"
-            icon={BookOpen}
-            iconColor="text-amber-500"
-            className="bg-amber-50/30 border-amber-100"
-          >
-            <div className="flex items-end justify-between">
+          {/* Homework */}
+          <SmartCard title="Вазифаҳо" description="Вазифаҳои фаъол" icon={BookOpen} tone="amber">
+            <div className="mt-1 flex items-end justify-between">
               <span className="text-4xl font-black text-amber-600">{studentData.hwCount}</span>
-              <Link to="/student/homework" className="text-xs font-bold text-amber-700 flex items-center hover:underline">
+              <Link
+                to="/student/homework"
+                className="text-xs font-bold text-amber-700 flex items-center hover:underline"
+              >
                 Ҳамааш <ChevronRight className="h-3 w-3 ml-0.5" />
               </Link>
             </div>
-          </PremiumCard>
+          </SmartCard>
 
-          {/* Block 5: Today's Schedule (Spans 2) */}
-          <PremiumCard
+          {/* Today's schedule — spans 2 cols */}
+          <SmartCard
             title="Ҷадвали имрӯз"
-            className="lg:col-span-2"
             glass
+            className="lg:col-span-2"
             actions={
-              <Button variant="ghost" size="sm" asChild className="text-xs font-bold">
+              <Button variant="ghost" size="sm" asChild className="text-xs font-semibold">
                 <Link to="/student/schedule">Ҳамааш <ArrowUpRight className="h-3 w-3 ml-1" /></Link>
               </Button>
             }
           >
             {studentData.todayLessons.length === 0 ? (
-              <div className="py-10 text-center text-muted-foreground italic">Имрӯз дарс нест. Истироҳат кунед!</div>
+              <div className="py-8 text-center text-[hsl(var(--sm-text-muted))] italic text-sm">
+                Имрӯз дарс нест. Истироҳат кунед!
+              </div>
             ) : (
-              <div className="space-y-3">
+              <div className="space-y-2">
                 {studentData.todayLessons.map((lesson) => (
-                  <div key={lesson.id} className="flex items-center gap-4 p-3 rounded-xl hover:bg-blue-50/50 transition-colors border border-transparent hover:border-blue-100">
-                    <div className="w-16 h-10 flex items-center justify-center rounded-lg bg-blue-50 text-blue-600 font-bold text-sm">
+                  <div
+                    key={lesson.id}
+                    className="flex items-center gap-4 rounded-lg border border-[hsl(var(--sm-border))] p-3 hover:bg-[hsl(var(--sm-surface-2))] transition-colors"
+                  >
+                    <div className="flex h-10 w-16 items-center justify-center rounded-lg bg-[hsl(var(--sm-surface-2))] text-sm font-bold text-[hsl(var(--sm-text))]">
                       {lesson.slot?.start_time?.slice(0, 5)}
                     </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="font-bold text-sm truncate">{lesson.subject?.name_tg}</p>
-                      <p className="text-xs text-muted-foreground italic">{lesson.slot?.start_time?.slice(0, 5)} - {lesson.slot?.end_time?.slice(0, 5)}</p>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-semibold text-sm text-[hsl(var(--sm-text))]">
+                        {lesson.subject?.name_tg}
+                      </p>
+                      <p className="text-xs text-[hsl(var(--sm-text-muted))]">
+                        {lesson.slot?.start_time?.slice(0, 5)} – {lesson.slot?.end_time?.slice(0, 5)}
+                      </p>
                     </div>
-                    <Badge variant="outline" className="bg-white">Дарсӣ</Badge>
+                    <Badge variant="outline" className="text-[10px] shrink-0">Дарсӣ</Badge>
                   </div>
                 ))}
               </div>
             )}
-          </PremiumCard>
+          </SmartCard>
 
-          {/* Block 6: Quick Actions */}
-          <PremiumCard title="Амалҳои зуд" className="bg-gradient-to-br from-indigo-50 to-white border-indigo-100/50">
-            <div className="grid grid-cols-1 gap-2">
-              <Button asChild variant="outline" className="justify-start h-11 bg-white hover:bg-indigo-50 border-indigo-100 text-indigo-700 font-bold rounded-xl">
-                <Link to="/student/homework"><BookOpen className="h-4 w-4 mr-2" /> Вазифаҳои хонагӣ</Link>
+          {/* Quick actions */}
+          <SmartCard title="Амалҳои зуд" tone="blue">
+            <div className="flex flex-col gap-2">
+              <Button asChild variant="outline" className="justify-start h-11 bg-white hover:bg-blue-50 border-blue-100 text-blue-700 font-semibold rounded-xl">
+                <Link to="/student/homework"><BookOpen className="h-4 w-4" /> Вазифаҳои хонагӣ</Link>
               </Button>
-              <Button asChild variant="outline" className="justify-start h-11 bg-white hover:bg-indigo-50 border-indigo-100 text-indigo-700 font-bold rounded-xl">
-                <Link to="/student/contracts"><CreditCard className="h-4 w-4 mr-2" /> Пардохти таҳсил</Link>
+              <Button asChild variant="outline" className="justify-start h-11 bg-white hover:bg-blue-50 border-blue-100 text-blue-700 font-semibold rounded-xl">
+                <Link to="/student/contracts"><CreditCard className="h-4 w-4" /> Пардохти таҳсил</Link>
               </Button>
-              <Button asChild variant="outline" className="justify-start h-11 bg-white hover:bg-indigo-50 border-indigo-100 text-indigo-700 font-bold rounded-xl">
-                <Link to="/student/courses"><BookOpen className="h-4 w-4 mr-2" /> Курсҳои ман</Link>
+              <Button asChild variant="outline" className="justify-start h-11 bg-white hover:bg-blue-50 border-blue-100 text-blue-700 font-semibold rounded-xl">
+                <Link to="/student/courses"><BookOpen className="h-4 w-4" /> Курсҳои ман</Link>
               </Button>
             </div>
-          </PremiumCard>
+          </SmartCard>
 
-          {/* Block 7: Notifications */}
-          <PremiumCard
+          {/* Notifications */}
+          <SmartCard
             title="Огоҳиҳо"
             actions={
               <Button variant="ghost" size="sm" asChild className="text-xs">
@@ -341,73 +323,56 @@ export default function Dashboard() {
               </Button>
             }
           >
-            <div className="space-y-3">
+            <div className="space-y-2">
               {studentData.notifications.length === 0 ? (
-                <p className="text-xs text-muted-foreground text-center py-4">Огоҳии нав нест</p>
+                <p className="py-4 text-center text-xs text-[hsl(var(--sm-text-muted))]">Огоҳии нав нест</p>
               ) : (
                 studentData.notifications.map((n) => (
-                  <div key={n.id} className="flex gap-3 text-xs p-2 rounded-lg hover:bg-muted/50 transition-colors">
-                    <div className="h-2 w-2 rounded-full bg-blue-500 mt-1.5 shrink-0" />
+                  <div key={n.id} className="flex gap-3 rounded-lg p-2 text-xs hover:bg-[hsl(var(--sm-surface-2))] transition-colors">
+                    <div className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[hsl(var(--sm-blue))]" />
                     <div className="space-y-0.5">
-                      <p className="font-bold leading-none line-clamp-1">{n.title}</p>
-                      <p className="text-[10px] text-muted-foreground line-clamp-1">{n.body}</p>
+                      <p className="font-semibold leading-none line-clamp-1">{n.title}</p>
+                      <p className="text-[10px] text-[hsl(var(--sm-text-muted))] line-clamp-1">{n.body}</p>
                     </div>
                   </div>
                 ))
               )}
             </div>
-          </PremiumCard>
+          </SmartCard>
 
-          {/* Block 8: AI Risk / Progress */}
-          <PremiumCard
+          {/* AI analysis */}
+          <SmartCard
             title="AI Таҳлил"
             description="Сатҳи дониш"
             icon={Sparkles}
-            iconColor="text-purple-500"
-            className="border-purple-200/50 bg-gradient-to-br from-white to-purple-50/30"
+            tone="violet"
           >
-            <div className="space-y-4">
+            <div className="space-y-4 mt-1">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold text-muted-foreground">Пуррагии курс</span>
-                <span className="font-bold text-purple-600">65%</span>
+                <span className="font-semibold text-[hsl(var(--sm-text-muted))]">Пуррагии курс</span>
+                <span className="font-bold text-violet-600">65%</span>
               </div>
-              <Progress value={65} className="h-1.5 bg-purple-100" />
-              <p className="text-[10px] text-muted-foreground leading-relaxed">
+              <Progress value={65} className="h-1.5 bg-violet-100" />
+              <p className="text-[10px] text-[hsl(var(--sm-text-muted))] leading-relaxed">
                 Шумо дар фанни <b>Математика</b> пешрафти хуб доред. Барои баланд бардоштани GPA ба вазифаҳои фанни <b>Физика</b> диққат диҳед.
               </p>
             </div>
-          </PremiumCard>
+          </SmartCard>
+
         </EightBlockGrid>
       </div>
     );
   }
-  // --- Admin / Staff UI (Default — Premium) ---
-  const premiumStats = adminStats ? [
-    {
-      icon: <Building2 className="h-5 w-5" />,
-      label: t("nav.faculties"),
-      value: adminStats.faculties,
-      tone: "info" as const,
-    },
-    {
-      icon: <GraduationCap className="h-5 w-5" />,
-      label: t("nav.departments"),
-      value: adminStats.departments,
-      tone: "success" as const,
-    },
-    {
-      icon: <AlertCircle className="h-5 w-5" />,
-      label: "Донишҷӯён дар хатар",
-      value: adminStats.studentsAtRisk,
-      tone: "rose" as const,
-    },
-    {
-      icon: <TrendingUp className="h-5 w-5" />,
-      label: "Қарзи умумӣ (TJS)",
-      value: adminStats.totalDebt.toLocaleString(),
-      tone: "warning" as const,
-    },
-  ] : [];
+
+  /* ── Admin/staff fallback (Premium) ─────────────────────── */
+  const premiumStats = adminStats
+    ? [
+        { icon: <Building2 className="h-5 w-5" />, label: t("nav.faculties"),    value: adminStats.faculties,       tone: "info"    as const },
+        { icon: <GraduationCap className="h-5 w-5" />, label: t("nav.departments"), value: adminStats.departments,     tone: "success" as const },
+        { icon: <AlertCircle className="h-5 w-5" />, label: "Донишҷӯён дар хатар", value: adminStats.studentsAtRisk,   tone: "rose"    as const },
+        { icon: <TrendingUp className="h-5 w-5" />, label: "Қарзи умумӣ (TJS)",  value: adminStats.totalDebt.toLocaleString(), tone: "warning" as const },
+      ]
+    : [];
 
   return (
     <PremiumRoleDashboard
@@ -458,5 +423,3 @@ export default function Dashboard() {
     />
   );
 }
-
-

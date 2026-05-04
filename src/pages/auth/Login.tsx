@@ -110,7 +110,7 @@ export default function Login() {
   const isRu = i18n.language === "ru";
 
   return (
-    <AuthLayout title={t("auth.loginTitle")} subtitle={t("auth.loginSubtitle")}>
+    <AuthLayout title={t("auth.loginTitle")} subtitle={t("auth.loginSubtitle")} heroVideo>
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         <div className="space-y-2">
           <Label htmlFor="email">{t("auth.email")}</Label>
