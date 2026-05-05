@@ -29,7 +29,7 @@ export function MobileBottomNav() {
               className={({ isActive }) =>
                 cn(
                   "h-full flex flex-col items-center justify-center gap-1 transition-all duration-200",
-                  isActive ? "text-[hsl(239,84%,75%)]" : "text-white/30 hover:text-white/60"
+                  isActive ? "text-[hsl(var(--primary))]" : "text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))]"
                 )
               }
             >
@@ -38,7 +38,7 @@ export function MobileBottomNav() {
                   <div className={cn(
                     "flex h-8 w-8 items-center justify-center rounded-xl transition-all duration-300",
                     isActive
-                      ? "bg-[hsla(239,84%,67%,0.15)] shadow-[0_0_12px_hsla(239,84%,67%,0.3)]"
+                      ? "bg-[hsl(var(--accent))]"
                       : "bg-transparent"
                   )}>
                     <item.icon

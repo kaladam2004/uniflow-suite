@@ -61,10 +61,14 @@ export function SmartShell({
 
   return (
     <TooltipProvider delayDuration={200}>
-      <div className={cn("nx-shell flex min-h-screen w-full relative overflow-hidden", className)}>
-        {/* Futuristic background elements */}
-        <div className="absolute top-0 left-0 w-full h-full nx-aurora-bg pointer-events-none z-0" />
-        
+      <div className={cn("flex min-h-screen w-full relative overflow-hidden bg-[hsl(var(--background))]", className)}>
+        {/* Aurora brand ambient orbs */}
+        <div className="absolute top-0 left-0 w-full h-full pointer-events-none z-0"
+          style={{
+            background: "radial-gradient(ellipse 60% 40% at 80% 0%, hsl(262 83% 58% / 0.04) 0%, transparent 60%), radial-gradient(ellipse 50% 30% at 10% 100%, hsl(25 95% 55% / 0.03) 0%, transparent 60%)"
+          }}
+        />
+
         {/* Desktop sidebar */}
         <SmartSidebar
           brand={brand}
@@ -75,22 +79,22 @@ export function SmartShell({
         />
 
         <div className="flex min-w-0 flex-1 flex-col relative z-10">
-          {/* Topbar with high-fidelity glass effect */}
-          <div className="flex items-center sticky top-0 z-30 backdrop-blur-xl bg-black/20 border-b border-white/5">
+          {/* Topbar */}
+          <div className="flex items-center sticky top-0 z-30 bg-[hsl(var(--background)/0.95)] backdrop-blur-md border-b border-[hsl(var(--border))]" style={{ boxShadow: "var(--shadow-soft)" }}>
             {/* Mobile menu */}
             <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
               <SheetTrigger asChild>
                 <button
                   type="button"
                   aria-label="Open menu"
-                  className="md:hidden grid h-14 w-14 place-items-center text-white/60 hover:text-white transition-colors"
+                  className="md:hidden grid h-14 w-14 place-items-center text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))] transition-colors"
                 >
                   <Menu className="h-5 w-5" strokeWidth={2} />
                 </button>
               </SheetTrigger>
               <SheetContent
                 side="left"
-                className="w-[280px] p-0 bg-[#080B14] border-r border-white/5"
+                className="w-[280px] p-0 bg-[hsl(var(--background))] border-r border-[hsl(var(--border))]"
               >
                 <SheetTitle className="sr-only">Navigation</SheetTitle>
                 <SmartSidebar
@@ -110,7 +114,7 @@ export function SmartShell({
                   type="button"
                   aria-label={collapsed ? "Sidebar-ро кушоед" : "Sidebar-ро пинҳон кунед"}
                   onClick={() => setCollapsed((c) => !c)}
-                  className="hidden md:grid h-14 w-12 place-items-center text-white/40 hover:text-[hsl(var(--nx-indigo))] hover:bg-white/5 transition-all duration-300"
+                  className="hidden md:grid h-14 w-12 place-items-center text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--primary))] hover:bg-[hsl(var(--accent))] transition-all duration-300"
                 >
                   {collapsed ? (
                     <PanelLeftOpen className="h-4 w-4" strokeWidth={1.75} />
@@ -119,7 +123,7 @@ export function SmartShell({
                   )}
                 </button>
               </TooltipTrigger>
-              <TooltipContent side="bottom" className="text-[10px] bg-black border-white/10">
+              <TooltipContent side="bottom" className="text-[10px] bg-[hsl(var(--card))] border-[hsl(var(--border))] text-[hsl(var(--foreground))] shadow-md">
                 {collapsed ? "Кушодан" : "Пинҳон кардан"}{" "}
                 <span className="ml-1 opacity-40 font-mono">⌘B</span>
               </TooltipContent>
@@ -137,14 +141,12 @@ export function SmartShell({
             <div className="px-4 md:px-6 py-6 md:py-10 max-w-[1600px] mx-auto w-full">
               <div className="mb-12 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-6">
                 <div className="min-w-0">
-                  <h1 className="text-4xl font-black tracking-tighter text-white truncate">
-                    <span className="bg-clip-text text-transparent bg-gradient-to-r from-white via-white to-white/40">
-                      {pageTitle}
-                    </span>
+                  <h1 className="text-fluid-2xl font-black tracking-tight text-[hsl(var(--foreground))] truncate">
+                    {pageTitle}
                   </h1>
                   {pageSubtitle && (
-                    <p className="text-sm font-medium text-white/40 mt-3 flex items-center gap-2">
-                      <span className="h-px w-8 bg-white/20" />
+                    <p className="text-fluid-sm font-medium text-[hsl(var(--muted-foreground))] mt-2 flex items-center gap-2">
+                      <span className="h-px w-6 bg-[hsl(var(--border))]" />
                       {pageSubtitle}
                     </p>
                   )}
@@ -155,7 +157,7 @@ export function SmartShell({
                   </div>
                 )}
               </div>
-              
+
               <div className="animate-in fade-in slide-in-from-bottom-6 duration-700 ease-out">
                 {children}
               </div>

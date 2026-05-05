@@ -1,4 +1,3 @@
-import { motion } from "framer-motion";
 import { LucideIcon } from "lucide-react";
 import { NavLink, useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
@@ -9,7 +8,6 @@ export interface SmartSidebarItem {
   label: string;
   icon: LucideIcon;
   end?: boolean;
-  /** Optional group label — items with the same group are visually clustered */
   group?: string;
 }
 
@@ -17,10 +15,8 @@ interface SmartSidebarProps {
   brand: string;
   user: { name: string; role: string; avatarUrl?: string | null };
   items: SmartSidebarItem[];
-  /** Render variant: full sidebar (desktop) or in-drawer (mobile sheet) */
   variant?: "desktop" | "drawer";
   onNavigate?: () => void;
-  /** Collapsed state — only icons visible (desktop only) */
   collapsed?: boolean;
 }
 
@@ -41,7 +37,6 @@ export function SmartSidebar({
     .slice(0, 2)
     .toUpperCase();
 
-  // Group items by their `group` field while preserving original order
   const groups: { name: string | null; items: SmartSidebarItem[] }[] = [];
   for (const item of items) {
     const key = item.group ?? null;
@@ -54,142 +49,177 @@ export function SmartSidebar({
     <TooltipProvider delayDuration={150}>
       <aside
         className={cn(
-          "flex flex-col transition-all duration-500 ease-in-out relative z-40 bg-[#02040A]/80 backdrop-blur-2xl border-r border-white/5",
+          "flex flex-col transition-all duration-500 ease-in-out relative z-40",
           variant === "desktop"
             ? isCollapsed
-              ? "hidden w-[78px] shrink-0 md:flex"
-              : "hidden w-[280px] shrink-0 md:flex"
+              ? "hidden w-[72px] shrink-0 md:flex"
+              : "hidden w-[260px] shrink-0 md:flex"
             : "w-full h-full",
         )}
+        style={{
+          background: "linear-gradient(180deg, hsl(252 60% 18%) 0%, hsl(248 55% 14%) 100%)",
+          borderRight: "1px solid hsl(252 50% 24%)",
+        }}
       >
-        {/* Brand with animated glow */}
-        <div className={cn("flex items-center h-16 px-6", isCollapsed && "justify-center px-0")}>
-          <div className="relative h-7 w-7 flex items-center justify-center mr-3 ml-0.5">
-            <div className="absolute inset-0 bg-[hsl(var(--nx-indigo))] blur-[12px] opacity-40 animate-pulse rounded-full" />
-            <div className="relative h-3 w-3 rounded-full bg-white shadow-[0_0_15px_white]" />
+        {/* Brand */}
+        <div className={cn(
+          "flex items-center h-[60px] px-5 gap-3 flex-shrink-0",
+          "border-b border-white/10",
+          isCollapsed && "justify-center px-0"
+        )}>
+          <div
+            className="h-8 w-8 flex-shrink-0 flex items-center justify-center rounded-xl shadow-lg"
+            style={{ background: "var(--gradient-primary)" }}
+          >
+            <span className="text-[11px] font-black text-white">S</span>
           </div>
           {!isCollapsed && (
-            <span className="text-[14px] font-black tracking-[0.2em] text-white uppercase truncate">
+            <span
+              className="text-[15px] font-black tracking-tight text-white truncate"
+              style={{ fontFamily: "'Space Grotesk', sans-serif" }}
+            >
               {brand}
             </span>
           )}
         </div>
 
-        {/* User profile - Refined Premium style */}
-        <div className={cn("px-4 py-8", isCollapsed && "px-0 flex justify-center")}>
-          <div className={cn(
-            "relative group transition-all duration-500",
-            isCollapsed 
-              ? "w-11 h-11 rounded-2xl" 
-              : "p-4 rounded-3xl bg-white/[0.03] border border-white/5 hover:bg-white/[0.06] hover:border-white/10"
-          )}>
-            <div className="flex items-center gap-4">
-              <div className="relative h-11 w-11 shrink-0 rounded-2xl border border-white/10 bg-gradient-to-br from-white/10 to-transparent p-0.5">
+        {/* User profile */}
+        {!isCollapsed ? (
+          <div
+            className="mx-3 mt-4 mb-2 p-3 rounded-xl flex items-center gap-3"
+            style={{ background: "hsl(252 50% 24%)", border: "1px solid hsl(252 45% 30%)" }}
+          >
+            <div className="relative h-9 w-9 flex-shrink-0">
+              <div
+                className="h-9 w-9 rounded-lg overflow-hidden flex items-center justify-center text-[12px] font-black text-white"
+                style={{ background: "var(--gradient-primary)" }}
+              >
                 {user.avatarUrl ? (
-                  <img
-                    src={user.avatarUrl}
-                    alt={user.name}
-                    className="h-full w-full object-cover rounded-[14px]"
-                  />
-                ) : (
-                  <div className="flex h-full w-full items-center justify-center text-[13px] font-black text-white bg-white/5 rounded-[14px]">
-                    {initials}
-                  </div>
-                )}
-                {/* AI-Active status indicator */}
-                <div className="absolute -bottom-1 -right-1 h-3.5 w-3.5 rounded-full border-[3px] border-[#080B14] bg-[hsl(var(--nx-cyan))] shadow-[0_0_8px_hsl(var(--nx-cyan))]" />
+                  <img src={user.avatarUrl} alt={user.name} className="h-full w-full object-cover" />
+                ) : initials}
               </div>
-              {!isCollapsed && (
-                <div className="min-w-0">
-                  <div className="truncate text-sm font-bold text-white tracking-tight">{user.name}</div>
-                  <div className="truncate text-[10px] font-black text-[hsl(var(--nx-indigo))] uppercase tracking-widest mt-0.5 opacity-80">
-                    {user.role}
-                  </div>
-                </div>
-              )}
+              <div className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-[hsl(252_55%_16%)] bg-[hsl(var(--success))]" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[13px] font-semibold text-white leading-tight">{user.name}</p>
+              <p
+                className="truncate text-[10px] font-bold uppercase tracking-wider mt-0.5"
+                style={{ color: "hsl(var(--primary-glow))" }}
+              >
+                {user.role}
+              </p>
             </div>
           </div>
-        </div>
+        ) : (
+          <div className="flex justify-center mt-4 mb-2">
+            <div className="relative h-9 w-9">
+              <div
+                className="h-9 w-9 rounded-lg overflow-hidden flex items-center justify-center text-[12px] font-black text-white"
+                style={{ background: "var(--gradient-primary)" }}
+              >
+                {user.avatarUrl ? (
+                  <img src={user.avatarUrl} alt={user.name} className="h-full w-full object-cover" />
+                ) : initials}
+              </div>
+              <div className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-[hsl(252_55%_16%)] bg-[hsl(var(--success))]" />
+            </div>
+          </div>
+        )}
 
-        {/* Navigation items - Minimal & Powerful */}
-        <nav className="flex-1 overflow-y-auto py-4 custom-scrollbar px-3 space-y-1">
+        {/* Nav */}
+        <nav className="flex-1 overflow-y-auto px-3 pt-2 pb-4 space-y-0.5 custom-scrollbar">
           {groups.map((g, idx) => (
-            <div key={idx} className="space-y-1 mb-6">
+            <div key={idx} className={cn("mb-1", idx > 0 && "mt-4")}>
               {g.name && !isCollapsed && (
-                <div className="px-4 pb-3 pt-2 text-[10px] font-black uppercase tracking-[0.3em] text-white/20">
+                <p
+                  className="px-3 pb-1.5 pt-2 text-[9.5px] font-black uppercase tracking-[0.25em]"
+                  style={{ color: "hsl(252 40% 65%)" }}
+                >
                   {g.name}
-                </div>
+                </p>
               )}
-              {g.items.map((item) => {
-                const active = item.end
-                  ? location.pathname === item.to
-                  : location.pathname === item.to ||
-                    location.pathname.startsWith(item.to + "/");
-                const Icon = item.icon;
+              <div className="space-y-0.5">
+                {g.items.map((item) => {
+                  const active = item.end
+                    ? location.pathname === item.to
+                    : location.pathname === item.to || location.pathname.startsWith(item.to + "/");
+                  const Icon = item.icon;
 
-                const link = (
-                  <NavLink
-                    key={item.to}
-                    to={item.to}
-                    end={item.end}
-                    onClick={onNavigate}
-                    className={cn(
-                      "group relative flex items-center gap-3.5 px-4 py-3 rounded-2xl transition-all duration-500",
-                      active 
-                        ? "bg-white/[0.05] text-white" 
-                        : "text-white/40 hover:text-white hover:bg-white/[0.03]",
-                      isCollapsed && "justify-center px-0 h-12 w-12 mx-auto"
-                    )}
-                  >
-                    {/* Active glow side indicator */}
-                    {active && (
-                      <div className="absolute left-0 top-1/4 bottom-1/4 w-1 bg-[hsl(var(--nx-indigo))] rounded-full shadow-[0_0_15px_hsl(var(--nx-indigo))]" />
-                    )}
-                    
-                    <Icon className={cn(
-                      "h-5 w-5 shrink-0 transition-all duration-500",
-                      active ? "text-[hsl(var(--nx-indigo))] drop-shadow-[0_0_8px_hsla(239,84%,67%,0.5)]" : "group-hover:text-white group-hover:scale-110"
-                    )} strokeWidth={active ? 2.5 : 2} />
-                    
-                    {!isCollapsed && (
-                      <span className={cn(
-                        "truncate text-[14px] font-semibold tracking-tight transition-all duration-300",
-                        active ? "text-white" : "text-white/60 group-hover:text-white group-hover:translate-x-1"
-                      )}>
-                        {item.label}
-                      </span>
-                    )}
+                  const link = (
+                    <NavLink
+                      key={item.to}
+                      to={item.to}
+                      end={item.end}
+                      onClick={onNavigate}
+                      className={cn(
+                        "group relative flex items-center gap-3 py-2.5 rounded-xl transition-all duration-200",
+                        isCollapsed ? "justify-center w-11 h-11 mx-auto px-0" : "px-3",
+                      )}
+                      style={
+                        active
+                          ? { background: "var(--gradient-primary)", boxShadow: "0 4px 14px hsl(262 83% 58% / 0.35)" }
+                          : {}
+                      }
+                    >
+                      {/* Hover overlay for inactive */}
+                      {!active && (
+                        <span className="absolute inset-0 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-200"
+                          style={{ background: "hsl(252 50% 30%)" }}
+                        />
+                      )}
 
-                    {/* Active glow background pulse */}
-                    {active && (
-                      <div className="absolute inset-0 rounded-2xl bg-[hsl(var(--nx-indigo)/0.03)] border border-[hsl(var(--nx-indigo)/0.1)] pointer-events-none" />
-                    )}
-                  </NavLink>
-                );
+                      <Icon
+                        className={cn(
+                          "relative shrink-0 transition-all duration-200",
+                          isCollapsed ? "h-5 w-5" : "h-4 w-4",
+                        )}
+                        style={{ color: active ? "white" : "hsl(252 40% 72%)" }}
+                        strokeWidth={active ? 2.5 : 2}
+                      />
 
-                if (isCollapsed) {
-                  return (
-                    <Tooltip key={item.to}>
-                      <TooltipTrigger asChild>{link}</TooltipTrigger>
-                      <TooltipContent side="right" className="bg-black border-white/10 text-white text-[11px] font-bold p-2 px-3 rounded-xl">
-                        {item.label}
-                      </TooltipContent>
-                    </Tooltip>
+                      {!isCollapsed && (
+                        <span
+                          className="relative truncate text-[13px] transition-all duration-200"
+                          style={{
+                            fontWeight: active ? 600 : 500,
+                            color: active ? "white" : "hsl(252 30% 78%)",
+                          }}
+                        >
+                          {item.label}
+                        </span>
+                      )}
+                    </NavLink>
                   );
-                }
-                return link;
-              })}
+
+                  if (isCollapsed) {
+                    return (
+                      <Tooltip key={item.to}>
+                        <TooltipTrigger asChild>{link}</TooltipTrigger>
+                        <TooltipContent side="right" className="text-[11px] font-semibold">
+                          {item.label}
+                        </TooltipContent>
+                      </Tooltip>
+                    );
+                  }
+                  return link;
+                })}
+              </div>
             </div>
           ))}
         </nav>
 
-        {/* System footer */}
+        {/* Footer */}
         {!isCollapsed && (
-          <div className="px-8 py-8 border-t border-white/5 mt-auto">
-            <div className="flex items-center justify-between opacity-20 hover:opacity-100 transition-all duration-500 cursor-default">
-              <span className="text-[10px] font-black tracking-[0.3em] uppercase">NexGen OS</span>
-              <span className="text-[9px] font-bold opacity-40 font-mono">v3.0.0</span>
-            </div>
+          <div
+            className="px-5 py-4 mt-auto flex items-center justify-between"
+            style={{ borderTop: "1px solid hsl(252 45% 24%)" }}
+          >
+            <span className="text-[9.5px] font-black tracking-[0.25em] uppercase" style={{ color: "hsl(252 35% 50%)" }}>
+              SMART UMS
+            </span>
+            <span className="text-[9px] font-bold font-mono" style={{ color: "hsl(var(--primary-glow))" }}>
+              v3.0.0
+            </span>
           </div>
         )}
       </aside>
