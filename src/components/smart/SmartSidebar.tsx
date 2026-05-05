@@ -135,19 +135,19 @@ export function SmartSidebar({
                     className={cn(
                       "group relative flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-300",
                       active 
-                        ? "bg-[hsl(var(--ng-indigo)/0.15)] text-white" 
-                        : "text-white/50 hover:text-white hover:bg-white/5",
+                        ? "bg-[hsl(var(--secondary)/0.12)] text-white" 
+                        : "text-white/55 hover:text-white hover:bg-white/5",
                       isCollapsed && "justify-center px-0 h-11 w-11 mx-auto"
                     )}
                   >
-                    {/* Active glow background */}
+                    {/* Active glow background — gold aurora */}
                     {active && (
-                      <div className="absolute inset-0 rounded-xl bg-gradient-to-r from-[hsl(var(--ng-indigo)/0.1)] to-transparent border border-[hsl(var(--ng-indigo)/0.2)]" />
+                      <div className="absolute inset-0 rounded-xl bg-gradient-to-r from-[hsl(var(--secondary)/0.18)] via-[hsl(var(--secondary)/0.05)] to-transparent border border-[hsl(var(--secondary)/0.28)] shadow-[0_0_18px_-4px_hsl(var(--secondary)/0.45)]" />
                     )}
                     
                     <Icon className={cn(
-                      "h-4.5 w-4.5 shrink-0 transition-transform duration-300",
-                      active ? "text-[hsl(var(--ng-indigo))] scale-110" : "group-hover:scale-110 group-hover:text-white"
+                      "h-4.5 w-4.5 shrink-0 transition-transform duration-300 relative z-10",
+                      active ? "text-[hsl(var(--secondary))] scale-110 drop-shadow-[0_0_6px_hsl(var(--secondary)/0.6)]" : "group-hover:scale-110 group-hover:text-white"
                     )} strokeWidth={active ? 2.5 : 2} />
                     
                     {!isCollapsed && (
@@ -159,9 +159,9 @@ export function SmartSidebar({
                       </span>
                     )}
 
-                    {/* Active indicator dot */}
+                    {/* Active indicator dot — gold */}
                     {active && !isCollapsed && (
-                      <div className="ml-auto h-1.5 w-1.5 rounded-full bg-[hsl(var(--ng-indigo))] shadow-[0_0_8px_hsl(var(--ng-indigo))]" />
+                      <div className="ml-auto h-1.5 w-1.5 rounded-full bg-[hsl(var(--secondary))] shadow-[0_0_8px_hsl(var(--secondary))] relative z-10" />
                     )}
                   </NavLink>
                 );

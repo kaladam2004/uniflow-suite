@@ -1,7 +1,8 @@
-import { Bell, Calendar as CalendarIcon, Clock, Globe, LogOut, Search, User as UserIcon, Settings } from "lucide-react";
+import { Bell, Calendar as CalendarIcon, Clock, Globe, LogOut, Search, User as UserIcon, Settings, Moon, Sun } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { useTheme } from "next-themes";
 import i18n from "@/i18n";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
@@ -59,9 +60,11 @@ export function SmartTopbar({ onSearchClick }: { onSearchClick?: () => void } = 
   const { t } = useTranslation();
   const { user, profile, primaryRole, signOut } = useAuth();
   const navigate = useNavigate();
+  const { theme, setTheme, resolvedTheme } = useTheme();
   const [now, setNow] = useState(new Date());
   const [lang, setLang] = useState<string>(i18n.language);
   const [unread, setUnread] = useState(0);
+  const isDark = (resolvedTheme || theme) === "dark";
 
   useEffect(() => {
     const id = setInterval(() => setNow(new Date()), 30_000);
@@ -158,6 +161,17 @@ export function SmartTopbar({ onSearchClick }: { onSearchClick?: () => void } = 
           РУ
         </button>
       </div>
+
+      {/* Theme toggle */}
+      <button
+        type="button"
+        onClick={() => setTheme(isDark ? "light" : "dark")}
+        aria-label="Toggle theme"
+        title={isDark ? "Light mode" : "Dark mode"}
+        className="grid h-9 w-9 place-items-center rounded-md text-[hsl(var(--sm-text-muted))] hover:bg-[hsl(var(--sm-surface-2))] hover:text-[hsl(var(--secondary))] transition"
+      >
+        {isDark ? <Sun className="h-4 w-4" strokeWidth={2} /> : <Moon className="h-4 w-4" strokeWidth={2} />}
+      </button>
 
       {/* Notifications */}
       <button

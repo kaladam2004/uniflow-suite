@@ -301,13 +301,13 @@ export default function HomeworkPage() {
           <PremiumCard className="p-4 bg-blue-500/5 border-blue-500/10">
             <p className="text-[10px] font-bold text-blue-600 uppercase tracking-widest mb-1">Интизорӣ</p>
             <p className="text-2xl font-black text-blue-600">
-              {homeworks.reduce((acc, h) => acc + (h.submissions_count || 0), 0)}
+              {homeworks.reduce((acc, h: any) => acc + (h.submissions_count || 0), 0)}
             </p>
           </PremiumCard>
           <PremiumCard className="p-4 bg-emerald-500/5 border-emerald-500/10">
             <p className="text-[10px] font-bold text-emerald-600 uppercase tracking-widest mb-1">Баҳогузорӣ шуд</p>
             <p className="text-2xl font-black text-emerald-600">
-               {homeworks.reduce((acc, h) => acc + (h.graded_count || 0), 0)}
+               {homeworks.reduce((acc, h: any) => acc + (h.graded_count || 0), 0)}
             </p>
           </PremiumCard>
           <PremiumCard className="p-4 bg-rose-500/5 border-rose-500/10">

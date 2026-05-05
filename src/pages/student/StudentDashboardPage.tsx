@@ -833,10 +833,10 @@ export default function StudentDashboardPage() {
               <span
                 className={cn(
                   "nx-badge self-start",
-                  d?.contract?.status === "active" ? "nx-badge-emerald" : "nx-badge-rose"
+                  (d?.contract?.status as string) === "active" || d?.contract?.status === "paid" ? "nx-badge-emerald" : "nx-badge-rose"
                 )}
               >
-                {d?.contract?.status === "active" ? "ФАЪОЛ" : "ҚАРЗДОР"}
+                {(d?.contract?.status as string) === "active" || d?.contract?.status === "paid" ? "ФАЪОЛ" : "ҚАРЗДОР"}
               </span>
 
               <Link

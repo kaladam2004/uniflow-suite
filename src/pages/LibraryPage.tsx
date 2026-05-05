@@ -246,7 +246,7 @@ export default function LibraryPage() {
       confirmText: "Нест",
     });
     if (!ok) return;
-    await supabase.from("book_categories").update({ deleted_at: new Date().toISOString() }).eq("id", cat.id);
+    await (supabase.from("book_categories").update({ deleted_at: new Date().toISOString() } as any).eq("id", cat.id));
     qc.invalidateQueries({ queryKey: ["book-categories"] });
     toast.success("Категория нест шуд");
   };

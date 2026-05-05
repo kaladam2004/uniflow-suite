@@ -26,20 +26,34 @@ import { PremiumCard } from "@/components/ui/PremiumCard";
 import { Badge } from "@/components/ui/badge";
 
 export interface SmartTableColumn<T = any> {
-  key: keyof T | string;
-  label: string;
+  key?: keyof T | string;
+  /** Aliases used by some legacy pages */
+  id?: string;
+  accessorKey?: string;
+  label?: string;
+  /** Alias for label (backward compat) */
+  header?: string;
   sortable?: boolean;
   filterable?: boolean;
   className?: string;
-  render?: (value: any, row: T) => React.ReactNode;
+  width?: string | number;
+  numeric?: boolean;
+  render?: (value: any, row: any, index?: any) => React.ReactNode;
+  /** Alias used by some legacy pages */
+  cell?: (value: any, row: any, index?: any) => React.ReactNode;
+  size?: number | string;
 }
 
 interface SmartTableProps<T = any> {
-  data: T[];
+  data?: T[];
+  /** Legacy alias for data */
+  rows?: T[];
   columns: SmartTableColumn<T>[];
   title?: string;
   subtitle?: string;
   searchPlaceholder?: string;
+  emptyMessage?: string;
+  rowKey?: (row: T, index: number) => string | number;
   onRowClick?: (row: T) => void;
   actions?: React.ReactNode;
   showSearch?: boolean;
@@ -49,16 +63,20 @@ interface SmartTableProps<T = any> {
 
 export function SmartTable<T extends Record<string, any>>({
   data,
+  rows,
   columns,
   title,
   subtitle,
   searchPlaceholder = "Ҷустуҷӯ...",
+  emptyMessage,
+  rowKey,
   onRowClick,
   actions,
   showSearch = true,
   showExport = true,
   showFullscreen = true,
 }: SmartTableProps<T>) {
+  const dataset = (data ?? rows ?? []) as T[];
   const [search, setSearch] = useState("");
   const [sortKey, setSortKey] = useState<string | null>(null);
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
