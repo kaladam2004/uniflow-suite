@@ -1,6 +1,7 @@
-import { Bell, Calendar as CalendarIcon, Clock, Globe, LogOut, Search, User as UserIcon, Settings } from "lucide-react";
+import { Bell, Calendar as CalendarIcon, Clock, LogOut, Search, User as UserIcon, Settings } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { cn } from "@/lib/utils";
 import { useTranslation } from "react-i18next";
 import i18n from "@/i18n";
 import { useAuth } from "@/contexts/AuthContext";
@@ -107,128 +108,136 @@ export function SmartTopbar({ onSearchClick }: { onSearchClick?: () => void } = 
   };
 
   return (
-    <header className="smart-topbar">
-      {/* Search trigger (opens Cmd+K palette) */}
+    <header className="flex h-14 items-center gap-6 px-4 w-full">
+      {/* Search trigger - Premium Glass Search */}
       <button
         type="button"
         onClick={onSearchClick}
-        className="relative flex h-9 flex-1 max-w-md items-center gap-2 rounded-md border border-[hsl(var(--sm-border))] bg-[hsl(var(--sm-surface-2))] px-3 text-left text-[12.5px] text-[hsl(var(--sm-text-subtle))] transition hover:bg-[hsl(var(--sm-surface))] hover:border-[hsl(var(--sm-border-strong,var(--sm-border)))]"
+        className="relative group flex h-9 flex-1 max-w-md items-center gap-3 rounded-xl border border-white/5 bg-white/[0.03] px-4 text-left text-[13px] text-white/40 transition-all duration-300 hover:bg-white/[0.06] hover:border-white/10"
       >
-        <Search className="h-4 w-4" strokeWidth={2} />
-        <span className="flex-1 truncate">
-          {lang === "ru" ? "Поиск..." : "Ҷустуҷӯ..."}
+        <Search className="h-4 w-4 text-white/20 group-hover:text-[hsl(var(--nx-indigo))] transition-colors" strokeWidth={2.5} />
+        <span className="flex-1 truncate font-medium">
+          {lang === "ru" ? "Поиск по системе..." : "Ҷустуҷӯ дар система..."}
         </span>
-        <kbd className="hidden sm:inline-flex h-5 items-center gap-0.5 rounded border border-[hsl(var(--sm-border))] bg-[hsl(var(--sm-surface))] px-1.5 font-mono text-[10px] text-[hsl(var(--sm-text-muted))]">
-          ⌘K
-        </kbd>
+        <div className="hidden sm:flex items-center gap-1 opacity-40">
+          <kbd className="h-5 px-1.5 rounded border border-white/10 bg-white/5 font-mono text-[9px] font-bold">⌘</kbd>
+          <kbd className="h-5 px-1.5 rounded border border-white/10 bg-white/5 font-mono text-[9px] font-bold">K</kbd>
+        </div>
       </button>
 
-      {/* Date / time */}
-      <div className="hidden items-center gap-1 text-[12.5px] text-[hsl(var(--sm-text-muted))] lg:flex">
-        <CalendarIcon className="h-3.5 w-3.5" strokeWidth={2} />
-        <span>{dateStr}</span>
-      </div>
-      <div className="hidden items-center gap-1 text-[12.5px] text-[hsl(var(--sm-text-muted))] lg:flex">
-        <Clock className="h-3.5 w-3.5" strokeWidth={2} />
-        <span className="font-mono tabular-nums">{timeStr}</span>
+      <div className="flex-1" />
+
+      {/* Date / time - Premium Minimal */}
+      <div className="hidden items-center gap-6 lg:flex">
+        <div className="flex items-center gap-2 text-[12px] font-bold text-white/30 uppercase tracking-widest">
+          <CalendarIcon className="h-3.5 w-3.5 opacity-50" strokeWidth={2.5} />
+          <span>{dateStr}</span>
+        </div>
+        <div className="flex items-center gap-2 text-[12px] font-black text-[hsl(var(--nx-indigo))] tracking-widest">
+          <Clock className="h-3.5 w-3.5 opacity-50" strokeWidth={2.5} />
+          <span className="font-mono tabular-nums">{timeStr}</span>
+        </div>
       </div>
 
-      {/* Language switcher */}
-      <div className="flex items-center overflow-hidden rounded-md border border-[hsl(var(--sm-border))] bg-[hsl(var(--sm-surface))]">
+      <div className="h-4 w-px bg-white/5 mx-2 hidden lg:block" />
+
+      {/* Language switcher - Modern Toggle */}
+      <div className="flex items-center p-0.5 rounded-xl border border-white/5 bg-white/[0.02]">
         <button
           type="button"
           onClick={() => switchLang("tg")}
-          className={`px-2.5 py-1 text-[11px] font-semibold transition ${
+          className={cn(
+            "px-3 py-1 text-[10px] font-black tracking-tighter rounded-lg transition-all duration-300",
             lang === "tg"
-              ? "bg-[hsl(var(--sm-sidebar))] text-white"
-              : "text-[hsl(var(--sm-text-muted))] hover:bg-[hsl(var(--sm-surface-2))]"
-          }`}
+              ? "bg-[hsl(var(--nx-indigo))] text-white shadow-[0_0_15px_hsla(239,84%,67%,0.4)]"
+              : "text-white/30 hover:text-white/60"
+          )}
         >
-          ТҶ
+          TJ
         </button>
         <button
           type="button"
           onClick={() => switchLang("ru")}
-          className={`px-2.5 py-1 text-[11px] font-semibold transition ${
+          className={cn(
+            "px-3 py-1 text-[10px] font-black tracking-tighter rounded-lg transition-all duration-300",
             lang === "ru"
-              ? "bg-[hsl(var(--sm-sidebar))] text-white"
-              : "text-[hsl(var(--sm-text-muted))] hover:bg-[hsl(var(--sm-surface-2))]"
-          }`}
+              ? "bg-[hsl(var(--nx-indigo))] text-white shadow-[0_0_15px_hsla(239,84%,67%,0.4)]"
+              : "text-white/30 hover:text-white/60"
+          )}
         >
-          РУ
+          RU
         </button>
       </div>
 
-      {/* Notifications */}
+      {/* Notifications - Neon Pulse */}
       <button
         type="button"
         onClick={() => navigate(notificationsPathFor(primaryRole))}
-        className="relative grid h-9 w-9 place-items-center rounded-md text-[hsl(var(--sm-text-muted))] hover:bg-[hsl(var(--sm-surface-2))]"
+        className="relative group grid h-9 w-9 place-items-center rounded-xl border border-white/5 bg-white/[0.02] text-white/40 hover:text-white hover:bg-white/[0.06] transition-all duration-300"
         aria-label="Notifications"
       >
-        <Bell className="h-4 w-4" strokeWidth={2} />
+        <Bell className="h-4 w-4 group-hover:scale-110 transition-transform" strokeWidth={2} />
         {unread > 0 && (
-          <span className="absolute right-0.5 top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-[hsl(var(--sm-danger))] px-1 text-[9px] font-bold text-white">
+          <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[hsl(var(--nx-rose))] px-1 text-[9px] font-black text-white shadow-[0_0_10px_hsla(346,84%,61%,0.5)]">
             {unread > 9 ? "9+" : unread}
           </span>
         )}
       </button>
 
-      {/* User menu */}
+      {/* User menu - Glass Dropdown */}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button
             type="button"
-            className="flex items-center gap-2 rounded-md px-2 py-1 hover:bg-[hsl(var(--sm-surface-2))] transition"
+            className="flex items-center gap-3 rounded-xl border border-white/5 bg-white/[0.02] p-1.5 pr-3 hover:bg-white/[0.06] hover:border-white/10 transition-all duration-300"
           >
-            <div className="grid h-7 w-7 place-items-center rounded-full bg-[hsl(var(--sm-sidebar))] text-[11px] font-semibold text-white">
+            <div className="relative h-7 w-7 shrink-0 rounded-lg border border-white/10 bg-gradient-to-br from-white/10 to-transparent p-0.5">
               {profile?.avatar_url ? (
-                <img src={profile.avatar_url} alt={displayName} className="h-7 w-7 rounded-full object-cover" />
+                <img src={profile.avatar_url} alt={displayName} className="h-full w-full rounded-md object-cover" />
               ) : (
-                initials
+                <div className="flex h-full w-full items-center justify-center text-[10px] font-black text-white/80 uppercase">
+                  {initials}
+                </div>
               )}
             </div>
-            <div className="hidden min-w-0 leading-tight sm:block">
-              <div className="truncate text-[12px] font-medium text-[hsl(var(--sm-text))]">
+            <div className="hidden lg:block text-left">
+              <div className="truncate text-[12px] font-bold text-white tracking-tight leading-none">
                 {displayName}
               </div>
-              <div className="truncate text-[10.5px] text-[hsl(var(--sm-text-muted))]">
-                {primaryRole ? t(`roles.${primaryRole}`) : user?.email}
+              <div className="truncate text-[9px] font-black text-white/30 uppercase tracking-[0.1em] mt-1">
+                {primaryRole ? t(`roles.${primaryRole}`) : "Корбар"}
               </div>
             </div>
           </button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-56">
-          <DropdownMenuLabel>
-            <div className="flex flex-col">
-              <span className="text-sm">{displayName}</span>
-              <span className="text-[11px] font-normal text-muted-foreground">{user?.email}</span>
+        <DropdownMenuContent align="end" className="w-64 bg-[#0D1120]/90 backdrop-blur-2xl border-white/5 shadow-2xl p-2 rounded-2xl">
+          <DropdownMenuLabel className="px-3 py-3">
+            <div className="flex flex-col gap-1">
+              <span className="text-sm font-bold text-white">{displayName}</span>
+              <span className="text-[11px] font-medium text-white/40">{user?.email}</span>
             </div>
           </DropdownMenuLabel>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onClick={() => navigate(profilePathFor(primaryRole))}>
-            <UserIcon className="mr-2 h-4 w-4" />
-            {t("common.profile") || "Профил"}
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => navigate(notificationsPathFor(primaryRole))}>
-            <Bell className="mr-2 h-4 w-4" />
-            {t("nav.notifications") || "Огоҳиҳо"}
-          </DropdownMenuItem>
-          {primaryRole === "super_admin" && (
-            <DropdownMenuItem onClick={() => navigate("/admin/settings")}>
-              <Settings className="mr-2 h-4 w-4" />
-              {t("nav.settings") || "Танзимот"}
+          <DropdownMenuSeparator className="bg-white/5 mx-1" />
+          <div className="space-y-0.5 mt-1">
+            <DropdownMenuItem onClick={() => navigate(profilePathFor(primaryRole))} className="rounded-xl px-3 py-2 text-white/70 focus:bg-white/5 focus:text-white transition-colors cursor-pointer">
+              <UserIcon className="mr-3 h-4 w-4 opacity-40" />
+              <span className="text-xs font-semibold">{t("common.profile") || "Профил"}</span>
             </DropdownMenuItem>
-          )}
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onClick={() => switchLang(lang === "tg" ? "ru" : "tg")}>
-            <Globe className="mr-2 h-4 w-4" />
-            {lang === "tg" ? "Русский" : "Тоҷикӣ"}
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onClick={handleSignOut} className="text-destructive focus:text-destructive">
-            <LogOut className="mr-2 h-4 w-4" />
-            {t("common.logout") || "Баромад"}
+            <DropdownMenuItem onClick={() => navigate(notificationsPathFor(primaryRole))} className="rounded-xl px-3 py-2 text-white/70 focus:bg-white/5 focus:text-white transition-colors cursor-pointer">
+              <Bell className="mr-3 h-4 w-4 opacity-40" />
+              <span className="text-xs font-semibold">{t("nav.notifications") || "Огоҳиҳо"}</span>
+            </DropdownMenuItem>
+            {primaryRole === "super_admin" && (
+              <DropdownMenuItem onClick={() => navigate("/admin/settings")} className="rounded-xl px-3 py-2 text-white/70 focus:bg-white/5 focus:text-white transition-colors cursor-pointer">
+                <Settings className="mr-3 h-4 w-4 opacity-40" />
+                <span className="text-xs font-semibold">{t("nav.settings") || "Танзимот"}</span>
+              </DropdownMenuItem>
+            )}
+          </div>
+          <DropdownMenuSeparator className="bg-white/5 mx-1" />
+          <DropdownMenuItem onClick={handleSignOut} className="rounded-xl px-3 py-2 text-[hsl(var(--nx-rose))] focus:bg-[hsl(var(--nx-rose)/0.1)] focus:text-[hsl(var(--nx-rose))] transition-all cursor-pointer mt-1">
+            <LogOut className="mr-3 h-4 w-4" />
+            <span className="text-xs font-bold uppercase tracking-widest">{t("common.logout") || "Баромад"}</span>
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

@@ -1,3 +1,4 @@
+import { motion } from "framer-motion";
 import { LucideIcon } from "lucide-react";
 import { NavLink, useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
@@ -53,55 +54,55 @@ export function SmartSidebar({
     <TooltipProvider delayDuration={150}>
       <aside
         className={cn(
-          "smart-sidebar flex flex-col transition-all duration-500 ease-in-out relative z-40",
+          "flex flex-col transition-all duration-500 ease-in-out relative z-40 bg-[#02040A]/80 backdrop-blur-2xl border-r border-white/5",
           variant === "desktop"
             ? isCollapsed
-              ? "hidden w-[72px] shrink-0 md:flex"
-              : "hidden w-[260px] shrink-0 md:flex"
+              ? "hidden w-[78px] shrink-0 md:flex"
+              : "hidden w-[280px] shrink-0 md:flex"
             : "w-full h-full",
         )}
       >
-        {/* Brand */}
-        <div className={cn("smart-sidebar-brand flex items-center h-14 border-b-0", isCollapsed && "justify-center px-0")}>
-          <div className="relative h-6 w-6 flex items-center justify-center mr-3 ml-1">
-            <div className="absolute inset-0 bg-[hsl(var(--ng-indigo))] blur-[8px] opacity-40 animate-pulse rounded-full" />
-            <span className="relative h-2.5 w-2.5 rounded-full bg-white shadow-[0_0_10px_white]" />
+        {/* Brand with animated glow */}
+        <div className={cn("flex items-center h-16 px-6", isCollapsed && "justify-center px-0")}>
+          <div className="relative h-7 w-7 flex items-center justify-center mr-3 ml-0.5">
+            <div className="absolute inset-0 bg-[hsl(var(--nx-indigo))] blur-[12px] opacity-40 animate-pulse rounded-full" />
+            <div className="relative h-3 w-3 rounded-full bg-white shadow-[0_0_15px_white]" />
           </div>
           {!isCollapsed && (
-            <span className="text-[15px] font-black tracking-widest text-white uppercase truncate bg-clip-text text-transparent bg-gradient-to-r from-white to-white/60">
+            <span className="text-[14px] font-black tracking-[0.2em] text-white uppercase truncate">
               {brand}
             </span>
           )}
         </div>
 
-        {/* User profile card - Next Gen style */}
-        <div className={cn("px-4 py-6", isCollapsed && "px-0 flex justify-center")}>
+        {/* User profile - Refined Premium style */}
+        <div className={cn("px-4 py-8", isCollapsed && "px-0 flex justify-center")}>
           <div className={cn(
-            "relative group overflow-hidden transition-all duration-300",
+            "relative group transition-all duration-500",
             isCollapsed 
-              ? "w-10 h-10 rounded-xl" 
-              : "p-3 rounded-2xl bg-white/5 border border-white/10 hover:bg-white/[0.08] hover:border-white/20"
+              ? "w-11 h-11 rounded-2xl" 
+              : "p-4 rounded-3xl bg-white/[0.03] border border-white/5 hover:bg-white/[0.06] hover:border-white/10"
           )}>
-            <div className="flex items-center gap-3">
-              <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-xl border border-white/20 bg-gradient-to-br from-white/10 to-transparent">
+            <div className="flex items-center gap-4">
+              <div className="relative h-11 w-11 shrink-0 rounded-2xl border border-white/10 bg-gradient-to-br from-white/10 to-transparent p-0.5">
                 {user.avatarUrl ? (
                   <img
                     src={user.avatarUrl}
                     alt={user.name}
-                    className="h-full w-full object-cover"
+                    className="h-full w-full object-cover rounded-[14px]"
                   />
                 ) : (
-                  <div className="flex h-full w-full items-center justify-center text-[12px] font-black text-white">
+                  <div className="flex h-full w-full items-center justify-center text-[13px] font-black text-white bg-white/5 rounded-[14px]">
                     {initials}
                   </div>
                 )}
-                {/* Online status indicator */}
-                <div className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-[hsl(var(--sm-sidebar))] bg-emerald-500" />
+                {/* AI-Active status indicator */}
+                <div className="absolute -bottom-1 -right-1 h-3.5 w-3.5 rounded-full border-[3px] border-[#080B14] bg-[hsl(var(--nx-cyan))] shadow-[0_0_8px_hsl(var(--nx-cyan))]" />
               </div>
               {!isCollapsed && (
                 <div className="min-w-0">
-                  <div className="truncate text-[13px] font-bold text-white tracking-tight">{user.name}</div>
-                  <div className="truncate text-[10px] font-medium text-[hsl(var(--ng-indigo))] uppercase tracking-wider opacity-80">
+                  <div className="truncate text-sm font-bold text-white tracking-tight">{user.name}</div>
+                  <div className="truncate text-[10px] font-black text-[hsl(var(--nx-indigo))] uppercase tracking-widest mt-0.5 opacity-80">
                     {user.role}
                   </div>
                 </div>
@@ -110,12 +111,12 @@ export function SmartSidebar({
           </div>
         </div>
 
-        {/* Navigation items */}
-        <nav className="flex-1 overflow-y-auto py-2 custom-scrollbar px-3 space-y-1">
+        {/* Navigation items - Minimal & Powerful */}
+        <nav className="flex-1 overflow-y-auto py-4 custom-scrollbar px-3 space-y-1">
           {groups.map((g, idx) => (
-            <div key={idx} className="space-y-1">
+            <div key={idx} className="space-y-1 mb-6">
               {g.name && !isCollapsed && (
-                <div className="px-3 pb-2 pt-4 text-[10px] font-black uppercase tracking-[0.2em] text-white/30">
+                <div className="px-4 pb-3 pt-2 text-[10px] font-black uppercase tracking-[0.3em] text-white/20">
                   {g.name}
                 </div>
               )}
@@ -133,35 +134,35 @@ export function SmartSidebar({
                     end={item.end}
                     onClick={onNavigate}
                     className={cn(
-                      "group relative flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-300",
+                      "group relative flex items-center gap-3.5 px-4 py-3 rounded-2xl transition-all duration-500",
                       active 
-                        ? "bg-[hsl(var(--ng-indigo)/0.15)] text-white" 
-                        : "text-white/50 hover:text-white hover:bg-white/5",
-                      isCollapsed && "justify-center px-0 h-11 w-11 mx-auto"
+                        ? "bg-white/[0.05] text-white" 
+                        : "text-white/40 hover:text-white hover:bg-white/[0.03]",
+                      isCollapsed && "justify-center px-0 h-12 w-12 mx-auto"
                     )}
                   >
-                    {/* Active glow background */}
+                    {/* Active glow side indicator */}
                     {active && (
-                      <div className="absolute inset-0 rounded-xl bg-gradient-to-r from-[hsl(var(--ng-indigo)/0.1)] to-transparent border border-[hsl(var(--ng-indigo)/0.2)]" />
+                      <div className="absolute left-0 top-1/4 bottom-1/4 w-1 bg-[hsl(var(--nx-indigo))] rounded-full shadow-[0_0_15px_hsl(var(--nx-indigo))]" />
                     )}
                     
                     <Icon className={cn(
-                      "h-4.5 w-4.5 shrink-0 transition-transform duration-300",
-                      active ? "text-[hsl(var(--ng-indigo))] scale-110" : "group-hover:scale-110 group-hover:text-white"
+                      "h-5 w-5 shrink-0 transition-all duration-500",
+                      active ? "text-[hsl(var(--nx-indigo))] drop-shadow-[0_0_8px_hsla(239,84%,67%,0.5)]" : "group-hover:text-white group-hover:scale-110"
                     )} strokeWidth={active ? 2.5 : 2} />
                     
                     {!isCollapsed && (
                       <span className={cn(
-                        "truncate text-[13.5px] font-medium tracking-tight relative z-10",
-                        active ? "text-white" : "text-white/70 group-hover:text-white"
+                        "truncate text-[14px] font-semibold tracking-tight transition-all duration-300",
+                        active ? "text-white" : "text-white/60 group-hover:text-white group-hover:translate-x-1"
                       )}>
                         {item.label}
                       </span>
                     )}
 
-                    {/* Active indicator dot */}
-                    {active && !isCollapsed && (
-                      <div className="ml-auto h-1.5 w-1.5 rounded-full bg-[hsl(var(--ng-indigo))] shadow-[0_0_8px_hsl(var(--ng-indigo))]" />
+                    {/* Active glow background pulse */}
+                    {active && (
+                      <div className="absolute inset-0 rounded-2xl bg-[hsl(var(--nx-indigo)/0.03)] border border-[hsl(var(--nx-indigo)/0.1)] pointer-events-none" />
                     )}
                   </NavLink>
                 );
@@ -170,7 +171,7 @@ export function SmartSidebar({
                   return (
                     <Tooltip key={item.to}>
                       <TooltipTrigger asChild>{link}</TooltipTrigger>
-                      <TooltipContent side="right" className="bg-[hsl(var(--sm-sidebar))] border-white/10 text-white text-[11px] font-bold">
+                      <TooltipContent side="right" className="bg-black border-white/10 text-white text-[11px] font-bold p-2 px-3 rounded-xl">
                         {item.label}
                       </TooltipContent>
                     </Tooltip>
@@ -184,10 +185,10 @@ export function SmartSidebar({
 
         {/* System footer */}
         {!isCollapsed && (
-          <div className="px-6 py-6 border-t border-white/5 mt-auto">
-            <div className="flex items-center justify-between opacity-30 group hover:opacity-100 transition-opacity duration-300">
-              <span className="text-[10px] font-bold tracking-widest uppercase">Smart UMS</span>
-              <span className="text-[10px] font-medium opacity-50 font-mono">v2.6.0</span>
+          <div className="px-8 py-8 border-t border-white/5 mt-auto">
+            <div className="flex items-center justify-between opacity-20 hover:opacity-100 transition-all duration-500 cursor-default">
+              <span className="text-[10px] font-black tracking-[0.3em] uppercase">NexGen OS</span>
+              <span className="text-[9px] font-bold opacity-40 font-mono">v3.0.0</span>
             </div>
           </div>
         )}
