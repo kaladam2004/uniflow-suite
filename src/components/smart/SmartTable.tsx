@@ -26,7 +26,10 @@ import { PremiumCard } from "@/components/ui/PremiumCard";
 import { Badge } from "@/components/ui/badge";
 
 export interface SmartTableColumn<T = any> {
-  key: keyof T | string;
+  key?: keyof T | string;
+  /** Alias used by some legacy pages (e.g. `id`, `accessorKey`) */
+  id?: string;
+  accessorKey?: string;
   label?: string;
   /** Alias for label (backward compat) */
   header?: string;
@@ -39,11 +42,15 @@ export interface SmartTableColumn<T = any> {
 }
 
 interface SmartTableProps<T = any> {
-  data: T[];
+  data?: T[];
+  /** Legacy alias for data */
+  rows?: T[];
   columns: SmartTableColumn<T>[];
   title?: string;
   subtitle?: string;
   searchPlaceholder?: string;
+  emptyMessage?: string;
+  rowKey?: (row: T, index: number) => string | number;
   onRowClick?: (row: T) => void;
   actions?: React.ReactNode;
   showSearch?: boolean;
@@ -53,16 +60,20 @@ interface SmartTableProps<T = any> {
 
 export function SmartTable<T extends Record<string, any>>({
   data,
+  rows,
   columns,
   title,
   subtitle,
   searchPlaceholder = "Ҷустуҷӯ...",
+  emptyMessage,
+  rowKey,
   onRowClick,
   actions,
   showSearch = true,
   showExport = true,
   showFullscreen = true,
 }: SmartTableProps<T>) {
+  const dataset = (data ?? rows ?? []) as T[];
   const [search, setSearch] = useState("");
   const [sortKey, setSortKey] = useState<string | null>(null);
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
