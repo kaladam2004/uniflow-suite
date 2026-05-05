@@ -20,7 +20,10 @@ import {
   Bell,
   AlertCircle,
   ArrowUpRight,
+  Clock,
 } from "lucide-react";
+import { motion } from "framer-motion";
+import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
