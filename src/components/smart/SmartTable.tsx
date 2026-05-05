@@ -27,11 +27,15 @@ import { Badge } from "@/components/ui/badge";
 
 export interface SmartTableColumn<T = any> {
   key: keyof T | string;
-  label: string;
+  label?: string;
+  /** Alias for label (backward compat) */
+  header?: string;
   sortable?: boolean;
   filterable?: boolean;
   className?: string;
-  render?: (value: any, row: T) => React.ReactNode;
+  width?: string | number;
+  numeric?: boolean;
+  render?: (value: any, row: T, index?: number) => React.ReactNode;
 }
 
 interface SmartTableProps<T = any> {
