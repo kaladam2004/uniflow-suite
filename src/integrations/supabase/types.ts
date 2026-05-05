@@ -1190,7 +1190,11 @@ export type Database = {
           academic_year_id: string | null
           created_at: string
           deleted_at: string | null
+          desired_start_date: string | null
+          extra_notes: string | null
           id: string
+          phone: string | null
+          preferred_room_type: number | null
           reason: string | null
           review_notes: string | null
           reviewed_at: string | null
@@ -1203,7 +1207,11 @@ export type Database = {
           academic_year_id?: string | null
           created_at?: string
           deleted_at?: string | null
+          desired_start_date?: string | null
+          extra_notes?: string | null
           id?: string
+          phone?: string | null
+          preferred_room_type?: number | null
           reason?: string | null
           review_notes?: string | null
           reviewed_at?: string | null
@@ -1216,7 +1224,11 @@ export type Database = {
           academic_year_id?: string | null
           created_at?: string
           deleted_at?: string | null
+          desired_start_date?: string | null
+          extra_notes?: string | null
           id?: string
+          phone?: string | null
+          preferred_room_type?: number | null
           reason?: string | null
           review_notes?: string | null
           reviewed_at?: string | null
@@ -1280,6 +1292,56 @@ export type Database = {
           },
         ]
       }
+      dorm_payment_logs: {
+        Row: {
+          allocation_id: string
+          amount: number
+          created_at: string
+          created_by: string | null
+          currency: string
+          id: string
+          method: string | null
+          notes: string | null
+          payment_date: string
+          reference_no: string | null
+          updated_at: string
+        }
+        Insert: {
+          allocation_id: string
+          amount: number
+          created_at?: string
+          created_by?: string | null
+          currency?: string
+          id?: string
+          method?: string | null
+          notes?: string | null
+          payment_date?: string
+          reference_no?: string | null
+          updated_at?: string
+        }
+        Update: {
+          allocation_id?: string
+          amount?: number
+          created_at?: string
+          created_by?: string | null
+          currency?: string
+          id?: string
+          method?: string | null
+          notes?: string | null
+          payment_date?: string
+          reference_no?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dorm_payment_logs_allocation_id_fkey"
+            columns: ["allocation_id"]
+            isOneToOne: false
+            referencedRelation: "dorm_allocations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       dorm_rooms: {
         Row: {
           capacity: number
@@ -1330,6 +1392,8 @@ export type Database = {
           is_active: boolean
           manager_id: string | null
           name: string
+          rooms_2_bed: number
+          rooms_4_bed: number
           total_rooms: number
           updated_at: string
         }
@@ -1341,6 +1405,8 @@ export type Database = {
           is_active?: boolean
           manager_id?: string | null
           name: string
+          rooms_2_bed?: number
+          rooms_4_bed?: number
           total_rooms?: number
           updated_at?: string
         }
@@ -1352,6 +1418,8 @@ export type Database = {
           is_active?: boolean
           manager_id?: string | null
           name?: string
+          rooms_2_bed?: number
+          rooms_4_bed?: number
           total_rooms?: number
           updated_at?: string
         }
@@ -4441,6 +4509,112 @@ export type Database = {
       detect_message_language: {
         Args: { message_text: string }
         Returns: Database["public"]["Enums"]["chat_language"]
+      }
+      dorm_allocate_from_waitlist: {
+        Args: {
+          p_application_id: string
+          p_bed_id: string
+          p_review_notes?: string
+        }
+        Returns: {
+          application_id: string | null
+          bed_id: string
+          created_at: string
+          end_date: string | null
+          id: string
+          is_active: boolean
+          notes: string | null
+          start_date: string
+          student_id: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "dorm_allocations"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      dorm_evict_resident: {
+        Args: { p_allocation_id: string; p_notes?: string }
+        Returns: {
+          application_id: string | null
+          bed_id: string
+          created_at: string
+          end_date: string | null
+          id: string
+          is_active: boolean
+          notes: string | null
+          start_date: string
+          student_id: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "dorm_allocations"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      dorm_record_payment: {
+        Args: {
+          p_allocation_id: string
+          p_amount: number
+          p_currency?: string
+          p_method?: string
+          p_notes?: string
+          p_payment_date?: string
+          p_reference_no?: string
+        }
+        Returns: {
+          allocation_id: string
+          amount: number
+          created_at: string
+          created_by: string | null
+          currency: string
+          id: string
+          method: string | null
+          notes: string | null
+          payment_date: string
+          reference_no: string | null
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "dorm_payment_logs"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      dorm_review_application: {
+        Args: {
+          p_application_id: string
+          p_new_status: Database["public"]["Enums"]["dorm_app_status"]
+          p_review_notes?: string
+        }
+        Returns: {
+          academic_year_id: string | null
+          created_at: string
+          deleted_at: string | null
+          desired_start_date: string | null
+          extra_notes: string | null
+          id: string
+          phone: string | null
+          preferred_room_type: number | null
+          reason: string | null
+          review_notes: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: Database["public"]["Enums"]["dorm_app_status"]
+          student_id: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "dorm_applications"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       has_any_role: {
         Args: {
