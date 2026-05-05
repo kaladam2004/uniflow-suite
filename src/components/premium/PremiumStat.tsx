@@ -12,32 +12,54 @@ interface PremiumStatProps {
 }
 
 const toneMap: Record<NonNullable<PremiumStatProps["tone"]>, string> = {
-  primary: "bg-primary/10 text-primary",
-  success: "bg-success/10 text-success",
-  warning: "bg-warning/10 text-warning",
-  info: "bg-info/10 text-info",
-  violet: "bg-primary/10 text-primary", // Violet is primary in this theme
-  rose: "bg-destructive/10 text-destructive",
+  primary: "bg-[hsl(var(--ng-indigo)/0.1)] text-[hsl(var(--ng-indigo))]",
+  success: "bg-emerald-500/10 text-emerald-500",
+  warning: "bg-amber-500/10 text-amber-500",
+  info: "bg-[hsl(var(--ng-cyan)/0.1)] text-[hsl(var(--ng-cyan))]",
+  violet: "bg-[hsl(var(--ng-violet)/0.1)] text-[hsl(var(--ng-violet))]",
+  rose: "bg-[hsl(var(--ng-rose)/0.1)] text-[hsl(var(--ng-rose))]",
 };
 
 export function PremiumStat({ icon, label, value, delta, tone = "primary", className }: PremiumStatProps) {
   return (
-    <div className={cn("premium-stat", className)}>
-      <div className={cn("premium-stat-icon-wrap", toneMap[tone])}>{icon}</div>
-      <div className="premium-stat-label">{label}</div>
-      <div className="premium-stat-value">{value}</div>
-      {delta && (
-        <div
-          className={cn(
-            "text-xs font-semibold mt-1 inline-flex items-center gap-1",
-            delta.trend === "up" && "text-emerald-600",
-            delta.trend === "down" && "text-rose-600",
-            delta.trend === "flat" && "text-slate-400",
+    <div className={cn("ng-card p-6 group hover:border-[hsl(var(--ng-indigo)/0.3)] transition-all duration-500", className)}>
+      <div className="flex items-start justify-between">
+        <div>
+          <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground/60 mb-1">{label}</p>
+          <h4 className="text-2xl font-black tracking-tight text-foreground">{value}</h4>
+          
+          {delta && (
+            <div
+              className={cn(
+                "text-[10px] font-bold mt-2 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full",
+                delta.trend === "up" && "bg-emerald-500/10 text-emerald-600",
+                delta.trend === "down" && "bg-rose-500/10 text-rose-600",
+                delta.trend === "flat" && "bg-slate-500/10 text-slate-500",
+              )}
+            >
+              <span className="text-[8px]">{delta.trend === "up" ? "▲" : delta.trend === "down" ? "▼" : "•"}</span>
+              {delta.value}
+            </div>
           )}
-        >
-          {delta.trend === "up" ? "↑" : delta.trend === "down" ? "↓" : "—"} {delta.value}
         </div>
-      )}
+
+        <div className={cn(
+          "h-12 w-12 rounded-2xl flex items-center justify-center transition-all duration-500 group-hover:scale-110 group-hover:rotate-3 shadow-lg shadow-black/5", 
+          toneMap[tone]
+        )}>
+          {icon}
+        </div>
+      </div>
+
+      {/* Decorative background element */}
+      <div className={cn(
+        "absolute -bottom-6 -right-6 h-24 w-24 rounded-full blur-[40px] opacity-10 transition-opacity duration-500 group-hover:opacity-20",
+        tone === "primary" ? "bg-[hsl(var(--ng-indigo))]" : 
+        tone === "success" ? "bg-emerald-500" :
+        tone === "warning" ? "bg-amber-500" :
+        tone === "info" ? "bg-[hsl(var(--ng-cyan))]" :
+        tone === "violet" ? "bg-[hsl(var(--ng-violet))]" : "bg-[hsl(var(--ng-rose))]"
+      )} />
     </div>
   );
 }

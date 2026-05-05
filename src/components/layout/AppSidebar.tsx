@@ -393,7 +393,7 @@ export function AppSidebar() {
         {filteredGroups.map((group) => (
           <SidebarGroup key={group.label}>
             {!collapsed && (
-              <SidebarGroupLabel className="text-white/40 text-[10px] uppercase tracking-wider font-semibold px-2 py-1">
+              <SidebarGroupLabel className="text-[10px] uppercase tracking-wider font-semibold px-2 py-1" style={{ color: "hsl(239 84% 67% / 0.45)" }}>
                 {group.label}
               </SidebarGroupLabel>
             )}
@@ -407,11 +407,25 @@ export function AppSidebar() {
                         asChild
                         isActive={isActive}
                         tooltip={collapsed ? item.title : undefined}
-                        className="data-[active=true]:bg-white/15 data-[active=true]:text-white hover:bg-white/10 text-white/75 hover:text-white rounded-lg transition-colors"
+                        className="rounded-lg transition-all duration-150"
+                        style={isActive ? {
+                          background: "hsl(239 84% 67% / 0.14)",
+                          color: "hsl(239 84% 78%)",
+                          borderLeft: "3px solid hsl(239 84% 67%)",
+                          paddingLeft: collapsed ? undefined : "calc(0.5rem - 3px)",
+                          boxShadow: "inset 0 0 0 1px hsl(239 84% 67% / 0.12)",
+                        } : {
+                          color: "hsl(215 28% 55%)",
+                        }}
                       >
                         <NavLink to={item.url}>
-                          <item.icon className="h-4 w-4 shrink-0" />
-                          {!collapsed && <span className="text-sm">{item.title}</span>}
+                          <item.icon
+                            className="h-4 w-4 shrink-0"
+                            style={isActive ? {
+                              filter: "drop-shadow(0 0 5px hsl(239 84% 67% / 0.65))",
+                            } : undefined}
+                          />
+                          {!collapsed && <span className="text-[13px] font-medium">{item.title}</span>}
                         </NavLink>
                       </SidebarMenuButton>
                     </SidebarMenuItem>

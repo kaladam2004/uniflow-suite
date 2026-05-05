@@ -192,14 +192,14 @@ export default function Dashboard() {
         icon: <CheckCircle2 className="h-5 w-5" />, 
         label: "Давомот", 
         value: `${studentData.attendance}%`, 
-        tone: "green" as const,
+        tone: "success" as const,
         description: "Иштирок дар дарсҳо"
       },
       { 
         icon: <BookOpen className="h-5 w-5" />, 
         label: "Вазифаҳо", 
         value: studentData.hwCount, 
-        tone: "amber" as const,
+        tone: "warning" as const,
         description: "Вазифаҳои фаъол"
       },
       { 
@@ -213,7 +213,7 @@ export default function Dashboard() {
 
     return (
       <PremiumRoleDashboard
-        eyebrow="Кабинети донишҷӯ"
+        eyebrow="Portal-и Насли Нав"
         title={`Салом, ${profile?.first_name || "Донишҷӯ"}!`}
         subtitle={`Гурӯҳи ${studentData.student.group?.name} · Курси ${studentData.student.course}`}
         stats={stats}
@@ -222,34 +222,40 @@ export default function Dashboard() {
             id: "schedule",
             title: "Ҷадвали имрӯз",
             description: "Дарсҳои дарпешистода",
-            icon: <CalendarDays className="h-4 w-4" />,
+            icon: <CalendarDays className="h-5 w-5" />,
             span: 2,
             children: (
-              <div className="grid sm:grid-cols-2 gap-4">
+              <div className="grid sm:grid-cols-2 gap-5">
                 {studentData.todayLessons.length === 0 ? (
-                  <div className="col-span-2 py-12 text-center bg-muted/20 rounded-3xl border border-dashed flex flex-col items-center gap-3">
-                    <CalendarDays className="h-10 w-10 text-muted-foreground/30" />
-                    <p className="text-sm font-bold text-muted-foreground italic">Имрӯз дарс нест. Истироҳат кунед!</p>
+                  <div className="col-span-2 py-16 text-center bg-[hsl(var(--ng-indigo)/0.03)] rounded-[32px] border border-dashed border-[hsl(var(--ng-indigo)/0.2)] flex flex-col items-center gap-4 group hover:bg-[hsl(var(--ng-indigo)/0.05)] transition-all duration-500">
+                    <div className="h-16 w-16 rounded-full bg-white dark:bg-slate-900 flex items-center justify-center shadow-xl group-hover:scale-110 transition-transform">
+                      <CalendarDays className="h-8 w-8 text-[hsl(var(--ng-indigo)/0.4)]" />
+                    </div>
+                    <p className="text-sm font-black text-muted-foreground italic tracking-tight">Имрӯз дарс нест. Истироҳат кунед!</p>
                   </div>
                 ) : (
                   studentData.todayLessons.map((lesson: any) => (
                     <div
                       key={lesson.id}
-                      className="group flex items-center gap-4 rounded-2xl border border-primary/5 p-4 bg-background/50 hover:bg-primary/5 transition-all duration-300 hover:shadow-lg hover:shadow-primary/5"
+                      className="group relative flex items-center gap-5 rounded-[28px] border border-transparent bg-[hsl(var(--ng-indigo)/0.03)] p-5 hover:bg-white dark:hover:bg-slate-900 hover:border-[hsl(var(--ng-indigo)/0.2)] hover:shadow-2xl hover:shadow-[hsl(var(--ng-indigo)/0.1)] transition-all duration-500"
                     >
-                      <div className="flex h-12 w-20 flex-col items-center justify-center rounded-xl bg-primary/10 text-primary group-hover:bg-primary group-hover:text-white transition-colors duration-300 shadow-inner">
-                        <span className="text-[10px] font-black uppercase tracking-tighter opacity-70">Оғоз</span>
-                        <span className="text-sm font-black">{lesson.slot?.start_time?.slice(0, 5)}</span>
+                      <div className="relative flex h-16 w-20 shrink-0 flex-col items-center justify-center rounded-2xl bg-white dark:bg-slate-800 shadow-sm group-hover:shadow-lg transition-all duration-500 overflow-hidden border border-border/50">
+                        <div className="absolute top-0 inset-x-0 h-1 bg-[hsl(var(--ng-indigo))]" />
+                        <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground opacity-60">Оғоз</span>
+                        <span className="text-lg font-black text-[hsl(var(--ng-indigo))]">{lesson.slot?.start_time?.slice(0, 5)}</span>
                       </div>
                       <div className="min-w-0 flex-1">
-                        <p className="truncate font-black text-sm text-foreground group-hover:text-primary transition-colors">
+                        <p className="truncate font-black text-base text-foreground group-hover:text-[hsl(var(--ng-indigo))] transition-colors tracking-tight">
                           {lesson.subject?.name_tg}
                         </p>
-                        <p className="text-[10px] font-bold text-muted-foreground mt-0.5">
+                        <p className="text-[11px] font-bold text-muted-foreground mt-1 flex items-center gap-2">
+                          <Clock className="h-3 w-3" />
                           {lesson.slot?.start_time?.slice(0, 5)} – {lesson.slot?.end_time?.slice(0, 5)}
                         </p>
                       </div>
-                      <Badge variant="outline" className="text-[9px] font-black uppercase tracking-widest bg-background/80 border-primary/10">Дарсӣ</Badge>
+                      <div className="absolute top-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <ArrowUpRight className="h-4 w-4 text-[hsl(var(--ng-indigo))]" />
+                      </div>
                     </div>
                   ))
                 )}
@@ -258,65 +264,94 @@ export default function Dashboard() {
           },
           {
             id: "ai-analysis",
-            title: "AI Таҳлил",
+            title: "AI Analysis",
             description: "Сатҳи дониш ва тавсияҳо",
-            icon: <Sparkles className="h-4 w-4" />,
+            icon: <Sparkles className="h-5 w-5" />,
             children: (
-              <div className="space-y-6">
-                <div className="space-y-3">
+              <div className="space-y-8">
+                <div className="space-y-4">
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">Пуррагии курс</span>
-                    <Badge variant="outline" className="bg-violet-500/10 text-violet-600 border-violet-500/20 font-black">65%</Badge>
+                    <span className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em]">Пуррагии курс</span>
+                    <div className="px-3 py-1 rounded-full bg-[hsl(var(--ng-violet)/0.1)] text-[hsl(var(--ng-violet))] border border-[hsl(var(--ng-violet)/0.2)] text-[10px] font-black">65%</div>
                   </div>
-                  <Progress value={65} className="h-2 bg-violet-500/10" />
+                  <div className="relative h-2.5 w-full bg-[hsl(var(--ng-violet)/0.05)] rounded-full overflow-hidden">
+                    <motion.div 
+                      initial={{ width: 0 }}
+                      animate={{ width: "65%" }}
+                      transition={{ duration: 1.5, ease: "circOut" }}
+                      className="absolute inset-y-0 left-0 bg-gradient-to-r from-[hsl(var(--ng-indigo))] to-[hsl(var(--ng-violet))] rounded-full" 
+                    />
+                  </div>
                 </div>
-                <div className="p-4 rounded-2xl bg-violet-500/5 border border-violet-500/10 relative overflow-hidden group">
-                  <Sparkles className="absolute -right-2 -top-2 h-12 w-12 text-violet-500/10 group-hover:scale-125 transition-transform duration-700" />
-                  <p className="text-[11px] font-medium text-violet-900 leading-relaxed relative z-10">
-                    Шумо дар фанни <b className="text-violet-700">Математика</b> пешрафти хуб доред. Барои баланд бардоштани GPA ба вазифаҳои фанни <b className="text-violet-700">Физика</b> диққат диҳед.
-                  </p>
+                <div className="relative p-6 rounded-[32px] bg-gradient-to-br from-[hsl(var(--ng-violet)/0.05)] to-transparent border border-[hsl(var(--ng-violet)/0.1)] group overflow-hidden">
+                  <div className="absolute -right-4 -top-4 h-24 w-24 bg-[hsl(var(--ng-violet)/0.05)] blur-3xl group-hover:bg-[hsl(var(--ng-violet)/0.1)] transition-colors duration-500" />
+                  <div className="flex gap-4 relative z-10">
+                    <div className="h-10 w-10 shrink-0 rounded-xl bg-white dark:bg-slate-800 shadow-xl flex items-center justify-center">
+                      <Sparkles className="h-5 w-5 text-[hsl(var(--ng-violet))]" />
+                    </div>
+                    <p className="text-[12px] font-medium text-foreground/80 leading-relaxed tracking-tight">
+                      Шумо дар фанни <b className="text-[hsl(var(--ng-violet))]">Математика</b> пешрафти хуб доред. Барои баланд бардоштани GPA ба вазифаҳои фанни <b className="text-[hsl(var(--ng-rose))]">Физика</b> диққат диҳед.
+                    </p>
+                  </div>
                 </div>
               </div>
             )
           },
           {
             id: "finance",
-            title: "Ҳолати молиявӣ",
+            title: "Молия",
             description: "Тафсилоти шартнома",
-            icon: <CreditCard className="h-4 w-4" />,
+            icon: <CreditCard className="h-5 w-5" />,
             children: (
-              <div className="space-y-4">
-                <div className="flex items-center justify-between text-xs font-bold">
-                  <span className="text-muted-foreground">Пардохт шуд</span>
-                  <span className="text-emerald-600">{(studentData.paid || 0).toLocaleString()} TJS</span>
+              <div className="space-y-6">
+                <div className="flex items-center justify-between">
+                  <div className="space-y-1">
+                    <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">Пардохт шуд</p>
+                    <p className="text-xl font-black text-emerald-500">{(studentData.paid || 0).toLocaleString()} <span className="text-sm">TJS</span></p>
+                  </div>
+                  <div className="h-12 w-12 rounded-2xl bg-emerald-500/5 flex items-center justify-center border border-emerald-500/10">
+                    <TrendingUp className="h-6 w-6 text-emerald-500" />
+                  </div>
                 </div>
-                <Progress value={studentData.total > 0 ? (studentData.paid / studentData.total) * 100 : 0} className="h-1.5 bg-emerald-500/10" />
-                <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-widest text-muted-foreground">
-                  <span>Умумӣ: {(studentData.total || 0).toLocaleString()} TJS</span>
-                  <span className="text-rose-600">Бақия: {studentData.balance.toLocaleString()} TJS</span>
+                <div className="space-y-2">
+                  <div className="flex justify-between text-[10px] font-black uppercase tracking-widest">
+                    <span className="text-muted-foreground">Прогресс</span>
+                    <span className="text-emerald-500">{studentData.total > 0 ? Math.round((studentData.paid / studentData.total) * 100) : 0}%</span>
+                  </div>
+                  <div className="h-1.5 w-full bg-emerald-500/10 rounded-full overflow-hidden">
+                    <div className="h-full bg-emerald-500 rounded-full" style={{ width: `${studentData.total > 0 ? (studentData.paid / studentData.total) * 100 : 0}%` }} />
+                  </div>
+                </div>
+                <div className="pt-4 border-t border-border/50 flex items-center justify-between">
+                  <span className="text-[11px] font-bold text-muted-foreground">Қарз:</span>
+                  <span className="text-base font-black text-[hsl(var(--ng-rose))]">{studentData.balance.toLocaleString()} TJS</span>
                 </div>
               </div>
             )
           },
           {
             id: "risks",
-            title: "Огоҳиҳои система",
+            title: "Огоҳиҳо",
             description: "Масъалаҳои муҳим",
-            icon: <AlertCircle className="h-4 w-4" />,
+            icon: <AlertCircle className="h-5 w-5" />,
             children: (
-              <div className="space-y-3">
+              <div className="space-y-4">
                 {studentData.riskAlerts.length === 0 ? (
-                  <div className="py-8 text-center flex flex-col items-center gap-2">
-                    <CheckCircle2 className="h-8 w-8 text-emerald-500/30" />
-                    <p className="text-[10px] font-black text-emerald-600 uppercase tracking-widest">Ягон огоҳӣ нест</p>
+                  <div className="py-10 text-center flex flex-col items-center gap-4 bg-emerald-500/5 rounded-[32px] border border-emerald-500/10">
+                    <div className="h-12 w-12 rounded-full bg-emerald-500/10 flex items-center justify-center">
+                      <CheckCircle2 className="h-6 w-6 text-emerald-500" />
+                    </div>
+                    <p className="text-[11px] font-black text-emerald-600 uppercase tracking-[0.2em]">Система бехатар аст</p>
                   </div>
                 ) : (
                   studentData.riskAlerts.map((risk: any) => (
-                    <div key={risk.id} className="p-3 rounded-xl bg-rose-500/5 border border-rose-500/10 flex items-start gap-3">
-                      <AlertCircle className="h-4 w-4 text-rose-500 shrink-0 mt-0.5" />
-                      <div className="space-y-0.5">
-                        <p className="text-[11px] font-black text-rose-900 leading-tight">{risk.alert_type}</p>
-                        <p className="text-[10px] font-bold text-rose-700 opacity-80">{risk.description}</p>
+                    <div key={risk.id} className="group p-5 rounded-[28px] bg-[hsl(var(--ng-rose)/0.03)] border border-[hsl(var(--ng-rose)/0.1)] hover:bg-white dark:hover:bg-slate-900 hover:border-[hsl(var(--ng-rose)/0.3)] transition-all duration-500 flex items-start gap-4">
+                      <div className="h-10 w-10 shrink-0 rounded-xl bg-[hsl(var(--ng-rose)/0.1)] flex items-center justify-center text-[hsl(var(--ng-rose))] group-hover:scale-110 transition-transform">
+                        <AlertCircle className="h-5 w-5" />
+                      </div>
+                      <div className="space-y-1">
+                        <p className="text-sm font-black text-foreground group-hover:text-[hsl(var(--ng-rose))] transition-colors leading-tight">{risk.alert_type}</p>
+                        <p className="text-[11px] font-medium text-muted-foreground opacity-80">{risk.description}</p>
                       </div>
                     </div>
                   ))
@@ -326,57 +361,31 @@ export default function Dashboard() {
           },
           {
             id: "quick-actions",
-            title: "Амалҳои зуд",
-            description: "Дастрасии фаврӣ",
+            title: "Quick Access",
+            description: "Амалҳои зуд",
+            span: 2,
             children: (
-              <div className="grid grid-cols-2 gap-3">
-                <Button asChild variant="outline" className="h-14 flex-col gap-1 rounded-2xl border-primary/5 hover:bg-primary/5 hover:border-primary/20 transition-all font-black text-[10px] uppercase tracking-wider group">
-                  <Link to="/student/homework">
-                    <BookOpen className="h-4 w-4 text-primary group-hover:scale-110 transition-transform" />
-                    Вазифаҳо
-                  </Link>
-                </Button>
-                <Button asChild variant="outline" className="h-14 flex-col gap-1 rounded-2xl border-emerald-500/5 hover:bg-emerald-500/5 hover:border-emerald-500/20 transition-all font-black text-[10px] uppercase tracking-wider group">
-                  <Link to="/student/journal">
-                    <CheckCircle2 className="h-4 w-4 text-emerald-600 group-hover:scale-110 transition-transform" />
-                    Журнал
-                  </Link>
-                </Button>
-                <Button asChild variant="outline" className="h-14 flex-col gap-1 rounded-2xl border-rose-500/5 hover:bg-rose-500/5 hover:border-rose-500/20 transition-all font-black text-[10px] uppercase tracking-wider group">
-                  <Link to="/student/contracts">
-                    <CreditCard className="h-4 w-4 text-rose-600 group-hover:scale-110 transition-transform" />
-                    Шартнома
-                  </Link>
-                </Button>
-                <Button asChild variant="outline" className="h-14 flex-col gap-1 rounded-2xl border-violet-500/5 hover:bg-violet-500/5 hover:border-violet-500/20 transition-all font-black text-[10px] uppercase tracking-wider group">
-                  <Link to="/student/courses">
-                    <Sparkles className="h-4 w-4 text-violet-600 group-hover:scale-110 transition-transform" />
-                    Курсҳо
-                  </Link>
-                </Button>
-              </div>
-            )
-          },
-          {
-            id: "notifs",
-            title: "Огоҳиҳо",
-            description: "Хабарҳои охирин",
-            icon: <Bell className="h-4 w-4" />,
-            children: (
-              <div className="space-y-3">
-                {studentData.notifications.length === 0 ? (
-                  <p className="py-8 text-center text-xs font-bold text-muted-foreground/30 italic">Огоҳии нав нест</p>
-                ) : (
-                  studentData.notifications.map((n: any) => (
-                    <div key={n.id} className="group flex gap-4 rounded-xl p-3 hover:bg-muted/30 transition-all duration-300 border border-transparent hover:border-border/50">
-                      <div className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full bg-primary/40 group-hover:bg-primary group-hover:scale-125 transition-all duration-300" />
-                      <div className="space-y-1">
-                        <p className="font-black text-xs text-foreground group-hover:text-primary transition-colors leading-none">{n.title}</p>
-                        <p className="text-[10px] font-bold text-muted-foreground line-clamp-1">{n.body}</p>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                {[
+                  { to: "/student/homework", label: "Вазифаҳо", icon: BookOpen, color: "hsl(var(--ng-indigo))" },
+                  { to: "/student/journal", label: "Журнал", icon: CheckCircle2, color: "emerald-500" },
+                  { to: "/student/contracts", label: "Шартнома", icon: CreditCard, color: "hsl(var(--ng-rose))" },
+                  { to: "/student/courses", label: "Курсҳо", icon: Sparkles, color: "hsl(var(--ng-violet))" },
+                ].map((item, i) => (
+                  <Button 
+                    key={i} 
+                    asChild 
+                    variant="ghost" 
+                    className="h-28 flex-col gap-3 rounded-[32px] bg-muted/20 border border-transparent hover:bg-white dark:hover:bg-slate-900 hover:border-border hover:shadow-xl transition-all duration-500 group"
+                  >
+                    <Link to={item.to}>
+                      <div className={cn("h-12 w-12 rounded-2xl flex items-center justify-center transition-all duration-500 group-hover:scale-110 group-hover:-rotate-6", i % 2 === 0 ? "bg-[hsl(var(--ng-indigo)/0.1)] text-[hsl(var(--ng-indigo))]" : "bg-emerald-500/10 text-emerald-500")}>
+                        <item.icon className="h-6 w-6" />
                       </div>
-                    </div>
-                  ))
-                )}
+                      <span className="font-black text-[11px] uppercase tracking-[0.2em] opacity-60 group-hover:opacity-100">{item.label}</span>
+                    </Link>
+                  </Button>
+                ))}
               </div>
             )
           }

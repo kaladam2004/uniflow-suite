@@ -53,56 +53,69 @@ export function SmartSidebar({
     <TooltipProvider delayDuration={150}>
       <aside
         className={cn(
-          "smart-sidebar flex flex-col transition-[width] duration-200",
+          "smart-sidebar flex flex-col transition-all duration-500 ease-in-out relative z-40",
           variant === "desktop"
             ? isCollapsed
-              ? "hidden w-[64px] shrink-0 md:flex"
-              : "hidden w-[240px] shrink-0 md:flex"
+              ? "hidden w-[72px] shrink-0 md:flex"
+              : "hidden w-[260px] shrink-0 md:flex"
             : "w-full h-full",
         )}
       >
         {/* Brand */}
-        <div className={cn("smart-sidebar-brand", isCollapsed && "justify-center px-0")}>
-          <span className="smart-sidebar-brand-dot" />
+        <div className={cn("smart-sidebar-brand flex items-center h-14 border-b-0", isCollapsed && "justify-center px-0")}>
+          <div className="relative h-6 w-6 flex items-center justify-center mr-3 ml-1">
+            <div className="absolute inset-0 bg-[hsl(var(--ng-indigo))] blur-[8px] opacity-40 animate-pulse rounded-full" />
+            <span className="relative h-2.5 w-2.5 rounded-full bg-white shadow-[0_0_10px_white]" />
+          </div>
           {!isCollapsed && (
-            <span className="text-[14px] font-semibold tracking-wide text-white truncate">
+            <span className="text-[15px] font-black tracking-widest text-white uppercase truncate bg-clip-text text-transparent bg-gradient-to-r from-white to-white/60">
               {brand}
             </span>
           )}
         </div>
 
-        {/* User card */}
-        <div className={cn("smart-sidebar-user", isCollapsed && "justify-center px-0")}>
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-[12px] font-semibold text-white">
-            {user.avatarUrl ? (
-              <img
-                src={user.avatarUrl}
-                alt={user.name}
-                className="h-9 w-9 rounded-full object-cover"
-              />
-            ) : (
-              initials
-            )}
-          </div>
-          {!isCollapsed && (
-            <div className="min-w-0">
-              <div className="truncate text-[13px] font-medium text-white">{user.name}</div>
-              <div className="truncate text-[11px] text-[hsl(var(--sm-sidebar-muted))]">
-                {user.role}
+        {/* User profile card - Next Gen style */}
+        <div className={cn("px-4 py-6", isCollapsed && "px-0 flex justify-center")}>
+          <div className={cn(
+            "relative group overflow-hidden transition-all duration-300",
+            isCollapsed 
+              ? "w-10 h-10 rounded-xl" 
+              : "p-3 rounded-2xl bg-white/5 border border-white/10 hover:bg-white/[0.08] hover:border-white/20"
+          )}>
+            <div className="flex items-center gap-3">
+              <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-xl border border-white/20 bg-gradient-to-br from-white/10 to-transparent">
+                {user.avatarUrl ? (
+                  <img
+                    src={user.avatarUrl}
+                    alt={user.name}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <div className="flex h-full w-full items-center justify-center text-[12px] font-black text-white">
+                    {initials}
+                  </div>
+                )}
+                {/* Online status indicator */}
+                <div className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-[hsl(var(--sm-sidebar))] bg-emerald-500" />
               </div>
+              {!isCollapsed && (
+                <div className="min-w-0">
+                  <div className="truncate text-[13px] font-bold text-white tracking-tight">{user.name}</div>
+                  <div className="truncate text-[10px] font-medium text-[hsl(var(--ng-indigo))] uppercase tracking-wider opacity-80">
+                    {user.role}
+                  </div>
+                </div>
+              )}
             </div>
-          )}
+          </div>
         </div>
 
-        {/* Items */}
-        <nav className="flex-1 overflow-y-auto py-2">
+        {/* Navigation items */}
+        <nav className="flex-1 overflow-y-auto py-2 custom-scrollbar px-3 space-y-1">
           {groups.map((g, idx) => (
-            <div
-              key={idx}
-              className={idx > 0 ? "mt-2 pt-2 border-t border-[hsl(var(--sm-sidebar-border))]" : ""}
-            >
+            <div key={idx} className="space-y-1">
               {g.name && !isCollapsed && (
-                <div className="px-5 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wider text-[hsl(var(--sm-sidebar-muted))]">
+                <div className="px-3 pb-2 pt-4 text-[10px] font-black uppercase tracking-[0.2em] text-white/30">
                   {g.name}
                 </div>
               )}
@@ -118,15 +131,38 @@ export function SmartSidebar({
                     key={item.to}
                     to={item.to}
                     end={item.end}
-                    data-active={active}
                     onClick={onNavigate}
                     className={cn(
-                      "smart-sidebar-link",
-                      isCollapsed && "justify-center px-0 mx-2 rounded-md",
+                      "group relative flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-300",
+                      active 
+                        ? "bg-[hsl(var(--ng-indigo)/0.15)] text-white" 
+                        : "text-white/50 hover:text-white hover:bg-white/5",
+                      isCollapsed && "justify-center px-0 h-11 w-11 mx-auto"
                     )}
                   >
-                    <Icon className="smart-sidebar-icon" strokeWidth={1.75} />
-                    {!isCollapsed && <span className="truncate">{item.label}</span>}
+                    {/* Active glow background */}
+                    {active && (
+                      <div className="absolute inset-0 rounded-xl bg-gradient-to-r from-[hsl(var(--ng-indigo)/0.1)] to-transparent border border-[hsl(var(--ng-indigo)/0.2)]" />
+                    )}
+                    
+                    <Icon className={cn(
+                      "h-4.5 w-4.5 shrink-0 transition-transform duration-300",
+                      active ? "text-[hsl(var(--ng-indigo))] scale-110" : "group-hover:scale-110 group-hover:text-white"
+                    )} strokeWidth={active ? 2.5 : 2} />
+                    
+                    {!isCollapsed && (
+                      <span className={cn(
+                        "truncate text-[13.5px] font-medium tracking-tight relative z-10",
+                        active ? "text-white" : "text-white/70 group-hover:text-white"
+                      )}>
+                        {item.label}
+                      </span>
+                    )}
+
+                    {/* Active indicator dot */}
+                    {active && !isCollapsed && (
+                      <div className="ml-auto h-1.5 w-1.5 rounded-full bg-[hsl(var(--ng-indigo))] shadow-[0_0_8px_hsl(var(--ng-indigo))]" />
+                    )}
                   </NavLink>
                 );
 
@@ -134,7 +170,7 @@ export function SmartSidebar({
                   return (
                     <Tooltip key={item.to}>
                       <TooltipTrigger asChild>{link}</TooltipTrigger>
-                      <TooltipContent side="right" className="text-xs">
+                      <TooltipContent side="right" className="bg-[hsl(var(--sm-sidebar))] border-white/10 text-white text-[11px] font-bold">
                         {item.label}
                       </TooltipContent>
                     </Tooltip>
@@ -146,11 +182,13 @@ export function SmartSidebar({
           ))}
         </nav>
 
-        {/* Footer */}
+        {/* System footer */}
         {!isCollapsed && (
-          <div className="border-t border-[hsl(var(--sm-sidebar-border))] px-5 py-3">
-            <div className="text-[11px] text-[hsl(var(--sm-sidebar-muted))]">© 2025 SMART UMS</div>
-            <div className="text-[10px] text-[hsl(var(--sm-sidebar-muted))]">Version 2.5.0</div>
+          <div className="px-6 py-6 border-t border-white/5 mt-auto">
+            <div className="flex items-center justify-between opacity-30 group hover:opacity-100 transition-opacity duration-300">
+              <span className="text-[10px] font-bold tracking-widest uppercase">Smart UMS</span>
+              <span className="text-[10px] font-medium opacity-50 font-mono">v2.6.0</span>
+            </div>
           </div>
         )}
       </aside>

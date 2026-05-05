@@ -60,7 +60,11 @@ export function SmartShell({
 
   return (
     <TooltipProvider delayDuration={200}>
-      <div className={cn("smart-shell flex min-h-screen w-full", className)}>
+      <div className={cn("smart-shell flex min-h-screen w-full ng-aurora-bg relative overflow-hidden", className)}>
+        {/* Subtle glowing orbs in background */}
+        <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-[hsl(var(--ng-indigo)/0.03)] blur-[120px] rounded-full pointer-events-none" />
+        <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-[hsl(var(--ng-cyan)/0.03)] blur-[120px] rounded-full pointer-events-none" />
+
         {/* Desktop sidebar */}
         <SmartSidebar
           brand={brand}
@@ -70,9 +74,9 @@ export function SmartShell({
           collapsed={collapsed}
         />
 
-        <div className="flex min-w-0 flex-1 flex-col">
-          {/* Topbar with mobile menu trigger + collapse button */}
-          <div className="flex items-center border-b border-[hsl(var(--sm-border))] bg-[hsl(var(--sm-surface))]">
+        <div className="flex min-w-0 flex-1 flex-col relative z-10">
+          {/* Topbar with Next-Gen Glass effect */}
+          <div className="flex items-center ng-glass sticky top-0 z-30 border-b-0 backdrop-blur-md">
             {/* Mobile menu */}
             <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
               <SheetTrigger asChild>
@@ -106,7 +110,7 @@ export function SmartShell({
                   type="button"
                   aria-label={collapsed ? "Sidebar-ро кушоед" : "Sidebar-ро пинҳон кунед"}
                   onClick={() => setCollapsed((c) => !c)}
-                  className="hidden md:grid h-14 w-12 place-items-center text-[hsl(var(--sm-text-muted))] hover:text-[hsl(var(--sm-text))] hover:bg-[hsl(var(--sm-muted))] transition-colors"
+                  className="hidden md:grid h-14 w-12 place-items-center text-[hsl(var(--sm-text-muted))] hover:text-[hsl(var(--ng-indigo))] hover:bg-[hsl(var(--ng-indigo)/0.05)] transition-all duration-300"
                 >
                   {collapsed ? (
                     <PanelLeftOpen className="h-4 w-4" strokeWidth={1.75} />
@@ -129,11 +133,11 @@ export function SmartShell({
           <SmartCommandPalette items={items} open={paletteOpen} onOpenChange={setPaletteOpen} />
 
           <main className="flex-1 overflow-y-auto custom-scrollbar">
-            <div className="px-4 sm:px-6 py-6 sm:py-8 max-w-[1600px] mx-auto w-full">
-              <div className="mb-6 sm:mb-8 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 sm:gap-4">
+            <div className="px-4 sm:px-6 py-8 sm:py-10 max-w-[1600px] mx-auto w-full">
+              <div className="mb-8 sm:mb-10 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 sm:gap-6">
                 <div className="min-w-0">
-                  <h1 className="smart-page-h1 truncate">{pageTitle}</h1>
-                  {pageSubtitle && <p className="smart-page-subtitle">{pageSubtitle}</p>}
+                  <h1 className="text-3xl font-black tracking-tight ng-text-gradient truncate">{pageTitle}</h1>
+                  {pageSubtitle && <p className="text-sm font-medium text-muted-foreground mt-2 opacity-80">{pageSubtitle}</p>}
                 </div>
                 {actions && (
                   <div className="flex shrink-0 flex-wrap items-center gap-2 sm:gap-3">

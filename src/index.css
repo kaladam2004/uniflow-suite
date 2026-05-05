@@ -75,6 +75,21 @@
     --sidebar-accent-foreground: 250 30% 96%;
     --sidebar-border: 245 30% 18%;
     --sidebar-ring: 262 83% 58%;
+
+    /* ═════════════════════════════════════════════════════════
+       NEXT-GEN INFINITY DESIGN TOKENS
+       Innovation-first, futuristic aesthetic.
+       ═════════════════════════════════════════════════════════ */
+    --ng-indigo: 239 84% 67%;     /* #6366F1 Electric Indigo */
+    --ng-cyan: 187 92% 55%;       /* #22D3EE Neon Cyan */
+    --ng-violet: 263 90% 72%;     /* #A78BFA Vibrant Violet */
+    --ng-rose: 346 84% 61%;       /* #F43F5E Deep Rose */
+    --ng-blur: 24px;
+    --ng-glass: 0 0% 100% / 0.05;
+    --ng-glass-border: 0 0% 100% / 0.12;
+    
+    --ng-gradient-aurora: linear-gradient(135deg, hsl(239 84% 67% / 0.1) 0%, hsl(263 90% 72% / 0.1) 50%, hsl(187 92% 55% / 0.1) 100%);
+    --ng-gradient-glow: radial-gradient(circle at center, hsl(var(--ng-indigo) / 0.15) 0%, transparent 70%);
   }
 
   .dark {
@@ -882,7 +897,638 @@
     background: hsl(var(--sm-success));
     border-radius: 2px;
   }
+
+  /* ═════════════════════════════════════════════════════════
+     NEXT-GEN INFINITY COMPONENTS
+     ═════════════════════════════════════════════════════════ */
+  .ng-aurora-bg {
+    background: 
+      radial-gradient(circle at 0% 0%, hsl(var(--ng-indigo) / 0.05) 0%, transparent 50%),
+      radial-gradient(circle at 100% 0%, hsl(var(--ng-cyan) / 0.05) 0%, transparent 50%),
+      radial-gradient(circle at 100% 100%, hsl(var(--ng-violet) / 0.05) 0%, transparent 50%),
+      radial-gradient(circle at 0% 100%, hsl(var(--ng-rose) / 0.05) 0%, transparent 50%),
+      hsl(var(--background));
+    background-attachment: fixed;
+  }
+
+  .ng-glass {
+    background: rgba(255, 255, 255, 0.03);
+    backdrop-filter: blur(var(--ng-blur));
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: 
+      inset 0 1px 1px 0 rgba(255, 255, 255, 0.05),
+      0 10px 30px -10px rgba(0, 0, 0, 0.1);
+  }
+
+  .dark .ng-glass {
+    background: rgba(0, 0, 0, 0.2);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+  }
+
+  .ng-card {
+    position: relative;
+    border-radius: 24px;
+    background: hsl(var(--card));
+    border: 1px solid hsl(var(--border) / 0.5);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    overflow: hidden;
+  }
+
+  .ng-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at var(--mouse-x, 50%) var(--mouse-y, 50%), hsl(var(--ng-indigo) / 0.05) 0%, transparent 100%);
+    opacity: 0;
+    transition: opacity 0.3s;
+    pointer-events: none;
+  }
+
+  .ng-card:hover {
+    transform: translateY(-4px);
+    border-color: hsl(var(--ng-indigo) / 0.3);
+    box-shadow: 
+      0 20px 40px -20px hsl(var(--ng-indigo) / 0.2),
+      0 0 0 1px hsl(var(--ng-indigo) / 0.1);
+  }
+
+  .ng-card:hover::before {
+    opacity: 1;
+  }
+
+  .ng-text-gradient {
+    @apply bg-clip-text text-transparent bg-gradient-to-r from-[hsl(var(--ng-indigo))] via-[hsl(var(--ng-violet))] to-[hsl(var(--ng-cyan))];
+  }
+
+  .ng-bento-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    grid-auto-rows: minmax(180px, auto);
+    gap: 24px;
+  }
+
+  @media (max-width: 1024px) {
+    .ng-bento-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  @media (max-width: 640px) {
+    .ng-bento-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .ng-glow-button {
+    @apply relative overflow-hidden transition-all duration-300;
+    background: hsl(var(--primary));
+    color: white;
+    box-shadow: 0 0 20px hsl(var(--primary) / 0.2);
+  }
+
+  .ng-glow-button::after {
+    content: "";
+    @apply absolute inset-0 opacity-0 transition-opacity duration-300;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+  }
+
+  .ng-glow-button:hover {
+    box-shadow: 0 0 30px hsl(var(--primary) / 0.4);
+    transform: scale(1.02);
+  }
+
+  .ng-glow-button:hover::after {
+    @apply opacity-100;
+    animation: ng-shimmer 1.5s infinite;
+  }
+
+  @keyframes ng-shimmer {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+  }
 }
+
+/* ═══════════════════════════════════════════════════════════════
+   NEXUS OS — Next-Generation Design System v1.0
+   Philosophy: "AI-powered University OS" — Dark-first, futuristic,
+   glassmorphism, neon accents. Scoped via .nx-* to prevent conflicts.
+   ═══════════════════════════════════════════════════════════════ */
+:root {
+  /* ── Surfaces (Dark Navy Depth) ─────────────────────────── */
+  --nx-void:     230 35% 4%;       /* #080B14 — page background */
+  --nx-depth:    228 28% 7%;       /* #0D1120 — app shell */
+  --nx-base:     228 24% 10%;      /* #131C2F — base surface */
+  --nx-raised:   228 22% 13%;      /* #18233A — card surface */
+  --nx-overlay:  228 20% 17%;      /* #1F2E47 — hover state */
+  --nx-float:    228 18% 22%;      /* #283450 — elevated element */
+
+  /* ── Borders ────────────────────────────────────────────── */
+  --nx-line:     228 25% 16%;      /* #1A2840 — hairline border */
+  --nx-line-2:   228 22% 22%;      /* slightly brighter */
+
+  /* ── Text Hierarchy ─────────────────────────────────────── */
+  --nx-t1: 210 40% 96%;            /* #EEF4FF — primary text */
+  --nx-t2: 215 28% 72%;            /* #A2B5CC — body text */
+  --nx-t3: 220 18% 52%;            /* #6A7C90 — muted */
+  --nx-t4: 224 14% 36%;            /* #48586A — subtle */
+
+  /* ── Brand Palette ──────────────────────────────────────── */
+  --nx-indigo:   239 84% 67%;      /* #6366F1 Electric Indigo */
+  --nx-cyan:     187 92% 55%;      /* #22D3EE Neon Cyan */
+  --nx-violet:   263 90% 72%;      /* #A78BFA Vivid Violet */
+  --nx-blue:     217 91% 60%;      /* #3B82F6 Electric Blue */
+  --nx-rose:     346 84% 61%;      /* #F43F5E Neon Rose */
+  --nx-emerald:  160 84% 39%;      /* #10B981 Neon Emerald */
+  --nx-amber:     38 96% 54%;      /* #FBBF24 Amber */
+  --nx-teal:     174 90% 41%;      /* #0DCFBA Neon Teal */
+
+  /* ── Glow Shadows ───────────────────────────────────────── */
+  --nx-glow-indigo: 0 0 24px hsl(239 84% 67% / 0.45), 0 0 64px hsl(239 84% 67% / 0.15);
+  --nx-glow-cyan:   0 0 24px hsl(187 92% 55% / 0.45), 0 0 64px hsl(187 92% 55% / 0.15);
+  --nx-glow-violet: 0 0 24px hsl(263 90% 72% / 0.45), 0 0 64px hsl(263 90% 72% / 0.15);
+  --nx-glow-emerald:0 0 24px hsl(160 84% 39% / 0.45), 0 0 64px hsl(160 84% 39% / 0.15);
+  --nx-glow-rose:   0 0 24px hsl(346 84% 61% / 0.45), 0 0 64px hsl(346 84% 61% / 0.15);
+  --nx-glow-amber:  0 0 24px hsl(38 96% 54% / 0.45),  0 0 64px hsl(38 96% 54% / 0.15);
+
+  /* ── Glass Morphism ─────────────────────────────────────── */
+  --nx-glass:        hsl(228 22% 13% / 0.72);
+  --nx-glass-bright: hsl(228 20% 18% / 0.78);
+  --nx-glass-border: hsl(230 60% 70% / 0.10);
+  --nx-glass-border-hover: hsl(239 84% 67% / 0.25);
+  --nx-blur:         18px;
+
+  /* ── Gradients ──────────────────────────────────────────── */
+  --nx-grad-hero:    linear-gradient(135deg, hsl(228 50% 8%) 0%, hsl(250 40% 7%) 40%, hsl(200 45% 7%) 100%);
+  --nx-grad-hero-2:  radial-gradient(ellipse 80% 60% at 50% 0%, hsl(239 84% 67% / 0.14) 0%, transparent 70%);
+  --nx-grad-indigo:  linear-gradient(135deg, hsl(239 84% 67%) 0%, hsl(263 90% 72%) 100%);
+  --nx-grad-cyan:    linear-gradient(135deg, hsl(187 92% 55%) 0%, hsl(217 91% 60%) 100%);
+  --nx-grad-emerald: linear-gradient(135deg, hsl(160 84% 39%) 0%, hsl(187 92% 55%) 100%);
+  --nx-grad-violet:  linear-gradient(135deg, hsl(263 90% 72%) 0%, hsl(239 84% 67%) 100%);
+  --nx-grad-rose:    linear-gradient(135deg, hsl(346 84% 61%) 0%, hsl(22 95% 60%) 100%);
+  --nx-grad-amber:   linear-gradient(135deg, hsl(38 96% 54%) 0%, hsl(22 95% 58%) 100%);
+  --nx-grad-card:    linear-gradient(160deg, hsl(228 22% 14%) 0%, hsl(228 20% 11%) 100%);
+  --nx-grad-aurora:  linear-gradient(135deg, hsl(239 84% 67% / 0.12) 0%, hsl(263 90% 72% / 0.08) 50%, hsl(187 92% 55% / 0.06) 100%);
+
+  /* ── Depth Shadows ──────────────────────────────────────── */
+  --nx-shadow-sm:   0 1px 4px hsl(228 35% 4% / 0.55), 0 1px 2px hsl(228 35% 4% / 0.35);
+  --nx-shadow-md:   0 4px 18px hsl(228 35% 4% / 0.65), 0 2px 6px hsl(228 35% 4% / 0.40);
+  --nx-shadow-lg:   0 10px 40px hsl(228 35% 4% / 0.72), 0 4px 14px hsl(228 35% 4% / 0.50);
+  --nx-shadow-card: 0 0 0 1px hsl(228 50% 60% / 0.07), 0 4px 24px hsl(228 35% 4% / 0.55);
+
+  /* ── Motion ─────────────────────────────────────────────── */
+  --nx-ease:      cubic-bezier(0.16, 1, 0.3, 1);
+  --nx-ease-out:  cubic-bezier(0, 0, 0.2, 1);
+  --nx-dur-fast:  120ms;
+  --nx-dur:       220ms;
+  --nx-dur-slow:  380ms;
+
+  /* ── Radius ─────────────────────────────────────────────── */
+  --nx-r-sm:   8px;
+  --nx-r:      12px;
+  --nx-r-lg:   16px;
+  --nx-r-xl:   20px;
+  --nx-r-2xl:  24px;
+  --nx-r-pill: 9999px;
+}
+
+@layer components {
+  /* ── Shell ──────────────────────────────────────────────── */
+  .nx-shell {
+    background: hsl(var(--nx-depth));
+    color: hsl(var(--nx-t1));
+    min-height: 100%;
+    font-family: 'Inter', system-ui, sans-serif;
+  }
+
+  /* ── Glass Card ─────────────────────────────────────────── */
+  .nx-card {
+    background: var(--nx-glass);
+    border: 1px solid var(--nx-glass-border);
+    border-radius: var(--nx-r-xl);
+    backdrop-filter: blur(var(--nx-blur));
+    -webkit-backdrop-filter: blur(var(--nx-blur));
+    box-shadow: var(--nx-shadow-card);
+    transition: border-color var(--nx-dur) var(--nx-ease),
+                box-shadow var(--nx-dur) var(--nx-ease),
+                transform var(--nx-dur) var(--nx-ease);
+  }
+  .nx-card:hover {
+    border-color: var(--nx-glass-border-hover);
+    box-shadow: var(--nx-shadow-md);
+  }
+  .nx-card-lift:hover {
+    transform: translateY(-2px);
+  }
+
+  /* ── Hero Banner ────────────────────────────────────────── */
+  .nx-hero {
+    background: var(--nx-grad-hero);
+    position: relative;
+    overflow: hidden;
+  }
+  .nx-hero::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--nx-grad-hero-2);
+    pointer-events: none;
+  }
+  .nx-hero-grid {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(hsl(239 84% 67% / 0.04) 1px, transparent 1px),
+      linear-gradient(90deg, hsl(239 84% 67% / 0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+  }
+  .nx-hero-noise {
+    position: absolute;
+    inset: 0;
+    opacity: 0.04;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-size: 180px 180px;
+    pointer-events: none;
+  }
+
+  /* ── Stat Card ──────────────────────────────────────────── */
+  .nx-stat {
+    position: relative;
+    overflow: hidden;
+  }
+  .nx-stat-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: var(--nx-r);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .nx-stat-value {
+    font-family: 'Space Grotesk', 'Inter', sans-serif;
+    font-size: clamp(22px, 2.5vw, 30px);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1;
+    color: hsl(var(--nx-t1));
+  }
+  .nx-stat-label {
+    font-size: 11px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: hsl(var(--nx-t3));
+  }
+  .nx-stat-trend-up {
+    color: hsl(var(--nx-emerald));
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .nx-stat-trend-down {
+    color: hsl(var(--nx-rose));
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  /* ── Color accent on stat icon ──────────────────────────── */
+  .nx-accent-indigo { background: hsl(239 84% 67% / 0.15); color: hsl(239 84% 72%); }
+  .nx-accent-cyan   { background: hsl(187 92% 55% / 0.15); color: hsl(187 92% 65%); }
+  .nx-accent-violet { background: hsl(263 90% 72% / 0.15); color: hsl(263 90% 78%); }
+  .nx-accent-emerald{ background: hsl(160 84% 39% / 0.15); color: hsl(160 84% 52%); }
+  .nx-accent-rose   { background: hsl(346 84% 61% / 0.15); color: hsl(346 84% 68%); }
+  .nx-accent-amber  { background: hsl(38 96% 54% / 0.15);  color: hsl(38 96% 62%);  }
+  .nx-accent-blue   { background: hsl(217 91% 60% / 0.15); color: hsl(217 91% 70%); }
+
+  /* ── Glow Borders ───────────────────────────────────────── */
+  .nx-border-indigo { border-color: hsl(239 84% 67% / 0.25) !important; }
+  .nx-border-cyan   { border-color: hsl(187 92% 55% / 0.25) !important; }
+  .nx-border-violet { border-color: hsl(263 90% 72% / 0.25) !important; }
+  .nx-border-emerald{ border-color: hsl(160 84% 39% / 0.25) !important; }
+
+  /* ── Gradient Text ──────────────────────────────────────── */
+  .nx-text-gradient-indigo {
+    background: var(--nx-grad-indigo);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .nx-text-gradient-cyan {
+    background: var(--nx-grad-cyan);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .nx-text-gradient-aurora {
+    background: linear-gradient(90deg, hsl(239 84% 72%), hsl(263 90% 78%), hsl(187 92% 65%));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  /* ── Buttons ────────────────────────────────────────────── */
+  .nx-btn-primary {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 36px;
+    padding: 0 16px;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    background: var(--nx-grad-indigo);
+    color: white;
+    border: none;
+    border-radius: var(--nx-r);
+    cursor: pointer;
+    transition: opacity var(--nx-dur-fast), transform var(--nx-dur-fast), box-shadow var(--nx-dur) var(--nx-ease);
+  }
+  .nx-btn-primary:hover {
+    opacity: 0.9;
+    transform: translateY(-1px);
+    box-shadow: var(--nx-glow-indigo);
+  }
+  .nx-btn-ghost {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 12px;
+    font-size: 12px;
+    font-weight: 500;
+    background: transparent;
+    color: hsl(var(--nx-t3));
+    border: 1px solid hsl(var(--nx-line));
+    border-radius: var(--nx-r);
+    cursor: pointer;
+    transition: all var(--nx-dur-fast);
+  }
+  .nx-btn-ghost:hover {
+    background: hsl(var(--nx-overlay) / 0.6);
+    color: hsl(var(--nx-t1));
+    border-color: hsl(var(--nx-line-2));
+  }
+
+  /* ── Section Header ─────────────────────────────────────── */
+  .nx-section-title {
+    font-family: 'Space Grotesk', 'Inter', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: hsl(var(--nx-t1));
+  }
+  .nx-section-desc {
+    font-size: 11px;
+    color: hsl(var(--nx-t3));
+  }
+
+  /* ── Topbar (glass) ─────────────────────────────────────── */
+  .nx-topbar {
+    height: 56px;
+    background: hsl(var(--nx-base) / 0.85);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--nx-glass-border);
+    box-shadow: 0 1px 0 var(--nx-glass-border), 0 4px 20px hsl(228 35% 4% / 0.3);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 20px;
+  }
+
+  /* ── Sidebar neon active ────────────────────────────────── */
+  .nx-nav-active {
+    background: hsl(239 84% 67% / 0.12) !important;
+    color: hsl(239 84% 75%) !important;
+    border-color: hsl(239 84% 67% / 0.20) !important;
+    box-shadow: inset 3px 0 0 hsl(239 84% 67%);
+  }
+  .nx-nav-active svg {
+    filter: drop-shadow(0 0 6px hsl(239 84% 67% / 0.6));
+  }
+
+  /* ── Pill Badge ─────────────────────────────────────────── */
+  .nx-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: var(--nx-r-pill);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    border: 1px solid transparent;
+  }
+  .nx-badge-indigo {
+    background: hsl(239 84% 67% / 0.15);
+    color: hsl(239 84% 78%);
+    border-color: hsl(239 84% 67% / 0.2);
+  }
+  .nx-badge-emerald {
+    background: hsl(160 84% 39% / 0.15);
+    color: hsl(160 84% 60%);
+    border-color: hsl(160 84% 39% / 0.2);
+  }
+  .nx-badge-amber {
+    background: hsl(38 96% 54% / 0.15);
+    color: hsl(38 96% 65%);
+    border-color: hsl(38 96% 54% / 0.2);
+  }
+  .nx-badge-rose {
+    background: hsl(346 84% 61% / 0.15);
+    color: hsl(346 84% 72%);
+    border-color: hsl(346 84% 61% / 0.2);
+  }
+
+  /* ── Progress Bar ───────────────────────────────────────── */
+  .nx-progress-track {
+    height: 5px;
+    background: hsl(var(--nx-overlay));
+    border-radius: var(--nx-r-pill);
+    overflow: hidden;
+  }
+  .nx-progress-fill {
+    height: 100%;
+    border-radius: var(--nx-r-pill);
+    background: var(--nx-grad-indigo);
+    transition: width 0.8s var(--nx-ease);
+    box-shadow: 0 0 8px hsl(239 84% 67% / 0.5);
+  }
+  .nx-progress-fill-emerald {
+    background: var(--nx-grad-emerald);
+    box-shadow: 0 0 8px hsl(160 84% 39% / 0.5);
+  }
+  .nx-progress-fill-amber {
+    background: var(--nx-grad-amber);
+    box-shadow: 0 0 8px hsl(38 96% 54% / 0.5);
+  }
+
+  /* ── Quick Action Button ────────────────────────────────── */
+  .nx-action-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 16px 8px;
+    border-radius: var(--nx-r-xl);
+    border: 1px solid var(--nx-glass-border);
+    background: var(--nx-glass);
+    cursor: pointer;
+    transition: all var(--nx-dur) var(--nx-ease);
+    text-decoration: none;
+    text-align: center;
+  }
+  .nx-action-btn:hover {
+    border-color: var(--nx-glass-border-hover);
+    background: hsl(var(--nx-overlay) / 0.6);
+    transform: translateY(-3px);
+    box-shadow: var(--nx-shadow-md);
+  }
+  .nx-action-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: var(--nx-r-lg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: box-shadow var(--nx-dur) var(--nx-ease);
+  }
+  .nx-action-btn:hover .nx-action-icon-indigo  { box-shadow: var(--nx-glow-indigo); }
+  .nx-action-btn:hover .nx-action-icon-cyan    { box-shadow: var(--nx-glow-cyan); }
+  .nx-action-btn:hover .nx-action-icon-violet  { box-shadow: var(--nx-glow-violet); }
+  .nx-action-btn:hover .nx-action-icon-emerald { box-shadow: var(--nx-glow-emerald); }
+  .nx-action-btn:hover .nx-action-icon-rose    { box-shadow: var(--nx-glow-rose); }
+  .nx-action-btn:hover .nx-action-icon-amber   { box-shadow: var(--nx-glow-amber); }
+  .nx-action-label {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: hsl(var(--nx-t2));
+    line-height: 1.3;
+  }
+
+  /* ── Schedule slot ──────────────────────────────────────── */
+  .nx-slot {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    border-radius: var(--nx-r-lg);
+    border: 1px solid transparent;
+    transition: all var(--nx-dur-fast);
+    cursor: default;
+  }
+  .nx-slot:hover {
+    background: hsl(var(--nx-overlay) / 0.5);
+    border-color: hsl(var(--nx-line-2));
+  }
+  .nx-slot-time {
+    width: 60px;
+    height: 48px;
+    border-radius: var(--nx-r);
+    background: hsl(var(--nx-overlay));
+    border: 1px solid hsl(var(--nx-line));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  /* ── Mobile Bottom Nav ──────────────────────────────────── */
+  .nx-mobile-nav {
+    background: hsl(var(--nx-base) / 0.95);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-top: 1px solid var(--nx-glass-border);
+  }
+  .nx-mobile-nav-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    height: 100%;
+    font-size: 9px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: hsl(var(--nx-t3));
+    transition: color var(--nx-dur-fast);
+    position: relative;
+  }
+  .nx-mobile-nav-item.active {
+    color: hsl(var(--nx-indigo));
+  }
+  .nx-mobile-nav-item.active::after {
+    content: "";
+    position: absolute;
+    bottom: -1px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 20px;
+    height: 2px;
+    border-radius: var(--nx-r-pill);
+    background: var(--nx-grad-indigo);
+    box-shadow: var(--nx-glow-indigo);
+  }
+
+  /* ── Divider ────────────────────────────────────────────── */
+  .nx-divider {
+    height: 1px;
+    background: hsl(var(--nx-line));
+    border: none;
+  }
+
+  /* ── Scrollbar (dark) ───────────────────────────────────── */
+  .nx-shell ::-webkit-scrollbar { width: 6px; height: 6px; }
+  .nx-shell ::-webkit-scrollbar-track { background: transparent; }
+  .nx-shell ::-webkit-scrollbar-thumb {
+    background: hsl(var(--nx-float));
+    border-radius: var(--nx-r-pill);
+  }
+  .nx-shell ::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--nx-overlay));
+  }
+}
+
+/* ── NEXUS Keyframe Animations ──────────────────────────── */
+@keyframes nx-pulse-glow {
+  0%, 100% { opacity: 0.6; }
+  50%       { opacity: 1; }
+}
+@keyframes nx-float {
+  0%, 100% { transform: translateY(0); }
+  50%       { transform: translateY(-6px); }
+}
+@keyframes nx-scan {
+  0%   { transform: translateY(-100%); opacity: 0; }
+  10%  { opacity: 1; }
+  90%  { opacity: 1; }
+  100% { transform: translateY(100%); opacity: 0; }
+}
+@keyframes nx-aurora {
+  0%   { background-position: 0% 50%; }
+  50%  { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+@keyframes nx-fade-up {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.nx-fade-up {
+  animation: nx-fade-up 0.4s var(--nx-ease) both;
+}
+.nx-fade-up-1 { animation-delay: 60ms; }
+.nx-fade-up-2 { animation-delay: 120ms; }
+.nx-fade-up-3 { animation-delay: 180ms; }
+.nx-fade-up-4 { animation-delay: 240ms; }
+.nx-fade-up-5 { animation-delay: 300ms; }
 
 /* ── Print styles ──────────────────────────────────────── */
 @media print {
