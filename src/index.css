@@ -10,19 +10,19 @@
 
 @layer base {
   :root {
-    /* Core */
-    --background: 250 60% 98%;        /* Near-white lavender */
-    --foreground: 245 60% 12%;        /* Deep navy text */
+    /* Core — Hybrid: navy base + gold accent + aurora glow (LIGHT) */
+    --background: 220 30% 98.5%;      /* Soft cool white */
+    --foreground: 220 45% 12%;        /* Deep navy text */
 
-    /* Brand: Violet (primary) + Coral (secondary) + Emerald (success) */
-    --primary: 262 83% 58%;           /* 💜 Vivid violet */
+    /* Brand: Navy (primary) + Gold (secondary/accent) + Aurora glow */
+    --primary: 220 65% 22%;           /* 🌊 Deep navy */
     --primary-foreground: 0 0% 100%;
-    --primary-glow: 262 90% 70%;
-    --primary-deep: 262 70% 42%;
+    --primary-glow: 220 70% 38%;
+    --primary-deep: 220 75% 14%;
 
-    --secondary: 25 95% 55%;          /* 🧡 Warm coral/orange */
-    --secondary-foreground: 0 0% 100%;
-    --secondary-glow: 18 95% 62%;
+    --secondary: 42 90% 52%;          /* ✨ Premium gold */
+    --secondary-foreground: 220 45% 12%;
+    --secondary-glow: 45 95% 62%;
 
     --success: 152 76% 40%;           /* 💚 Emerald green */
     --success-foreground: 0 0% 100%;
@@ -33,16 +33,16 @@
 
     /* Surfaces */
     --card: 0 0% 100%;
-    --card-foreground: 245 60% 12%;
+    --card-foreground: 220 45% 12%;
     --popover: 0 0% 100%;
-    --popover-foreground: 245 60% 12%;
-    --muted: 250 40% 96%;
-    --muted-foreground: 245 20% 45%;
-    --accent: 250 70% 95%;
-    --accent-foreground: 262 83% 58%;
-    --border: 250 30% 90%;
-    --input: 250 30% 92%;
-    --ring: 262 83% 58%;
+    --popover-foreground: 220 45% 12%;
+    --muted: 220 25% 96%;
+    --muted-foreground: 220 15% 45%;
+    --accent: 42 90% 95%;
+    --accent-foreground: 42 80% 28%;
+    --border: 220 20% 90%;
+    --input: 220 20% 92%;
+    --ring: 220 65% 35%;
     --radius: 1rem;
 
     /* Premium Gradients */
@@ -93,23 +93,25 @@
   }
 
   .dark {
-    --background: 245 40% 8%;
-    --foreground: 250 30% 96%;
-    --card: 245 35% 12%;
-    --card-foreground: 250 30% 96%;
-    --popover: 245 35% 12%;
-    --popover-foreground: 250 30% 96%;
-    --primary: 262 90% 70%;
-    --primary-foreground: 0 0% 0%;
-    --secondary: 25 95% 62%;
-    --secondary-foreground: 0 0% 0%;
-    --muted: 245 30% 16%;
-    --muted-foreground: 245 20% 70%;
-    --accent: 245 30% 18%;
-    --accent-foreground: 262 90% 70%;
-    --border: 245 30% 18%;
-    --input: 245 30% 18%;
-    --ring: 262 90% 70%;
+    /* Hybrid Dark — deep navy void + gold accent + aurora glow */
+    --background: 224 40% 6%;
+    --foreground: 220 25% 96%;
+    --card: 224 35% 10%;
+    --card-foreground: 220 25% 96%;
+    --popover: 224 35% 10%;
+    --popover-foreground: 220 25% 96%;
+    --primary: 218 90% 65%;
+    --primary-foreground: 224 40% 6%;
+    --primary-glow: 218 95% 72%;
+    --secondary: 42 92% 60%;
+    --secondary-foreground: 224 40% 6%;
+    --muted: 224 30% 14%;
+    --muted-foreground: 220 15% 68%;
+    --accent: 224 30% 16%;
+    --accent-foreground: 42 92% 60%;
+    --border: 224 25% 18%;
+    --input: 224 25% 18%;
+    --ring: 218 90% 65%;
   }
 
   * {
