@@ -1,3 +1,5 @@
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=Fredoka+One&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -5,6 +7,7 @@
 /* =========================================================
    🎨 Design System — "Aurora Violet" Theme
    Philosophy: Competition-grade educational platform. Bold, playful, premium.
+   Designed for children (grades 1–11) — vibrant, satisfying micro-interactions.
    ========================================================= */
 
 
@@ -137,6 +140,20 @@
   .font-fredoka {
     font-family: 'Fredoka One', 'Comic Sans MS', cursive;
   }
+}
+
+/* =========================================================
+   FLUID TYPOGRAPHY — Aurora Violet Design System
+   clamp(min, preferred, max) — scales gracefully with viewport
+   ========================================================= */
+@layer utilities {
+  .text-fluid-xs  { font-size: clamp(0.75rem,  0.9vw,  0.875rem); }
+  .text-fluid-sm  { font-size: clamp(0.875rem, 1vw,    1rem);     }
+  .text-fluid-base{ font-size: clamp(1rem,     1.1vw,  1.125rem); }
+  .text-fluid-lg  { font-size: clamp(1.125rem, 1.4vw,  1.375rem); }
+  .text-fluid-xl  { font-size: clamp(1.375rem, 1.8vw,  1.75rem);  }
+  .text-fluid-2xl { font-size: clamp(1.75rem,  2.5vw,  2.5rem);   }
+  .text-fluid-3xl { font-size: clamp(2.25rem,  4vw,    3.5rem);   }
 }
 
 /* =========================================================
@@ -1016,23 +1033,23 @@
    glassmorphism, neon accents. Scoped via .nx-* to prevent conflicts.
    ═══════════════════════════════════════════════════════════════ */
 :root {
-  /* ── Surfaces (Dark Navy Depth) ─────────────────────────── */
-  --nx-void:     230 35% 4%;       /* #080B14 — page background */
-  --nx-depth:    228 28% 7%;       /* #0D1120 — app shell */
-  --nx-base:     228 24% 10%;      /* #131C2F — base surface */
-  --nx-raised:   228 22% 13%;      /* #18233A — card surface */
-  --nx-overlay:  228 20% 17%;      /* #1F2E47 — hover state */
-  --nx-float:    228 18% 22%;      /* #283450 — elevated element */
+  /* ── Surfaces (Light / Clean) ──────────────────────────── */
+  --nx-void:     0 0% 98%;         /* #FAFAFA — page background */
+  --nx-depth:    240 5% 99%;       /* #FDFDFE — app shell */
+  --nx-base:     0 0% 100%;        /* #FFFFFF — base surface */
+  --nx-raised:   0 0% 100%;        /* #FFFFFF — card surface */
+  --nx-overlay:  240 5% 95%;       /* #F1F2F4 — hover state */
+  --nx-float:    240 5% 91%;       /* #E7E8EC — elevated element */
 
   /* ── Borders ────────────────────────────────────────────── */
-  --nx-line:     228 25% 16%;      /* #1A2840 — hairline border */
-  --nx-line-2:   228 22% 22%;      /* slightly brighter */
+  --nx-line:     240 6% 90%;       /* #E4E5E9 — hairline border */
+  --nx-line-2:   240 5% 83%;       /* #D2D4DA — slightly stronger */
 
   /* ── Text Hierarchy ─────────────────────────────────────── */
-  --nx-t1: 210 40% 96%;            /* #EEF4FF — primary text */
-  --nx-t2: 215 28% 72%;            /* #A2B5CC — body text */
-  --nx-t3: 220 18% 52%;            /* #6A7C90 — muted */
-  --nx-t4: 224 14% 36%;            /* #48586A — subtle */
+  --nx-t1: 222 47% 11%;            /* #0F172A — primary text */
+  --nx-t2: 215 25% 27%;            /* #374151 — body text */
+  --nx-t3: 218 11% 45%;            /* #6B7280 — muted */
+  --nx-t4: 220 9% 65%;             /* #9CA3AF — subtle */
 
   /* ── Brand Palette ──────────────────────────────────────── */
   --nx-indigo:   239 84% 67%;      /* #6366F1 Electric Indigo */
@@ -1053,29 +1070,29 @@
   --nx-glow-amber:  0 0 24px hsl(38 96% 54% / 0.45),  0 0 64px hsl(38 96% 54% / 0.15);
 
   /* ── Glass Morphism ─────────────────────────────────────── */
-  --nx-glass:        hsl(228 22% 13% / 0.72);
-  --nx-glass-bright: hsl(228 20% 18% / 0.78);
-  --nx-glass-border: hsl(230 60% 70% / 0.10);
-  --nx-glass-border-hover: hsl(239 84% 67% / 0.25);
+  --nx-glass:        hsl(0 0% 100% / 0.85);
+  --nx-glass-bright: hsl(0 0% 100% / 0.95);
+  --nx-glass-border: hsl(240 6% 10% / 0.08);
+  --nx-glass-border-hover: hsl(239 84% 67% / 0.30);
   --nx-blur:         18px;
 
   /* ── Gradients ──────────────────────────────────────────── */
-  --nx-grad-hero:    linear-gradient(135deg, hsl(228 50% 8%) 0%, hsl(250 40% 7%) 40%, hsl(200 45% 7%) 100%);
-  --nx-grad-hero-2:  radial-gradient(ellipse 80% 60% at 50% 0%, hsl(239 84% 67% / 0.14) 0%, transparent 70%);
-  --nx-grad-indigo:  linear-gradient(135deg, hsl(239 84% 67%) 0%, hsl(263 90% 72%) 100%);
-  --nx-grad-cyan:    linear-gradient(135deg, hsl(187 92% 55%) 0%, hsl(217 91% 60%) 100%);
-  --nx-grad-emerald: linear-gradient(135deg, hsl(160 84% 39%) 0%, hsl(187 92% 55%) 100%);
-  --nx-grad-violet:  linear-gradient(135deg, hsl(263 90% 72%) 0%, hsl(239 84% 67%) 100%);
-  --nx-grad-rose:    linear-gradient(135deg, hsl(346 84% 61%) 0%, hsl(22 95% 60%) 100%);
-  --nx-grad-amber:   linear-gradient(135deg, hsl(38 96% 54%) 0%, hsl(22 95% 58%) 100%);
-  --nx-grad-card:    linear-gradient(160deg, hsl(228 22% 14%) 0%, hsl(228 20% 11%) 100%);
-  --nx-grad-aurora:  linear-gradient(135deg, hsl(239 84% 67% / 0.12) 0%, hsl(263 90% 72% / 0.08) 50%, hsl(187 92% 55% / 0.06) 100%);
+  --nx-grad-hero:    linear-gradient(135deg, hsl(234 60% 97%) 0%, hsl(250 55% 96%) 40%, hsl(200 60% 96%) 100%);
+  --nx-grad-hero-2:  radial-gradient(ellipse 80% 60% at 50% 0%, hsl(239 84% 67% / 0.10) 0%, transparent 70%);
+  --nx-grad-indigo:  linear-gradient(135deg, hsl(239 84% 60%) 0%, hsl(263 90% 65%) 100%);
+  --nx-grad-cyan:    linear-gradient(135deg, hsl(187 80% 42%) 0%, hsl(217 80% 52%) 100%);
+  --nx-grad-emerald: linear-gradient(135deg, hsl(160 70% 34%) 0%, hsl(187 70% 42%) 100%);
+  --nx-grad-violet:  linear-gradient(135deg, hsl(263 80% 58%) 0%, hsl(239 80% 55%) 100%);
+  --nx-grad-rose:    linear-gradient(135deg, hsl(346 78% 54%) 0%, hsl(22 85% 54%) 100%);
+  --nx-grad-amber:   linear-gradient(135deg, hsl(38 90% 50%) 0%, hsl(22 88% 54%) 100%);
+  --nx-grad-card:    linear-gradient(160deg, hsl(0 0% 100%) 0%, hsl(240 5% 98%) 100%);
+  --nx-grad-aurora:  linear-gradient(135deg, hsl(239 84% 67% / 0.08) 0%, hsl(263 90% 72% / 0.06) 50%, hsl(187 92% 55% / 0.05) 100%);
 
   /* ── Depth Shadows ──────────────────────────────────────── */
-  --nx-shadow-sm:   0 1px 4px hsl(228 35% 4% / 0.55), 0 1px 2px hsl(228 35% 4% / 0.35);
-  --nx-shadow-md:   0 4px 18px hsl(228 35% 4% / 0.65), 0 2px 6px hsl(228 35% 4% / 0.40);
-  --nx-shadow-lg:   0 10px 40px hsl(228 35% 4% / 0.72), 0 4px 14px hsl(228 35% 4% / 0.50);
-  --nx-shadow-card: 0 0 0 1px hsl(228 50% 60% / 0.07), 0 4px 24px hsl(228 35% 4% / 0.55);
+  --nx-shadow-sm:   0 1px 3px hsl(220 30% 20% / 0.08), 0 1px 2px hsl(220 30% 20% / 0.05);
+  --nx-shadow-md:   0 4px 16px hsl(220 30% 20% / 0.10), 0 2px 4px hsl(220 30% 20% / 0.06);
+  --nx-shadow-lg:   0 10px 36px hsl(220 30% 20% / 0.12), 0 4px 12px hsl(220 30% 20% / 0.08);
+  --nx-shadow-card: 0 0 0 1px hsl(240 6% 10% / 0.06), 0 4px 20px hsl(220 30% 20% / 0.08);
 
   /* ── Motion ─────────────────────────────────────────────── */
   --nx-ease:      cubic-bezier(0.16, 1, 0.3, 1);
@@ -1096,7 +1113,7 @@
 @layer components {
   /* ── Shell ──────────────────────────────────────────────── */
   .nx-shell {
-    background: hsl(var(--nx-depth));
+    background: hsl(var(--nx-void));
     color: hsl(var(--nx-t1));
     min-height: 100%;
     font-family: 'Inter', system-ui, sans-serif;
@@ -1139,8 +1156,8 @@
     position: absolute;
     inset: 0;
     background-image:
-      linear-gradient(hsl(239 84% 67% / 0.04) 1px, transparent 1px),
-      linear-gradient(90deg, hsl(239 84% 67% / 0.04) 1px, transparent 1px);
+      linear-gradient(hsl(239 84% 50% / 0.06) 1px, transparent 1px),
+      linear-gradient(90deg, hsl(239 84% 50% / 0.06) 1px, transparent 1px);
     background-size: 40px 40px;
     pointer-events: none;
   }
@@ -1194,13 +1211,13 @@
   }
 
   /* ── Color accent on stat icon ──────────────────────────── */
-  .nx-accent-indigo { background: hsl(239 84% 67% / 0.15); color: hsl(239 84% 72%); }
-  .nx-accent-cyan   { background: hsl(187 92% 55% / 0.15); color: hsl(187 92% 65%); }
-  .nx-accent-violet { background: hsl(263 90% 72% / 0.15); color: hsl(263 90% 78%); }
-  .nx-accent-emerald{ background: hsl(160 84% 39% / 0.15); color: hsl(160 84% 52%); }
-  .nx-accent-rose   { background: hsl(346 84% 61% / 0.15); color: hsl(346 84% 68%); }
-  .nx-accent-amber  { background: hsl(38 96% 54% / 0.15);  color: hsl(38 96% 62%);  }
-  .nx-accent-blue   { background: hsl(217 91% 60% / 0.15); color: hsl(217 91% 70%); }
+  .nx-accent-indigo { background: hsl(239 84% 60% / 0.12); color: hsl(239 84% 42%); }
+  .nx-accent-cyan   { background: hsl(187 70% 42% / 0.12); color: hsl(187 70% 30%); }
+  .nx-accent-violet { background: hsl(263 80% 60% / 0.12); color: hsl(263 80% 42%); }
+  .nx-accent-emerald{ background: hsl(160 70% 36% / 0.12); color: hsl(160 70% 26%); }
+  .nx-accent-rose   { background: hsl(346 78% 52% / 0.12); color: hsl(346 78% 38%); }
+  .nx-accent-amber  { background: hsl(38 90% 50% / 0.14);  color: hsl(38 90% 32%);  }
+  .nx-accent-blue   { background: hsl(217 80% 52% / 0.12); color: hsl(217 80% 36%); }
 
   /* ── Glow Borders ───────────────────────────────────────── */
   .nx-border-indigo { border-color: hsl(239 84% 67% / 0.25) !important; }
@@ -1246,9 +1263,9 @@
     transition: opacity var(--nx-dur-fast), transform var(--nx-dur-fast), box-shadow var(--nx-dur) var(--nx-ease);
   }
   .nx-btn-primary:hover {
-    opacity: 0.9;
+    opacity: 0.88;
     transform: translateY(-1px);
-    box-shadow: var(--nx-glow-indigo);
+    box-shadow: 0 4px 14px hsl(239 84% 55% / 0.30);
   }
   .nx-btn-ghost {
     display: inline-flex;
@@ -1266,7 +1283,7 @@
     transition: all var(--nx-dur-fast);
   }
   .nx-btn-ghost:hover {
-    background: hsl(var(--nx-overlay) / 0.6);
+    background: hsl(240 5% 96%);
     color: hsl(var(--nx-t1));
     border-color: hsl(var(--nx-line-2));
   }
@@ -1287,11 +1304,11 @@
   /* ── Topbar (glass) ─────────────────────────────────────── */
   .nx-topbar {
     height: 56px;
-    background: hsl(var(--nx-base) / 0.85);
+    background: hsl(0 0% 100% / 0.92);
     backdrop-filter: blur(20px);
     -webkit-backdrop-filter: blur(20px);
-    border-bottom: 1px solid var(--nx-glass-border);
-    box-shadow: 0 1px 0 var(--nx-glass-border), 0 4px 20px hsl(228 35% 4% / 0.3);
+    border-bottom: 1px solid hsl(240 6% 90%);
+    box-shadow: 0 1px 0 hsl(240 6% 90%), 0 4px 16px hsl(220 20% 20% / 0.06);
     position: sticky;
     top: 0;
     z-index: 40;
@@ -1301,15 +1318,16 @@
     padding: 0 20px;
   }
 
-  /* ── Sidebar neon active ────────────────────────────────── */
+  /* ── Sidebar active ─────────────────────────────────────── */
   .nx-nav-active {
-    background: hsl(239 84% 67% / 0.12) !important;
-    color: hsl(239 84% 75%) !important;
-    border-color: hsl(239 84% 67% / 0.20) !important;
-    box-shadow: inset 3px 0 0 hsl(239 84% 67%);
+    background: hsl(239 84% 60% / 0.10) !important;
+    color: hsl(239 84% 50%) !important;
+    border-color: hsl(239 84% 60% / 0.25) !important;
+    box-shadow: inset 3px 0 0 hsl(239 84% 60%);
   }
   .nx-nav-active svg {
-    filter: drop-shadow(0 0 6px hsl(239 84% 67% / 0.6));
+    filter: none;
+    color: hsl(239 84% 50%);
   }
 
   /* ── Pill Badge ─────────────────────────────────────────── */
@@ -1325,24 +1343,24 @@
     border: 1px solid transparent;
   }
   .nx-badge-indigo {
-    background: hsl(239 84% 67% / 0.15);
-    color: hsl(239 84% 78%);
-    border-color: hsl(239 84% 67% / 0.2);
+    background: hsl(239 84% 60% / 0.10);
+    color: hsl(239 84% 40%);
+    border-color: hsl(239 84% 60% / 0.20);
   }
   .nx-badge-emerald {
-    background: hsl(160 84% 39% / 0.15);
-    color: hsl(160 84% 60%);
-    border-color: hsl(160 84% 39% / 0.2);
+    background: hsl(160 70% 36% / 0.10);
+    color: hsl(160 70% 24%);
+    border-color: hsl(160 70% 36% / 0.20);
   }
   .nx-badge-amber {
-    background: hsl(38 96% 54% / 0.15);
-    color: hsl(38 96% 65%);
-    border-color: hsl(38 96% 54% / 0.2);
+    background: hsl(38 90% 50% / 0.12);
+    color: hsl(38 90% 28%);
+    border-color: hsl(38 90% 50% / 0.22);
   }
   .nx-badge-rose {
-    background: hsl(346 84% 61% / 0.15);
-    color: hsl(346 84% 72%);
-    border-color: hsl(346 84% 61% / 0.2);
+    background: hsl(346 78% 52% / 0.10);
+    color: hsl(346 78% 36%);
+    border-color: hsl(346 78% 52% / 0.20);
   }
 
   /* ── Progress Bar ───────────────────────────────────────── */
@@ -1357,15 +1375,15 @@
     border-radius: var(--nx-r-pill);
     background: var(--nx-grad-indigo);
     transition: width 0.8s var(--nx-ease);
-    box-shadow: 0 0 8px hsl(239 84% 67% / 0.5);
+    box-shadow: none;
   }
   .nx-progress-fill-emerald {
     background: var(--nx-grad-emerald);
-    box-shadow: 0 0 8px hsl(160 84% 39% / 0.5);
+    box-shadow: none;
   }
   .nx-progress-fill-amber {
     background: var(--nx-grad-amber);
-    box-shadow: 0 0 8px hsl(38 96% 54% / 0.5);
+    box-shadow: none;
   }
 
   /* ── Quick Action Button ────────────────────────────────── */
@@ -1385,9 +1403,9 @@
     text-align: center;
   }
   .nx-action-btn:hover {
-    border-color: var(--nx-glass-border-hover);
-    background: hsl(var(--nx-overlay) / 0.6);
-    transform: translateY(-3px);
+    border-color: hsl(239 84% 60% / 0.25);
+    background: hsl(239 84% 60% / 0.04);
+    transform: translateY(-2px);
     box-shadow: var(--nx-shadow-md);
   }
   .nx-action-icon {
@@ -1399,12 +1417,12 @@
     justify-content: center;
     transition: box-shadow var(--nx-dur) var(--nx-ease);
   }
-  .nx-action-btn:hover .nx-action-icon-indigo  { box-shadow: var(--nx-glow-indigo); }
-  .nx-action-btn:hover .nx-action-icon-cyan    { box-shadow: var(--nx-glow-cyan); }
-  .nx-action-btn:hover .nx-action-icon-violet  { box-shadow: var(--nx-glow-violet); }
-  .nx-action-btn:hover .nx-action-icon-emerald { box-shadow: var(--nx-glow-emerald); }
-  .nx-action-btn:hover .nx-action-icon-rose    { box-shadow: var(--nx-glow-rose); }
-  .nx-action-btn:hover .nx-action-icon-amber   { box-shadow: var(--nx-glow-amber); }
+  .nx-action-btn:hover .nx-action-icon-indigo  { box-shadow: 0 4px 12px hsl(239 84% 55% / 0.20); }
+  .nx-action-btn:hover .nx-action-icon-cyan    { box-shadow: 0 4px 12px hsl(187 70% 40% / 0.20); }
+  .nx-action-btn:hover .nx-action-icon-violet  { box-shadow: 0 4px 12px hsl(263 80% 55% / 0.20); }
+  .nx-action-btn:hover .nx-action-icon-emerald { box-shadow: 0 4px 12px hsl(160 70% 34% / 0.20); }
+  .nx-action-btn:hover .nx-action-icon-rose    { box-shadow: 0 4px 12px hsl(346 78% 50% / 0.20); }
+  .nx-action-btn:hover .nx-action-icon-amber   { box-shadow: 0 4px 12px hsl(38 90% 48% / 0.20); }
   .nx-action-label {
     font-size: 10px;
     font-weight: 700;
@@ -1444,10 +1462,11 @@
 
   /* ── Mobile Bottom Nav ──────────────────────────────────── */
   .nx-mobile-nav {
-    background: hsl(var(--nx-base) / 0.95);
+    background: hsl(var(--card) / 0.97);
     backdrop-filter: blur(20px);
     -webkit-backdrop-filter: blur(20px);
-    border-top: 1px solid var(--nx-glass-border);
+    border-top: 1px solid hsl(var(--border));
+    box-shadow: var(--shadow-soft);
   }
   .nx-mobile-nav-item {
     display: flex;
@@ -1460,12 +1479,12 @@
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.05em;
-    color: hsl(var(--nx-t3));
+    color: hsl(var(--muted-foreground));
     transition: color var(--nx-dur-fast);
     position: relative;
   }
   .nx-mobile-nav-item.active {
-    color: hsl(var(--nx-indigo));
+    color: hsl(var(--primary));
   }
   .nx-mobile-nav-item.active::after {
     content: "";
@@ -1476,8 +1495,8 @@
     width: 20px;
     height: 2px;
     border-radius: var(--nx-r-pill);
-    background: var(--nx-grad-indigo);
-    box-shadow: var(--nx-glow-indigo);
+    background: var(--gradient-primary);
+    box-shadow: none;
   }
 
   /* ── Divider ────────────────────────────────────────────── */
@@ -1487,15 +1506,15 @@
     border: none;
   }
 
-  /* ── Scrollbar (dark) ───────────────────────────────────── */
+  /* ── Scrollbar (light) ──────────────────────────────────── */
   .nx-shell ::-webkit-scrollbar { width: 6px; height: 6px; }
   .nx-shell ::-webkit-scrollbar-track { background: transparent; }
   .nx-shell ::-webkit-scrollbar-thumb {
-    background: hsl(var(--nx-float));
+    background: hsl(240 5% 84%);
     border-radius: var(--nx-r-pill);
   }
   .nx-shell ::-webkit-scrollbar-thumb:hover {
-    background: hsl(var(--nx-overlay));
+    background: hsl(240 5% 70%);
   }
 }
 

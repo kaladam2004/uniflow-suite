@@ -134,6 +134,7 @@ const CuratorHomeworkPage = lazy(() => import("./pages/curator/CuratorHomeworkPa
 const CuratorRatingsPage = lazy(() => import("./pages/curator/CuratorRatingsPage"));
 
 // ── Student ───────────────────────────────────────────────────────────────────
+const StudentDashboardPage = lazy(() => import("./pages/student/StudentDashboardPage"));
 const StudentProfilePage = lazy(() => import("./pages/StudentProfilePage"));
 const StudentExamsPage = lazy(() => import("./pages/student/StudentExamsPage"));
 const StudentResultsPage = lazy(() => import("./pages/student/StudentResultsPage"));
@@ -394,7 +395,7 @@ const App = () => (
                 STUDENT  /student/*
             ══════════════════════════════════════════════════════════════ */}
             <Route element={<ProtectedRoute roles={["student"]}><SmartLayout role="student" /></ProtectedRoute>}>
-              <Route path="/student"                      element={<Dashboard />} />
+              <Route path="/student"                      element={<StudentDashboardPage />} />
 
 
 

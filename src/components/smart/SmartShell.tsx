@@ -6,6 +6,7 @@ import { SmartTopbar } from "./SmartTopbar";
 import { SmartCommandPalette, useCommandPaletteShortcut } from "./SmartCommandPalette";
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/sheet";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
 
 interface SmartShellProps {
   brand?: string;
@@ -60,10 +61,13 @@ export function SmartShell({
 
   return (
     <TooltipProvider delayDuration={200}>
-      <div className={cn("smart-shell flex min-h-screen w-full ng-aurora-bg relative overflow-hidden", className)}>
-        {/* Subtle glowing orbs in background */}
-        <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-[hsl(var(--ng-indigo)/0.03)] blur-[120px] rounded-full pointer-events-none" />
-        <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-[hsl(var(--ng-cyan)/0.03)] blur-[120px] rounded-full pointer-events-none" />
+      <div className={cn("flex min-h-screen w-full relative overflow-hidden bg-[hsl(var(--background))]", className)}>
+        {/* Aurora brand ambient orbs */}
+        <div className="absolute top-0 left-0 w-full h-full pointer-events-none z-0"
+          style={{
+            background: "radial-gradient(ellipse 60% 40% at 80% 0%, hsl(262 83% 58% / 0.04) 0%, transparent 60%), radial-gradient(ellipse 50% 30% at 10% 100%, hsl(25 95% 55% / 0.03) 0%, transparent 60%)"
+          }}
+        />
 
         {/* Desktop sidebar */}
         <SmartSidebar
@@ -75,22 +79,22 @@ export function SmartShell({
         />
 
         <div className="flex min-w-0 flex-1 flex-col relative z-10">
-          {/* Topbar with Next-Gen Glass effect */}
-          <div className="flex items-center ng-glass sticky top-0 z-30 border-b-0 backdrop-blur-md">
+          {/* Topbar */}
+          <div className="flex items-center sticky top-0 z-30 bg-[hsl(var(--background)/0.95)] backdrop-blur-md border-b border-[hsl(var(--border))]" style={{ boxShadow: "var(--shadow-soft)" }}>
             {/* Mobile menu */}
             <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
               <SheetTrigger asChild>
                 <button
                   type="button"
                   aria-label="Open menu"
-                  className="md:hidden grid h-14 w-14 place-items-center text-[hsl(var(--sm-text-muted))]"
+                  className="md:hidden grid h-14 w-14 place-items-center text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))] transition-colors"
                 >
                   <Menu className="h-5 w-5" strokeWidth={2} />
                 </button>
               </SheetTrigger>
               <SheetContent
                 side="left"
-                className="w-[260px] p-0 bg-[hsl(var(--sm-sidebar))] border-r-0"
+                className="w-[280px] p-0 bg-[hsl(var(--background))] border-r border-[hsl(var(--border))]"
               >
                 <SheetTitle className="sr-only">Navigation</SheetTitle>
                 <SmartSidebar
@@ -110,7 +114,7 @@ export function SmartShell({
                   type="button"
                   aria-label={collapsed ? "Sidebar-ро кушоед" : "Sidebar-ро пинҳон кунед"}
                   onClick={() => setCollapsed((c) => !c)}
-                  className="hidden md:grid h-14 w-12 place-items-center text-[hsl(var(--sm-text-muted))] hover:text-[hsl(var(--ng-indigo))] hover:bg-[hsl(var(--ng-indigo)/0.05)] transition-all duration-300"
+                  className="hidden md:grid h-14 w-12 place-items-center text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--primary))] hover:bg-[hsl(var(--accent))] transition-all duration-300"
                 >
                   {collapsed ? (
                     <PanelLeftOpen className="h-4 w-4" strokeWidth={1.75} />
@@ -119,9 +123,9 @@ export function SmartShell({
                   )}
                 </button>
               </TooltipTrigger>
-              <TooltipContent side="bottom" className="text-xs">
+              <TooltipContent side="bottom" className="text-[10px] bg-[hsl(var(--card))] border-[hsl(var(--border))] text-[hsl(var(--foreground))] shadow-md">
                 {collapsed ? "Кушодан" : "Пинҳон кардан"}{" "}
-                <span className="ml-1 opacity-60">⌘B</span>
+                <span className="ml-1 opacity-40 font-mono">⌘B</span>
               </TooltipContent>
             </Tooltip>
 
@@ -132,20 +136,31 @@ export function SmartShell({
 
           <SmartCommandPalette items={items} open={paletteOpen} onOpenChange={setPaletteOpen} />
 
+          <MobileBottomNav />
           <main className="flex-1 overflow-y-auto custom-scrollbar">
-            <div className="px-4 sm:px-6 py-8 sm:py-10 max-w-[1600px] mx-auto w-full">
-              <div className="mb-8 sm:mb-10 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 sm:gap-6">
+            <div className="px-4 md:px-6 py-6 md:py-10 max-w-[1600px] mx-auto w-full">
+              <div className="mb-12 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-6">
                 <div className="min-w-0">
-                  <h1 className="text-3xl font-black tracking-tight ng-text-gradient truncate">{pageTitle}</h1>
-                  {pageSubtitle && <p className="text-sm font-medium text-muted-foreground mt-2 opacity-80">{pageSubtitle}</p>}
+                  <h1 className="text-fluid-2xl font-black tracking-tight text-[hsl(var(--foreground))] truncate">
+                    {pageTitle}
+                  </h1>
+                  {pageSubtitle && (
+                    <p className="text-fluid-sm font-medium text-[hsl(var(--muted-foreground))] mt-2 flex items-center gap-2">
+                      <span className="h-px w-6 bg-[hsl(var(--border))]" />
+                      {pageSubtitle}
+                    </p>
+                  )}
                 </div>
                 {actions && (
-                  <div className="flex shrink-0 flex-wrap items-center gap-2 sm:gap-3">
+                  <div className="flex shrink-0 flex-wrap items-center gap-3">
                     {actions}
                   </div>
                 )}
               </div>
-              {children}
+
+              <div className="animate-in fade-in slide-in-from-bottom-6 duration-700 ease-out">
+                {children}
+              </div>
             </div>
           </main>
         </div>

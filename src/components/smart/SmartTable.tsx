@@ -139,69 +139,88 @@ export function SmartTable<T extends Record<string, any>>({
   const tableContent = (
     <div className={cn(
       "flex flex-col h-full",
-      isFullscreen ? "p-8 bg-background overflow-auto" : ""
+      isFullscreen ? "p-10 nx-shell overflow-auto" : ""
     )}>
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
-        <div className="flex items-center gap-3">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8">
+        <div className="flex items-center gap-4">
           {isFullscreen && (
-             <Button variant="ghost" size="icon" onClick={() => setIsFullscreen(false)} className="rounded-full">
-               <X className="h-5 w-5" />
+             <Button 
+               variant="ghost" 
+               size="icon" 
+               onClick={() => setIsFullscreen(false)} 
+               className="h-10 w-10 rounded-xl bg-white/5 border border-white/5 hover:bg-white/10"
+             >
+               <X className="h-5 w-5 text-white" />
              </Button>
           )}
-          <div>
-            {title && <h2 className="text-xl font-bold tracking-tight">{title}</h2>}
-            {subtitle && <p className="text-sm text-muted-foreground">{subtitle}</p>}
+          <div className="min-w-0">
+            {title && (
+              <h2 className="text-2xl font-black tracking-tighter text-white truncate uppercase">
+                <span className="bg-clip-text text-transparent bg-gradient-to-r from-white to-white/40">
+                  {title}
+                </span>
+              </h2>
+            )}
+            {subtitle && (
+              <p className="text-[11px] font-black text-white/30 uppercase tracking-[0.2em] mt-1">
+                {subtitle}
+              </p>
+            )}
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-3">
           {showSearch && (
-            <div className="relative w-full md:w-64">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <div className="relative w-full md:w-72 group">
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-white/20 group-hover:text-[hsl(var(--nx-indigo))] transition-colors" />
               <Input
                 placeholder={searchPlaceholder}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="pl-9 h-10 rounded-xl bg-muted/20 border-transparent focus:bg-background focus:ring-primary/20 transition-all"
+                className="pl-10 h-11 rounded-xl bg-white/[0.03] border-white/5 text-sm font-medium text-white placeholder:text-white/20 focus:bg-white/[0.06] focus:border-[hsl(var(--nx-indigo)/0.3)] transition-all"
               />
             </div>
           )}
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="sm" className="h-10 rounded-xl border-dashed">
-                <Filter className="h-4 w-4 mr-2" /> Сутунҳо
+              <Button variant="outline" className="h-11 rounded-xl border-white/5 bg-white/[0.02] text-white/60 hover:bg-white/[0.06] hover:text-white transition-all px-4">
+                <Filter className="h-4 w-4 mr-2.5 opacity-50" />
+                <span className="text-xs font-bold uppercase tracking-widest">Сутунҳо</span>
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-48">
-              <DropdownMenuLabel>Намоиши сутунҳо</DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              {columns.map((col) => (
-                <DropdownMenuCheckboxItem
-                  key={col.key as string}
-                  checked={visibleColumns.includes(col.key as string)}
-                  onCheckedChange={(checked) => {
-                    if (checked) setVisibleColumns([...visibleColumns, col.key as string]);
-                    else setVisibleColumns(visibleColumns.filter(k => k !== col.key));
-                  }}
-                >
-                  {col.label}
-                </DropdownMenuCheckboxItem>
-              ))}
+            <DropdownMenuContent align="end" className="w-56 bg-[#0D1120]/95 backdrop-blur-2xl border-white/5 p-2 rounded-2xl">
+              <DropdownMenuLabel className="text-[10px] font-black uppercase tracking-[0.2em] text-white/30 px-3 py-2">Намоиш</DropdownMenuLabel>
+              <DropdownMenuSeparator className="bg-white/5" />
+              <div className="mt-1 space-y-0.5">
+                {columns.map((col) => (
+                  <DropdownMenuCheckboxItem
+                    key={col.key as string}
+                    checked={visibleColumns.includes(col.key as string)}
+                    onCheckedChange={(checked) => {
+                      if (checked) setVisibleColumns([...visibleColumns, col.key as string]);
+                      else setVisibleColumns(visibleColumns.filter(k => k !== col.key));
+                    }}
+                    className="rounded-xl px-3 py-2 text-xs font-semibold text-white/60 focus:bg-white/5 focus:text-white cursor-pointer"
+                  >
+                    {col.label}
+                  </DropdownMenuCheckboxItem>
+                ))}
+              </div>
             </DropdownMenuContent>
           </DropdownMenu>
 
           {showExport && (
-            <Button variant="outline" size="sm" className="h-10 rounded-xl" onClick={exportToCSV}>
-              <Download className="h-4 w-4 mr-2" /> CSV
+            <Button variant="outline" className="h-11 rounded-xl border-white/5 bg-white/[0.02] text-white/60 hover:bg-white/[0.06] hover:text-white transition-all" onClick={exportToCSV}>
+              <Download className="h-4 w-4 mr-2.5 opacity-50" />
+              <span className="text-xs font-bold uppercase tracking-widest">CSV</span>
             </Button>
           )}
 
           {showFullscreen && (
             <Button 
               variant="outline" 
-              size="sm" 
-              className="h-10 rounded-xl" 
+              className="h-11 w-11 p-0 rounded-xl border-white/5 bg-white/[0.02] text-white/60 hover:bg-white/[0.06] hover:text-white transition-all" 
               onClick={() => setIsFullscreen(!isFullscreen)}
             >
               {isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
@@ -212,65 +231,86 @@ export function SmartTable<T extends Record<string, any>>({
         </div>
       </div>
 
-      <div className="relative border border-border rounded-2xl overflow-hidden bg-card shadow-sm">
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm text-left border-collapse">
-            <thead>
-              <tr className="bg-muted/30 border-b border-border">
-                {columns.filter(c => visibleColumns.includes(c.key as string)).map((col) => (
-                  <th 
-                    key={col.key as string} 
-                    className={cn(
-                      "px-4 py-4 font-semibold text-muted-foreground uppercase tracking-wider text-[11px]",
-                      col.sortable && "cursor-pointer hover:text-foreground transition-colors",
-                      col.className
+      <div className="nx-table-wrap nx-card-premium border-white/5">
+        <table className="nx-table">
+          <thead>
+            <tr>
+              {columns.filter(c => visibleColumns.includes(c.key as string)).map((col) => (
+                <th 
+                  key={col.key as string} 
+                  className={cn(
+                    "px-6 py-5",
+                    col.sortable && "cursor-pointer group/th hover:bg-white/5 transition-colors",
+                    col.className
+                  )}
+                  onClick={() => col.sortable && handleSort(col.key as string)}
+                >
+                  <div className="flex items-center gap-2.5">
+                    <span className={cn(
+                      "transition-colors",
+                      sortKey === col.key ? "text-[hsl(var(--nx-indigo))]" : ""
+                    )}>{col.label}</span>
+                    {col.sortable && (
+                      <ArrowUpDown className={cn(
+                        "h-3 w-3 transition-all duration-300",
+                        sortKey === col.key ? "opacity-100 text-[hsl(var(--nx-indigo))]" : "opacity-0 group-hover/th:opacity-50"
+                      )} />
                     )}
-                    onClick={() => col.sortable && handleSort(col.key as string)}
-                  >
-                    <div className="flex items-center gap-2">
-                      {col.label}
-                      {col.sortable && <ArrowUpDown className="h-3 w-3 opacity-50" />}
+                  </div>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {filteredData.length === 0 ? (
+              <tr>
+                <td colSpan={columns.length} className="py-24 text-center">
+                  <div className="flex flex-col items-center gap-3">
+                    <div className="h-12 w-12 rounded-full bg-white/5 flex items-center justify-center">
+                      <Search className="h-5 w-5 text-white/20" />
                     </div>
-                  </th>
-                ))}
+                    <p className="text-[11px] font-black text-white/20 uppercase tracking-widest">
+                      Маълумот ёфт нашуд
+                    </p>
+                  </div>
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {filteredData.length === 0 ? (
-                <tr>
-                  <td colSpan={columns.length} className="py-20 text-center text-muted-foreground italic">
-                    Маълумот ёфт нашуд
-                  </td>
-                </tr>
-              ) : (
-                filteredData.map((row, i) => (
-                  <tr 
-                    key={row.id || i} 
-                    className={cn(
-                      "border-b border-border last:border-0 hover:bg-muted/20 transition-colors duration-150",
-                      onRowClick && "cursor-pointer"
-                    )}
-                    onClick={() => onRowClick && onRowClick(row)}
-                  >
-                    {columns.filter(c => visibleColumns.includes(c.key as string)).map((col) => (
-                      <td key={col.key as string} className={cn("px-4 py-4", col.className)}>
+            ) : (
+              filteredData.map((row, i) => (
+                <tr 
+                  key={row.id || i} 
+                  className={cn(
+                    "group/tr transition-all duration-300",
+                    onRowClick && "cursor-pointer"
+                  )}
+                  onClick={() => onRowClick && onRowClick(row)}
+                >
+                  {columns.filter(c => visibleColumns.includes(c.key as string)).map((col) => (
+                    <td key={col.key as string} className={cn("px-6 py-5 transition-colors group-hover/tr:bg-white/[0.02]", col.className)}>
+                      <div className="font-medium text-white/80 group-hover/tr:text-white transition-colors">
                         {col.render ? col.render(row[col.key as string], row) : row[col.key as string]}
-                      </td>
-                    ))}
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+                      </div>
+                    </td>
+                  ))}
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
       </div>
       
-      <div className="mt-4 flex items-center justify-between px-2 text-xs text-muted-foreground">
-        <div>
-          Намоиши <strong>{filteredData.length}</strong> аз <strong>{data.length}</strong> сабт
+      <div className="mt-6 flex items-center justify-between px-4">
+        <div className="text-[10px] font-black text-white/20 uppercase tracking-[0.2em]">
+          Намоиши <span className="text-white/40">{filteredData.length}</span> аз <span className="text-white/40">{data.length}</span> сабт
         </div>
-        <div className="flex items-center gap-4">
-           {/* Pagination placeholder if needed */}
+        <div className="flex items-center gap-2">
+           {/* Futuristic pagination could go here */}
+           <div className="h-1 w-24 bg-white/5 rounded-full overflow-hidden">
+             <div 
+               className="h-full bg-[hsl(var(--nx-indigo))] shadow-[0_0_10px_hsl(var(--nx-indigo))]" 
+               style={{ width: `${(filteredData.length / Math.max(1, data.length)) * 100}%` }} 
+             />
+           </div>
         </div>
       </div>
     </div>
@@ -278,14 +318,14 @@ export function SmartTable<T extends Record<string, any>>({
 
   if (isFullscreen) {
     return (
-      <div className="fixed inset-0 z-[100] bg-background animate-in fade-in duration-300">
+      <div className="fixed inset-0 z-[100] animate-in fade-in duration-500">
         {tableContent}
       </div>
     );
   }
 
   return (
-    <div className="animate-in fade-in slide-in-from-bottom-2 duration-500">
+    <div className="animate-in fade-in slide-in-from-bottom-4 duration-1000 ease-out">
       {tableContent}
     </div>
   );

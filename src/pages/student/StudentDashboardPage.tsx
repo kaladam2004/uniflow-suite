@@ -12,8 +12,6 @@ import {
   Sparkles,
   Bell,
   GraduationCap,
-  ScrollText,
-  FileSpreadsheet,
   Clock,
   ArrowRight,
   UserCheck,
@@ -21,6 +19,8 @@ import {
   Brain,
   ChevronRight,
   AlertTriangle,
+  ScrollText,
+  FileSpreadsheet,
 } from "lucide-react";
 
 /* ─────────────────────────────── helpers ─── */
@@ -113,7 +113,7 @@ export default function StudentDashboardPage() {
   const { profile } = useAuth();
 
   const { data: d, isLoading } = useQuery({
-    queryKey: ["student-dashboard-nx", profile?.id],
+    queryKey: ["student-dashboard-nx2", profile?.id],
     queryFn: async () => {
       if (!profile?.id) return null;
 
@@ -136,82 +136,35 @@ export default function StudentDashboardPage() {
         { data: risks },
       ] = await Promise.all([
         supabase.from("attendance").select("status").eq("student_id", student.id),
-        supabase
-          .from("student_contracts")
-          .select("balance_amount, paid_amount, amount, status")
-          .eq("student_id", student.id)
-          .maybeSingle(),
-        supabase
-          .from("homework_assignments")
-          .select("id, title, due_date, subject:subjects(name_tg)")
-          .eq("group_id", student.group_id)
-          .eq("status", "published")
-          .order("due_date", { ascending: true })
-          .limit(4),
-        supabase
-          .from("schedule_lessons")
-          .select(
-            "id, weekday, slot:time_slots(start_time, end_time), subject:subjects(name_tg), teacher:profiles!schedule_lessons_teacher_id_fkey(first_name, last_name)"
-          )
-          .eq("group_id", student.group_id),
-        supabase
-          .from("final_results")
-          .select("numeric_grade, subject:subjects(name_tg), letter_grade")
-          .eq("student_id", student.id)
-          .order("created_at", { ascending: false })
-          .limit(4),
-        supabase
-          .from("notifications")
-          .select("*")
-          .eq("user_id", profile?.user_id || "")
-          .eq("status", "unread")
-          .order("created_at", { ascending: false })
-          .limit(3),
-        supabase
-          .from("risk_alerts")
-          .select("*")
-          .eq("student_id", student.id)
-          .eq("is_resolved", false),
+        supabase.from("student_contracts").select("balance_amount, paid_amount, amount, status").eq("student_id", student.id).maybeSingle(),
+        supabase.from("homework_assignments").select("id, title, due_date, status, subject:subjects(name_tg)").eq("group_id", student.group_id).eq("status", "published").order("due_date", { ascending: true }).limit(5),
+        supabase.from("schedule_lessons").select("id, weekday, slot:time_slots(start_time, end_time), subject:subjects(name_tg), teacher:profiles!schedule_lessons_teacher_id_fkey(first_name, last_name)").eq("group_id", student.group_id),
+        supabase.from("final_results").select("numeric_grade, subject:subjects(name_tg), letter_grade").eq("student_id", student.id).order("created_at", { ascending: false }).limit(5),
+        supabase.from("notifications").select("*").eq("user_id", profile?.user_id || "").eq("status", "unread").order("created_at", { ascending: false }).limit(3),
+        supabase.from("risk_alerts").select("*").eq("student_id", student.id).eq("is_resolved", false),
       ]);
 
-      const totalAtt = attendance?.length || 0;
-      const present = attendance?.filter((a) => a.status === "present").length || 0;
-      const attRate = totalAtt > 0 ? Math.round((present / totalAtt) * 100) : 100;
+      const totalAtt  = attendance?.length || 0;
+      const present   = attendance?.filter((a) => a.status === "present").length || 0;
+      const attRate   = totalAtt > 0 ? Math.round((present / totalAtt) * 100) : 100;
 
       const validGrades = results?.filter((r) => r.numeric_grade != null) || [];
-      const gpa =
-        validGrades.length > 0
-          ? (
-              validGrades.reduce((s, r) => s + (r.numeric_grade || 0), 0) /
-              validGrades.length
-            ).toFixed(2)
-          : "0.00";
+      const gpa = validGrades.length > 0
+        ? (validGrades.reduce((s, r) => s + (r.numeric_grade || 0), 0) / validGrades.length).toFixed(1)
+        : "0.0";
 
-      const weekdays = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
-      const today = weekdays[new Date().getDay()];
-      const todayLessons =
-        schedule
-          ?.filter((s) => s.weekday === today)
-          .sort((a: any, b: any) =>
-            (a.slot?.start_time || "").localeCompare(b.slot?.start_time || "")
-          ) || [];
+      const weekdays  = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
+      const today     = weekdays[new Date().getDay()];
+      const todayLessons = schedule
+        ?.filter((s) => s.weekday === today)
+        .sort((a: any, b: any) => (a.slot?.start_time || "").localeCompare(b.slot?.start_time || "")) || [];
 
-      return {
-        student,
-        gpa,
-        attRate,
-        contract,
-        homework: homework || [],
-        todayLessons,
-        recentResults: results || [],
-        notifications: notifs || [],
-        risks: risks || [],
-      };
+      return { student, gpa, attRate, contract, homework: homework || [], todayLessons, recentResults: results || [], notifications: notifs || [], risks: risks || [] };
     },
     enabled: !!profile?.id,
   });
 
-  const today = new Date().toLocaleDateString("tg-TJ", {
+  const todayLabel = new Date().toLocaleDateString("tg-TJ", {
     weekday: "long",
     day: "numeric",
     month: "long",
@@ -270,15 +223,12 @@ export default function StudentDashboardPage() {
 
   if (isLoading) {
     return (
-      <div className="nx-shell min-h-screen flex items-center justify-center">
+      <div className="min-h-screen flex items-center justify-center bg-[hsl(var(--background))]">
         <div className="flex flex-col items-center gap-4">
-          <div
-            className="w-12 h-12 rounded-2xl nx-accent-indigo flex items-center justify-center"
-            style={{ animation: "nx-pulse-glow 2s ease-in-out infinite" }}
-          >
-            <Zap className="h-6 w-6" />
+          <div className="w-12 h-12 rounded-2xl bg-[hsl(var(--accent))] flex items-center justify-center animate-pulse">
+            <Zap className="h-6 w-6 text-[hsl(var(--primary))]" />
           </div>
-          <p className="text-sm" style={{ color: "hsl(var(--nx-t3))" }}>
+          <p className="text-sm text-[hsl(var(--muted-foreground))]">
             Маълумот бор мешавад…
           </p>
         </div>
@@ -287,7 +237,7 @@ export default function StudentDashboardPage() {
   }
 
   return (
-    <div className="nx-shell min-h-screen pb-24 md:pb-8">
+    <div className="min-h-screen pb-24 md:pb-8 bg-[hsl(var(--background))]">
       {/* ── Hero Banner ───────────────────────────────────── */}
       <div className="nx-hero relative px-6 pt-8 pb-10 md:px-10">
         <div className="nx-hero-grid" />
@@ -328,24 +278,23 @@ export default function StudentDashboardPage() {
 
           {/* greeting */}
           <h1
-            className="text-3xl md:text-4xl font-bold tracking-tight mb-1"
-            style={{ fontFamily: "'Space Grotesk', Inter, sans-serif" }}
+            className="text-fluid-2xl font-black tracking-tight mb-1 text-[hsl(var(--foreground))]"
+            style={{ fontFamily: "'Space Grotesk', 'Outfit', sans-serif" }}
           >
             Хуш омадед,{" "}
-            <span className="nx-text-gradient-aurora">
+            <span className="bg-clip-text text-transparent" style={{ backgroundImage: "var(--gradient-primary)" }}>
               {profile?.first_name || "Донишҷӯ"}
             </span>{" "}
             👋
           </h1>
           <p
-            className="text-sm md:text-base mt-1"
-            style={{ color: "hsl(var(--nx-t3))" }}
+            className="text-fluid-sm mt-1 text-[hsl(var(--muted-foreground))]"
           >
             {d?.student?.group?.faculty?.name_tg
               ? `${d.student.group.faculty.name_tg} · Гурӯҳ ${d.student.group.name}`
               : "Системаи идоракунии таълим"}
             {" · "}
-            <span style={{ color: "hsl(var(--nx-t4))" }}>{today}</span>
+            <span className="text-gray-400">{todayLabel}</span>
           </p>
         </div>
       </div>
@@ -356,7 +305,7 @@ export default function StudentDashboardPage() {
           <NxStatCard
             icon={<TrendingUp className="h-5 w-5" />}
             label="GPA МИЁНА"
-            value={d?.gpa || "0.00"}
+            value={d?.gpa || "0.0"}
             accent={
               gpaNum >= 4.5
                 ? "nx-accent-emerald"
@@ -402,9 +351,7 @@ export default function StudentDashboardPage() {
         </div>
 
         {/* ── Quick Actions ──────────────────────────────── */}
-        <div
-          className="nx-card p-5 nx-fade-up nx-fade-up-2"
-        >
+        <div className="nx-card p-5 nx-fade-up nx-fade-up-2">
           <div className="flex items-center justify-between mb-4">
             <div>
               <p className="nx-section-title">Амалҳои фаврӣ</p>
@@ -434,7 +381,7 @@ export default function StudentDashboardPage() {
           {/* Today's Schedule (2 col) */}
           <NxCard
             title="Ҷадвали имрӯз"
-            desc={today}
+            desc={todayLabel}
             icon={<Clock className="h-3.5 w-3.5" />}
             href="/student/schedule"
             hrefLabel="Пурра"
@@ -469,10 +416,7 @@ export default function StudentDashboardPage() {
                   const accent = colors[idx % colors.length];
                   return (
                     <div key={lesson.id} className="nx-slot group">
-                      <div
-                        className="nx-slot-time"
-                        style={{}}
-                      >
+                      <div className="nx-slot-time">
                         <span
                           className="text-[8px] font-bold uppercase"
                           style={{ color: "hsl(var(--nx-t4))" }}
@@ -535,9 +479,7 @@ export default function StudentDashboardPage() {
           </NxCard>
 
           {/* AI Coach */}
-          <div
-            className="nx-card p-5 flex flex-col gap-4 nx-fade-up nx-fade-up-3 relative overflow-hidden"
-          >
+          <div className="nx-card p-5 flex flex-col gap-4 nx-fade-up nx-fade-up-3 relative overflow-hidden">
             {/* bg orb */}
             <div
               className="absolute -top-8 -right-8 w-32 h-32 rounded-full pointer-events-none"
@@ -591,10 +533,7 @@ export default function StudentDashboardPage() {
                     <span className="text-[10px] font-semibold uppercase tracking-widest" style={{ color: "hsl(var(--nx-t3))" }}>
                       Давомот
                     </span>
-                    <span
-                      className="text-[11px] font-bold"
-                      style={{ color: "hsl(var(--nx-t2))" }}
-                    >
+                    <span className="text-[11px] font-bold" style={{ color: "hsl(var(--nx-t2))" }}>
                       {d?.attRate ?? 100}%
                     </span>
                   </div>
@@ -615,10 +554,7 @@ export default function StudentDashboardPage() {
                     <span className="text-[10px] font-semibold uppercase tracking-widest" style={{ color: "hsl(var(--nx-t3))" }}>
                       Пардохт
                     </span>
-                    <span
-                      className="text-[11px] font-bold"
-                      style={{ color: "hsl(var(--nx-t2))" }}
-                    >
+                    <span className="text-[11px] font-bold" style={{ color: "hsl(var(--nx-t2))" }}>
                       {paidPct}%
                     </span>
                   </div>
@@ -783,32 +719,18 @@ export default function StudentDashboardPage() {
             delay={420}
           >
             <div className="flex flex-col gap-4">
-              {/* amounts */}
-              <div className="grid grid-cols-2 gap-2">
-                <div
-                  className="rounded-xl p-3"
-                  style={{ background: "hsl(160 84% 39% / 0.08)", border: "1px solid hsl(160 84% 39% / 0.18)" }}
-                >
-                  <p className="text-[9px] font-bold uppercase tracking-widest mb-1" style={{ color: "hsl(var(--nx-t4))" }}>
-                    Пардохт шуд
-                  </p>
-                  <p className="text-sm font-bold" style={{ color: "hsl(var(--nx-emerald))" }}>
-                    {(d?.contract?.paid_amount || 0).toLocaleString()}
-                  </p>
-                  <p className="text-[9px]" style={{ color: "hsl(var(--nx-t4))" }}>TJS</p>
-                </div>
-                <div
-                  className="rounded-xl p-3"
-                  style={{ background: "hsl(38 96% 54% / 0.08)", border: "1px solid hsl(38 96% 54% / 0.18)" }}
-                >
-                  <p className="text-[9px] font-bold uppercase tracking-widest mb-1" style={{ color: "hsl(var(--nx-t4))" }}>
-                    Бақия
-                  </p>
-                  <p className="text-sm font-bold" style={{ color: "hsl(var(--nx-amber))" }}>
-                    {(d?.contract?.balance_amount || 0).toLocaleString()}
-                  </p>
-                  <p className="text-[9px]" style={{ color: "hsl(var(--nx-t4))" }}>TJS</p>
-                </div>
+              {/* Paid amount */}
+              <div
+                className="rounded-xl p-4"
+                style={{ background: "hsl(var(--success) / 0.08)", border: "1px solid hsl(var(--success) / 0.18)" }}
+              >
+                <p className="text-[10px] font-bold uppercase tracking-widest mb-1 text-[hsl(var(--muted-foreground))]">
+                  Пардохт шуд
+                </p>
+                <p className="text-xl font-black" style={{ color: "hsl(var(--success))" }}>
+                  {(d?.contract?.paid_amount || 0).toLocaleString()}
+                  <span className="text-xs font-semibold ml-1.5 opacity-60">TJS</span>
+                </p>
               </div>
 
               {/* progress */}
@@ -853,9 +775,7 @@ export default function StudentDashboardPage() {
 
         {/* ── Notifications strip ────────────────────────── */}
         {(d?.notifications.length || 0) > 0 && (
-          <div
-            className="nx-card p-4 nx-fade-up nx-fade-up-5"
-          >
+          <div className="nx-card p-4 nx-fade-up nx-fade-up-5">
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full" style={{ background: "hsl(var(--nx-rose))", boxShadow: "0 0 6px hsl(var(--nx-rose) / 0.6)" }} />

@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
+import { motion } from "framer-motion";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -22,7 +23,6 @@ import {
   ArrowUpRight,
   Clock,
 } from "lucide-react";
-import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
@@ -198,19 +198,12 @@ export default function Dashboard() {
         tone: "success" as const,
         description: "Иштирок дар дарсҳо"
       },
-      { 
-        icon: <BookOpen className="h-5 w-5" />, 
-        label: "Вазифаҳо", 
-        value: studentData.hwCount, 
+      {
+        icon: <BookOpen className="h-5 w-5" />,
+        label: "Вазифаҳо",
+        value: studentData.hwCount,
         tone: "warning" as const,
         description: "Вазифаҳои фаъол"
-      },
-      { 
-        icon: <CreditCard className="h-5 w-5" />, 
-        label: "Бақия", 
-        value: `${studentData.balance} TJS`, 
-        tone: "rose" as const,
-        description: "Қарзи шартнома"
       },
     ];
 
@@ -400,10 +393,9 @@ export default function Dashboard() {
   /* ── Admin/staff fallback (Premium) ─────────────────────── */
   const premiumStats = adminStats
     ? [
-        { icon: <Building2 className="h-5 w-5" />, label: t("nav.faculties"),    value: adminStats.faculties,       tone: "info"    as const },
-        { icon: <GraduationCap className="h-5 w-5" />, label: t("nav.departments"), value: adminStats.departments,     tone: "success" as const },
-        { icon: <AlertCircle className="h-5 w-5" />, label: "Донишҷӯён дар хатар", value: adminStats.studentsAtRisk,   tone: "rose"    as const },
-        { icon: <TrendingUp className="h-5 w-5" />, label: "Қарзи умумӣ (TJS)",  value: adminStats.totalDebt.toLocaleString(), tone: "warning" as const },
+        { icon: <Building2 className="h-5 w-5" />,     label: t("nav.faculties"),       value: adminStats.faculties,     tone: "info"    as const },
+        { icon: <GraduationCap className="h-5 w-5" />, label: t("nav.departments"),    value: adminStats.departments,   tone: "success" as const },
+        { icon: <AlertCircle className="h-5 w-5" />,   label: "Донишҷӯён дар хатар",  value: adminStats.studentsAtRisk, tone: "rose"    as const },
       ]
     : [];
 
