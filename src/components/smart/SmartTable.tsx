@@ -41,6 +41,7 @@ export interface SmartTableColumn<T = any> {
   render?: (value: any, row: any, index?: any) => React.ReactNode;
   /** Alias used by some legacy pages */
   cell?: (value: any, row: any, index?: any) => React.ReactNode;
+  size?: number | string;
 }
 
 interface SmartTableProps<T = any> {
