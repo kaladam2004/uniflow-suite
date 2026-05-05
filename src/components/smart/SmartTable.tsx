@@ -27,7 +27,7 @@ import { Badge } from "@/components/ui/badge";
 
 export interface SmartTableColumn<T = any> {
   key?: keyof T | string;
-  /** Alias used by some legacy pages (e.g. `id`, `accessorKey`) */
+  /** Aliases used by some legacy pages */
   id?: string;
   accessorKey?: string;
   label?: string;
@@ -38,7 +38,9 @@ export interface SmartTableColumn<T = any> {
   className?: string;
   width?: string | number;
   numeric?: boolean;
-  render?: (value: any, row: T, index?: number) => React.ReactNode;
+  render?: (value: any, row: any, index?: any) => React.ReactNode;
+  /** Alias used by some legacy pages */
+  cell?: (value: any, row: any, index?: any) => React.ReactNode;
 }
 
 interface SmartTableProps<T = any> {
