@@ -156,7 +156,7 @@ export default function DeanSchedulePage() {
                     key: "room", 
                     header: "Аудитория", 
                     width: "120px",
-                    render: (r) => <SmartBadge variant="outline">{r.room}</SmartBadge>
+                    render: (r) => <SmartBadge variant="neutral">{r.room}</SmartBadge>
                   }
                 ]}
               />
