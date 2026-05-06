@@ -89,12 +89,12 @@ export default function RegistrarAdmissionPage() {
           group_id: form.group_id,
           faculty_id: form.faculty_id,
           course: form.course,
-          study_form: form.study_form,
-          funding_type: form.funding_type,
+          study_form: form.study_form as any,
+          funding_type: form.funding_type as any,
           admission_year: form.admission_year,
           birth_date: form.birth_date || null,
           passport_number: form.passport_number,
-        }).eq("id", editingId);
+        } as any).eq("id", editingId);
         if (studentErr) throw studentErr;
 
         toast.success("Маълумоти донишҷӯ навсозӣ шуд");
@@ -118,7 +118,7 @@ export default function RegistrarAdmissionPage() {
 
   const updateStatus = async (id: string, newStatus: string) => {
     try {
-      const { error } = await supabase.from("students").update({ status: newStatus }).eq("id", id);
+      const { error } = await supabase.from("students").update({ status: newStatus as any }).eq("id", id);
       if (error) throw error;
       toast.success("Ҳолат навсозӣ шуд");
       qc.invalidateQueries({ queryKey: ["registrar-students"] });

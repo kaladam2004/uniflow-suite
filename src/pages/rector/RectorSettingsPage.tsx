@@ -16,10 +16,10 @@ export default function RectorSettingsPage() {
     queryFn: async () => {
       const { data } = await supabase
         .from("user_roles")
-        .select("id, role, created_at, revoked_at, profile:profiles!user_roles_user_id_fkey(first_name, last_name)")
-        .order("created_at", { ascending: false })
+        .select("id, role, granted_at, revoked_at, profile:profiles!user_roles_user_id_fkey(first_name, last_name)")
+        .order("granted_at", { ascending: false })
         .limit(100);
-      return data ?? [];
+      return (data as any[]) ?? [];
     },
   });
 
@@ -104,7 +104,7 @@ export default function RectorSettingsPage() {
               render: (r) => (
                 <div className="flex items-center gap-1 text-sm text-muted-foreground">
                   <Clock className="h-3 w-3" />
-                  {format(new Date(r.created_at), "dd.MM.yyyy HH:mm")}
+                  {format(new Date(r.granted_at), "dd.MM.yyyy HH:mm")}
                 </div>
               ),
             },

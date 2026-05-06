@@ -37,7 +37,7 @@ export default function DeanSchedulePage() {
     try {
       setLoading(true);
       // Query schedules joined with subjects, groups (via faculty_id) and profiles
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from("schedules")
         .select(`
           id,
@@ -156,7 +156,7 @@ export default function DeanSchedulePage() {
                     key: "room", 
                     header: "Аудитория", 
                     width: "120px",
-                    render: (r) => <SmartBadge variant="outline">{r.room}</SmartBadge>
+                    render: (r) => <SmartBadge variant="neutral">{r.room}</SmartBadge>
                   }
                 ]}
               />

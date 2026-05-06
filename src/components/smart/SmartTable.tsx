@@ -85,7 +85,7 @@ export function SmartTable<T extends Record<string, any>>({
 
   // 1. Filtering & Searching
   const filteredData = useMemo(() => {
-    let result = [...data];
+    let result = Array.isArray(dataset) ? [...dataset] : [];
 
     if (search) {
       const lowerSearch = search.toLowerCase();

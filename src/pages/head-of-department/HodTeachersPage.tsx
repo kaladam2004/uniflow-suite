@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Card } from "@/components/ui/card";
@@ -52,7 +52,7 @@ export default function HodTeachersPage() {
         position: form.position,
         academic_degree: form.academic_degree,
         experience_years: parseInt(form.experience_years, 10) || 0,
-      }).eq("id", editingTeacher.id);
+      } as any).eq("id", editingTeacher.id);
       if (error) throw error;
       toast.success("Маълумот навсозӣ шуд");
       setOpen(false);

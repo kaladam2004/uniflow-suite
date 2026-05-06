@@ -134,7 +134,6 @@ export default function TranscriptPage() {
           exam_score: r.exam_score,
           final_score: r.final_score,
           letter_grade: r.letter_grade,
-          final_score: r.final_score,
           is_passed: r.is_passed,
         }));
         const { error: itErr } = await supabase.from("transcript_items").insert(items as any);
