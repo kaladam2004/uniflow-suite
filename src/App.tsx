@@ -109,7 +109,9 @@ const HodLoadsPage = lazy(() => import("./pages/head-of-department/HodLoadsPage"
 const HodSyllabiPage = lazy(() => import("./pages/head-of-department/HodSyllabiPage"));
 const HodSubjectsPage = lazy(() => import("./pages/head-of-department/HodSubjectsPage"));
 const HodPerformancePage = lazy(() => import("./pages/head-of-department/HodPerformancePage"));
-const HodPlaceholderPage = lazy(() => import("./pages/head-of-department/HodPlaceholderPage"));
+
+const HodCurriculumPage = lazy(() => import("./pages/head-of-department/HodCurriculumPage"));
+const HodExamsPage = lazy(() => import("./pages/head-of-department/HodExamsPage"));
 const HodSchedulePage = lazy(() => import("./pages/head-of-department/HodSchedulePage"));
 const HodJournalsPage = lazy(() => import("./pages/head-of-department/HodJournalsPage"));
 const HodReportsPage = lazy(() => import("./pages/head-of-department/HodReportsPage"));
@@ -343,9 +345,9 @@ const App = () => (
               <Route path="/hod/loads"            element={<HodLoadsPage />} />
               <Route path="/hod/syllabi"          element={<HodSyllabiPage />} />
               <Route path="/hod/subjects"         element={<HodSubjectsPage />} />
-              <Route path="/hod/curriculum"       element={<HodPlaceholderPage title="Нақшаи таълимии кафедра" />} />
+              <Route path="/hod/curriculum"       element={<HodCurriculumPage />} />
               <Route path="/hod/performance"      element={<HodPerformancePage />} />
-              <Route path="/hod/exams"            element={<HodPlaceholderPage title="Имтиҳонҳои кафедра" />} />
+              <Route path="/hod/exams"            element={<HodExamsPage />} />
               <Route path="/hod/schedule"         element={<HodSchedulePage />} />
               <Route path="/hod/journals"         element={<HodJournalsPage />} />
               <Route path="/hod/reports"          element={<HodReportsPage />} />

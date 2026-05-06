@@ -27,7 +27,7 @@ export default function RegistrarPage() {
       ] = await Promise.all([
         supabase.from("students").select("id", { count: "exact", head: true }).is("deleted_at", null),
         supabase.from("students").select("id", { count: "exact", head: true }).eq("status", "active").is("deleted_at", null),
-        supabase.from("student_orders").select("id", { count: "exact", head: true }).in("status", ["draft", "submitted"]).is("deleted_at", null),
+        supabase.from("student_orders").select("id", { count: "exact", head: true }).eq("status", "draft").is("deleted_at", null),
         supabase.from("student_contracts").select("id", { count: "exact", head: true }),
         supabase.from("groups").select("id", { count: "exact", head: true }).is("deleted_at", null).eq("is_active", true),
         supabase.from("students")
