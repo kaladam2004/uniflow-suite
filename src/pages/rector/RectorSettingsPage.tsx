@@ -16,10 +16,10 @@ export default function RectorSettingsPage() {
     queryFn: async () => {
       const { data } = await supabase
         .from("user_roles")
-        .select("id, role, created_at, revoked_at, profile:profiles!user_roles_user_id_fkey(first_name, last_name)")
-        .order("created_at", { ascending: false })
+        .select("id, role, granted_at, revoked_at, profile:profiles!user_roles_user_id_fkey(first_name, last_name)")
+        .order("granted_at", { ascending: false })
         .limit(100);
-      return data ?? [];
+      return (data as any[]) ?? [];
     },
   });
 
