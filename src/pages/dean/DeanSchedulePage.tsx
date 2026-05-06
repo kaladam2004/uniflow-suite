@@ -37,7 +37,7 @@ export default function DeanSchedulePage() {
     try {
       setLoading(true);
       // Query schedules joined with subjects, groups (via faculty_id) and profiles
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from("schedules")
         .select(`
           id,
