@@ -50,7 +50,7 @@ export default function HodTeachersPage() {
     try {
       const { error } = await supabase.from("teacher_profiles").update({
         position: form.position,
-        academic_degree: form.academic_degree,
+        academic_degree: form.academic_degree as any,
         experience_years: parseInt(form.experience_years, 10) || 0,
       }).eq("id", editingTeacher.id);
       if (error) throw error;
