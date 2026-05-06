@@ -1,8 +1,14 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMemo, useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
 import { SmartCard, SmartStatCard, SmartBadge, SmartTable } from "@/components/smart";
-import { ClipboardList, CheckCircle, FileEdit, RefreshCw } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { ClipboardList, CheckCircle, FileEdit, RefreshCw, Search, Play, EyeOff, Trash2 } from "lucide-react";
 import { format } from "date-fns";
+import { confirmDialog } from "@/lib/confirmDialog";
+import { toast } from "sonner";
 
 type QuizStatus = "draft" | "generating" | "ready" | "published" | "failed";
 
@@ -32,6 +38,11 @@ interface QuizRow {
 }
 
 export default function TestCenterSessionsPage() {
+  const { hasAnyRole } = useAuth();
+  const canManage = hasAnyRole(["super_admin", "test_center_admin"]);
+  const qc = useQueryClient();
+  const [search, setSearch] = useState("");
+
   const { data: quizzes = [], isLoading } = useQuery({
     queryKey: ["tc-sessions"],
     queryFn: async () => {
@@ -48,9 +59,7 @@ export default function TestCenterSessionsPage() {
   const { data: attempts = [] } = useQuery({
     queryKey: ["tc-sessions-attempts"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("quiz_attempts")
-        .select("id, quiz_set_id");
+      const { data, error } = await supabase.from("quiz_attempts").select("id, quiz_set_id");
       if (error) throw error;
       return (data ?? []) as any[];
     },
@@ -59,12 +68,34 @@ export default function TestCenterSessionsPage() {
   const { data: questions = [] } = useQuery({
     queryKey: ["tc-sessions-questions"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("quiz_set_questions")
-        .select("id, quiz_set_id");
+      const { data, error } = await supabase.from("quiz_set_questions").select("id, quiz_set_id");
       if (error) throw error;
       return (data ?? []) as any[];
     },
+  });
+
+  const updateStatus = useMutation({
+    mutationFn: async ({ id, status }: { id: string; status: string }) => {
+      const { error } = await supabase.from("quiz_sets").update({ status: status as any }).eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["tc-sessions"] });
+      toast.success("Ҳолат навсозӣ шуд");
+    },
+    onError: (e: any) => toast.error(e.message),
+  });
+
+  const archive = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("quiz_sets").update({ deleted_at: new Date().toISOString() } as any).eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["tc-sessions"] });
+      toast.success("Тест архив шуд");
+    },
+    onError: (e: any) => toast.error(e.message),
   });
 
   const attemptCountMap: Record<string, number> = {};
@@ -77,7 +108,7 @@ export default function TestCenterSessionsPage() {
     questionCountMap[q.quiz_set_id] = (questionCountMap[q.quiz_set_id] ?? 0) + 1;
   }
 
-  const rows: QuizRow[] = (quizzes as any[]).map((q) => ({
+  const allRows: QuizRow[] = (quizzes as any[]).map((q) => ({
     id: q.id,
     title: q.title,
     status: q.status as QuizStatus,
@@ -86,45 +117,46 @@ export default function TestCenterSessionsPage() {
     questionCount: questionCountMap[q.id] ?? 0,
   }));
 
-  const totalQuizzes = rows.length;
-  const publishedCount = rows.filter((r) => r.status === "published").length;
-  const draftCount = rows.filter((r) => r.status === "draft").length;
+  const rows = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return allRows;
+    return allRows.filter((r) => r.title.toLowerCase().includes(q));
+  }, [allRows, search]);
+
+  const totalQuizzes = allRows.length;
+  const publishedCount = allRows.filter((r) => r.status === "published").length;
+  const draftCount = allRows.filter((r) => r.status === "draft").length;
   const totalAttempts = attempts.length;
+
+  const handleDelete = async (id: string) => {
+    const ok = await confirmDialog({ title: "Архив кардан?", description: "Тест архив карда мешавад ва аз рӯйхат мебарояд." });
+    if (ok) archive.mutate(id);
+  };
 
   return (
     <div className="space-y-5">
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <SmartStatCard
-          label="Ҳамаи тестҳо"
-          value={totalQuizzes}
-          icon={ClipboardList}
-          tone="blue"
-          loading={isLoading}
-        />
-        <SmartStatCard
-          label="Нашршуда"
-          value={publishedCount}
-          icon={CheckCircle}
-          tone="green"
-          loading={isLoading}
-        />
-        <SmartStatCard
-          label="Дастнавис"
-          value={draftCount}
-          icon={FileEdit}
-          tone="amber"
-          loading={isLoading}
-        />
-        <SmartStatCard
-          label="Умумии кӯшишҳо"
-          value={totalAttempts}
-          icon={RefreshCw}
-          tone="violet"
-          loading={isLoading}
-        />
+        <SmartStatCard label="Ҳамаи тестҳо" value={totalQuizzes} icon={ClipboardList} tone="blue" loading={isLoading} />
+        <SmartStatCard label="Нашршуда" value={publishedCount} icon={CheckCircle} tone="green" loading={isLoading} />
+        <SmartStatCard label="Дастнавис" value={draftCount} icon={FileEdit} tone="amber" loading={isLoading} />
+        <SmartStatCard label="Умумии кӯшишҳо" value={totalAttempts} icon={RefreshCw} tone="violet" loading={isLoading} />
       </div>
 
-      <SmartCard title="Сесияҳои тестӣ" number="01">
+      <SmartCard
+        title="Сесияҳои тестӣ"
+        number="01"
+        action={
+          <div className="relative">
+            <Search className="absolute left-2.5 top-2 h-3.5 w-3.5 text-muted-foreground" />
+            <Input
+              className="h-8 pl-8 text-xs w-48"
+              placeholder="Ҷустуҷӯ…"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
+        }
+      >
         <SmartTable
           rows={rows}
           rowKey={(r) => r.id}
@@ -162,13 +194,53 @@ export default function TestCenterSessionsPage() {
             {
               key: "created_at",
               header: "Сана",
-              width: "110px",
+              width: "100px",
               render: (r) => (
-                <span className="text-xs">
-                  {format(new Date(r.created_at), "dd.MM.yyyy")}
-                </span>
+                <span className="text-xs">{format(new Date(r.created_at), "dd.MM.yyyy")}</span>
               ),
             },
+            ...(canManage
+              ? [{
+                  key: "actions",
+                  header: "Амал",
+                  width: "120px",
+                  render: (r: QuizRow) => (
+                    <div className="flex gap-1">
+                      {r.status === "ready" && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="h-7 px-2 text-[10px] font-bold"
+                          disabled={updateStatus.isPending}
+                          onClick={() => updateStatus.mutate({ id: r.id, status: "published" })}
+                        >
+                          <Play className="h-3 w-3 mr-0.5" />Нашр
+                        </Button>
+                      )}
+                      {r.status === "published" && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="h-7 px-2 text-[10px] font-bold"
+                          disabled={updateStatus.isPending}
+                          onClick={() => updateStatus.mutate({ id: r.id, status: "draft" })}
+                        >
+                          <EyeOff className="h-3 w-3 mr-0.5" />Пинҳон
+                        </Button>
+                      )}
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        className="h-7 w-7 text-destructive hover:text-destructive"
+                        disabled={archive.isPending}
+                        onClick={() => handleDelete(r.id)}
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </Button>
+                    </div>
+                  ),
+                }]
+              : []),
           ]}
         />
       </SmartCard>
