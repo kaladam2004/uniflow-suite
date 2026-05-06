@@ -43,14 +43,22 @@ export default function HodSyllabiPage() {
   });
 
   const review = useMutation({
-    mutationFn: async ({ id, status }: { id: string; status: string }) => {
-      const update: any = { status };
+    mutationFn: async ({ id, status, notes }: { id: string; status: string; notes?: string }) => {
+      const update: any = { status, reviewed_by: user!.id, reviewed_at: new Date().toISOString() };
+      if (notes) update.review_notes = notes;
       if (status === "approved") { update.approved_by = user!.id; update.approved_at = new Date().toISOString(); }
       const { error } = await supabase.from("syllabi").update(update).eq("id", id);
       if (error) throw error;
     },
     onSuccess: () => { qc.invalidateQueries({ queryKey: ["hod-syllabi-all"] }); toast.success("Сабт шуд"); },
+    onError: (e: any) => toast.error(e?.message ?? "Хатогӣ"),
   });
+
+  const handleReject = (id: string) => {
+    const notes = window.prompt("Сабаби рад кардан:");
+    if (notes === null) return;
+    review.mutate({ id, status: "rejected", notes: notes.trim() || "Бе сабаб" });
+  };
 
   const filterBy = (status: string) => (syllabi as any[]).filter((s) => s.status === status);
 
@@ -120,7 +128,7 @@ export default function HodSyllabiPage() {
                           size="sm" 
                           variant="ghost" 
                           className="h-8 rounded-lg text-rose-600 hover:bg-rose-50 font-bold text-[11px]" 
-                          onClick={() => review.mutate({ id: s.id, status: "rejected" })}
+                          onClick={() => handleReject(s.id)}
                         >
                           <XCircle className="h-3.5 w-3.5 mr-1" /> Рад
                         </Button>
