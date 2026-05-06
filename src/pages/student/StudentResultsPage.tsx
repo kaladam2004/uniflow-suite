@@ -1,18 +1,23 @@
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { FileSpreadsheet, TrendingUp, Award, BookOpen } from "lucide-react";
-import { Skeleton } from "@/components/ui/skeleton";
+import { FileSpreadsheet, TrendingUp, Award, BookOpen, XCircle } from "lucide-react";
+import { cn } from "@/lib/utils";
 
-const GRADE_COLORS: Record<string, string> = {
-  A: "bg-emerald-100 text-emerald-800 border-emerald-200",
-  B: "bg-blue-100 text-blue-800 border-blue-200",
-  C: "bg-amber-100 text-amber-800 border-amber-200",
-  D: "bg-orange-100 text-orange-800 border-orange-200",
-  F: "bg-rose-100 text-rose-800 border-rose-200",
+const LETTER_ACCENT: Record<string, string> = {
+  A: "nx-accent-emerald",
+  B: "nx-accent-cyan",
+  C: "nx-accent-amber",
+  D: "nx-accent-amber",
+  F: "nx-accent-rose",
+};
+
+const LETTER_BADGE: Record<string, string> = {
+  A: "nx-badge-emerald",
+  B: "nx-badge-indigo",
+  C: "nx-badge-amber",
+  D: "nx-badge-amber",
+  F: "nx-badge-rose",
 };
 
 export default function StudentResultsPage() {
@@ -48,125 +53,138 @@ export default function StudentResultsPage() {
     ? (validGrades.reduce((s: number, r: any) => s + r.numeric_grade, 0) / validGrades.length).toFixed(2)
     : "0.00";
 
-  // Group by semester
   const bySemester: Record<string, any[]> = {};
   results.forEach((r: any) => {
-    const key = `${r.semester?.academic_year?.name ?? "—"} • ${r.semester?.type === "fall" ? "Тирамоҳ" : "Баҳор"}`;
+    const key = `${r.semester?.academic_year?.name ?? "—"} · ${r.semester?.type === "fall" ? "Тирамоҳ" : "Баҳор"}`;
     if (!bySemester[key]) bySemester[key] = [];
     bySemester[key].push(r);
   });
 
+  const stats = [
+    { icon: <TrendingUp className="h-5 w-5" />, label: "GPA МИЁНА", value: gpa, accent: parseFloat(gpa) >= 4.5 ? "nx-accent-emerald" : parseFloat(gpa) >= 3.5 ? "nx-accent-cyan" : "nx-accent-amber" },
+    { icon: <Award className="h-5 w-5" />, label: "КРЕДИТҲО", value: totalCredits, accent: "nx-accent-violet" },
+    { icon: <BookOpen className="h-5 w-5" />, label: "ГУЗАШТ", value: passed, accent: "nx-accent-emerald" },
+    { icon: <XCircle className="h-5 w-5" />, label: "АФТИД", value: failed, accent: failed > 0 ? "nx-accent-rose" : "nx-accent-indigo" },
+  ];
+
   return (
-    <div className="space-y-6 max-w-6xl">
-      <div className="flex items-center gap-3">
-        <div className="h-12 w-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center">
-          <FileSpreadsheet className="h-6 w-6" />
+    <div className="space-y-5 max-w-6xl">
+      {/* Header */}
+      <div className="flex items-center gap-3 nx-fade-up">
+        <div className="w-11 h-11 rounded-2xl nx-accent-violet flex items-center justify-center">
+          <FileSpreadsheet className="h-5 w-5" />
         </div>
         <div>
-          <h1 className="text-2xl font-extrabold tracking-tight">Натиҷаҳои ман</h1>
-          <p className="text-sm text-muted-foreground">Баҳои нихоии ҳамаи фанҳо</p>
+          <p className="text-fluid-lg font-black tracking-tight" style={{ color: "hsl(var(--foreground))" }}>
+            Натиҷаҳои ман
+          </p>
+          <p className="text-[12px]" style={{ color: "hsl(var(--muted-foreground))" }}>
+            Баҳои нихоии ҳамаи фанҳо
+          </p>
         </div>
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <Card className="border-none shadow-premium">
-          <CardContent className="p-5">
-            <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center"><TrendingUp className="h-5 w-5" /></div>
-              <div>
-                <p className="text-xs uppercase font-bold text-muted-foreground">GPA</p>
-                <p className="text-2xl font-black">{gpa}</p>
-              </div>
+      {/* Stats */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        {stats.map((s, i) => (
+          <div key={i} className="nx-card nx-stat p-5 nx-fade-up" style={{ animationDelay: `${i * 60}ms` }}>
+            <div className="flex items-start justify-between mb-4">
+              <div className={cn("nx-stat-icon", s.accent)}>{s.icon}</div>
             </div>
-          </CardContent>
-        </Card>
-        <Card className="border-none shadow-premium">
-          <CardContent className="p-5">
-            <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center"><Award className="h-5 w-5" /></div>
-              <div>
-                <p className="text-xs uppercase font-bold text-muted-foreground">Кредитҳо</p>
-                <p className="text-2xl font-black">{totalCredits}</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-        <Card className="border-none shadow-premium">
-          <CardContent className="p-5">
-            <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center"><BookOpen className="h-5 w-5" /></div>
-              <div>
-                <p className="text-xs uppercase font-bold text-muted-foreground">Гузашт</p>
-                <p className="text-2xl font-black text-emerald-600">{passed}</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-        <Card className="border-none shadow-premium">
-          <CardContent className="p-5">
-            <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center"><BookOpen className="h-5 w-5" /></div>
-              <div>
-                <p className="text-xs uppercase font-bold text-muted-foreground">Афтид</p>
-                <p className="text-2xl font-black text-rose-600">{failed}</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+            <div className="nx-stat-value mb-1">{s.value}</div>
+            <div className="nx-stat-label">{s.label}</div>
+          </div>
+        ))}
       </div>
 
+      {/* Results by semester */}
       {isLoading ? (
-        <Skeleton className="h-64 w-full" />
+        <div className="nx-card p-8 flex items-center justify-center">
+          <div className="w-8 h-8 rounded-xl nx-accent-indigo animate-pulse" />
+        </div>
       ) : results.length === 0 ? (
-        <Card className="p-12 text-center">
-          <FileSpreadsheet className="h-12 w-12 mx-auto text-muted-foreground mb-4 opacity-30" />
-          <h3 className="font-semibold">Натиҷа нест</h3>
-          <p className="text-sm text-muted-foreground">Натиҷаҳои нихоии шумо пас аз сессия дар ин ҷо нишон дода мешаванд.</p>
-        </Card>
+        <div className="nx-card p-14 flex flex-col items-center justify-center gap-3">
+          <FileSpreadsheet className="h-10 w-10 opacity-20" style={{ color: "hsl(var(--nx-t3))" }} />
+          <p className="text-sm font-semibold" style={{ color: "hsl(var(--nx-t2))" }}>Натиҷа нест</p>
+          <p className="text-xs text-center" style={{ color: "hsl(var(--nx-t4))" }}>
+            Натиҷаҳои нихоии шумо пас аз сессия дар ин ҷо нишон дода мешаванд.
+          </p>
+        </div>
       ) : (
-        Object.entries(bySemester).map(([sem, items]) => (
-          <Card key={sem} className="border-none shadow-premium bg-white overflow-hidden">
-            <CardHeader className="bg-muted/30 border-b">
-              <CardTitle className="text-base">{sem}</CardTitle>
-            </CardHeader>
-            <CardContent className="p-0">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Фан</TableHead>
-                    <TableHead className="text-center">Кредит</TableHead>
-                    <TableHead className="text-center">R1</TableHead>
-                    <TableHead className="text-center">R2</TableHead>
-                    <TableHead className="text-center">Имтиҳон</TableHead>
-                    <TableHead className="text-center">Итоғӣ</TableHead>
-                    <TableHead className="text-center">Баҳо</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {items.map((r: any) => (
-                    <TableRow key={r.id}>
-                      <TableCell className="font-medium text-sm">
-                        {r.subject?.name_tg}
-                        <div className="text-[10px] text-muted-foreground font-mono">{r.subject?.code}</div>
-                      </TableCell>
-                      <TableCell className="text-center text-sm">{r.subject?.credits ?? "—"}</TableCell>
-                      <TableCell className="text-center text-sm">{r.r1_score ?? "—"}</TableCell>
-                      <TableCell className="text-center text-sm">{r.r2_score ?? "—"}</TableCell>
-                      <TableCell className="text-center text-sm">{r.exam_score ?? "—"}</TableCell>
-                      <TableCell className="text-center font-bold">{r.final_score?.toFixed(1) ?? "—"}</TableCell>
-                      <TableCell className="text-center">
+        Object.entries(bySemester).map(([sem, items], idx) => (
+          <div key={sem} className="nx-card overflow-hidden nx-fade-up" style={{ animationDelay: `${240 + idx * 80}ms` }}>
+            {/* Semester header */}
+            <div
+              className="px-5 py-3 flex items-center gap-2"
+              style={{ borderBottom: "1px solid hsl(var(--nx-line))", background: "hsl(var(--nx-overlay) / 0.4)" }}
+            >
+              <span className="w-2 h-2 rounded-full" style={{ background: "hsl(var(--nx-indigo))" }} />
+              <p className="text-[12px] font-bold" style={{ color: "hsl(var(--nx-t2))" }}>{sem}</p>
+              <span className="ml-auto nx-badge nx-badge-indigo">{items.length} ФАН</span>
+            </div>
+
+            {/* Table */}
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr style={{ borderBottom: "1px solid hsl(var(--nx-line))" }}>
+                    {["Фан", "Кредит", "R1", "R2", "Имтиҳон", "Итоғӣ", "Баҳо"].map((h) => (
+                      <th
+                        key={h}
+                        className="px-4 py-3 text-left text-[10px] font-black uppercase tracking-widest"
+                        style={{ color: "hsl(var(--nx-t4))" }}
+                      >
+                        {h}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {items.map((r: any, ri: number) => (
+                    <tr
+                      key={r.id}
+                      style={{
+                        borderBottom: ri < items.length - 1 ? "1px solid hsl(var(--nx-line))" : "none",
+                        transition: "background 150ms",
+                      }}
+                      className="group hover:bg-[hsl(var(--nx-overlay)/0.3)]"
+                    >
+                      <td className="px-4 py-3">
+                        <p className="font-semibold text-[13px]" style={{ color: "hsl(var(--nx-t1))" }}>
+                          {r.subject?.name_tg}
+                        </p>
+                        <p className="text-[10px] font-mono mt-0.5" style={{ color: "hsl(var(--nx-t4))" }}>
+                          {r.subject?.code}
+                        </p>
+                      </td>
+                      <td className="px-4 py-3 text-center text-[13px]" style={{ color: "hsl(var(--nx-t2))" }}>
+                        {r.subject?.credits ?? "—"}
+                      </td>
+                      <td className="px-4 py-3 text-center text-[13px]" style={{ color: "hsl(var(--nx-t2))" }}>
+                        {r.r1_score ?? "—"}
+                      </td>
+                      <td className="px-4 py-3 text-center text-[13px]" style={{ color: "hsl(var(--nx-t2))" }}>
+                        {r.r2_score ?? "—"}
+                      </td>
+                      <td className="px-4 py-3 text-center text-[13px]" style={{ color: "hsl(var(--nx-t2))" }}>
+                        {r.exam_score ?? "—"}
+                      </td>
+                      <td className="px-4 py-3 text-center font-bold text-[13px]" style={{ color: "hsl(var(--nx-t1))" }}>
+                        {r.final_score?.toFixed(1) ?? "—"}
+                      </td>
+                      <td className="px-4 py-3 text-center">
                         {r.letter_grade ? (
-                          <Badge variant="outline" className={`${GRADE_COLORS[r.letter_grade] ?? ""} font-bold`}>
-                            {r.letter_grade} ({r.numeric_grade})
-                          </Badge>
+                          <span className={cn("nx-badge font-bold", LETTER_BADGE[r.letter_grade] ?? "nx-badge-indigo")}>
+                            {r.letter_grade} · {r.numeric_grade}
+                          </span>
                         ) : "—"}
-                      </TableCell>
-                    </TableRow>
+                      </td>
+                    </tr>
                   ))}
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
+                </tbody>
+              </table>
+            </div>
+          </div>
         ))
       )}
     </div>

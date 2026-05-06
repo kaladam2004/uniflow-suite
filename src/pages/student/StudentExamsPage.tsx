@@ -1,11 +1,9 @@
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { GraduationCap, CalendarDays, MapPin, Clock, AlertCircle, CheckCircle2 } from "lucide-react";
-import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
+import { useState } from "react";
 
 const SESSION_LABELS: Record<string, string> = {
   regular: "Сессияи асосӣ",
@@ -15,6 +13,7 @@ const SESSION_LABELS: Record<string, string> = {
 
 export default function StudentExamsPage() {
   const { user } = useAuth();
+  const [tab, setTab] = useState<"upcoming" | "past">("upcoming");
 
   const { data: student } = useQuery({
     queryKey: ["student-self-mini", user?.id],
@@ -57,115 +56,208 @@ export default function StudentExamsPage() {
   const now = new Date();
   const upcoming = exams.filter((e: any) => new Date(e.exam_date) >= now && !e.result);
   const past = exams.filter((e: any) => new Date(e.exam_date) < now || e.result);
+  const list = tab === "upcoming" ? upcoming : past;
 
   return (
-    <div className="space-y-6 max-w-5xl">
-      <div className="flex items-center gap-3">
-        <div className="h-12 w-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center">
-          <GraduationCap className="h-6 w-6" />
+    <div className="space-y-5 max-w-5xl">
+      {/* Header */}
+      <div className="flex items-center gap-3 nx-fade-up">
+        <div className="w-11 h-11 rounded-2xl nx-accent-amber flex items-center justify-center">
+          <GraduationCap className="h-5 w-5" />
         </div>
         <div>
-          <h1 className="text-2xl font-extrabold tracking-tight">Имтиҳонҳои ман</h1>
-          <p className="text-sm text-muted-foreground">Ҷадвал ва натиҷаҳои сессия</p>
+          <p className="text-fluid-lg font-black tracking-tight" style={{ color: "hsl(var(--foreground))" }}>
+            Имтиҳонҳои ман
+          </p>
+          <p className="text-[12px]" style={{ color: "hsl(var(--muted-foreground))" }}>
+            Ҷадвал ва натиҷаҳои сессия
+          </p>
         </div>
       </div>
 
-      <Tabs defaultValue="upcoming">
-        <TabsList>
-          <TabsTrigger value="upcoming">
-            <Clock className="h-3.5 w-3.5 mr-1.5" />Оянда
-            {upcoming.length > 0 && <Badge variant="secondary" className="ml-2 h-4 px-1.5 text-[10px]">{upcoming.length}</Badge>}
-          </TabsTrigger>
-          <TabsTrigger value="past">
-            <CheckCircle2 className="h-3.5 w-3.5 mr-1.5" />Гузашта
-            {past.length > 0 && <Badge variant="outline" className="ml-2 h-4 px-1.5 text-[10px]">{past.length}</Badge>}
-          </TabsTrigger>
-        </TabsList>
+      {/* Tab switcher */}
+      <div
+        className="flex gap-1 p-1 rounded-xl nx-fade-up w-fit"
+        style={{ background: "hsl(var(--nx-overlay) / 0.6)", border: "1px solid hsl(var(--nx-line))" }}
+      >
+        {(["upcoming", "past"] as const).map((t) => (
+          <button
+            key={t}
+            onClick={() => setTab(t)}
+            className={cn(
+              "flex items-center gap-2 px-4 py-2 rounded-lg text-[12px] font-bold transition-all duration-200",
+              tab === t
+                ? "text-white"
+                : "text-[hsl(var(--nx-t3))] hover:text-[hsl(var(--nx-t2))]"
+            )}
+            style={tab === t ? { background: "var(--gradient-primary)", boxShadow: "0 2px 10px hsl(262 83% 58% / 0.3)" } : {}}
+          >
+            {t === "upcoming" ? <Clock className="h-3.5 w-3.5" /> : <CheckCircle2 className="h-3.5 w-3.5" />}
+            {t === "upcoming" ? "Оянда" : "Гузашта"}
+            {t === "upcoming" && upcoming.length > 0 && (
+              <span className="nx-badge nx-badge-rose text-[9px] px-1.5 py-0">{upcoming.length}</span>
+            )}
+            {t === "past" && past.length > 0 && (
+              <span className="nx-badge nx-badge-indigo text-[9px] px-1.5 py-0">{past.length}</span>
+            )}
+          </button>
+        ))}
+      </div>
 
-        <TabsContent value="upcoming" className="space-y-3 mt-4">
-          {isLoading ? (
-            <>{[1, 2].map(i => <Skeleton key={i} className="h-24 w-full" />)}</>
-          ) : upcoming.length === 0 ? (
-            <Card className="p-12 text-center">
-              <Clock className="h-12 w-12 mx-auto text-muted-foreground mb-4 opacity-30" />
-              <h3 className="font-semibold">Имтиҳони оянда нест</h3>
-              <p className="text-sm text-muted-foreground">Ҳамаи имтиҳонҳои нашршуда дар поён нишон дода мешаванд.</p>
-            </Card>
-          ) : upcoming.map((e: any) => {
+      {/* Exam list */}
+      {isLoading ? (
+        <div className="space-y-3">
+          {[1, 2].map((i) => (
+            <div key={i} className="nx-card p-5 animate-pulse h-24" />
+          ))}
+        </div>
+      ) : list.length === 0 ? (
+        <div className="nx-card p-14 flex flex-col items-center justify-center gap-3">
+          {tab === "upcoming"
+            ? <Clock className="h-10 w-10 opacity-20" style={{ color: "hsl(var(--nx-t3))" }} />
+            : <CheckCircle2 className="h-10 w-10 opacity-20" style={{ color: "hsl(var(--nx-t3))" }} />
+          }
+          <p className="text-sm font-semibold" style={{ color: "hsl(var(--nx-t2))" }}>
+            {tab === "upcoming" ? "Имтиҳони оянда нест" : "Имтиҳони гузашта нест"}
+          </p>
+        </div>
+      ) : tab === "upcoming" ? (
+        <div className="space-y-3">
+          {list.map((e: any, i: number) => {
             const date = new Date(e.exam_date);
             const daysLeft = Math.ceil((date.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
             const isUrgent = daysLeft <= 3;
             return (
-              <Card key={e.id} className={`border-none shadow-premium ${isUrgent ? "ring-2 ring-amber-200 bg-amber-50/30" : "bg-white"}`}>
-                <CardContent className="p-5 flex items-start justify-between gap-4 flex-wrap">
-                  <div className="flex items-start gap-4 min-w-0 flex-1">
-                    <div className="h-14 w-14 rounded-xl bg-primary/10 text-primary flex flex-col items-center justify-center shrink-0">
-                      <span className="text-[10px] uppercase font-bold">{date.toLocaleDateString("tg-TJ", { month: "short" })}</span>
-                      <span className="text-xl font-extrabold leading-none">{date.getDate()}</span>
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="font-bold text-base">{e.subject?.name_tg}</p>
-                      <p className="text-xs text-muted-foreground">{e.subject?.code} • {e.subject?.credits} кредит</p>
-                      <div className="flex flex-wrap items-center gap-3 mt-2 text-xs text-muted-foreground">
-                        <span className="flex items-center gap-1"><Clock className="h-3 w-3" />{date.toLocaleTimeString("tg-TJ", { hour: "2-digit", minute: "2-digit" })} ({e.duration_minutes} дақ.)</span>
-                        {e.classroom && <span className="flex items-center gap-1"><MapPin className="h-3 w-3" />{e.classroom.building}-{e.classroom.number}</span>}
-                        {e.examiner && <span>👤 {e.examiner.last_name} {e.examiner.first_name}</span>}
-                      </div>
-                    </div>
-                  </div>
-                  <div className="flex flex-col items-end gap-2 shrink-0">
-                    <Badge variant="outline">{SESSION_LABELS[e.session] ?? e.session}</Badge>
-                    <span className={`text-xs font-bold ${isUrgent ? "text-amber-600" : "text-muted-foreground"}`}>
-                      {daysLeft === 0 ? "Имрӯз" : daysLeft === 1 ? "Пагоҳ" : `${daysLeft} рӯз монд`}
+              <div
+                key={e.id}
+                className="nx-card p-5 flex items-start justify-between gap-4 flex-wrap nx-fade-up"
+                style={{
+                  animationDelay: `${i * 60}ms`,
+                  ...(isUrgent ? { border: "1px solid hsl(var(--nx-amber) / 0.35)", background: "hsl(var(--nx-amber) / 0.04)" } : {}),
+                }}
+              >
+                <div className="flex items-start gap-4 min-w-0 flex-1">
+                  {/* Date block */}
+                  <div
+                    className="h-14 w-14 rounded-xl flex flex-col items-center justify-center flex-shrink-0"
+                    style={{ background: isUrgent ? "hsl(var(--nx-amber) / 0.12)" : "hsl(var(--nx-indigo) / 0.12)" }}
+                  >
+                    <span
+                      className="text-[9px] font-black uppercase"
+                      style={{ color: isUrgent ? "hsl(var(--nx-amber))" : "hsl(var(--nx-indigo))" }}
+                    >
+                      {date.toLocaleDateString("tg-TJ", { month: "short" })}
+                    </span>
+                    <span
+                      className="text-xl font-extrabold leading-none"
+                      style={{ color: isUrgent ? "hsl(var(--nx-amber))" : "hsl(var(--nx-indigo))" }}
+                    >
+                      {date.getDate()}
                     </span>
                   </div>
-                </CardContent>
-              </Card>
+
+                  <div className="min-w-0 flex-1">
+                    <p className="font-bold text-[14px]" style={{ color: "hsl(var(--nx-t1))" }}>
+                      {e.subject?.name_tg}
+                    </p>
+                    <p className="text-[11px] mt-0.5" style={{ color: "hsl(var(--nx-t4))" }}>
+                      {e.subject?.code} · {e.subject?.credits} кредит
+                    </p>
+                    <div className="flex flex-wrap items-center gap-3 mt-2">
+                      <span className="flex items-center gap-1 text-[11px]" style={{ color: "hsl(var(--nx-t3))" }}>
+                        <Clock className="h-3 w-3" />
+                        {date.toLocaleTimeString("tg-TJ", { hour: "2-digit", minute: "2-digit" })}
+                        <span className="opacity-60">({e.duration_minutes} дақ.)</span>
+                      </span>
+                      {e.classroom && (
+                        <span className="flex items-center gap-1 text-[11px]" style={{ color: "hsl(var(--nx-t3))" }}>
+                          <MapPin className="h-3 w-3" />
+                          {e.classroom.building}-{e.classroom.number}
+                        </span>
+                      )}
+                      {e.examiner && (
+                        <span className="text-[11px]" style={{ color: "hsl(var(--nx-t3))" }}>
+                          {e.examiner.last_name} {e.examiner.first_name}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex flex-col items-end gap-2 flex-shrink-0">
+                  <span className={cn("nx-badge", isUrgent ? "nx-badge-amber" : "nx-badge-indigo")}>
+                    {SESSION_LABELS[e.session] ?? e.session}
+                  </span>
+                  <span
+                    className="text-[11px] font-bold"
+                    style={{ color: isUrgent ? "hsl(var(--nx-amber))" : "hsl(var(--nx-t4))" }}
+                  >
+                    {daysLeft === 0 ? "ИМРӮЗ" : daysLeft === 1 ? "ПАГОҲ" : `${daysLeft} РӮЗ МОНД`}
+                  </span>
+                </div>
+              </div>
             );
           })}
-        </TabsContent>
-
-        <TabsContent value="past" className="space-y-3 mt-4">
-          {past.length === 0 ? (
-            <Card className="p-12 text-center">
-              <CheckCircle2 className="h-12 w-12 mx-auto text-muted-foreground mb-4 opacity-30" />
-              <p className="text-sm text-muted-foreground">Имтиҳони гузашта нест</p>
-            </Card>
-          ) : past.map((e: any) => {
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {list.map((e: any, i: number) => {
             const r = e.result;
             const passed = r && r.score !== null && Number(r.score) >= 50;
             return (
-              <Card key={e.id} className="border-none shadow-premium bg-white">
-                <CardContent className="p-5 flex items-center justify-between gap-4 flex-wrap">
-                  <div className="flex items-center gap-3 min-w-0 flex-1">
-                    <div className={`h-12 w-12 rounded-xl flex items-center justify-center shrink-0 ${
-                      r?.is_absent ? "bg-muted text-muted-foreground" : passed ? "bg-emerald-100 text-emerald-600" : r ? "bg-rose-100 text-rose-600" : "bg-muted"
-                    }`}>
-                      {r?.is_absent ? <AlertCircle className="h-5 w-5" /> : passed ? <CheckCircle2 className="h-5 w-5" /> : <GraduationCap className="h-5 w-5" />}
-                    </div>
-                    <div className="min-w-0">
-                      <p className="font-bold text-sm">{e.subject?.name_tg}</p>
-                      <p className="text-xs text-muted-foreground">{new Date(e.exam_date).toLocaleDateString("tg-TJ")} • {SESSION_LABELS[e.session]}</p>
-                    </div>
-                  </div>
-                  <div className="text-right">
-                    {r?.is_absent ? (
-                      <Badge variant="secondary">Ғоиб</Badge>
-                    ) : r?.score !== null && r?.score !== undefined ? (
-                      <div className="flex items-center gap-2">
-                        <span className={`text-2xl font-black ${passed ? "text-emerald-600" : "text-rose-600"}`}>{Number(r.score).toFixed(1)}</span>
-                        <Badge variant={passed ? "default" : "destructive"}>{passed ? "Гузашт" : "Афтид"}</Badge>
-                      </div>
-                    ) : (
-                      <Badge variant="outline">Дар интизорӣ</Badge>
+              <div
+                key={e.id}
+                className="nx-card p-4 flex items-center justify-between gap-4 flex-wrap nx-fade-up"
+                style={{ animationDelay: `${i * 60}ms` }}
+              >
+                <div className="flex items-center gap-3 min-w-0 flex-1">
+                  <div
+                    className={cn(
+                      "h-11 w-11 rounded-xl flex items-center justify-center flex-shrink-0",
+                      r?.is_absent ? "nx-accent-rose" : passed ? "nx-accent-emerald" : r ? "nx-accent-rose" : "nx-accent-indigo"
                     )}
+                  >
+                    {r?.is_absent
+                      ? <AlertCircle className="h-4.5 w-4.5" />
+                      : passed
+                      ? <CheckCircle2 className="h-4.5 w-4.5" />
+                      : <GraduationCap className="h-4.5 w-4.5" />
+                    }
                   </div>
-                </CardContent>
-              </Card>
+                  <div className="min-w-0">
+                    <p className="font-bold text-[13px]" style={{ color: "hsl(var(--nx-t1))" }}>
+                      {e.subject?.name_tg}
+                    </p>
+                    <p className="text-[10px] mt-0.5" style={{ color: "hsl(var(--nx-t4))" }}>
+                      {new Date(e.exam_date).toLocaleDateString("tg-TJ")} · {SESSION_LABELS[e.session]}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="text-right flex-shrink-0">
+                  {r?.is_absent ? (
+                    <span className="nx-badge nx-badge-rose">ҒОИБ</span>
+                  ) : r?.score !== null && r?.score !== undefined ? (
+                    <div className="flex items-center gap-2">
+                      <span
+                        className="text-xl font-black"
+                        style={{ color: passed ? "hsl(var(--nx-emerald))" : "hsl(var(--nx-rose))" }}
+                      >
+                        {Number(r.score).toFixed(1)}
+                      </span>
+                      <span className={cn("nx-badge", passed ? "nx-badge-emerald" : "nx-badge-rose")}>
+                        {passed ? "ГУЗАШТ" : "АФТИД"}
+                      </span>
+                    </div>
+                  ) : (
+                    <span className="nx-badge nx-badge-indigo">ДАР ИНТИЗОРӢ</span>
+                  )}
+                </div>
+              </div>
             );
           })}
-        </TabsContent>
-      </Tabs>
+        </div>
+      )}
     </div>
   );
 }

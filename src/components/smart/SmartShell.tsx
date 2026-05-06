@@ -59,17 +59,15 @@ export function SmartShell({
     return () => window.removeEventListener("keydown", handler);
   }, []);
 
+  const TOPBAR_BG = "linear-gradient(90deg, hsl(252 60% 18%) 0%, hsl(248 55% 14%) 100%)";
+  const TOPBAR_BORDER = "1px solid hsl(252 45% 24%)";
+
   return (
     <TooltipProvider delayDuration={200}>
-      <div className={cn("flex min-h-screen w-full relative overflow-hidden bg-[hsl(var(--background))]", className)}>
-        {/* Aurora brand ambient orbs */}
-        <div className="absolute top-0 left-0 w-full h-full pointer-events-none z-0"
-          style={{
-            background: "radial-gradient(ellipse 60% 40% at 80% 0%, hsl(262 83% 58% / 0.04) 0%, transparent 60%), radial-gradient(ellipse 50% 30% at 10% 100%, hsl(25 95% 55% / 0.03) 0%, transparent 60%)"
-          }}
-        />
+      {/* h-screen + overflow-hidden: only main scrolls, sidebar scrolls independently */}
+      <div className={cn("flex h-screen w-full overflow-hidden", className)}>
 
-        {/* Desktop sidebar */}
+        {/* Desktop sidebar — has its own overflow-y-auto on the nav */}
         <SmartSidebar
           brand={brand}
           user={user}
@@ -78,23 +76,29 @@ export function SmartShell({
           collapsed={collapsed}
         />
 
-        <div className="flex min-w-0 flex-1 flex-col relative z-10">
-          {/* Topbar */}
-          <div className="flex items-center sticky top-0 z-30 bg-[hsl(var(--background)/0.95)] backdrop-blur-md border-b border-[hsl(var(--border))]" style={{ boxShadow: "var(--shadow-soft)" }}>
+        {/* Right column: topbar (fixed height) + scrollable main */}
+        <div className="flex min-w-0 flex-1 flex-col bg-[hsl(var(--background))] overflow-hidden">
+
+          {/* ── Topbar ── same dark-violet ecosystem as sidebar */}
+          <div
+            className="flex items-center flex-shrink-0 z-30"
+            style={{ background: TOPBAR_BG, borderBottom: TOPBAR_BORDER }}
+          >
             {/* Mobile menu */}
             <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
               <SheetTrigger asChild>
                 <button
                   type="button"
                   aria-label="Open menu"
-                  className="md:hidden grid h-14 w-14 place-items-center text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))] transition-colors"
+                  className="md:hidden grid h-14 w-14 place-items-center text-white/50 hover:text-white transition-colors"
                 >
                   <Menu className="h-5 w-5" strokeWidth={2} />
                 </button>
               </SheetTrigger>
               <SheetContent
                 side="left"
-                className="w-[280px] p-0 bg-[hsl(var(--background))] border-r border-[hsl(var(--border))]"
+                className="w-[280px] p-0"
+                style={{ background: "linear-gradient(180deg, hsl(252 60% 18%) 0%, hsl(248 55% 14%) 100%)", border: "none" }}
               >
                 <SheetTitle className="sr-only">Navigation</SheetTitle>
                 <SmartSidebar
@@ -107,14 +111,14 @@ export function SmartShell({
               </SheetContent>
             </Sheet>
 
-            {/* Desktop collapse toggle */}
+            {/* Desktop collapse toggle — styled for dark topbar */}
             <Tooltip>
               <TooltipTrigger asChild>
                 <button
                   type="button"
                   aria-label={collapsed ? "Sidebar-ро кушоед" : "Sidebar-ро пинҳон кунед"}
                   onClick={() => setCollapsed((c) => !c)}
-                  className="hidden md:grid h-14 w-12 place-items-center text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--primary))] hover:bg-[hsl(var(--accent))] transition-all duration-300"
+                  className="hidden md:grid h-14 w-12 place-items-center text-white/40 hover:text-white hover:bg-white/5 transition-all duration-200"
                 >
                   {collapsed ? (
                     <PanelLeftOpen className="h-4 w-4" strokeWidth={1.75} />
@@ -123,7 +127,7 @@ export function SmartShell({
                   )}
                 </button>
               </TooltipTrigger>
-              <TooltipContent side="bottom" className="text-[10px] bg-[hsl(var(--card))] border-[hsl(var(--border))] text-[hsl(var(--foreground))] shadow-md">
+              <TooltipContent side="bottom" className="text-[10px] bg-[hsl(252_55%_14%)] border-white/10 text-white shadow-xl">
                 {collapsed ? "Кушодан" : "Пинҳон кардан"}{" "}
                 <span className="ml-1 opacity-40 font-mono">⌘B</span>
               </TooltipContent>
@@ -135,18 +139,20 @@ export function SmartShell({
           </div>
 
           <SmartCommandPalette items={items} open={paletteOpen} onOpenChange={setPaletteOpen} />
-
           <MobileBottomNav />
-          <main className="flex-1 overflow-y-auto custom-scrollbar">
-            <div className="px-4 md:px-6 py-6 md:py-10 max-w-[1600px] mx-auto w-full">
-              <div className="mb-12 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-6">
+
+          {/* ── Scrollable content — only this area scrolls ── */}
+          <main className="flex-1 overflow-y-auto custom-scrollbar min-h-0">
+            <div className="px-4 md:px-8 py-6 md:py-8 max-w-[1600px] mx-auto w-full">
+              {/* Page title strip */}
+              <div className="mb-8 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
                 <div className="min-w-0">
                   <h1 className="text-fluid-2xl font-black tracking-tight text-[hsl(var(--foreground))] truncate">
                     {pageTitle}
                   </h1>
                   {pageSubtitle && (
-                    <p className="text-fluid-sm font-medium text-[hsl(var(--muted-foreground))] mt-2 flex items-center gap-2">
-                      <span className="h-px w-6 bg-[hsl(var(--border))]" />
+                    <p className="text-fluid-sm font-medium text-[hsl(var(--muted-foreground))] mt-1.5 flex items-center gap-2">
+                      <span className="h-px w-5 bg-[hsl(var(--border))]" />
                       {pageSubtitle}
                     </p>
                   )}
@@ -158,7 +164,7 @@ export function SmartShell({
                 )}
               </div>
 
-              <div className="animate-in fade-in slide-in-from-bottom-6 duration-700 ease-out">
+              <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 ease-out">
                 {children}
               </div>
             </div>

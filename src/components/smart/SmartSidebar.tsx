@@ -52,8 +52,8 @@ export function SmartSidebar({
           "flex flex-col transition-all duration-500 ease-in-out relative z-40",
           variant === "desktop"
             ? isCollapsed
-              ? "hidden w-[72px] shrink-0 md:flex"
-              : "hidden w-[260px] shrink-0 md:flex"
+              ? "hidden w-[72px] shrink-0 md:flex h-full"
+              : "hidden w-[260px] shrink-0 md:flex h-full"
             : "w-full h-full",
         )}
         style={{

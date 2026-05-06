@@ -1,16 +1,17 @@
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
-import { SmartCard, SmartStatCard } from "@/components/smart";
 import { Award, Trophy, Star, Flame, BookOpen, Shield } from "lucide-react";
+import { cn } from "@/lib/utils";
 
-interface Badge {
+interface BadgeDef {
   id: string;
   icon: React.ElementType;
   title: string;
   description: string;
   earned: boolean;
-  color: string;
+  accent: string;
+  badge: string;
 }
 
 export default function StudentBadgesPage() {
@@ -20,11 +21,7 @@ export default function StudentBadgesPage() {
     queryKey: ["badges-student", user?.id],
     enabled: !!user,
     queryFn: async () => {
-      const { data } = await supabase
-        .from("students")
-        .select("id")
-        .eq("user_id", user!.id)
-        .maybeSingle();
+      const { data } = await supabase.from("students").select("id").eq("user_id", user!.id).maybeSingle();
       return data;
     },
   });
@@ -33,10 +30,7 @@ export default function StudentBadgesPage() {
     queryKey: ["badges-att", student?.id],
     enabled: !!student?.id,
     queryFn: async () => {
-      const { data } = await supabase
-        .from("attendance")
-        .select("status")
-        .eq("student_id", student!.id);
+      const { data } = await supabase.from("attendance").select("status").eq("student_id", student!.id);
       return data ?? [];
     },
   });
@@ -45,10 +39,7 @@ export default function StudentBadgesPage() {
     queryKey: ["badges-ratings", student?.id],
     enabled: !!student?.id,
     queryFn: async () => {
-      const { data } = await supabase
-        .from("ratings")
-        .select("score, kind")
-        .eq("student_id", student!.id);
+      const { data } = await supabase.from("ratings").select("score, kind").eq("student_id", student!.id);
       return data ?? [];
     },
   });
@@ -57,10 +48,7 @@ export default function StudentBadgesPage() {
     queryKey: ["badges-quiz", student?.id],
     enabled: !!student?.id,
     queryFn: async () => {
-      const { data } = await supabase
-        .from("quiz_attempts")
-        .select("is_passed")
-        .eq("student_id", student!.id);
+      const { data } = await supabase.from("quiz_attempts").select("is_passed").eq("student_id", student!.id);
       return data ?? [];
     },
   });
@@ -69,139 +57,114 @@ export default function StudentBadgesPage() {
     queryKey: ["badges-results", student?.id],
     enabled: !!student?.id,
     queryFn: async () => {
-      const { data } = await supabase
-        .from("final_results")
-        .select("is_passed, letter_grade")
-        .eq("student_id", student!.id);
+      const { data } = await supabase.from("final_results").select("is_passed, letter_grade").eq("student_id", student!.id);
       return data ?? [];
     },
   });
 
-  // ── compute badge conditions ──────────────────────────────────
-  const totalAtt    = attRecords.length;
-  const presentAtt  = (attRecords as any[]).filter((a) => a.status === "present").length;
-  const attPct      = totalAtt > 0 ? Math.round((presentAtt / totalAtt) * 100) : 0;
-  const zeroAbsent  = totalAtt > 0 && presentAtt === totalAtt;
-
-  const avgRating   = ratings.length > 0
-    ? (ratings as any[]).reduce((s, r) => s + (r.score ?? 0), 0) / ratings.length
+  const totalAtt   = attRecords.length;
+  const presentAtt = (attRecords as any[]).filter((a) => a.status === "present").length;
+  const attPct     = totalAtt > 0 ? Math.round((presentAtt / totalAtt) * 100) : 0;
+  const zeroAbsent = totalAtt > 0 && presentAtt === totalAtt;
+  const avgRating  = (ratings as any[]).length > 0
+    ? (ratings as any[]).reduce((s, r) => s + (r.score ?? 0), 0) / (ratings as any[]).length
     : 0;
-  const hasR1andR2  = (ratings as any[]).some((r) => r.kind === "R1") &&
-                      (ratings as any[]).some((r) => r.kind === "R2");
-
-  const passedQuiz  = (quizAttempts as any[]).filter((a) => a.is_passed).length;
+  const hasR1andR2 = (ratings as any[]).some((r) => r.kind === "R1") && (ratings as any[]).some((r) => r.kind === "R2");
+  const passedQuiz = (quizAttempts as any[]).filter((a) => a.is_passed).length;
   const passedExams = (results as any[]).filter((r) => r.is_passed).length;
-  const hasAGrade   = (results as any[]).some((r) => r.letter_grade === "A");
+  const hasAGrade  = (results as any[]).some((r) => r.letter_grade === "A");
 
-  const earnedCount = [
-    attPct >= 90, zeroAbsent, avgRating >= 85, hasR1andR2,
-    passedQuiz >= 3, passedExams >= 1, hasAGrade,
-  ].filter(Boolean).length;
+  const badges: BadgeDef[] = [
+    { id: "attendant", icon: Flame,    title: "Давомдор",        description: `Иштирок ≥ 90% (ҳозир: ${attPct}%)`,            earned: attPct >= 90,     accent: "nx-accent-amber",   badge: "nx-badge-amber"   },
+    { id: "perfect",   icon: Shield,   title: "Беайб",           description: "Ягон ғоибии бесабаб нест",                      earned: zeroAbsent,       accent: "nx-accent-cyan",    badge: "nx-badge-indigo"  },
+    { id: "excellent", icon: Star,     title: "Аъло",            description: `Миёнаи баҳо ≥ 85 (ҳозир: ${avgRating.toFixed(1)})`, earned: avgRating >= 85, accent: "nx-accent-amber",  badge: "nx-badge-amber"   },
+    { id: "rated",     icon: BookOpen, title: "Рейтингӣ",        description: "R1 ва R2 ҳарду дода шудаанд",                   earned: hasR1andR2,       accent: "nx-accent-emerald", badge: "nx-badge-emerald" },
+    { id: "quiz",      icon: Trophy,   title: "Тест-чемпион",    description: `3 ва зиёда тест гузашт (ҳозир: ${passedQuiz})`, earned: passedQuiz >= 3,  accent: "nx-accent-violet",  badge: "nx-badge-indigo"  },
+    { id: "exampass",  icon: Award,    title: "Имтиҳонгузар",    description: "Ҳадди аққал 1 имтиҳони ниҳоӣ гузашта",          earned: passedExams >= 1, accent: "nx-accent-cyan",    badge: "nx-badge-indigo"  },
+    { id: "agrade",    icon: Trophy,   title: "Донишҷӯи аъло",   description: "Баҳои A дар натиҷаи ниҳоӣ",                    earned: hasAGrade,        accent: "nx-accent-amber",   badge: "nx-badge-amber"   },
+  ];
+  const earnedCount = badges.filter((b) => b.earned).length;
 
-  const badges: Badge[] = [
-    {
-      id: "attendant",
-      icon: Flame,
-      title: "Давомдор",
-      description: "Иштирок ≥ 90% (ҳозир: " + attPct + "%)",
-      earned: attPct >= 90,
-      color: "text-orange-500",
-    },
-    {
-      id: "perfect",
-      icon: Shield,
-      title: "Беайб",
-      description: "Ягон ғоибии бесабаб нест",
-      earned: zeroAbsent,
-      color: "text-blue-500",
-    },
-    {
-      id: "excellent",
-      icon: Star,
-      title: "Аъло",
-      description: "Миёнаи баҳо ≥ 85 (ҳозир: " + avgRating.toFixed(1) + ")",
-      earned: avgRating >= 85,
-      color: "text-yellow-500",
-    },
-    {
-      id: "rated",
-      icon: BookOpen,
-      title: "Рейтингӣ",
-      description: "R1 ва R2 ҳарду дода шудаанд",
-      earned: hasR1andR2,
-      color: "text-green-500",
-    },
-    {
-      id: "quiz",
-      icon: Trophy,
-      title: "Тест-чемпион",
-      description: "3 ва зиёда тест гузаштааст (ҳозир: " + passedQuiz + ")",
-      earned: passedQuiz >= 3,
-      color: "text-violet-500",
-    },
-    {
-      id: "exampass",
-      icon: Award,
-      title: "Имтиҳонгузар",
-      description: "Ҳадди аққал 1 имтиҳони ниҳоӣ гузашта",
-      earned: passedExams >= 1,
-      color: "text-cyan-500",
-    },
-    {
-      id: "agrade",
-      icon: Trophy,
-      title: "Донишҷӯи аъло (A)",
-      description: "Баҳои A дар натиҷаи ниҳоӣ",
-      earned: hasAGrade,
-      color: "text-amber-500",
-    },
+  const stats = [
+    { label: "ҲАМААШ",     value: badges.length,                  accent: "nx-accent-violet" },
+    { label: "ГИРИФТЕД",   value: earnedCount,                    accent: "nx-accent-amber"  },
+    { label: "БОҚИМОНДА",  value: badges.length - earnedCount,    accent: "nx-accent-rose"   },
+    { label: "ИШТИРОК",    value: `${attPct}%`,                   accent: attPct >= 90 ? "nx-accent-emerald" : "nx-accent-amber" },
   ];
 
   return (
-    <div className="space-y-5">
-      <div className="flex items-center gap-3">
-        <Award className="h-6 w-6 text-amber-500" />
+    <div className="space-y-5 max-w-4xl">
+      {/* Header */}
+      <div className="flex items-center gap-3 nx-fade-up">
+        <div className="w-11 h-11 rounded-2xl nx-accent-amber flex items-center justify-center">
+          <Award className="h-5 w-5" />
+        </div>
         <div>
-          <h2 className="text-xl font-bold">Бадҷҳо ва Дастовардҳо</h2>
-          <p className="text-sm text-muted-foreground">Дастовардҳои шумо дар асоси омори воқеӣ</p>
+          <p className="text-fluid-lg font-black tracking-tight" style={{ color: "hsl(var(--foreground))" }}>
+            Бадҷҳо ва Дастовардҳо
+          </p>
+          <p className="text-[12px]" style={{ color: "hsl(var(--muted-foreground))" }}>
+            Дастовардҳо дар асоси омори воқеӣ
+          </p>
         </div>
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <SmartStatCard label="Ҳамааш"      value={badges.length} icon={Award}  tone="violet" />
-        <SmartStatCard label="Гирифтаед"   value={earnedCount}   icon={Trophy} tone="amber"  />
-        <SmartStatCard label="Боқимонда"   value={badges.length - earnedCount} icon={Star} tone="blue" />
-        <SmartStatCard label="Иштирок %"   value={`${attPct}%`}  icon={Flame}  tone="green"  />
+      {/* Stats row */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        {stats.map((s, i) => (
+          <div key={i} className="nx-card nx-stat p-5 nx-fade-up" style={{ animationDelay: `${i * 60}ms` }}>
+            <div className={cn("nx-stat-icon mb-4", s.accent)}>
+              <Award className="h-5 w-5" />
+            </div>
+            <div className="nx-stat-value mb-1">{s.value}</div>
+            <div className="nx-stat-label">{s.label}</div>
+          </div>
+        ))}
       </div>
 
-      <SmartCard title="Бадҷҳои шумо" number="01">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {badges.map((b) => {
+      {/* Badge grid */}
+      <div className="nx-card p-5 nx-fade-up nx-fade-up-2">
+        <div className="flex items-center justify-between mb-5">
+          <p className="nx-section-title">Бадҷҳои шумо</p>
+          <span className="nx-badge nx-badge-amber">{earnedCount} / {badges.length}</span>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          {badges.map((b, i) => {
             const Icon = b.icon;
             return (
               <div
                 key={b.id}
-                className={`relative flex items-start gap-4 rounded-xl border p-4 transition-all ${
-                  b.earned
-                    ? "border-primary/30 bg-primary/5 shadow-sm"
-                    : "opacity-40 grayscale"
-                }`}
+                className={cn(
+                  "relative flex items-start gap-3 rounded-xl p-4 transition-all duration-200",
+                  b.earned ? "" : "opacity-40"
+                )}
+                style={{
+                  background: b.earned ? "hsl(var(--nx-overlay) / 0.5)" : "hsl(var(--nx-overlay) / 0.2)",
+                  border: b.earned ? "1px solid hsl(var(--nx-line-2))" : "1px dashed hsl(var(--nx-line))",
+                  animationDelay: `${i * 50 + 200}ms`,
+                }}
               >
-                <div className={`mt-0.5 flex-shrink-0 rounded-full border p-2.5 ${b.earned ? "border-primary/20 bg-primary/10" : "border-muted bg-muted"}`}>
-                  <Icon className={`h-5 w-5 ${b.earned ? b.color : "text-muted-foreground"}`} />
+                <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 mt-0.5", b.earned ? b.accent : "")}>
+                  <Icon className="h-5 w-5" />
                 </div>
-                <div>
-                  <div className="font-semibold text-sm">{b.title}</div>
-                  <div className="text-xs text-muted-foreground mt-0.5">{b.description}</div>
-                  {b.earned && (
-                    <div className="mt-1.5 text-xs font-medium text-green-600">✓ Гирифта шуд</div>
-                  )}
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <p className="font-bold text-[13px]" style={{ color: "hsl(var(--nx-t1))" }}>
+                      {b.title}
+                    </p>
+                    {b.earned && (
+                      <span className={cn("nx-badge text-[9px]", b.badge)}>ГИРИФТА</span>
+                    )}
+                  </div>
+                  <p className="text-[11px] mt-0.5 leading-relaxed" style={{ color: "hsl(var(--nx-t3))" }}>
+                    {b.description}
+                  </p>
                 </div>
               </div>
             );
           })}
         </div>
-      </SmartCard>
+      </div>
     </div>
   );
 }

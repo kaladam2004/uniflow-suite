@@ -2,11 +2,8 @@ import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { PageHeader } from "@/components/PageHeader";
-import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Loader2, Sparkles, Clock, FileText, Play } from "lucide-react";
+import { Sparkles, Clock, FileText, Play, RotateCcw } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 export default function StudentQuizListPage() {
   const { user } = useAuth();
@@ -39,14 +36,6 @@ export default function StudentQuizListPage() {
     enabled: !!user,
   });
 
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center py-20">
-        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-      </div>
-    );
-  }
-
   const attemptsByQuiz = new Map<string, any[]>();
   for (const a of data?.attempts ?? []) {
     const arr = attemptsByQuiz.get(a.quiz_set_id) ?? [];
@@ -55,57 +44,116 @@ export default function StudentQuizListPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <PageHeader title="Тестҳои ман" description="Тестҳои фаъол барои гурӯҳи шумо" />
-      {!data?.quizzes.length ? (
-        <Card className="border-dashed">
-          <CardContent className="py-16 text-center text-muted-foreground">
-            <Sparkles className="h-8 w-8 mx-auto mb-3 opacity-50" />
+    <div className="space-y-5 max-w-4xl">
+      {/* Header */}
+      <div className="flex items-center gap-3 nx-fade-up">
+        <div className="w-11 h-11 rounded-2xl nx-accent-violet flex items-center justify-center">
+          <Sparkles className="h-5 w-5" />
+        </div>
+        <div>
+          <p className="text-fluid-lg font-black tracking-tight" style={{ color: "hsl(var(--foreground))" }}>
+            AI Тестҳо
+          </p>
+          <p className="text-[12px]" style={{ color: "hsl(var(--muted-foreground))" }}>
+            Тестҳои фаъол барои гурӯҳи шумо
+          </p>
+        </div>
+      </div>
+
+      {isLoading ? (
+        <div className="space-y-3">
+          {[1, 2, 3].map((i) => (
+            <div key={i} className="nx-card p-5 animate-pulse h-24" />
+          ))}
+        </div>
+      ) : !data?.quizzes.length ? (
+        <div className="nx-card p-14 flex flex-col items-center justify-center gap-3">
+          <Sparkles className="h-10 w-10 opacity-20" style={{ color: "hsl(var(--nx-t3))" }} />
+          <p className="text-sm font-semibold" style={{ color: "hsl(var(--nx-t2))" }}>
             Ҳанӯз тести фаъол нест
-          </CardContent>
-        </Card>
+          </p>
+          <p className="text-xs" style={{ color: "hsl(var(--nx-t4))" }}>
+            Омӯзгор тест эълон кунад, дар ин ҷо нишон дода мешавад
+          </p>
+        </div>
       ) : (
-        <div className="grid gap-3">
-          {data.quizzes.map((q: any) => {
+        <div className="space-y-3">
+          {data.quizzes.map((q: any, i: number) => {
             const att = attemptsByQuiz.get(q.id) ?? [];
-            const inProg = att.find((a) => a.status === "in_progress");
+            const inProg = att.find((a: any) => a.status === "in_progress");
             const best = att
-              .filter((a) => a.status === "graded")
-              .sort((a, b) => (b.percent ?? 0) - (a.percent ?? 0))[0];
-            const used = att.filter((a) => a.status !== "in_progress").length;
+              .filter((a: any) => a.status === "graded")
+              .sort((a: any, b: any) => (b.percent ?? 0) - (a.percent ?? 0))[0];
+            const used = att.filter((a: any) => a.status !== "in_progress").length;
             const canStart = used < q.max_attempts || inProg;
 
             return (
-              <Card key={q.id}>
-                <CardContent className="p-5 flex items-center justify-between gap-4">
-                  <div className="min-w-0 flex-1">
-                    <h3 className="font-semibold mb-1">{q.title}</h3>
-                    {q.description && <p className="text-sm text-muted-foreground mb-2 line-clamp-1">{q.description}</p>}
-                    <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                      <span className="flex items-center gap-1"><FileText className="h-3 w-3" />{q.total_questions}</span>
-                      <span className="flex items-center gap-1"><Clock className="h-3 w-3" />{q.time_limit_min} дақ</span>
-                      <span className="uppercase">{q.language}</span>
-                      {q.subjects?.code && <Badge variant="outline" className="text-xs">{q.subjects.code}</Badge>}
-                    </div>
-                    {best && (
-                      <div className="mt-2 text-xs">
-                        Беҳтарин:{" "}
-                        <span className={best.is_passed ? "text-emerald-700 font-medium" : "text-red-700 font-medium"}>
-                          {best.percent}%
-                        </span>
-                        {" • "}
-                        {used}/{q.max_attempts} кӯшиш
-                      </div>
+              <div
+                key={q.id}
+                className="nx-card p-5 flex items-center justify-between gap-4 flex-wrap nx-fade-up"
+                style={{ animationDelay: `${i * 60}ms` }}
+              >
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2 flex-wrap mb-1">
+                    <p className="font-bold text-[14px]" style={{ color: "hsl(var(--nx-t1))" }}>
+                      {q.title}
+                    </p>
+                    {q.subjects?.code && (
+                      <span className="nx-badge nx-badge-indigo">{q.subjects.code}</span>
+                    )}
+                    {inProg && (
+                      <span className="nx-badge nx-badge-amber">ДАВОМ ДОРАД</span>
                     )}
                   </div>
-                  <Button asChild disabled={!canStart}>
-                    <Link to={`/student/quizzes/${q.id}/play`}>
-                      <Play className="h-4 w-4 mr-2" />
-                      {inProg ? "Идома" : "Сар кун"}
-                    </Link>
-                  </Button>
-                </CardContent>
-              </Card>
+                  {q.description && (
+                    <p className="text-[12px] line-clamp-1 mb-2" style={{ color: "hsl(var(--nx-t3))" }}>
+                      {q.description}
+                    </p>
+                  )}
+                  <div className="flex items-center gap-3">
+                    <span className="flex items-center gap-1 text-[11px]" style={{ color: "hsl(var(--nx-t4))" }}>
+                      <FileText className="h-3 w-3" />{q.total_questions} савол
+                    </span>
+                    <span className="flex items-center gap-1 text-[11px]" style={{ color: "hsl(var(--nx-t4))" }}>
+                      <Clock className="h-3 w-3" />{q.time_limit_min} дақ
+                    </span>
+                    <span className="text-[11px] uppercase font-mono" style={{ color: "hsl(var(--nx-t4))" }}>
+                      {q.language}
+                    </span>
+                  </div>
+                  {best && (
+                    <div className="mt-2 flex items-center gap-2">
+                      <span className="text-[11px]" style={{ color: "hsl(var(--nx-t4))" }}>Беҳтарин:</span>
+                      <span
+                        className="text-[12px] font-bold"
+                        style={{ color: best.is_passed ? "hsl(var(--nx-emerald))" : "hsl(var(--nx-rose))" }}
+                      >
+                        {best.percent}%
+                      </span>
+                      <span className="text-[11px]" style={{ color: "hsl(var(--nx-t4))" }}>
+                        · {used}/{q.max_attempts} кӯшиш
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                <Link
+                  to={canStart ? `/student/quizzes/${q.id}/play` : "#"}
+                  className={cn(
+                    "flex items-center gap-2 px-5 py-2.5 rounded-xl text-[12px] font-bold transition-all duration-200 flex-shrink-0",
+                    canStart
+                      ? "text-white"
+                      : "opacity-40 cursor-not-allowed"
+                  )}
+                  style={canStart ? { background: "var(--gradient-primary)", boxShadow: "0 4px 14px hsl(262 83% 58% / 0.3)" } : { background: "hsl(var(--nx-overlay))", color: "hsl(var(--nx-t3))" }}
+                  onClick={!canStart ? (e) => e.preventDefault() : undefined}
+                >
+                  {inProg
+                    ? <><RotateCcw className="h-3.5 w-3.5" /> Идома</>
+                    : <><Play className="h-3.5 w-3.5" /> Сар кун</>
+                  }
+                </Link>
+              </div>
             );
           })}
         </div>

@@ -7,15 +7,15 @@ export type SmartCardTone =
   | "violet"  | "rose" | "slate" | "cyan" | "orange";
 
 const TONE_ACCENT: Record<SmartCardTone, string> = {
-  default: "bg-white/5 text-white/50",
+  default: "nx-accent-indigo",
   blue:    "nx-accent-blue",
   green:   "nx-accent-emerald",
   amber:   "nx-accent-amber",
   violet:  "nx-accent-violet",
   rose:    "nx-accent-rose",
-  slate:   "bg-white/5 text-white/40",
+  slate:   "nx-accent-indigo",
   cyan:    "nx-accent-cyan",
-  orange:  "bg-orange-500/15 text-orange-400",
+  orange:  "nx-accent-amber",
 };
 
 const TONE_BORDER: Record<SmartCardTone, string> = {
@@ -63,33 +63,42 @@ export function SmartCard({
 
   return (
     <div className={cn(
-      "nx-panel group overflow-hidden",
+      "nx-card group relative overflow-hidden",
       TONE_BORDER[tone],
       className,
     )}>
-      {/* Subtle glow blob on hover */}
-      <div className="absolute -top-20 -right-20 w-40 h-40 blur-[60px] opacity-0 group-hover:opacity-10 transition-opacity duration-700 pointer-events-none rounded-full bg-white" />
-
       {hasHeader && (
-        <div className="px-6 py-5 border-b border-white/[0.05] flex items-center justify-between gap-4">
-          <div className="flex min-w-0 items-center gap-3.5">
+        <div
+          className="px-5 py-4 flex items-center justify-between gap-4"
+          style={{ borderBottom: "1px solid hsl(var(--nx-line))" }}
+        >
+          <div className="flex min-w-0 items-center gap-3">
             {Icon && (
               <div className={cn(
-                "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/5 transition-all duration-500 group-hover:scale-110 group-hover:-rotate-6",
+                "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-all duration-300 group-hover:scale-105",
                 iconColor || TONE_ACCENT[tone],
               )}>
-                <Icon className="h-4.5 w-4.5" style={{ width: 18, height: 18 }} strokeWidth={2.5} />
+                <Icon style={{ width: 17, height: 17 }} strokeWidth={2.5} />
               </div>
             )}
             <div className="flex min-w-0 flex-col gap-0.5">
               {number !== undefined && (
-                <span className="text-[10px] font-black text-white/20 uppercase tracking-[0.2em]">#{number}</span>
+                <span className="text-[9px] font-black uppercase tracking-[0.2em]"
+                  style={{ color: "hsl(var(--nx-t4))" }}>
+                  #{number}
+                </span>
               )}
               {title && (
-                <h3 className="text-[14px] font-bold text-white/90 tracking-tight truncate">{title}</h3>
+                <h3 className="text-[14px] font-bold tracking-tight truncate"
+                  style={{ color: "hsl(var(--nx-t1))" }}>
+                  {title}
+                </h3>
               )}
               {description && (
-                <p className="text-[11px] font-medium text-white/30 truncate uppercase tracking-[0.05em]">{description}</p>
+                <p className="text-[11px] font-medium truncate uppercase tracking-[0.05em]"
+                  style={{ color: "hsl(var(--nx-t3))" }}>
+                  {description}
+                </p>
               )}
             </div>
           </div>
@@ -99,7 +108,7 @@ export function SmartCard({
         </div>
       )}
 
-      <div className={cn("transition-all duration-300", flush ? "p-0" : "p-6")}>
+      <div className={cn("transition-all duration-300", flush ? "p-0" : "p-5")}>
         {children}
       </div>
     </div>
