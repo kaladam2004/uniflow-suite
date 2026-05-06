@@ -55,11 +55,11 @@ export default function HodSubjectsPage() {
       };
 
       if (editingSubject) {
-        const { error } = await supabase.from("subjects").update(payload).eq("id", editingSubject.id);
+        const { error } = await supabase.from("subjects").update(payload as any).eq("id", editingSubject.id);
         if (error) throw error;
         toast.success("Фан навсозӣ шуд");
       } else {
-        const { error } = await supabase.from("subjects").insert([payload]);
+        const { error } = await supabase.from("subjects").insert([payload] as any);
         if (error) throw error;
         toast.success("Фан илова шуд");
       }
