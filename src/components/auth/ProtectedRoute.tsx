@@ -2,14 +2,14 @@ import { ReactNode } from "react";
 import { Navigate, useLocation } from "react-router-dom";
 import { useAuth, AppRole } from "@/contexts/AuthContext";
 import { Loader2 } from "lucide-react";
-
+import { getRoleDashboardPath } from "@/lib/role-utils";
 interface ProtectedRouteProps {
   children: ReactNode;
   roles?: AppRole[];
 }
 
 export function ProtectedRoute({ children, roles }: ProtectedRouteProps) {
-  const { session, loading, hasAnyRole, profile } = useAuth();
+  const { session, loading, hasAnyRole, profile, primaryRole } = useAuth();
   const location = useLocation();
 
   if (loading) {
@@ -30,7 +30,7 @@ export function ProtectedRoute({ children, roles }: ProtectedRouteProps) {
   }
 
   if (roles && roles.length > 0 && !hasAnyRole(roles)) {
-    return <Navigate to="/dashboard" replace />;
+    return <Navigate to={getRoleDashboardPath(primaryRole)} replace />;
   }
 
   return <>{children}</>;

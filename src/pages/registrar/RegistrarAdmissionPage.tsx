@@ -24,6 +24,8 @@ export default function RegistrarAdmissionPage() {
   const qc = useQueryClient();
   const [statusFilter, setStatusFilter] = useState("");
   const [open, setOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingUserId, setEditingUserId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [credentials, setCredentials] = useState<{ email: string; password: string } | null>(null);
 
@@ -40,7 +42,7 @@ export default function RegistrarAdmissionPage() {
     queryFn: async () => {
       let q = supabase
         .from("students")
-        .select("id, student_id_number, course, status, created_at, profile:profiles(first_name, last_name), group:groups(name), faculty:faculties(name_tg)")
+        .select("id, user_id, student_id_number, course, status, created_at, study_form, funding_type, admission_year, birth_date, passport_number, profile:profiles(first_name, last_name, middle_name, phone, email), group:groups(id, name), faculty:faculties(id, name_tg)")
         .order("created_at", { ascending: false });
       if (statusFilter) q = q.eq("status", statusFilter as any);
       const { data } = await q;
@@ -67,22 +69,91 @@ export default function RegistrarAdmissionPage() {
   const filteredGroups = form.faculty_id ? (groups as any[]).filter((g) => g.faculty_id === form.faculty_id) : groups as any[];
 
   const submit = async () => {
-    if (!form.email || !form.first_name || !form.last_name || !form.student_id_number || !form.group_id || !form.faculty_id) {
+    if (!form.first_name || !form.last_name || !form.student_id_number || !form.group_id || !form.faculty_id) {
       toast.error("Майдонҳои ҳатмиро пур кунед"); return;
     }
     setCreating(true);
     try {
-      const { data, error } = await supabase.functions.invoke("admin-create-student", { body: form });
-      if (error) throw error;
-      const result = data as { temp_password: string; email: string };
-      setCredentials({ email: result.email, password: result.temp_password });
-      setOpen(false);
-      setForm(emptyForm);
+      if (editingId && editingUserId) {
+        // Edit mode (basic profile and student info)
+        const { error: profileErr } = await supabase.from("profiles").update({
+          first_name: form.first_name,
+          last_name: form.last_name,
+          middle_name: form.middle_name,
+          phone: form.phone,
+        }).eq("user_id", editingUserId);
+        if (profileErr) throw profileErr;
+
+        const { error: studentErr } = await supabase.from("students").update({
+          student_id_number: form.student_id_number,
+          group_id: form.group_id,
+          faculty_id: form.faculty_id,
+          course: form.course,
+          study_form: form.study_form,
+          funding_type: form.funding_type,
+          admission_year: form.admission_year,
+          birth_date: form.birth_date || null,
+          passport_number: form.passport_number,
+        }).eq("id", editingId);
+        if (studentErr) throw studentErr;
+
+        toast.success("Маълумоти донишҷӯ навсозӣ шуд");
+      } else {
+        // Create mode
+        if (!form.email) {
+          toast.error("Майдони email ҳатмӣ аст"); return;
+        }
+        const { data, error } = await supabase.functions.invoke("admin-create-student", { body: form });
+        if (error) throw error;
+        const result = data as { temp_password: string; email: string };
+        setCredentials({ email: result.email, password: result.temp_password });
+        toast.success("Донишҷӯ сохта шуд");
+      }
+      closeDialog();
       qc.invalidateQueries({ queryKey: ["registrar-students"] });
-      toast.success("Донишҷӯ сохта шуд");
     } catch (e: any) {
       toast.error(e.message ?? "Хато рӯй дод");
     } finally { setCreating(false); }
+  };
+
+  const updateStatus = async (id: string, newStatus: string) => {
+    try {
+      const { error } = await supabase.from("students").update({ status: newStatus }).eq("id", id);
+      if (error) throw error;
+      toast.success("Ҳолат навсозӣ шуд");
+      qc.invalidateQueries({ queryKey: ["registrar-students"] });
+    } catch (e: any) {
+      toast.error(e.message ?? "Хато рӯй дод");
+    }
+  };
+
+  const openEdit = (s: any) => {
+    setForm({
+      email: s.profile?.email || "",
+      first_name: s.profile?.first_name || "",
+      last_name: s.profile?.last_name || "",
+      middle_name: s.profile?.middle_name || "",
+      phone: s.profile?.phone || "",
+      student_id_number: s.student_id_number || "",
+      group_id: s.group?.id || "",
+      faculty_id: s.faculty?.id || "",
+      course: s.course || 1,
+      study_form: s.study_form || "full_time",
+      funding_type: s.funding_type || "budget",
+      admission_year: s.admission_year || new Date().getFullYear(),
+      birth_date: s.birth_date || "",
+      passport_number: s.passport_number || "",
+    });
+    setEditingId(s.id);
+    setEditingUserId(s.user_id);
+    setOpen(true);
+  };
+
+  const closeDialog = () => {
+    setOpen(false);
+    setForm(emptyForm);
+    setEditingId(null);
+    setEditingUserId(null);
   };
 
   const set = (k: string, v: any) => setForm((f) => ({ ...f, [k]: v }));
@@ -113,7 +184,7 @@ export default function RegistrarAdmissionPage() {
           <p className="text-sm text-muted-foreground">Дафтари сабт · Қабул</p>
           <h1 className="text-2xl font-bold">Рӯйхати донишҷӯён</h1>
         </div>
-        <Button onClick={() => setOpen(true)}><UserPlus className="h-4 w-4 mr-2" />Донишҷӯи нав</Button>
+        <Button onClick={() => { setForm(emptyForm); setEditingId(null); setEditingUserId(null); setOpen(true); }}><UserPlus className="h-4 w-4 mr-2" />Донишҷӯи нав</Button>
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
@@ -157,6 +228,7 @@ export default function RegistrarAdmissionPage() {
                     <TableHead>Гурӯҳ</TableHead>
                     <TableHead>Факултет</TableHead>
                     <TableHead>Ҳолат</TableHead>
+                    <TableHead className="text-right">Амалҳо</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -168,6 +240,18 @@ export default function RegistrarAdmissionPage() {
                       <TableCell>{s.group?.name ?? "—"}</TableCell>
                       <TableCell>{s.faculty?.name_tg ?? "—"}</TableCell>
                       <TableCell><Badge variant={statusVariant(s.status)}>{statusLabel(s.status)}</Badge></TableCell>
+                      <TableCell className="text-right space-x-2">
+                        <Button variant="outline" size="sm" onClick={() => openEdit(s)}>Ислоҳ</Button>
+                        <Select value={s.status} onValueChange={(v) => updateStatus(s.id, v)}>
+                          <SelectTrigger className="w-28 h-8 inline-flex"><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="active">Фаъол</SelectItem>
+                            <SelectItem value="graduated">Хатмкарда</SelectItem>
+                            <SelectItem value="expelled">Ихроҷшуда</SelectItem>
+                            <SelectItem value="inactive">Ғайрифаъол</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -176,13 +260,13 @@ export default function RegistrarAdmissionPage() {
         </CardContent>
       </Card>
 
-      {/* Create student dialog */}
-      <Dialog open={open} onOpenChange={setOpen}>
+      {/* Create / Edit student dialog */}
+      <Dialog open={open} onOpenChange={closeDialog}>
         <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
-          <DialogHeader><DialogTitle>Донишҷӯи нав қайд кардан</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>{editingId ? "Таҳрири донишҷӯ" : "Донишҷӯи нав қайд кардан"}</DialogTitle></DialogHeader>
           <div className="grid gap-3 py-2">
             {[
-              { label: "Электронная почта *", key: "email", type: "email" },
+              { label: "Электронная почта *", key: "email", type: "email", disabled: !!editingId },
               { label: "Ном *", key: "first_name" },
               { label: "Насаб *", key: "last_name" },
               { label: "Номи падар", key: "middle_name" },
@@ -195,7 +279,7 @@ export default function RegistrarAdmissionPage() {
             ].map((f) => (
               <div key={f.key} className="grid grid-cols-3 items-center gap-2">
                 <Label className="text-right text-xs">{f.label}</Label>
-                <Input type={f.type ?? "text"} value={(form as any)[f.key]} onChange={(e) => set(f.key, f.type === "number" ? Number(e.target.value) : e.target.value)} className="col-span-2 h-8 text-sm" />
+                <Input disabled={f.disabled} type={f.type ?? "text"} value={(form as any)[f.key]} onChange={(e) => set(f.key, f.type === "number" ? Number(e.target.value) : e.target.value)} className="col-span-2 h-8 text-sm" />
               </div>
             ))}
             <div className="grid grid-cols-3 items-center gap-2">
@@ -243,8 +327,8 @@ export default function RegistrarAdmissionPage() {
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setOpen(false)}>Бекор</Button>
-            <Button onClick={submit} disabled={creating}>{creating ? "Сохта истода..." : "Сохтан"}</Button>
+            <Button variant="outline" onClick={closeDialog}>Бекор</Button>
+            <Button onClick={submit} disabled={creating}>{creating ? "Сабт..." : "Сабт"}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

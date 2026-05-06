@@ -46,12 +46,12 @@ export default function DeanReportsPage() {
         supabase.from("risk_alerts").select("students!inner(faculty_id)", { count: "exact", head: true }).eq("is_resolved", false).eq("students.faculty_id", facultyId),
         supabase.from("student_contracts").select("students!inner(faculty_id)", { count: "exact", head: true }).eq("status", "submitted").eq("students.faculty_id", facultyId),
         supabase.from("student_contracts").select("balance_amount, students!inner(faculty_id)").eq("students.faculty_id", facultyId),
-        supabase.from("final_results").select("numeric_grade, student:students!inner(faculty_id)").eq("student.faculty_id", facultyId),
+        supabase.from("final_results").select("final_score, student:students!inner(faculty_id)").eq("student.faculty_id", facultyId),
       ]);
 
       const totalDebt = (contracts ?? []).reduce((acc: number, c: any) => acc + (Number(c.balance_amount) || 0), 0);
-      const valid = (results ?? []).filter((r: any) => r.numeric_grade != null);
-      const averageGpa = valid.length > 0 ? valid.reduce((a: number, r: any) => a + Number(r.numeric_grade), 0) / valid.length : null;
+      const valid = (results ?? []).filter((r: any) => r.final_score != null);
+      const averageGpa = valid.length > 0 ? valid.reduce((a: number, r: any) => a + Number(r.final_score), 0) / valid.length : null;
 
       setReport({
         totalStudents: allStudents?.length ?? 0,

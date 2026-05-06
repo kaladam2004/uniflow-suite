@@ -134,7 +134,7 @@ export default function TranscriptPage() {
           exam_score: r.exam_score,
           final_score: r.final_score,
           letter_grade: r.letter_grade,
-          numeric_grade: r.numeric_grade,
+          final_score: r.final_score,
           is_passed: r.is_passed,
         }));
         const { error: itErr } = await supabase.from("transcript_items").insert(items as any);
@@ -159,7 +159,7 @@ export default function TranscriptPage() {
     const passed = myResults.filter((r: any) => r.is_passed).length;
     const totalCredits = myStudent?.total_credits_earned ?? 0;
 
-    const avg = myResults.length > 0 ? (myResults.reduce((s: number, r: any) => s + (r.numeric_grade ?? 0), 0) / myResults.filter((r: any) => r.numeric_grade).length).toFixed(2) : "—";
+    const avg = myResults.length > 0 ? (myResults.reduce((s: number, r: any) => s + (r.final_score ?? 0), 0) / myResults.filter((r: any) => r.final_score).length).toFixed(2) : "—";
 
     return (
       <div className="space-y-8 animate-in fade-in duration-700 max-w-7xl mx-auto pb-10">
@@ -248,7 +248,7 @@ export default function TranscriptPage() {
                     <TableCell className="pr-8 text-center">
                       {r.letter_grade ? (
                         <Badge className={`rounded-lg px-3 py-1 text-[10px] font-black border uppercase tracking-widest ${GRADE_COLORS[r.letter_grade] || "bg-muted text-muted-foreground border-border"}`}>
-                           {r.letter_grade} ({r.numeric_grade})
+                           {r.letter_grade} ({r.final_score})
                         </Badge>
                       ) : <span className="text-xs font-bold text-muted-foreground/30">—</span>}
                     </TableCell>
@@ -324,7 +324,7 @@ export default function TranscriptPage() {
                                <TableCell className="pr-8 text-center">
                                   {item.letter_grade ? (
                                      <Badge className={`rounded-lg px-3 py-1 text-[10px] font-black border uppercase tracking-widest ${GRADE_COLORS[item.letter_grade] || "bg-muted text-muted-foreground border-border"}`}>
-                                        {item.letter_grade} ({item.numeric_grade})
+                                        {item.letter_grade} ({item.final_score})
                                      </Badge>
                                   ) : <span className="text-xs font-bold text-muted-foreground/30">—</span>}
                                </TableCell>
@@ -411,7 +411,7 @@ export default function TranscriptPage() {
                         <TableCell className="text-center text-sm">{item.credits ?? "—"}</TableCell>
                         <TableCell className="text-center text-sm font-bold">{item.final_score?.toFixed(1) ?? "—"}</TableCell>
                         <TableCell className="text-center">
-                          {item.letter_grade ? <span className={`px-2 py-0.5 rounded text-xs font-bold ${GRADE_COLORS[item.letter_grade] ?? ""}`}>{item.letter_grade} ({item.numeric_grade})</span> : "—"}
+                          {item.letter_grade ? <span className={`px-2 py-0.5 rounded text-xs font-bold ${GRADE_COLORS[item.letter_grade] ?? ""}`}>{item.letter_grade} ({item.final_score})</span> : "—"}
                         </TableCell>
                       </TableRow>
                     ))}

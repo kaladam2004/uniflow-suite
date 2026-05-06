@@ -22,50 +22,55 @@ export default function DeanPerformancePage() {
   useEffect(() => {
     if (!facultyId) return;
     (async () => {
-      setLoading(true);
-      const { data: groups } = await supabase
-        .from("groups")
-        .select("id, name, course")
-        .eq("faculty_id", facultyId)
-        .is("deleted_at", null)
-        .order("course")
-        .order("name");
+      try {
+        setLoading(true);
+        const { data: groups } = await supabase
+          .from("groups")
+          .select("id, name, course")
+          .eq("faculty_id", facultyId)
+          .is("deleted_at", null)
+          .order("course")
+          .order("name");
 
-      const enriched: Row[] = await Promise.all(
-        (groups ?? []).map(async (g) => {
-          const { data: students } = await supabase
-            .from("students")
-            .select("id")
-            .eq("group_id", g.id);
-          const sids = (students ?? []).map((s) => s.id);
-          if (sids.length === 0) {
-            return { id: g.id, name: g.name, course: g.course, totalStudents: 0, withGrades: 0, avgGpa: null, passRate: null };
-          }
-          const { data: results } = await supabase
-            .from("final_results")
-            .select("numeric_grade")
-            .in("student_id", sids);
-          const valid = (results ?? []).filter((r) => r.numeric_grade != null);
-          let avgGpa: number | null = null;
-          let passRate: number | null = null;
-          if (valid.length > 0) {
-            avgGpa = valid.reduce((a, r) => a + Number(r.numeric_grade), 0) / valid.length;
-            const passed = valid.filter((r) => Number(r.numeric_grade) >= 50).length;
-            passRate = (passed / valid.length) * 100;
-          }
-          return {
-            id: g.id,
-            name: g.name,
-            course: g.course,
-            totalStudents: sids.length,
-            withGrades: valid.length,
-            avgGpa,
-            passRate,
-          };
-        })
-      );
-      setRows(enriched);
-      setLoading(false);
+        const enriched: Row[] = await Promise.all(
+          (groups ?? []).map(async (g) => {
+            const { data: students } = await supabase
+              .from("students")
+              .select("id")
+              .eq("group_id", g.id);
+            const sids = (students ?? []).map((s) => s.id);
+            if (sids.length === 0) {
+              return { id: g.id, name: g.name, course: g.course, totalStudents: 0, withGrades: 0, avgGpa: null, passRate: null };
+            }
+            const { data: results } = await supabase
+              .from("final_results")
+              .select("final_score")
+              .in("student_id", sids);
+            const valid = (results ?? []).filter((r) => r.final_score != null);
+            let avgGpa: number | null = null;
+            let passRate: number | null = null;
+            if (valid.length > 0) {
+              avgGpa = valid.reduce((a, r) => a + Number(r.final_score), 0) / valid.length;
+              const passed = valid.filter((r) => Number(r.final_score) >= 50).length;
+              passRate = (passed / valid.length) * 100;
+            }
+            return {
+              id: g.id,
+              name: g.name,
+              course: g.course,
+              totalStudents: sids.length,
+              withGrades: valid.length,
+              avgGpa,
+              passRate,
+            };
+          })
+        );
+        setRows(enriched);
+      } catch (error: any) {
+        console.error("DeanPerformance error:", error);
+      } finally {
+        setLoading(false);
+      }
     })();
   }, [facultyId]);
 

@@ -25,11 +25,11 @@ export default function HodPerformancePage() {
       const { data: teachers } = await supabase.from("teacher_profiles").select("user_id, profile:profiles(first_name, last_name)").eq("department_id", headRole!.department_id!);
       if (!teachers?.length) return [];
       const ids = teachers.map((t: any) => t.user_id);
-      const { data: results } = await (supabase as any).from("final_results").select("teacher_id, numeric_grade, letter_grade").in("teacher_id", ids);
+      const { data: results } = await (supabase as any).from("final_results").select("teacher_id, final_score, letter_grade").in("teacher_id", ids);
       return teachers.map((t: any) => {
         const tr = (results || []).filter((r: any) => r.teacher_id === t.user_id);
-        const avg = tr.length ? (tr.reduce((a, r: any) => a + (r.numeric_grade || 0), 0) / tr.length) : 0;
-        const passed = tr.filter((r: any) => (r.numeric_grade || 0) >= 50).length;
+        const avg = tr.length ? (tr.reduce((a, r: any) => a + (r.final_score || 0), 0) / tr.length) : 0;
+        const passed = tr.filter((r: any) => (r.final_score || 0) >= 50).length;
         return {
           name: `${t.profile?.last_name ?? ""} ${t.profile?.first_name ?? ""}`.trim(),
           total: tr.length,

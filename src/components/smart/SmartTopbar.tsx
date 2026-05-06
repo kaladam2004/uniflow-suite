@@ -15,33 +15,17 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-const ROLE_URL_PREFIX: Record<string, string> = {
-  super_admin: "/super-admin",
-  rector: "/rector",
-  academic_council: "/academic-council",
-  dean: "/dean",
-  vice_dean: "/vice-dean",
-  head_of_department: "/hod",
-  teacher: "/teacher",
-  curator: "/curator",
-  student: "/student",
-  parent: "/parent",
-  registrar: "/registrar",
-  librarian: "/librarian",
-  dormitory_manager: "/dormitory-manager",
-  exam_manager: "/exam-manager",
-  test_center_admin: "/test-center",
-};
+import { ROLE_URL_PREFIX } from "@/lib/role-utils";
 
 function profilePathFor(role: string | null | undefined) {
   if (!role) return "/";
-  const prefix = ROLE_URL_PREFIX[role];
+  const prefix = ROLE_URL_PREFIX[role as keyof typeof ROLE_URL_PREFIX];
   return prefix ? `${prefix}/profile` : "/";
 }
 
 function notificationsPathFor(role: string | null | undefined) {
   if (!role) return "/";
-  const prefix = ROLE_URL_PREFIX[role];
+  const prefix = ROLE_URL_PREFIX[role as keyof typeof ROLE_URL_PREFIX];
   if (!prefix) return "/";
   const notificationsEnabledRoles = new Set([
     "academic_council",

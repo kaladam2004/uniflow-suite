@@ -77,6 +77,7 @@ const DeanDepartmentsPage = lazy(() => import("./pages/dean/DeanDepartmentsPage"
 const DeanGroupsPage = lazy(() => import("./pages/dean/DeanGroupsPage"));
 const DeanStudentsPage = lazy(() => import("./pages/dean/DeanStudentsPage"));
 const DeanTeachersPage = lazy(() => import("./pages/dean/DeanTeachersPage"));
+const DeanSchedulePage = lazy(() => import("./pages/dean/DeanSchedulePage"));
 const DeanCurriculumPage = lazy(() => import("./pages/dean/DeanCurriculumPage"));
 const DeanPerformancePage = lazy(() => import("./pages/dean/DeanPerformancePage"));
 const DeanExamsPage = lazy(() => import("./pages/dean/DeanExamsPage"));
@@ -163,6 +164,7 @@ const RegistrarArchivesPage = lazy(() => import("./pages/registrar/RegistrarArch
 // ── Librarian ─────────────────────────────────────────────────────────────────
 const LibrarianDashboard = lazy(() => import("./pages/LibrarianDashboard"));
 const LibrarianSubmissionsPage = lazy(() => import("./pages/librarian/LibrarianSubmissionsPage"));
+const RectorSettingsPage = lazy(() => import("./pages/rector/RectorSettingsPage"));
 const LibrarianLoansPage = lazy(() => import("./pages/librarian/LibrarianLoansPage"));
 const LibrarianReadersPage = lazy(() => import("./pages/librarian/LibrarianReadersPage"));
 const LibrarianReportsPage = lazy(() => import("./pages/librarian/LibrarianReportsPage"));
@@ -265,7 +267,7 @@ const App = () => (
               <Route path="/rector/exams"               element={<ExamsPage />} />
               <Route path="/rector/announcements"       element={<AnnouncementsPage />} />
               <Route path="/rector/transcript"          element={<TranscriptPage />} />
-              <Route path="/rector/audit-logs"          element={<AuditLogsPage />} />
+              <Route path="/rector/settings"            element={<RectorSettingsPage />} />
               <Route path="/rector/rating-periods"      element={<RatingPeriodsPage />} />
               <Route path="/rector/ai-assistant"        element={<AIAssistantPage />} />
               <Route path="/rector/profile"             element={<ProfilePage />} />
@@ -295,7 +297,7 @@ const App = () => (
               <Route path="/dean/groups"            element={<DeanGroupsPage />} />
               <Route path="/dean/students"          element={<DeanStudentsPage />} />
               <Route path="/dean/teachers"          element={<DeanTeachersPage />} />
-              <Route path="/dean/schedule"          element={<SchedulePage />} />
+              <Route path="/dean/schedule"          element={<DeanSchedulePage />} />
               <Route path="/dean/curriculum"        element={<DeanCurriculumPage />} />
               <Route path="/dean/performance"       element={<DeanPerformancePage />} />
               <Route path="/dean/exams"             element={<DeanExamsPage />} />
@@ -523,26 +525,6 @@ const App = () => (
               <Route path="/test-center/notifications"    element={<NotificationsPage />} />
               <Route path="/test-center/profile"          element={<ProfilePage />} />
             </Route>
-
-            {/* ══════════════════════════════════════════════════════════════
-                Shared admin routes (legacy access for non-super-admin roles)
-                These render without a shell wrapper — roles access them
-                through their own workspace nav instead.
-            ══════════════════════════════════════════════════════════════ */}
-            <Route path="/admin/faculties"      element={<ProtectedRoute roles={["super_admin", "rector"]}><FacultiesPage /></ProtectedRoute>} />
-            <Route path="/admin/departments"    element={<ProtectedRoute roles={["super_admin", "rector", "dean", "vice_dean", "head_of_department"]}><DepartmentsPage /></ProtectedRoute>} />
-            <Route path="/admin/groups"         element={<ProtectedRoute roles={["super_admin", "rector", "dean", "vice_dean"]}><GroupsPage /></ProtectedRoute>} />
-            <Route path="/admin/classrooms"     element={<ProtectedRoute roles={["super_admin", "rector", "dean", "vice_dean"]}><ClassroomsPage /></ProtectedRoute>} />
-            <Route path="/admin/calendar"       element={<ProtectedRoute roles={["super_admin", "rector"]}><AcademicCalendarPage /></ProtectedRoute>} />
-            <Route path="/admin/subjects"       element={<ProtectedRoute roles={["super_admin", "rector", "academic_council", "dean", "head_of_department"]}><SubjectsPage /></ProtectedRoute>} />
-            <Route path="/admin/curriculum"     element={<ProtectedRoute roles={["super_admin", "rector", "academic_council", "dean", "vice_dean"]}><CurriculumPlansPage /></ProtectedRoute>} />
-            <Route path="/admin/users"          element={<ProtectedRoute roles={["super_admin"]}><UsersPage /></ProtectedRoute>} />
-            <Route path="/admin/roles"          element={<ProtectedRoute roles={["super_admin"]}><RolesPage /></ProtectedRoute>} />
-            <Route path="/admin/audit-logs"     element={<ProtectedRoute roles={["super_admin"]}><AuditLogsPage /></ProtectedRoute>} />
-            <Route path="/admin/settings"       element={<ProtectedRoute roles={["super_admin"]}><SettingsPage /></ProtectedRoute>} />
-            <Route path="/admin/approval-inbox" element={<ProtectedRoute roles={["super_admin", "dean", "vice_dean"]}><ApprovalInboxPage /></ProtectedRoute>} />
-            <Route path="/admin/import-export"  element={<ProtectedRoute roles={["super_admin"]}><ImportExportPage /></ProtectedRoute>} />
-            <Route path="/admin/ai-settings"    element={<ProtectedRoute roles={["super_admin"]}><AISettingsPage /></ProtectedRoute>} />
 
             {/* ── Shared student profile (dean/vice_dean/curator/registrar) ── */}
             <Route path="/shared/students/:studentId" element={<ProtectedRoute roles={["super_admin", "rector", "dean", "vice_dean", "curator", "registrar", "head_of_department"]}><StudentProfilePage /></ProtectedRoute>} />

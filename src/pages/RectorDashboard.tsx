@@ -84,19 +84,19 @@ export default function RectorDashboard() {
     {
       title: t("dashboard.viewReports"),
       description: t("dashboard.viewReportsDesc"),
-      path: "/admin/audit-logs",
+      path: "/rector/audit-logs",
       icon: BarChart3
     },
     {
       title: t("dashboard.manageFaculties"),
       description: t("dashboard.manageFacultiesDesc"),
-      path: "/admin/faculties",
+      path: "/rector/faculties",
       icon: Building2
     },
     {
       title: t("dashboard.academicCalendar"),
       description: t("dashboard.academicCalendarDesc"),
-      path: "/admin/calendar",
+      path: "/rector/calendar",
       icon: BookOpen
     },
     {
@@ -114,7 +114,7 @@ export default function RectorDashboard() {
     {
       title: t("dashboard.systemSettings"),
       description: t("dashboard.systemSettingsDesc"),
-      path: "/admin/settings",
+      path: "/rector/profile",
       icon: TrendingUp
     }
   ];

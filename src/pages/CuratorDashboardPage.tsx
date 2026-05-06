@@ -51,7 +51,7 @@ export default function CuratorDashboardPage() {
     queryFn: async () => {
       const { data } = await supabase
         .from("final_results")
-        .select("student_id, final_score, numeric_grade")
+        .select("student_id, final_score, final_score")
         .in("student_id", studentIds);
       return data ?? [];
     },

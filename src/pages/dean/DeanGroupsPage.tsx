@@ -48,49 +48,54 @@ export default function DeanGroupsPage() {
   useEffect(() => {
     if (!facultyId) return;
     (async () => {
-      setLoading(true);
-      const { data: grps } = await supabase
-        .from("groups")
-        .select("id, name, code, course, curator_id")
-        .eq("faculty_id", facultyId)
-        .is("deleted_at", null)
-        .order("course")
-        .order("name");
+      try {
+        setLoading(true);
+        const { data: grps } = await supabase
+          .from("groups")
+          .select("id, name, code, course, curator_id")
+          .eq("faculty_id", facultyId)
+          .is("deleted_at", null)
+          .order("course")
+          .order("name");
 
-      const enriched: GroupRow[] = await Promise.all(
-        (grps ?? []).map(async (g) => {
-          const [{ data: students }, { data: curator }] = await Promise.all([
-            supabase.from("students").select("id").eq("group_id", g.id),
-            g.curator_id
-              ? supabase.from("profiles").select("first_name, last_name").eq("id", g.curator_id).maybeSingle()
-              : Promise.resolve({ data: null }),
-          ]);
-          const sids = (students ?? []).map((s) => s.id);
-          let avgGpa: number | null = null;
-          if (sids.length > 0) {
-            const { data: results } = await supabase
-              .from("final_results")
-              .select("numeric_grade")
-              .in("student_id", sids);
-            const valid = (results ?? []).filter((r) => r.numeric_grade != null);
-            if (valid.length > 0)
-              avgGpa = valid.reduce((a, r) => a + Number(r.numeric_grade), 0) / valid.length;
-          }
-          return {
-            id: g.id,
-            name: g.name,
-            code: g.code ?? g.name,
-            course: g.course,
-            studentCount: sids.length,
-            curatorName: curator
-              ? [curator.first_name, curator.last_name].filter(Boolean).join(" ") || null
-              : null,
-            avgGpa,
-          };
-        })
-      );
-      setGroups(enriched);
-      setLoading(false);
+        const enriched: GroupRow[] = await Promise.all(
+          (grps ?? []).map(async (g) => {
+            const [{ data: students }, { data: curator }] = await Promise.all([
+              supabase.from("students").select("id").eq("group_id", g.id),
+              g.curator_id
+                ? supabase.from("profiles").select("first_name, last_name").eq("user_id", g.curator_id).maybeSingle()
+                : Promise.resolve({ data: null }),
+            ]);
+            const sids = (students ?? []).map((s) => s.id);
+            let avgGpa: number | null = null;
+            if (sids.length > 0) {
+              const { data: results } = await supabase
+                .from("final_results")
+                .select("final_score")
+                .in("student_id", sids);
+              const valid = (results ?? []).filter((r) => r.final_score != null);
+              if (valid.length > 0)
+                avgGpa = valid.reduce((a, r) => a + Number(r.final_score), 0) / valid.length;
+            }
+            return {
+              id: g.id,
+              name: g.name,
+              code: g.code ?? g.name,
+              course: g.course,
+              studentCount: sids.length,
+              curatorName: curator
+                ? [curator.last_name, curator.first_name].filter(Boolean).join(" ") || null
+                : null,
+              avgGpa,
+            };
+          })
+        );
+        setGroups(enriched);
+      } catch (error: any) {
+        toast.error("Хатогӣ ҳангоми боргузории гурӯҳҳо: " + error.message);
+      } finally {
+        setLoading(false);
+      }
     })();
   }, [facultyId]);
 

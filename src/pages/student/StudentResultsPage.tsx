@@ -48,9 +48,9 @@ export default function StudentResultsPage() {
   const passed = results.filter((r: any) => r.is_passed).length;
   const failed = results.filter((r: any) => r.is_passed === false).length;
   const totalCredits = results.filter((r: any) => r.is_passed).reduce((s: number, r: any) => s + (r.subject?.credits ?? 0), 0);
-  const validGrades = results.filter((r: any) => r.numeric_grade != null);
+  const validGrades = results.filter((r: any) => r.final_score != null);
   const gpa = validGrades.length > 0
-    ? (validGrades.reduce((s: number, r: any) => s + r.numeric_grade, 0) / validGrades.length).toFixed(2)
+    ? (validGrades.reduce((s: number, r: any) => s + r.final_score, 0) / validGrades.length).toFixed(2)
     : "0.00";
 
   const bySemester: Record<string, any[]> = {};
@@ -175,7 +175,7 @@ export default function StudentResultsPage() {
                       <td className="px-4 py-3 text-center">
                         {r.letter_grade ? (
                           <span className={cn("nx-badge font-bold", LETTER_BADGE[r.letter_grade] ?? "nx-badge-indigo")}>
-                            {r.letter_grade} · {r.numeric_grade}
+                            {r.letter_grade} · {r.final_score}
                           </span>
                         ) : "—"}
                       </td>

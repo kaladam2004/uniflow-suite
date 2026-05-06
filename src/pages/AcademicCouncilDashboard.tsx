@@ -46,8 +46,8 @@ export default function AcademicCouncilDashboard() {
   });
 
   const cards = [
-    { title: "Фанҳои таълимӣ", value: stats?.totalSubjects, icon: BookOpen, color: "from-blue-500 to-indigo-600", path: "/admin/subjects" },
-    { title: "Нақшаҳои таълимӣ", value: stats?.totalCurriculum, icon: FileText, color: "from-emerald-500 to-teal-600", path: "/admin/curriculum" },
+    { title: "Фанҳои таълимӣ", value: stats?.totalSubjects, icon: BookOpen, color: "from-blue-500 to-indigo-600", path: "/academic-council/subjects" },
+    { title: "Нақшаҳои таълимӣ", value: stats?.totalCurriculum, icon: FileText, color: "from-emerald-500 to-teal-600", path: "/academic-council/curriculum" },
     { title: "Рейтинги миёна", value: stats?.avgRating, icon: Award, color: "from-amber-500 to-orange-600", path: "/ratings" },
     { title: "Силлабусҳои интизор", value: stats?.pendingSyllabi, icon: ShieldCheck, color: "from-rose-500 to-pink-600", path: "/academic-council/syllabi", badge: stats?.pendingSyllabi > 0 ? "NEW" : null },
     { title: "Сифати таҳсилот", value: "94%", icon: Zap, color: "from-violet-500 to-purple-600", path: "/results" },

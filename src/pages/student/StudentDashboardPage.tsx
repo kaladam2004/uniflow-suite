@@ -139,7 +139,7 @@ export default function StudentDashboardPage() {
         supabase.from("student_contracts").select("balance_amount, paid_amount, amount, status").eq("student_id", student.id).maybeSingle(),
         supabase.from("homework_assignments").select("id, title, due_date, status, subject:subjects(name_tg)").eq("group_id", student.group_id).eq("status", "published").order("due_date", { ascending: true }).limit(5),
         supabase.from("schedule_lessons").select("id, weekday, slot:time_slots(start_time, end_time), subject:subjects(name_tg), teacher:profiles!schedule_lessons_teacher_id_fkey(first_name, last_name)").eq("group_id", student.group_id),
-        supabase.from("final_results").select("numeric_grade, subject:subjects(name_tg), letter_grade").eq("student_id", student.id).order("created_at", { ascending: false }).limit(5),
+        supabase.from("final_results").select("final_score, subject:subjects(name_tg), letter_grade").eq("student_id", student.id).order("created_at", { ascending: false }).limit(5),
         supabase.from("notifications").select("*").eq("user_id", profile?.user_id || "").eq("status", "unread").order("created_at", { ascending: false }).limit(3),
         supabase.from("risk_alerts").select("*").eq("student_id", student.id).eq("is_resolved", false),
       ]);
@@ -148,9 +148,9 @@ export default function StudentDashboardPage() {
       const present   = attendance?.filter((a) => a.status === "present").length || 0;
       const attRate   = totalAtt > 0 ? Math.round((present / totalAtt) * 100) : 100;
 
-      const validGrades = results?.filter((r) => r.numeric_grade != null) || [];
+      const validGrades = results?.filter((r) => r.final_score != null) || [];
       const gpa = validGrades.length > 0
-        ? (validGrades.reduce((s, r) => s + (r.numeric_grade || 0), 0) / validGrades.length).toFixed(1)
+        ? (validGrades.reduce((s, r) => s + (r.final_score || 0), 0) / validGrades.length).toFixed(1)
         : "0.0";
 
       const weekdays  = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
@@ -662,7 +662,7 @@ export default function StudentDashboardPage() {
             ) : (
               <div className="space-y-2">
                 {d?.recentResults.map((res: any, i: number) => {
-                  const g = res.numeric_grade || 0;
+                  const g = res.final_score || 0;
                   const accent =
                     g >= 90
                       ? "nx-accent-emerald"

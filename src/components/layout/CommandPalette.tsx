@@ -24,6 +24,7 @@ import {
   LogOut,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
+import { getRoleDashboardPath } from "@/lib/role-utils";
 
 export function CommandPalette() {
   const [open, setOpen] = useState(false);
@@ -68,18 +69,20 @@ export function CommandPalette() {
 
         {isAdmin && (
           <CommandGroup heading={t("nav.administration")}>
-            <CommandItem onSelect={() => runCommand(() => navigate("/admin/faculties"))}>
+            <CommandItem onSelect={() => runCommand(() => navigate(`${getRoleDashboardPath(primaryRole)}/faculties`))}>
               <Building2 className="mr-2 h-4 w-4" />
               <span>{t("nav.faculties")}</span>
             </CommandItem>
-            <CommandItem onSelect={() => runCommand(() => navigate("/admin/subjects"))}>
+            <CommandItem onSelect={() => runCommand(() => navigate(`${getRoleDashboardPath(primaryRole)}/subjects`))}>
               <BookOpen className="mr-2 h-4 w-4" />
               <span>{t("nav.subjects")}</span>
             </CommandItem>
-            <CommandItem onSelect={() => runCommand(() => navigate("/admin/users"))}>
-              <Users className="mr-2 h-4 w-4" />
-              <span>{t("nav.users")}</span>
-            </CommandItem>
+            {primaryRole === "super_admin" && (
+              <CommandItem onSelect={() => runCommand(() => navigate("/super-admin/users"))}>
+                <Users className="mr-2 h-4 w-4" />
+                <span>{t("nav.users")}</span>
+              </CommandItem>
+            )}
           </CommandGroup>
         )}
 

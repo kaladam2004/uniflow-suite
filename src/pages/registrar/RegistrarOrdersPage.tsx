@@ -6,7 +6,12 @@ import { SmartCard, SmartTable, SmartBadge, SmartStatCard } from "@/components/s
 import { Button } from "@/components/ui/button";
 import { format } from "date-fns";
 import { toast } from "sonner";
-import { FileText, CheckCircle, XCircle, FilePlus, Archive } from "lucide-react";
+import { FileText, CheckCircle, XCircle, FilePlus, Archive, Plus } from "lucide-react";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 
 const ORDER_TYPE_LABEL: Record<string, string> = {
   enroll: "Қабул",
@@ -36,6 +41,14 @@ export default function RegistrarOrdersPage() {
   const { user } = useAuth();
   const qc = useQueryClient();
   const [filter, setFilter] = useState<string>("all");
+  const [open, setOpen] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [form, setForm] = useState({
+    student_id: "",
+    order_type: "enroll",
+    order_number: "",
+    reason: "",
+  });
 
   const { data: orders = [], isLoading } = useQuery({
     queryKey: ["registrar-orders", filter],
@@ -60,6 +73,17 @@ export default function RegistrarOrdersPage() {
     },
   });
 
+  const { data: students = [] } = useQuery({
+    queryKey: ["reg-all-students"],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("students")
+        .select("id, student_id_number, profile:profiles(first_name, last_name)")
+        .order("created_at", { ascending: false });
+      return data ?? [];
+    },
+  });
+
   const updateStatus = useMutation({
     mutationFn: async ({ id, status }: { id: string; status: string }) => {
       const payload: any = { status };
@@ -77,6 +101,33 @@ export default function RegistrarOrdersPage() {
     onError: (e: any) => toast.error(e.message),
   });
 
+  const submit = async () => {
+    if (!form.student_id || !form.order_type || !form.order_number) {
+      toast.error("Майдонҳои ҳатмиро пур кунед");
+      return;
+    }
+    setCreating(true);
+    try {
+      const { error } = await supabase.from("student_orders").insert({
+        student_id: form.student_id,
+        order_type: form.order_type,
+        order_number: form.order_number,
+        reason: form.reason || null,
+        status: "draft",
+        order_date: new Date().toISOString(),
+      });
+      if (error) throw error;
+      toast.success("Фармон сохта шуд");
+      setOpen(false);
+      setForm({ student_id: "", order_type: "enroll", order_number: "", reason: "" });
+      qc.invalidateQueries({ queryKey: ["registrar-orders"] });
+    } catch (e: any) {
+      toast.error(e.message);
+    } finally {
+      setCreating(false);
+    }
+  };
+
   const stats = {
     total: orders.length,
     draft: orders.filter(o => o.status === "draft").length,
@@ -86,9 +137,12 @@ export default function RegistrarOrdersPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-3">
-        <FileText className="h-6 w-6 text-primary" />
-        <h1 className="text-2xl font-bold">Фармонҳои таълимӣ</h1>
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <FileText className="h-6 w-6 text-primary" />
+          <h1 className="text-2xl font-bold">Фармонҳои таълимӣ</h1>
+        </div>
+        <Button onClick={() => setOpen(true)}><Plus className="h-4 w-4 mr-2" />Фармони нав</Button>
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -175,6 +229,54 @@ export default function RegistrarOrdersPage() {
           ]}
         />
       </SmartCard>
+
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Фармони нав сохтан</DialogTitle></DialogHeader>
+          <div className="grid gap-3 py-2">
+            <div className="grid grid-cols-4 items-center gap-2">
+              <Label className="text-right text-xs col-span-1">Донишҷӯ *</Label>
+              <div className="col-span-3">
+                <Select value={form.student_id} onValueChange={(v) => setForm({ ...form, student_id: v })}>
+                  <SelectTrigger className="h-8 text-sm"><SelectValue placeholder="Интихоб кунед" /></SelectTrigger>
+                  <SelectContent>
+                    {students.map((s: any) => (
+                      <SelectItem key={s.id} value={s.id}>
+                        {s.student_id_number} - {s.profile?.last_name} {s.profile?.first_name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <div className="grid grid-cols-4 items-center gap-2">
+              <Label className="text-right text-xs col-span-1">Намуд *</Label>
+              <div className="col-span-3">
+                <Select value={form.order_type} onValueChange={(v) => setForm({ ...form, order_type: v })}>
+                  <SelectTrigger className="h-8 text-sm"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {Object.entries(ORDER_TYPE_LABEL).map(([k, v]) => (
+                      <SelectItem key={k} value={k}>{v}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <div className="grid grid-cols-4 items-center gap-2">
+              <Label className="text-right text-xs col-span-1">Рақами фармон *</Label>
+              <Input value={form.order_number} onChange={(e) => setForm({ ...form, order_number: e.target.value })} className="col-span-3 h-8 text-sm" />
+            </div>
+            <div className="grid grid-cols-4 items-start gap-2 mt-2">
+              <Label className="text-right text-xs col-span-1 mt-2">Сабаб / Асос</Label>
+              <Textarea value={form.reason} onChange={(e) => setForm({ ...form, reason: e.target.value })} className="col-span-3 text-sm min-h-[80px]" placeholder="Масалан: Аризаи донишҷӯ аз 12.04.2024..." />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setOpen(false)}>Бекор</Button>
+            <Button onClick={submit} disabled={creating}>{creating ? "Сабт..." : "Сабт"}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

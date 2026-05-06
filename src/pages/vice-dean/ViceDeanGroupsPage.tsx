@@ -65,11 +65,11 @@ export default function ViceDeanGroupsPage() {
           if (sids.length > 0) {
             const { data: results } = await supabase
               .from("final_results")
-              .select("numeric_grade")
+              .select("final_score")
               .in("student_id", sids);
-            const valid = (results ?? []).filter((r) => r.numeric_grade != null);
+            const valid = (results ?? []).filter((r) => r.final_score != null);
             if (valid.length > 0)
-              avgGpa = valid.reduce((a, r) => a + Number(r.numeric_grade), 0) / valid.length;
+              avgGpa = valid.reduce((a, r) => a + Number(r.final_score), 0) / valid.length;
           }
           return {
             id: g.id,

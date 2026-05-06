@@ -32,6 +32,7 @@ import { EightBlockGrid } from "@/components/dashboard/EightBlockGrid";
 import { SmartCard } from "@/components/smart/SmartCard";
 import { SmartHero } from "@/components/smart/SmartHero";
 import { PremiumRoleDashboard } from "@/components/premium/PremiumRoleDashboard";
+import { getRoleDashboardPath } from "@/lib/role-utils";
 
 export default function Dashboard() {
   const { t } = useTranslation();
@@ -40,25 +41,10 @@ export default function Dashboard() {
 
   useEffect(() => {
     if (primaryRole) {
-      const redirectMap: Record<string, string> = {
-        super_admin: "/super-admin",
-        rector: "/rector",
-        dean: "/dean",
-        vice_dean: "/vice-dean",
-        teacher: "/teacher",
-        head_of_department: "/head-of-department",
-        curator: "/curator",
-        student: "/student",
-        parent: "/parent",
-        registrar: "/registrar",
-        librarian: "/librarian",
-        dormitory_manager: "/dormitory-manager",
-        exam_manager: "/exam-manager",
-        test_center_admin: "/test-center",
-        academic_council: "/academic-council",
-      };
-      const redirectPath = redirectMap[primaryRole];
-      if (redirectPath) navigate(redirectPath, { replace: true });
+      const redirectPath = getRoleDashboardPath(primaryRole);
+      if (redirectPath !== "/dashboard") {
+        navigate(redirectPath, { replace: true });
+      }
     }
   }, [primaryRole, navigate]);
 
@@ -91,7 +77,7 @@ export default function Dashboard() {
         supabase.from("homework_assignments").select("id").eq("group_id", student.group_id).eq("status", "published"),
         supabase.from("schedule_lessons").select("id, weekday, slot:time_slots(start_time, end_time), subject:subjects(name_tg)").eq("group_id", student.group_id),
         supabase.from("notifications").select("*").eq("user_id", profile?.id).eq("status", "unread").order("created_at", { ascending: false }).limit(5),
-        supabase.from("final_results").select("numeric_grade").eq("student_id", student.id),
+        supabase.from("final_results").select("final_score").eq("student_id", student.id),
         supabase.from("risk_alerts").select("*").eq("student_id", student.id).eq("is_resolved", false),
       ]);
 
@@ -99,9 +85,9 @@ export default function Dashboard() {
       const presentCount = attendance?.filter((a) => a.status === "present").length || 0;
       const attPct = totalLessons > 0 ? Math.round((presentCount / totalLessons) * 100) : 100;
 
-      const validGrades = results?.filter((r) => r.numeric_grade != null) || [];
+      const validGrades = results?.filter((r) => r.final_score != null) || [];
       const gpa = validGrades.length > 0
-          ? (validGrades.reduce((acc, r) => acc + (r.numeric_grade || 0), 0) / validGrades.length).toFixed(2)
+          ? (validGrades.reduce((acc, r) => acc + (r.final_score || 0), 0) / validGrades.length).toFixed(2)
           : "0.00";
 
       const weekdays = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];

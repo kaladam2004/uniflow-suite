@@ -82,10 +82,10 @@ export default function ViceDeanCurriculumPage() {
       number="01"
       action={
         <div className="flex gap-2">
-          <Button size="sm" variant="outline" className="h-8" onClick={() => navigate("/admin/curriculum")}>
+          <Button size="sm" variant="outline" className="h-8" onClick={() => navigate("/vice-dean/curriculum")}>
             <ExternalLink className="h-3.5 w-3.5 mr-1" /> Редактор
           </Button>
-          <Button size="sm" className="h-8" onClick={() => navigate("/admin/curriculum")}>
+          <Button size="sm" className="h-8" onClick={() => navigate("/vice-dean/curriculum")}>
             <Plus className="h-3.5 w-3.5 mr-1" /> Нақша
           </Button>
         </div>

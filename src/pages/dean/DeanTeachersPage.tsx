@@ -28,25 +28,51 @@ export default function DeanTeachersPage() {
   useEffect(() => {
     if (!facultyId) return;
     (async () => {
-      setLoading(true);
-      const { data } = await supabase
-        .from("user_roles")
-        .select("user_id, role, department:departments(name_tg), user:profiles!user_roles_user_id_fkey(first_name, last_name, email)")
-        .eq("faculty_id", facultyId)
-        .in("role", ["teacher", "head_of_department", "vice_dean", "dean", "curator"])
-        .is("revoked_at", null)
-        .limit(300);
+      try {
+        setLoading(true);
+        const { data: rolesData } = await supabase
+          .from("user_roles")
+          .select("user_id, role, department_id")
+          .eq("faculty_id", facultyId)
+          .in("role", ["teacher", "head_of_department", "vice_dean", "dean", "curator"])
+          .is("revoked_at", null)
+          .limit(300);
 
-      setRows(
-        (data ?? []).map((r: any) => ({
-          userId: r.user_id,
-          fullName: [r.user?.last_name, r.user?.first_name].filter(Boolean).join(" ") || "—",
-          role: r.role,
-          departmentName: r.department?.name_tg ?? null,
-          email: r.user?.email ?? null,
-        }))
-      );
-      setLoading(false);
+        if (!rolesData || rolesData.length === 0) {
+          setRows([]);
+          return;
+        }
+
+        const userIds = rolesData.map((r) => r.user_id);
+        const depIds = rolesData.map((r) => r.department_id).filter(Boolean) as string[];
+
+        const [{ data: profs }, { data: deps }] = await Promise.all([
+          supabase.from("profiles").select("user_id, first_name, last_name, email").in("user_id", userIds),
+          depIds.length > 0 
+            ? supabase.from("departments").select("id, name_tg").in("id", depIds)
+            : Promise.resolve({ data: [] }),
+        ]);
+
+        const pMap = new Map((profs ?? []).map((p: any) => [p.user_id, p]));
+        const dMap = new Map((deps ?? []).map((d: any) => [d.id, d.name_tg]));
+
+        setRows(
+          rolesData.map((r: any) => {
+            const p = pMap.get(r.user_id);
+            return {
+              userId: r.user_id,
+              fullName: [p?.last_name, p?.first_name].filter(Boolean).join(" ") || "—",
+              role: r.role,
+              departmentName: dMap.get(r.department_id) ?? null,
+              email: p?.email ?? null,
+            };
+          })
+        );
+      } catch (error) {
+        console.error("DeanTeachers error:", error);
+      } finally {
+        setLoading(false);
+      }
     })();
   }, [facultyId]);
 

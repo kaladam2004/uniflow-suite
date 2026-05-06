@@ -105,10 +105,10 @@ export default function DeanDashboard() {
             const studentIds = (students ?? []).map((s) => s.id);
             let avgGpa: number | null = null;
             if (studentIds.length > 0) {
-              const { data: results } = await supabase.from("final_results").select("numeric_grade").in("student_id", studentIds);
-              const valid = (results ?? []).filter((r) => r.numeric_grade != null);
+              const { data: results } = await supabase.from("final_results").select("final_score").in("student_id", studentIds);
+              const valid = (results ?? []).filter((r) => r.final_score != null);
               if (valid.length > 0)
-                avgGpa = valid.reduce((acc, r) => acc + Number(r.numeric_grade), 0) / valid.length;
+                avgGpa = valid.reduce((acc, r) => acc + Number(r.final_score), 0) / valid.length;
             }
             return { id: g.id, name: g.name, course: g.course, students: studentIds.length, avgGpa };
           })

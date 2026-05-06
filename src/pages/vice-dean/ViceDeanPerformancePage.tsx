@@ -63,15 +63,15 @@ export default function ViceDeanPerformancePage() {
           if (sids.length === 0) {
             return { id: g.id, name: g.name, course: g.course, totalStudents: 0, withGrades: 0, avgGpa: null, passRate: null };
           }
-          let q = supabase.from("final_results").select("numeric_grade, semester_id").in("student_id", sids);
+          let q = supabase.from("final_results").select("final_score, semester_id").in("student_id", sids);
           if (semesterId !== "all") q = q.eq("semester_id", semesterId);
           const { data: results } = await q;
-          const valid = (results ?? []).filter((r) => r.numeric_grade != null);
+          const valid = (results ?? []).filter((r) => r.final_score != null);
           let avgGpa: number | null = null;
           let passRate: number | null = null;
           if (valid.length > 0) {
-            avgGpa = valid.reduce((a, r) => a + Number(r.numeric_grade), 0) / valid.length;
-            const passed = valid.filter((r) => Number(r.numeric_grade) >= 50).length;
+            avgGpa = valid.reduce((a, r) => a + Number(r.final_score), 0) / valid.length;
+            const passed = valid.filter((r) => Number(r.final_score) >= 50).length;
             passRate = (passed / valid.length) * 100;
           }
           return { id: g.id, name: g.name, course: g.course, totalStudents: sids.length, withGrades: valid.length, avgGpa, passRate };
@@ -82,16 +82,16 @@ export default function ViceDeanPerformancePage() {
       // Trend per semester (faculty-wide)
       const { data: allResults } = await supabase
         .from("final_results")
-        .select("numeric_grade, semester:semesters(id, type, academic_year:academic_years(name)), student:students!inner(faculty_id)")
+        .select("final_score, semester:semesters(id, type, academic_year:academic_years(name)), student:students!inner(faculty_id)")
         .eq("student.faculty_id", facultyId);
 
       const grouped = new Map<string, { sum: number; n: number; label: string }>();
       ((allResults ?? []) as any[]).forEach((r) => {
-        if (r.numeric_grade == null || !r.semester) return;
+        if (r.final_score == null || !r.semester) return;
         const key = r.semester.id;
         const label = `${r.semester.academic_year?.name ?? ""} ${r.semester.type}`;
         const cur = grouped.get(key) ?? { sum: 0, n: 0, label };
-        cur.sum += Number(r.numeric_grade);
+        cur.sum += Number(r.final_score);
         cur.n += 1;
         grouped.set(key, cur);
       });

@@ -88,6 +88,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSession(newSession);
       setUser(newSession?.user ?? null);
       if (newSession?.user) {
+        // If the user changed or we don't have roles yet, show loading
+        if (!user || user.id !== newSession.user.id || roles.length === 0) {
+          setLoading(true);
+        }
         // Defer DB calls to avoid Supabase auth deadlocks
         setTimeout(() => {
           void loadProfileAndRoles(newSession.user.id).finally(() => setLoading(false));

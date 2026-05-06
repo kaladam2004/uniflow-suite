@@ -12,6 +12,7 @@ import {
   BarChart3,
   Briefcase,
   ShieldCheck,
+  Settings,
 } from "lucide-react";
 import type { SmartSidebarItem } from "@/components/smart";
 
@@ -32,5 +33,5 @@ export const RECTOR_NAV: SmartSidebarItem[] = [
   { to: "/rector/strategic-reports", label: "Гузоришҳои стратегӣ", icon: BarChart3,    group: "Гузоришҳо" },
 
   { to: "/rector/announcements",     label: "Эълонҳо",             icon: Megaphone,    group: "Иловагӣ" },
-  { to: "/rector/audit-logs",        label: "Audit logs",           icon: ShieldCheck,  group: "Иловагӣ" },
+  { to: "/rector/settings",          label: "Танзимот ва гузоришҳо",icon: Settings,     group: "Иловагӣ" },
 ];

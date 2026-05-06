@@ -628,7 +628,7 @@ export default function StudentProfilePage() {
                         <td className="py-2 text-center">
                           {r.letter_grade ? (
                             <span className={`inline-block px-2 py-0.5 rounded text-xs font-bold ${gradeColor[r.letter_grade] ?? ""}`}>
-                              {r.letter_grade} ({r.numeric_grade})
+                              {r.letter_grade} ({r.final_score})
                             </span>
                           ) : "—"}
                         </td>
