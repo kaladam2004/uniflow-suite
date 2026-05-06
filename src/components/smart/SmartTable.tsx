@@ -301,14 +301,14 @@ export function SmartTable<T extends Record<string, any>>({
       
       <div className="mt-6 flex items-center justify-between px-4">
         <div className="text-[10px] font-black text-white/20 uppercase tracking-[0.2em]">
-          Намоиши <span className="text-white/40">{filteredData.length}</span> аз <span className="text-white/40">{data.length}</span> сабт
+          Намоиши <span className="text-white/40">{filteredData.length}</span> аз <span className="text-white/40">{dataset.length}</span> сабт
         </div>
         <div className="flex items-center gap-2">
            {/* Futuristic pagination could go here */}
            <div className="h-1 w-24 bg-white/5 rounded-full overflow-hidden">
              <div 
                className="h-full bg-[hsl(var(--nx-indigo))] shadow-[0_0_10px_hsl(var(--nx-indigo))]" 
-               style={{ width: `${(filteredData.length / Math.max(1, data.length)) * 100}%` }} 
+               style={{ width: `${(filteredData.length / Math.max(1, dataset.length)) * 100}%` }} 
              />
            </div>
         </div>
