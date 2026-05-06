@@ -110,12 +110,12 @@ export default function RegistrarOrdersPage() {
     try {
       const { error } = await supabase.from("student_orders").insert({
         student_id: form.student_id,
-        order_type: form.order_type,
+        order_type: form.order_type as any,
         order_number: form.order_number,
         reason: form.reason || null,
         status: "draft",
         order_date: new Date().toISOString(),
-      });
+      } as any);
       if (error) throw error;
       toast.success("Фармон сохта шуд");
       setOpen(false);
