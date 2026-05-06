@@ -1,237 +1,608 @@
-import { useState, useEffect } from "react";
+import { confirmDialog } from "@/lib/confirmDialog";
+import { useState, useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/contexts/AuthContext";
-import { SmartBadge } from "@/components/smart";
-import { CalendarDays, Filter, Search, Users, User, Clock, MapPin, BookOpen } from "lucide-react";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Input } from "@/components/ui/input";
-import { Skeleton } from "@/components/ui/skeleton";
-import { cn } from "@/lib/utils";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from "@/components/ui/select";
+import {
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
+} from "@/components/ui/dialog";
+import {
+  CalendarDays, Filter, Pencil, Trash2, Plus,
+  CheckCircle2, AlertTriangle, Loader2, Sparkles,
+} from "lucide-react";
+import { toast } from "sonner";
 
-interface ScheduleItem {
-  id: string;
-  subject_name: string;
-  teacher_name: string;
-  group_name: string;
-  day_of_week: number;
-  lesson_number: number;
-  room: string;
-  type: string;
-}
+const WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat"] as const;
+type WeekdayKey = typeof WEEKDAYS[number];
+const DAY_NAMES: Record<WeekdayKey, string> = {
+  mon: "Душанбе", tue: "Сешанбе", wed: "Чоршанбе",
+  thu: "Панҷшанбе", fri: "Ҷумъа", sat: "Шанбе",
+};
 
-const DAYS = ["Душанбе", "Сешанбе", "Чоршанбе", "Панҷшанбе", "Ҷумъа", "Шанбе"];
-const TIMES = [
-  "08:00 - 09:20",
-  "09:30 - 10:50",
-  "11:10 - 12:30",
-  "12:40 - 14:00",
-  "14:10 - 15:30",
-  "15:40 - 17:00",
-];
+const KIND_STYLE: Record<string, string> = {
+  lecture: "bg-primary/10 text-primary border-primary/20",
+  seminar: "bg-accent/15 text-accent-foreground border-accent/30",
+  lab: "bg-secondary/10 text-secondary border-secondary/20",
+  consultation: "bg-muted text-foreground border-border",
+};
+const KIND_LABEL: Record<string, string> = {
+  lecture: "Маъруза", seminar: "Семинар", lab: "Лаборатория", consultation: "Консультация",
+};
 
 export default function DeanSchedulePage() {
-  const { roles } = useAuth();
-  const facultyId = roles.find((r) => r.role === "dean")?.faculty_id;
+  const [groupFilter, setGroupFilter] = useState<string>("");
+  const [editing, setEditing] = useState<any | null>(null);
 
-  const [loading, setLoading] = useState(true);
-  const [schedule, setSchedule] = useState<ScheduleItem[]>([]);
-  const [filterType, setFilterType] = useState<"group" | "teacher">("group");
-  const [search, setSearch] = useState("");
+  const { data: myFacultyId } = useQuery({
+    queryKey: ["my-dean-faculty"],
+    queryFn: async () => {
+      const { data: u } = await supabase.auth.getUser();
+      if (!u?.user) return null;
+      const { data: roles } = await supabase
+        .from("user_roles")
+        .select("role, faculty_id")
+        .eq("user_id", u.user.id)
+        .is("revoked_at", null);
+      const isSuper = (roles ?? []).some((r: any) => r.role === "super_admin");
+      if (isSuper) return null;
+      const deanRole = (roles ?? []).find((r: any) => r.role === "dean" && r.faculty_id);
+      return deanRole?.faculty_id ?? null;
+    },
+  });
 
-  useEffect(() => {
-    if (!facultyId) return;
-    fetchSchedule();
-  }, [facultyId]);
+  const { data: faculty } = useQuery({
+    queryKey: ["my-faculty-info", myFacultyId],
+    enabled: !!myFacultyId,
+    queryFn: async () => {
+      const { data } = await supabase.from("faculties").select("id, name_tg").eq("id", myFacultyId).maybeSingle();
+      return data;
+    },
+  });
 
-  const fetchSchedule = async () => {
-    try {
-      setLoading(true);
-      const { data, error } = await (supabase as any)
-        .from("schedules")
-        .select(`
-          id,
-          day_of_week,
-          lesson_number,
-          room,
-          lesson_type,
-          subject:subjects(name_tg),
-          group:groups!inner(name, faculty_id),
-          teacher:profiles(first_name, last_name)
-        `)
-        .eq("groups.faculty_id", facultyId)
-        .is("deleted_at", null);
+  const { data: semesters = [] } = useQuery({
+    queryKey: ["semester-current"],
+    queryFn: async () => {
+      const { data } = await supabase.from("semesters").select("id, type, is_current").eq("is_current", true);
+      return data ?? [];
+    },
+  });
+  const semesterId = (semesters[0] as any)?.id;
 
+  const { data: groups = [] } = useQuery({
+    queryKey: ["groups-by-faculty", myFacultyId],
+    queryFn: async () => {
+      let q = supabase.from("groups").select("id, code, name, course, faculty_id").is("deleted_at", null).eq("is_active", true).order("name");
+      if (myFacultyId) q = q.eq("faculty_id", myFacultyId);
+      const { data } = await q;
+      return data ?? [];
+    },
+  });
+
+  const { data: timeSlots = [] } = useQuery({
+    queryKey: ["time-slots-all"],
+    queryFn: async () => {
+      const { data } = await supabase.from("time_slots").select("id, slot_number, start_time, end_time").order("slot_number");
+      return data ?? [];
+    },
+  });
+
+  const { data: lessons = [], refetch: refetchLessons } = useQuery({
+    queryKey: ["sched-lessons-dean", semesterId, groupFilter, myFacultyId, (groups as any[]).length],
+    enabled: !!semesterId,
+    queryFn: async () => {
+      let q = supabase
+        .from("schedule_lessons")
+        .select("id, weekday, time_slot_id, subject_id, teacher_id, classroom_id, group_id, lesson_kind, week_type, notes")
+        .eq("semester_id", semesterId);
+      if (groupFilter) {
+        q = q.eq("group_id", groupFilter);
+      } else {
+        const groupIds = (groups as any[]).map((g) => g.id);
+        if (groupIds.length === 0) return [];
+        q = q.in("group_id", groupIds);
+      }
+      const { data, error } = await q;
       if (error) throw error;
+      return data ?? [];
+    },
+  });
 
-      const formatted: ScheduleItem[] = (data ?? []).map((s: any) => ({
-        id: s.id,
-        subject_name: s.subject?.name_tg || "—",
-        teacher_name: s.teacher ? `${s.teacher.last_name} ${s.teacher.first_name}` : "—",
-        group_name: s.group?.name || "—",
-        day_of_week: s.day_of_week,
-        lesson_number: s.lesson_number,
-        room: s.room || "—",
-        type: s.lesson_type || "lecture",
-      }));
+  const lessonGroupIds = useMemo(
+    () => Array.from(new Set((lessons as any[]).map((l) => l.group_id))),
+    [lessons]
+  );
+  const lessonSubjectIds = useMemo(
+    () => Array.from(new Set((lessons as any[]).map((l) => l.subject_id))),
+    [lessons]
+  );
+  const lessonTeacherIds = useMemo(
+    () => Array.from(new Set((lessons as any[]).map((l) => l.teacher_id))),
+    [lessons]
+  );
+  const lessonRoomIds = useMemo(
+    () => Array.from(new Set((lessons as any[]).map((l) => l.classroom_id).filter(Boolean))),
+    [lessons]
+  );
 
-      setSchedule(formatted);
-    } catch (err) {
-      console.error("Schedule fetch error:", err);
-    } finally {
-      setLoading(false);
+  const { data: subjects = [] } = useQuery({
+    queryKey: ["subjects-by-ids", lessonSubjectIds],
+    enabled: lessonSubjectIds.length > 0,
+    queryFn: async () => {
+      const { data } = await supabase.from("subjects").select("id, code, name_tg").in("id", lessonSubjectIds);
+      return data ?? [];
+    },
+  });
+  const { data: teacherProfiles = [] } = useQuery({
+    queryKey: ["teachers-by-ids", lessonTeacherIds],
+    enabled: lessonTeacherIds.length > 0,
+    queryFn: async () => {
+      const { data } = await supabase.from("profiles").select("user_id, first_name, last_name").in("user_id", lessonTeacherIds);
+      return data ?? [];
+    },
+  });
+  const { data: lessonRooms = [] } = useQuery({
+    queryKey: ["rooms-by-ids", lessonRoomIds],
+    enabled: lessonRoomIds.length > 0,
+    queryFn: async () => {
+      const { data } = await supabase.from("classrooms").select("id, building, number").in("id", lessonRoomIds);
+      return data ?? [];
+    },
+  });
+  const { data: lessonGroups = [] } = useQuery({
+    queryKey: ["groups-by-ids", lessonGroupIds],
+    enabled: lessonGroupIds.length > 0,
+    queryFn: async () => {
+      const { data } = await supabase.from("groups").select("id, name, code").in("id", lessonGroupIds);
+      return data ?? [];
+    },
+  });
+
+  const { data: allSubjects = [] } = useQuery({
+    queryKey: ["all-subjects"],
+    queryFn: async () => {
+      const { data } = await supabase.from("subjects").select("id, code, name_tg").is("deleted_at", null).order("name_tg");
+      return data ?? [];
+    },
+  });
+  const { data: allTeachers = [] } = useQuery({
+    queryKey: ["all-teachers-for-dialog"],
+    queryFn: async () => {
+      const { data: urData, error: urError } = await supabase
+        .from("user_roles")
+        .select("user_id")
+        .eq("role", "teacher")
+        .is("revoked_at", null);
+      if (urError) return [];
+      const teacherIds = Array.from(
+        new Set((urData ?? []).map((r: any) => r.user_id).filter(Boolean))
+      );
+      if (teacherIds.length === 0) return [];
+      const { data: profiles } = await supabase
+        .from("profiles")
+        .select("user_id, first_name, last_name")
+        .in("user_id", teacherIds);
+      return (profiles ?? []).sort((a: any, b: any) =>
+        (a.last_name ?? "").localeCompare(b.last_name ?? "")
+      );
+    },
+  });
+  const { data: allRooms = [] } = useQuery({
+    queryKey: ["all-rooms"],
+    queryFn: async () => {
+      const { data } = await supabase.from("classrooms").select("id, building, number").is("deleted_at", null).eq("is_active", true).order("building");
+      return data ?? [];
+    },
+  });
+
+  const subjectMap = useMemo(() => new Map((subjects as any[]).map((s) => [s.id, s])), [subjects]);
+  const teacherMap = useMemo(() => new Map((teacherProfiles as any[]).map((t) => [t.user_id, t])), [teacherProfiles]);
+  const roomMap = useMemo(() => new Map((lessonRooms as any[]).map((r) => [r.id, r])), [lessonRooms]);
+  const groupMap = useMemo(() => new Map((lessonGroups as any[]).map((g) => [g.id, g])), [lessonGroups]);
+
+  const cellMap = useMemo(() => {
+    const m = new Map<string, any[]>();
+    for (const l of lessons as any[]) {
+      const k = `${l.group_id}|${l.weekday}|${l.time_slot_id}`;
+      if (!m.has(k)) m.set(k, []);
+      m.get(k)!.push(l);
+    }
+    return m;
+  }, [lessons]);
+
+  const visibleGroups = useMemo(() => {
+    if (groupFilter) return (groups as any[]).filter((g) => g.id === groupFilter);
+    return groups as any[];
+  }, [groups, groupFilter]);
+
+  const handleDelete = async (id: string) => {
+    if (!(await confirmDialog("Дарсро ҳазф мекунед?"))) return;
+    const { error } = await supabase.from("schedule_lessons").delete().eq("id", id);
+    if (error) toast.error(error.message);
+    else {
+      toast.success("Дарс ҳазф шуд");
+      refetchLessons();
     }
   };
 
-  const filteredSchedule = schedule.filter(item => {
-    const q = search.toLowerCase();
-    if (filterType === "group") return item.group_name.toLowerCase().includes(q);
-    return item.teacher_name.toLowerCase().includes(q);
-  });
+  const openEdit = (group_id: string, weekday: WeekdayKey, time_slot_id: string, lesson?: any) => {
+    setEditing({
+      id: lesson?.id,
+      group_id,
+      weekday,
+      time_slot_id,
+      subject_id: lesson?.subject_id ?? "",
+      teacher_id: lesson?.teacher_id ?? "",
+      classroom_id: lesson?.classroom_id ?? "",
+      lesson_kind: lesson?.lesson_kind ?? "lecture",
+      week_type: lesson?.week_type ?? "weekly",
+      notes: lesson?.notes ?? "",
+    });
+  };
 
   return (
-    <div className="premium-page animate-in fade-in slide-in-from-bottom-4 duration-700">
-      <div className="premium-page-narrow space-y-8">
-        
-        {/* ── Header ─────────────────────────────────────────── */}
-        <div className="premium-header">
-          <div>
-            <div className="premium-eyebrow">
-              <CalendarDays className="h-3 w-3 mr-1" />
-              Ҷадвали таълим
-            </div>
-            <h1 className="premium-h1">Ҷадвали дарсҳои факултет</h1>
-            <p className="premium-subtitle">Назорати умумии машғулиятҳо дар тамоми кафедраҳо ва гурӯҳҳо.</p>
+    <div className="mx-auto max-w-[1600px] space-y-6 p-6">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-4">
+        <div>
+          <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight text-foreground">
+            <CalendarDays className="h-6 w-6 text-primary" />
+            Ҷадвалҳои дарсии факултет
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Назорат ва идоракунии ҷадвали дарсии тамоми гурӯҳҳои факултет.
+          </p>
+        </div>
+      </div>
+
+      <Card className="flex flex-wrap items-end gap-4 p-4">
+        <div className="flex-1 min-w-[220px] space-y-1.5">
+          <Label className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            <Filter className="h-3 w-3" /> Факултет
+          </Label>
+          <div className="flex h-10 items-center gap-2 rounded-md border border-border bg-muted/40 px-3 text-sm font-medium text-foreground">
+            {faculty?.name_tg ?? (myFacultyId ? "Бор шуда истодааст…" : "Ҳама факултетҳо")}
+          </div>
+        </div>
+
+        <div className="flex-1 min-w-[220px] space-y-1.5">
+          <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            Гурӯҳ
+          </Label>
+          <Select value={groupFilter || "__all"} onValueChange={(v) => setGroupFilter(v === "__all" ? "" : v)}>
+            <SelectTrigger>
+              <SelectValue placeholder="Ҳама гурӯҳҳо" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="__all">Ҳама гурӯҳҳо</SelectItem>
+              {(groups as any[]).map((g) => (
+                <SelectItem key={g.id} value={g.id}>{g.name} ({g.code})</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className="ml-auto flex items-center gap-2 text-xs text-muted-foreground">
+          <Badge variant="outline" className="gap-1"><CalendarDays className="h-3 w-3" /> {(lessons as any[]).length} дарс</Badge>
+          <Badge variant="outline">{visibleGroups.length} гурӯҳ</Badge>
+        </div>
+      </Card>
+
+      {visibleGroups.length === 0 ? (
+        <Card className="flex min-h-[300px] flex-col items-center justify-center p-10 text-center">
+          <CalendarDays className="mb-3 h-10 w-10 text-muted-foreground/40" />
+          <p className="text-sm font-medium text-foreground">Гурӯҳ ёфт нашуд</p>
+          <p className="text-xs text-muted-foreground">Филтрҳоро тағйир диҳед</p>
+        </Card>
+      ) : (
+        <div className="space-y-6">
+          {visibleGroups.map((g) => (
+            <Card key={g.id} className="overflow-hidden">
+              <div className="flex items-center justify-between gap-3 border-b border-border bg-muted/30 px-4 py-3">
+                <div>
+                  <h3 className="text-sm font-bold text-foreground">{g.name}</h3>
+                  <p className="text-[11px] text-muted-foreground">Курс {g.course} · {g.code}</p>
+                </div>
+              </div>
+
+              <div className="overflow-x-auto">
+                <table className="w-full border-collapse text-xs">
+                  <thead>
+                    <tr className="border-b border-border bg-muted/20">
+                      <th className="sticky left-0 z-10 w-28 border-r border-border bg-muted/20 px-3 py-2 text-left font-semibold text-muted-foreground">
+                        Вақт
+                      </th>
+                      {WEEKDAYS.map((d) => (
+                        <th key={d} className="border-r border-border px-3 py-2 text-center font-semibold uppercase tracking-wider text-muted-foreground">
+                          {DAY_NAMES[d]}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(timeSlots as any[]).map((ts) => (
+                      <tr key={ts.id} className="border-b border-border last:border-0">
+                        <td className="sticky left-0 z-10 border-r border-border bg-card px-3 py-2 align-top">
+                          <div className="font-bold tabular-nums text-foreground">
+                            {String(ts.start_time).slice(0, 5)}
+                          </div>
+                          <div className="text-[10px] text-muted-foreground tabular-nums">
+                            {String(ts.end_time).slice(0, 5)}
+                          </div>
+                        </td>
+                        {WEEKDAYS.map((d) => {
+                          const cell = cellMap.get(`${g.id}|${d}|${ts.id}`) ?? [];
+                          const lesson = cell[0];
+                          return (
+                            <td key={d} className="border-r border-border p-1.5 align-top">
+                              {lesson ? (
+                                <div
+                                  className={`group relative cursor-pointer rounded-md border p-2 transition-all hover:shadow-md ${KIND_STYLE[lesson.lesson_kind] ?? KIND_STYLE.lecture}`}
+                                  onClick={() => openEdit(g.id, d, ts.id, lesson)}
+                                >
+                                  <div className="mb-1 flex items-center justify-between">
+                                    <span className="text-[9px] font-bold uppercase tracking-wider opacity-80">
+                                      {KIND_LABEL[lesson.lesson_kind] ?? lesson.lesson_kind}
+                                    </span>
+                                    <button
+                                      onClick={(e) => { e.stopPropagation(); handleDelete(lesson.id); }}
+                                      className="opacity-0 transition-opacity group-hover:opacity-100"
+                                    >
+                                      <Trash2 className="h-3 w-3" />
+                                    </button>
+                                  </div>
+                                  <p className="line-clamp-2 text-[11px] font-semibold leading-tight text-foreground">
+                                    {subjectMap.get(lesson.subject_id)?.name_tg ?? "—"}
+                                  </p>
+                                  <p className="mt-0.5 text-[10px] text-muted-foreground line-clamp-1">
+                                    {(() => {
+                                      const t = teacherMap.get(lesson.teacher_id);
+                                      return t ? `${t.last_name ?? ""} ${t.first_name ?? ""}`.trim() : "—";
+                                    })()}
+                                  </p>
+                                  <p className="text-[10px] text-muted-foreground">
+                                    {(() => {
+                                      const r = roomMap.get(lesson.classroom_id);
+                                      return r ? `${r.building}-${r.number}` : "—";
+                                    })()}
+                                  </p>
+                                </div>
+                              ) : (
+                                <button
+                                  onClick={() => openEdit(g.id, d, ts.id)}
+                                  className="flex h-full min-h-[68px] w-full items-center justify-center rounded-md border border-dashed border-border text-[10px] text-muted-foreground/50 transition-colors hover:border-primary/40 hover:bg-primary/5 hover:text-primary"
+                                >
+                                  <Plus className="mr-1 h-3 w-3" /> Илова
+                                </button>
+                              )}
+                            </td>
+                          );
+                        })}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </Card>
+          ))}
+        </div>
+      )}
+
+      {editing && (
+        <EditLessonDialog
+          editing={editing}
+          onClose={() => setEditing(null)}
+          allSubjects={allSubjects as any[]}
+          teacherMap={teacherMap}
+          allRooms={allRooms as any[]}
+          timeSlots={timeSlots as any[]}
+          semesterId={semesterId}
+          onSaved={() => { setEditing(null); refetchLessons(); }}
+        />
+      )}
+    </div>
+  );
+}
+
+function EditLessonDialog({
+  editing, onClose, allSubjects, teacherMap, allRooms, timeSlots, semesterId, onSaved,
+}: any) {
+  const [form, setForm] = useState({ ...editing });
+  const [validating, setValidating] = useState(false);
+  const [validation, setValidation] = useState<any | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  const slot = timeSlots.find((t: any) => t.id === form.time_slot_id);
+
+  const set = (k: string, v: any) => {
+    setForm((f: any) => ({ ...f, [k]: v }));
+    setValidation(null);
+  };
+
+  const runValidate = async () => {
+    setValidating(true);
+    setValidation(null);
+    try {
+      const { data, error } = await supabase.functions.invoke("ai-schedule-validate", {
+        body: {
+          semester_id: semesterId,
+          group_id: form.group_id,
+          weekday: form.weekday,
+          time_slot_id: form.time_slot_id,
+          subject_id: form.subject_id,
+          teacher_id: form.teacher_id,
+          classroom_id: form.classroom_id || null,
+          lesson_kind: form.lesson_kind,
+          week_type: form.week_type,
+          exclude_lesson_id: form.id,
+        },
+      });
+      if (error) throw error;
+      setValidation(data);
+      if (data?.ok) toast.success("Санҷиш бомуваффақият");
+      else toast.warning(`${data?.conflicts?.length ?? 0} конфликт`);
+    } catch (e: any) {
+      toast.error(e.message ?? "Хатои санҷиш");
+    } finally {
+      setValidating(false);
+    }
+  };
+
+  const save = async () => {
+    if (!form.subject_id || !form.teacher_id) {
+      toast.error("Фан ва омӯзгорро интихоб кунед");
+      return;
+    }
+    setSaving(true);
+    try {
+      const payload = {
+        semester_id: semesterId,
+        group_id: form.group_id,
+        weekday: form.weekday,
+        time_slot_id: form.time_slot_id,
+        subject_id: form.subject_id,
+        teacher_id: form.teacher_id,
+        classroom_id: form.classroom_id || null,
+        lesson_kind: form.lesson_kind,
+        week_type: form.week_type,
+        notes: form.notes ?? "",
+      };
+      const { error } = form.id
+        ? await supabase.from("schedule_lessons").update(payload).eq("id", form.id)
+        : await supabase.from("schedule_lessons").insert(payload);
+      if (error) throw error;
+      toast.success(form.id ? "Дарс навсозӣ шуд" : "Дарси нав илова шуд");
+      onSaved();
+    } catch (e: any) {
+      toast.error(e.message ?? "Хатои сабт");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-w-2xl">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <Pencil className="h-4 w-4 text-primary" />
+            {form.id ? "Таҳрири дарс" : "Илова кардани дарс"}
+          </DialogTitle>
+          <p className="text-xs text-muted-foreground">
+            {DAY_NAMES[form.weekday as WeekdayKey]} · {slot ? `${String(slot.start_time).slice(0, 5)}–${String(slot.end_time).slice(0, 5)}` : "—"}
+          </p>
+        </DialogHeader>
+
+        <div className="grid grid-cols-2 gap-3 py-2">
+          <div className="col-span-2 space-y-1.5">
+            <Label className="text-xs">Фан *</Label>
+            <Select value={form.subject_id} onValueChange={(v) => set("subject_id", v)}>
+              <SelectTrigger><SelectValue placeholder="Фанро интихоб кунед" /></SelectTrigger>
+              <SelectContent>
+                {allSubjects.map((s: any) => (
+                  <SelectItem key={s.id} value={s.id}>{s.code} — {s.name_tg}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 bg-white/40 backdrop-blur-md p-2 rounded-2xl border border-white/40 shadow-sm">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input 
-                placeholder={filterType === "group" ? "Ҷустуҷӯи гурӯҳ..." : "Ҷустуҷӯи омӯзгор..."}
-                className="h-10 pl-10 w-[240px] bg-white/60 border-none focus-visible:ring-1 focus-visible:ring-primary/20 transition-all"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-            </div>
-            <div className="h-6 w-px bg-slate-200 mx-1" />
-            <Select value={filterType} onValueChange={(v: any) => setFilterType(v)}>
-              <SelectTrigger className="h-10 w-[160px] border-none bg-white/60 font-semibold text-xs">
-                <div className="flex items-center gap-2">
-                  <Filter className="h-3 w-3 text-primary" />
-                  <SelectValue />
-                </div>
-              </SelectTrigger>
+          <div className="space-y-1.5">
+            <Label className="text-xs">Омӯзгор *</Label>
+            <Select value={form.teacher_id} onValueChange={(v) => set("teacher_id", v)}>
+              <SelectTrigger><SelectValue placeholder="Омӯзгор" /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="group">Бино ба гурӯҳ</SelectItem>
-                <SelectItem value="teacher">Бино ба омӯзгор</SelectItem>
+                {Array.from((teacherMap as Map<string, any>).values()).map((t) => (
+                  <SelectItem key={t.user_id} value={t.user_id}>
+                    {t.last_name} {t.first_name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label className="text-xs">Синфхона</Label>
+            <Select value={form.classroom_id || "__none"} onValueChange={(v) => set("classroom_id", v === "__none" ? "" : v)}>
+              <SelectTrigger><SelectValue placeholder="Синфхона" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="__none">— нест —</SelectItem>
+                {allRooms.map((r: any) => (
+                  <SelectItem key={r.id} value={r.id}>{r.building}-{r.number}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label className="text-xs">Намуди дарс</Label>
+            <Select value={form.lesson_kind} onValueChange={(v) => set("lesson_kind", v)}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="lecture">Маъруза</SelectItem>
+                <SelectItem value="seminar">Семинар</SelectItem>
+                <SelectItem value="lab">Лаборатория</SelectItem>
+                <SelectItem value="consultation">Консультация</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label className="text-xs">Намуди ҳафта</Label>
+            <Select value={form.week_type} onValueChange={(v) => set("week_type", v)}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="weekly">Ҳар ҳафта</SelectItem>
+                <SelectItem value="odd">Ҳафтаи тоқ</SelectItem>
+                <SelectItem value="even">Ҳафтаи ҷуфт</SelectItem>
               </SelectContent>
             </Select>
           </div>
         </div>
 
-        {/* ── Days Grid ──────────────────────────────────────── */}
-        <div className="grid grid-cols-1 gap-12">
-          {DAYS.map((dayName, dayIdx) => {
-            const dayItems = filteredSchedule.filter(s => s.day_of_week === dayIdx + 1)
-              .sort((a, b) => a.lesson_number - b.lesson_number);
+        {validation && (
+          <div className={`rounded-lg border p-3 text-sm ${validation.ok ? "border-primary/30 bg-primary/5" : "border-destructive/30 bg-destructive/5"}`}>
+            <div className="mb-1 flex items-center gap-2 font-semibold">
+              {validation.ok ? (
+                <><CheckCircle2 className="h-4 w-4 text-primary" /> <span className="text-foreground">Ячейка дуруст аст</span></>
+              ) : (
+                <><AlertTriangle className="h-4 w-4 text-destructive" /> <span className="text-destructive">Конфликт ёфт шуд</span></>
+              )}
+            </div>
+            {validation.conflicts?.length > 0 && (
+              <ul className="ml-5 list-disc space-y-0.5 text-xs text-destructive">
+                {validation.conflicts.map((c: string, i: number) => <li key={i}>{c}</li>)}
+              </ul>
+            )}
+            {validation.warnings?.length > 0 && (
+              <ul className="ml-5 mt-1 list-disc space-y-0.5 text-xs text-muted-foreground">
+                {validation.warnings.map((w: string, i: number) => <li key={i}>{w}</li>)}
+              </ul>
+            )}
+            {validation.ai_advice && (
+              <p className="mt-2 flex items-start gap-1.5 text-xs italic text-muted-foreground">
+                <Sparkles className="mt-0.5 h-3 w-3 shrink-0 text-primary" />
+                {validation.ai_advice}
+              </p>
+            )}
+          </div>
+        )}
 
-            if (dayItems.length === 0 && search) return null;
-
-            return (
-              <div key={dayName} className="space-y-4">
-                <div className="flex items-center gap-4">
-                   <div className="w-12 h-12 rounded-2xl bg-primary text-white flex items-center justify-center font-black text-xl shadow-lg shadow-primary/20">
-                      0{dayIdx + 1}
-                   </div>
-                   <div>
-                      <h2 className="text-xl font-black tracking-tight">{dayName}</h2>
-                      <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">
-                        {dayItems.length} машғулият ба нақша гирифта шудааст
-                      </p>
-                   </div>
-                   <div className="flex-1 h-px bg-gradient-to-r from-slate-200 to-transparent" />
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-                  {loading ? (
-                    Array.from({ length: 3 }).map((_, i) => (
-                      <div key={i} className="premium-card p-4 space-y-3">
-                         <Skeleton className="h-4 w-3/4" />
-                         <Skeleton className="h-3 w-1/2" />
-                         <div className="flex gap-2">
-                           <Skeleton className="h-6 w-20 rounded-full" />
-                           <Skeleton className="h-6 w-20 rounded-full" />
-                         </div>
-                      </div>
-                    ))
-                  ) : dayItems.length === 0 ? (
-                    <div className="col-span-full py-8 text-center bg-slate-50/50 rounded-2xl border border-dashed border-slate-200">
-                      <p className="text-sm text-muted-foreground italic">Дар ин рӯз дарс нест</p>
-                    </div>
-                  ) : (
-                    dayItems.map((item) => (
-                      <div key={item.id} className="premium-card p-5 group hover:border-primary/20 hover:shadow-xl transition-all relative overflow-hidden">
-                        <div className="absolute top-0 right-0 p-3 opacity-10 group-hover:opacity-20 transition-opacity">
-                           <BookOpen className="h-12 w-12 text-primary" />
-                        </div>
-
-                        <div className="flex items-start justify-between mb-4">
-                           <div className="flex items-center gap-2 px-2.5 py-1 rounded-lg bg-primary/5 text-primary text-[10px] font-black uppercase tracking-tighter">
-                              <Clock className="h-3 w-3" />
-                              {item.lesson_number}-юм ҷуфт
-                           </div>
-                           <SmartBadge variant={item.type === "lecture" ? "info" : "violet"} className="text-[9px]">
-                              {item.type}
-                           </SmartBadge>
-                        </div>
-
-                        <h4 className="font-bold text-sm mb-2 leading-tight group-hover:text-primary transition-colors">
-                          {item.subject_name}
-                        </h4>
-
-                        <div className="space-y-2 mt-4 pt-4 border-t border-slate-50">
-                           <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                              {filterType === "group" ? (
-                                <>
-                                  <User className="h-3 w-3 text-slate-400" />
-                                  <span className="font-medium">{item.teacher_name}</span>
-                                </>
-                              ) : (
-                                <>
-                                  <Users className="h-3 w-3 text-slate-400" />
-                                  <span className="font-medium">{item.group_name}</span>
-                                </>
-                              )}
-                           </div>
-                           {filterType === "group" ? (
-                             <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
-                                <Users className="h-3 w-3 text-slate-400" />
-                                <span>Гурӯҳ: <span className="font-bold text-slate-700">{item.group_name}</span></span>
-                             </div>
-                           ) : (
-                             <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
-                                <User className="h-3 w-3 text-slate-400" />
-                                <span>Омӯзгор: <span className="font-bold text-slate-700">{item.teacher_name}</span></span>
-                             </div>
-                           )}
-                           <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
-                              <MapPin className="h-3 w-3 text-slate-400" />
-                              <span>Аудитория: <span className="font-bold text-slate-700">{item.room}</span></span>
-                           </div>
-                           <div className="mt-2 text-[10px] text-slate-400 font-mono">
-                              {TIMES[item.lesson_number - 1]}
-                           </div>
-                        </div>
-                      </div>
-                    ))
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-
-      </div>
-    </div>
+        <DialogFooter className="gap-2 sm:gap-2">
+          <Button variant="outline" onClick={onClose}>Бекор</Button>
+          <Button variant="secondary" onClick={runValidate} disabled={validating || !form.subject_id || !form.teacher_id}>
+            {validating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}
+            AI санҷиш
+          </Button>
+          <Button onClick={save} disabled={saving}>
+            {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <CheckCircle2 className="mr-2 h-4 w-4" />}
+            Сабт
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
