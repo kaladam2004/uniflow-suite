@@ -109,7 +109,7 @@ const HodLoadsPage = lazy(() => import("./pages/head-of-department/HodLoadsPage"
 const HodSyllabiPage = lazy(() => import("./pages/head-of-department/HodSyllabiPage"));
 const HodSubjectsPage = lazy(() => import("./pages/head-of-department/HodSubjectsPage"));
 const HodPerformancePage = lazy(() => import("./pages/head-of-department/HodPerformancePage"));
-const HodPlaceholderPage = lazy(() => import("./pages/head-of-department/HodPlaceholderPage"));
+
 const HodCurriculumPage = lazy(() => import("./pages/head-of-department/HodCurriculumPage"));
 const HodExamsPage = lazy(() => import("./pages/head-of-department/HodExamsPage"));
 const HodSchedulePage = lazy(() => import("./pages/head-of-department/HodSchedulePage"));
