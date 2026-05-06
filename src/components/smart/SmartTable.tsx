@@ -288,7 +288,7 @@ export function SmartTable<T extends Record<string, any>>({
                   {columns.filter(c => visibleColumns.includes(c.key as string)).map((col) => (
                     <td key={col.key as string} className={cn("px-6 py-5 transition-colors group-hover/tr:bg-white/[0.02]", col.className)}>
                       <div className="font-medium text-white/80 group-hover/tr:text-white transition-colors">
-                        {col.render ? col.render(row, i, row[col.key as string]) : row[col.key as string]}
+                        {col.render ? col.render(row, row, i) : row[col.key as string]}
                       </div>
                     </td>
                   ))}
