@@ -104,7 +104,7 @@ export default function RectorSettingsPage() {
               render: (r) => (
                 <div className="flex items-center gap-1 text-sm text-muted-foreground">
                   <Clock className="h-3 w-3" />
-                  {format(new Date(r.created_at), "dd.MM.yyyy HH:mm")}
+                  {format(new Date(r.granted_at), "dd.MM.yyyy HH:mm")}
                 </div>
               ),
             },
