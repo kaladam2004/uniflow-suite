@@ -1,21 +1,24 @@
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "react-router-dom";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import {
+import { Link, useNavigate } from "react-router-dom";
+import { 
   TestTube, Users, FileText, AlertCircle, CheckCircle,
   BarChart3, Calendar, Award, ChevronRight, RotateCcw,
-  ClipboardCheck, Download,
+  ClipboardCheck, Download, Sparkles, Clock, ArrowUpRight,
+  TrendingUp, Search, Filter, ShieldCheck
 } from "lucide-react";
 import { format } from "date-fns";
+import { cn } from "@/lib/utils";
+import { Skeleton } from "@/components/ui/skeleton";
+import { SmartBadge } from "@/components/smart";
+import { Button } from "@/components/ui/button";
 
 export default function ExamManagerDashboard() {
   const { profile } = useAuth();
+  const navigate = useNavigate();
 
-  const { data: stats } = useQuery({
+  const { data: stats, isLoading } = useQuery({
     queryKey: ["exam-manager-stats"],
     queryFn: async () => {
       const [
@@ -28,7 +31,7 @@ export default function ExamManagerDashboard() {
         supabase.from("exams").select("id", { count: "exact", head: true }),
         supabase
           .from("exams")
-          .select("id, title, exam_date, session, group:groups(name), subject:subjects(name)")
+          .select("id, title, exam_date, session, group:groups(name), subject:subjects(name_tg)")
           .gte("exam_date", new Date().toISOString().split("T")[0])
           .order("exam_date")
           .limit(5),
@@ -55,149 +58,212 @@ export default function ExamManagerDashboard() {
   });
 
   const statCards = [
-    { label: "Ҷамъи имтиҳонҳо", value: stats?.totalExams ?? 0, icon: TestTube, color: "text-blue-600" },
-    { label: "Наздикшаванда", value: stats?.upcomingExams?.length ?? 0, icon: Calendar, color: "text-orange-600" },
-    { label: "Натиҷаҳо сабт", value: stats?.totalResults ?? 0, icon: CheckCircle, color: "text-green-600" },
-    { label: "НБ-донишҷӯён", value: stats?.nbStudents ?? 0, icon: AlertCircle, color: "text-red-600" },
+    { label: "Ҷамъи имтиҳонҳо", value: stats?.totalExams ?? 0, icon: TestTube, tone: "blue", desc: "Дар ин семестр" },
+    { label: "Наздикшаванда", value: stats?.upcomingExams?.length ?? 0, icon: Calendar, tone: "amber", desc: "Дар 7 рӯзи оянда" },
+    { label: "Натиҷаҳо сабт", value: stats?.totalResults ?? 0, icon: CheckCircle, tone: "green", desc: "Протоколҳои тасдиқшуда" },
+    { label: "НБ-донишҷӯён", value: stats?.nbStudents ?? 0, icon: AlertCircle, tone: "rose", desc: "Бе иҷозат ба имтиҳон" },
   ];
 
   const SESSION_LABEL: Record<string, string> = {
     regular: "Асосӣ", retake1: "Такрорӣ-1", retake2: "Такрорӣ-2", commission: "Комиссия",
   };
-  const SESSION_VARIANT: Record<string, "default" | "secondary" | "outline" | "destructive"> = {
-    regular: "default", retake1: "secondary", retake2: "outline", commission: "destructive",
-  };
-
+  
   const navCards = [
-    { title: "Сесияҳои имтиҳон", desc: "Ҷадвал ва идоракунии имтиҳонҳо", path: "/exam-manager/sessions", icon: TestTube },
-    { title: "Санҷиши иҷозат", desc: "Донишҷӯёни иҷозатдор ба имтиҳон", path: "/exam-manager/eligibility", icon: ClipboardCheck },
-    { title: "Воридкунии бал", desc: "Воридкунии натиҷаҳои имтиҳон", path: "/exam-manager/oral-entry", icon: FileText },
-    { title: "Имтиҳонҳои қайта", desc: "Такрорӣ-1, Такрорӣ-2, Комиссия", path: "/exam-manager/retakes", icon: RotateCcw },
-    { title: "Гузоришот", desc: "Содироти натиҷаҳо ва оморҳо", path: "/exam-manager/exports", icon: Download },
-    { title: "Ҷадвали имтиҳон", desc: "Ҷадвали умумии имтиҳонҳо", path: "/exam-manager/schedule", icon: BarChart3 },
+    { title: "Сесияҳои имтиҳон", desc: "Ҷадвал ва идоракунии имтиҳонҳо", path: "/exam-manager/sessions", icon: TestTube, tone: "blue" },
+    { title: "Санҷиши иҷозат", desc: "Донишҷӯёни иҷозатдор", path: "/exam-manager/eligibility", icon: ClipboardCheck, tone: "green" },
+    { title: "Воридкунии бал", desc: "Натиҷаҳои имтиҳони шифоҳӣ", path: "/exam-manager/oral-entry", icon: FileText, tone: "violet" },
+    { title: "Имтиҳонҳои қайта", desc: "Такрорӣ ва Комиссия", path: "/exam-manager/retakes", icon: RotateCcw, tone: "amber" },
+    { title: "Гузоришот", desc: "Содироти натиҷаҳо ва омор", path: "/exam-manager/exports", icon: Download, tone: "indigo" },
+    { title: "Ҷадвали умумӣ", desc: "Нақшаи имтиҳонҳои факултет", path: "/exam-manager/schedule", icon: BarChart3, tone: "slate" },
   ];
 
   return (
-    <div className="space-y-6">
-      <div>
-        <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Мудири имтиҳон</p>
-        <h1 className="text-2xl font-bold mt-0.5">
-          Хуш омадед, {profile?.first_name ?? "Мудир"}
-        </h1>
-      </div>
-
-      {/* Stats */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        {statCards.map((s) => (
-          <Card key={s.label}>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-xs font-medium text-muted-foreground flex items-center justify-between">
-                {s.label}
-                <s.icon className={`h-4 w-4 ${s.color}`} />
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-3xl font-bold">{s.value}</p>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-
-      <div className="grid lg:grid-cols-3 gap-4">
-        {/* Upcoming exams */}
-        <Card className="lg:col-span-2">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base flex items-center justify-between">
-              Имтиҳонҳои наздикшаванда
-              <Button asChild variant="ghost" size="sm" className="text-xs h-7">
-                <Link to="/exam-manager/sessions">Ҳама <ChevronRight className="ml-1 h-3 w-3" /></Link>
-              </Button>
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {!stats?.upcomingExams?.length ? (
-              <p className="text-sm text-muted-foreground text-center py-4">Имтиҳони наздикшаванда нест</p>
-            ) : (
-              <div className="space-y-2">
-                {stats.upcomingExams.map((e: any) => (
-                  <div key={e.id} className="flex items-center justify-between p-2.5 rounded-lg hover:bg-muted/50 transition-colors">
-                    <div>
-                      <p className="text-sm font-medium">{e.title ?? (e.subject as any)?.name ?? "—"}</p>
-                      <p className="text-xs text-muted-foreground">{(e.group as any)?.name ?? "—"}</p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Badge variant={SESSION_VARIANT[e.session] ?? "outline"} className="text-xs">
-                        {SESSION_LABEL[e.session] ?? e.session}
-                      </Badge>
-                      <span className="text-xs text-muted-foreground tabular-nums">
-                        {e.exam_date ? format(new Date(e.exam_date), "dd.MM.yy") : "—"}
-                      </span>
-                    </div>
-                  </div>
-                ))}
+    <div className="premium-page animate-in fade-in slide-in-from-bottom-4 duration-700">
+      <div className="premium-page-narrow space-y-10">
+        
+        {/* ── Welcome Header ─────────────────────────────────── */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+           <div className="space-y-2">
+              <div className="premium-eyebrow">
+                 <ShieldCheck className="h-3 w-3 mr-1 text-primary" />
+                 Системаи назорати имтиҳонҳо
               </div>
-            )}
-          </CardContent>
-        </Card>
+              <h1 className="premium-h1">Хуш омадед, {profile?.first_name}!</h1>
+              <p className="premium-subtitle">Панели мудири имтиҳон. Назорат ва воридкунии натиҷаҳои сессия.</p>
+           </div>
 
-        {/* Quick nav */}
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base">Тезкор</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-1 p-4 pt-0">
-            {navCards.map((n) => (
-              <Link
-                key={n.path}
-                to={n.path}
-                className="flex items-center gap-3 p-2.5 rounded-lg hover:bg-muted/50 transition-colors group"
-              >
-                <n.icon className="h-4 w-4 text-primary/70 shrink-0" />
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium truncate">{n.title}</p>
-                  <p className="text-[10px] text-muted-foreground truncate">{n.desc}</p>
-                </div>
-                <ChevronRight className="h-4 w-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
-              </Link>
-            ))}
-          </CardContent>
-        </Card>
+           <div className="flex items-center gap-2 p-1.5 bg-white/40 backdrop-blur-md rounded-2xl border border-white/40 shadow-sm shrink-0">
+              <div className="flex items-center gap-2 px-4 py-2 bg-white/60 rounded-xl text-xs font-black text-slate-600">
+                 <Clock className="h-3.5 w-3.5 text-primary" />
+                 Сессияи зимистона 2024
+              </div>
+           </div>
+        </div>
+
+        {/* ── Stats Grid ─────────────────────────────────────── */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+           {statCards.map((stat) => (
+              <div key={stat.label} className="premium-card p-6 group hover:border-primary/20 hover:shadow-2xl transition-all hover:-translate-y-1 relative overflow-hidden">
+                 <div className="absolute top-0 right-0 p-4 opacity-5 group-hover:opacity-10 transition-opacity">
+                    <stat.icon className="h-16 w-16 text-primary" />
+                 </div>
+                 
+                 <div className={cn(
+                    "w-12 h-12 rounded-2xl flex items-center justify-center mb-5 shadow-lg",
+                    stat.tone === "blue" ? "bg-blue-500 text-white shadow-blue-500/20" :
+                    stat.tone === "green" ? "bg-emerald-500 text-white shadow-emerald-500/20" :
+                    stat.tone === "amber" ? "bg-amber-500 text-white shadow-amber-500/20" :
+                    "bg-rose-500 text-white shadow-rose-500/20"
+                 )}>
+                    <stat.icon className="h-6 w-6" />
+                 </div>
+
+                 <div className="space-y-1">
+                    <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">{stat.label}</p>
+                    <div className="flex items-baseline gap-2">
+                       <h3 className="text-3xl font-black tracking-tight">{isLoading ? <Skeleton className="h-8 w-16" /> : stat.value}</h3>
+                       <ArrowUpRight className="h-4 w-4 text-emerald-500 opacity-0 group-hover:opacity-100 transition-all" />
+                    </div>
+                    <p className="text-[11px] font-medium text-slate-400">{stat.desc}</p>
+                 </div>
+              </div>
+           ))}
+        </div>
+
+        {/* ── Main Layout Grid ───────────────────────────────── */}
+        <div className="grid lg:grid-cols-3 gap-8">
+           
+           {/* Upcoming Exams Section */}
+           <div className="lg:col-span-2 space-y-6">
+              <div className="flex items-center justify-between px-2">
+                 <h3 className="font-black text-sm uppercase tracking-widest text-slate-700 flex items-center gap-2">
+                    <Calendar className="h-4 w-4 text-primary" />
+                    Имтиҳонҳои наздикшаванда
+                 </h3>
+                 <Button variant="ghost" size="sm" onClick={() => navigate("/exam-manager/sessions")} className="text-[10px] font-black uppercase tracking-tighter text-primary">
+                    Ҳама <ChevronRight className="h-3 w-3 ml-1" />
+                 </Button>
+              </div>
+
+              <div className="premium-card overflow-hidden">
+                 {isLoading ? (
+                    <div className="p-6 space-y-4">
+                       {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-16 w-full rounded-2xl" />)}
+                    </div>
+                 ) : stats?.upcomingExams?.length === 0 ? (
+                    <div className="py-20 text-center">
+                       <p className="text-sm text-muted-foreground italic">Имтиҳони наздикшаванда нест</p>
+                    </div>
+                 ) : (
+                    <div className="divide-y divide-slate-50">
+                       {stats?.upcomingExams.map((e: any) => (
+                          <div key={e.id} className="p-6 flex items-center justify-between hover:bg-slate-50/50 transition-colors group">
+                             <div className="flex items-center gap-4 min-w-0">
+                                <div className="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center text-slate-400 group-hover:bg-primary/10 group-hover:text-primary transition-colors">
+                                   <BookOpen className="h-5 w-5" />
+                                </div>
+                                <div className="min-w-0">
+                                   <p className="font-bold text-sm text-slate-800 truncate">{e.title || (e.subject as any)?.name_tg || "—"}</p>
+                                   <p className="text-[11px] font-medium text-slate-400">{(e.group as any)?.name ?? "—"}</p>
+                                </div>
+                             </div>
+                             <div className="flex items-center gap-4">
+                                <SmartBadge variant={e.session === 'regular' ? 'info' : 'warn'} className="text-[9px] uppercase">
+                                   {SESSION_LABEL[e.session] ?? e.session}
+                                </SmartBadge>
+                                <div className="text-right">
+                                   <p className="text-xs font-black text-slate-700 tabular-nums">
+                                      {e.exam_date ? format(new Date(e.exam_date), "dd.MM.yyyy") : "—"}
+                                   </p>
+                                   <p className="text-[9px] font-black uppercase tracking-tighter text-slate-400">Санаи баргузорӣ</p>
+                                </div>
+                             </div>
+                          </div>
+                       ))}
+                    </div>
+                 )}
+              </div>
+
+              {/* Recent Activity */}
+              {!!stats?.recentResults?.length && (
+                 <div className="space-y-6 pt-4">
+                    <h3 className="font-black text-sm uppercase tracking-widest text-slate-700 flex items-center gap-2 px-2">
+                       <TrendingUp className="h-4 w-4 text-primary" />
+                       Охирин натиҷаҳои сабтшуда
+                    </h3>
+                    <div className="premium-card p-2">
+                       <div className="space-y-1">
+                          {stats.recentResults.map((r: any) => {
+                             const p = (r.student as any)?.profile as any;
+                             return (
+                                <div key={r.id} className="flex items-center justify-between p-4 rounded-2xl hover:bg-slate-50 transition-colors group">
+                                   <div className="flex items-center gap-3">
+                                      <div className={cn(
+                                         "w-8 h-8 rounded-full flex items-center justify-center text-white font-black text-[10px]",
+                                         r.passed ? "bg-emerald-500" : "bg-rose-500"
+                                      )}>
+                                         {r.score}
+                                      </div>
+                                      <div>
+                                         <p className="text-xs font-bold text-slate-800">{p?.last_name} {p?.first_name}</p>
+                                         <p className="text-[10px] text-muted-foreground">{(r.exam as any)?.title ?? "—"}</p>
+                                      </div>
+                                   </div>
+                                   <div className="flex items-center gap-3">
+                                      <SmartBadge variant={r.passed ? "success" : "rose"} className="text-[8px] uppercase px-2">
+                                         {r.passed ? "Гузашт" : "Нагузашт"}
+                                      </SmartBadge>
+                                      <span className="text-[10px] font-medium text-slate-400 tabular-nums">
+                                         {format(new Date(r.created_at), "HH:mm")}
+                                      </span>
+                                   </div>
+                                </div>
+                             );
+                          })}
+                       </div>
+                    </div>
+                 </div>
+              )}
+           </div>
+
+           {/* Quick Actions Sidebar */}
+           <div className="space-y-6">
+              <h3 className="font-black text-sm uppercase tracking-widest text-slate-700 flex items-center gap-2 px-2">
+                 <Sparkles className="h-4 w-4 text-primary" />
+                 Дастрасии фаврӣ
+              </h3>
+              
+              <div className="grid grid-cols-1 gap-4">
+                 {navCards.map((nav) => (
+                    <button 
+                       key={nav.path}
+                       onClick={() => navigate(nav.path)}
+                       className="premium-card p-5 text-left group hover:border-primary/40 hover:shadow-xl transition-all active:scale-[0.98] flex items-center gap-4"
+                    >
+                       <div className={cn(
+                          "w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 transition-transform group-hover:scale-110",
+                          nav.tone === "blue" ? "bg-blue-50 text-blue-600" :
+                          nav.tone === "green" ? "bg-emerald-50 text-emerald-600" :
+                          nav.tone === "violet" ? "bg-violet-50 text-violet-600" :
+                          nav.tone === "amber" ? "bg-amber-50 text-amber-600" :
+                          nav.tone === "indigo" ? "bg-indigo-50 text-indigo-600" :
+                          "bg-slate-50 text-slate-600"
+                       )}>
+                          <nav.icon className="h-6 w-6" />
+                       </div>
+                       <div className="flex-1 min-w-0">
+                          <h4 className="font-bold text-sm group-hover:text-primary transition-colors">{nav.title}</h4>
+                          <p className="text-[10px] text-muted-foreground font-medium leading-tight">{nav.desc}</p>
+                       </div>
+                       <ChevronRight className="h-4 w-4 text-slate-300 group-hover:text-primary group-hover:translate-x-1 transition-all" />
+                    </button>
+                 ))}
+              </div>
+           </div>
+
+        </div>
+
       </div>
-
-      {/* Recent results */}
-      {!!stats?.recentResults?.length && (
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base flex items-center justify-between">
-              Охирин натиҷаҳо
-              <Button asChild variant="ghost" size="sm" className="text-xs h-7">
-                <Link to="/exam-manager/oral-entry">Ҳама <ChevronRight className="ml-1 h-3 w-3" /></Link>
-              </Button>
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-2">
-              {stats.recentResults.map((r: any) => {
-                const p = (r.student as any)?.profile as any;
-                return (
-                  <div key={r.id} className="flex items-center justify-between p-2 rounded-lg text-sm">
-                    <div>
-                      <span className="font-medium">{p?.last_name} {p?.first_name}</span>
-                      <span className="text-xs text-muted-foreground ml-2">{(r.exam as any)?.title ?? "—"}</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-bold tabular-nums">{r.score ?? "—"}</span>
-                      <Badge variant={r.passed ? "default" : "destructive"} className="text-xs">
-                        {r.passed ? "Гузашт" : "Нагузашт"}
-                      </Badge>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </CardContent>
-        </Card>
-      )}
     </div>
   );
 }

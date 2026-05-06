@@ -1,18 +1,17 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { BarChart3, Users, BookOpen, Clock } from "lucide-react";
+import { 
+  BarChart3, Users, BookOpen, Clock, TrendingUp, 
+  Target, Activity, Sparkles, Layers, ChevronRight, 
+  ArrowUpRight, Info, Briefcase, GraduationCap, 
+  PieChart, ShieldCheck
+} from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
+import { SmartBadge } from "@/components/smart";
 import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
 
 export default function HodReportsPage() {
   const { user } = useAuth();
@@ -50,7 +49,7 @@ export default function HodReportsPage() {
     queryFn: async () => {
       const { data } = await supabase
         .from("teacher_profiles")
-        .select("user_id, academic_degree, profile:profiles(first_name, last_name)")
+        .select("user_id, academic_degree, profile:profiles(first_name, last_name, avatar_url)")
         .eq("department_id", headRole!.department_id!)
         .is("deleted_at", null);
       return data ?? [];
@@ -66,7 +65,7 @@ export default function HodReportsPage() {
       const { data, error } = await supabase
         .from("teacher_loads")
         .select(
-          "id, teacher_id, hours_per_week, status, subject:subjects(id, name), group:groups(id, name)"
+          "id, teacher_id, hours_per_week, status, subject:subjects(id, name_tg), group:groups(id, name)"
         )
         .eq("semester_id", semester!.id)
         .in("teacher_id", teacherIds)
@@ -88,9 +87,8 @@ export default function HodReportsPage() {
       const activeLoads = tLoads.filter((l) => l.status === "active").length;
       return {
         id: t.user_id,
-        name:
-          `${t.profile?.first_name ?? ""} ${t.profile?.last_name ?? ""}`.trim() ||
-          "—",
+        profile: t.profile,
+        name: `${t.profile?.last_name ?? ""} ${t.profile?.first_name ?? ""}`.trim() || "—",
         degree: t.academic_degree,
         subjects: subjectIds.size,
         groups: groupIds.size,
@@ -128,139 +126,211 @@ export default function HodReportsPage() {
   };
 
   return (
-    <div className="space-y-6 p-4 md:p-6">
-      <div className="flex items-center gap-3">
-        <BarChart3 className="h-6 w-6 text-primary" />
-        <div>
-          <h1 className="text-2xl font-bold">Гузоришҳои кафедра</h1>
-          {semester && (
-            <p className="text-sm text-muted-foreground">{semesterLabel}</p>
-          )}
-        </div>
-      </div>
-
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        {[
-          { icon: Users, label: "Омӯзгорон", value: totals.teachers },
-          { icon: BookOpen, label: "Фанҳо", value: totals.subjects },
-          { icon: Users, label: "Гурӯҳҳо", value: totals.groups },
-          { icon: Clock, label: "Соат / ҳафта", value: totals.hours },
-        ].map((s) => (
-          <Card key={s.label} className="p-4 flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
-              <s.icon className="h-5 w-5 text-primary" />
+    <div className="premium-page animate-in fade-in slide-in-from-bottom-4 duration-700">
+      <div className="premium-page-narrow space-y-8">
+        
+        {/* ── Header ─────────────────────────────────────────── */}
+        <div className="premium-header">
+          <div>
+            <div className="premium-eyebrow">
+              <BarChart3 className="h-3 w-3 mr-1" />
+              Таҳлили фаъолият
             </div>
-            <div>
-              <p className="text-2xl font-bold">
-                {isLoading ? "—" : s.value}
-              </p>
-              <p className="text-xs text-muted-foreground">{s.label}</p>
-            </div>
-          </Card>
-        ))}
-      </div>
-
-      <Card>
-        <div className="p-4 border-b">
-          <h2 className="font-semibold">Гузориши омӯзгорон</h2>
-          <p className="text-sm text-muted-foreground">
-            Боргузорӣ ва фанҳои ҳар омӯзгор
-          </p>
+            <h1 className="premium-h1">Гузоришҳои кафедра</h1>
+            <p className="premium-subtitle">Назорати сарбории таълимии омӯзгорон ва нишондиҳандаҳои кафедра.</p>
+          </div>
+          
+          <div className="flex items-center gap-3 p-1.5 bg-white/40 backdrop-blur-md rounded-2xl border border-white/40 shadow-sm shrink-0">
+             <div className="flex items-center gap-2 px-4 py-2 bg-white/60 rounded-xl text-[10px] font-black uppercase tracking-widest text-slate-500">
+                <Sparkles className="h-3.5 w-3.5 text-primary" />
+                {semester ? semesterLabel : "Семестр муайян нест"}
+             </div>
+          </div>
         </div>
-        {isLoading ? (
-          <div className="p-8 text-center text-sm text-muted-foreground">
-            Боргузорӣ...
-          </div>
-        ) : teacherRows.length === 0 ? (
-          <div className="p-8 text-center text-sm text-muted-foreground">
-            Омӯзгор ёфт нашуд
-          </div>
-        ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Омӯзгор</TableHead>
-                <TableHead>Дараҷа</TableHead>
-                <TableHead className="text-right">Фанҳо</TableHead>
-                <TableHead className="text-right">Гурӯҳҳо</TableHead>
-                <TableHead className="text-right">Соат/ҳ</TableHead>
-                <TableHead className="text-right">Фаъол/Ҷамъ</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {teacherRows.map((row) => (
-                <TableRow key={row.id}>
-                  <TableCell className="font-medium">{row.name}</TableCell>
-                  <TableCell>
-                    <Badge variant="outline" className="text-xs">
-                      {degreeLabel[row.degree] ?? row.degree}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-right">{row.subjects}</TableCell>
-                  <TableCell className="text-right">{row.groups}</TableCell>
-                  <TableCell className="text-right font-mono">{row.hours}</TableCell>
-                  <TableCell className="text-right">
-                    <span
-                      className={
-                        row.active === row.total && row.total > 0
-                          ? "text-green-600 font-medium"
-                          : "text-muted-foreground"
-                      }
-                    >
-                      {row.active}/{row.total}
-                    </span>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        )}
-      </Card>
 
-      {teacherRows.length > 0 && (
-        <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
-          {teacherRows.map((row) => {
-            const tLoads = (loads as any[]).filter(
-              (l) => l.teacher_id === row.id
-            );
-            return (
-              <Card key={row.id} className="p-4 space-y-3">
-                <div>
-                  <p className="font-semibold">{row.name}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {degreeLabel[row.degree] ?? row.degree}
-                  </p>
-                </div>
-                {tLoads.length === 0 ? (
-                  <p className="text-xs text-muted-foreground italic">
-                    Таъинот нест
-                  </p>
-                ) : (
-                  <div className="space-y-1.5">
-                    {tLoads.map((l: any) => (
-                      <div
-                        key={l.id}
-                        className="flex items-center justify-between text-sm"
-                      >
-                        <span className="truncate max-w-[160px] text-muted-foreground">
-                          {l.subject?.name ?? "—"} · {l.group?.name ?? "—"}
-                        </span>
-                        <span className="font-mono text-xs shrink-0 ml-2">
-                          {l.hours_per_week}с/ҳ
-                        </span>
-                      </div>
-                    ))}
-                    <div className="border-t pt-2 flex justify-between text-sm font-semibold">
-                      <span>Ҷамъ</span>
-                      <span>{row.hours} с/ҳ</span>
+        {/* ── Stats Grid ─────────────────────────────────────── */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+           <div className="premium-card p-6 flex flex-col gap-4 group hover:border-blue-200 transition-all">
+              <div className="w-10 h-10 rounded-xl bg-blue-500 text-white flex items-center justify-center shadow-lg shadow-blue-500/20 group-hover:scale-110 transition-transform">
+                 <Briefcase className="h-5 w-5" />
+              </div>
+              <div>
+                 <p className="text-2xl font-black tracking-tight text-slate-800 tabular-nums">{isLoading ? <Skeleton className="h-8 w-12" /> : totals.teachers}</p>
+                 <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-0.5">Омӯзгорон</p>
+              </div>
+           </div>
+
+           <div className="premium-card p-6 flex flex-col gap-4 group hover:border-emerald-200 transition-all">
+              <div className="w-10 h-10 rounded-xl bg-emerald-500 text-white flex items-center justify-center shadow-lg shadow-emerald-500/20 group-hover:scale-110 transition-transform">
+                 <BookOpen className="h-5 w-5" />
+              </div>
+              <div>
+                 <p className="text-2xl font-black tracking-tight text-slate-800 tabular-nums">{isLoading ? <Skeleton className="h-8 w-12" /> : totals.subjects}</p>
+                 <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-0.5">Фанҳо</p>
+              </div>
+           </div>
+
+           <div className="premium-card p-6 flex flex-col gap-4 group hover:border-violet-200 transition-all">
+              <div className="w-10 h-10 rounded-xl bg-violet-500 text-white flex items-center justify-center shadow-lg shadow-violet-500/20 group-hover:scale-110 transition-transform">
+                 <Users className="h-5 w-5" />
+              </div>
+              <div>
+                 <p className="text-2xl font-black tracking-tight text-slate-800 tabular-nums">{isLoading ? <Skeleton className="h-8 w-12" /> : totals.groups}</p>
+                 <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-0.5">Гурӯҳҳо</p>
+              </div>
+           </div>
+
+           <div className="premium-card p-6 flex flex-col gap-4 group hover:border-amber-200 transition-all">
+              <div className="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shadow-lg shadow-amber-500/20 group-hover:scale-110 transition-transform">
+                 <Clock className="h-5 w-5" />
+              </div>
+              <div>
+                 <p className="text-2xl font-black tracking-tight text-slate-800 tabular-nums">{isLoading ? <Skeleton className="h-8 w-12" /> : totals.hours}</p>
+                 <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-0.5">Соат / ҳафта</p>
+              </div>
+           </div>
+        </div>
+
+        {/* ── Load Table ─────────────────────────────────────── */}
+        <div className="premium-card overflow-hidden">
+           <div className="p-5 border-b bg-white/50 flex items-center justify-between">
+              <h3 className="font-bold text-sm flex items-center gap-2">
+                 <Layers className="h-4 w-4 text-primary" />
+                 Гузориши боргузории таълимӣ
+              </h3>
+              <SmartBadge variant="indigo" className="text-[9px]">ФАКУЛТЕТИ ҶОРӢ</SmartBadge>
+           </div>
+
+           <div className="overflow-x-auto">
+              <table className="smart-table w-full">
+                 <thead>
+                    <tr>
+                       <th>Омӯзгор</th>
+                       <th>Дараҷа</th>
+                       <th className="text-right">Фанҳо</th>
+                       <th className="text-right">Гурӯҳҳо</th>
+                       <th className="text-right">Соат/ҳ</th>
+                       <th className="text-right">Ҳолати фаъол</th>
+                    </tr>
+                 </thead>
+                 <tbody>
+                    {isLoading ? (
+                       Array.from({ length: 6 }).map((_, i) => (
+                          <tr key={i}><td colSpan={6}><Skeleton className="h-14 w-full" /></td></tr>
+                       ))
+                    ) : teacherRows.length === 0 ? (
+                       <tr><td colSpan={6} className="py-20 text-center text-muted-foreground italic">Омӯзгор ёфт нашуд</td></tr>
+                    ) : (
+                       teacherRows.map((row) => (
+                          <tr key={row.id} className="group hover:bg-slate-50/50 transition-colors">
+                             <td>
+                                <div className="flex items-center gap-3">
+                                   <div className="w-9 h-9 rounded-xl bg-slate-100 flex items-center justify-center overflow-hidden border border-slate-200">
+                                      {row.profile?.avatar_url ? (
+                                         <img src={row.profile.avatar_url} alt="" className="w-full h-full object-cover" />
+                                      ) : (
+                                         <Users className="h-4 w-4 text-slate-400" />
+                                      )}
+                                   </div>
+                                   <span className="font-bold text-sm text-slate-800">{row.name}</span>
+                                </div>
+                             </td>
+                             <td>
+                                <SmartBadge variant="neutral" className="text-[9px] uppercase font-black">
+                                   {degreeLabel[row.degree] ?? row.degree}
+                                </SmartBadge>
+                             </td>
+                             <td className="text-right font-bold text-slate-600">{row.subjects}</td>
+                             <td className="text-right font-bold text-slate-600">{row.groups}</td>
+                             <td className="text-right font-black text-primary tabular-nums">{row.hours}</td>
+                             <td className="text-right">
+                                <div className="flex items-center justify-end gap-2">
+                                   <span className={cn(
+                                      "text-xs font-black tabular-nums",
+                                      row.active === row.total && row.total > 0 ? "text-emerald-500" : "text-slate-400"
+                                   )}>
+                                      {row.active}/{row.total}
+                                   </span>
+                                   <div className="w-16 h-1 bg-slate-100 rounded-full overflow-hidden">
+                                      <div 
+                                         className={cn(
+                                            "h-full transition-all duration-1000",
+                                            row.active === row.total && row.total > 0 ? "bg-emerald-500" : "bg-slate-300"
+                                         )}
+                                         style={{ width: `${(row.active / (row.total || 1)) * 100}%` }}
+                                      />
+                                   </div>
+                                </div>
+                             </td>
+                          </tr>
+                       ))
+                    )}
+                 </tbody>
+              </table>
+           </div>
+        </div>
+
+        {/* ── Detailed Cards ─────────────────────────────────── */}
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+           {teacherRows.map((row) => {
+              const tLoads = (loads as any[]).filter((l) => l.teacher_id === row.id);
+              return (
+                 <div key={row.id} className="premium-card p-6 space-y-5 group hover:border-primary/20 transition-all relative overflow-hidden">
+                    <div className="absolute top-0 right-0 p-4 opacity-5 group-hover:opacity-10 transition-opacity pointer-events-none">
+                       <GraduationCap className="h-16 w-16 text-primary" />
                     </div>
-                  </div>
-                )}
-              </Card>
-            );
-          })}
+
+                    <div className="flex items-center gap-4">
+                       <div className="w-12 h-12 rounded-2xl bg-white border border-slate-100 shadow-sm flex items-center justify-center shrink-0">
+                          <Users className="h-6 w-6 text-slate-400" />
+                       </div>
+                       <div>
+                          <h4 className="font-bold text-sm text-slate-800 leading-tight group-hover:text-primary transition-colors">{row.name}</h4>
+                          <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-1">{degreeLabel[row.degree] ?? row.degree}</p>
+                       </div>
+                    </div>
+
+                    <div className="space-y-3">
+                       {tLoads.length === 0 ? (
+                          <div className="py-8 text-center text-[10px] text-muted-foreground italic font-medium bg-slate-50 rounded-2xl border border-dashed border-slate-200">
+                             Боргузорӣ мавҷуд нест
+                          </div>
+                       ) : (
+                          <div className="space-y-2">
+                             {tLoads.map((l: any) => (
+                                <div key={l.id} className="flex items-center justify-between p-2 rounded-xl hover:bg-slate-50 transition-colors border border-transparent hover:border-slate-100 group/item">
+                                   <div className="flex flex-col min-w-0">
+                                      <span className="text-xs font-bold text-slate-700 truncate">{l.subject?.name_tg ?? "—"}</span>
+                                      <span className="text-[9px] font-black text-primary/70 uppercase tracking-tighter">{l.group?.name ?? "—"}</span>
+                                   </div>
+                                   <div className="flex flex-col items-end shrink-0 ml-2">
+                                      <span className="font-black text-xs tabular-nums text-slate-800">{l.hours_per_week}</span>
+                                      <span className="text-[8px] font-bold text-muted-foreground uppercase">с/ҳ</span>
+                                   </div>
+                                </div>
+                             ))}
+                             <div className="pt-3 mt-1 border-t border-slate-50 flex items-center justify-between px-2">
+                                <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">Ҷамъбаст</span>
+                                <div className="flex items-center gap-1.5">
+                                   <span className="text-sm font-black text-primary">{row.hours}</span>
+                                   <span className="text-[9px] font-bold text-slate-400">соат</span>
+                                </div>
+                             </div>
+                          </div>
+                       )}
+                    </div>
+
+                    <div className="flex items-center justify-end">
+                       <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full bg-slate-50 hover:bg-primary hover:text-white transition-all opacity-0 group-hover:opacity-100 translate-x-4 group-hover:translate-x-0">
+                          <ChevronRight className="h-4 w-4" />
+                       </Button>
+                    </div>
+                 </div>
+              );
+           })}
         </div>
-      )}
+
+      </div>
     </div>
   );
 }

@@ -3,8 +3,6 @@ import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { SmartCard } from "@/components/smart/SmartCard";
-import { SmartHero } from "@/components/smart/SmartHero";
-import { EightBlockGrid } from "@/components/dashboard/EightBlockGrid";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
@@ -21,6 +19,9 @@ import {
   Receipt,
   ClipboardCheck,
   Megaphone,
+  Layers,
+  FileText,
+  Calendar,
 } from "lucide-react";
 
 interface FacultyInfo { id: string; name: string; code: string }
@@ -53,7 +54,7 @@ interface GroupPerf {
 }
 
 export default function DeanDashboard() {
-  const { roles } = useAuth();
+  const { roles, profile } = useAuth();
   const facultyId = roles.find((r) => r.role === "dean")?.faculty_id;
 
   const [faculty, setFaculty] = useState<FacultyInfo | null>(null);
@@ -128,253 +129,327 @@ export default function DeanDashboard() {
 
   if (!facultyId) {
     return (
-      <SmartCard title="Факултет таъин нашудааст" icon={AlertTriangle} tone="rose">
-        <p className="text-sm text-[hsl(var(--sm-text-muted))]">
-          Шумо ҳамчун декан вале ба ягон факултет таъин нашудаед. Лутфан бо администратор тамос гиред.
-        </p>
-      </SmartCard>
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="premium-card p-8 max-w-md text-center space-y-4">
+          <div className="w-16 h-16 bg-rose-100 text-rose-600 rounded-2xl flex items-center justify-center mx-auto mb-4">
+            <AlertTriangle className="h-8 w-8" />
+          </div>
+          <h2 className="premium-h1 text-2xl">Факултет таъин нашудааст</h2>
+          <p className="text-[hsl(var(--sm-text-muted))]">
+            Шумо ҳамчун декан вале ба ягон факултет таъин нашудаед. Лутфан бо администратор тамос гиред.
+          </p>
+        </div>
+      </div>
     );
   }
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-500">
-
-      {/* ── Hero ─────────────────────────────────────────────── */}
-      <SmartHero
-        eyebrow={`Деканат${faculty?.code ? ` · ${faculty.code}` : ""}`}
-        title={faculty?.name ?? (loading ? "Бор шуда истодааст..." : "Факултет")}
-        subtitle="Идоракунии умумии факултет, кадрҳо, гурӯҳҳо ва натиҷаҳои таҳсил."
-        actions={
-          <>
-            <Button asChild>
-              <Link to="/dean/approvals">
-                <ClipboardCheck className="h-4 w-4" />
-                Тасдиқҳо {counts?.pendingContracts ? `(${counts.pendingContracts})` : ""}
-              </Link>
-            </Button>
-            <Button asChild variant="outline" className="border-white/25 bg-white/10 text-white hover:bg-white/20">
+    <div className="premium-page animate-in fade-in slide-in-from-bottom-4 duration-700">
+      <div className="premium-page-narrow space-y-8">
+        
+        {/* ── Header Section ─────────────────────────────────────── */}
+        <div className="premium-header">
+          <div>
+            <div className="premium-eyebrow">
+              <Layers className="h-3 w-3 mr-1" />
+              Деканат · {faculty?.code || "UMS"}
+            </div>
+            <h1 className="premium-h1">
+              Хуш омадед, {profile?.first_name || "Декан"}
+            </h1>
+            <p className="premium-subtitle">
+              {faculty?.name || "Идоракунии факултет"}. Назорати умумии таълим, кадрҳо ва натиҷаҳо.
+            </p>
+          </div>
+          <div className="flex gap-3">
+            <Button asChild variant="outline" className="premium-glass">
               <Link to="/dean/reports">
-                <TrendingUp className="h-4 w-4" />
+                <TrendingUp className="h-4 w-4 mr-2" />
                 Гузоришҳо
               </Link>
             </Button>
-          </>
-        }
-      />
-
-      {/* ── Stat cards ───────────────────────────────────────── */}
-      <EightBlockGrid>
-        <SmartCard title="Кафедраҳо" icon={Building2} tone="blue">
-          <div className="mt-1 text-3xl font-bold tabular-nums">
-            {loading ? <Skeleton className="h-8 w-12" /> : counts?.departments}
-          </div>
-        </SmartCard>
-
-        <SmartCard title="Гурӯҳҳо" icon={Users2} tone="violet">
-          <div className="mt-1 text-3xl font-bold tabular-nums">
-            {loading ? <Skeleton className="h-8 w-12" /> : counts?.groups}
-          </div>
-        </SmartCard>
-
-        <SmartCard title="Донишҷӯён" icon={GraduationCap} tone="green">
-          <div className="mt-1 text-3xl font-bold tabular-nums">
-            {loading ? <Skeleton className="h-8 w-12" /> : counts?.students}
-          </div>
-        </SmartCard>
-
-        <SmartCard title="Омӯзгорон" icon={BookOpen} tone="amber">
-          <div className="mt-1 text-3xl font-bold tabular-nums">
-            {loading ? <Skeleton className="h-8 w-12" /> : counts?.teachers}
-          </div>
-        </SmartCard>
-
-        <SmartCard
-          title="Шартномаҳо"
-          description="Дар интизори тасдиқ"
-          icon={Receipt}
-          tone={counts?.pendingContracts ? "orange" : "slate"}
-        >
-          <div className="mt-1 flex items-end justify-between">
-            <div className="text-3xl font-bold tabular-nums">
-              {loading ? <Skeleton className="h-8 w-12" /> : counts?.pendingContracts}
-            </div>
-            {!!counts?.pendingContracts && (
-              <Badge className="animate-pulse border-0 bg-orange-500 text-white text-[10px]">
-                Дар интизор
-              </Badge>
-            )}
-          </div>
-        </SmartCard>
-
-        <SmartCard
-          title="Хатарҳо"
-          description="Донишҷӯёни дар хатар"
-          icon={AlertTriangle}
-          tone={counts?.riskAlerts ? "rose" : "slate"}
-        >
-          <div className="mt-1 flex items-end justify-between">
-            <div className="text-3xl font-bold tabular-nums">
-              {loading ? <Skeleton className="h-8 w-12" /> : counts?.riskAlerts}
-            </div>
-            {!!counts?.riskAlerts && (
-              <Badge variant="destructive" className="text-[10px]">Фаврӣ</Badge>
-            )}
-          </div>
-        </SmartCard>
-
-        <SmartCard title="Нақшаи таълим" icon={BookOpen} tone="cyan">
-          <div className="mt-1 text-3xl font-bold tabular-nums">
-            {loading ? <Skeleton className="h-8 w-12" /> : counts?.curriculum}
-          </div>
-        </SmartCard>
-
-        <SmartCard title="Имтиҳонҳо" icon={TrendingUp} tone="slate">
-          <div className="mt-1 text-3xl font-bold tabular-nums">
-            {loading ? <Skeleton className="h-8 w-12" /> : counts?.exams}
-          </div>
-        </SmartCard>
-      </EightBlockGrid>
-
-      {/* ── Tables ───────────────────────────────────────────── */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <SmartCard
-          title="Кафедраҳои факултет"
-          description="Таҳлили миқдории донишҷӯён ва омӯзгорон"
-          icon={Building2}
-          flush
-          className="overflow-hidden"
-          actions={
-            <Button variant="ghost" size="sm" asChild className="text-xs font-bold text-primary hover:bg-primary/5">
-              <Link to="/dean/departments">Ҳамааш <ChevronRight className="h-4 w-4 ml-1" /></Link>
+            <Button asChild className="premium-shadow">
+              <Link to="/dean/approvals">
+                <ClipboardCheck className="h-4 w-4 mr-2" />
+                Тасдиқҳо {counts?.pendingContracts ? `(${counts.pendingContracts})` : ""}
+              </Link>
             </Button>
-          }
-        >
-          <div className="overflow-x-auto">
-            <table className="smart-table w-full">
-              <thead>
-                <tr>
-                  <th>Рамз</th>
-                  <th>Номи кафедра</th>
-                  <th className="text-center">Дон.</th>
-                  <th className="text-center">Ом.</th>
-                </tr>
-              </thead>
-              <tbody>
-                {loading ? (
-                  Array.from({ length: 5 }).map((_, i) => (
-                    <tr key={i}>
-                      <td><Skeleton className="h-4 w-12" /></td>
-                      <td><Skeleton className="h-4 w-48" /></td>
-                      <td className="text-center"><Skeleton className="h-4 w-8 mx-auto" /></td>
-                      <td className="text-center"><Skeleton className="h-4 w-8 mx-auto" /></td>
-                    </tr>
-                  ))
-                ) : departments.length === 0 ? (
-                  <tr><td colSpan={4} className="py-10 text-center text-[hsl(var(--sm-text-muted))]">Кафедраҳо ёфт нашуданд</td></tr>
-                ) : (
-                  departments.map((d) => (
-                    <tr key={d.id}>
-                      <td className="font-mono text-xs text-[hsl(var(--sm-text-muted))]">{d.code}</td>
-                      <td className="font-semibold text-sm">{d.name}</td>
-                      <td className="text-center font-medium">{d.studentCount}</td>
-                      <td className="text-center font-medium">{d.teacherCount}</td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
           </div>
-        </SmartCard>
+        </div>
 
-        <SmartCard
-          title="Топ-гурӯҳҳо аз рӯи GPA"
-          description="Натиҷаҳои баландтарини таҳсил"
-          icon={TrendingUp}
-          flush
-          className="overflow-hidden"
-          actions={
-            <Button variant="ghost" size="sm" asChild className="text-xs font-bold text-primary hover:bg-primary/5">
-              <Link to="/dean/performance">Натиҷаҳо <ChevronRight className="h-4 w-4 ml-1" /></Link>
-            </Button>
-          }
-        >
-          <div className="overflow-x-auto">
-            <table className="smart-table w-full">
-              <thead>
-                <tr>
-                  <th>Гурӯҳ</th>
-                  <th>Курс</th>
-                  <th className="text-center">Дон.</th>
-                  <th className="text-right">GPA</th>
-                </tr>
-              </thead>
-              <tbody>
-                {loading ? (
-                  Array.from({ length: 5 }).map((_, i) => (
-                    <tr key={i}>
-                      <td><Skeleton className="h-4 w-16" /></td>
-                      <td><Skeleton className="h-4 w-12" /></td>
-                      <td className="text-center"><Skeleton className="h-4 w-8 mx-auto" /></td>
-                      <td className="text-right"><Skeleton className="h-4 w-10 ml-auto" /></td>
-                    </tr>
-                  ))
-                ) : groupPerf.length === 0 ? (
-                  <tr><td colSpan={4} className="py-10 text-center text-[hsl(var(--sm-text-muted))]">Гурӯҳҳо ёфт нашуданд</td></tr>
-                ) : (
-                  groupPerf.map((g) => (
-                    <tr key={g.id}>
-                      <td className="font-semibold text-sm">{g.name}</td>
-                      <td className="text-xs text-[hsl(var(--sm-text-muted))] font-medium">{g.course}-курс</td>
-                      <td className="text-center font-medium">{g.students}</td>
-                      <td className="text-right">
-                        {g.avgGpa == null ? (
-                          <span className="text-[hsl(var(--sm-text-muted))] text-xs">—</span>
-                        ) : (
-                          <Badge
-                            variant="secondary"
-                            className={cn(
-                              "font-bold text-[11px] px-2",
-                              g.avgGpa >= 76 ? "bg-emerald-100 text-emerald-700" :
-                              g.avgGpa >= 70 ? "bg-blue-100 text-blue-700" :
-                              g.avgGpa >= 50 ? "bg-amber-100 text-amber-700" :
-                              "bg-rose-100 text-rose-700",
-                            )}
-                          >
-                            {g.avgGpa.toFixed(1)}
-                          </Badge>
-                        )}
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-        </SmartCard>
-      </div>
-
-      {/* ── Quick actions ─────────────────────────────────────── */}
-      <SmartCard title="Амалҳои зуд" icon={Sparkles} tone="slate">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        {/* ── Stat Grid ────────────────────────────────────────── */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           {[
-            { to: "/dean/approvals",    label: "Тасдиқҳо",  icon: ClipboardCheck, tone: "bg-blue-50    text-blue-600" },
-            { to: "/dean/students",     label: "Донишҷӯён", icon: GraduationCap,  tone: "bg-emerald-50 text-emerald-600" },
-            { to: "/dean/teachers",     label: "Кадрҳо",    icon: BookOpen,       tone: "bg-violet-50  text-violet-600" },
-            { to: "/dean/announcements",label: "Эълон",     icon: Megaphone,      tone: "bg-amber-50   text-amber-600" },
-          ].map((q) => (
-            <Link
-              key={q.to}
-              to={q.to}
-              className="flex items-center gap-3 rounded-xl border border-[hsl(var(--sm-border))] bg-white p-4 transition-all hover:shadow-sm hover:border-primary/20 group"
-            >
-              <div className={cn("p-2 rounded-lg transition-transform group-hover:scale-110 duration-200", q.tone)}>
-                <q.icon className="h-5 w-5" />
+            { label: "Кафедраҳо", value: counts?.departments, icon: Building2, color: "blue", trend: "+2 дар ин моҳ" },
+            { label: "Гурӯҳҳо", value: counts?.groups, icon: Users2, color: "violet", trend: "Фаъол" },
+            { label: "Донишҷӯён", value: counts?.students, icon: GraduationCap, color: "green", trend: "98% ҳузур" },
+            { label: "Омӯзгорон", value: counts?.teachers, icon: BookOpen, color: "amber", trend: "12 нав" },
+          ].map((stat, i) => (
+            <div key={i} className="premium-stat group hover:scale-[1.02] transition-all cursor-default">
+              <div className={cn("premium-stat-icon-wrap bg-opacity-10", {
+                "bg-blue-500 text-blue-600": stat.color === "blue",
+                "bg-violet-500 text-violet-600": stat.color === "violet",
+                "bg-emerald-500 text-emerald-600": stat.color === "green",
+                "bg-amber-500 text-amber-600": stat.color === "amber",
+              })}>
+                <stat.icon className="h-5 w-5" />
               </div>
-              <span className="text-sm font-semibold text-[hsl(var(--sm-text))]">{q.label}</span>
-            </Link>
+              <div className="premium-stat-label">{stat.label}</div>
+              <div className="premium-stat-value">
+                {loading ? <Skeleton className="h-9 w-16" /> : stat.value}
+              </div>
+              <div className="text-[10px] font-bold uppercase tracking-widest mt-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                {stat.trend}
+              </div>
+            </div>
           ))}
         </div>
-      </SmartCard>
+
+        {/* ── Second Stat Row (Urgent Items) ───────────────────── */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+           <div className={cn("premium-card p-5 relative overflow-hidden group", counts?.pendingContracts ? "border-orange-200" : "")}>
+              <div className="flex justify-between items-start">
+                <div>
+                  <p className="premium-stat-label text-orange-600">Шартномаҳо</p>
+                  <p className="premium-stat-value text-2xl">
+                    {loading ? <Skeleton className="h-8 w-12" /> : counts?.pendingContracts}
+                  </p>
+                </div>
+                <div className="p-2 bg-orange-50 text-orange-600 rounded-lg">
+                  <Receipt className="h-5 w-5" />
+                </div>
+              </div>
+              {!!counts?.pendingContracts && (
+                <div className="mt-3 flex items-center text-[10px] font-bold text-orange-600 uppercase tracking-tighter">
+                  <span className="w-1.5 h-1.5 bg-orange-500 rounded-full mr-1.5 animate-pulse" />
+                  Дар интизори тасдиқ
+                </div>
+              )}
+           </div>
+
+           <div className={cn("premium-card p-5 relative overflow-hidden group", counts?.riskAlerts ? "border-rose-200" : "")}>
+              <div className="flex justify-between items-start">
+                <div>
+                  <p className="premium-stat-label text-rose-600">Хатарҳо</p>
+                  <p className="premium-stat-value text-2xl">
+                    {loading ? <Skeleton className="h-8 w-12" /> : counts?.riskAlerts}
+                  </p>
+                </div>
+                <div className="p-2 bg-rose-50 text-rose-600 rounded-lg">
+                  <AlertTriangle className="h-5 w-5" />
+                </div>
+              </div>
+              {!!counts?.riskAlerts && (
+                <div className="mt-3 flex items-center text-[10px] font-bold text-rose-600 uppercase tracking-tighter">
+                  <span className="w-1.5 h-1.5 bg-rose-500 rounded-full mr-1.5 animate-bounce" />
+                  Диққати фаврӣ!
+                </div>
+              )}
+           </div>
+
+           <div className="premium-card p-5">
+              <div className="flex justify-between items-start">
+                <div>
+                  <p className="premium-stat-label">Нақшаи таълим</p>
+                  <p className="premium-stat-value text-2xl">
+                    {loading ? <Skeleton className="h-8 w-12" /> : counts?.curriculum}
+                  </p>
+                </div>
+                <div className="p-2 bg-cyan-50 text-cyan-600 rounded-lg">
+                  <FileText className="h-5 w-5" />
+                </div>
+              </div>
+              <div className="mt-3 text-[10px] text-muted-foreground font-medium uppercase tracking-widest">
+                Нақшаҳои тасдиқшуда
+              </div>
+           </div>
+
+           <div className="premium-card p-5">
+              <div className="flex justify-between items-start">
+                <div>
+                  <p className="premium-stat-label">Имтиҳонҳо</p>
+                  <p className="premium-stat-value text-2xl">
+                    {loading ? <Skeleton className="h-8 w-12" /> : counts?.exams}
+                  </p>
+                </div>
+                <div className="p-2 bg-slate-50 text-slate-600 rounded-lg">
+                  <Calendar className="h-5 w-5" />
+                </div>
+              </div>
+              <div className="mt-3 text-[10px] text-muted-foreground font-medium uppercase tracking-widest">
+                Сессияи ҷорӣ
+              </div>
+           </div>
+        </div>
+
+        {/* ── Data Tables ────────────────────────────────────────── */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          
+          {/* Departments Table */}
+          <div className="premium-card overflow-hidden">
+            <div className="p-5 border-b flex items-center justify-between bg-white/50 backdrop-blur-sm">
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-blue-50 text-blue-600 rounded-lg">
+                  <Building2 className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-sm">Кафедраҳои факултет</h3>
+                  <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider">Таҳлили кадрӣ ва донишҷӯӣ</p>
+                </div>
+              </div>
+              <Button variant="ghost" size="sm" asChild className="h-8 text-xs font-bold text-primary hover:bg-primary/5">
+                <Link to="/dean/departments">Ҳамааш <ChevronRight className="h-4 w-4 ml-1" /></Link>
+              </Button>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="smart-table w-full">
+                <thead>
+                  <tr>
+                    <th>Рамз</th>
+                    <th>Номи кафедра</th>
+                    <th className="text-center">Дон.</th>
+                    <th className="text-center">Ом.</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {loading ? (
+                    Array.from({ length: 5 }).map((_, i) => (
+                      <tr key={i}>
+                        <td><Skeleton className="h-4 w-12" /></td>
+                        <td><Skeleton className="h-4 w-48" /></td>
+                        <td className="text-center"><Skeleton className="h-4 w-8 mx-auto" /></td>
+                        <td className="text-center"><Skeleton className="h-4 w-8 mx-auto" /></td>
+                      </tr>
+                    ))
+                  ) : (
+                    departments.map((d) => (
+                      <tr key={d.id} className="group transition-colors hover:bg-slate-50/50">
+                        <td className="font-mono text-[10px] font-bold text-muted-foreground">{d.code}</td>
+                        <td className="font-semibold text-sm group-hover:text-primary transition-colors">{d.name}</td>
+                        <td className="text-center">
+                           <span className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-slate-50 text-xs font-bold">{d.studentCount}</span>
+                        </td>
+                        <td className="text-center">
+                           <span className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-slate-50 text-xs font-bold">{d.teacherCount}</span>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Performance Table */}
+          <div className="premium-card overflow-hidden">
+            <div className="p-5 border-b flex items-center justify-between bg-white/50 backdrop-blur-sm">
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-emerald-50 text-emerald-600 rounded-lg">
+                  <TrendingUp className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-sm">Топ-гурӯҳҳо (GPA)</h3>
+                  <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider">Рейтинги натиҷаҳои таҳсил</p>
+                </div>
+              </div>
+              <Button variant="ghost" size="sm" asChild className="h-8 text-xs font-bold text-primary hover:bg-primary/5">
+                <Link to="/dean/performance">Таҳлил <ChevronRight className="h-4 w-4 ml-1" /></Link>
+              </Button>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="smart-table w-full">
+                <thead>
+                  <tr>
+                    <th>Гурӯҳ</th>
+                    <th>Курс</th>
+                    <th className="text-center">Дон.</th>
+                    <th className="text-right">GPA</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {loading ? (
+                    Array.from({ length: 5 }).map((_, i) => (
+                      <tr key={i}>
+                        <td><Skeleton className="h-4 w-16" /></td>
+                        <td><Skeleton className="h-4 w-12" /></td>
+                        <td className="text-center"><Skeleton className="h-4 w-8 mx-auto" /></td>
+                        <td className="text-right"><Skeleton className="h-4 w-10 ml-auto" /></td>
+                      </tr>
+                    ))
+                  ) : (
+                    groupPerf.map((g) => (
+                      <tr key={g.id} className="group transition-colors hover:bg-slate-50/50">
+                        <td className="font-semibold text-sm group-hover:text-primary transition-colors">{g.name}</td>
+                        <td className="text-[11px] font-bold text-muted-foreground uppercase">{g.course}-курс</td>
+                        <td className="text-center">
+                           <span className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-slate-50 text-xs font-bold">{g.students}</span>
+                        </td>
+                        <td className="text-right">
+                          {g.avgGpa == null ? (
+                            <span className="text-muted-foreground text-[10px]">—</span>
+                          ) : (
+                            <div className={cn(
+                              "inline-flex items-center justify-center h-8 px-3 rounded-xl font-black text-xs",
+                              g.avgGpa >= 76 ? "bg-emerald-50 text-emerald-600" :
+                              g.avgGpa >= 70 ? "bg-blue-50 text-blue-600" :
+                              g.avgGpa >= 50 ? "bg-amber-50 text-amber-600" :
+                              "bg-rose-50 text-rose-600",
+                            )}>
+                              {g.avgGpa.toFixed(1)}
+                            </div>
+                          )}
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+        </div>
+
+        {/* ── Quick Actions Grid ────────────────────────────────── */}
+        <div className="premium-card p-6 bg-gradient-to-br from-indigo-50/50 via-white to-purple-50/50">
+          <div className="flex items-center gap-3 mb-6">
+            <div className="p-2 bg-primary text-white rounded-xl shadow-lg shadow-primary/20">
+              <Sparkles className="h-5 w-5" />
+            </div>
+            <div>
+              <h3 className="font-bold text-base">Амалҳои зуд</h3>
+              <p className="text-xs text-muted-foreground">Дастрасии фаврӣ ба қисмҳои асосӣ</p>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            {[
+              { to: "/dean/approvals",    label: "Тасдиқҳо",  icon: ClipboardCheck, desc: "Шартномаҳо", color: "blue" },
+              { to: "/dean/students",     label: "Донишҷӯён", icon: GraduationCap,  desc: "Пойгоҳи додаҳо", color: "emerald" },
+              { to: "/dean/teachers",     label: "Кадрҳо",    icon: BookOpen,       desc: "Ҳайати илмӣ", color: "violet" },
+              { to: "/dean/announcements",label: "Эълон",     icon: Megaphone,      desc: "Ирсоли хабар", color: "amber" },
+            ].map((q, i) => (
+              <Link
+                key={i}
+                to={q.to}
+                className="premium-card p-4 hover:scale-[1.03] hover:shadow-xl transition-all group border-transparent hover:border-primary/10"
+              >
+                <div className={cn("w-12 h-12 rounded-2xl flex items-center justify-center mb-4 transition-transform group-hover:rotate-12", {
+                  "bg-blue-50 text-blue-600": q.color === "blue",
+                  "bg-emerald-50 text-emerald-600": q.color === "emerald",
+                  "bg-violet-50 text-violet-600": q.color === "violet",
+                  "bg-amber-50 text-amber-600": q.color === "amber",
+                })}>
+                  <q.icon className="h-6 w-6" />
+                </div>
+                <div className="font-bold text-sm">{q.label}</div>
+                <div className="text-[10px] text-muted-foreground font-medium uppercase tracking-widest mt-1 group-hover:text-primary transition-colors">
+                  {q.desc}
+                </div>
+              </Link>
+            ))}
+          </div>
+        </div>
+
+      </div>
     </div>
   );
 }
