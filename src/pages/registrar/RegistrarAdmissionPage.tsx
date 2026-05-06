@@ -118,7 +118,7 @@ export default function RegistrarAdmissionPage() {
 
   const updateStatus = async (id: string, newStatus: string) => {
     try {
-      const { error } = await supabase.from("students").update({ status: newStatus }).eq("id", id);
+      const { error } = await supabase.from("students").update({ status: newStatus as any }).eq("id", id);
       if (error) throw error;
       toast.success("Ҳолат навсозӣ шуд");
       qc.invalidateQueries({ queryKey: ["registrar-students"] });
