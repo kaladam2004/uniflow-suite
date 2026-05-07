@@ -179,25 +179,7 @@
   --ln-radius-lg: 12px;
 }
 
-.dark {
-  --ln-bg: 240 6% 7%;
-  --ln-surface: 240 6% 10%;
-  --ln-surface-2: 240 5% 13%;
-  --ln-border: 240 5% 18%;
-  --ln-border-strong: 240 5% 24%;
-  --ln-text: 0 0% 98%;
-  --ln-text-muted: 240 5% 65%;
-  --ln-text-subtle: 240 5% 50%;
-
-  --ln-accent: 234 60% 70%;
-  --ln-accent-hover: 234 60% 76%;
-  --ln-accent-soft: 234 40% 18%;
-
-  --ln-success-soft: 152 40% 14%;
-  --ln-warn-soft: 38 50% 14%;
-  --ln-danger-soft: 0 50% 16%;
-  --ln-info-soft: 217 50% 16%;
-}
+/* dark theme tokens removed — light only */
 
 /* Per-role theme hooks (default = neutral Linear).
    In future loops we tune accent per role here. */
