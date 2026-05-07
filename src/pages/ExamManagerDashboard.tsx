@@ -6,7 +6,7 @@ import {
   TestTube, Users, FileText, AlertCircle, CheckCircle,
   BarChart3, Calendar, Award, ChevronRight, RotateCcw,
   ClipboardCheck, Download, Sparkles, Clock, ArrowUpRight,
-  TrendingUp, Search, Filter, ShieldCheck
+  TrendingUp, Search, Filter, ShieldCheck, BookOpen
 } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";

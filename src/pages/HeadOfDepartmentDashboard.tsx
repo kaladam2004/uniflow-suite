@@ -45,7 +45,7 @@ export default function HeadOfDepartmentDashboard() {
         supabase.from("user_roles").select("*", { count: "exact", head: true }).eq("role", "teacher").eq("department_id", departmentId),
         supabase.from("subjects").select("*", { count: "exact", head: true }).eq("department_id", departmentId),
         supabase.from("students").select("id").eq("faculty_id", facultyId ?? ""),
-        supabase.from("schedules").select("id").is("deleted_at", null)
+        supabase.from("schedule_lessons").select("id")
       ]);
 
       return {

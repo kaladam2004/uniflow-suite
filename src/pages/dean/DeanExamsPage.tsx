@@ -199,10 +199,10 @@ export default function DeanExamsPage() {
       };
 
       if (editingExam) {
-        await supabase.from("exams").update(payload).eq("id", editingExam.id);
+        await supabase.from("exams").update(payload as any).eq("id", editingExam.id);
         toast.success("Имтиҳон навсозӣ шуд");
       } else {
-        await supabase.from("exams").insert([payload]);
+        await supabase.from("exams").insert([payload as any]);
         toast.success("Имтиҳон илова шуд ва ба баррасии Шӯро фиристода шуд");
       }
       setIsDialogOpen(false);
@@ -353,7 +353,7 @@ export default function DeanExamsPage() {
 
                        <div className="flex items-center justify-between pt-2">
                           <div className="flex gap-2">
-                             <Button variant="ghost" size="icon" onClick={() => { setEditingExam(exam); setForm({ ...exam, classroom_id: exam.classroom_id || "" }); setIsDialogOpen(true); }} className="h-9 w-9 rounded-xl hover:bg-slate-100">
+                             <Button variant="ghost" size="icon" onClick={() => { setEditingExam(exam); setForm({ ...exam, classroom_id: exam.classroom_id || "", notes: (exam as any).notes || "" } as any); setIsDialogOpen(true); }} className="h-9 w-9 rounded-xl hover:bg-slate-100">
                                 <Edit className="h-4 w-4 text-slate-600" />
                              </Button>
                              <Button variant="ghost" size="icon" className="h-9 w-9 rounded-xl hover:bg-rose-50 hover:text-rose-600">
