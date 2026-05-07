@@ -35,7 +35,6 @@ const HomeworkPage = lazy(() => import("./pages/HomeworkPage"));
 const SyllabusPage = lazy(() => import("./pages/SyllabusPage"));
 const TranscriptPage = lazy(() => import("./pages/TranscriptPage"));
 const RatingPeriodsPage = lazy(() => import("./pages/RatingPeriodsPage"));
-const BlockedStudentsPage = lazy(() => import("./pages/BlockedStudentsPage"));
 const MyCoursesPage = lazy(() => import("./pages/MyCoursesPage"));
 const CourseDetailPage = lazy(() => import("./pages/CourseDetailPage"));
 
@@ -70,6 +69,10 @@ const RectorStrategicReportsPage = lazy(() => import("./pages/rector/RectorStrat
 
 // ── Academic Council ──────────────────────────────────────────────────────────
 const AcademicCouncilDashboard = lazy(() => import("./pages/AcademicCouncilDashboard"));
+const AcademicCouncilSubjectsPage = lazy(() => import("./pages/academic-council/AcademicCouncilSubjectsPage"));
+const AcademicCouncilSchedulePage = lazy(() => import("./pages/academic-council/AcademicCouncilSchedulePage"));
+const AcademicCouncilSyllabiPage = lazy(() => import("./pages/academic-council/AcademicCouncilSyllabiPage"));
+const AcademicCouncilExamsPage = lazy(() => import("./pages/academic-council/AcademicCouncilExamsPage"));
 
 // ── Dean ──────────────────────────────────────────────────────────────────────
 const DeanDashboardPage = lazy(() => import("./pages/dean/DeanDashboardPage"));
@@ -86,6 +89,7 @@ const DeanContractsPage = lazy(() => import("./pages/dean/DeanContractsPage"));
 const DeanAnnouncementsPage = lazy(() => import("./pages/dean/DeanAnnouncementsPage"));
 const DeanReportsPage = lazy(() => import("./pages/dean/DeanReportsPage"));
 const DeanOrdersPage = lazy(() => import("./pages/dean/DeanOrdersPage"));
+const DeanBlockedPage = lazy(() => import("./pages/dean/DeanBlockedPage"));
 
 // ── Vice Dean ─────────────────────────────────────────────────────────────────
 const ViceDeanDashboardPage = lazy(() => import("./pages/vice-dean/ViceDeanDashboardPage"));
@@ -182,6 +186,7 @@ const DormitoryPaymentsPage = lazy(() => import("./pages/dormitory/DormitoryPaym
 // ── Exam Manager ──────────────────────────────────────────────────────────────
 const ExamManagerDashboard = lazy(() => import("./pages/ExamManagerDashboard"));
 const ExamSessionsPage = lazy(() => import("./pages/exam-manager/ExamSessionsPage"));
+const ExamSchedulePage = lazy(() => import("./pages/exam-manager/ExamSchedulePage"));
 const ExamEligibilityPage = lazy(() => import("./pages/exam-manager/ExamEligibilityPage"));
 const ExamOralEntryPage = lazy(() => import("./pages/exam-manager/ExamOralEntryPage"));
 const ExamRetakesPage = lazy(() => import("./pages/exam-manager/ExamRetakesPage"));
@@ -279,10 +284,11 @@ const App = () => (
             <Route element={<ProtectedRoute roles={["academic_council", "super_admin"]}><SmartLayout role="academic_council" /></ProtectedRoute>}>
               <Route path="/academic-council"                   element={<AcademicCouncilDashboard />} />
               <Route path="/academic-council/curriculum"        element={<CurriculumPlansPage />} />
-              <Route path="/academic-council/syllabi"           element={<SyllabusPage />} />
-              <Route path="/academic-council/subjects"          element={<SubjectsPage />} />
+              <Route path="/academic-council/syllabi"           element={<AcademicCouncilSyllabiPage />} />
+              <Route path="/academic-council/subjects"          element={<AcademicCouncilSubjectsPage />} />
+              <Route path="/academic-council/exams"             element={<AcademicCouncilExamsPage />} />
               <Route path="/academic-council/results"           element={<ResultsPage />} />
-              <Route path="/academic-council/calendar"          element={<AcademicCalendarPage />} />
+              <Route path="/academic-council/calendar"          element={<AcademicCouncilSchedulePage />} />
               <Route path="/academic-council/announcements"     element={<AnnouncementsPage />} />
               <Route path="/academic-council/notifications"     element={<NotificationsPage />} />
               <Route path="/academic-council/profile"           element={<ProfilePage />} />
@@ -303,7 +309,7 @@ const App = () => (
               <Route path="/dean/exams"             element={<DeanExamsPage />} />
               <Route path="/dean/approvals"         element={<DeanApprovalsPage />} />
               <Route path="/dean/contracts"         element={<DeanContractsPage />} />
-              <Route path="/dean/blocked"           element={<BlockedStudentsPage />} />
+              <Route path="/dean/blocked"           element={<DeanBlockedPage />} />
               <Route path="/dean/announcements"     element={<DeanAnnouncementsPage />} />
               <Route path="/dean/reports"           element={<DeanReportsPage />} />
               <Route path="/dean/orders"            element={<DeanOrdersPage />} />
@@ -325,9 +331,10 @@ const App = () => (
               <Route path="/vice-dean/groups"             element={<ViceDeanGroupsPage />} />
               <Route path="/vice-dean/students"           element={<ViceDeanStudentsPage />} />
               <Route path="/vice-dean/at-risk"            element={<ViceDeanAtRiskPage />} />
-              <Route path="/vice-dean/blocked"            element={<BlockedStudentsPage />} />
+              <Route path="/vice-dean/blocked"            element={<DeanBlockedPage />} />
               <Route path="/vice-dean/performance"        element={<ViceDeanPerformancePage />} />
               <Route path="/vice-dean/curriculum"         element={<ViceDeanCurriculumPage />} />
+              <Route path="/vice-dean/exams"              element={<DeanExamsPage />} />
               <Route path="/vice-dean/announcements"      element={<ViceDeanAnnouncementsPage />} />
               <Route path="/vice-dean/reports"            element={<ViceDeanReportsPage />} />
               <Route path="/vice-dean/approval-history"   element={<ViceDeanApprovalHistoryPage />} />
@@ -497,7 +504,7 @@ const App = () => (
             <Route element={<ProtectedRoute roles={["exam_manager", "super_admin"]}><SmartLayout role="exam_manager" /></ProtectedRoute>}>
               <Route path="/exam-manager"                 element={<ExamManagerDashboard />} />
               <Route path="/exam-manager/sessions"        element={<ExamSessionsPage />} />
-              <Route path="/exam-manager/schedule"        element={<SchedulePage />} />
+              <Route path="/exam-manager/schedule"        element={<ExamSchedulePage />} />
               <Route path="/exam-manager/results"         element={<ResultsPage />} />
               <Route path="/exam-manager/eligibility"     element={<ExamEligibilityPage />} />
               <Route path="/exam-manager/oral-entry"      element={<ExamOralEntryPage />} />

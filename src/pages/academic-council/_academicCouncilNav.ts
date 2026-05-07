@@ -11,6 +11,7 @@ export const ACADEMIC_COUNCIL_NAV: SmartSidebarItem[] = [
   { to: "/academic-council/subjects", label: "Фанҳо", icon: BookOpen },
   { to: "/academic-council/results", label: "Натиҷаҳои донишгоҳ", icon: Award },
   { to: "/academic-council/calendar", label: "Тақвими таълим", icon: CalendarDays },
+  { to: "/academic-council/exams", label: "Тасдиқи имтиҳонҳо", icon: Award },
   { to: "/academic-council/announcements", label: "Эълонҳо", icon: Megaphone },
   { to: "/academic-council/notifications", label: "Огоҳиҳо", icon: Bell },
   { to: "/academic-council/profile", label: "Профил", icon: User },

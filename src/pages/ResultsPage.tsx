@@ -1,231 +1,401 @@
-import { useEffect, useState } from "react";
-import { Download, FileText } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useState, useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { 
+  Award, Download, FileText, Search, Filter, 
+  ChevronRight, ArrowRight, User, BookOpen,
+  TrendingUp, Star, Target, Info, Printer
+} from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-
 import { letterGradeColor, useEnumLabels } from "@/lib/enums";
 import { useAuth } from "@/contexts/AuthContext";
 import { PremiumCard } from "@/components/ui/PremiumCard";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
+import { SmartBadge } from "@/components/smart";
+import { cn } from "@/lib/utils";
 
-interface Group    { id: string; name: string; }
-interface Subject  { id: string; code: string; name_tg: string; name_ru: string; }
-interface Semester { id: string; type: string; is_current: boolean; }
-interface Student  { id: string; student_id_number: string; first_name?: string; last_name?: string; }
-interface FinalResult {
-  student_id: string; subject_id: string;
-  r1_score: number | null; r2_score: number | null;
-  exam_score: number | null; final_score: number | null;
-  letter_grade: string | null; is_passed: boolean | null;
-}
-
-function gradeStyle(g: string | null) {
-  if (!g) return "text-gray-400";
-  if (g === "A" || g === "A+") return "text-blue-700 font-bold";
-  if (g === "B") return "text-green-700 font-semibold";
-  if (g === "C") return "text-teal-600 font-semibold";
-  if (g === "D") return "text-orange-500 font-semibold";
-  return "text-red-600 font-semibold";
+interface StudentResult {
+  student: any;
+  results: Record<string, any>;
+  final_avg: number;
 }
 
 export default function ResultsPage() {
   const labels = useEnumLabels();
   const { hasAnyRole } = useAuth();
-  const isStaff = hasAnyRole(["super_admin", "rector", "dean", "vice_dean", "curator", "teacher", "registrar"]);
+  const isStaff = hasAnyRole(["super_admin", "rector", "dean", "vice_dean", "curator", "teacher", "registrar", "exam_manager"]);
 
-  const [groups,    setGroups]    = useState<Group[]>([]);
-  const [subjects,  setSubjects]  = useState<Subject[]>([]);
-  const [semesters, setSemesters] = useState<Semester[]>([]);
-  const [students,  setStudents]  = useState<Student[]>([]);
-  const [results,   setResults]   = useState<FinalResult[]>([]);
-  const [loading,   setLoading]   = useState(false);
+  const [groupId, setGroupId] = useState("");
+  const [semesterFilter, setSemesterFilter] = useState("current");
+  const [search, setSearch] = useState("");
 
-  const [groupId,    setGroupId]    = useState("");
-  const [semesterId, setSemesterId] = useState("");
+  // Fetch Semesters
+  const { data: semesters = [] } = useQuery({
+    queryKey: ["semesters-results"],
+    queryFn: async () => {
+      const { data } = await supabase.from("semesters").select("id, type, is_current").order("start_date", { ascending: false });
+      return data ?? [];
+    },
+  });
 
-  useEffect(() => {
-    void (async () => {
-      const [g, s, sem] = await Promise.all([
-        supabase.from("groups").select("id, name").is("deleted_at", null).order("name"),
-        supabase.from("subjects").select("id, code, name_tg, name_ru").is("deleted_at", null).order("code"),
-        supabase.from("semesters").select("id, type, is_current").order("start_date", { ascending: false }),
-      ]);
-      setGroups((g.data ?? []) as Group[]);
-      setSubjects((s.data ?? []) as Subject[]);
-      const sems = (sem.data ?? []) as Semester[];
-      setSemesters(sems);
-      setSemesterId(sems.find((x) => x.is_current)?.id ?? sems[0]?.id ?? "");
-    })();
-  }, []);
+  const selectedSemesterId = useMemo(() => {
+    if (semesterFilter === "current") return semesters.find(s => s.is_current)?.id || semesters[0]?.id;
+    return semesterFilter;
+  }, [semesterFilter, semesters]);
 
-  const load = async () => {
-    if (!groupId || !semesterId) return;
-    setLoading(true);
-    const { data: studs } = await supabase.from("students").select("id, user_id, student_id_number").eq("group_id", groupId).is("deleted_at", null);
-    const userIds = (studs ?? []).map((s: any) => s.user_id);
-    const { data: profs } = userIds.length ? await supabase.from("profiles").select("user_id, first_name, last_name").in("user_id", userIds) : { data: [] as any };
-    const merged = (studs ?? []).map((s: any) => {
-      const p = (profs ?? []).find((p: any) => p.user_id === s.user_id);
-      return { id: s.id, student_id_number: s.student_id_number, first_name: p?.first_name, last_name: p?.last_name };
-    }) as Student[];
-    merged.sort((a, b) => (a.last_name ?? "").localeCompare(b.last_name ?? ""));
-    setStudents(merged);
-    const studentIds = merged.map((s) => s.id);
-    if (studentIds.length === 0) { setResults([]); setLoading(false); return; }
-    const { data: fr, error } = await supabase.from("final_results").select("*").in("student_id", studentIds).eq("semester_id", semesterId);
-    if (error) toast.error(error.message);
-    setResults((fr ?? []) as FinalResult[]);
-    setLoading(false);
+  // Fetch Groups
+  const { data: groups = [] } = useQuery({
+    queryKey: ["groups-results"],
+    queryFn: async () => {
+      const { data } = await supabase.from("groups").select("id, name, code").is("deleted_at", null).eq("is_active", true).order("name");
+      return data ?? [];
+    },
+  });
+
+  // Fetch Results Data
+  const { data: resultsData, isLoading } = useQuery({
+    queryKey: ["results-matrix", groupId, selectedSemesterId],
+    enabled: !!groupId && !!selectedSemesterId,
+    queryFn: async () => {
+      // 1. Fetch Students in group
+      const { data: students } = await supabase
+        .from("students")
+        .select("id, student_id_number, profile:profiles(user_id, first_name, last_name, avatar_url)")
+        .eq("group_id", groupId)
+        .is("deleted_at", null);
+
+      if (!students?.length) return { students: [], subjects: [], matrix: [] };
+
+      const studentIds = students.map(s => s.id);
+
+      // 2. Fetch Final Results for these students in this semester
+      const { data: finalResults } = await supabase
+        .from("final_results")
+        .select("*")
+        .in("student_id", studentIds)
+        .eq("semester_id", selectedSemesterId!);
+
+      // 3. Fetch Subjects involved
+      const usedSubjectIds = Array.from(new Set((finalResults ?? []).map(r => r.subject_id)));
+      const { data: subjects } = usedSubjectIds.length 
+        ? await supabase.from("subjects").select("id, code, name_tg").in("id", usedSubjectIds)
+        : { data: [] };
+
+      // 4. Build Matrix
+      const matrix = students.map(s => {
+        const studentResults: Record<string, any> = {};
+        let total = 0;
+        let count = 0;
+        
+        (finalResults ?? []).filter(r => r.student_id === s.id).forEach(r => {
+          studentResults[r.subject_id] = r;
+          if (r.final_score) {
+             total += Number(r.final_score);
+             count++;
+          }
+        });
+
+        return {
+          student: s,
+          results: studentResults,
+          final_avg: count > 0 ? total / count : 0
+        };
+      });
+
+      // Sort by last name
+      matrix.sort((a, b) => {
+         const nameA = `${(a.student.profile as any)?.last_name || ""} ${(a.student.profile as any)?.first_name || ""}`;
+         const nameB = `${(b.student.profile as any)?.last_name || ""} ${(b.student.profile as any)?.first_name || ""}`;
+         return nameA.localeCompare(nameB);
+      });
+
+      return {
+        students,
+        subjects: subjects ?? [],
+        matrix
+      };
+    }
+  });
+
+  const filteredMatrix = useMemo(() => {
+    if (!resultsData?.matrix) return [];
+    const q = search.trim().toLowerCase();
+    if (!q) return resultsData.matrix;
+    return resultsData.matrix.filter((m: any) => {
+       const p = m.student.profile as any;
+       return `${p?.first_name} ${p?.last_name} ${m.student.student_id_number}`.toLowerCase().includes(q);
+    });
+  }, [resultsData, search]);
+
+  const handleExportCSV = () => {
+    if (!resultsData?.matrix?.length) return;
+    const { subjects, matrix } = resultsData;
+    const header = ["№", "Донишҷӯ", "ID", ...subjects.map(s => `${s.code} (Итог/Баҳо)`)];
+    const rows = matrix.map((m: any, i: number) => {
+       const p = m.student.profile as any;
+       const cols = subjects.map(s => {
+          const r = m.results[s.id];
+          return r ? `"${r.final_score?.toFixed(1) ?? ""} / ${r.letter_grade ?? ""}"` : '"—"';
+       });
+       return [i + 1, `"${p?.last_name} ${p?.first_name}"`, m.student.student_id_number, ...cols].join(",");
+    });
+    
+    const csv = [header.join(","), ...rows].join("\n");
+    const blob = new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `Натиҷаҳо_${groups.find(g => g.id === groupId)?.name || ""}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success("CSV бомуваффақият содирот шуд");
   };
 
-  useEffect(() => { void load(); }, [groupId, semesterId]);
-
-  const usedSubjectIds = Array.from(new Set(results.map((r) => r.subject_id)));
-  const usedSubjects   = subjects.filter((s) => usedSubjectIds.includes(s.id));
-  const cellFor = (sid: string, subId: string) =>
-    results.find((r) => r.student_id === sid && r.subject_id === subId);
+  const gradeColor = (grade: string | null) => {
+     if (!grade) return "text-slate-300";
+     const g = grade.toUpperCase();
+     if (g.startsWith("A")) return "text-blue-600";
+     if (g.startsWith("B")) return "text-emerald-600";
+     if (g.startsWith("C")) return "text-amber-600";
+     if (g.startsWith("D")) return "text-orange-600";
+     return "text-rose-600";
+  };
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-500">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <h1 className="smart-page-h1">Натиҷаҳо</h1>
-        <div className="flex gap-2">
-          <Button variant="outline" size="sm" className="border-green-600 text-green-700 hover:bg-green-50"
-            disabled={!students.length || !usedSubjects.length}
-            onClick={() => {
-              const header = ["#", "Ном ва насаб", "ID", ...usedSubjects.map((sb) => `${sb.code} (R1/R2/Имт/Итог/Баҳо)`)];
-              const lines = [header.join(",")];
-              students.forEach((s, i) => {
-                const cols = usedSubjects.map((sb) => {
-                  const c = cellFor(s.id, sb.id);
-                  if (!c) return "";
-                  return `"${c.r1_score ?? ""}/${c.r2_score ?? ""}/${c.exam_score ?? ""}/${c.final_score?.toFixed(1) ?? ""}/${c.letter_grade ?? ""}"`;
-                });
-                lines.push([i + 1, `"${s.last_name ?? ""} ${s.first_name ?? ""}"`, s.student_id_number, ...cols].join(","));
-              });
-              const blob = new Blob(["﻿" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
-              const url = URL.createObjectURL(blob);
-              const a = document.createElement("a"); a.href = url; a.download = `results-${new Date().toISOString().slice(0,10)}.csv`; a.click();
-              URL.revokeObjectURL(url);
-              toast.success("CSV содирот шуд");
-            }}>
-            <Download className="h-4 w-4 mr-2" /> Экспорт (CSV)
-          </Button>
-          <Button size="sm" className="bg-[#1e3a8a] hover:bg-[#1e40af] text-white" onClick={() => window.print()}>
-            <FileText className="h-4 w-4 mr-2" /> Чоп кардан
-          </Button>
-        </div>
-      </div>
-
-      {/* Filters */}
-      <PremiumCard className="p-4">
-        <div className="flex items-end gap-3 flex-wrap">
-          <div className="min-w-[140px]">
-            <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-1.5">Семестр</p>
-            <Select value={semesterId} onValueChange={setSemesterId}>
-              <SelectTrigger className="h-10 bg-background"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {semesters.map((s) => (
-                  <SelectItem key={s.id} value={s.id}>{labels.semesterType(s.type as any)}{s.is_current ? " ★" : ""}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="min-w-[160px]">
-            <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-1.5">Гурӯҳ</p>
-            <Select value={groupId} onValueChange={setGroupId}>
-              <SelectTrigger className="h-10 bg-background"><SelectValue placeholder="Интихоб кунед" /></SelectTrigger>
-              <SelectContent>
-                {groups.map((g) => <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
-      </PremiumCard>
-
-      {/* Table */}
-      {!groupId ? (
-        <PremiumCard className="py-12 text-center text-sm text-muted-foreground">
-          Гурӯҳро интихоб кунед
-        </PremiumCard>
-      ) : loading ? (
-        <PremiumCard className="py-12 text-center text-sm text-muted-foreground flex items-center justify-center gap-2">
-          <span className="h-4 w-4 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-          Боркунӣ...
-        </PremiumCard>
-      ) : students.length === 0 ? (
-        <PremiumCard className="py-12 text-center text-sm text-muted-foreground">
-          Донишҷӯ ёфт нашуд
-        </PremiumCard>
-      ) : (
-        <PremiumCard className="p-0 overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="smart-table w-full">
-              <thead>
-                <tr>
-                  <th className="w-12 text-center sticky left-0 z-10 bg-muted/50">№</th>
-                  <th className="sticky left-12 z-10 bg-muted/50 min-w-[200px]">Ном ва насаб</th>
-                  {usedSubjects.map((sb) => (
-                    <th key={sb.id} className="text-center min-w-[120px]">
-                      <div className="font-bold">{sb.code}</div>
-                      <div className="text-[9px] font-normal text-muted-foreground truncate max-w-[110px] mt-0.5">{sb.name_tg}</div>
-                    </th>
-                  ))}
-                  {usedSubjects.length === 0 && <th className="text-center">Фан</th>}
-                </tr>
-              </thead>
-              <tbody>
-                {students.map((s, i) => (
-                  <tr key={s.id} className="hover:bg-muted/30 transition-colors">
-                    <td className="text-center font-mono text-xs text-muted-foreground sticky left-0 z-10 bg-background">{i + 1}</td>
-                    <td className="sticky left-12 z-10 bg-background">
-                      <div className="font-bold text-foreground text-sm">{s.last_name} {s.first_name}</div>
-                      <div className="text-[10px] text-muted-foreground font-mono mt-0.5">{s.student_id_number}</div>
-                    </td>
-                    {usedSubjects.map((sb) => {
-                      const c = cellFor(s.id, sb.id);
-                      if (!c) return <td key={sb.id} className="text-center text-muted-foreground/30">—</td>;
-                      return (
-                        <td key={sb.id} className="text-center">
-                          <div className={`text-base font-black leading-tight ${gradeStyle(c.letter_grade)}`}>
-                            {c.final_score !== null ? Number(c.final_score).toFixed(1) : "—"}
-                          </div>
-                          <div className={`text-[10px] font-bold ${gradeStyle(c.letter_grade)} mt-0.5`}>{c.letter_grade ?? ""}</div>
-                          {isStaff && (
-                            <div className="text-[9px] text-muted-foreground font-mono mt-1 opacity-60">
-                              {c.r1_score ?? "−"}/{c.r2_score ?? "−"}/{c.exam_score ?? "−"}
-                            </div>
-                          )}
-                        </td>
-                      );
-                    })}
-                    {usedSubjects.length === 0 && <td className="text-center text-muted-foreground/30">—</td>}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </PremiumCard>
-      )}
-
-      {/* Grade legend + formula */}
-      {usedSubjects.length > 0 && (
-        <div className="space-y-2 px-1">
-          <div className="flex gap-3 flex-wrap text-xs text-gray-500">
-            {[["A","90–100"],["B","76–89"],["C","70–75"],["D","50–69"],["F","0–49"]].map(([g, r]) => (
-              <span key={g} className={`${gradeStyle(g)} font-semibold`}>{g}: {r}</span>
-            ))}
-          </div>
-          {isStaff && (
-            <div className="text-xs text-gray-400 bg-gray-50 rounded-lg px-3 py-2 font-mono">
-              Формулаи ниҳоӣ: <span className="text-gray-600 font-semibold">((R1+R2)/4 − 1) + (Имтиҳон/2 + 1)</span>
-              <span className="ml-2 text-gray-300">· Ҳуҷайра: R1/R2/Имт</span>
+    <div className="premium-page animate-in fade-in slide-in-from-bottom-4 duration-700">
+      <div className="premium-page-narrow space-y-8">
+        
+        {/* ── Header ─────────────────────────────────────────── */}
+        <div className="premium-header">
+          <div>
+            <div className="premium-eyebrow">
+              <Award className="h-3 w-3 mr-1 text-primary" />
+              Назорати таълим
             </div>
-          )}
+            <h1 className="premium-h1">Протоколи натиҷаҳо</h1>
+            <p className="premium-subtitle">Ҷадвали ҷамъбастии баҳоҳо ва нишондиҳандаҳои сифати таҳсил.</p>
+          </div>
+
+          <div className="flex items-center gap-2">
+             <Button 
+                variant="outline" 
+                onClick={handleExportCSV} 
+                disabled={!groupId || isLoading}
+                className="h-11 px-6 rounded-xl border-emerald-200 text-emerald-600 hover:bg-emerald-50 font-black text-[10px] uppercase tracking-widest gap-2"
+             >
+                <Download className="h-4 w-4" />
+                CSV
+             </Button>
+             <Button 
+                onClick={() => window.print()} 
+                disabled={!groupId || isLoading}
+                className="h-11 px-6 rounded-xl premium-shadow font-black text-[10px] uppercase tracking-widest gap-2"
+             >
+                <Printer className="h-4 w-4" />
+                Чоп кардан
+             </Button>
+          </div>
         </div>
-      )}
+
+        {/* ── Filters ───────────────────────────────────────── */}
+        <div className="flex flex-col lg:flex-row items-center gap-4 bg-white/40 backdrop-blur-md p-2 rounded-2xl border border-white/40 shadow-sm">
+           <div className="relative flex-1 w-full">
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+              <Input 
+                 placeholder="Ҷустуҷӯ бо ном ё ID..."
+                 className="h-12 pl-11 bg-white/60 border-none focus-visible:ring-1 focus-visible:ring-primary/20 transition-all rounded-xl font-medium"
+                 value={search}
+                 onChange={(e) => setSearch(e.target.value)}
+              />
+           </div>
+           
+           <div className="h-8 w-px bg-slate-200 hidden lg:block" />
+
+           <div className="flex items-center gap-3 w-full lg:w-auto">
+              <Select value={semesterFilter} onValueChange={setSemesterFilter}>
+                 <SelectTrigger className="h-12 w-full lg:w-48 bg-white/60 border-none rounded-xl font-bold text-xs">
+                    <SelectValue placeholder="Семестр" />
+                 </SelectTrigger>
+                 <SelectContent className="rounded-xl shadow-2xl">
+                    <SelectItem value="current" className="font-bold">Семестри ҷорӣ</SelectItem>
+                    {semesters.map((s) => (
+                       <SelectItem key={s.id} value={s.id}>{s.type === 'autumn' ? 'Тирамоҳ' : 'Баҳор'}</SelectItem>
+                    ))}
+                 </SelectContent>
+              </Select>
+
+              <Select value={groupId} onValueChange={setGroupId}>
+                 <SelectTrigger className="h-12 w-full lg:w-56 bg-white/60 border-none rounded-xl font-bold text-xs">
+                    <SelectValue placeholder="Интихоби гурӯҳ" />
+                 </SelectTrigger>
+                 <SelectContent className="rounded-xl shadow-2xl max-h-[300px]">
+                    {groups.map((g) => (
+                       <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>
+                    ))}
+                 </SelectContent>
+              </Select>
+
+              <Button variant="ghost" size="icon" className="h-12 w-12 rounded-xl bg-white/60 hover:bg-white text-slate-500 shrink-0">
+                 <Filter className="h-4 w-4" />
+              </Button>
+           </div>
+        </div>
+
+        {/* ── Table Matrix ──────────────────────────────────── */}
+        {!groupId ? (
+           <div className="premium-card py-32 text-center space-y-4 bg-white/30 border-dashed border-2">
+              <BookOpen className="h-16 w-16 mx-auto text-slate-200" />
+              <div>
+                 <p className="text-lg font-bold text-slate-700">Гурӯҳ интихоб нашудааст</p>
+                 <p className="text-sm text-slate-400">Лутфан гурӯҳро аз рӯйхат интихоб кунед то натиҷаҳоро бинед.</p>
+              </div>
+           </div>
+        ) : isLoading ? (
+           <div className="space-y-4">
+              <Skeleton className="h-12 w-full rounded-2xl" />
+              <div className="grid grid-cols-1 gap-3">
+                 {Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} className="h-16 w-full rounded-2xl" />)}
+              </div>
+           </div>
+        ) : (
+           <div className="premium-card overflow-hidden">
+              <div className="p-5 border-b bg-white/50 flex items-center justify-between">
+                 <h3 className="font-bold text-sm">Матритсаи баҳоҳо ({filteredMatrix.length})</h3>
+                 <div className="flex items-center gap-2">
+                    <SmartBadge variant="info" className="text-[9px]">Ҷамъбастӣ</SmartBadge>
+                 </div>
+              </div>
+
+              <div className="overflow-x-auto">
+                 <table className="smart-table w-full">
+                    <thead>
+                       <tr>
+                          <th className="w-12 text-center sticky left-0 z-20 bg-slate-50">№</th>
+                          <th className="sticky left-12 z-20 bg-slate-50 min-w-[220px]">Донишҷӯ</th>
+                          {resultsData?.subjects.map((sub: any) => (
+                             <th key={sub.id} className="text-center min-w-[120px] bg-slate-50/50">
+                                <div className="flex flex-col items-center">
+                                   <span className="font-black text-[11px] text-slate-800">{sub.code}</span>
+                                   <span className="text-[9px] font-medium text-slate-400 truncate max-w-[100px]">{sub.name_tg}</span>
+                                </div>
+                             </th>
+                          ))}
+                          <th className="text-center min-w-[100px] bg-primary/5">
+                             <span className="text-[10px] font-black uppercase tracking-widest text-primary">GPA / Миёна</span>
+                          </th>
+                       </tr>
+                    </thead>
+                    <tbody>
+                       {filteredMatrix.length === 0 ? (
+                          <tr><td colSpan={resultsData!.subjects.length + 3} className="py-20 text-center text-muted-foreground italic">Маълумот ёфт нашуд</td></tr>
+                       ) : (
+                          filteredMatrix.map((m: any, i: number) => {
+                             const p = m.student.profile as any;
+                             return (
+                                <tr key={m.student.id} className="group hover:bg-slate-50 transition-colors">
+                                   <td className="text-center font-mono text-[10px] text-slate-400 sticky left-0 z-10 bg-white group-hover:bg-slate-50">{i + 1}</td>
+                                   <td className="sticky left-12 z-10 bg-white group-hover:bg-slate-50">
+                                      <div className="flex items-center gap-3">
+                                         <div className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center overflow-hidden border border-slate-200">
+                                            {p?.avatar_url ? (
+                                               <img src={p.avatar_url} alt="" className="w-full h-full object-cover" />
+                                            ) : (
+                                               <User className="h-4 w-4 text-slate-400" />
+                                            )}
+                                         </div>
+                                         <div className="flex flex-col min-w-0">
+                                            <span className="font-bold text-xs text-slate-800 truncate">
+                                               {p?.last_name} {p?.first_name}
+                                            </span>
+                                            <span className="text-[9px] text-slate-400 font-mono">
+                                               {m.student.student_id_number}
+                                            </span>
+                                         </div>
+                                      </div>
+                                   </td>
+                                   {resultsData?.subjects.map((sub: any) => {
+                                      const res = m.results[sub.id];
+                                      return (
+                                         <td key={sub.id} className="text-center border-x border-slate-50/50">
+                                            {res ? (
+                                               <div className="flex flex-col items-center">
+                                                  <span className={cn("font-black text-sm tabular-nums", gradeColor(res.letter_grade))}>
+                                                     {res.final_score?.toFixed(1)}
+                                                  </span>
+                                                  <span className={cn("text-[10px] font-black tracking-tighter uppercase", gradeColor(res.letter_grade))}>
+                                                     {res.letter_grade}
+                                                  </span>
+                                               </div>
+                                            ) : (
+                                               <span className="text-slate-100 text-lg font-black">—</span>
+                                            )}
+                                         </td>
+                                      );
+                                   })}
+                                   <td className="text-center bg-primary/5 border-l border-primary/10">
+                                      <div className="flex flex-col items-center">
+                                         <span className="font-black text-sm text-primary tabular-nums">
+                                            {m.final_avg?.toFixed(2)}
+                                         </span>
+                                         <div className="flex gap-0.5">
+                                            {Array.from({ length: Math.round(m.final_avg / 20) }).map((_, i) => (
+                                               <Star key={i} className="h-2 w-2 text-primary fill-primary" />
+                                            ))}
+                                         </div>
+                                      </div>
+                                   </td>
+                                </tr>
+                             );
+                          })
+                       )}
+                    </tbody>
+                 </table>
+              </div>
+           </div>
+        )}
+
+        {/* ── Footer Info ───────────────────────────────────── */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pb-10">
+           <div className="premium-card p-6 flex gap-4 bg-white/50">
+              <div className="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center text-slate-400 shrink-0">
+                 <Info className="h-5 w-5" />
+              </div>
+              <div className="space-y-1">
+                 <p className="text-[10px] font-black uppercase tracking-widest text-slate-500">Системаи баҳодиҳӣ</p>
+                 <div className="flex flex-wrap gap-x-4 gap-y-1 pt-1">
+                    {[
+                       { g: "A", r: "90-100", c: "blue" },
+                       { g: "B", r: "76-89", c: "emerald" },
+                       { g: "C", r: "70-75", c: "amber" },
+                       { g: "D", r: "50-69", c: "orange" },
+                       { g: "F", r: "0-49", c: "rose" }
+                    ].map(item => (
+                       <div key={item.g} className="flex items-center gap-1.5">
+                          <div className={cn("w-2 h-2 rounded-full", `bg-${item.c}-500`)} />
+                          <span className="text-[10px] font-bold text-slate-600">{item.g}: {item.r}</span>
+                       </div>
+                    ))}
+                 </div>
+              </div>
+           </div>
+
+           <div className="premium-card p-6 flex gap-4 bg-primary/5 border-primary/10">
+              <div className="w-10 h-10 rounded-xl bg-primary text-white flex items-center justify-center shadow-lg shadow-primary/20 shrink-0">
+                 <TrendingUp className="h-5 w-5" />
+              </div>
+              <div className="space-y-1">
+                 <p className="text-[10px] font-black uppercase tracking-widest text-primary">Ҳисоби GPA</p>
+                 <p className="text-[10px] text-slate-500 leading-relaxed font-medium">
+                    GPA ба таври автоматӣ дар асоси баҳоҳои ниҳоии ҳамаи фанҳо дар семестри ҷорӣ ҳисоб карда мешавад. Барои баҳодиҳии сифати таҳсилот ва муайян кардани стипендия истифода мешавад.
+                 </p>
+              </div>
+           </div>
+        </div>
+
+      </div>
     </div>
   );
 }

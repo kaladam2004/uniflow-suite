@@ -8,18 +8,22 @@ import { Button } from "@/components/ui/button";
 import { 
   BookOpen, Users, Award, TrendingUp, 
   FileText, Calculator, BarChart3, 
-  CheckCircle, ShieldCheck, Zap, Globe, Sparkles
+  CheckCircle, ShieldCheck, Zap, Globe, Sparkles,
+  ChevronRight, Calendar, ArrowUpRight, Plus, Settings,
+  ClipboardList
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
+import { PremiumCard } from "@/components/ui/PremiumCard";
+import { cn } from "@/lib/utils";
 
 export default function AcademicCouncilDashboard() {
   const { t } = useTranslation();
-  const { user } = useAuth();
+  const { profile } = useAuth();
   const navigate = useNavigate();
 
   const { data: stats } = useQuery({
-    queryKey: ["academic-council-stats-innovative"],
+    queryKey: ["academic-council-stats-premium"],
     queryFn: async () => {
       const [
         { count: totalSubjects },
@@ -46,108 +50,190 @@ export default function AcademicCouncilDashboard() {
   });
 
   const cards = [
-    { title: "Фанҳои таълимӣ", value: stats?.totalSubjects, icon: BookOpen, color: "from-blue-500 to-indigo-600", path: "/academic-council/subjects" },
-    { title: "Нақшаҳои таълимӣ", value: stats?.totalCurriculum, icon: FileText, color: "from-emerald-500 to-teal-600", path: "/academic-council/curriculum" },
-    { title: "Рейтинги миёна", value: stats?.avgRating, icon: Award, color: "from-amber-500 to-orange-600", path: "/ratings" },
-    { title: "Силлабусҳои интизор", value: stats?.pendingSyllabi, icon: ShieldCheck, color: "from-rose-500 to-pink-600", path: "/academic-council/syllabi", badge: stats?.pendingSyllabi > 0 ? "NEW" : null },
-    { title: "Сифати таҳсилот", value: "94%", icon: Zap, color: "from-violet-500 to-purple-600", path: "/results" },
-    { title: "Мониторинг", value: "Active", icon: BarChart3, color: "from-sky-500 to-cyan-600", path: "/ratings" },
-    { title: "Шӯрои олимон", value: "V.6", icon: Globe, color: "from-gray-700 to-gray-900", path: "/" },
-    { title: "AI Insights", value: "Smart", icon: Sparkles, color: "from-fuchsia-500 to-purple-600", path: "/" },
+    { title: "Фанҳои таълимӣ", value: stats?.totalSubjects, icon: BookOpen, color: "from-indigo-600 to-violet-600", path: "/academic-council/subjects", subtitle: "Глобалӣ" },
+    { title: "Нақшаҳои таълим", value: stats?.totalCurriculum, icon: ClipboardList, color: "from-emerald-500 to-teal-600", path: "/academic-council/curriculum", subtitle: "Аз рӯи ихтисос" },
+    { title: "Силлабусҳо", value: stats?.pendingSyllabi, icon: ShieldCheck, color: "from-amber-500 to-orange-600", path: "/academic-council/syllabi", subtitle: "Интизори тасдиқ", badge: stats?.pendingSyllabi > 0 ? stats.pendingSyllabi : null },
+    { title: "Мониторинги сифат", value: "94.2%", icon: Zap, color: "from-rose-500 to-pink-600", path: "/academic-council/results", subtitle: "AI Таҳлил" },
   ];
 
   return (
-    <div className="space-y-8 max-w-7xl mx-auto py-8">
-      <div className="flex items-center justify-between">
-        <div className="space-y-1">
-          <h1 className="text-4xl font-black text-gray-900 tracking-tight">Шӯрои Олимон</h1>
-          <p className="text-gray-500 font-medium">Стратегия ва сифати таълими донишгоҳ</p>
-        </div>
-        <div className="flex items-center gap-4">
-          <div className="flex -space-x-3">
-             {[1,2,3,4].map(i => <div key={i} className="w-10 h-10 rounded-full border-4 border-white bg-gray-200" />)}
+    <div className="space-y-10 pb-20">
+      {/* ── Header Section ── */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div className="space-y-2">
+          <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.3em] text-indigo-500">
+             <div className="w-8 h-[2px] bg-indigo-500" />
+             Strategic Oversight
           </div>
-          <Badge variant="outline" className="h-10 px-4 rounded-full border-gray-200 font-bold">
-            {new Date().toLocaleDateString('tj-TJ', { month: 'long', year: 'numeric' })}
-          </Badge>
+          <h1 className="text-5xl font-black text-slate-900 tracking-tight leading-none">
+            Шӯрои Олимон
+          </h1>
+          <p className="text-slate-400 font-medium text-lg">
+            Мудирияти стратегӣ ва назорати сифати таълим
+          </p>
+        </div>
+
+        <div className="flex items-center gap-4 bg-white/40 backdrop-blur-xl p-3 rounded-[30px] border border-white shadow-2xl shadow-slate-200/50">
+          <div className="text-right px-4 border-r border-slate-100">
+            <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Сессияи фаъол</p>
+            <p className="text-sm font-black text-slate-800">Тирамоҳ 2024</p>
+          </div>
+          <Button onClick={() => navigate("/academic-council/calendar")} className="h-12 w-12 rounded-2xl bg-indigo-600 hover:bg-indigo-700 shadow-lg shadow-indigo-500/20 p-0">
+            <Calendar className="h-5 w-5 text-white" />
+          </Button>
         </div>
       </div>
 
+      {/* ── Stats Grid ── */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         {cards.map((card, i) => {
           const Icon = card.icon;
           return (
             <motion.div
               key={card.title}
-              initial={{ opacity: 0, y: 20 }}
+              initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.1 }}
+              transition={{ delay: i * 0.1, duration: 0.6 }}
             >
-              <Card 
-                className="group relative h-48 rounded-[40px] border-none overflow-hidden cursor-pointer shadow-xl shadow-gray-200/50 hover:shadow-2xl hover:shadow-gray-300 transition-all p-8 flex flex-col justify-between"
+              <PremiumCard 
+                className="group h-56 cursor-pointer overflow-hidden border-none shadow-2xl shadow-slate-200/40"
                 onClick={() => card.path && navigate(card.path)}
               >
-                <div className={`absolute inset-0 bg-gradient-to-br ${card.color} opacity-0 group-hover:opacity-100 transition-opacity duration-500`} />
+                <div className={`absolute top-0 right-0 w-32 h-32 bg-gradient-to-br ${card.color} opacity-0 group-hover:opacity-10 transition-all duration-700 rounded-full -mr-16 -mt-16 group-hover:scale-150`} />
                 
-                <div className="relative flex justify-between items-start">
-                  <div className={`p-4 rounded-2xl bg-gray-50 group-hover:bg-white/20 transition-colors ${card.color.split(' ')[0].replace('from-', 'text-')}`}>
-                    <Icon className="h-6 w-6 group-hover:text-white" />
+                <div className="flex justify-between items-start mb-auto">
+                  <div className={`w-14 h-14 rounded-2xl bg-slate-50 flex items-center justify-center group-hover:scale-110 transition-transform duration-500`}>
+                    <Icon className="h-6 w-6 text-slate-600 group-hover:text-indigo-600 transition-colors" />
                   </div>
                   {card.badge && (
-                    <Badge className="bg-red-500 text-white border-none animate-bounce">{card.badge}</Badge>
+                    <Badge className="bg-rose-500 text-white border-none rounded-full px-3 py-1 font-black animate-pulse">
+                      {card.badge} НАВ
+                    </Badge>
                   )}
                 </div>
 
-                <div className="relative">
-                  <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1 group-hover:text-white/70 transition-colors">
+                <div className="space-y-1">
+                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">{card.subtitle}</p>
+                  <h3 className="text-4xl font-black text-slate-900 leading-none">{card.value ?? "..."}</h3>
+                  <p className="text-sm font-bold text-slate-600 group-hover:text-indigo-600 transition-colors flex items-center gap-2">
                     {card.title}
+                    <ArrowUpRight className="h-3 w-3 opacity-0 group-hover:opacity-100 transition-all" />
                   </p>
-                  <h3 className="text-3xl font-black text-gray-900 group-hover:text-white transition-colors">
-                    {card.value ?? "..."}
-                  </h3>
                 </div>
-              </Card>
+              </PremiumCard>
             </motion.div>
           );
         })}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <Card className="lg:col-span-2 p-8 rounded-[40px] border-gray-100 shadow-sm bg-white">
-          <div className="flex justify-between items-center mb-8">
-             <h3 className="text-xl font-black text-gray-900">Фаъолияти охирин</h3>
-             <Button variant="ghost" className="text-blue-600 font-bold">Ҳамааш</Button>
-          </div>
-          <div className="space-y-6">
-            {[
-              { id: 1, text: "Силлабуси фанни 'Математика' тасдиқ шуд", time: "2 соат пеш", icon: CheckCircle, color: "text-green-500" },
-              { id: 2, text: "Нақшаи таълимии КТ-2024 илова гардид", time: "5 соат пеш", icon: FileText, color: "text-blue-500" },
-              { id: 3, text: "Мулоқоти Шӯрои Олимон: Созишномаи нав", time: "1 рӯз пеш", icon: Users, color: "text-purple-500" },
-            ].map(item => (
-              <div key={item.id} className="flex items-center gap-4 group cursor-pointer">
-                <div className={`p-3 rounded-xl bg-gray-50 group-hover:scale-110 transition-transform ${item.color}`}>
-                  <item.icon className="h-5 w-5" />
-                </div>
-                <div className="flex-1">
-                  <p className="font-bold text-gray-800 text-sm">{item.text}</p>
-                  <p className="text-xs text-gray-400">{item.time}</p>
-                </div>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        {/* ── Main Operations ── */}
+        <Card className="lg:col-span-2 p-10 rounded-[50px] border-white/60 bg-white/40 backdrop-blur-xl shadow-2xl shadow-slate-200/50 space-y-10">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <div className="w-12 h-12 rounded-2xl bg-indigo-50 flex items-center justify-center">
+                <Settings className="h-6 w-6 text-indigo-600" />
               </div>
-            ))}
+              <h3 className="text-2xl font-black text-slate-900">Идоракунии таълим</h3>
+            </div>
+            <Button variant="ghost" className="rounded-2xl font-bold text-indigo-600 hover:bg-indigo-50">
+              Ҳамаи амалҳо <ChevronRight className="ml-2 h-4 w-4" />
+            </Button>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+            <OperationItem 
+              title="Тасдиқи Силлабус" 
+              desc="Баррасии ниҳоӣ ва тасдиқи силлабусҳо барои семестри ҷорӣ" 
+              icon={CheckCircle} 
+              color="indigo"
+              onClick={() => navigate("/academic-council/syllabi")}
+            />
+            <OperationItem 
+              title="Нақшаҳои таълимӣ" 
+              desc="Танзим ва тасдиқи нақшаҳои таълимии ихтисосҳо" 
+              icon={FileText} 
+              color="emerald"
+              onClick={() => navigate("/academic-council/curriculum")}
+            />
+            <OperationItem 
+              title="Рейтинги кафедраҳо" 
+              desc="Мониторинги фаъолияти таълимии кафедраҳо ва факултетҳо" 
+              icon={BarChart3} 
+              color="amber"
+              onClick={() => navigate("/academic-council/results")}
+            />
+            <OperationItem 
+              title="AI Schedule Preview" 
+              desc="Назорат ва тасдиқи ҷадвали дарсҳои аз ҷониби AI сохташуда" 
+              icon={Sparkles} 
+              color="violet"
+              onClick={() => navigate("/academic-council/calendar")}
+            />
           </div>
         </Card>
 
-        <Card className="p-8 rounded-[40px] border-none bg-secondary text-secondary-foreground shadow-2xl shadow-secondary/30 overflow-hidden relative">
-          <div className="absolute top-0 right-0 w-64 h-64 bg-white/5 rounded-full -mr-32 -mt-32" />
-          <h3 className="text-xl font-black mb-4 relative z-10">AI Academic Report</h3>
-          <p className="text-secondary-foreground/70 text-sm leading-relaxed mb-8 relative z-10">
-            Системаи AI муайян кард, ки сифати азхудкунии фанҳои техникӣ дар ин моҳ 12% зиёд шудааст.
-          </p>
-          <Button className="w-full h-12 bg-background text-secondary font-bold rounded-2xl hover:bg-background/90 relative z-10">
-             Муфассал
+        {/* ── AI Insights Panel ── */}
+        <motion.div
+          initial={{ opacity: 0, x: 20 }}
+          animate={{ opacity: 1, x: 0 }}
+          className="p-10 rounded-[50px] bg-gradient-to-br from-slate-900 to-indigo-950 text-white shadow-2xl relative overflow-hidden flex flex-col"
+        >
+          <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-500/10 rounded-full -mr-32 -mt-32 blur-3xl" />
+          <div className="relative z-10 flex-1">
+            <div className="flex items-center gap-3 mb-8">
+              <div className="w-10 h-10 rounded-xl bg-white/10 backdrop-blur-md flex items-center justify-center border border-white/10">
+                <Sparkles className="h-5 w-5 text-indigo-400" />
+              </div>
+              <span className="text-[10px] font-black uppercase tracking-[0.3em] text-indigo-300">AI Analysis</span>
+            </div>
+            
+            <h3 className="text-3xl font-black mb-6 leading-tight">Гузориши Сифати Таълим</h3>
+            
+            <div className="space-y-6">
+              <div className="space-y-2">
+                <div className="flex justify-between text-xs font-bold text-indigo-200">
+                  <span>Азхудкунии фанҳо</span>
+                  <span>88%</span>
+                </div>
+                <div className="h-1.5 bg-white/10 rounded-full overflow-hidden">
+                  <div className="h-full bg-indigo-500 w-[88%]" />
+                </div>
+              </div>
+              
+              <p className="text-indigo-100/60 text-sm leading-relaxed">
+                Системаи AI муайян кард, ки дар факултети иқтисод сифати дарсҳо нисбат ба моҳи гузашта 14.5% афзоиш ёфтааст.
+              </p>
+            </div>
+          </div>
+
+          <Button className="w-full h-14 bg-white text-slate-900 hover:bg-slate-50 font-black rounded-[25px] shadow-xl relative z-10 mt-10">
+             ГУЗОРИШИ ПУРРА <ArrowUpRight className="ml-2 h-4 w-4" />
           </Button>
-        </Card>
+        </motion.div>
       </div>
+    </div>
+  );
+}
+
+function OperationItem({ title, desc, icon: Icon, color, onClick }: any) {
+  const colors: any = {
+    indigo: "bg-indigo-50 text-indigo-600 hover:bg-indigo-600 hover:text-white",
+    emerald: "bg-emerald-50 text-emerald-600 hover:bg-emerald-600 hover:text-white",
+    amber: "bg-amber-50 text-amber-600 hover:bg-amber-600 hover:text-white",
+    violet: "bg-violet-50 text-violet-600 hover:bg-violet-600 hover:text-white",
+  };
+
+  return (
+    <div 
+      onClick={onClick}
+      className="group p-6 rounded-[35px] bg-slate-50 border border-slate-100 hover:border-white hover:bg-white hover:shadow-2xl hover:shadow-slate-200/50 transition-all cursor-pointer"
+    >
+      <div className={cn("w-12 h-12 rounded-2xl flex items-center justify-center mb-6 transition-all duration-500", colors[color])}>
+        <Icon className="h-6 w-6" />
+      </div>
+      <h4 className="text-lg font-black text-slate-800 mb-2 group-hover:text-indigo-600 transition-colors">{title}</h4>
+      <p className="text-xs font-medium text-slate-400 leading-relaxed">{desc}</p>
     </div>
   );
 }

@@ -39,6 +39,8 @@ interface AuthContextValue {
   hasRole: (role: AppRole) => boolean;
   hasAnyRole: (roles: AppRole[]) => boolean;
   primaryRole: AppRole | null;
+  activeRole: AppRole | null;
+  setActiveRole: (role: AppRole) => void;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -144,6 +146,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return null;
   })();
 
+  const [activeRole, setActiveRole] = useState<AppRole | null>(null);
+
+  useEffect(() => {
+    if (primaryRole && !activeRole) {
+      setActiveRole(primaryRole);
+    }
+  }, [primaryRole]);
+
   return (
     <AuthContext.Provider
       value={{
@@ -158,6 +168,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         hasRole,
         hasAnyRole,
         primaryRole,
+        activeRole: activeRole || primaryRole,
+        setActiveRole,
       }}
     >
       {children}

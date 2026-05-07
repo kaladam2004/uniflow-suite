@@ -15,7 +15,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-import { ROLE_URL_PREFIX } from "@/lib/role-utils";
+import { ROLE_URL_PREFIX, getRoleDashboardPath } from "@/lib/role-utils";
 
 function profilePathFor(role: string | null | undefined) {
   if (!role) return "/";
@@ -42,7 +42,7 @@ function notificationsPathFor(role: string | null | undefined) {
 
 export function SmartTopbar({ onSearchClick }: { onSearchClick?: () => void } = {}) {
   const { t } = useTranslation();
-  const { user, profile, primaryRole, signOut } = useAuth();
+  const { user, profile, roles, primaryRole, activeRole, setActiveRole, signOut } = useAuth();
   const navigate = useNavigate();
   const [now, setNow] = useState(new Date());
   const [lang, setLang] = useState<string>(i18n.language);
@@ -216,6 +216,37 @@ export function SmartTopbar({ onSearchClick }: { onSearchClick?: () => void } = 
                 <Settings className="mr-3 h-4 w-4 opacity-40" />
                 <span className="text-xs font-semibold">{t("nav.settings") || "Танзимот"}</span>
               </DropdownMenuItem>
+            )}
+
+            {/* Role Switcher */}
+            {roles.length > 1 && (
+              <>
+                <DropdownMenuSeparator className="bg-white/5 mx-1" />
+                <DropdownMenuLabel className="px-3 py-2 text-[10px] font-black text-white/30 uppercase tracking-[0.15em]">
+                  {t("common.switchRole") || "Ивази нақш"}
+                </DropdownMenuLabel>
+                {roles.map((r) => (
+                  <DropdownMenuItem
+                    key={r.id}
+                    onClick={() => {
+                      setActiveRole(r.role);
+                      navigate(getRoleDashboardPath(r.role));
+                    }}
+                    className={cn(
+                      "rounded-xl px-3 py-2 transition-colors cursor-pointer",
+                      activeRole === r.role 
+                        ? "bg-[hsl(var(--nx-indigo)/0.15)] text-[hsl(var(--nx-indigo))]" 
+                        : "text-white/70 focus:bg-white/5 focus:text-white"
+                    )}
+                  >
+                    <div className={cn(
+                      "mr-3 h-2 w-2 rounded-full",
+                      activeRole === r.role ? "bg-[hsl(var(--nx-indigo))]" : "bg-white/20"
+                    )} />
+                    <span className="text-xs font-semibold">{t(`roles.${r.role}`)}</span>
+                  </DropdownMenuItem>
+                ))}
+              </>
             )}
           </div>
           <DropdownMenuSeparator className="bg-white/5 mx-1" />
