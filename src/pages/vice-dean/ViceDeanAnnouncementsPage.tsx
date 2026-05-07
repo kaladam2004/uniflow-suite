@@ -46,13 +46,13 @@ export default function ViceDeanAnnouncementsPage() {
   useEffect(() => { void load(); }, [facultyId]);
 
   const create = async () => {
-    if (!title.trim() || !facultyId || !profile?.id) return;
+    if (!title.trim() || !facultyId || !user?.id) return;
     setSubmitting(true);
     const { data, error } = await supabase.from("announcements").insert({
       title: title.trim(),
       body: body.trim() || title.trim(),
       faculty_id: facultyId,
-      author_id: profile.id,
+      author_id: user.id,
       audience: "faculty",
       is_published: true,
       published_at: new Date().toISOString(),
