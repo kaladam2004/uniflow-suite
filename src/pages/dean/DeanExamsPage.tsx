@@ -74,7 +74,7 @@ export default function DeanExamsPage() {
           subject:subjects(name_tg, code), 
           group:groups!inner(name, faculty_id), 
           examiner:profiles!exams_examiner_id_fkey(first_name, last_name),
-          classroom:classrooms(name)
+          classroom:classrooms(building, number)
         `)
         .eq("group.faculty_id", facultyId!)
         .order("exam_date", { ascending: false });
@@ -342,7 +342,7 @@ export default function DeanExamsPage() {
                           <div className="space-y-3">
                              <div className="flex items-center gap-2 text-[11px] font-medium text-slate-500">
                                 <MapPin className="h-3.5 w-3.5 text-slate-400" />
-                                {exam.classroom?.name || "Таъин нашудааст"}
+                                {exam.classroom ? `${exam.classroom.building}-${exam.classroom.number}` : "Таъин нашудааст"}
                              </div>
                              <div className="flex items-center gap-2 text-[11px] font-medium text-slate-500">
                                 <User className="h-3.5 w-3.5 text-slate-400" />
