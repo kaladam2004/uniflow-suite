@@ -95,27 +95,7 @@
     --ng-gradient-glow: radial-gradient(circle at center, hsl(var(--ng-indigo) / 0.15) 0%, transparent 70%);
   }
 
-  .dark {
-    /* Hybrid Dark — deep navy void + gold accent + aurora glow */
-    --background: 224 40% 6%;
-    --foreground: 220 25% 96%;
-    --card: 224 35% 10%;
-    --card-foreground: 220 25% 96%;
-    --popover: 224 35% 10%;
-    --popover-foreground: 220 25% 96%;
-    --primary: 218 90% 65%;
-    --primary-foreground: 224 40% 6%;
-    --primary-glow: 218 95% 72%;
-    --secondary: 42 92% 60%;
-    --secondary-foreground: 224 40% 6%;
-    --muted: 224 30% 14%;
-    --muted-foreground: 220 15% 68%;
-    --accent: 224 30% 16%;
-    --accent-foreground: 42 92% 60%;
-    --border: 224 25% 18%;
-    --input: 224 25% 18%;
-    --ring: 218 90% 65%;
-  }
+  /* Dark mode disabled — light-only system */
 
   * {
     @apply border-border;
