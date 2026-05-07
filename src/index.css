@@ -651,10 +651,7 @@
     -webkit-backdrop-filter: blur(20px) saturate(140%);
     border: 1px solid rgba(255, 255, 255, 0.6);
   }
-  .dark .premium-glass {
-    background: hsl(222 45% 8% / 0.7);
-    border: 1px solid hsl(222 45% 18% / 0.5);
-  }
+  /* dark variant removed */
 
   .premium-card {
     background: hsl(var(--sm-surface));
