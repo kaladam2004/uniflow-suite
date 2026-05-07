@@ -17,7 +17,7 @@ interface Row {
 }
 
 export default function DeanAnnouncementsPage() {
-  const { profile, roles } = useAuth();
+  const { profile, roles, user } = useAuth();
   const facultyId = roles.find((r) => r.role === "dean" || r.role === "vice_dean")?.faculty_id;
   
   const [rows, setRows] = useState<Row[]>([]);
@@ -60,27 +60,18 @@ export default function DeanAnnouncementsPage() {
   }, [facultyId]);
 
   const create = async () => {
-    if (!title.trim() || !facultyId || !profile?.id) {
+    if (!title.trim() || !facultyId || !user?.id) {
       toast.error("Маълумоти муаллиф ё сарлавҳа нопурра аст");
       return;
     }
     
     setSubmitting(true);
     try {
-      // Ensure we have the latest profile ID from the DB to avoid FK issues
-      const { data: pData } = await supabase
-        .from("profiles")
-        .select("id")
-        .eq("user_id", profile.user_id)
-        .maybeSingle();
-
-      const authorId = pData?.id || profile.id;
-
       const { error } = await supabase.from("announcements").insert({
         title: title.trim(),
         body: body.trim() || title.trim(),
         faculty_id: facultyId,
-        author_id: authorId,
+        author_id: user.id,
         audience: "faculty",
         is_published: true,
         published_at: new Date().toISOString(),
