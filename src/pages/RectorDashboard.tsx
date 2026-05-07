@@ -54,14 +54,12 @@ export default function RectorDashboard() {
     {
       title: t("dashboard.totalStudents"),
       value: stats?.totalStudents || 0,
-      change: "+12% from last month",
       icon: Users,
       color: "text-blue-600"
     },
     {
       title: t("dashboard.totalTeachers"),
       value: stats?.totalTeachers || 0,
-      change: "+2% from last month",
       icon: GraduationCap,
       color: "text-green-600"
     },
@@ -73,8 +71,7 @@ export default function RectorDashboard() {
     },
     {
       title: t("dashboard.totalRevenue"),
-      value: `$${(stats?.totalRevenue || 0).toLocaleString()}`,
-      change: "+8% from last month",
+      value: `${(stats?.totalRevenue || 0).toLocaleString()} TJS`,
       icon: DollarSign,
       color: "text-yellow-600"
     }
