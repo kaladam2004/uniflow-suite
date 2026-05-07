@@ -1,11 +1,13 @@
 import "@/i18n";
 import { createRoot } from "react-dom/client";
-import { ThemeProvider } from "next-themes";
 import App from "./App.tsx";
 import "./index.css";
 
-createRoot(document.getElementById("root")!).render(
-  <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
-    <App />
-  </ThemeProvider>
-);
+// Force light theme — dark mode disabled system-wide
+if (typeof document !== "undefined") {
+  document.documentElement.classList.remove("dark");
+  document.documentElement.classList.add("light");
+  document.documentElement.style.colorScheme = "light";
+}
+
+createRoot(document.getElementById("root")!).render(<App />);

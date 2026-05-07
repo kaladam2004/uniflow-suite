@@ -95,27 +95,7 @@
     --ng-gradient-glow: radial-gradient(circle at center, hsl(var(--ng-indigo) / 0.15) 0%, transparent 70%);
   }
 
-  .dark {
-    /* Hybrid Dark — deep navy void + gold accent + aurora glow */
-    --background: 224 40% 6%;
-    --foreground: 220 25% 96%;
-    --card: 224 35% 10%;
-    --card-foreground: 220 25% 96%;
-    --popover: 224 35% 10%;
-    --popover-foreground: 220 25% 96%;
-    --primary: 218 90% 65%;
-    --primary-foreground: 224 40% 6%;
-    --primary-glow: 218 95% 72%;
-    --secondary: 42 92% 60%;
-    --secondary-foreground: 224 40% 6%;
-    --muted: 224 30% 14%;
-    --muted-foreground: 220 15% 68%;
-    --accent: 224 30% 16%;
-    --accent-foreground: 42 92% 60%;
-    --border: 224 25% 18%;
-    --input: 224 25% 18%;
-    --ring: 218 90% 65%;
-  }
+  /* Dark mode disabled — light-only system */
 
   * {
     @apply border-border;
@@ -199,25 +179,7 @@
   --ln-radius-lg: 12px;
 }
 
-.dark {
-  --ln-bg: 240 6% 7%;
-  --ln-surface: 240 6% 10%;
-  --ln-surface-2: 240 5% 13%;
-  --ln-border: 240 5% 18%;
-  --ln-border-strong: 240 5% 24%;
-  --ln-text: 0 0% 98%;
-  --ln-text-muted: 240 5% 65%;
-  --ln-text-subtle: 240 5% 50%;
-
-  --ln-accent: 234 60% 70%;
-  --ln-accent-hover: 234 60% 76%;
-  --ln-accent-soft: 234 40% 18%;
-
-  --ln-success-soft: 152 40% 14%;
-  --ln-warn-soft: 38 50% 14%;
-  --ln-danger-soft: 0 50% 16%;
-  --ln-info-soft: 217 50% 16%;
-}
+/* dark theme tokens removed — light only */
 
 /* Per-role theme hooks (default = neutral Linear).
    In future loops we tune accent per role here. */
@@ -689,10 +651,7 @@
     -webkit-backdrop-filter: blur(20px) saturate(140%);
     border: 1px solid rgba(255, 255, 255, 0.6);
   }
-  .dark .premium-glass {
-    background: hsl(222 45% 8% / 0.7);
-    border: 1px solid hsl(222 45% 18% / 0.5);
-  }
+  /* dark variant removed */
 
   .premium-card {
     background: hsl(var(--sm-surface));
@@ -939,10 +898,7 @@
       0 10px 30px -10px rgba(0, 0, 0, 0.1);
   }
 
-  .dark .ng-glass {
-    background: rgba(0, 0, 0, 0.2);
-    border: 1px solid rgba(255, 255, 255, 0.05);
-  }
+  /* dark .ng-glass removed */
 
   .ng-card {
     position: relative;

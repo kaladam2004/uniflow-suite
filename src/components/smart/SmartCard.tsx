@@ -4,30 +4,35 @@ import { cn } from "@/lib/utils";
 
 export type SmartCardTone =
   | "default" | "blue" | "green" | "amber"
-  | "violet"  | "rose" | "slate" | "cyan" | "orange";
+  | "violet"  | "rose" | "slate" | "cyan" | "orange"
+  | "indigo" | "emerald";
 
 const TONE_ACCENT: Record<SmartCardTone, string> = {
   default: "nx-accent-indigo",
   blue:    "nx-accent-blue",
   green:   "nx-accent-emerald",
+  emerald: "nx-accent-emerald",
   amber:   "nx-accent-amber",
   violet:  "nx-accent-violet",
   rose:    "nx-accent-rose",
   slate:   "nx-accent-indigo",
   cyan:    "nx-accent-cyan",
   orange:  "nx-accent-amber",
+  indigo:  "nx-accent-indigo",
 };
 
 const TONE_BORDER: Record<SmartCardTone, string> = {
   default: "",
   blue:    "hover:border-blue-500/20",
   green:   "hover:border-emerald-500/20",
+  emerald: "hover:border-emerald-500/20",
   amber:   "hover:border-amber-400/20",
   violet:  "hover:border-violet-500/20",
   rose:    "hover:border-rose-500/20",
   slate:   "",
   cyan:    "hover:border-cyan-400/20",
   orange:  "hover:border-orange-500/20",
+  indigo:  "hover:border-indigo-500/20",
 };
 
 interface SmartCardProps {

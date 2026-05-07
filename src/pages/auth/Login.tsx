@@ -48,6 +48,7 @@ type DemoUser = {
 };
 
 const DEMO_USERS: DemoUser[] = [
+  { email: "superadmin@smartums.tj", roleKey: "super_admin", labelTg: "Супер Админ", labelRu: "Супер Админ", icon: ShieldCheck, tone: "from-rose-600 to-red-700" },
   { email: "rector@smartums.tj", roleKey: "rector", labelTg: "Ректор", labelRu: "Ректор", icon: Crown, tone: "from-amber-500 to-orange-600" },
   { email: "council@smartums.tj", roleKey: "academic_council", labelTg: "Шӯрои олимон", labelRu: "Учёный совет", icon: Briefcase, tone: "from-violet-500 to-purple-600" },
   { email: "dean@smartums.tj", roleKey: "dean", labelTg: "Декан", labelRu: "Декан", icon: Building2, tone: "from-blue-600 to-indigo-600" },
@@ -111,6 +112,14 @@ export default function Login() {
 
   return (
     <AuthLayout title={t("auth.loginTitle")} subtitle={t("auth.loginSubtitle")}>
+      <div className="mb-4 rounded-lg border border-primary/30 bg-primary/5 p-3 text-xs">
+        <div className="flex items-center gap-2 font-bold text-primary mb-1">
+          <ShieldCheck className="h-3.5 w-3.5" />
+          {isRu ? "Супер Админ" : "Супер Админ"}
+        </div>
+        <div className="font-mono text-muted-foreground">superadmin@smartums.tj</div>
+        <div className="font-mono text-muted-foreground">Smart2026</div>
+      </div>
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         <div className="space-y-2">
           <Label htmlFor="email">{t("auth.email")}</Label>
