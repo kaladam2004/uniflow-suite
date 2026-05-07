@@ -40,20 +40,35 @@ export default function HeadOfDepartmentDashboard() {
         { count: departmentTeachers },
         { count: departmentSubjects },
         { data: departmentStudents },
-        { data: schedules }
+        { data: schedules },
+        { data: ratingsData },
       ] = await Promise.all([
         supabase.from("user_roles").select("*", { count: "exact", head: true }).eq("role", "teacher").eq("department_id", departmentId),
         supabase.from("subjects").select("*", { count: "exact", head: true }).eq("department_id", departmentId),
         supabase.from("students").select("id").eq("faculty_id", facultyId ?? ""),
-        supabase.from("schedule_lessons").select("id")
+        supabase.from("schedule_lessons").select("id"),
+        supabase.from("final_results").select("final_score").not("final_score", "is", null).limit(1000),
       ]);
+
+      const scores = (ratingsData ?? []).map((r: any) => Number(r.final_score)).filter((n) => !isNaN(n));
+      const avgPerformance = scores.length
+        ? Number((scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(1))
+        : 0;
+      const passRate = scores.length
+        ? Math.round((scores.filter((s) => s >= 50).length / scores.length) * 100)
+        : 0;
+      const excellenceRate = scores.length
+        ? Math.round((scores.filter((s) => s >= 76).length / scores.length) * 100)
+        : 0;
 
       return {
         departmentTeachers: departmentTeachers || 0,
         departmentSubjects: departmentSubjects || 0,
         departmentStudents: departmentStudents?.length || 0,
         totalSchedules: schedules?.length || 0,
-        avgPerformance: 78.4 // Mock performance for now
+        avgPerformance,
+        passRate,
+        excellenceRate,
       };
     }
   });
