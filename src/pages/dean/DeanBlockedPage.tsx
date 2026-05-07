@@ -5,7 +5,7 @@ import {
   ShieldAlert, Search, Filter, AlertTriangle, 
   UserX, Clock, CheckCircle2, ChevronRight,
   Sparkles, Mail, Phone, Info, GraduationCap,
-  Users2, LayoutGrid, List
+  Users2, LayoutGrid, List, RefreshCw
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SmartBadge } from "@/components/smart";
@@ -72,7 +72,7 @@ export default function DeanBlockedPage() {
         .from("students")
         .select(`
           id, student_id_number, course,
-          profile:profiles!students_user_id_fkey(first_name, last_name),
+          profile:profiles!students_profile_fkey(first_name, last_name),
           group:groups(name)
         `)
         .eq("faculty_id", facultyId!)
@@ -146,69 +146,51 @@ export default function DeanBlockedPage() {
       <div className="premium-page-narrow space-y-10">
         
         {/* ── Header ─────────────────────────────────────────── */}
-        <div className="premium-header">
-          <div>
-            <div className="premium-eyebrow">
-              <ShieldAlert className="h-3 w-3 mr-1 text-rose-500" />
-              Назорати академия
+        <div className="premium-header flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="space-y-1">
+            <div className="premium-eyebrow flex items-center gap-2 text-rose-500">
+              <ShieldAlert className="h-4 w-4" />
+              <span>СИСТЕМАИ МОНИТОРИНГ</span>
             </div>
-            <h1 className="premium-h1">Донишҷӯёни блокшудан мумкин</h1>
-            <p className="premium-subtitle">Рӯйхати донишҷӯёне, ки шартномаашон тасдиқ нашудааст ва хатари маҳрум шудан аз имтиҳонро доранд.</p>
+            <h1 className="text-4xl font-black text-slate-900 tracking-tight leading-none">Донишҷӯёни дар хатар</h1>
+            <p className="text-slate-400 font-medium text-lg mt-2">Рӯйхати донишҷӯёне, ки барои қарздорӣ ё ахлоқ блок шудаанд.</p>
           </div>
-
-          <div className="flex items-center gap-3">
-             <div className="flex bg-slate-100 p-1 rounded-xl gap-1">
-                <Button 
-                   variant={viewMode === "grid" ? "default" : "ghost"} 
-                   size="icon" 
-                   onClick={() => setViewMode("grid")}
-                   className={cn("h-9 w-9 rounded-lg", viewMode === "grid" && "premium-shadow")}
-                >
-                   <LayoutGrid className="h-4 w-4" />
-                </Button>
-                <Button 
-                   variant={viewMode === "list" ? "default" : "ghost"} 
-                   size="icon" 
-                   onClick={() => setViewMode("list")}
-                   className={cn("h-9 w-9 rounded-lg", viewMode === "list" && "premium-shadow")}
-                >
-                   <List className="h-4 w-4" />
-                </Button>
-             </div>
-             <Button variant="outline" onClick={loadRiskStudents} className="h-11 px-6 rounded-xl border-slate-200 font-black text-[10px] uppercase tracking-widest gap-2">
-                Навсозӣ
-             </Button>
+          <div className="flex bg-white/40 backdrop-blur-md p-1.5 rounded-2xl border border-white/40 shadow-sm">
+            <Button onClick={() => loadRiskStudents()} variant="ghost" className="h-11 px-6 rounded-xl font-black text-[10px] uppercase tracking-widest gap-2 hover:bg-white/60">
+              <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
+              Навсозӣ
+            </Button>
           </div>
         </div>
 
         {/* ── Stats Summary ─────────────────────────────────── */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-           <div className="premium-card p-6 flex items-center gap-5 bg-rose-50 border-rose-100">
-              <div className="w-14 h-14 rounded-2xl bg-rose-500 text-white flex items-center justify-center shadow-lg shadow-rose-500/20">
-                 <UserX className="h-7 w-7" />
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+           <div className="premium-card p-8 flex items-center gap-6 bg-rose-50 border-none shadow-xl shadow-rose-500/5">
+              <div className="w-16 h-16 rounded-[22px] bg-rose-500 text-white flex items-center justify-center shadow-lg shadow-rose-500/20">
+                 <ShieldAlert className="h-8 w-8" />
               </div>
               <div>
-                 <p className="text-3xl font-black tracking-tight text-slate-800 tabular-nums">{loading ? <Skeleton className="h-8 w-12" /> : stats.high}</p>
+                 <p className="text-4xl font-black tracking-tight text-slate-800 tabular-nums">{loading ? <Skeleton className="h-10 w-16" /> : stats.high}</p>
                  <p className="text-[10px] font-black uppercase tracking-widest text-rose-600 mt-1">Хатари баланд</p>
               </div>
            </div>
            
-           <div className="premium-card p-6 flex items-center gap-5 bg-amber-50 border-amber-100">
-              <div className="w-14 h-14 rounded-2xl bg-amber-500 text-white flex items-center justify-center shadow-lg shadow-amber-500/20">
-                 <Clock className="h-7 w-7" />
+           <div className="premium-card p-8 flex items-center gap-6 bg-amber-50 border-none shadow-xl shadow-amber-500/5">
+              <div className="w-16 h-16 rounded-[22px] bg-amber-500 text-white flex items-center justify-center shadow-lg shadow-amber-500/20">
+                 <Clock className="h-8 w-8" />
               </div>
               <div>
-                 <p className="text-3xl font-black tracking-tight text-slate-800 tabular-nums">{loading ? <Skeleton className="h-8 w-12" /> : stats.medium}</p>
+                 <p className="text-4xl font-black tracking-tight text-slate-800 tabular-nums">{loading ? <Skeleton className="h-10 w-16" /> : stats.medium}</p>
                  <p className="text-[10px] font-black uppercase tracking-widest text-amber-600 mt-1">Дар баррасӣ</p>
               </div>
            </div>
 
-           <div className="premium-card p-6 flex items-center gap-5 bg-slate-50 border-slate-200">
-              <div className="w-14 h-14 rounded-2xl bg-slate-800 text-white flex items-center justify-center shadow-lg shadow-slate-900/20">
-                 <ShieldAlert className="h-7 w-7" />
+           <div className="premium-card p-8 flex items-center gap-6 bg-slate-50 border-none shadow-xl shadow-slate-500/5">
+              <div className="w-16 h-16 rounded-[22px] bg-slate-800 text-white flex items-center justify-center shadow-lg shadow-slate-900/20">
+                 <Users2 className="h-8 w-8" />
               </div>
               <div>
-                 <p className="text-3xl font-black tracking-tight text-slate-800 tabular-nums">{loading ? <Skeleton className="h-8 w-12" /> : stats.total}</p>
+                 <p className="text-4xl font-black tracking-tight text-slate-800 tabular-nums">{loading ? <Skeleton className="h-10 w-16" /> : stats.total}</p>
                  <p className="text-[10px] font-black uppercase tracking-widest text-slate-500 mt-1">Ҷамъи дар хатар</p>
               </div>
            </div>

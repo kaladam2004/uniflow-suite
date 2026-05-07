@@ -47,7 +47,7 @@ export default function DeanApprovalsPage() {
       setLoading(true);
       const { data, error } = await supabase
         .from("student_contracts")
-        .select("id, amount, paid_amount, status, created_at, student:students!inner(faculty_id, profile:profiles!students_user_id_fkey(first_name, last_name), group:groups(name))")
+        .select("id, amount, paid_amount, status, created_at, student:students!inner(faculty_id, profile:profiles!students_profile_fkey(first_name, last_name), group:groups(name))")
         .eq("student.faculty_id", facultyId)
         .eq("status", "submitted")
         .order("created_at", { ascending: false });
@@ -126,23 +126,23 @@ export default function DeanApprovalsPage() {
       <div className="premium-page-narrow space-y-10">
         
         {/* ── Header ─────────────────────────────────────────── */}
-        <div className="premium-header">
-          <div>
-            <div className="premium-eyebrow">
-              <ShieldCheck className="h-3 w-3 mr-1 text-primary" />
-              Маркази тасдиқҳо
+        <div className="premium-header flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="space-y-1">
+            <div className="premium-eyebrow flex items-center gap-2 text-primary">
+              <ShieldCheck className="h-4 w-4" />
+              <span>МАРКАЗИ ТАСДИҚҲО</span>
             </div>
-            <h1 className="premium-h1">Тасдиқҳои интизорӣ</h1>
-            <p className="premium-subtitle">Баррасии дархостҳои донишҷӯён барои тасдиқи шартнома ва ҳуҷҷатҳо.</p>
+            <h1 className="text-4xl font-black text-slate-900 tracking-tight leading-none">Тасдиқҳои интизорӣ</h1>
+            <p className="text-slate-400 font-medium text-lg mt-2">Назорати дархостҳои донишҷӯён ва ҳуҷҷатҳои факултет.</p>
           </div>
 
-          <div className="flex items-center gap-3">
-             <div className="flex bg-slate-100 p-1 rounded-xl gap-1">
+          <div className="flex items-center gap-3 bg-white/40 backdrop-blur-md p-2 rounded-2xl border border-white/40 shadow-sm">
+             <div className="flex bg-slate-100/50 p-1 rounded-xl gap-1">
                 <Button 
                    variant={viewMode === "grid" ? "default" : "ghost"} 
                    size="icon" 
                    onClick={() => setViewMode("grid")}
-                   className={cn("h-9 w-9 rounded-lg", viewMode === "grid" && "premium-shadow")}
+                   className={cn("h-10 w-10 rounded-lg transition-all", viewMode === "grid" ? "bg-white shadow-md text-primary" : "text-slate-400")}
                 >
                    <LayoutGrid className="h-4 w-4" />
                 </Button>
@@ -150,48 +150,49 @@ export default function DeanApprovalsPage() {
                    variant={viewMode === "list" ? "default" : "ghost"} 
                    size="icon" 
                    onClick={() => setViewMode("list")}
-                   className={cn("h-9 w-9 rounded-lg", viewMode === "list" && "premium-shadow")}
+                   className={cn("h-10 w-10 rounded-lg transition-all", viewMode === "list" ? "bg-white shadow-md text-primary" : "text-slate-400")}
                 >
                    <List className="h-4 w-4" />
                 </Button>
              </div>
-             <Button variant="outline" onClick={loadApprovals} className="h-11 px-6 rounded-xl border-slate-200 font-black text-[10px] uppercase tracking-widest gap-2">
+             <div className="h-6 w-px bg-slate-200 mx-1" />
+             <Button variant="ghost" onClick={loadApprovals} className="h-10 px-5 rounded-xl font-black text-[10px] uppercase tracking-widest gap-2 hover:bg-white/60">
                 Навсозӣ
              </Button>
           </div>
         </div>
 
         {/* ── Stats Summary ─────────────────────────────────── */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-           <div className="premium-card p-6 flex items-center gap-5 bg-primary/5 border-primary/10">
-              <div className="w-14 h-14 rounded-2xl bg-primary text-white flex items-center justify-center shadow-lg shadow-primary/20">
-                 <ClipboardCheck className="h-7 w-7" />
-              </div>
-              <div>
-                 <p className="text-3xl font-black tracking-tight text-slate-800 tabular-nums">{loading ? <Skeleton className="h-8 w-12" /> : contracts.length}</p>
-                 <p className="text-[10px] font-black uppercase tracking-widest text-primary mt-1">Шартномаҳои нав</p>
-              </div>
-           </div>
-           
-           <div className="premium-card p-6 flex items-center gap-5 bg-emerald-50 border-emerald-100">
-              <div className="w-14 h-14 rounded-2xl bg-emerald-500 text-white flex items-center justify-center shadow-lg shadow-emerald-500/20">
-                 <CheckCircle2 className="h-7 w-7" />
-              </div>
-              <div>
-                 <p className="text-3xl font-black tracking-tight text-slate-800 tabular-nums">{loading ? <Skeleton className="h-8 w-12" /> : todayApproved}</p>
-                 <p className="text-[10px] font-black uppercase tracking-widest text-emerald-600 mt-1">Имрӯз тасдиқ шуд</p>
-              </div>
-           </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+            <div className="premium-card p-8 flex items-center gap-6 bg-primary/5 border-none shadow-xl shadow-primary/5">
+               <div className="w-16 h-16 rounded-[22px] bg-primary text-white flex items-center justify-center shadow-lg shadow-primary/20">
+                  <ClipboardCheck className="h-8 w-8" />
+               </div>
+               <div>
+                  <p className="text-4xl font-black tracking-tight text-slate-800 tabular-nums">{loading ? <Skeleton className="h-10 w-16" /> : contracts.length}</p>
+                  <p className="text-[10px] font-black uppercase tracking-widest text-primary mt-1">ИНТИЗОРӢ</p>
+               </div>
+            </div>
+            
+            <div className="premium-card p-8 flex items-center gap-6 bg-emerald-50 border-none shadow-xl shadow-emerald-500/5">
+               <div className="w-16 h-16 rounded-[22px] bg-emerald-500 text-white flex items-center justify-center shadow-lg shadow-emerald-500/20">
+                  <CheckCircle2 className="h-8 w-8" />
+               </div>
+               <div>
+                  <p className="text-4xl font-black tracking-tight text-slate-800 tabular-nums">{loading ? <Skeleton className="h-10 w-16" /> : todayApproved}</p>
+                  <p className="text-[10px] font-black uppercase tracking-widest text-emerald-600 mt-1">ТАЙИД ШУД</p>
+               </div>
+            </div>
 
-           <div className="premium-card p-6 flex items-center gap-5 bg-rose-50 border-rose-100">
-              <div className="w-14 h-14 rounded-2xl bg-rose-500 text-white flex items-center justify-center shadow-lg shadow-rose-500/20">
-                 <XCircle className="h-7 w-7" />
-              </div>
-              <div>
-                 <p className="text-3xl font-black tracking-tight text-slate-800 tabular-nums">{loading ? <Skeleton className="h-8 w-12" /> : todayRejected}</p>
-                 <p className="text-[10px] font-black uppercase tracking-widest text-rose-600 mt-1">Рад карда шуд</p>
-              </div>
-           </div>
+            <div className="premium-card p-8 flex items-center gap-6 bg-rose-50 border-none shadow-xl shadow-rose-500/5">
+               <div className="w-16 h-16 rounded-[22px] bg-rose-500 text-white flex items-center justify-center shadow-lg shadow-rose-500/20">
+                  <XCircle className="h-8 w-8" />
+               </div>
+               <div>
+                  <p className="text-4xl font-black tracking-tight text-slate-800 tabular-nums">{loading ? <Skeleton className="h-10 w-16" /> : todayRejected}</p>
+                  <p className="text-[10px] font-black uppercase tracking-widest text-rose-600 mt-1">РАД КАРДА ШУД</p>
+               </div>
+            </div>
         </div>
 
         {/* ── Tabs Content ──────────────────────────────────── */}

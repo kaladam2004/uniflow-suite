@@ -6,7 +6,7 @@ import {
   Target, Search, Filter, 
   Download, ChevronRight,
   GraduationCap, BarChart3,
-  ArrowUpRight, Info, AlertTriangle
+  ArrowUpRight, Info, AlertTriangle, RefreshCw
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,6 +21,7 @@ import {
   SelectValue 
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+import { motion } from "framer-motion";
 import { toast } from "sonner";
 
 interface GroupPerformance {
@@ -161,37 +162,37 @@ export default function DeanPerformancePage() {
     <div className="space-y-6 animate-in fade-in duration-700">
       
       {/* ── Stats Overview ────────────────────────────────── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <SmartCard title="GPA-и миёна" number={stats.avgGpa.toFixed(1)} tone="blue" icon={Target} />
-        <SmartCard title="Муваффақият" number={`${stats.avgPassRate.toFixed(0)}%`} tone="emerald" icon={BarChart3} />
-        <SmartCard title="Беҳтарин гурӯҳ" number={stats.topGroup} tone="violet" icon={Award} />
-        <SmartCard title="Дар хатар" number={stats.atRisk.toString()} tone="rose" icon={AlertTriangle} />
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <SmartCard title="GPA-и миёна" number={stats.avgGpa.toFixed(1)} tone="blue" icon={Target} className="premium-shadow border-none bg-white/60 backdrop-blur-md" />
+        <SmartCard title="Муваффақият" number={`${stats.avgPassRate.toFixed(0)}%`} tone="emerald" icon={BarChart3} className="premium-shadow border-none bg-white/60 backdrop-blur-md" />
+        <SmartCard title="Беҳтарин гурӯҳ" number={stats.topGroup} tone="violet" icon={Award} className="premium-shadow border-none bg-white/60 backdrop-blur-md" />
+        <SmartCard title="Дар хатар" number={stats.atRisk.toString()} tone="rose" icon={AlertTriangle} className="premium-shadow border-none bg-white/60 backdrop-blur-md" />
       </div>
 
       {/* ── Filters ───────────────────────────────────────── */}
-      <div className="flex flex-col lg:flex-row items-center gap-4">
+      <div className="flex flex-col lg:flex-row items-center gap-4 bg-white/40 backdrop-blur-md p-2 rounded-2xl border border-white/40 shadow-sm">
         <div className="relative flex-1 w-full">
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
           <Input 
             placeholder="Ҷустуҷӯ бо номи гурӯҳ..."
-            className="h-12 pl-11 bg-white border-slate-200 rounded-xl font-bold"
+            className="h-12 pl-11 bg-white/60 border-none rounded-xl font-bold focus-visible:ring-1 focus-visible:ring-primary/20"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>
         
         <Select value={courseFilter} onValueChange={setCourseFilter}>
-          <SelectTrigger className="h-12 w-full lg:w-48 bg-white border-slate-200 rounded-xl font-bold text-xs">
+          <SelectTrigger className="h-12 w-full lg:w-48 bg-white/60 border-none rounded-xl font-bold text-xs">
             <SelectValue placeholder="Интихоби курс" />
           </SelectTrigger>
-          <SelectContent className="rounded-xl">
+          <SelectContent className="rounded-xl border-none shadow-2xl">
             <SelectItem value="all" className="font-bold">Ҳама курсҳо</SelectItem>
-            {[1,2,3,4,5].map(c => <SelectItem key={c} value={c.toString()}>{c}-ум курс</SelectItem>)}
+            {[1,2,3,4,5].map(c => <SelectItem key={c} value={c.toString()} className="font-bold">{c}-ум курс</SelectItem>)}
           </SelectContent>
         </Select>
 
-        <Button onClick={() => fetchPerformance()} variant="outline" size="icon" className="h-12 w-12 rounded-xl bg-white shrink-0 border-slate-200 hover:bg-slate-50">
-          <RefreshCw className={cn("h-4 w-4 text-slate-500", loading && "animate-spin")} />
+        <Button onClick={() => fetchPerformance()} variant="ghost" size="icon" className="h-12 w-12 rounded-xl bg-white/60 hover:bg-white text-slate-500 shrink-0">
+          <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
         </Button>
       </div>
 
@@ -201,74 +202,93 @@ export default function DeanPerformancePage() {
         number="01" 
         tone="violet" 
         icon={TrendingUp}
+        className="premium-shadow border-none overflow-hidden"
       >
-        <SmartTable
-          rows={filteredRows}
-          rowKey={(r) => r.id}
-          emptyMessage={loading ? "Боргузорӣ..." : "Маълумот ёфт нашуд"}
-          columns={[
-            { 
-              key: "name", 
-              header: "Гурӯҳ", 
-              render: (r) => (
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-slate-50 flex items-center justify-center text-slate-400">
-                    <Users className="h-4 w-4" />
+        <div className="p-2">
+          <SmartTable
+            rows={filteredRows}
+            rowKey={(r) => r.id}
+            emptyMessage={loading ? "Дар ҳоли боргузорӣ..." : "Маълумот ёфт нашуд"}
+            columns={[
+              { 
+                key: "name", 
+                header: "Гурӯҳ", 
+                render: (r) => (
+                  <div className="flex items-center gap-4 py-1">
+                    <div className="w-10 h-10 rounded-2xl bg-indigo-50 flex items-center justify-center text-indigo-600 shadow-inner">
+                      <Users className="h-5 w-5" />
+                    </div>
+                    <div className="flex flex-col">
+                      <span className="font-black text-slate-800 text-sm tracking-tight">{r.name}</span>
+                      <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{r.course}-ум курс</span>
+                    </div>
                   </div>
-                  <span className="font-bold text-slate-800">{r.name}</span>
-                </div>
-              ) 
-            },
-            { 
-              key: "course", 
-              header: "Курс", 
-              width: "80px",
-              render: (r) => <span className="font-bold text-slate-500">{r.course}</span> 
-            },
-            { 
-              key: "gpa", 
-              header: "GPA-и миёна", 
-              width: "120px",
-              render: (r) => (
-                <div className={cn(
-                  "inline-flex items-center px-3 py-1 rounded-lg font-black text-xs",
-                  r.avgGpa == null ? "bg-slate-100 text-slate-400" :
-                  r.avgGpa >= 76 ? "bg-emerald-50 text-emerald-600" : 
-                  r.avgGpa >= 50 ? "bg-blue-50 text-blue-600" : "bg-rose-50 text-rose-600"
-                )}>
-                  {r.avgGpa?.toFixed(1) || "—"}
-                </div>
-              ) 
-            },
-            { 
-              key: "pass", 
-              header: "Муваффақият", 
-              width: "180px",
-              render: (r) => (
-                <div className="space-y-1.5 py-1">
-                  <div className="flex justify-between text-[10px] font-bold">
-                    <span className="text-slate-500">{r.passRate?.toFixed(0) || 0}%</span>
-                    <span className="text-slate-400">{r.withGrades}/{r.totalStudents}</span>
+                ) 
+              },
+              { 
+                key: "students", 
+                header: "Донишҷӯён", 
+                width: "120px",
+                render: (r) => (
+                  <div className="flex flex-col">
+                    <span className="text-xs font-black text-slate-700">{r.totalStudents} нафар</span>
+                    <span className="text-[9px] font-bold text-slate-400 uppercase">Ҷамъият</span>
                   </div>
-                  <Progress value={r.passRate || 0} className="h-1" />
-                </div>
-              ) 
-            },
-            {
-              key: "actions",
-              header: "",
-              width: "50px",
-              render: (r) => (
-                <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-primary">
-                  <ChevronRight className="h-4 w-4" />
-                </Button>
-              )
-            }
-          ]}
-        />
+                ) 
+              },
+              { 
+                key: "gpa", 
+                header: "GPA-и миёна", 
+                width: "140px",
+                render: (r) => (
+                  <div className={cn(
+                    "inline-flex items-center px-4 py-1.5 rounded-xl font-black text-xs tabular-nums",
+                    r.avgGpa == null ? "bg-slate-100 text-slate-400" :
+                    r.avgGpa >= 76 ? "bg-emerald-50 text-emerald-600 shadow-sm" : 
+                    r.avgGpa >= 50 ? "bg-blue-50 text-blue-600 shadow-sm" : "bg-rose-50 text-rose-600 shadow-sm"
+                  )}>
+                    {r.avgGpa?.toFixed(1) || "—"}
+                  </div>
+                ) 
+              },
+              { 
+                key: "pass", 
+                header: "Муваффақият", 
+                width: "200px",
+                render: (r) => (
+                  <div className="space-y-2 py-2">
+                    <div className="flex justify-between text-[10px] font-black uppercase tracking-widest">
+                      <span className="text-slate-600">{r.passRate?.toFixed(0) || 0}%</span>
+                      <span className="text-slate-400">{r.withGrades}/{r.totalStudents} баҳо</span>
+                    </div>
+                    <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
+                      <motion.div 
+                        initial={{ width: 0 }}
+                        animate={{ width: `${r.passRate || 0}%` }}
+                        className={cn(
+                          "h-full rounded-full transition-all duration-1000",
+                          (r.passRate || 0) >= 80 ? "bg-emerald-500" :
+                          (r.passRate || 0) >= 50 ? "bg-blue-500" : "bg-rose-500"
+                        )}
+                      />
+                    </div>
+                  </div>
+                ) 
+              },
+              {
+                key: "actions",
+                header: "",
+                width: "60px",
+                render: (r) => (
+                  <Button variant="ghost" size="icon" className="h-10 w-10 text-slate-300 hover:text-primary hover:bg-primary/5 rounded-xl transition-all">
+                    <ChevronRight className="h-5 w-5" />
+                  </Button>
+                )
+              }
+            ]}
+          />
+        </div>
       </SmartCard>
     </div>
   );
 }
-
-import { RefreshCw } from "lucide-react";
