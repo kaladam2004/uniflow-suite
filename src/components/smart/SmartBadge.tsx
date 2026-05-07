@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 
-type Variant = "success" | "warn" | "danger" | "info" | "neutral" | "violet";
+type Variant = "success" | "warn" | "danger" | "info" | "neutral" | "violet" | "rose" | "amber" | "indigo";
 
 interface SmartBadgeProps {
   children: React.ReactNode;

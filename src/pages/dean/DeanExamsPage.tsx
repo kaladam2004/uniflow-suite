@@ -35,7 +35,7 @@ interface ExamRow {
   subject: { name_tg: string; code: string };
   group: { name: string; faculty_id: string };
   examiner: { first_name: string; last_name: string };
-  classroom: { name: string } | null;
+  classroom: { building: string; number: string } | null;
 }
 
 export default function DeanExamsPage() {
@@ -74,7 +74,7 @@ export default function DeanExamsPage() {
           subject:subjects(name_tg, code), 
           group:groups!inner(name, faculty_id), 
           examiner:profiles!exams_examiner_id_fkey(first_name, last_name),
-          classroom:classrooms(name)
+          classroom:classrooms(building, number)
         `)
         .eq("group.faculty_id", facultyId!)
         .order("exam_date", { ascending: false });
@@ -118,8 +118,8 @@ export default function DeanExamsPage() {
   const { data: classrooms = [] } = useQuery({
     queryKey: ["all-classrooms"],
     queryFn: async () => {
-      const { data } = await supabase.from("classrooms").select("id, name").order("name");
-      return data ?? [];
+      const { data } = await supabase.from("classrooms").select("id, building, number").order("number");
+      return (data ?? []).map((c: any) => ({ id: c.id, name: `${c.building}-${c.number}` }));
     }
   });
 
@@ -199,10 +199,10 @@ export default function DeanExamsPage() {
       };
 
       if (editingExam) {
-        await supabase.from("exams").update(payload).eq("id", editingExam.id);
+        await supabase.from("exams").update(payload as any).eq("id", editingExam.id);
         toast.success("Имтиҳон навсозӣ шуд");
       } else {
-        await supabase.from("exams").insert([payload]);
+        await supabase.from("exams").insert([payload as any]);
         toast.success("Имтиҳон илова шуд ва ба баррасии Шӯро фиристода шуд");
       }
       setIsDialogOpen(false);
@@ -342,7 +342,7 @@ export default function DeanExamsPage() {
                           <div className="space-y-3">
                              <div className="flex items-center gap-2 text-[11px] font-medium text-slate-500">
                                 <MapPin className="h-3.5 w-3.5 text-slate-400" />
-                                {exam.classroom?.name || "Таъин нашудааст"}
+                                {exam.classroom ? `${exam.classroom.building}-${exam.classroom.number}` : "Таъин нашудааст"}
                              </div>
                              <div className="flex items-center gap-2 text-[11px] font-medium text-slate-500">
                                 <User className="h-3.5 w-3.5 text-slate-400" />
@@ -353,7 +353,7 @@ export default function DeanExamsPage() {
 
                        <div className="flex items-center justify-between pt-2">
                           <div className="flex gap-2">
-                             <Button variant="ghost" size="icon" onClick={() => { setEditingExam(exam); setForm({ ...exam, classroom_id: exam.classroom_id || "" }); setIsDialogOpen(true); }} className="h-9 w-9 rounded-xl hover:bg-slate-100">
+                             <Button variant="ghost" size="icon" onClick={() => { setEditingExam(exam); setForm({ ...exam, classroom_id: exam.classroom_id || "", notes: (exam as any).notes || "" } as any); setIsDialogOpen(true); }} className="h-9 w-9 rounded-xl hover:bg-slate-100">
                                 <Edit className="h-4 w-4 text-slate-600" />
                              </Button>
                              <Button variant="ghost" size="icon" className="h-9 w-9 rounded-xl hover:bg-rose-50 hover:text-rose-600">

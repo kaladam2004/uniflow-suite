@@ -55,7 +55,7 @@ export default function AcademicCouncilSchedulePage() {
   const { data: scheduleApprovals = [], isLoading: appLoading, refetch } = useQuery({
     queryKey: ["ac-schedule-approvals"],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from("schedule_approvals")
         .select("*, faculty:faculties(name_tg), submitted_by:profiles!schedule_approvals_submitted_by_fkey(first_name, last_name)")
         .order("created_at", { ascending: false });
@@ -107,8 +107,8 @@ export default function AcademicCouncilSchedulePage() {
     if (!viewing) return;
     setProcessing(true);
     try {
-      const { error } = await supabase.from("schedule_approvals")
-        .update({ status: action, review_notes: notes || null } as any)
+      const { error } = await (supabase as any).from("schedule_approvals")
+        .update({ status: action, review_notes: notes || null })
         .eq("id", viewing.id);
       if (error) throw error;
       toast.success(action === "approved" ? "Ҷадвал тасдиқ шуд" : "Ҷадвал рад шуд");
