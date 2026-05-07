@@ -24,6 +24,7 @@ const ResetPassword = lazy(() => import("./pages/auth/ResetPassword"));
 const ChangePassword = lazy(() => import("./pages/auth/ChangePassword"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const StudentProfilePage = lazy(() => import("./pages/StudentProfilePage"));
+const TeacherProfilePage = lazy(() => import("./pages/TeacherProfilePage"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
 const queryClient = new QueryClient({
@@ -134,6 +135,7 @@ const App = () => (
 
               {/* ── Shared student profile (dean/vice_dean/curator/registrar) ── */}
               <Route path="/shared/students/:studentId" element={<ProtectedRoute roles={["super_admin", "rector", "dean", "vice_dean", "curator", "registrar", "head_of_department"]}><StudentProfilePage /></ProtectedRoute>} />
+              <Route path="/shared/teachers/:teacherId" element={<ProtectedRoute roles={["super_admin", "rector", "dean", "vice_dean", "head_of_department", "registrar"]}><TeacherProfilePage /></ProtectedRoute>} />
 
               {/* ── 404 ────────────────────────────────────────────────────── */}
               <Route path="*" element={<NotFound />} />

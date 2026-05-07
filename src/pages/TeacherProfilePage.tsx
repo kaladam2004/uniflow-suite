@@ -1,4 +1,5 @@
 import { useState, useRef } from "react";
+import { useParams } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -11,7 +12,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   BookOpen, Briefcase, Award, Globe, Link2,
-  Plus, Trash2, GraduationCap, FlaskConical, Printer, User, Camera, Loader2,
+  Plus, Trash2, GraduationCap, FlaskConical, Printer, User, Camera, Loader2, Mail
 } from "lucide-react";
 import { toast } from "sonner";
 import { initials } from "@/lib/utils";
@@ -30,22 +31,95 @@ function InfoRow({ label, value }: { label: string; value: string | undefined | 
 }
 
 export default function TeacherProfilePage() {
+  const { teacherId: paramId } = useParams();
   const { user, hasAnyRole } = useAuth();
   const qc = useQueryClient();
 
-  const { data: profile } = useQuery({ queryKey: ["profile", user?.id], queryFn: async () => { const { data } = await supabase.from("profiles").select("*").eq("user_id", user!.id).single(); return data; }, enabled: !!user });
-  const { data: teacherProfile } = useQuery({ queryKey: ["teacher-profile", user?.id], queryFn: async () => { const { data } = await supabase.from("teacher_profiles").select("*, faculty:faculties(name_tg), department:departments(name_tg)").eq("user_id", user!.id).maybeSingle(); return data; }, enabled: !!user });
-  const { data: educations   = [] } = useQuery({ queryKey: ["teacher-educations",    teacherProfile?.id], queryFn: async () => { const { data } = await supabase.from("teacher_educations").select("*").eq("teacher_id", teacherProfile!.id).order("start_year", { ascending: false }); return data ?? []; }, enabled: !!teacherProfile?.id });
-  const { data: experiences  = [] } = useQuery({ queryKey: ["teacher-experiences",   teacherProfile?.id], queryFn: async () => { const { data } = await supabase.from("teacher_experiences").select("*").eq("teacher_id", teacherProfile!.id).order("start_date", { ascending: false }); return data ?? []; }, enabled: !!teacherProfile?.id });
-  const { data: publications = [] } = useQuery({ queryKey: ["teacher-publications",  teacherProfile?.id], queryFn: async () => { const { data } = await supabase.from("teacher_publications").select("*").eq("teacher_id", teacherProfile!.id).order("year", { ascending: false }); return data ?? []; }, enabled: !!teacherProfile?.id });
-  const { data: awards       = [] } = useQuery({ queryKey: ["teacher-awards",        teacherProfile?.id], queryFn: async () => { const { data } = await supabase.from("teacher_awards").select("*").eq("teacher_id", teacherProfile!.id); return data ?? []; }, enabled: !!teacherProfile?.id });
-  const { data: skills       = [] } = useQuery({ queryKey: ["teacher-skills",        teacherProfile?.id], queryFn: async () => { const { data } = await supabase.from("teacher_skills").select("*").eq("teacher_id", teacherProfile!.id); return data ?? []; }, enabled: !!teacherProfile?.id });
-  const { data: languages    = [] } = useQuery({ queryKey: ["teacher-languages",     teacherProfile?.id], queryFn: async () => { const { data } = await supabase.from("teacher_languages").select("*").eq("teacher_id", teacherProfile!.id); return data ?? []; }, enabled: !!teacherProfile?.id });
-  const { data: links        = [] } = useQuery({ queryKey: ["teacher-links",         teacherProfile?.id], queryFn: async () => { const { data } = await supabase.from("teacher_links").select("*").eq("teacher_id", teacherProfile!.id); return data ?? []; }, enabled: !!teacherProfile?.id });
+  const targetId = paramId || user?.id;
 
-  const isOwner = user?.id === profile?.user_id;
-  const isAdmin = hasAnyRole(["super_admin", "rector", "dean", "head_of_department"]);
-  const canEdit = isOwner || isAdmin;
+  const { data: profile } = useQuery({ 
+    queryKey: ["profile", targetId], 
+    queryFn: async () => { 
+      const { data } = await supabase.from("profiles").select("*").eq("user_id", targetId!).single(); 
+      return data; 
+    }, 
+    enabled: !!targetId 
+  });
+
+  const { data: teacherProfile } = useQuery({ 
+    queryKey: ["teacher-profile", targetId], 
+    queryFn: async () => { 
+      const { data } = await supabase.from("teacher_profiles").select("*, faculty:faculties(name_tg), department:departments(name_tg)").eq("user_id", targetId!).maybeSingle(); 
+      return data; 
+    }, 
+    enabled: !!targetId 
+  });
+
+  const { data: educations = [] } = useQuery({ 
+    queryKey: ["teacher-educations", teacherProfile?.id], 
+    queryFn: async () => { 
+      const { data } = await supabase.from("teacher_educations").select("*").eq("teacher_id", teacherProfile!.id).order("start_year", { ascending: false }); 
+      return data ?? []; 
+    }, 
+    enabled: !!teacherProfile?.id 
+  });
+  
+  const { data: experiences = [] } = useQuery({ 
+    queryKey: ["teacher-experiences", teacherProfile?.id], 
+    queryFn: async () => { 
+      const { data } = await supabase.from("teacher_experiences").select("*").eq("teacher_id", teacherProfile!.id).order("start_date", { ascending: false }); 
+      return data ?? []; 
+    }, 
+    enabled: !!teacherProfile?.id 
+  });
+
+  const { data: publications = [] } = useQuery({ 
+    queryKey: ["teacher-publications", teacherProfile?.id], 
+    queryFn: async () => { 
+      const { data } = await supabase.from("teacher_publications").select("*").eq("teacher_id", teacherProfile!.id).order("year", { ascending: false }); 
+      return data ?? []; 
+    }, 
+    enabled: !!teacherProfile?.id 
+  });
+
+  const { data: awards = [] } = useQuery({ 
+    queryKey: ["teacher-awards", teacherProfile?.id], 
+    queryFn: async () => { 
+      const { data } = await supabase.from("teacher_awards").select("*").eq("teacher_id", teacherProfile!.id); 
+      return data ?? []; 
+    }, 
+    enabled: !!teacherProfile?.id 
+  });
+
+  const { data: skills = [] } = useQuery({ 
+    queryKey: ["teacher-skills", teacherProfile?.id], 
+    queryFn: async () => { 
+      const { data } = await supabase.from("teacher_skills").select("*").eq("teacher_id", teacherProfile!.id); 
+      return data ?? []; 
+    }, 
+    enabled: !!teacherProfile?.id 
+  });
+
+  const { data: languages = [] } = useQuery({ 
+    queryKey: ["teacher-languages", teacherProfile?.id], 
+    queryFn: async () => { 
+      const { data } = await supabase.from("teacher_languages").select("*").eq("teacher_id", teacherProfile!.id); 
+      return data ?? []; 
+    }, 
+    enabled: !!teacherProfile?.id 
+  });
+
+  const { data: links = [] } = useQuery({ 
+    queryKey: ["teacher-links", teacherProfile?.id], 
+    queryFn: async () => { 
+      const { data } = await supabase.from("teacher_links").select("*").eq("teacher_id", teacherProfile!.id); 
+      return data ?? []; 
+    }, 
+    enabled: !!teacherProfile?.id 
+  });
+
+  const isOwner = user?.id === targetId;
+  const canEdit = isOwner || hasAnyRole(["super_admin"]);
 
   const avatarInputRef = useRef<HTMLInputElement>(null);
   const [avatarUploading, setAvatarUploading] = useState(false);
@@ -57,13 +131,14 @@ export default function TeacherProfilePage() {
     setAvatarUploading(true);
     try {
       const ext = file.name.split(".").pop();
-      const path = `${user.id}/avatar.${ext}`;
+      const path = `${targetId}/avatar.${ext}`;
       const { error: upErr } = await supabase.storage.from("avatars").upload(path, file, { upsert: true });
       if (upErr) throw upErr;
       const { data: { publicUrl } } = supabase.storage.from("avatars").getPublicUrl(path);
-      const { error: dbErr } = await supabase.from("profiles").update({ avatar_url: publicUrl }).eq("user_id", user.id);
+      const { error: dbErr } = await supabase.from("profiles").update({ avatar_url: publicUrl }).eq("user_id", targetId!);
       if (dbErr) throw dbErr;
-      qc.invalidateQueries({ queryKey: ["teacher-profile"] });
+      qc.invalidateQueries({ queryKey: ["profile", targetId] });
+      qc.invalidateQueries({ queryKey: ["teacher-profile", targetId] });
       toast.success("Аватар янгиланди");
     } catch (e: any) {
       toast.error(e.message);
@@ -88,7 +163,7 @@ export default function TeacherProfilePage() {
   const [skillForm, setSkillForm] = useState({ skill: "", level: "intermediate" });
   const [langForm,  setLangForm]  = useState({ language: "", proficiency: "B2" });
   const [linkForm,  setLinkForm]  = useState({ platform: "linkedin", url: "" });
-
+  
   const mutation = (table: string, invalidate: string[]) => ({
     mutationFn: async (payload: any) => { const { error } = await supabase.from(table as any).insert({ ...payload, teacher_id: teacherProfile!.id }); if (error) throw error; },
     onSuccess: () => { invalidate.forEach(k => qc.invalidateQueries({ queryKey: [k, teacherProfile?.id] })); toast.success("Захира шуд"); },
@@ -222,7 +297,7 @@ export default function TeacherProfilePage() {
 
           {/* Profile tab */}
           {activeTab === "profile" && (
-            <div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12">
               <InfoRow label="Ном ва насаб"    value={`${profile?.last_name ?? ""} ${profile?.first_name ?? ""}`.trim() || undefined} />
               <InfoRow label="Email"            value={profile?.email} />
               <InfoRow label="Телефон"          value={(profile as any)?.phone} />

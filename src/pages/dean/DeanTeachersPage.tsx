@@ -2,12 +2,21 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { SmartBadge } from "@/components/smart";
-import { Users, UserCheck, Mail, MapPin, Search, Filter, ShieldCheck, ChevronRight, User } from "lucide-react";
+import { 
+  Users, 
+  Mail, 
+  MapPin, 
+  Search, 
+  Filter, 
+  ShieldCheck, 
+  ChevronRight, 
+  User 
+} from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { initials } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
-import { cn } from "@/lib/utils";
+import { useNavigate, useLocation } from "react-router-dom";
 
 interface Row {
   userId: string;
@@ -27,6 +36,10 @@ const ROLE_LABEL: Record<string, { label: string; tone: "success" | "info" | "wa
 };
 
 export default function DeanTeachersPage() {
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const base = pathname.split("/")[1]; // 'dean' or 'vice-dean'
+  
   const { roles } = useAuth();
   const facultyId = roles.find((r) => r.role === "dean")?.faculty_id;
   const [rows, setRows] = useState<Row[]>([]);
@@ -116,7 +129,7 @@ export default function DeanTeachersPage() {
               />
             </div>
             <div className="h-6 w-px bg-slate-200 mx-1" />
-            <div className="flex items-center gap-1.5 px-3 py-2 bg-white/60 rounded-xl text-[10px] font-black uppercase tracking-widest text-slate-500">
+            <div className="flex items-center gap-1.5 px-3 py-2 bg-white/60 rounded-xl text-[10px] font-black uppercase tracking-widest text-slate-500 cursor-pointer hover:bg-white/80 transition-all">
                <Filter className="h-3 w-3 text-primary" />
                Филтр
             </div>
@@ -149,14 +162,18 @@ export default function DeanTeachersPage() {
               filtered.map((r) => {
                  const role = ROLE_LABEL[r.role] ?? { label: r.role, tone: "neutral" };
                  return (
-                    <div key={`${r.userId}-${r.role}`} className="premium-card p-6 group hover:border-primary/30 transition-all hover:shadow-xl hover:-translate-y-1 relative overflow-hidden">
+                    <div 
+                      key={`${r.userId}-${r.role}`} 
+                      onClick={() => navigate(`/${base}/teachers/${r.userId}`)}
+                      className="premium-card p-6 group hover:border-primary/30 transition-all hover:shadow-xl hover:-translate-y-1 relative overflow-hidden cursor-pointer"
+                    >
                        <div className="absolute top-0 right-0 p-4 opacity-5 group-hover:opacity-10 transition-opacity">
                           <ShieldCheck className="h-16 w-16 text-primary" />
                        </div>
 
                        <div className="flex items-start gap-4 mb-5">
                           <Avatar className="h-14 w-14 rounded-2xl ring-2 ring-white shadow-md">
-                             {r.avatarUrl && <img src={r.avatarUrl} className="object-cover" />}
+                             {r.avatarUrl && <AvatarImage src={r.avatarUrl} className="object-cover" />}
                              <AvatarFallback className="bg-primary/5 text-primary text-sm font-black">
                                 {initials(r.fullName.split(" ")[1], r.fullName.split(" ")[0])}
                              </AvatarFallback>
@@ -195,7 +212,6 @@ export default function DeanTeachersPage() {
               })
            )}
         </div>
-
       </div>
     </div>
   );

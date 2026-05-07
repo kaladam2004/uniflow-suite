@@ -1,8 +1,12 @@
+import { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { SmartCard, SmartTable, SmartBadge, SmartStatCard } from "@/components/smart";
-import { Wallet, CheckCircle2, AlertCircle, Clock } from "lucide-react";
+import { Wallet, CheckCircle2, AlertCircle, Clock, Search, Filter } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { cn } from "@/lib/utils";
 
 const STATUS_VARIANT: Record<string, "success" | "info" | "warn" | "danger" | "neutral"> = {
   verified: "success",
@@ -25,11 +29,15 @@ const STATUS_LABELS: Record<string, string> = {
 export default function DeanContractsPage() {
   const { roles } = useAuth();
   const facultyId = roles.find((r) => r.role === "dean" || r.role === "vice_dean")?.faculty_id;
+  
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
 
   const { data: contracts = [], isLoading } = useQuery({
     queryKey: ["dean-contracts", facultyId],
     enabled: !!facultyId,
     queryFn: async () => {
+      // Use students as the base to ensure we only get faculty students' contracts
       const { data, error } = await supabase
         .from("student_contracts")
         .select(`
@@ -48,12 +56,22 @@ export default function DeanContractsPage() {
     },
   });
 
-  const stats = {
+  const filteredContracts = useMemo(() => {
+    return contracts.filter(c => {
+      const matchesSearch = `${c.student?.profile?.first_name} ${c.student?.profile?.last_name} ${c.contract_number}`
+        .toLowerCase()
+        .includes(search.toLowerCase());
+      const matchesStatus = statusFilter === "all" || c.status === statusFilter;
+      return matchesSearch && matchesStatus;
+    });
+  }, [contracts, search, statusFilter]);
+
+  const stats = useMemo(() => ({
     total: contracts.length,
     paid: contracts.filter(c => c.status === "paid" || c.status === "verified").length,
     debt: contracts.filter(c => Number(c.balance_amount) > 0).length,
     pending: contracts.filter(c => c.status === "submitted" || c.status === "pending").length,
-  };
+  }), [contracts]);
 
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
@@ -80,6 +98,32 @@ export default function DeanContractsPage() {
         <SmartStatCard label="Интизорӣ" value={stats.pending} icon={Clock} tone="amber" className="premium-shadow border-none bg-white/60 backdrop-blur-md" />
       </div>
 
+      <div className="flex flex-col lg:flex-row items-center gap-4 bg-white/40 backdrop-blur-md p-2 rounded-2xl border border-white/40 shadow-sm">
+        <div className="relative flex-1 w-full">
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+          <Input 
+            placeholder="Ҷустуҷӯ бо номи донишҷӯ ё рақами шартнома..."
+            className="h-12 pl-11 bg-white/60 border-none focus-visible:ring-1 focus-visible:ring-primary/20 transition-all rounded-xl font-medium"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </div>
+        
+        <div className="flex items-center gap-3 w-full lg:w-auto">
+          <Select value={statusFilter} onValueChange={setStatusFilter}>
+            <SelectTrigger className="h-12 w-full lg:w-48 bg-white/60 border-none rounded-xl font-bold text-xs">
+              <SelectValue placeholder="Ҳолати шартнома" />
+            </SelectTrigger>
+            <SelectContent className="rounded-xl shadow-2xl">
+              <SelectItem value="all" className="font-bold">Ҳама ҳолатҳо</SelectItem>
+              {Object.entries(STATUS_LABELS).map(([val, lbl]) => (
+                <SelectItem key={val} value={val} className="font-bold text-xs">{lbl}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+
       <SmartCard 
         title="Рӯйхати муфассали шартномаҳо" 
         number="01" 
@@ -88,7 +132,7 @@ export default function DeanContractsPage() {
       >
         <div className="p-2">
           <SmartTable
-            rows={contracts}
+            rows={filteredContracts}
             rowKey={(r) => r.id}
             emptyMessage={isLoading ? "Дар ҳоли боргузорӣ…" : "Шартнома ёфт нашуд"}
             columns={[
@@ -175,5 +219,3 @@ export default function DeanContractsPage() {
     </div>
   );
 }
-
-import { cn } from "@/lib/utils";

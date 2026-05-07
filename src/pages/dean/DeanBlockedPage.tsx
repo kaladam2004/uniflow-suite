@@ -32,6 +32,8 @@ interface StudentRisk {
   contract_status: "none" | "submitted" | "verified" | "rejected" | "pending" | "paid" | "not_submitted";
   balance_amount: number;
   risk_level: "high" | "medium" | "low";
+  is_blocked: boolean;
+  block_reason?: "debt" | "behavior" | "both";
 }
 
 export default function DeanBlockedPage() {
@@ -72,7 +74,7 @@ export default function DeanBlockedPage() {
         .from("students")
         .select(`
           id, student_id_number, course,
-          profile:profiles!students_profile_fkey(first_name, last_name),
+          profile:profiles!students_profile_fkey(first_name, last_name, status),
           group:groups(name)
         `)
         .eq("faculty_id", facultyId!)
@@ -95,12 +97,22 @@ export default function DeanBlockedPage() {
         const contract = contractMap.get(s.id);
         const status = contract?.status || "none";
         const balance = Number(contract?.balance_amount) || 0;
+        const isProfileBlocked = s.profile?.status === "blocked";
         
         let risk_level: "high" | "medium" | "low" = "low";
-        if (status === "none" || status === "rejected" || status === "not_submitted") {
+        let block_reason: "debt" | "behavior" | "both" | undefined = undefined;
+
+        const isDebt = status === "none" || status === "rejected" || status === "not_submitted" || balance > 0;
+        
+        if (isProfileBlocked && isDebt) {
           risk_level = "high";
-        } else if (status === "submitted" || status === "pending") {
-          risk_level = "medium";
+          block_reason = "both";
+        } else if (isProfileBlocked) {
+          risk_level = "high";
+          block_reason = "behavior";
+        } else if (isDebt) {
+          risk_level = status === "submitted" ? "medium" : "high";
+          block_reason = "debt";
         }
 
         return {
@@ -112,12 +124,14 @@ export default function DeanBlockedPage() {
           course: s.course,
           contract_status: status,
           balance_amount: balance,
-          risk_level
+          risk_level,
+          is_blocked: isProfileBlocked,
+          block_reason
         };
       });
 
-      // Filter only those at risk (not verified or paid)
-      setStudents(enriched.filter(s => s.contract_status !== "verified" && s.contract_status !== "paid"));
+      // Filter only those at risk (blocked or having debt issues)
+      setStudents(enriched.filter(s => s.block_reason !== undefined));
     } catch (e: any) {
       toast.error("Хатогӣ ҳангоми боргузории маълумот: " + e.message);
     } finally {
@@ -259,9 +273,16 @@ export default function DeanBlockedPage() {
 
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-2 mb-1">
-                      <SmartBadge variant={s.risk_level === "high" ? "rose" : "warn"} className="text-[8px] uppercase px-2">
-                        {s.risk_level === "high" ? "Хатари баланд" : "Хатари миёна"}
-                      </SmartBadge>
+                      <div className="flex items-center gap-2">
+                        <SmartBadge variant={s.risk_level === "high" ? "rose" : "warn"} className="text-[8px] uppercase px-2">
+                          {s.risk_level === "high" ? "Хатари баланд" : "Хатари миёна"}
+                        </SmartBadge>
+                        {s.block_reason && (
+                          <SmartBadge variant={s.block_reason === "behavior" ? "rose" : "warn"} className="text-[8px] uppercase px-2 bg-slate-900 text-white">
+                            {s.block_reason === "debt" ? "Қарздорӣ" : s.block_reason === "behavior" ? "Ахлоқ" : "Қарз ва Ахлоқ"}
+                          </SmartBadge>
+                        )}
+                      </div>
                       <span className="text-[10px] font-black text-slate-400 tabular-nums">ID: {s.student_id_number}</span>
                     </div>
                     <h4 className="font-black text-slate-800 text-lg leading-tight truncate">

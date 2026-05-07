@@ -19,7 +19,9 @@ const DeanReportsPage = lazy(() => import("../pages/dean/DeanReportsPage"));
 const DeanOrdersPage = lazy(() => import("../pages/dean/DeanOrdersPage"));
 const ProfilePage = lazy(() => import("../pages/ProfilePage"));
 const AcademicCalendarPage = lazy(() => import("../pages/admin/AcademicCalendarPage"));
-const AIAssistantPage = lazy(() => import("../pages/_shared/AIAssistantPage"));
+const TeacherProfilePage = lazy(() => import("../pages/TeacherProfilePage"));
+const StudentProfilePage = lazy(() => import("../pages/StudentProfilePage"));
+
 
 // Vice Dean
 const ViceDeanDashboardPage = lazy(() => import("../pages/vice-dean/ViceDeanDashboardPage"));
@@ -55,8 +57,9 @@ export const DeanRoutes = (
     <Route path="/dean/reports"           element={<DeanReportsPage />} />
     <Route path="/dean/orders"            element={<DeanOrdersPage />} />
     <Route path="/dean/calendar"          element={<AcademicCalendarPage />} />
-    <Route path="/dean/ai-assistant"      element={<AIAssistantPage />} />
     <Route path="/dean/profile"           element={<ProfilePage />} />
+    <Route path="/dean/teachers/:teacherId" element={<TeacherProfilePage />} />
+    <Route path="/dean/students/:studentId" element={<StudentProfilePage />} />
 
     <Route path="/vice-dean"                    element={<ViceDeanDashboardPage />} />
     <Route path="/vice-dean/schedule"           element={<ViceDeanSchedulePage />} />
@@ -75,7 +78,8 @@ export const DeanRoutes = (
     <Route path="/vice-dean/reports"            element={<ViceDeanReportsPage />} />
     <Route path="/vice-dean/approval-history"   element={<ViceDeanApprovalHistoryPage />} />
     <Route path="/vice-dean/calendar"           element={<AcademicCalendarPage />} />
-    <Route path="/vice-dean/ai-assistant"       element={<AIAssistantPage />} />
     <Route path="/vice-dean/profile"            element={<ProfilePage />} />
+    <Route path="/vice-dean/teachers/:teacherId" element={<TeacherProfilePage />} />
+    <Route path="/vice-dean/students/:studentId" element={<StudentProfilePage />} />
   </>
 );

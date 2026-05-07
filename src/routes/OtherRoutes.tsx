@@ -15,7 +15,6 @@ const ExamsPage = lazy(() => import("../pages/ExamsPage"));
 const AnnouncementsPage = lazy(() => import("../pages/AnnouncementsPage"));
 const TranscriptPage = lazy(() => import("../pages/TranscriptPage"));
 const RatingPeriodsPage = lazy(() => import("../pages/RatingPeriodsPage"));
-const AIAssistantPage = lazy(() => import("../pages/_shared/AIAssistantPage"));
 const ProfilePage = lazy(() => import("../pages/ProfilePage"));
 
 // Academic Council
@@ -115,7 +114,6 @@ export const OtherRoutes = (
     <Route path="/rector/contracts"           element={<ContractsPage />} />
     <Route path="/rector/settings"            element={<RectorSettingsPage />} />
     <Route path="/rector/rating-periods"      element={<RatingPeriodsPage />} />
-    <Route path="/rector/ai-assistant"        element={<AIAssistantPage />} />
     <Route path="/rector/profile"             element={<ProfilePage />} />
 
     {/* Academic Council */}
@@ -168,7 +166,6 @@ export const OtherRoutes = (
     <Route path="/registrar/faculties"      element={<FacultiesPage />} />
     <Route path="/registrar/announcements"  element={<AnnouncementsPage />} />
     <Route path="/registrar/notifications"  element={<NotificationsPage />} />
-    <Route path="/registrar/ai-assistant"   element={<AIAssistantPage />} />
     <Route path="/registrar/profile"        element={<ProfilePage />} />
 
     {/* Librarian */}

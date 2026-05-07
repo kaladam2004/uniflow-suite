@@ -23,6 +23,7 @@ import {
   FileText,
   Calendar,
   ArrowUpRight,
+  ScrollText,
   Zap,
   Activity,
   Clock,

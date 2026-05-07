@@ -1,5 +1,5 @@
 import { useState, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -30,6 +30,8 @@ const STATUS_LABEL: Record<string, { label: string; tone: "success" | "danger" |
 
 export default function DeanStudentsPage() {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const base = pathname.split("/")[1]; // 'dean' or 'vice-dean'
   const { roles } = useAuth();
   const facultyId = roles.find((r) => r.role === "dean")?.faculty_id;
   const [filterCourse, setFilterCourse] = useState<string>("all");
@@ -207,7 +209,7 @@ export default function DeanStudentsPage() {
                        filtered.map((r) => {
                           const s = STATUS_LABEL[r.status ?? ""] ?? { label: r.status ?? "—", tone: "neutral" as const };
                           return (
-                             <tr key={r.id} className="group transition-colors hover:bg-slate-50/50 cursor-pointer" onClick={() => navigate(`/shared/students/${r.id}`)}>
+                             <tr key={r.id} className="group transition-colors hover:bg-slate-50/50 cursor-pointer" onClick={() => navigate(`/${base}/students/${r.id}`)}>
                                 <td>
                                    <div className="flex items-center gap-3">
                                       <div className="h-10 w-10 rounded-xl bg-slate-100 overflow-hidden border border-slate-200 shrink-0 shadow-sm group-hover:shadow-md transition-shadow">

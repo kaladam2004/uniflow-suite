@@ -13,11 +13,16 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useState } from "react";
+import { useNavigate, useLocation } from "react-router-dom";
 import { toast } from "sonner";
 import { confirmDialog } from "@/lib/confirmDialog";
 import { cn } from "@/lib/utils";
 
 export default function DeanDepartmentsPage() {
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const base = pathname.split("/")[1]; // 'dean' or 'vice-dean'
+  
   const { roles } = useAuth();
   const qc = useQueryClient();
   const facultyId = roles.find((r) => r.role === "dean")?.faculty_id;
@@ -27,7 +32,7 @@ export default function DeanDepartmentsPage() {
   const [editingDep, setEditingDep] = useState<any | null>(null);
   const [form, setForm] = useState({ name_tg: "", name_ru: "", code: "", description: "" });
   const [saving, setSaving] = useState(false);
-
+  
   const { data: departments = [], isLoading } = useQuery({
     queryKey: ["dean-departments", facultyId],
     enabled: !!facultyId,
@@ -40,6 +45,37 @@ export default function DeanDepartmentsPage() {
         .order("code");
       return data ?? [];
     },
+  });
+
+  const [selectedDepId, setSelectedDepId] = useState<string | null>(null);
+  const selectedDep = departments.find((d: any) => d.id === selectedDepId);
+
+  const { data: deptDetails } = useQuery({
+    queryKey: ["dean-dept-details", selectedDepId],
+    enabled: !!selectedDepId,
+    queryFn: async () => {
+      const [{ data: teachers }, { data: subjects }] = await Promise.all([
+        supabase
+          .from("user_roles")
+          .select("user_id, profiles(first_name, last_name)")
+          .eq("department_id", selectedDepId!)
+          .eq("role", "teacher")
+          .is("revoked_at", null),
+        supabase
+          .from("subjects")
+          .select("id, name_tg, credits")
+          .eq("department_id", selectedDepId!)
+          .is("deleted_at", null)
+      ]);
+
+      return {
+        teachers: (teachers ?? []).map((t: any) => ({
+          id: t.user_id,
+          full_name: `${t.profiles?.last_name || ""} ${t.profiles?.first_name || ""}`.trim()
+        })),
+        subjects: subjects ?? []
+      };
+    }
   });
 
   const deptIds = (departments as any[]).map((d) => d.id);
@@ -232,7 +268,11 @@ export default function DeanDepartmentsPage() {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {filtered.map((d: any) => (
-              <div key={d.id} className="premium-card p-6 group hover:border-primary/20 hover:shadow-xl transition-all relative overflow-hidden">
+              <div 
+                key={d.id} 
+                onClick={() => setSelectedDepId(d.id)}
+                className="premium-card p-6 group hover:border-primary/20 hover:shadow-xl transition-all relative overflow-hidden cursor-pointer"
+              >
                 <div className="absolute top-0 right-0 p-4 opacity-5 group-hover:opacity-10 transition-opacity">
                   <Building2 className="h-20 w-20 text-primary" />
                 </div>
@@ -385,6 +425,101 @@ export default function DeanDepartmentsPage() {
               {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : "Сабт ва захира"}
             </Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* ── Details Dialog ─────────────────────────────────── */}
+      <Dialog open={!!selectedDepId} onOpenChange={(o) => !o && setSelectedDepId(null)}>
+        <DialogContent className="max-w-2xl premium-glass border-white/40 p-0 overflow-hidden">
+           {selectedDep && (
+             <>
+               <div className="p-8 bg-gradient-to-br from-primary/10 to-violet-500/5 border-b border-white/40">
+                  <div className="flex items-start justify-between">
+                     <div className="flex items-center gap-5">
+                        <div className="w-16 h-16 rounded-[22px] bg-primary text-white flex items-center justify-center shadow-2xl shadow-primary/20">
+                           <Building2 className="h-8 w-8" />
+                        </div>
+                        <div>
+                           <div className="flex items-center gap-3 mb-1">
+                              <h2 className="text-2xl font-black tracking-tight">{selectedDep.name_tg}</h2>
+                              <SmartBadge variant="neutral" className="text-[9px] px-2 py-0.5">{selectedDep.code}</SmartBadge>
+                           </div>
+                           <p className="text-sm text-muted-foreground font-medium leading-relaxed max-w-md">{selectedDep.description || "Тавсифи кафедра мавҷуд нест."}</p>
+                        </div>
+                     </div>
+                     <Button variant="ghost" size="icon" onClick={() => setSelectedDepId(null)} className="rounded-full bg-white/20 backdrop-blur-md">
+                        <X className="h-4 w-4" />
+                     </Button>
+                  </div>
+               </div>
+
+               <div className="p-8 grid grid-cols-1 md:grid-cols-2 gap-8">
+                  <div className="space-y-4">
+                     <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                        <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-400 flex items-center gap-2">
+                           <Users className="h-3 w-3" /> Омӯзгорон
+                        </h4>
+                        <span className="text-[10px] font-black bg-primary/10 text-primary px-2 py-0.5 rounded-full">
+                           {(teacherCounts as any)[selectedDep.id] ?? 0}
+                        </span>
+                     </div>
+                     <div className="space-y-2 max-h-[240px] overflow-auto pr-2 custom-scrollbar">
+                        {deptDetails?.teachers?.length ? deptDetails.teachers.map((t: any) => (
+                           <div 
+                             key={t.id} 
+                             onClick={() => {
+                               setSelectedDepId(null);
+                               navigate(`/${base}/teachers/${t.id}`);
+                             }}
+                             className="flex items-center gap-3 p-2 rounded-xl bg-slate-50 border border-slate-100/50 cursor-pointer hover:bg-primary/5 hover:border-primary/20 transition-all group/t"
+                           >
+                              <div className="w-8 h-8 rounded-lg bg-white flex items-center justify-center text-[10px] font-black text-primary border border-slate-100 group-hover/t:bg-primary group-hover/t:text-white transition-colors">
+                                 {t.full_name?.slice(0, 2).toUpperCase()}
+                              </div>
+                              <div className="min-w-0">
+                                 <p className="text-xs font-bold truncate group-hover/t:text-primary transition-colors">{t.full_name}</p>
+                                 <p className="text-[9px] text-muted-foreground uppercase font-black tracking-tighter">Омӯзгор</p>
+                              </div>
+                           </div>
+                        )) : (
+                           <p className="text-[10px] text-muted-foreground italic text-center py-4">Омӯзгор ёфт нашуд</p>
+                        )}
+                     </div>
+                  </div>
+
+                  <div className="space-y-4">
+                     <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                        <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-400 flex items-center gap-2">
+                           <BookOpen className="h-3 w-3" /> Фанҳои таълимӣ
+                        </h4>
+                        <span className="text-[10px] font-black bg-violet-100 text-violet-700 px-2 py-0.5 rounded-full">
+                           {(subjectCounts as any)[selectedDep.id] ?? 0}
+                        </span>
+                     </div>
+                     <div className="space-y-2 max-h-[240px] overflow-auto pr-2 custom-scrollbar">
+                        {deptDetails?.subjects?.length ? deptDetails.subjects.map((s: any) => (
+                           <div key={s.id} className="flex items-center gap-3 p-2 rounded-xl bg-slate-50 border border-slate-100/50">
+                              <div className="w-8 h-8 rounded-lg bg-white flex items-center justify-center text-violet-600 border border-slate-100">
+                                 <BookOpen className="h-3.5 w-3.5" />
+                              </div>
+                              <div className="min-w-0">
+                                 <p className="text-xs font-bold truncate">{s.name_tg}</p>
+                                 <p className="text-[9px] text-muted-foreground uppercase font-black tracking-tighter">{s.credits} КРЕДИТ</p>
+                              </div>
+                           </div>
+                        )) : (
+                           <p className="text-[10px] text-muted-foreground italic text-center py-4">Фанҳо мавҷуд нестанд</p>
+                        )}
+                     </div>
+                  </div>
+               </div>
+               <div className="p-6 bg-slate-50 border-t border-slate-100 flex justify-end">
+                  <Button variant="outline" onClick={() => setSelectedDepId(null)} className="h-10 px-6 rounded-xl font-black text-xs uppercase tracking-widest">
+                     Пӯшидан
+                  </Button>
+               </div>
+             </>
+           )}
         </DialogContent>
       </Dialog>
     </div>
