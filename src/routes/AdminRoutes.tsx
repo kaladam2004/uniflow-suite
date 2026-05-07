@@ -28,7 +28,6 @@ const ImportExportPage = lazy(() => import("../pages/admin/ImportExportPage"));
 const AISettingsPage = lazy(() => import("../pages/admin/AISettingsPage"));
 const SettingsPage = lazy(() => import("../pages/admin/SettingsPage"));
 const SystemBackupPage = lazy(() => import("../pages/super-admin/SystemBackupPage"));
-const AIAssistantPage = lazy(() => import("../pages/_shared/AIAssistantPage"));
 const ProfilePage = lazy(() => import("../pages/ProfilePage"));
 
 export const AdminRoutes = (
@@ -60,7 +59,6 @@ export const AdminRoutes = (
     <Route path="/super-admin/ai-settings"    element={<AISettingsPage />} />
     <Route path="/super-admin/settings"       element={<SettingsPage />} />
     <Route path="/super-admin/backup"         element={<SystemBackupPage />} />
-    <Route path="/super-admin/ai-assistant"   element={<AIAssistantPage />} />
     <Route path="/super-admin/profile"        element={<ProfilePage />} />
   </>
 );
