@@ -155,7 +155,7 @@ export default function HeadOfDepartmentPage() {
     { label: "Омӯзгорон", value: teachers.length, icon: Users, color: "from-blue-500 to-indigo-600", subtitle: "Фаъол дар кафедра" },
     { label: "Юкламаҳо", value: loads.length, icon: Briefcase, color: "from-emerald-500 to-teal-600", subtitle: "Таъиншуда" },
     { label: "Силлабусҳо", value: pendingSyllabi.length, icon: ScrollText, color: "from-amber-500 to-orange-600", subtitle: "Дар интизор", badge: pendingSyllabi.length > 0 ? "НАВ" : null },
-    { label: "Давомот", value: "92%", icon: TrendingUp, color: "from-rose-500 to-pink-600", subtitle: "Миёнаи кафедра" },
+    { label: "Силлабусҳо (умум)", value: pendingSyllabi.length, icon: TrendingUp, color: "from-rose-500 to-pink-600", subtitle: "Бо ҳолати ҷорӣ" },
   ];
 
   return (

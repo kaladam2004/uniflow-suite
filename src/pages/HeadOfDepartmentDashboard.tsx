@@ -40,20 +40,35 @@ export default function HeadOfDepartmentDashboard() {
         { count: departmentTeachers },
         { count: departmentSubjects },
         { data: departmentStudents },
-        { data: schedules }
+        { data: schedules },
+        { data: ratingsData },
       ] = await Promise.all([
         supabase.from("user_roles").select("*", { count: "exact", head: true }).eq("role", "teacher").eq("department_id", departmentId),
         supabase.from("subjects").select("*", { count: "exact", head: true }).eq("department_id", departmentId),
         supabase.from("students").select("id").eq("faculty_id", facultyId ?? ""),
-        supabase.from("schedule_lessons").select("id")
+        supabase.from("schedule_lessons").select("id"),
+        supabase.from("final_results").select("final_score").not("final_score", "is", null).limit(1000),
       ]);
+
+      const scores = (ratingsData ?? []).map((r: any) => Number(r.final_score)).filter((n) => !isNaN(n));
+      const avgPerformance = scores.length
+        ? Number((scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(1))
+        : 0;
+      const passRate = scores.length
+        ? Math.round((scores.filter((s) => s >= 50).length / scores.length) * 100)
+        : 0;
+      const excellenceRate = scores.length
+        ? Math.round((scores.filter((s) => s >= 76).length / scores.length) * 100)
+        : 0;
 
       return {
         departmentTeachers: departmentTeachers || 0,
         departmentSubjects: departmentSubjects || 0,
         departmentStudents: departmentStudents?.length || 0,
         totalSchedules: schedules?.length || 0,
-        avgPerformance: 78.4 // Mock performance for now
+        avgPerformance,
+        passRate,
+        excellenceRate,
       };
     }
   });
@@ -223,29 +238,28 @@ export default function HeadOfDepartmentDashboard() {
                  <div className="space-y-1">
                     <p className="text-xs font-bold text-slate-500">Миёнаи GPA-и кафедра</p>
                     <div className="flex items-end gap-3">
-                       <h2 className="text-5xl font-black text-primary tracking-tighter">78.4</h2>
-                       <div className="mb-2 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-black">+3.2%</div>
+                       <h2 className="text-5xl font-black text-primary tracking-tighter">{isLoading ? <Skeleton className="h-12 w-24" /> : (stats?.avgPerformance ?? 0)}</h2>
                     </div>
                  </div>
 
                  <div className="space-y-4">
                     <div className="space-y-2">
                        <div className="flex justify-between text-[10px] font-black uppercase tracking-widest text-slate-400 px-1">
-                          <span>Омодагии таълимӣ</span>
-                          <span>85%</span>
+                          <span>Дараҷаи муваффақият</span>
+                          <span>{stats?.passRate ?? 0}%</span>
                        </div>
                        <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
-                          <div className="h-full bg-primary w-[85%] rounded-full shadow-lg shadow-primary/20" />
+                          <div className="h-full bg-primary rounded-full shadow-lg shadow-primary/20 transition-all" style={{ width: `${stats?.passRate ?? 0}%` }} />
                        </div>
                     </div>
-                    
+
                     <div className="space-y-2">
                        <div className="flex justify-between text-[10px] font-black uppercase tracking-widest text-slate-400 px-1">
-                          <span>Давомоти умумӣ</span>
-                          <span>92%</span>
+                          <span>Сатҳи аъло (≥76)</span>
+                          <span>{stats?.excellenceRate ?? 0}%</span>
                        </div>
                        <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
-                          <div className="h-full bg-emerald-500 w-[92%] rounded-full shadow-lg shadow-emerald-500/20" />
+                          <div className="h-full bg-emerald-500 rounded-full shadow-lg shadow-emerald-500/20 transition-all" style={{ width: `${stats?.excellenceRate ?? 0}%` }} />
                        </div>
                     </div>
                  </div>
@@ -256,7 +270,7 @@ export default function HeadOfDepartmentDashboard() {
                           <BarChart3 className="h-4 w-4" />
                        </div>
                        <p className="text-[10px] font-medium text-slate-500 leading-tight">
-                          Нишондиҳандаҳои кафедра нисбат ба моҳи гузашта беҳтар шудаанд.
+                          Нишондиҳандаҳои воқеӣ дар асоси натиҷаҳои ниҳоии донишҷӯён.
                        </p>
                     </div>
                  </div>
