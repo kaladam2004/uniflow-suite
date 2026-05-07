@@ -35,7 +35,7 @@ interface ExamRow {
   subject: { name_tg: string; code: string };
   group: { name: string; faculty_id: string };
   examiner: { first_name: string; last_name: string };
-  classroom: { name: string } | null;
+  classroom: { building: string; number: string } | null;
 }
 
 export default function DeanExamsPage() {
