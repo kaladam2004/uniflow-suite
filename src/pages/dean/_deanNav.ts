@@ -31,8 +31,7 @@ export const DEAN_NAV: SmartSidebarItem[] = [
   { to: "/dean/exams", label: "Имтиҳоноти факултет", icon: Award, group: "Таълим" },
 
   { to: "/dean/performance", label: "Натиҷаҳо ва GPA", icon: TrendingUp, group: "Назорат" },
-  { to: "/dean/approvals", label: "Тасдиқҳо", icon: ClipboardCheck, group: "Назорат" },
-  { to: "/dean/blocked", label: "Блокшудагон", icon: ShieldAlert, group: "Назорат" },
+  { to: "/dean/blocked", label: "Донишҷӯёни дар хатар", icon: ShieldAlert, group: "Назорат" },
 
   { to: "/dean/contracts", label: "Шартномаҳо", icon: Receipt, group: "Ҳуҷҷатҳо" },
   { to: "/dean/orders", label: "Фармонҳо ва эълонҳо", icon: ScrollText, group: "Ҳуҷҷатҳо" },

@@ -14,7 +14,7 @@ import { LoadingScreen } from "./components/layout/LoadingScreen";
 import { AdminRoutes } from "./routes/AdminRoutes";
 import { StudentRoutes } from "./routes/StudentRoutes";
 import { TeacherRoutes } from "./routes/TeacherRoutes";
-import { DeanRoutes } from "./routes/DeanRoutes";
+import { DeanRoutes, ViceDeanRoutes } from "./routes/DeanRoutes";
 import { OtherRoutes } from "./routes/OtherRoutes";
 
 // Public pages
@@ -79,8 +79,8 @@ const App = () => (
               </Route>
 
               {/* Vice Dean */}
-              <Route element={<ProtectedRoute roles={["vice_dean", "super_admin"]}><SmartLayout role="vice_dean" /></ProtectedRoute>}>
-                {DeanRoutes}
+              <Route element={<ProtectedRoute roles={["vice_dean", "dean", "super_admin"]}><SmartLayout role="vice_dean" /></ProtectedRoute>}>
+                {ViceDeanRoutes}
               </Route>
 
               {/* Head of Department */}

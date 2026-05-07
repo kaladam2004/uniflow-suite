@@ -402,7 +402,7 @@ export default function DeanGroupsPage() {
                       key={s.id}
                       onClick={() => {
                         setSelectedGroup(null);
-                        navigate(`/shared/students/${s.id}`);
+                        navigate(`/dean/students/${s.id}`);
                       }}
                       className="w-full flex items-center gap-4 p-4 premium-card border-transparent hover:border-primary/20 hover:shadow-lg transition-all text-left group"
                     >

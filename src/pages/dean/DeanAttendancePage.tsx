@@ -11,12 +11,22 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import { useState, useMemo } from "react";
 import { cn } from "@/lib/utils";
+import { 
+  format, 
+  startOfDay, 
+  endOfDay, 
+  startOfWeek, 
+  endOfWeek, 
+  startOfMonth, 
+  endOfMonth 
+} from "date-fns";
 
 export default function DeanAttendancePage() {
   const { roles } = useAuth();
   const facultyId = roles.find((r) => r.role === "dean")?.faculty_id;
   const [search, setSearch] = useState("");
   const [courseFilter, setCourseFilter] = useState("all");
+  const [timeFilter, setTimeFilter] = useState("all"); // today, week, month, all
 
   const { data: groups = [], isLoading: groupsLoading } = useQuery({
     queryKey: ["dean-attendance-groups", facultyId],
@@ -35,27 +45,79 @@ export default function DeanAttendancePage() {
   const groupIds = (groups as any[]).map((g) => g.id);
 
   const { data: attendanceData = [], isLoading: attLoading } = useQuery({
-    queryKey: ["dean-attendance-data", groupIds.join(",")],
+    queryKey: ["dean-attendance-data", groupIds.join(","), timeFilter],
     enabled: groupIds.length > 0,
     queryFn: async () => {
       const results: Record<string, { present: number; absent: number; late: number; excused: number }> = {};
-      await Promise.all(
-        groupIds.map(async (gid) => {
-          const { data: students } = await supabase
-            .from("students").select("id").eq("group_id", gid).is("deleted_at", null);
-          const sids = (students ?? []).map((s: any) => s.id);
-          if (!sids.length) { results[gid] = { present: 0, absent: 0, late: 0, excused: 0 }; return; }
-          const { data: att } = await supabase
-            .from("attendance").select("status").in("student_id", sids);
-          const ms = att ?? [];
-          results[gid] = {
-            present: (ms as any[]).filter((m) => m.status === "present").length,
-            absent: (ms as any[]).filter((m) => m.status === "absent").length,
-            late: (ms as any[]).filter((m) => m.status === "late").length,
-            excused: (ms as any[]).filter((m) => m.status === "excused").length,
-          };
-        })
-      );
+      
+      let startDate: string | null = null;
+      let endDate: string | null = null;
+      const now = new Date();
+
+      if (timeFilter === "today") {
+        startDate = format(startOfDay(now), "yyyy-MM-dd");
+        endDate = format(endOfDay(now), "yyyy-MM-dd");
+      } else if (timeFilter === "week") {
+        startDate = format(startOfWeek(now, { weekStartsOn: 1 }), "yyyy-MM-dd");
+        endDate = format(endOfWeek(now, { weekStartsOn: 1 }), "yyyy-MM-dd");
+      } else if (timeFilter === "month") {
+        startDate = format(startOfMonth(now), "yyyy-MM-dd");
+        endDate = format(endOfMonth(now), "yyyy-MM-dd");
+      }
+
+      // Fetch all students for these groups
+      const { data: allStudents } = await supabase
+        .from("students")
+        .select("id, group_id")
+        .in("group_id", groupIds)
+        .is("deleted_at", null);
+
+      if (!allStudents) return results;
+
+      const studentIds = allStudents.map(s => s.id);
+      const groupStudentMap: Record<string, string[]> = {};
+      allStudents.forEach(s => {
+        if (!groupStudentMap[s.group_id]) groupStudentMap[s.group_id] = [];
+        groupStudentMap[s.group_id].push(s.id);
+      });
+
+      // Fetch attendance records with date filter
+      let attQuery = supabase
+        .from("attendance")
+        .select("status, student_id, lesson_instances!inner(lesson_date)")
+        .in("student_id", studentIds);
+
+      if (startDate && endDate) {
+        attQuery = attQuery
+          .gte("lesson_instances.lesson_date", startDate)
+          .lte("lesson_instances.lesson_date", endDate);
+      }
+
+      const { data: allAttendance } = await attQuery;
+
+      const studentAttendanceMap: Record<string, string[]> = {};
+      (allAttendance ?? []).forEach(a => {
+        if (!studentAttendanceMap[a.student_id]) studentAttendanceMap[a.student_id] = [];
+        studentAttendanceMap[a.student_id].push(a.status);
+      });
+
+      groupIds.forEach(gid => {
+        const sids = groupStudentMap[gid] ?? [];
+        let present = 0, absent = 0, late = 0, excused = 0;
+
+        sids.forEach(sid => {
+          const statuses = studentAttendanceMap[sid] ?? [];
+          statuses.forEach(status => {
+            if (status === "present") present++;
+            else if (status === "absent") absent++;
+            else if (status === "late") late++;
+            else if (status === "excused") excused++;
+          });
+        });
+
+        results[gid] = { present, absent, late, excused };
+      });
+
       return results;
     },
   });
@@ -126,11 +188,24 @@ export default function DeanAttendancePage() {
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
                 placeholder="Ҷустуҷӯи гурӯҳ..."
-                className="h-10 pl-10 w-[200px] bg-white/60 border-none focus-visible:ring-1 focus-visible:ring-primary/20"
+                className="h-10 pl-10 w-[180px] bg-white/60 border-none focus-visible:ring-1 focus-visible:ring-primary/20"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
             </div>
+            
+            <Select value={timeFilter} onValueChange={setTimeFilter}>
+              <SelectTrigger className="h-10 w-[120px] bg-white/60 border-none rounded-xl font-bold text-xs">
+                <SelectValue placeholder="Давра" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Ҳама вақт</SelectItem>
+                <SelectItem value="today">Имрӯз</SelectItem>
+                <SelectItem value="week">Ҳафта</SelectItem>
+                <SelectItem value="month">Моҳ</SelectItem>
+              </SelectContent>
+            </Select>
+
             <Select value={courseFilter} onValueChange={setCourseFilter}>
               <SelectTrigger className="h-10 w-[130px] bg-white/60 border-none rounded-xl font-bold text-xs">
                 <SelectValue placeholder="Курс" />

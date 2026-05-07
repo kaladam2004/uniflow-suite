@@ -29,13 +29,10 @@ export const VICE_DEAN_NAV: SmartSidebarItem[] = [
   { to: "/vice-dean/groups", label: "Гурӯҳҳо", icon: Users2, group: "Донишҷӯён" },
   { to: "/vice-dean/students", label: "Донишҷӯён", icon: GraduationCap, group: "Донишҷӯён" },
   { to: "/vice-dean/attendance", label: "Иштирок", icon: CalendarCheck, group: "Донишҷӯён" },
-  { to: "/vice-dean/at-risk", label: "Донишҷӯёни хатарнок", icon: AlertTriangle, group: "Донишҷӯён" },
-  { to: "/vice-dean/blocked", label: "Блокшудагон", icon: ShieldAlert, group: "Донишҷӯён" },
+  { to: "/vice-dean/blocked", label: "Донишҷӯёни дар хатар", icon: ShieldAlert, group: "Донишҷӯён" },
   { to: "/vice-dean/performance", label: "Натиҷаҳои таҳсил", icon: TrendingUp, group: "Донишҷӯён" },
 
-  { to: "/vice-dean/approvals", label: "Тасдиқи шартномаҳо", icon: Inbox, group: "Тасдиқҳо" },
   { to: "/vice-dean/contracts", label: "Шартномаҳо", icon: Receipt, group: "Тасдиқҳо" },
-  { to: "/vice-dean/approval-history", label: "Таърихи тасдиқҳо", icon: ClipboardCheck, group: "Тасдиқҳо" },
 
   { to: "/vice-dean/reports", label: "Гузоришҳо", icon: FileText, group: "Иловагӣ" },
 ];

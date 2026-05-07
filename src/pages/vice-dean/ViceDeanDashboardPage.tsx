@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { useMemo } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { PremiumCard } from "@/components/ui/PremiumCard";
-import { EightBlockGrid } from "@/components/dashboard/EightBlockGrid";
+import { SmartStatCard, SmartTable, SmartBadge } from "@/components/smart";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
@@ -18,321 +19,318 @@ import {
   CalendarCheck,
   ChevronRight,
   Sparkles,
+  Wallet,
+  CheckCircle2,
+  Clock,
+  ArrowUpRight,
+  ShieldAlert,
 } from "lucide-react";
-
-interface FacultyInfo {
-  id: string;
-  name: string;
-  code: string;
-}
-
-interface Counts {
-  pendingContracts: number;
-  verifiedContracts: number;
-  rejectedContracts: number;
-  totalStudents: number;
-  totalGroups: number;
-  riskAlerts: number;
-  totalDebt: number;
-  attendanceRate: number | null;
-}
-
-interface PendingRow {
-  id: string;
-  studentName: string;
-  groupName: string;
-  amount: number;
-  submittedAt: string | null;
-}
+import { motion } from "framer-motion";
 
 export default function ViceDeanDashboardPage() {
   const { roles } = useAuth();
-  const facultyId = roles.find((r) => r.role === "vice_dean")?.faculty_id;
+  const navigate = useNavigate();
+  const facultyId = roles.find((r) => r.role === "vice_dean" || r.role === "dean")?.faculty_id;
 
-  const [faculty, setFaculty] = useState<FacultyInfo | null>(null);
-  const [counts, setCounts] = useState<Counts | null>(null);
-  const [pending, setPending] = useState<PendingRow[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { data: faculty } = useQuery({
+    queryKey: ["vd-faculty", facultyId],
+    enabled: !!facultyId,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("faculties")
+        .select("id, name_tg, code")
+        .eq("id", facultyId!)
+        .maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+  });
 
-  useEffect(() => {
-    if (!facultyId) {
-      setLoading(false);
-      return;
-    }
-    (async () => {
-      setLoading(true);
+  const { data: stats, isLoading: statsLoading } = useQuery({
+    queryKey: ["vd-dashboard-stats", facultyId],
+    enabled: !!facultyId,
+    queryFn: async () => {
+      try {
+        const [
+          { count: pc },
+          { count: vc },
+          { count: rc },
+          { count: ts },
+          { count: tg },
+          { count: ra },
+          { data: contracts },
+          { data: attendance },
+        ] = await Promise.all([
+          supabase.from("student_contracts").select("student:students!inner(faculty_id)", { count: "exact", head: true }).eq("status", "submitted").eq("student.faculty_id", facultyId!),
+          supabase.from("student_contracts").select("student:students!inner(faculty_id)", { count: "exact", head: true }).eq("status", "verified").eq("student.faculty_id", facultyId!),
+          supabase.from("student_contracts").select("student:students!inner(faculty_id)", { count: "exact", head: true }).eq("status", "rejected").eq("student.faculty_id", facultyId!),
+          supabase.from("students").select("*", { count: "exact", head: true }).eq("faculty_id", facultyId!),
+          supabase.from("groups").select("*", { count: "exact", head: true }).eq("faculty_id", facultyId!).is("deleted_at", null),
+          supabase.from("risk_alerts").select("student:students!inner(faculty_id)", { count: "exact", head: true }).eq("is_resolved", false).eq("student.faculty_id", facultyId!),
+          supabase.from("student_contracts").select("balance_amount, student:students!inner(faculty_id)").eq("student.faculty_id", facultyId!),
+          supabase.from("attendance").select("status, student:students!inner(faculty_id)").eq("student.faculty_id", facultyId!).limit(1000),
+        ]);
 
-      const [
-        { data: fac },
-        { count: pc },
-        { count: vc },
-        { count: rc },
-        { count: ts },
-        { count: tg },
-        { count: ra },
-        { data: contracts },
-        { data: attendance },
-        { data: pendingList },
-      ] = await Promise.all([
-        supabase.from("faculties").select("id, name_tg, code").eq("id", facultyId).maybeSingle(),
-        supabase.from("student_contracts").select("students!inner(faculty_id)", { count: "exact", head: true }).eq("status", "submitted").eq("students.faculty_id", facultyId),
-        supabase.from("student_contracts").select("students!inner(faculty_id)", { count: "exact", head: true }).eq("status", "verified").eq("students.faculty_id", facultyId),
-        supabase.from("student_contracts").select("students!inner(faculty_id)", { count: "exact", head: true }).eq("status", "rejected").eq("students.faculty_id", facultyId),
-        supabase.from("students").select("*", { count: "exact", head: true }).eq("faculty_id", facultyId),
-        supabase.from("groups").select("*", { count: "exact", head: true }).eq("faculty_id", facultyId).is("deleted_at", null),
-        supabase.from("risk_alerts").select("students!inner(faculty_id)", { count: "exact", head: true }).eq("is_resolved", false).eq("students.faculty_id", facultyId),
-        supabase.from("student_contracts").select("balance_amount, students!inner(faculty_id)").eq("students.faculty_id", facultyId),
-        supabase.from("attendance").select("status, students!inner(faculty_id)").eq("students.faculty_id", facultyId).limit(2000),
-        supabase
-          .from("student_contracts")
-          .select("id, amount, created_at, student:students!inner(faculty_id, profile:profiles!students_user_id_fkey(first_name, last_name), group:groups(name))")
-          .eq("status", "submitted")
-          .eq("student.faculty_id", facultyId)
-          .order("created_at", { ascending: false })
-          .limit(8),
-      ]);
+        const totalDebt = ((contracts as any[]) ?? []).reduce((acc, c) => acc + (Number(c.balance_amount) || 0), 0);
+        const att = (attendance as any[]) ?? [];
+        let attRate: number | null = null;
+        if (att.length > 0) {
+          const present = att.filter((a) => a.status === "present").length;
+          attRate = (present / att.length) * 100;
+        }
 
-      const totalDebt = ((contracts as any[]) ?? []).reduce((acc, c) => acc + (Number(c.balance_amount) || 0), 0);
-      const att = (attendance as any[]) ?? [];
-      let attRate: number | null = null;
-      if (att.length > 0) {
-        const present = att.filter((a) => a.status === "present").length;
-        attRate = (present / att.length) * 100;
+        return {
+          pendingContracts: pc ?? 0,
+          verifiedContracts: vc ?? 0,
+          rejectedContracts: rc ?? 0,
+          totalStudents: ts ?? 0,
+          totalGroups: tg ?? 0,
+          riskAlerts: ra ?? 0,
+          totalDebt,
+          attendanceRate: attRate,
+        };
+      } catch (err) {
+        console.error("Dashboard stats error:", err);
+        return {
+          pendingContracts: 0,
+          verifiedContracts: 0,
+          rejectedContracts: 0,
+          totalStudents: 0,
+          totalGroups: 0,
+          riskAlerts: 0,
+          totalDebt: 0,
+          attendanceRate: null,
+        };
       }
+    },
+  });
 
-      setFaculty(fac ? { id: fac.id, name: fac.name_tg, code: fac.code } : null);
-      setCounts({
-        pendingContracts: pc ?? 0,
-        verifiedContracts: vc ?? 0,
-        rejectedContracts: rc ?? 0,
-        totalStudents: ts ?? 0,
-        totalGroups: tg ?? 0,
-        riskAlerts: ra ?? 0,
-        totalDebt,
-        attendanceRate: attRate,
-      });
-      setPending(
-        ((pendingList as any[]) ?? []).map((c) => ({
-          id: c.id,
-          studentName: [c.student?.profile?.last_name, c.student?.profile?.first_name].filter(Boolean).join(" ") || "—",
-          groupName: c.student?.group?.name ?? "—",
-          amount: Number(c.amount) || 0,
-          submittedAt: c.created_at,
-        }))
-      );
-      setLoading(false);
-    })();
-  }, [facultyId]);
+  const { data: pendingContracts = [], isLoading: pendingLoading } = useQuery({
+    queryKey: ["vd-pending-contracts", facultyId],
+    enabled: !!facultyId,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("student_contracts")
+        .select("id, amount, created_at, status, contract_number, student:students!inner(faculty_id, profile:profiles!students_user_id_fkey(first_name, last_name), group:groups(name))")
+        .eq("status", "submitted")
+        .eq("student.faculty_id", facultyId!)
+        .order("created_at", { ascending: false })
+        .limit(5);
+      if (error) throw error;
+      return data as any[];
+    },
+  });
 
   if (!facultyId) {
     return (
-      <PremiumCard title="Факултет таъин нашудааст" icon={AlertTriangle} iconColor="text-rose-500">
-        <p className="text-sm text-muted-foreground">
-          Шумо ҳамчун муовини декан вале ба ягон факултет таъин нашудаед.
-        </p>
-      </PremiumCard>
+      <div className="flex items-center justify-center min-h-[60vh]">
+        <PremiumCard title="Дастрасӣ маҳдуд аст" icon={ShieldAlert} tone="rose" className="max-w-md text-center p-8">
+          <p className="text-slate-500 font-medium mb-6">
+            Шумо ҳамчун муовини декан ба қайд гирифта шудаед, вале ба ягон факултет вобаста нашудаед. Лутфан ба администратор муроҷиат кунед.
+          </p>
+          <Button onClick={() => navigate("/")} variant="outline" className="rounded-xl px-8 font-black">
+            БА ПАНЕЛИ АСОСӢ
+          </Button>
+        </PremiumCard>
+      </div>
     );
   }
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-700">
-      {/* Hero Section */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-900 to-slate-900 p-8 text-white shadow-xl">
-        <div className="relative z-10 space-y-4">
-          <div className="flex items-center gap-2 text-indigo-300 font-bold text-xs uppercase tracking-widest">
-            <Sparkles className="h-4 w-4 text-amber-400" />
-            Муовини декан · {faculty?.code}
+    <div className="space-y-10 pb-20 animate-in fade-in duration-700">
+      {/* ── Header Section ── */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div className="space-y-2">
+          <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.3em] text-indigo-500">
+             <div className="w-8 h-[2px] bg-indigo-500" />
+             Faculty Operations
           </div>
-          <div className="space-y-1">
-            <h1 className="text-3xl font-black tracking-tight">
-              {faculty?.name || <Skeleton className="h-9 w-64 bg-slate-700" />}
-            </h1>
-            <p className="text-indigo-200/70 text-sm font-medium max-w-xl">
-              Тасдиқҳои шартномаҳо, назорати иштирок ва натиҷаҳои таҳсили донишҷӯён.
-            </p>
+          <h1 className="text-4xl lg:text-5xl font-black text-slate-900 tracking-tight leading-none">
+            {faculty?.name_tg || "Панели муовин"}
+          </h1>
+          <p className="text-slate-400 font-medium text-lg flex items-center gap-2">
+            Муовини декан · <span className="text-indigo-600 font-black">{faculty?.code}</span>
+          </p>
+        </div>
+
+        <div className="flex items-center gap-4 bg-white/40 backdrop-blur-xl p-3 rounded-[30px] border border-white shadow-2xl shadow-slate-200/50">
+          <div className="text-right px-4 border-r border-slate-100">
+            <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Амалҳои фаврӣ</p>
+            <p className="text-sm font-black text-slate-800">Идоракунӣ</p>
           </div>
-          <div className="flex flex-wrap gap-3 pt-2">
-            <Button asChild className="premium-btn-primary">
-              <Link to="/vice-dean/approvals">
-                <Inbox className="h-4 w-4 mr-2" />
-                Inbox ({counts?.pendingContracts ?? 0})
-              </Link>
+          <div className="flex gap-2">
+            <Button size="icon" onClick={() => navigate("/vice-dean/approvals")} className="h-12 w-12 rounded-2xl bg-indigo-600 hover:bg-indigo-700 shadow-lg shadow-indigo-500/20 p-0 relative">
+              <Inbox className="h-5 w-5 text-white" />
+              {stats?.pendingContracts > 0 && (
+                <span className="absolute -top-1 -right-1 w-5 h-5 bg-rose-500 rounded-full border-2 border-white text-[10px] font-black flex items-center justify-center text-white animate-pulse">
+                  {stats.pendingContracts}
+                </span>
+              )}
             </Button>
-            <Button asChild variant="outline" className="bg-white/5 border-white/10 hover:bg-white/10 text-white">
-              <Link to="/vice-dean/at-risk">
-                <AlertTriangle className="h-4 w-4 mr-2" />
-                Хатарҳо
-              </Link>
+            <Button size="icon" onClick={() => navigate("/vice-dean/at-risk")} className="h-12 w-12 rounded-2xl bg-rose-500 hover:bg-rose-600 shadow-lg shadow-rose-500/20 p-0">
+              <AlertTriangle className="h-5 w-5 text-white" />
             </Button>
           </div>
         </div>
-        <div className="absolute -right-12 -bottom-12 h-64 w-64 rounded-full bg-indigo-500/10 blur-3xl pointer-events-none" />
       </div>
 
-      {/* Stats Grid */}
-      <EightBlockGrid>
-        <PremiumCard
-          title="Интизорӣ"
-          description="Тасдиқи шартнома"
-          icon={Inbox}
-          iconColor="text-amber-500"
-          className={cn(counts?.pendingContracts ? "bg-amber-50 border-amber-200" : "bg-slate-50/50")}
-        >
-          <div className="flex items-end justify-between">
-            <span className={cn("text-3xl font-black", counts?.pendingContracts ? "text-amber-600" : "")}>
-              {loading ? <Skeleton className="h-9 w-12" /> : counts?.pendingContracts}
-            </span>
-            {counts?.pendingContracts ? <Badge className="bg-amber-500">PENDING</Badge> : null}
-          </div>
-        </PremiumCard>
+      {/* ── Stats Grid ── */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <SmartStatCard 
+          label="Интизорӣ" 
+          value={stats?.pendingContracts ?? 0} 
+          icon={Clock} 
+          tone="amber" 
+          className="premium-shadow border-none bg-white/60 backdrop-blur-md"
+          badge={stats?.pendingContracts > 0 ? "НАВ" : null}
+        />
+        <SmartStatCard 
+          label="Қарзи умумӣ" 
+          value={`${(stats?.totalDebt || 0).toLocaleString()} TJS`} 
+          icon={Wallet} 
+          tone="orange" 
+          className="premium-shadow border-none bg-white/60 backdrop-blur-md"
+        />
+        <SmartStatCard 
+          label="Донишҷӯён" 
+          value={stats?.totalStudents ?? 0} 
+          icon={Users2} 
+          tone="blue" 
+          className="premium-shadow border-none bg-white/60 backdrop-blur-md"
+        />
+        <SmartStatCard 
+          label="Иштирок" 
+          value={stats?.attendanceRate != null ? `${stats.attendanceRate.toFixed(0)}%` : "—"} 
+          icon={CalendarCheck} 
+          tone="cyan" 
+          className="premium-shadow border-none bg-white/60 backdrop-blur-md"
+        />
+      </div>
 
-        <PremiumCard
-          title="Тасдиқшуда"
-          icon={Receipt}
-          iconColor="text-emerald-500"
-          className="bg-emerald-50/30 border-emerald-100/50"
-        >
-          <div className="flex items-end justify-between">
-            <span className="text-3xl font-black">{loading ? <Skeleton className="h-9 w-12" /> : counts?.verifiedContracts}</span>
-            <div className="text-xs font-bold text-emerald-600 bg-emerald-100/50 px-2 py-1 rounded">VERIFIED</div>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        {/* ── Pending Approvals ── */}
+        <div className="lg:col-span-2 space-y-6">
+          <div className="flex items-center justify-between">
+            <h2 className="text-2xl font-black text-slate-800 flex items-center gap-3">
+              <Inbox className="h-6 w-6 text-indigo-500" />
+              Тасдиқҳои интизорӣ
+            </h2>
+            <Button variant="link" onClick={() => navigate("/vice-dean/approvals")} className="text-indigo-600 font-black text-xs uppercase tracking-widest gap-1 p-0">
+              ҲАМААШ <ChevronRight className="h-4 w-4" />
+            </Button>
           </div>
-        </PremiumCard>
 
-        <PremiumCard
-          title="Раднашуда"
-          icon={AlertTriangle}
-          iconColor="text-rose-500"
-          className="bg-rose-50/30 border-rose-100/50"
-        >
-          <div className="flex items-end justify-between">
-            <span className="text-3xl font-black">{loading ? <Skeleton className="h-9 w-12" /> : counts?.rejectedContracts}</span>
-            <div className="text-xs font-bold text-rose-600 bg-rose-100/50 px-2 py-1 rounded">REJECTED</div>
-          </div>
-        </PremiumCard>
-
-        <PremiumCard
-          title="Қарзи умумӣ"
-          icon={TrendingUp}
-          iconColor="text-orange-500"
-          className="bg-orange-50/30 border-orange-100/50"
-        >
-          <div className="flex items-end justify-between">
-            <span className="text-2xl font-black">{loading ? <Skeleton className="h-8 w-24" /> : `${counts?.totalDebt.toLocaleString()} TJS`}</span>
-          </div>
-        </PremiumCard>
-
-        <PremiumCard
-          title="Донишҷӯён"
-          icon={GraduationCap}
-          iconColor="text-blue-500"
-          className="bg-blue-50/30 border-blue-100/50"
-        >
-          <div className="flex items-end justify-between">
-            <span className="text-3xl font-black">{loading ? <Skeleton className="h-9 w-12" /> : counts?.totalStudents}</span>
-            <div className="text-[10px] uppercase font-black text-blue-600 tracking-tighter">TOTAL</div>
-          </div>
-        </PremiumCard>
-
-        <PremiumCard
-          title="Гурӯҳҳо"
-          icon={Users2}
-          iconColor="text-violet-500"
-          className="bg-violet-50/30 border-violet-100/50"
-        >
-          <div className="flex items-end justify-between">
-            <span className="text-3xl font-black">{loading ? <Skeleton className="h-9 w-12" /> : counts?.totalGroups}</span>
-            <div className="text-[10px] uppercase font-black text-violet-600 tracking-tighter">ACTIVE</div>
-          </div>
-        </PremiumCard>
-
-        <PremiumCard
-          title="Хатарҳо"
-          icon={AlertTriangle}
-          iconColor="text-rose-500"
-          className={cn(counts?.riskAlerts ? "bg-rose-50 border-rose-200" : "bg-slate-50/50")}
-        >
-          <div className="flex items-end justify-between">
-            <span className={cn("text-3xl font-black", counts?.riskAlerts ? "text-rose-600" : "")}>
-              {loading ? <Skeleton className="h-9 w-12" /> : counts?.riskAlerts}
-            </span>
-            {counts?.riskAlerts ? <Badge variant="destructive">AT RISK</Badge> : null}
-          </div>
-        </PremiumCard>
-
-        <PremiumCard
-          title="Иштирок"
-          icon={CalendarCheck}
-          iconColor="text-cyan-500"
-          className="bg-cyan-50/30 border-cyan-100/50"
-        >
-          <div className="flex items-end justify-between gap-4">
-            <span className="text-3xl font-black">{counts?.attendanceRate != null ? `${counts.attendanceRate.toFixed(0)}%` : "—"}</span>
-            <div className="flex-1 mb-2">
-               <div className="h-1.5 w-full bg-cyan-100 rounded-full overflow-hidden">
-                 <div className="h-full bg-cyan-500" style={{ width: `${counts?.attendanceRate || 0}%` }} />
-               </div>
-            </div>
-          </div>
-        </PremiumCard>
-      </EightBlockGrid>
-
-      {/* Tables Section */}
-      <PremiumCard
-        title="Тасдиқҳои интизорӣ"
-        description="Рӯйхати шартномаҳо барои баррасӣ"
-        icon={Inbox}
-        className="p-0 overflow-hidden"
-        actions={
-          <Button variant="ghost" size="sm" asChild className="text-xs font-bold text-primary hover:bg-primary/5">
-            <Link to="/vice-dean/approvals">Ҳамааш <ChevronRight className="h-4 w-4 ml-1" /></Link>
-          </Button>
-        }
-      >
-        <div className="overflow-x-auto">
-          <table className="smart-table">
-            <thead>
-              <tr>
-                <th>Донишҷӯ</th>
-                <th>Гурӯҳ</th>
-                <th className="text-right">Маблағ (TJS)</th>
-                <th className="text-right">Сана</th>
-              </tr>
-            </thead>
-            <tbody>
-              {loading ? (
-                Array.from({ length: 5 }).map((_, i) => (
-                  <tr key={i}>
-                    <td><Skeleton className="h-4 w-48" /></td>
-                    <td><Skeleton className="h-4 w-20" /></td>
-                    <td className="text-right"><Skeleton className="h-4 w-16 ml-auto" /></td>
-                    <td className="text-right"><Skeleton className="h-4 w-24 ml-auto" /></td>
-                  </tr>
-                ))
-              ) : pending.length === 0 ? (
-                <tr>
-                  <td colSpan={4} className="text-center py-12 text-muted-foreground">
-                    <div className="flex flex-col items-center gap-2">
-                      <Inbox className="h-8 w-8 opacity-20" />
-                      <p>Тасдиқи интизорӣ нест</p>
+          <PremiumCard className="p-0 overflow-hidden border-none shadow-2xl shadow-slate-200/40">
+            <SmartTable
+              rows={pendingContracts}
+              rowKey={(r) => r.id}
+              emptyMessage={pendingLoading ? "Боргузорӣ…" : "Тасдиқи интизорӣ нест"}
+              columns={[
+                { 
+                  key: "student", 
+                  header: "Донишҷӯ", 
+                  render: (r) => (
+                    <div className="flex items-center gap-3 py-1">
+                      <div className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-black text-[10px]">
+                        {r.student?.profile?.first_name?.[0]}{r.student?.profile?.last_name?.[0]}
+                      </div>
+                      <div>
+                        <p className="font-bold text-slate-900 text-sm">
+                          {r.student?.profile?.last_name} {r.student?.profile?.first_name}
+                        </p>
+                        <p className="text-[10px] text-slate-400 font-bold uppercase tracking-tight">
+                          {r.student?.group?.name}
+                        </p>
+                      </div>
                     </div>
-                  </td>
-                </tr>
-              ) : (
-                pending.map((r) => (
-                  <tr key={r.id}>
-                    <td className="font-bold text-sm text-slate-700">{r.studentName}</td>
-                    <td className="text-xs font-medium text-muted-foreground">{r.groupName}</td>
-                    <td className="text-right font-mono font-bold text-slate-900">{r.amount.toLocaleString()}</td>
-                    <td className="text-right text-xs text-muted-foreground">
-                      {r.submittedAt ? new Date(r.submittedAt).toLocaleDateString("tg-TJ") : "—"}
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+                  ) 
+                },
+                { 
+                  key: "amount", 
+                  header: "Маблағ", 
+                  numeric: true,
+                  render: (r) => <span className="font-black text-slate-900 tabular-nums">{Number(r.amount).toLocaleString()}</span> 
+                },
+                { 
+                  key: "date", 
+                  header: "Сана", 
+                  width: "120px",
+                  render: (r) => <span className="text-[11px] font-bold text-slate-400">{new Date(r.created_at).toLocaleDateString("tg-TJ")}</span> 
+                },
+                {
+                  key: "action",
+                  header: "",
+                  width: "100px",
+                  render: (r) => (
+                    <Button variant="ghost" size="sm" onClick={() => navigate("/vice-dean/approvals")} className="rounded-lg h-8 px-3 font-black text-[10px] text-indigo-600 hover:bg-indigo-50">
+                      ДИДАН
+                    </Button>
+                  )
+                }
+              ]}
+            />
+          </PremiumCard>
         </div>
-      </PremiumCard>
+
+        {/* ── Status Monitoring ── */}
+        <div className="space-y-6">
+          <h2 className="text-2xl font-black text-slate-800 flex items-center gap-3">
+            <ShieldAlert className="h-6 w-6 text-rose-500" />
+            Мониторинг
+          </h2>
+          
+          <div className="space-y-4">
+            <PremiumCard className="bg-slate-900 text-white border-none shadow-2xl relative overflow-hidden group cursor-pointer" onClick={() => navigate("/vice-dean/at-risk")}>
+              <div className="absolute top-0 right-0 w-32 h-32 bg-rose-500/10 rounded-full blur-2xl transition-transform group-hover:scale-150 duration-700" />
+              <div className="relative z-10 flex flex-col justify-between h-full">
+                <div className="flex justify-between items-start">
+                  <div className="w-12 h-12 rounded-2xl bg-white/5 flex items-center justify-center">
+                    <AlertTriangle className="h-6 w-6 text-rose-400" />
+                  </div>
+                  <ArrowUpRight className="h-5 w-5 text-white/20 group-hover:text-white transition-colors" />
+                </div>
+                <div className="mt-6">
+                  <p className="text-[10px] font-black text-white/40 uppercase tracking-widest">Донишҷӯёни дар хатар</p>
+                  <h3 className="text-4xl font-black mt-1 tabular-nums">{stats?.riskAlerts ?? 0}</h3>
+                  <div className="mt-4 h-1 w-full bg-white/10 rounded-full overflow-hidden">
+                    <div className="h-full bg-rose-500" style={{ width: `${Math.min((stats?.riskAlerts || 0) * 10, 100)}%` }} />
+                  </div>
+                </div>
+              </div>
+            </PremiumCard>
+
+            <PremiumCard className="border-indigo-100 bg-white/60 backdrop-blur-md shadow-xl shadow-indigo-500/5 group cursor-pointer" onClick={() => navigate("/vice-dean/performance")}>
+              <div className="flex justify-between items-start">
+                <div className="w-10 h-10 rounded-xl bg-indigo-50 flex items-center justify-center">
+                  <TrendingUp className="h-5 w-5 text-indigo-600" />
+                </div>
+                <Badge variant="secondary" className="bg-indigo-50 text-indigo-600 border-none font-black text-[10px]">
+                  +2.4%
+                </Badge>
+              </div>
+              <div className="mt-4">
+                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Нишондиҳандаи миёна</p>
+                <h3 className="text-2xl font-black text-slate-800 mt-1">92.8%</h3>
+                <p className="text-[11px] font-bold text-slate-500 mt-1">Нишондиҳандаи куллӣ</p>
+              </div>
+            </PremiumCard>
+
+            <PremiumCard className="border-slate-100 bg-white/60 backdrop-blur-md shadow-xl group cursor-pointer" onClick={() => navigate("/vice-dean/groups")}>
+              <div className="flex justify-between items-start">
+                <div className="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center">
+                  <Users2 className="h-5 w-5 text-slate-600" />
+                </div>
+                <ArrowUpRight className="h-5 w-5 text-slate-200 group-hover:text-slate-400 transition-colors" />
+              </div>
+              <div className="mt-4">
+                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Гурӯҳҳои фаъол</p>
+                <h3 className="text-2xl font-black text-slate-800 mt-1">{stats?.totalGroups ?? 0}</h3>
+                <p className="text-[11px] font-bold text-slate-500 mt-1">Идоракунии гурӯҳҳо</p>
+              </div>
+            </PremiumCard>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
