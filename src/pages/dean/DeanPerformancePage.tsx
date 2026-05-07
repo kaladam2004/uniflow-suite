@@ -296,14 +296,14 @@ export default function DeanPerformancePage() {
                                       <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{r.passRate?.toFixed(0) || 0}% Муваффақият</span>
                                       <span className="text-[10px] font-bold text-slate-500 tabular-nums">{r.withGrades}/{r.totalStudents}</span>
                                    </div>
-                                   <Progress 
-                                      value={r.passRate || 0} 
-                                      className="h-1.5 bg-slate-100" 
-                                      indicatorClassName={cn(
-                                         (r.passRate || 0) >= 90 ? "bg-emerald-500" :
-                                         (r.passRate || 0) >= 70 ? "bg-blue-500" : "bg-amber-500"
-                                      )}
-                                   />
+                                    <Progress 
+                                       value={r.passRate || 0} 
+                                       className={cn(
+                                         "h-1.5 bg-slate-100 [&>div]:transition-all",
+                                         (r.passRate || 0) >= 90 ? "[&>div]:bg-emerald-500" :
+                                         (r.passRate || 0) >= 70 ? "[&>div]:bg-blue-500" : "[&>div]:bg-amber-500"
+                                       )}
+                                    />
                                 </div>
                              </td>
                              <td className="py-6 px-8 text-right">

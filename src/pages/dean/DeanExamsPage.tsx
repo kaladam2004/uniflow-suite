@@ -118,8 +118,8 @@ export default function DeanExamsPage() {
   const { data: classrooms = [] } = useQuery({
     queryKey: ["all-classrooms"],
     queryFn: async () => {
-      const { data } = await supabase.from("classrooms").select("id, name").order("name");
-      return data ?? [];
+      const { data } = await supabase.from("classrooms").select("id, building, number").order("number");
+      return (data ?? []).map((c: any) => ({ id: c.id, name: `${c.building}-${c.number}` }));
     }
   });
 
