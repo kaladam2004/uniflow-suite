@@ -336,24 +336,6 @@ export default function DeanApprovalsPage() {
            </TabsContent>
         </Tabs>
 
-        {/* ── AI Summary Footer ─────────────────────────────── */}
-        <div className="premium-card p-6 bg-slate-900 text-white border-none shadow-2xl relative overflow-hidden">
-           <div className="absolute top-0 right-0 p-8 opacity-10">
-              <Sparkles className="h-20 w-20 text-indigo-400" />
-           </div>
-           <div className="flex items-start gap-4 relative z-10">
-              <div className="w-12 h-12 rounded-2xl bg-white/10 flex items-center justify-center text-indigo-300 border border-white/10 shadow-inner shrink-0">
-                 <Sparkles className="h-6 w-6" />
-              </div>
-              <div className="space-y-2">
-                 <h4 className="font-black text-[10px] uppercase tracking-[0.3em] text-indigo-300">AI Approval Summary</h4>
-                 <p className="text-xs text-indigo-100/70 leading-relaxed font-medium max-w-2xl">
-                    Айни замон {contracts.length} дархости шартнома дар навбати тасдиқ мебошад. 
-                    Шумо метавонед онҳоро якҷоя ё алоҳида баррасӣ кунед. Натиҷаҳо дар ҳолати воқеӣ нав карда мешаванд.
-                 </p>
-              </div>
-           </div>
-        </div>
 
       </div>
     </div>

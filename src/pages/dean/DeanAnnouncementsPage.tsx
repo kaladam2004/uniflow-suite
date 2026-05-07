@@ -5,8 +5,11 @@ import { SmartCard, SmartTable, SmartBadge } from "@/components/smart";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Plus, Trash2, Megaphone } from "lucide-react";
+import { Plus, Trash2, Megaphone, Pin } from "lucide-react";
 import { toast } from "sonner";
+import { cn } from "@/lib/utils";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
 
 interface Row {
   id: string;
@@ -14,56 +17,83 @@ interface Row {
   body: string;
   audience: string;
   publishedAt: string | null;
+  isPinned: boolean;
+  authorName: string;
 }
 
 export default function DeanAnnouncementsPage() {
-  const { profile, roles, user } = useAuth();
-  const facultyId = roles.find((r) => r.role === "dean" || r.role === "vice_dean")?.faculty_id;
-  
+  const { roles, user } = useAuth();
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
+  const [isPinned, setIsPinned] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   const load = async () => {
-    if (!facultyId) return;
+    const deanRole = roles.find((r) => r.role === "dean" || r.role === "vice_dean");
+    const facultyId = deanRole?.faculty_id;
+
+    if (!facultyId) {
+      setLoading(false);
+      return;
+    }
+
     try {
       setLoading(true);
       const { data, error } = await supabase
         .from("announcements")
-        .select("id, title, body, audience, published_at")
+        .select(`
+          id, title, body, audience, published_at, is_pinned,
+          profiles(first_name, last_name)
+        `)
         .eq("faculty_id", facultyId)
-        .order("created_at", { ascending: false })
-        .limit(50);
-      
-      if (error) throw error;
+        .order("is_pinned", { ascending: false })
+        .order("created_at", { ascending: false });
 
-      setRows(
-        ((data as any[]) ?? []).map((a) => ({
+      if (error) {
+        // Fallback if profiles join fails
+        const { data: simpleData, error: simpleErr } = await supabase
+          .from("announcements")
+          .select("*")
+          .eq("faculty_id", facultyId)
+          .order("created_at", { ascending: false });
+        
+        if (simpleErr) throw simpleErr;
+        setRows((simpleData || []).map(a => ({
           id: a.id,
           title: a.title,
           body: a.body,
           audience: a.audience,
           publishedAt: a.published_at,
-        }))
-      );
+          isPinned: a.is_pinned,
+          authorName: "Деканат"
+        })));
+      } else {
+        setRows((data || []).map((a: any) => ({
+          id: a.id,
+          title: a.title,
+          body: a.body,
+          audience: a.audience,
+          publishedAt: a.published_at,
+          isPinned: a.is_pinned,
+          authorName: a.profiles ? `${a.profiles.last_name} ${a.profiles.first_name}` : "Деканат"
+        })));
+      }
     } catch (e: any) {
-      toast.error("Хатогӣ ҳангоми боргузории эълонҳо: " + e.message);
+      toast.error("Хатогӣ: " + e.message);
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    void load();
-  }, [facultyId]);
+    if (roles.length > 0) void load();
+  }, [roles]);
 
   const create = async () => {
-    if (!title.trim() || !facultyId || !user?.id) {
-      toast.error("Маълумоти муаллиф ё сарлавҳа нопурра аст");
-      return;
-    }
+    const facultyId = roles.find((r) => r.role === "dean" || r.role === "vice_dean")?.faculty_id;
+    if (!title.trim() || !facultyId || !user?.id) return;
     
     setSubmitting(true);
     try {
@@ -74,17 +104,18 @@ export default function DeanAnnouncementsPage() {
         author_id: user.id,
         audience: "faculty",
         is_published: true,
+        is_pinned: isPinned,
         published_at: new Date().toISOString(),
       });
 
       if (error) throw error;
-
       toast.success("Эълон нашр шуд");
       setTitle("");
       setBody("");
+      setIsPinned(false);
       await load();
     } catch (e: any) {
-      toast.error("Хатогӣ ҳангоми нашр: " + e.message);
+      toast.error(e.message);
     } finally {
       setSubmitting(false);
     }
@@ -92,12 +123,7 @@ export default function DeanAnnouncementsPage() {
 
   const remove = async (id: string) => {
     if (!confirm("Оё мехоҳед ин эълонро нест кунед?")) return;
-    const { error } = await supabase.from("announcements").delete().eq("id", id);
-    if (error) {
-      toast.error(error.message);
-      return;
-    }
-    toast.success("Эълон нест карда шуд");
+    await supabase.from("announcements").delete().eq("id", id);
     await load();
   };
 
@@ -118,6 +144,13 @@ export default function DeanAnnouncementsPage() {
             rows={4} 
             className="border-slate-200 focus:ring-primary"
           />
+          <div className="flex items-center justify-between p-2 bg-slate-50 rounded-lg border border-slate-100">
+            <div className="flex items-center gap-2">
+              <Pin className={cn("h-4 w-4", isPinned ? "text-amber-500" : "text-slate-300")} />
+              <span className="text-xs font-bold text-slate-600">Муҳим (Pinned)</span>
+            </div>
+            <Switch checked={isPinned} onCheckedChange={setIsPinned} />
+          </div>
           <div className="flex justify-end">
             <Button 
               size="sm" 
@@ -125,7 +158,7 @@ export default function DeanAnnouncementsPage() {
               disabled={submitting || !title.trim()}
               className="bg-primary hover:bg-primary/90 text-white px-6"
             >
-              <Plus className="h-4 w-4 mr-1" /> Нашр кардан
+              {submitting ? "Нашр..." : "Нашр кардан"}
             </Button>
           </div>
         </div>
@@ -137,7 +170,7 @@ export default function DeanAnnouncementsPage() {
         tone="violet" 
         icon={Megaphone}
         action={
-          <div className="flex items-center bg-violet-100 text-violet-700 px-3 py-1 rounded-full text-xs font-black shadow-sm border border-violet-200/50">
+          <div className="flex items-center bg-violet-100 text-violet-700 px-3 py-1 rounded-full text-xs font-black">
             {rows.length} эълон
           </div>
         }
@@ -145,58 +178,37 @@ export default function DeanAnnouncementsPage() {
         <SmartTable
           rows={rows}
           rowKey={(r) => r.id}
-          emptyMessage={loading ? "Дар ҳоли боргузорӣ..." : "Ҳеҷ эълоне ёфт нашуд"}
+          emptyMessage={loading ? "Боргузорӣ..." : "Эълон ёфт нашуд"}
           columns={[
             { 
               key: "title", 
-              header: "Сарлавҳа ва Матн", 
+              header: "Сарлавҳа", 
               render: (r) => (
-                <div className="flex flex-col gap-1 py-1">
-                  <span className="font-black text-slate-800 text-sm leading-tight">{r.title}</span>
-                  <span className="text-xs text-slate-500 line-clamp-2 font-medium leading-relaxed">{r.body}</span>
+                <div className="flex flex-col py-1">
+                  <div className="flex items-center gap-2">
+                    {r.isPinned && <Pin className="h-3 w-3 text-amber-500 fill-amber-500" />}
+                    <span className="font-bold text-slate-800">{r.title}</span>
+                  </div>
+                  <span className="text-[10px] text-slate-400 line-clamp-1">{r.body}</span>
                 </div>
               ) 
             },
-            { 
-              key: "aud", 
-              header: "Аудитория", 
-              width: "120px",
-              render: (r) => (
-                <SmartBadge variant="info" className="uppercase text-[9px] tracking-widest font-bold">
-                  {r.audience === "faculty" ? "Факултет" : r.audience === "student" ? "Донишҷӯён" : r.audience === "teacher" ? "Устодон" : r.audience}
-                </SmartBadge>
-              ) 
-            },
+            { key: "aud", header: "Аудитория", render: (r) => <SmartBadge variant="info">{r.audience}</SmartBadge>, width: "110px" },
+            { key: "author", header: "Муаллиф", render: (r) => <span className="text-xs font-medium text-slate-500">{r.authorName}</span>, width: "140px" },
             {
               key: "date",
-              header: "Санаи нашр",
-              width: "130px",
-              render: (r) => (
-                <div className="flex flex-col">
-                  <span className="text-xs font-bold text-slate-600">
-                    {r.publishedAt ? new Date(r.publishedAt).toLocaleDateString("tg-TJ", { day: 'numeric', month: 'long', year: 'numeric' }) : "—"}
-                  </span>
-                  <span className="text-[10px] text-slate-400 font-mono">
-                    {r.publishedAt ? new Date(r.publishedAt).toLocaleTimeString("tg-TJ", { hour: '2-digit', minute: '2-digit' }) : ""}
-                  </span>
-                </div>
-              ),
+              header: "Сана",
+              width: "120px",
+              render: (r) => <span className="text-xs font-mono">{r.publishedAt ? new Date(r.publishedAt).toLocaleDateString("tg-TJ") : "—"}</span>,
             },
             {
               key: "actions",
               header: "",
-              width: "60px",
+              width: "50px",
               render: (r) => (
-                <div className="flex justify-end">
-                  <Button 
-                    variant="ghost" 
-                    size="icon" 
-                    className="h-9 w-9 text-rose-500 hover:bg-rose-50 hover:text-rose-600 rounded-xl transition-colors" 
-                    onClick={() => remove(r.id)}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </div>
+                <Button variant="ghost" size="icon" className="h-8 w-8 text-rose-500 hover:bg-rose-50" onClick={() => remove(r.id)}>
+                  <Trash2 className="h-4 w-4" />
+                </Button>
               )
             }
           ]}

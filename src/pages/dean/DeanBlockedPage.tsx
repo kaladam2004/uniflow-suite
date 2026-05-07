@@ -338,31 +338,6 @@ export default function DeanBlockedPage() {
           </div>
         )}
 
-        {/* ── AI Advisor ────────────────────────────────────── */}
-        <div className="premium-card p-8 bg-gradient-to-br from-indigo-600 to-violet-700 text-white border-none relative overflow-hidden mt-10">
-           <div className="absolute top-0 right-0 p-12 opacity-10 rotate-12">
-              <Sparkles className="h-32 w-32" />
-           </div>
-           <div className="relative z-10 flex flex-col md:flex-row items-center gap-8">
-              <div className="w-20 h-20 rounded-[30px] bg-white/20 backdrop-blur-md flex items-center justify-center border border-white/20 shadow-inner">
-                 <Sparkles className="h-10 w-10 text-white" />
-              </div>
-              <div className="space-y-3 flex-1">
-                 <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.3em] text-indigo-200">
-                    <div className="w-8 h-px bg-indigo-200" />
-                    AI Academic Risk Advisor
-                 </div>
-                 <h3 className="text-2xl font-black tracking-tight">Таҳлили AI-и хатарҳо</h3>
-                 <p className="text-indigo-100/80 text-sm font-medium leading-relaxed max-w-3xl">
-                    Аз ҷамъи {stats.total} донишҷӯи дар хатар буда, {stats.high} нафари онҳо хатари баланди маҳрум шудан аз имтиҳонро доранд (шартнома умуман нест). 
-                    Тавсия дода мешавад, ки бо волидайни ин донишҷӯён тавассути системаи огоҳиномаҳо тамос гиред.
-                 </p>
-              </div>
-              <Button className="h-12 px-8 rounded-2xl bg-white text-indigo-600 hover:bg-white/90 font-black text-xs uppercase tracking-widest shadow-xl">
-                 Огоҳинома фиристодан
-              </Button>
-           </div>
-        </div>
 
       </div>
     </div>
