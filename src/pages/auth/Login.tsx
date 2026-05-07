@@ -48,6 +48,7 @@ type DemoUser = {
 };
 
 const DEMO_USERS: DemoUser[] = [
+  { email: "superadmin@smartums.tj", roleKey: "super_admin", labelTg: "Супер Админ", labelRu: "Супер Админ", icon: ShieldCheck, tone: "from-rose-600 to-red-700" },
   { email: "rector@smartums.tj", roleKey: "rector", labelTg: "Ректор", labelRu: "Ректор", icon: Crown, tone: "from-amber-500 to-orange-600" },
   { email: "council@smartums.tj", roleKey: "academic_council", labelTg: "Шӯрои олимон", labelRu: "Учёный совет", icon: Briefcase, tone: "from-violet-500 to-purple-600" },
   { email: "dean@smartums.tj", roleKey: "dean", labelTg: "Декан", labelRu: "Декан", icon: Building2, tone: "from-blue-600 to-indigo-600" },
