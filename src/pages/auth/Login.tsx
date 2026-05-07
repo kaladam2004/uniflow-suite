@@ -112,6 +112,14 @@ export default function Login() {
 
   return (
     <AuthLayout title={t("auth.loginTitle")} subtitle={t("auth.loginSubtitle")}>
+      <div className="mb-4 rounded-lg border border-primary/30 bg-primary/5 p-3 text-xs">
+        <div className="flex items-center gap-2 font-bold text-primary mb-1">
+          <ShieldCheck className="h-3.5 w-3.5" />
+          {isRu ? "Супер Админ" : "Супер Админ"}
+        </div>
+        <div className="font-mono text-muted-foreground">superadmin@smartums.tj</div>
+        <div className="font-mono text-muted-foreground">Smart2026</div>
+      </div>
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         <div className="space-y-2">
           <Label htmlFor="email">{t("auth.email")}</Label>
