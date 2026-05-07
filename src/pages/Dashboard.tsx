@@ -305,7 +305,7 @@ export default function Dashboard() {
                   </div>
                 </div>
                 <div className="pt-4 border-t border-border/50 flex items-center justify-between">
-                  <span className="text-[11px] font-bold text-muted-foreground">Қарз:</span>
+                  <span className="text-[11px] font-bold text-muted-foreground">Бақияи пардохт:</span>
                   <span className="text-base font-black text-[hsl(var(--ng-rose))]">{studentData.balance.toLocaleString()} TJS</span>
                 </div>
               </div>

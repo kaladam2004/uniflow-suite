@@ -13,6 +13,7 @@ import {
   Briefcase,
   ShieldCheck,
   Settings,
+  Receipt,
 } from "lucide-react";
 import type { SmartSidebarItem } from "@/components/smart";
 
@@ -23,6 +24,7 @@ export const RECTOR_NAV: SmartSidebarItem[] = [
   { to: "/rector/performance",       label: "Натиҷаҳои таҳсил",    icon: TrendingUp,   group: "Назорат" },
   { to: "/rector/staff",             label: "Кадрҳо",              icon: Users,        group: "Назорат" },
   { to: "/rector/orders",            label: "Фармонҳо",            icon: ScrollText,   group: "Назорат" },
+  { to: "/rector/contracts",         label: "Шартномаҳо",          icon: Receipt,      group: "Назорат" },
 
   { to: "/rector/curriculum",        label: "Нақшаҳои таълимӣ",   icon: ClipboardList, group: "Академӣ" },
   { to: "/rector/calendar",          label: "Тақвими таълимӣ",    icon: CalendarDays,  group: "Академӣ" },

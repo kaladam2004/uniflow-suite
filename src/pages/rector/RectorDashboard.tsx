@@ -6,7 +6,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { SmartCard, SmartStatCard, SmartTable, SmartBadge } from "@/components/smart";
 import {
   Building2, Users, GraduationCap, TrendingUp, Award, AlertTriangle,
-  Megaphone, FileText, ChevronRight, Sparkles, Activity, Crown, BarChart3,
+  Megaphone, FileText, ChevronRight, Sparkles, Activity, Crown, BarChart3, Receipt, Plus
 } from "lucide-react";
 
 export default function RectorDashboard() {
@@ -29,23 +29,30 @@ export default function RectorDashboard() {
     queryKey: ["rector-counts"],
     queryFn: async () => {
       try {
-        const [exams, finalResults, announcements, curriculum] = await Promise.all([
+        const [exams, finalResults, announcements, curriculum, risks, contracts, balanceData] = await Promise.all([
           supabase.from("exams").select("id", { count: "exact", head: true }),
           supabase.from("final_results").select("id", { count: "exact", head: true }),
           supabase.from("announcements").select("id", { count: "exact", head: true }),
           supabase.from("curriculum_plans").select("id", { count: "exact", head: true }),
+          supabase.from("risk_alerts").select("id", { count: "exact", head: true }).eq("is_resolved", false),
+          supabase.from("student_contracts").select("id", { count: "exact", head: true }).neq("status", "paid"),
+          supabase.from("student_contracts").select("balance_amount"),
         ]);
+        
+        const totalBalance = (balanceData.data ?? []).reduce((acc, curr) => acc + (Number(curr.balance_amount) || 0), 0);
+
         return {
           exams: exams.count ?? 0,
           finalResults: finalResults.count ?? 0,
-          riskAlerts: 0,
-          contracts: 0,
+          riskAlerts: risks.count ?? 0,
+          contracts: contracts.count ?? 0,
           announcements: announcements.count ?? 0,
           curriculum: curriculum.count ?? 0,
+          totalBalance,
         };
       } catch (err) {
         console.error("Rector dashboard counts error:", err);
-        return { exams: 0, finalResults: 0, riskAlerts: 0, contracts: 0, announcements: 0, curriculum: 0 };
+        return { exams: 0, finalResults: 0, riskAlerts: 0, contracts: 0, announcements: 0, curriculum: 0, totalBalance: 0 };
       }
     },
   });
@@ -108,8 +115,12 @@ export default function RectorDashboard() {
   const { data: allRisks = [] } = useQuery({
     queryKey: ["rector-batch-risks"],
     queryFn: async () => {
-      // risk_alerts table might not exist
-      return [];
+      const { data, error } = await supabase
+        .from("risk_alerts")
+        .select("student_id, students!inner(faculty_id)")
+        .eq("is_resolved", false);
+      if (error) return [];
+      return data as any[];
     },
   });
 
@@ -140,7 +151,12 @@ export default function RectorDashboard() {
   });
 
   const facultyPerf = useMemo(() => {
-    const riskSet = new Set(allRisks.map((r) => r.student_id));
+    const riskMap = new Map<string, number>();
+    for (const r of allRisks) {
+      const facId = (r.students as any)?.faculty_id;
+      if (facId) riskMap.set(facId, (riskMap.get(facId) || 0) + 1);
+    }
+
     const gradeMap = new Map<string, { final_score: number | null; is_passed: boolean }[]>();
     for (const g of allGrades) {
       const arr = gradeMap.get(g.student_id) ?? [];
@@ -161,7 +177,7 @@ export default function RectorDashboard() {
         grades.length > 0
           ? Math.round((grades.filter((g) => g.is_passed).length / grades.length) * 100)
           : null;
-      const atRisk = studentIds.filter((sid) => riskSet.has(sid)).length;
+      const atRisk = riskMap.get(f.id) || 0;
       return {
         id: f.id,
         name: f.name_tg,
@@ -203,81 +219,103 @@ export default function RectorDashboard() {
 
   return (
     <>
-      <section className="mb-5 rounded-xl border border-[hsl(var(--sm-border))] bg-gradient-to-r from-[hsl(218_60%_22%)] via-[hsl(218_60%_28%)] to-[hsl(354_78%_42%)] p-5 text-white shadow-sm">
-        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-          <div className="space-y-1.5">
+      <section className="mb-6 rounded-[32px] border border-white/40 bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-600 p-8 text-white shadow-2xl relative overflow-hidden group">
+        <div className="absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full blur-3xl -mr-32 -mt-32 group-hover:scale-125 transition-transform duration-1000" />
+        <div className="absolute bottom-0 left-0 w-48 h-48 bg-indigo-400/20 rounded-full blur-2xl -ml-24 -mb-24" />
+        
+        <div className="relative z-10 flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+          <div className="space-y-2">
             <div className="flex items-center gap-2">
-              <Crown className="h-4 w-4 text-amber-300" />
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-white/80">
-                Дафтари ректор{semesterLabel ? ` · ${semesterLabel}` : ""}
+              <div className="p-1.5 bg-white/20 backdrop-blur-md rounded-lg border border-white/30">
+                <Crown className="h-4 w-4 text-amber-300" />
+              </div>
+              <span className="text-[10px] font-black uppercase tracking-[0.3em] text-white/80">
+                Strategic Oversight Center {semesterLabel ? ` · ${semesterLabel}` : ""}
               </span>
             </div>
-            <h2 className="text-xl font-bold tracking-tight md:text-2xl">Хуш омадед, {userName}</h2>
-            <p className="text-[13px] text-white/75">
-              Шумо тамоми факултетҳо, кадрҳо ва натиҷаҳои донишгоҳро дар як ҷой назорат мекунед.
+            <h1 className="text-3xl font-black tracking-tight md:text-4xl">
+              Хуш омадед, <span className="text-amber-200">{userName}</span>
+            </h1>
+            <p className="text-sm font-medium text-white/70 max-w-xl leading-relaxed">
+              Мудирияти стратегӣ, назорати сифати таълим ва мониторинги фаъолияти тамоми сохторҳои донишгоҳ дар як платформаи зеҳнӣ.
             </p>
           </div>
-          <div className="flex flex-wrap gap-2">
+          
+          <div className="flex flex-wrap gap-3">
             <button
               onClick={() => navigate("/rector/strategic-reports")}
-              className="rounded-md bg-white/15 px-3 py-1.5 text-[12px] font-medium backdrop-blur hover:bg-white/25 transition"
+              className="h-12 px-5 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 text-[12px] font-black uppercase tracking-widest hover:bg-white/20 transition-all flex items-center gap-2 shadow-lg"
             >
-              <BarChart3 className="mr-1 inline h-3.5 w-3.5" /> Гузориши стратегӣ
+              <BarChart3 className="h-4 w-4 text-indigo-200" /> Гузориши стратегӣ
             </button>
             <button
               onClick={() => navigate("/rector/orders")}
-              className="rounded-md bg-amber-300 px-3 py-1.5 text-[12px] font-semibold text-[hsl(218_60%_22%)] hover:bg-amber-200 transition"
+              className="h-12 px-5 rounded-2xl bg-white text-indigo-600 text-[12px] font-black uppercase tracking-widest hover:bg-white/90 transition-all shadow-xl flex items-center gap-2"
             >
-              + Фармони нав
+              <Plus className="h-4 w-4" /> Фармони нав
             </button>
           </div>
         </div>
       </section>
 
-      <section className="mb-4">
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-          <SmartStatCard label="Факултетҳо"           value={faculties.length}              icon={Building2}     tone="rose"   />
-          <SmartStatCard label="Кафедраҳо"            value={allDepts.length}               icon={GraduationCap} tone="amber"  />
+      <section className="mb-6">
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+          <SmartStatCard label="Факултетҳо"           value={faculties.length}              icon={Building2}     tone="indigo" />
           <SmartStatCard label="Донишҷӯён"            value={allStudents.length}            icon={Users}         tone="blue"   />
-          <SmartStatCard label="Профессорон"          value={allTeachers.length}            icon={Users}         tone="violet" />
-          <SmartStatCard label="GPA-и миёна"          value={totalAvgGpa || "—"}            icon={Award}         tone="green"  />
-          <SmartStatCard label="Дараҷаи муваффақият"  value={`${overallPassRate}%`}         icon={TrendingUp}    tone="cyan"   />
-          <SmartStatCard label="Хатарҳои таҳсилӣ"    value={counts?.riskAlerts ?? 0}       icon={AlertTriangle} tone="orange" />
-          <SmartStatCard label="Имтиҳонҳо"            value={counts?.exams ?? 0}            icon={FileText}      tone="slate"  />
+          <SmartStatCard label="GPA-и миёна"          value={totalAvgGpa || "—"}            icon={TrendingUp}    tone="amber"  />
+          <SmartStatCard label="Муваффақият"          value={`${overallPassRate}%`}         icon={Activity}      tone="emerald" />
+          <SmartStatCard label="Хатарҳо"              value={counts?.riskAlerts ?? 0}       icon={AlertTriangle} tone="rose"   />
+          <SmartStatCard label="Бақияи пардохт"      value={`${(counts?.totalBalance ?? 0).toLocaleString()} TJS`} icon={Receipt} tone="orange" />
+          <SmartStatCard label="Омӯзгорон"            value={allTeachers.length}            icon={Award}         tone="violet" />
+          <SmartStatCard label="Эълонҳо"              value={counts?.announcements ?? 0}    icon={Megaphone}     tone="slate"  />
         </div>
       </section>
 
-      <section className="mb-4 grid grid-cols-1 gap-3 lg:grid-cols-12">
+      <section className="mb-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
         <SmartCard
-          number={1}
-          title="Натиҷаи факултетҳо"
+          title="Нишондиҳандаҳои факултетҳо"
           flush
-          className="lg:col-span-8"
+          className="lg:col-span-8 border-none shadow-2xl shadow-slate-200/40 rounded-[32px]"
           action={
-            <button onClick={() => navigate("/rector/performance")} className="smart-btn smart-btn-ghost">
+            <button onClick={() => navigate("/rector/performance")} className="h-9 px-4 rounded-xl bg-slate-50 text-slate-600 text-[11px] font-black uppercase tracking-widest hover:bg-slate-100 transition-all flex items-center gap-2">
               Тафсилот <ChevronRight className="h-3.5 w-3.5" />
             </button>
           }
         >
           <SmartTable
             columns={[
-              { key: "n",    header: "№",           width: "40px",  render: (_: any, i: number) => <span className="text-[hsl(var(--sm-text-muted))]">{i + 1}</span> },
-              { key: "name", header: "Факултет",                    render: (r: any) => <span className="font-medium text-[hsl(var(--sm-text))]">{r.name}</span> },
-              { key: "d",    header: "Кафедра",     numeric: true,  render: (r: any) => r.departments },
-              { key: "g",    header: "Гурӯҳ",       numeric: true,  render: (r: any) => r.groups },
-              { key: "s",    header: "Донишҷӯ",     numeric: true,  render: (r: any) => r.students },
-              { key: "gpa",  header: "GPA",         numeric: true,  render: (r: any) => r.avgGpa ?? "—" },
+              { key: "n",    header: "№",           width: "40px",  render: (_: any, i: number) => <span className="text-slate-400 font-mono text-[10px]">{i + 1}</span> },
+              { key: "name", header: "Факултет",                    render: (r: any) => <span className="font-bold text-slate-800">{r.name}</span> },
+              { key: "d",    header: "Кафедра",     numeric: true,  render: (r: any) => <span className="font-semibold text-slate-600">{r.departments}</span> },
+              { key: "s",    header: "Донишҷӯ",     numeric: true,  render: (r: any) => <span className="font-semibold text-slate-600">{r.students}</span> },
+              { key: "gpa",  header: "GPA",         numeric: true,  render: (r: any) => <span className="font-black text-indigo-600">{r.avgGpa ?? "—"}</span> },
               {
-                key: "pass", header: "Муваффақият",
+                key: "pass", header: "Сифат",
                 render: (r: any) =>
                   r.passRate == null ? (
-                    <span className="text-[hsl(var(--sm-text-muted))]">—</span>
+                    <span className="text-slate-300">—</span>
                   ) : (
-                    <SmartBadge variant={r.passRate >= 75 ? "success" : r.passRate >= 50 ? "warn" : "danger"}>
-                      {r.passRate}%
-                    </SmartBadge>
+                    <div className="flex items-center gap-2">
+                      <div className="w-12 h-1 bg-slate-100 rounded-full overflow-hidden">
+                        <div 
+                          className={cn("h-full rounded-full", r.passRate >= 75 ? "bg-emerald-500" : r.passRate >= 50 ? "bg-amber-500" : "bg-rose-500")}
+                          style={{ width: `${r.passRate}%` }}
+                        />
+                      </div>
+                      <span className={cn("text-[11px] font-black", r.passRate >= 75 ? "text-emerald-600" : r.passRate >= 50 ? "text-amber-600" : "text-rose-600")}>
+                        {r.passRate}%
+                      </span>
+                    </div>
                   ),
               },
+              {
+                key: "risk", header: "Хатар", numeric: true,
+                render: (r: any) => (
+                  <SmartBadge variant={r.atRisk > 0 ? "danger" : "success"} className="rounded-lg font-black text-[10px]">
+                    {r.atRisk}
+                  </SmartBadge>
+                )
+              }
             ]}
             rows={facultyPerf}
             rowKey={(r: any) => r.id}
@@ -286,41 +324,48 @@ export default function RectorDashboard() {
         </SmartCard>
 
         <SmartCard
-          number={2}
-          title="Фармонҳо ва эълонҳо"
-          className="lg:col-span-4"
+          title="Фармонҳои охирин"
+          className="lg:col-span-4 border-none shadow-2xl shadow-slate-200/40 rounded-[32px]"
           action={
-            <button onClick={() => navigate("/rector/orders")} className="smart-btn smart-btn-ghost">
+            <button onClick={() => navigate("/rector/orders")} className="h-9 px-4 rounded-xl bg-slate-50 text-slate-600 text-[11px] font-black uppercase tracking-widest hover:bg-slate-100 transition-all flex items-center gap-2">
               Ҳама <ChevronRight className="h-3.5 w-3.5" />
             </button>
           }
         >
           {decrees.length === 0 ? (
-            <div className="py-8 text-center text-[12.5px] text-[hsl(var(--sm-text-muted))]">
-              {loadingDecrees ? "Бор шуда..." : "Ҳоло фармон нест"}
+            <div className="py-12 text-center text-xs text-slate-400 italic">
+              {loadingDecrees ? "Бор шуда истодааст..." : "Ҳоло фармон нест"}
             </div>
           ) : (
-            <ul className="space-y-2.5">
+            <div className="space-y-4">
               {decrees.map((d: any) => (
-                <li
+                <button
                   key={d.id}
-                  className="flex items-start gap-2.5 rounded-md border border-[hsl(var(--sm-border))] bg-[hsl(var(--sm-surface))] p-2.5 hover:bg-[hsl(var(--sm-surface-hover))] transition"
+                  onClick={() => navigate(`/rector/orders/${d.id}`)}
+                  className="w-full flex items-start gap-3 p-3 rounded-2xl bg-slate-50 hover:bg-slate-100 transition-all border border-transparent hover:border-slate-200 group text-left"
                 >
-                  <Megaphone className="mt-0.5 h-4 w-4 text-[hsl(218_60%_35%)]" />
+                  <div className="mt-1 h-8 w-8 rounded-xl bg-white flex items-center justify-center border border-slate-200 group-hover:scale-110 transition-transform">
+                    <Megaphone className="h-4 w-4 text-indigo-600" />
+                  </div>
                   <div className="min-w-0 flex-1">
-                    <div className="line-clamp-2 text-[12.5px] font-medium text-[hsl(var(--sm-text))]">{d.title}</div>
-                    <div className="mt-1 flex items-center gap-2 text-[10.5px] text-[hsl(var(--sm-text-muted))]">
-                      {d.category && <SmartBadge variant="info">{d.category}</SmartBadge>}
-                      <span>{new Date(d.created_at).toLocaleDateString("tg-TJ")}</span>
+                    <div className="line-clamp-2 text-xs font-bold text-slate-800 leading-relaxed">{d.title}</div>
+                    <div className="mt-1.5 flex items-center justify-between">
+                      <span className="text-[9px] font-black uppercase tracking-widest text-slate-400">
+                        {new Date(d.created_at).toLocaleDateString("ru-RU")}
+                      </span>
+                      {d.category && (
+                        <SmartBadge variant="info" className="text-[8px] font-black uppercase px-1.5 py-0 rounded-md border-slate-200 text-slate-500">
+                          {d.category}
+                        </SmartBadge>
+                      )}
                     </div>
                   </div>
-                </li>
+                </button>
               ))}
-            </ul>
+            </div>
           )}
         </SmartCard>
       </section>
-
       <section className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <ShortcutCard n={3} icon={Building2}  title="Сохтори донишгоҳ" desc="Факултетҳо, кафедраҳо, гурӯҳҳо" stat={`${faculties.length} факултет · ${allDepts.length} кафедра`}          onClick={() => navigate("/rector/faculties")} />
         <ShortcutCard n={4} icon={Users}      title="Кадрҳо"           desc="Профессорон ва кормандон"        stat={`${allTeachers.length} муаллим`}                                        onClick={() => navigate("/rector/staff")} />

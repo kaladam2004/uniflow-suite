@@ -2,7 +2,7 @@ import { LucideIcon, TrendingDown, TrendingUp, Minus } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type Tone =
-  | "blue" | "green" | "amber" | "violet" | "rose"
+  | "blue" | "green" | "emerald" | "amber" | "violet" | "rose" | "indigo"
   | "cyan" | "orange" | "slate" | "neutral" | "info";
 
 interface SmartStatCardProps {
@@ -18,9 +18,11 @@ interface SmartStatCardProps {
 const TONE: Record<Tone, { accent: string; bar: string }> = {
   blue:    { accent: "nx-accent-blue",    bar: "hsl(217,91%,60%)" },
   green:   { accent: "nx-accent-emerald", bar: "hsl(160,84%,42%)" },
+  emerald: { accent: "nx-accent-emerald", bar: "hsl(160,84%,42%)" },
   amber:   { accent: "nx-accent-amber",   bar: "hsl(38,96%,54%)"  },
   violet:  { accent: "nx-accent-violet",  bar: "hsl(263,90%,72%)" },
   rose:    { accent: "nx-accent-rose",    bar: "hsl(346,84%,61%)" },
+  indigo:  { accent: "nx-accent-indigo",  bar: "hsl(239,84%,67%)" },
   cyan:    { accent: "nx-accent-cyan",    bar: "hsl(187,92%,55%)" },
   orange:  { accent: "nx-accent-amber",   bar: "hsl(22,95%,55%)"  },
   slate:   { accent: "nx-accent-indigo",  bar: "hsl(239,84%,67%)" },

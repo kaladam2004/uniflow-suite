@@ -90,7 +90,7 @@ export default function DeanReportsPage() {
           <SmartStatCard label="GPA умумӣ" value={report?.averageGpa?.toFixed(2) ?? "—"} icon={TrendingUp} tone="green" />
           <SmartStatCard label="Хатарҳо" value={report?.riskAlerts ?? "—"} icon={AlertTriangle} tone="rose" />
           <SmartStatCard label="Тасдиқҳои интизорӣ" value={report?.pendingContracts ?? "—"} icon={Receipt} tone="amber" />
-          <SmartStatCard label="Қарзи умумӣ (TJS)" value={report?.totalDebt?.toLocaleString() ?? "—"} icon={Receipt} tone="orange" />
+          <SmartStatCard label="Бақияи пардохти умумӣ (TJS)" value={report?.totalDebt?.toLocaleString() ?? "—"} icon={Receipt} tone="orange" />
         </div>
       </SmartCard>
     </div>

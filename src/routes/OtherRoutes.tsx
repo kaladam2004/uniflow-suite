@@ -1,0 +1,225 @@
+import { lazy } from "react";
+import { Route } from "react-router-dom";
+
+// Rector
+const RectorDashboard = lazy(() => import("../pages/rector/RectorDashboard"));
+const RectorFacultiesPage = lazy(() => import("../pages/rector/RectorFacultiesPage"));
+const RectorPerformancePage = lazy(() => import("../pages/rector/RectorPerformancePage"));
+const RectorStaffPage = lazy(() => import("../pages/rector/RectorStaffPage"));
+const RectorOrdersPage = lazy(() => import("../pages/rector/RectorOrdersPage"));
+const RectorStrategicReportsPage = lazy(() => import("../pages/rector/RectorStrategicReportsPage"));
+const RectorSettingsPage = lazy(() => import("../pages/rector/RectorSettingsPage"));
+const CurriculumPlansPage = lazy(() => import("../pages/admin/CurriculumPlansPage"));
+const AcademicCalendarPage = lazy(() => import("../pages/admin/AcademicCalendarPage"));
+const ExamsPage = lazy(() => import("../pages/ExamsPage"));
+const AnnouncementsPage = lazy(() => import("../pages/AnnouncementsPage"));
+const TranscriptPage = lazy(() => import("../pages/TranscriptPage"));
+const RatingPeriodsPage = lazy(() => import("../pages/RatingPeriodsPage"));
+const AIAssistantPage = lazy(() => import("../pages/_shared/AIAssistantPage"));
+const ProfilePage = lazy(() => import("../pages/ProfilePage"));
+
+// Academic Council
+const AcademicCouncilDashboard = lazy(() => import("../pages/AcademicCouncilDashboard"));
+const AcademicCouncilSubjectsPage = lazy(() => import("../pages/academic-council/AcademicCouncilSubjectsPage"));
+const AcademicCouncilSchedulePage = lazy(() => import("../pages/academic-council/AcademicCouncilSchedulePage"));
+const AcademicCouncilSyllabiPage = lazy(() => import("../pages/academic-council/AcademicCouncilSyllabiPage"));
+const AcademicCouncilExamsPage = lazy(() => import("../pages/academic-council/AcademicCouncilExamsPage"));
+const ResultsPage = lazy(() => import("../pages/ResultsPage"));
+const NotificationsPage = lazy(() => import("../pages/NotificationsPage"));
+
+// HoD
+const HeadOfDepartmentPage = lazy(() => import("../pages/HeadOfDepartmentPage"));
+const HodTeachersPage = lazy(() => import("../pages/head-of-department/HodTeachersPage"));
+const HodLoadsPage = lazy(() => import("../pages/head-of-department/HodLoadsPage"));
+const HodSyllabiPage = lazy(() => import("../pages/head-of-department/HodSyllabiPage"));
+const HodSubjectsPage = lazy(() => import("../pages/head-of-department/HodSubjectsPage"));
+const HodPerformancePage = lazy(() => import("../pages/head-of-department/HodPerformancePage"));
+const HodCurriculumPage = lazy(() => import("../pages/head-of-department/HodCurriculumPage"));
+const HodExamsPage = lazy(() => import("../pages/head-of-department/HodExamsPage"));
+const HodSchedulePage = lazy(() => import("../pages/head-of-department/HodSchedulePage"));
+const HodJournalsPage = lazy(() => import("../pages/head-of-department/HodJournalsPage"));
+const HodReportsPage = lazy(() => import("../pages/head-of-department/HodReportsPage"));
+const HodAIAssistantPage = lazy(() => import("../pages/head-of-department/HodAIAssistantPage"));
+
+// Curator
+const CuratorDashboardPage = lazy(() => import("../pages/CuratorDashboardPage"));
+const CuratorStudentsPage = lazy(() => import("../pages/curator/CuratorStudentsPage"));
+const CuratorAttendancePage = lazy(() => import("../pages/curator/CuratorAttendancePage"));
+const CuratorSchedulePage = lazy(() => import("../pages/curator/CuratorSchedulePage"));
+const CuratorJournalPage = lazy(() => import("../pages/curator/CuratorJournalPage"));
+const CuratorHomeworkPage = lazy(() => import("../pages/curator/CuratorHomeworkPage"));
+const CuratorRatingsPage = lazy(() => import("../pages/curator/CuratorRatingsPage"));
+const SmartProfileRouter = lazy(() => import("../pages/_shared/SmartProfileRouter"));
+
+// Registrar
+const RegistrarPage = lazy(() => import("../pages/RegistrarPage"));
+const RegistrarAdmissionPage = lazy(() => import("../pages/registrar/RegistrarAdmissionPage"));
+const RegistrarOrdersPage = lazy(() => import("../pages/registrar/RegistrarOrdersPage"));
+const RegistrarArchivesPage = lazy(() => import("../pages/registrar/RegistrarArchivesPage"));
+const StudentsPage = lazy(() => import("../pages/admin/StudentsPage"));
+const FacultiesPage = lazy(() => import("../pages/admin/FacultiesPage"));
+const GroupsPage = lazy(() => import("../pages/admin/GroupsPage"));
+const ContractsPage = lazy(() => import("../pages/ContractsPage"));
+
+// Librarian
+const LibrarianDashboard = lazy(() => import("../pages/LibrarianDashboard"));
+const LibrarianSubmissionsPage = lazy(() => import("../pages/librarian/LibrarianSubmissionsPage"));
+const LibrarianLoansPage = lazy(() => import("../pages/librarian/LibrarianLoansPage"));
+const LibrarianReadersPage = lazy(() => import("../pages/librarian/LibrarianReadersPage"));
+const LibrarianReportsPage = lazy(() => import("../pages/librarian/LibrarianReportsPage"));
+const LibrarianBooksPage = lazy(() => import("../pages/librarian/LibrarianBooksPage"));
+const LibraryAIChatPage = lazy(() => import("../pages/library/LibraryAIChatPage"));
+const LibraryPage = lazy(() => import("../pages/LibraryPage"));
+
+// Dormitory
+const DormitoryManagerDashboard = lazy(() => import("../pages/DormitoryManagerDashboard"));
+const DormitoryBuildingsPage = lazy(() => import("../pages/dormitory/DormitoryBuildingsPage"));
+const DormitoryRoomsPage = lazy(() => import("../pages/dormitory/DormitoryRoomsPage"));
+const DormitoryResidentsPage = lazy(() => import("../pages/dormitory/DormitoryResidentsPage"));
+const DormitoryApplicationsPage = lazy(() => import("../pages/dormitory/DormitoryApplicationsPage"));
+const DormitoryPaymentsPage = lazy(() => import("../pages/dormitory/DormitoryPaymentsPage"));
+
+// Exam Manager
+const ExamManagerDashboard = lazy(() => import("../pages/ExamManagerDashboard"));
+const ExamSessionsPage = lazy(() => import("../pages/exam-manager/ExamSessionsPage"));
+const ExamSchedulePage = lazy(() => import("../pages/exam-manager/ExamSchedulePage"));
+const ExamEligibilityPage = lazy(() => import("../pages/exam-manager/ExamEligibilityPage"));
+const ExamOralEntryPage = lazy(() => import("../pages/exam-manager/ExamOralEntryPage"));
+const ExamRetakesPage = lazy(() => import("../pages/exam-manager/ExamRetakesPage"));
+const ExamExportsPage = lazy(() => import("../pages/exam-manager/ExamExportsPage"));
+const ClassroomsPage = lazy(() => import("../pages/admin/ClassroomsPage"));
+const RolePlaceholderPage = lazy(() => import("../pages/_shared/RolePlaceholderPage"));
+
+// Test Center
+const TestCenterDashboard = lazy(() => import("../pages/TestCenterDashboard"));
+const TestCenterSessionsPage = lazy(() => import("../pages/test-center/TestCenterSessionsPage"));
+const TestCenterStudentsPage = lazy(() => import("../pages/test-center/TestCenterStudentsPage"));
+const TestCenterAnalyticsPage = lazy(() => import("../pages/test-center/TestCenterAnalyticsPage"));
+const TeacherQuizListPage = lazy(() => import("../pages/teacher/TeacherQuizListPage"));
+const TeacherQuizBuilderPage = lazy(() => import("../pages/teacher/TeacherQuizBuilderPage"));
+
+export const OtherRoutes = (
+  <>
+    {/* Rector */}
+    <Route path="/rector"                     element={<RectorDashboard />} />
+    <Route path="/rector/faculties"           element={<RectorFacultiesPage />} />
+    <Route path="/rector/performance"         element={<RectorPerformancePage />} />
+    <Route path="/rector/staff"               element={<RectorStaffPage />} />
+    <Route path="/rector/orders"              element={<RectorOrdersPage />} />
+    <Route path="/rector/strategic-reports"   element={<RectorStrategicReportsPage />} />
+    <Route path="/rector/curriculum"          element={<CurriculumPlansPage />} />
+    <Route path="/rector/calendar"            element={<AcademicCalendarPage />} />
+    <Route path="/rector/exams"               element={<ExamsPage />} />
+    <Route path="/rector/announcements"       element={<AnnouncementsPage />} />
+    <Route path="/rector/transcript"          element={<TranscriptPage />} />
+    <Route path="/rector/contracts"           element={<ContractsPage />} />
+    <Route path="/rector/settings"            element={<RectorSettingsPage />} />
+    <Route path="/rector/rating-periods"      element={<RatingPeriodsPage />} />
+    <Route path="/rector/ai-assistant"        element={<AIAssistantPage />} />
+    <Route path="/rector/profile"             element={<ProfilePage />} />
+
+    {/* Academic Council */}
+    <Route path="/academic-council"                   element={<AcademicCouncilDashboard />} />
+    <Route path="/academic-council/curriculum"        element={<CurriculumPlansPage />} />
+    <Route path="/academic-council/syllabi"           element={<AcademicCouncilSyllabiPage />} />
+    <Route path="/academic-council/subjects"          element={<AcademicCouncilSubjectsPage />} />
+    <Route path="/academic-council/exams"             element={<AcademicCouncilExamsPage />} />
+    <Route path="/academic-council/results"           element={<ResultsPage />} />
+    <Route path="/academic-council/calendar"          element={<AcademicCouncilSchedulePage />} />
+    <Route path="/academic-council/announcements"     element={<AnnouncementsPage />} />
+    <Route path="/academic-council/notifications"     element={<NotificationsPage />} />
+    <Route path="/academic-council/profile"           element={<ProfilePage />} />
+
+    {/* HoD */}
+    <Route path="/hod"                  element={<HeadOfDepartmentPage />} />
+    <Route path="/hod/teachers"         element={<HodTeachersPage />} />
+    <Route path="/hod/loads"            element={<HodLoadsPage />} />
+    <Route path="/hod/syllabi"          element={<HodSyllabiPage />} />
+    <Route path="/hod/subjects"         element={<HodSubjectsPage />} />
+    <Route path="/hod/curriculum"       element={<HodCurriculumPage />} />
+    <Route path="/hod/performance"      element={<HodPerformancePage />} />
+    <Route path="/hod/exams"            element={<HodExamsPage />} />
+    <Route path="/hod/schedule"         element={<HodSchedulePage />} />
+    <Route path="/hod/journals"         element={<HodJournalsPage />} />
+    <Route path="/hod/reports"          element={<HodReportsPage />} />
+    <Route path="/hod/announcements"    element={<AnnouncementsPage />} />
+    <Route path="/hod/ai-assistant"     element={<HodAIAssistantPage />} />
+    <Route path="/hod/profile"          element={<ProfilePage />} />
+
+    {/* Curator */}
+    <Route path="/curator"                  element={<CuratorDashboardPage />} />
+    <Route path="/curator/students"         element={<CuratorStudentsPage />} />
+    <Route path="/curator/attendance"       element={<CuratorAttendancePage />} />
+    <Route path="/curator/performance"      element={<CuratorRatingsPage />} />
+    <Route path="/curator/schedule"         element={<CuratorSchedulePage />} />
+    <Route path="/curator/homework"         element={<CuratorHomeworkPage />} />
+    <Route path="/curator/journal"          element={<CuratorJournalPage />} />
+    <Route path="/curator/profile"          element={<SmartProfileRouter />} />
+
+    {/* Registrar */}
+    <Route path="/registrar"                element={<RegistrarPage />} />
+    <Route path="/registrar/admission"      element={<RegistrarAdmissionPage />} />
+    <Route path="/registrar/students"       element={<StudentsPage />} />
+    <Route path="/registrar/orders"         element={<RegistrarOrdersPage />} />
+    <Route path="/registrar/archives"       element={<RegistrarArchivesPage />} />
+    <Route path="/registrar/transcripts"    element={<TranscriptPage />} />
+    <Route path="/registrar/contracts"      element={<ContractsPage />} />
+    <Route path="/registrar/groups"         element={<GroupsPage />} />
+    <Route path="/registrar/faculties"      element={<FacultiesPage />} />
+    <Route path="/registrar/announcements"  element={<AnnouncementsPage />} />
+    <Route path="/registrar/notifications"  element={<NotificationsPage />} />
+    <Route path="/registrar/ai-assistant"   element={<AIAssistantPage />} />
+    <Route path="/registrar/profile"        element={<ProfilePage />} />
+
+    {/* Librarian */}
+    <Route path="/librarian"                element={<LibrarianDashboard />} />
+    <Route path="/librarian/catalog"        element={<LibraryPage />} />
+    <Route path="/librarian/books"          element={<LibrarianBooksPage />} />
+    <Route path="/librarian/ai-chat"        element={<LibraryAIChatPage />} />
+    <Route path="/librarian/submissions"    element={<LibrarianSubmissionsPage />} />
+    <Route path="/librarian/loans"          element={<LibrarianLoansPage />} />
+    <Route path="/librarian/readers"        element={<LibrarianReadersPage />} />
+    <Route path="/librarian/reports"        element={<LibrarianReportsPage />} />
+    <Route path="/librarian/announcements"  element={<AnnouncementsPage />} />
+    <Route path="/librarian/notifications"  element={<NotificationsPage />} />
+    <Route path="/librarian/profile"        element={<ProfilePage />} />
+
+    {/* Dormitory */}
+    <Route path="/dormitory-manager"                    element={<DormitoryManagerDashboard />} />
+    <Route path="/dormitory-manager/buildings"          element={<DormitoryBuildingsPage />} />
+    <Route path="/dormitory-manager/rooms"              element={<DormitoryRoomsPage />} />
+    <Route path="/dormitory-manager/residents"          element={<DormitoryResidentsPage />} />
+    <Route path="/dormitory-manager/applications"       element={<DormitoryApplicationsPage />} />
+    <Route path="/dormitory-manager/payments"           element={<DormitoryPaymentsPage />} />
+    <Route path="/dormitory-manager/announcements"      element={<AnnouncementsPage />} />
+    <Route path="/dormitory-manager/notifications"      element={<NotificationsPage />} />
+    <Route path="/dormitory-manager/profile"            element={<ProfilePage />} />
+
+    {/* Exam Manager */}
+    <Route path="/exam-manager"                 element={<ExamManagerDashboard />} />
+    <Route path="/exam-manager/sessions"        element={<ExamSessionsPage />} />
+    <Route path="/exam-manager/schedule"        element={<ExamSchedulePage />} />
+    <Route path="/exam-manager/results"         element={<ResultsPage />} />
+    <Route path="/exam-manager/eligibility"     element={<ExamEligibilityPage />} />
+    <Route path="/exam-manager/oral-entry"      element={<ExamOralEntryPage />} />
+    <Route path="/exam-manager/retakes"         element={<ExamRetakesPage />} />
+    <Route path="/exam-manager/exports"         element={<ExamExportsPage />} />
+    <Route path="/exam-manager/proctors"        element={<RolePlaceholderPage title="Прокторҳо" />} />
+    <Route path="/exam-manager/halls"           element={<ClassroomsPage />} />
+    <Route path="/exam-manager/reports"         element={<ExamExportsPage />} />
+    <Route path="/exam-manager/announcements"   element={<AnnouncementsPage />} />
+    <Route path="/exam-manager/notifications"   element={<NotificationsPage />} />
+    <Route path="/exam-manager/profile"         element={<ProfilePage />} />
+
+    {/* Test Center */}
+    <Route path="/test-center"                  element={<TestCenterDashboard />} />
+    <Route path="/test-center/quizzes"          element={<TeacherQuizListPage />} />
+    <Route path="/test-center/ai-builder"       element={<TeacherQuizBuilderPage />} />
+    <Route path="/test-center/sessions"         element={<TestCenterSessionsPage />} />
+    <Route path="/test-center/students"         element={<TestCenterStudentsPage />} />
+    <Route path="/test-center/analytics"        element={<TestCenterAnalyticsPage />} />
+    <Route path="/test-center/announcements"    element={<AnnouncementsPage />} />
+    <Route path="/test-center/notifications"    element={<NotificationsPage />} />
+    <Route path="/test-center/profile"          element={<ProfilePage />} />
+  </>
+);

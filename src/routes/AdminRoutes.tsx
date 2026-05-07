@@ -1,0 +1,66 @@
+import { lazy } from "react";
+import { Route } from "react-router-dom";
+
+const SuperAdminDashboard = lazy(() => import("../pages/super-admin/SuperAdminDashboard"));
+const UsersPage = lazy(() => import("../pages/admin/UsersPage"));
+const RolesPage = lazy(() => import("../pages/admin/RolesPage"));
+const FacultiesPage = lazy(() => import("../pages/admin/FacultiesPage"));
+const DepartmentsPage = lazy(() => import("../pages/admin/DepartmentsPage"));
+const GroupsPage = lazy(() => import("../pages/admin/GroupsPage"));
+const ClassroomsPage = lazy(() => import("../pages/admin/ClassroomsPage"));
+const SubjectsPage = lazy(() => import("../pages/admin/SubjectsPage"));
+const CurriculumPlansPage = lazy(() => import("../pages/admin/CurriculumPlansPage"));
+const SyllabusPage = lazy(() => import("../pages/SyllabusPage"));
+const HomeworkPage = lazy(() => import("../pages/HomeworkPage"));
+const SchedulePage = lazy(() => import("../pages/SchedulePage"));
+const JournalPage = lazy(() => import("../pages/JournalPage"));
+const RatingsPage = lazy(() => import("../pages/RatingsPage"));
+const ExamsPage = lazy(() => import("../pages/ExamsPage"));
+const ResultsPage = lazy(() => import("../pages/ResultsPage"));
+const ContractsPage = lazy(() => import("../pages/ContractsPage"));
+const LibraryPage = lazy(() => import("../pages/LibraryPage"));
+const DormitoryPage = lazy(() => import("../pages/DormitoryPage"));
+const AnnouncementsPage = lazy(() => import("../pages/AnnouncementsPage"));
+const AuditLogsPage = lazy(() => import("../pages/admin/AuditLogsPage"));
+const AcademicCalendarPage = lazy(() => import("../pages/admin/AcademicCalendarPage"));
+const ApprovalInboxPage = lazy(() => import("../pages/admin/ApprovalInboxPage"));
+const ImportExportPage = lazy(() => import("../pages/admin/ImportExportPage"));
+const AISettingsPage = lazy(() => import("../pages/admin/AISettingsPage"));
+const SettingsPage = lazy(() => import("../pages/admin/SettingsPage"));
+const SystemBackupPage = lazy(() => import("../pages/super-admin/SystemBackupPage"));
+const AIAssistantPage = lazy(() => import("../pages/_shared/AIAssistantPage"));
+const ProfilePage = lazy(() => import("../pages/ProfilePage"));
+
+export const AdminRoutes = (
+  <>
+    <Route path="/super-admin"                element={<SuperAdminDashboard />} />
+    <Route path="/super-admin/users"          element={<UsersPage />} />
+    <Route path="/super-admin/roles"          element={<RolesPage />} />
+    <Route path="/super-admin/faculties"      element={<FacultiesPage />} />
+    <Route path="/super-admin/departments"    element={<DepartmentsPage />} />
+    <Route path="/super-admin/groups"         element={<GroupsPage />} />
+    <Route path="/super-admin/classrooms"     element={<ClassroomsPage />} />
+    <Route path="/super-admin/subjects"       element={<SubjectsPage />} />
+    <Route path="/super-admin/curriculum"     element={<CurriculumPlansPage />} />
+    <Route path="/super-admin/syllabus"       element={<SyllabusPage />} />
+    <Route path="/super-admin/homework"       element={<HomeworkPage />} />
+    <Route path="/super-admin/schedule"       element={<SchedulePage />} />
+    <Route path="/super-admin/journal"        element={<JournalPage />} />
+    <Route path="/super-admin/ratings"        element={<RatingsPage />} />
+    <Route path="/super-admin/exams"          element={<ExamsPage />} />
+    <Route path="/super-admin/results"        element={<ResultsPage />} />
+    <Route path="/super-admin/contracts"      element={<ContractsPage />} />
+    <Route path="/super-admin/library"        element={<LibraryPage />} />
+    <Route path="/super-admin/dormitory"      element={<DormitoryPage />} />
+    <Route path="/super-admin/announcements"  element={<AnnouncementsPage />} />
+    <Route path="/super-admin/audit-logs"     element={<AuditLogsPage />} />
+    <Route path="/super-admin/calendar"       element={<AcademicCalendarPage />} />
+    <Route path="/super-admin/approvals"      element={<ApprovalInboxPage />} />
+    <Route path="/super-admin/import-export"  element={<ImportExportPage />} />
+    <Route path="/super-admin/ai-settings"    element={<AISettingsPage />} />
+    <Route path="/super-admin/settings"       element={<SettingsPage />} />
+    <Route path="/super-admin/backup"         element={<SystemBackupPage />} />
+    <Route path="/super-admin/ai-assistant"   element={<AIAssistantPage />} />
+    <Route path="/super-admin/profile"        element={<ProfilePage />} />
+  </>
+);

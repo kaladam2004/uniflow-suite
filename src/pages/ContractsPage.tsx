@@ -254,7 +254,7 @@ export default function ContractsPage() {
           <div className="row"><span className="label">Ҳолати шартнома:</span><span className="value">{statusLabel(myContract?.status ?? "not_submitted")}</span></div>
           <div className="row"><span className="label">Маблағи умумӣ:</span><span className="value">{myContract?.amount?.toLocaleString() || "0"} {myContract?.currency}</span></div>
           <div className="row"><span className="label">Пардохт шудааст:</span><span className="value">{myContract?.paid_amount?.toLocaleString() || "0"} {myContract?.currency}</span></div>
-          <div className="row"><span className="label">Қарзи боқимонда:</span><span className="value">{myContract?.balance_amount?.toLocaleString() || "0"} {myContract?.currency}</span></div>
+          <div className="row"><span className="label">Бақияи пардохт:</span><span className="value">{myContract?.balance_amount?.toLocaleString() || "0"} {myContract?.currency}</span></div>
           <div className="stamp">ТАСДИҚ<br/>ЗАМДЕКАН</div>
           <div className="footer">Санаи чоп: {new Date().toLocaleDateString("tg-TJ")} • Smart UMS</div>
         </div>
@@ -278,7 +278,7 @@ export default function ContractsPage() {
           </PremiumCard>
 
           <PremiumCard className="p-6">
-            <p className="text-[10px] font-bold uppercase tracking-wider mb-1 text-destructive">Қарзи боқимонда</p>
+            <p className="text-[10px] font-bold uppercase tracking-wider mb-1 text-destructive">Бақияи пардохт</p>
             <h3 className="text-3xl font-black text-foreground">{myContract?.balance_amount?.toLocaleString() || "0"} <span className="text-sm font-normal text-muted-foreground">{myContract?.currency}</span></h3>
             <div className="mt-4 flex items-center gap-1.5 text-destructive font-bold text-[10px] uppercase tracking-wider">
               <AlertTriangle className="h-3.5 w-3.5" /> Лутфан сари вақт пардохт кунед
@@ -466,7 +466,7 @@ export default function ContractsPage() {
                     <th>{t("students.fullName")}</th>
                     <th>{t("students.group")}</th>
                     <th>Шартнома</th>
-                    <th>Пардохт/Қарз</th>
+                    <th>Пардохт/Бақия</th>
                     <th>{t("common.status")}</th>
                     <th className="text-right">{t("common.actions")}</th>
                   </tr>
@@ -497,7 +497,7 @@ export default function ContractsPage() {
                               <span className="text-emerald-600">{c.paid_amount} {c.currency}</span>
                             </div>
                             <div className="flex justify-between text-[10px] font-bold">
-                              <span className="text-muted-foreground">Қарз:</span>
+                              <span className="text-muted-foreground">Бақия:</span>
                               <span className="text-destructive">{c.balance_amount} {c.currency}</span>
                             </div>
                           </div>

@@ -97,15 +97,15 @@ export function SmartTopbar({ onSearchClick }: { onSearchClick?: () => void } = 
       <button
         type="button"
         onClick={onSearchClick}
-        className="relative group flex h-9 flex-1 max-w-md items-center gap-3 rounded-xl border border-white/5 bg-white/[0.03] px-4 text-left text-[13px] text-white/40 transition-all duration-300 hover:bg-white/[0.06] hover:border-white/10"
+        className="relative group flex h-9 flex-1 max-w-md items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 text-left text-[13px] text-slate-400 transition-all duration-300 hover:bg-slate-100 hover:border-slate-300"
       >
-        <Search className="h-4 w-4 text-white/20 group-hover:text-[hsl(var(--nx-indigo))] transition-colors" strokeWidth={2.5} />
+        <Search className="h-4 w-4 text-slate-300 group-hover:text-indigo-600 transition-colors" strokeWidth={2.5} />
         <span className="flex-1 truncate font-medium">
           {lang === "ru" ? "Поиск по системе..." : "Ҷустуҷӯ дар система..."}
         </span>
         <div className="hidden sm:flex items-center gap-1 opacity-40">
-          <kbd className="h-5 px-1.5 rounded border border-white/10 bg-white/5 font-mono text-[9px] font-bold">⌘</kbd>
-          <kbd className="h-5 px-1.5 rounded border border-white/10 bg-white/5 font-mono text-[9px] font-bold">K</kbd>
+          <kbd className="h-5 px-1.5 rounded border border-slate-200 bg-white font-mono text-[9px] font-bold">⌘</kbd>
+          <kbd className="h-5 px-1.5 rounded border border-slate-200 bg-white font-mono text-[9px] font-bold">K</kbd>
         </div>
       </button>
 
@@ -113,28 +113,28 @@ export function SmartTopbar({ onSearchClick }: { onSearchClick?: () => void } = 
 
       {/* Date / time - Premium Minimal */}
       <div className="hidden items-center gap-6 lg:flex">
-        <div className="flex items-center gap-2 text-[12px] font-bold text-white/30 uppercase tracking-widest">
+        <div className="flex items-center gap-2 text-[12px] font-bold text-slate-400 uppercase tracking-widest">
           <CalendarIcon className="h-3.5 w-3.5 opacity-50" strokeWidth={2.5} />
           <span>{dateStr}</span>
         </div>
-        <div className="flex items-center gap-2 text-[12px] font-black text-[hsl(var(--nx-indigo))] tracking-widest">
+        <div className="flex items-center gap-2 text-[12px] font-black text-indigo-600 tracking-widest">
           <Clock className="h-3.5 w-3.5 opacity-50" strokeWidth={2.5} />
           <span className="font-mono tabular-nums">{timeStr}</span>
         </div>
       </div>
 
-      <div className="h-4 w-px bg-white/5 mx-2 hidden lg:block" />
+      <div className="h-4 w-px bg-slate-200 mx-2 hidden lg:block" />
 
       {/* Language switcher - Modern Toggle */}
-      <div className="flex items-center p-0.5 rounded-xl border border-white/5 bg-white/[0.02]">
+      <div className="flex items-center p-0.5 rounded-xl border border-slate-200 bg-slate-100">
         <button
           type="button"
           onClick={() => switchLang("tg")}
           className={cn(
             "px-3 py-1 text-[10px] font-black tracking-tighter rounded-lg transition-all duration-300",
             lang === "tg"
-              ? "bg-[hsl(var(--nx-indigo))] text-white shadow-[0_0_15px_hsla(239,84%,67%,0.4)]"
-              : "text-white/30 hover:text-white/60"
+              ? "bg-indigo-600 text-white shadow-sm"
+              : "text-slate-400 hover:text-slate-600"
           )}
         >
           TJ
@@ -145,8 +145,8 @@ export function SmartTopbar({ onSearchClick }: { onSearchClick?: () => void } = 
           className={cn(
             "px-3 py-1 text-[10px] font-black tracking-tighter rounded-lg transition-all duration-300",
             lang === "ru"
-              ? "bg-[hsl(var(--nx-indigo))] text-white shadow-[0_0_15px_hsla(239,84%,67%,0.4)]"
-              : "text-white/30 hover:text-white/60"
+              ? "bg-indigo-600 text-white shadow-sm"
+              : "text-slate-400 hover:text-slate-600"
           )}
         >
           RU
@@ -157,7 +157,7 @@ export function SmartTopbar({ onSearchClick }: { onSearchClick?: () => void } = 
       <button
         type="button"
         onClick={() => navigate(notificationsPathFor(primaryRole))}
-        className="relative group grid h-9 w-9 place-items-center rounded-xl border border-white/5 bg-white/[0.02] text-white/40 hover:text-white hover:bg-white/[0.06] transition-all duration-300"
+        className="relative group grid h-9 w-9 place-items-center rounded-xl border border-slate-200 bg-slate-50 text-slate-400 hover:text-indigo-600 hover:bg-slate-100 transition-all duration-300"
         aria-label="Notifications"
       >
         <Bell className="h-4 w-4 group-hover:scale-110 transition-transform" strokeWidth={2} />
@@ -173,46 +173,46 @@ export function SmartTopbar({ onSearchClick }: { onSearchClick?: () => void } = 
         <DropdownMenuTrigger asChild>
           <button
             type="button"
-            className="flex items-center gap-3 rounded-xl border border-white/5 bg-white/[0.02] p-1.5 pr-3 hover:bg-white/[0.06] hover:border-white/10 transition-all duration-300"
+            className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-1.5 pr-3 hover:bg-slate-100 hover:border-slate-300 transition-all duration-300"
           >
-            <div className="relative h-7 w-7 shrink-0 rounded-lg border border-white/10 bg-gradient-to-br from-white/10 to-transparent p-0.5">
+            <div className="relative h-7 w-7 shrink-0 rounded-lg border border-slate-200 bg-white p-0.5">
               {profile?.avatar_url ? (
                 <img src={profile.avatar_url} alt={displayName} className="h-full w-full rounded-md object-cover" />
               ) : (
-                <div className="flex h-full w-full items-center justify-center text-[10px] font-black text-white/80 uppercase">
+                <div className="flex h-full w-full items-center justify-center text-[10px] font-black text-slate-400 uppercase">
                   {initials}
                 </div>
               )}
             </div>
             <div className="hidden lg:block text-left">
-              <div className="truncate text-[12px] font-bold text-white tracking-tight leading-none">
+              <div className="truncate text-[12px] font-bold text-slate-900 tracking-tight leading-none">
                 {displayName}
               </div>
-              <div className="truncate text-[9px] font-black text-white/30 uppercase tracking-[0.1em] mt-1">
+              <div className="truncate text-[9px] font-black text-slate-400 uppercase tracking-[0.1em] mt-1">
                 {primaryRole ? t(`roles.${primaryRole}`) : "Корбар"}
               </div>
             </div>
           </button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-64 bg-[#0D1120]/90 backdrop-blur-2xl border-white/5 shadow-2xl p-2 rounded-2xl">
+        <DropdownMenuContent align="end" className="w-64 bg-white border border-slate-200 shadow-xl p-2 rounded-2xl">
           <DropdownMenuLabel className="px-3 py-3">
             <div className="flex flex-col gap-1">
-              <span className="text-sm font-bold text-white">{displayName}</span>
-              <span className="text-[11px] font-medium text-white/40">{user?.email}</span>
+              <span className="text-sm font-bold text-slate-900">{displayName}</span>
+              <span className="text-[11px] font-medium text-slate-500">{user?.email}</span>
             </div>
           </DropdownMenuLabel>
-          <DropdownMenuSeparator className="bg-white/5 mx-1" />
+          <DropdownMenuSeparator className="bg-slate-100 mx-1" />
           <div className="space-y-0.5 mt-1">
-            <DropdownMenuItem onClick={() => navigate(profilePathFor(primaryRole))} className="rounded-xl px-3 py-2 text-white/70 focus:bg-white/5 focus:text-white transition-colors cursor-pointer">
+            <DropdownMenuItem onClick={() => navigate(profilePathFor(primaryRole))} className="rounded-xl px-3 py-2 text-slate-600 focus:bg-slate-50 transition-colors cursor-pointer">
               <UserIcon className="mr-3 h-4 w-4 opacity-40" />
               <span className="text-xs font-semibold">{t("common.profile") || "Профил"}</span>
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => navigate(notificationsPathFor(primaryRole))} className="rounded-xl px-3 py-2 text-white/70 focus:bg-white/5 focus:text-white transition-colors cursor-pointer">
+            <DropdownMenuItem onClick={() => navigate(notificationsPathFor(primaryRole))} className="rounded-xl px-3 py-2 text-slate-600 focus:bg-slate-50 transition-colors cursor-pointer">
               <Bell className="mr-3 h-4 w-4 opacity-40" />
               <span className="text-xs font-semibold">{t("nav.notifications") || "Огоҳиҳо"}</span>
             </DropdownMenuItem>
             {primaryRole === "super_admin" && (
-              <DropdownMenuItem onClick={() => navigate("/admin/settings")} className="rounded-xl px-3 py-2 text-white/70 focus:bg-white/5 focus:text-white transition-colors cursor-pointer">
+              <DropdownMenuItem onClick={() => navigate("/admin/settings")} className="rounded-xl px-3 py-2 text-slate-600 focus:bg-slate-50 transition-colors cursor-pointer">
                 <Settings className="mr-3 h-4 w-4 opacity-40" />
                 <span className="text-xs font-semibold">{t("nav.settings") || "Танзимот"}</span>
               </DropdownMenuItem>
@@ -221,8 +221,8 @@ export function SmartTopbar({ onSearchClick }: { onSearchClick?: () => void } = 
             {/* Role Switcher */}
             {roles.length > 1 && (
               <>
-                <DropdownMenuSeparator className="bg-white/5 mx-1" />
-                <DropdownMenuLabel className="px-3 py-2 text-[10px] font-black text-white/30 uppercase tracking-[0.15em]">
+                <DropdownMenuSeparator className="bg-slate-100 mx-1" />
+                <DropdownMenuLabel className="px-3 py-2 text-[10px] font-black text-slate-400 uppercase tracking-[0.15em]">
                   {t("common.switchRole") || "Ивази нақш"}
                 </DropdownMenuLabel>
                 {roles.map((r) => (
@@ -235,13 +235,13 @@ export function SmartTopbar({ onSearchClick }: { onSearchClick?: () => void } = 
                     className={cn(
                       "rounded-xl px-3 py-2 transition-colors cursor-pointer",
                       activeRole === r.role 
-                        ? "bg-[hsl(var(--nx-indigo)/0.15)] text-[hsl(var(--nx-indigo))]" 
-                        : "text-white/70 focus:bg-white/5 focus:text-white"
+                        ? "bg-indigo-50 text-indigo-600" 
+                        : "text-slate-600 focus:bg-slate-50"
                     )}
                   >
                     <div className={cn(
                       "mr-3 h-2 w-2 rounded-full",
-                      activeRole === r.role ? "bg-[hsl(var(--nx-indigo))]" : "bg-white/20"
+                      activeRole === r.role ? "bg-indigo-600" : "bg-slate-200"
                     )} />
                     <span className="text-xs font-semibold">{t(`roles.${r.role}`)}</span>
                   </DropdownMenuItem>
@@ -249,7 +249,7 @@ export function SmartTopbar({ onSearchClick }: { onSearchClick?: () => void } = 
               </>
             )}
           </div>
-          <DropdownMenuSeparator className="bg-white/5 mx-1" />
+          <DropdownMenuSeparator className="bg-slate-100 mx-1" />
           <DropdownMenuItem onClick={handleSignOut} className="rounded-xl px-3 py-2 text-[hsl(var(--nx-rose))] focus:bg-[hsl(var(--nx-rose)/0.1)] focus:text-[hsl(var(--nx-rose))] transition-all cursor-pointer mt-1">
             <LogOut className="mr-3 h-4 w-4" />
             <span className="text-xs font-bold uppercase tracking-widest">{t("common.logout") || "Баромад"}</span>

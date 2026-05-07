@@ -59,8 +59,8 @@ export function SmartShell({
     return () => window.removeEventListener("keydown", handler);
   }, []);
 
-  const TOPBAR_BG = "linear-gradient(90deg, hsl(252 60% 18%) 0%, hsl(248 55% 14%) 100%)";
-  const TOPBAR_BORDER = "1px solid hsl(252 45% 24%)";
+  const TOPBAR_BG = "white";
+  const TOPBAR_BORDER = "1px solid hsl(220 20% 90%)";
 
   return (
     <TooltipProvider delayDuration={200}>
@@ -90,7 +90,7 @@ export function SmartShell({
                 <button
                   type="button"
                   aria-label="Open menu"
-                  className="md:hidden grid h-14 w-14 place-items-center text-white/50 hover:text-white transition-colors"
+                  className="md:hidden grid h-14 w-14 place-items-center text-slate-400 hover:text-slate-600 transition-colors"
                 >
                   <Menu className="h-5 w-5" strokeWidth={2} />
                 </button>
@@ -98,7 +98,7 @@ export function SmartShell({
               <SheetContent
                 side="left"
                 className="w-[280px] p-0"
-                style={{ background: "linear-gradient(180deg, hsl(252 60% 18%) 0%, hsl(248 55% 14%) 100%)", border: "none" }}
+                style={{ background: "white", border: "none" }}
               >
                 <SheetTitle className="sr-only">Navigation</SheetTitle>
                 <SmartSidebar
@@ -118,7 +118,7 @@ export function SmartShell({
                   type="button"
                   aria-label={collapsed ? "Sidebar-ро кушоед" : "Sidebar-ро пинҳон кунед"}
                   onClick={() => setCollapsed((c) => !c)}
-                  className="hidden md:grid h-14 w-12 place-items-center text-white/40 hover:text-white hover:bg-white/5 transition-all duration-200"
+                  className="hidden md:grid h-14 w-12 place-items-center text-slate-400 hover:text-slate-600 hover:bg-slate-50 transition-all duration-200"
                 >
                   {collapsed ? (
                     <PanelLeftOpen className="h-4 w-4" strokeWidth={1.75} />
@@ -127,7 +127,7 @@ export function SmartShell({
                   )}
                 </button>
               </TooltipTrigger>
-              <TooltipContent side="bottom" className="text-[10px] bg-[hsl(252_55%_14%)] border-white/10 text-white shadow-xl">
+              <TooltipContent side="bottom" className="text-[10px] bg-slate-900 border-slate-800 text-white shadow-xl">
                 {collapsed ? "Кушодан" : "Пинҳон кардан"}{" "}
                 <span className="ml-1 opacity-40 font-mono">⌘B</span>
               </TooltipContent>

@@ -37,6 +37,5 @@ export const VICE_DEAN_NAV: SmartSidebarItem[] = [
   { to: "/vice-dean/contracts", label: "Шартномаҳо", icon: Receipt, group: "Тасдиқҳо" },
   { to: "/vice-dean/approval-history", label: "Таърихи тасдиқҳо", icon: ClipboardCheck, group: "Тасдиқҳо" },
 
-  { to: "/vice-dean/announcements", label: "Эълонҳо", icon: Megaphone, group: "Иловагӣ" },
   { to: "/vice-dean/reports", label: "Гузоришҳо", icon: FileText, group: "Иловагӣ" },
 ];

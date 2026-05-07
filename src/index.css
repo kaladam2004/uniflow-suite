@@ -95,8 +95,7 @@
     --ng-gradient-glow: radial-gradient(circle at center, hsl(var(--ng-indigo) / 0.15) 0%, transparent 70%);
   }
 
-  /* Dark mode disabled — light-only system */
-
+  /* Light theme refined for production */
   * {
     @apply border-border;
   }
@@ -179,7 +178,7 @@
   --ln-radius-lg: 12px;
 }
 
-/* dark theme tokens removed — light only */
+/* Light theme tokens refined */
 
 /* Per-role theme hooks (default = neutral Linear).
    In future loops we tune accent per role here. */
@@ -658,7 +657,7 @@
     -webkit-backdrop-filter: blur(20px) saturate(140%);
     border: 1px solid rgba(255, 255, 255, 0.6);
   }
-  /* dark variant removed */
+
 
   .premium-card {
     background: hsl(var(--sm-surface));
@@ -905,7 +904,7 @@
       0 10px 30px -10px rgba(0, 0, 0, 0.1);
   }
 
-  /* dark .ng-glass removed */
+
 
   .ng-card {
     position: relative;

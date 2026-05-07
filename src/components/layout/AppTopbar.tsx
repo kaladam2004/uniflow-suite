@@ -22,9 +22,6 @@ export function AppTopbar() {
   const { t } = useTranslation();
   const { profile, primaryRole, signOut, user } = useAuth();
   const navigate = useNavigate();
-  const [theme, setTheme] = useState<"light" | "dark">(
-    () => (localStorage.getItem("ums-theme") as "light" | "dark") || "dark"
-  );
   const [lang, setLang] = useState<string>(i18n.language);
   const [unreadCount, setUnreadCount] = useState(0);
 
@@ -38,10 +35,7 @@ export function AppTopbar() {
       .then(({ count }) => setUnreadCount(count ?? 0));
   }, [user]);
 
-  useEffect(() => {
-    document.documentElement.classList.toggle("dark", theme === "dark");
-    localStorage.setItem("ums-theme", theme);
-  }, [theme]);
+
 
   const fullName =
     [profile?.last_name, profile?.first_name].filter(Boolean).join(" ") ||
@@ -68,14 +62,7 @@ export function AppTopbar() {
 
   return (
     <header
-      className="h-14 flex items-center justify-between px-4 sticky top-0 z-30"
-      style={{
-        background: "hsl(var(--nx-base, 228 24% 10%) / 0.88)",
-        backdropFilter: "blur(20px)",
-        WebkitBackdropFilter: "blur(20px)",
-        borderBottom: "1px solid var(--nx-glass-border, hsl(230 60% 70% / 0.10))",
-        boxShadow: "0 1px 0 hsl(230 50% 60% / 0.06), 0 4px 20px hsl(228 35% 4% / 0.25)",
-      }}
+      className="h-14 flex items-center justify-between px-4 sticky top-0 z-30 bg-white/80 backdrop-blur-md border-b border-slate-200/60 shadow-sm"
     >
       {/* Left */}
       <div className="flex items-center gap-3">
@@ -109,11 +96,7 @@ export function AppTopbar() {
       <div className="flex items-center gap-2">
         {/* Lang switcher */}
         <div
-          className="flex items-center overflow-hidden rounded-lg text-xs font-semibold"
-          style={{
-            background: "hsl(var(--nx-raised, 228 22% 13%))",
-            border: "1px solid hsl(var(--nx-line, 228 25% 16%))",
-          }}
+          className="flex items-center overflow-hidden rounded-lg text-xs font-semibold bg-slate-100 border border-slate-200"
         >
           {["tg", "ru"].map((l) => (
             <button
@@ -125,7 +108,7 @@ export function AppTopbar() {
                   lang === l
                     ? "hsl(239 84% 67%)"
                     : "transparent",
-                color: lang === l ? "white" : "hsl(var(--nx-t3, 220 18% 52%))",
+                color: lang === l ? "white" : "hsl(220 18% 40%)",
               }}
             >
               {l.toUpperCase()}
@@ -133,30 +116,13 @@ export function AppTopbar() {
           ))}
         </div>
 
-        {/* Theme toggle */}
-        <button
-          onClick={() => setTheme(theme === "light" ? "dark" : "light")}
-          className="h-8 w-8 flex items-center justify-center rounded-lg transition-colors"
-          style={{
-            background: "hsl(var(--nx-raised, 228 22% 13%))",
-            border: "1px solid hsl(var(--nx-line, 228 25% 16%))",
-            color: "hsl(var(--nx-t3, 220 18% 52%))",
-          }}
-          aria-label={t("common.theme")}
-        >
-          {theme === "light" ? <Moon className="h-3.5 w-3.5" /> : <Sun className="h-3.5 w-3.5" />}
-        </button>
+
 
         {/* Notifications */}
         <button
           aria-label={t("nav.notifications")}
           onClick={() => navigate("/notifications")}
-          className="relative h-8 w-8 flex items-center justify-center rounded-lg transition-colors"
-          style={{
-            background: "hsl(var(--nx-raised, 228 22% 13%))",
-            border: "1px solid hsl(var(--nx-line, 228 25% 16%))",
-            color: "hsl(var(--nx-t3, 220 18% 52%))",
-          }}
+          className="relative h-8 w-8 flex items-center justify-center rounded-lg transition-colors bg-slate-100 border border-slate-200 text-slate-500 hover:bg-slate-200"
         >
           <Bell className="h-3.5 w-3.5" />
           {unreadCount > 0 && (
@@ -195,34 +161,27 @@ export function AppTopbar() {
               </Avatar>
               <div className="hidden md:flex flex-col items-start leading-tight">
                 <span
-                  className="text-xs font-semibold"
-                  style={{ color: "hsl(var(--nx-t1, 210 40% 96%))" }}
+                  className="text-xs font-semibold text-slate-900"
                 >
                   {fullName}
                 </span>
                 {primaryRole && (
-                  <span
-                    className="text-[10px]"
-                    style={{ color: "hsl(var(--nx-t3, 220 18% 52%))" }}
-                  >
-                    {t(`roles.${primaryRole}`)}
-                  </span>
+                    <span
+                      className="text-[10px] text-slate-500"
+                    >
+                      {t(`roles.${primaryRole}`)}
+                    </span>
                 )}
               </div>
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent
             align="end"
-            className="w-56"
-            style={{
-              background: "hsl(var(--nx-raised, 228 22% 13%))",
-              border: "1px solid hsl(var(--nx-line, 228 25% 16%))",
-            }}
+            className="w-56 bg-white border border-slate-200 shadow-lg"
           >
             <DropdownMenuLabel className="flex flex-col gap-1">
               <span
-                className="text-sm"
-                style={{ color: "hsl(var(--nx-t1, 210 40% 96%))" }}
+                className="text-sm text-slate-900"
               >
                 {fullName}
               </span>
@@ -240,17 +199,17 @@ export function AppTopbar() {
               )}
             </DropdownMenuLabel>
             <DropdownMenuSeparator
-              style={{ background: "hsl(var(--nx-line, 228 25% 16%))" }}
+              className="bg-slate-100"
             />
             <DropdownMenuItem
               onClick={() => navigate("/profile")}
-              style={{ color: "hsl(var(--nx-t2, 215 28% 72%))" }}
+              className="text-slate-600 focus:bg-slate-50"
             >
               <UserIcon className="mr-2 h-4 w-4" />
               {t("common.profile")}
             </DropdownMenuItem>
             <DropdownMenuSeparator
-              style={{ background: "hsl(var(--nx-line, 228 25% 16%))" }}
+              className="bg-slate-100"
             />
             <DropdownMenuItem
               onClick={handleSignOut}

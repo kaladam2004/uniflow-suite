@@ -57,14 +57,14 @@ export function SmartSidebar({
             : "w-full h-full",
         )}
         style={{
-          background: "linear-gradient(180deg, hsl(252 60% 18%) 0%, hsl(248 55% 14%) 100%)",
-          borderRight: "1px solid hsl(252 50% 24%)",
+          background: "linear-gradient(180deg, hsl(220 30% 98%) 0%, hsl(220 25% 96%) 100%)",
+          borderRight: "1px solid hsl(220 20% 90%)",
         }}
       >
         {/* Brand */}
         <div className={cn(
           "flex items-center h-[60px] px-5 gap-3 flex-shrink-0",
-          "border-b border-white/10",
+          "border-b border-slate-200/60",
           isCollapsed && "justify-center px-0"
         )}>
           <div
@@ -75,7 +75,7 @@ export function SmartSidebar({
           </div>
           {!isCollapsed && (
             <span
-              className="text-[15px] font-black tracking-tight text-white truncate"
+              className="text-[15px] font-black tracking-tight text-slate-900 truncate"
               style={{ fontFamily: "'Space Grotesk', sans-serif" }}
             >
               {brand}
@@ -86,8 +86,7 @@ export function SmartSidebar({
         {/* User profile */}
         {!isCollapsed ? (
           <div
-            className="mx-3 mt-4 mb-2 p-3 rounded-xl flex items-center gap-3"
-            style={{ background: "hsl(252 50% 24%)", border: "1px solid hsl(252 45% 30%)" }}
+            className="mx-3 mt-4 mb-2 p-3 rounded-xl flex items-center gap-3 bg-white border border-slate-200 shadow-sm"
           >
             <div className="relative h-9 w-9 flex-shrink-0">
               <div
@@ -101,10 +100,9 @@ export function SmartSidebar({
               <div className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-[hsl(252_55%_16%)] bg-[hsl(var(--success))]" />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-[13px] font-semibold text-white leading-tight">{user.name}</p>
+              <p className="truncate text-[13px] font-semibold text-slate-900 leading-tight">{user.name}</p>
               <p
-                className="truncate text-[10px] font-bold uppercase tracking-wider mt-0.5"
-                style={{ color: "hsl(var(--primary-glow))" }}
+                className="truncate text-[10px] font-bold uppercase tracking-wider mt-0.5 text-indigo-600"
               >
                 {user.role}
               </p>
@@ -121,7 +119,7 @@ export function SmartSidebar({
                   <img src={user.avatarUrl} alt={user.name} className="h-full w-full object-cover" />
                 ) : initials}
               </div>
-              <div className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-[hsl(252_55%_16%)] bg-[hsl(var(--success))]" />
+              <div className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-[hsl(var(--success))]" />
             </div>
           </div>
         )}
@@ -133,7 +131,7 @@ export function SmartSidebar({
               {g.name && !isCollapsed && (
                 <p
                   className="px-3 pb-1.5 pt-2 text-[9.5px] font-black uppercase tracking-[0.25em]"
-                  style={{ color: "hsl(252 40% 65%)" }}
+                  style={{ color: "hsl(220 20% 60%)" }}
                 >
                   {g.name}
                 </p>
@@ -162,18 +160,14 @@ export function SmartSidebar({
                       }
                     >
                       {/* Hover overlay for inactive */}
-                      {!active && (
-                        <span className="absolute inset-0 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-200"
-                          style={{ background: "hsl(252 50% 30%)" }}
-                        />
-                      )}
+                        <span className="absolute inset-0 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-200 bg-slate-200/50" />
 
                       <Icon
                         className={cn(
                           "relative shrink-0 transition-all duration-200",
                           isCollapsed ? "h-5 w-5" : "h-4 w-4",
                         )}
-                        style={{ color: active ? "white" : "hsl(252 40% 72%)" }}
+                        style={{ color: active ? "white" : "hsl(220 20% 45%)" }}
                         strokeWidth={active ? 2.5 : 2}
                       />
 
@@ -182,7 +176,7 @@ export function SmartSidebar({
                           className="relative truncate text-[13px] transition-all duration-200"
                           style={{
                             fontWeight: active ? 600 : 500,
-                            color: active ? "white" : "hsl(252 30% 78%)",
+                            color: active ? "white" : "hsl(220 30% 30%)",
                           }}
                         >
                           {item.label}
@@ -211,13 +205,12 @@ export function SmartSidebar({
         {/* Footer */}
         {!isCollapsed && (
           <div
-            className="px-5 py-4 mt-auto flex items-center justify-between"
-            style={{ borderTop: "1px solid hsl(252 45% 24%)" }}
+            className="px-5 py-4 mt-auto flex items-center justify-between border-t border-slate-200"
           >
-            <span className="text-[9.5px] font-black tracking-[0.25em] uppercase" style={{ color: "hsl(252 35% 50%)" }}>
+            <span className="text-[9.5px] font-black tracking-[0.25em] uppercase text-slate-400">
               SMART UMS
             </span>
-            <span className="text-[9px] font-bold font-mono" style={{ color: "hsl(var(--primary-glow))" }}>
+            <span className="text-[9px] font-bold font-mono text-indigo-500">
               v3.0.0
             </span>
           </div>

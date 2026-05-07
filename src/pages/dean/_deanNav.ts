@@ -14,7 +14,6 @@ import {
   FileText,
   ScrollText,
   ShieldAlert,
-  Sparkles,
 } from "lucide-react";
 import type { SmartSidebarItem } from "@/components/smart";
 
@@ -36,8 +35,6 @@ export const DEAN_NAV: SmartSidebarItem[] = [
   { to: "/dean/blocked", label: "Блокшудагон", icon: ShieldAlert, group: "Назорат" },
 
   { to: "/dean/contracts", label: "Шартномаҳо", icon: Receipt, group: "Ҳуҷҷатҳо" },
-  { to: "/dean/orders", label: "Фармонҳои факултет", icon: ScrollText, group: "Ҳуҷҷатҳо" },
+  { to: "/dean/orders", label: "Фармонҳо ва эълонҳо", icon: ScrollText, group: "Ҳуҷҷатҳо" },
   { to: "/dean/reports", label: "Гузоришҳо", icon: FileText, group: "Ҳуҷҷатҳо" },
-  { to: "/dean/announcements", label: "Эълонҳо", icon: Megaphone, group: "Ҳуҷҷатҳо" },
-  { to: "/dean/ai-assistant", label: "AI Ёрдамчӣ", icon: Sparkles, group: "Ҳуҷҷатҳо" },
 ];

@@ -400,7 +400,7 @@ export default function DeanDashboard() {
                  <QuickAction label="Омӯзгорон" icon={BookOpen} onClick={() => navigate("/dean/teachers")} />
                  <QuickAction label="Нақшаи таълимӣ" icon={FileText} onClick={() => navigate("/dean/curriculum")} />
                  <QuickAction label="Ҷадвали дарсӣ" icon={Calendar} onClick={() => navigate("/dean/schedule")} />
-                 <QuickAction label="Эълонҳо" icon={Megaphone} onClick={() => navigate("/dean/announcements")} />
+                 <QuickAction label="Фармонҳо ва эълонҳо" icon={ScrollText} onClick={() => navigate("/dean/orders")} />
                  <QuickAction label="Кураторон" icon={Users2} onClick={() => navigate("/dean/curators")} />
                </div>
              </div>

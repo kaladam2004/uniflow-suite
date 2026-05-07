@@ -1,0 +1,48 @@
+import { lazy } from "react";
+import { Route } from "react-router-dom";
+
+const StudentDashboardPage = lazy(() => import("../pages/student/StudentDashboardPage"));
+const MyCoursesPage = lazy(() => import("../pages/MyCoursesPage"));
+const CourseDetailPage = lazy(() => import("../pages/CourseDetailPage"));
+const SchedulePage = lazy(() => import("../pages/SchedulePage"));
+const JournalPage = lazy(() => import("../pages/JournalPage"));
+const HomeworkPage = lazy(() => import("../pages/HomeworkPage"));
+const StudentExamsPage = lazy(() => import("../pages/student/StudentExamsPage"));
+const StudentResultsPage = lazy(() => import("../pages/student/StudentResultsPage"));
+const StudentRatingsPage = lazy(() => import("../pages/student/StudentRatingsPage"));
+const StudentQuizListPage = lazy(() => import("../pages/student/StudentQuizListPage"));
+const StudentQuizPlayPage = lazy(() => import("../pages/student/StudentQuizPlayPage"));
+const TranscriptPage = lazy(() => import("../pages/TranscriptPage"));
+const ContractsPage = lazy(() => import("../pages/ContractsPage"));
+const LibraryPage = lazy(() => import("../pages/LibraryPage"));
+const DormitoryPage = lazy(() => import("../pages/DormitoryPage"));
+const StudentForumPage = lazy(() => import("../pages/student/StudentForumPage"));
+const StudentBadgesPage = lazy(() => import("../pages/student/StudentBadgesPage"));
+const AnnouncementsPage = lazy(() => import("../pages/AnnouncementsPage"));
+const NotificationsPage = lazy(() => import("../pages/NotificationsPage"));
+const StudentProfilePage = lazy(() => import("../pages/StudentProfilePage"));
+
+export const StudentRoutes = (
+  <>
+    <Route path="/student"                      element={<StudentDashboardPage />} />
+    <Route path="/student/courses"              element={<MyCoursesPage />} />
+    <Route path="/student/courses/:id"          element={<CourseDetailPage />} />
+    <Route path="/student/schedule"             element={<SchedulePage />} />
+    <Route path="/student/journal"              element={<JournalPage />} />
+    <Route path="/student/homework"             element={<HomeworkPage />} />
+    <Route path="/student/exams"                element={<StudentExamsPage />} />
+    <Route path="/student/results"              element={<StudentResultsPage />} />
+    <Route path="/student/ratings"              element={<StudentRatingsPage />} />
+    <Route path="/student/quizzes"              element={<StudentQuizListPage />} />
+    <Route path="/student/quizzes/:id/play"     element={<StudentQuizPlayPage />} />
+    <Route path="/student/transcript"           element={<TranscriptPage />} />
+    <Route path="/student/contracts"            element={<ContractsPage />} />
+    <Route path="/student/library"              element={<LibraryPage />} />
+    <Route path="/student/dormitory"            element={<DormitoryPage />} />
+    <Route path="/student/forum"                element={<StudentForumPage />} />
+    <Route path="/student/badges"               element={<StudentBadgesPage />} />
+    <Route path="/student/announcements"        element={<AnnouncementsPage />} />
+    <Route path="/student/notifications"        element={<NotificationsPage />} />
+    <Route path="/student/profile"              element={<StudentProfilePage />} />
+  </>
+);
