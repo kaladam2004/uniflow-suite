@@ -540,9 +540,16 @@
     border-bottom: 1px solid hsl(var(--sm-divider));
     color: hsl(var(--sm-text-body));
     vertical-align: middle;
+    transition: background-color 120ms ease;
   }
   .smart-table tbody tr:last-child td { border-bottom: 0; }
   .smart-table tbody tr:hover td { background: hsl(var(--sm-surface-2)); }
+  .smart-table tbody tr:focus-within td { background: hsl(var(--sm-surface-2)); }
+  *:focus-visible {
+    outline: 2px solid hsl(var(--primary) / 0.55);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
   .smart-table-num {
     font-variant-numeric: tabular-nums;
     text-align: right;

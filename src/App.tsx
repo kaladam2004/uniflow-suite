@@ -204,7 +204,19 @@ const AIAssistantPage = lazy(() => import("./pages/_shared/AIAssistantPage"));
 const SmartProfileRouter = lazy(() => import("./pages/_shared/SmartProfileRouter"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 60_000,           // 1 min — fewer refetches
+      gcTime: 5 * 60_000,          // 5 min — keep cache warm
+      refetchOnWindowFocus: false, // less network noise
+      retry: 1,
+    },
+    mutations: {
+      retry: 0,
+    },
+  },
+});
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
