@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { SmartCard, SmartTable, SmartBadge } from "@/components/smart";
 import { ScrollText, Megaphone } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 interface Row {
   id: string;
