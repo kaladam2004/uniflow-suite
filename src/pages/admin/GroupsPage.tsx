@@ -93,18 +93,18 @@ export default function GroupsPage() {
     enabled: !!selectedGroupId,
     queryFn: async () => {
       const [{ data: students }, { data: curator }] = await Promise.all([
-        supabase.from("group_students").select("user_id, profiles(*)").eq("group_id", selectedGroupId!),
-        supabase.from("user_roles").select("user_id, profiles(*)").eq("group_id", selectedGroupId!).eq("role", "curator").is("revoked_at", null).maybeSingle()
+        (supabase as any).from("students").select("user_id, profile:profiles!students_profile_fkey(*)").eq("group_id", selectedGroupId!).is("deleted_at", null),
+        (supabase as any).from("user_roles").select("user_id, profiles(*)").eq("group_id", selectedGroupId!).eq("role", "curator").is("revoked_at", null).maybeSingle()
       ]);
-      return { students: (students ?? []).map((s: any) => ({ ...s.profiles, id: s.user_id })), curator: curator ? { ...curator.profiles, id: curator.user_id } : null };
+      return { students: (students ?? []).map((s: any) => ({ ...(s.profile ?? {}), id: s.user_id })), curator: curator ? { ...(curator.profiles ?? {}), id: curator.user_id } : null };
     }
   });
 
   const onSubmit = async (values: GroupFormValues) => {
     setIsSubmitting(true);
     try {
-      if (editing) await supabase.from("groups").update(values).eq("id", editing.id);
-      else await supabase.from("groups").insert([values]);
+      if (editing) await supabase.from("groups").update(values as any).eq("id", editing.id);
+      else await supabase.from("groups").insert([values] as any);
       setOpen(false); void load(); toast.success("Сабт шуд");
     } catch (e: any) { toast.error(e.message); } finally { setIsSubmitting(false); }
   };

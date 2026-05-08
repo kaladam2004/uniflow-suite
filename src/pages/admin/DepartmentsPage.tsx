@@ -91,8 +91,8 @@ export default function DepartmentsPage() {
   const onSubmit = async (values: DepartmentFormValues) => {
     setIsSubmitting(true);
     try {
-      if (editing) await supabase.from("departments").update(values).eq("id", editing.id);
-      else await supabase.from("departments").insert([values]);
+      if (editing) await supabase.from("departments").update(values as any).eq("id", editing.id);
+      else await supabase.from("departments").insert([values] as any);
       setOpen(false); void load(); toast.success("Захира шуд");
     } catch (e: any) { toast.error(e.message); } finally { setIsSubmitting(false); }
   };

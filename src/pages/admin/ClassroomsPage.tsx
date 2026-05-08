@@ -238,7 +238,7 @@ export default function ClassroomsPage() {
                    <div className="grid grid-cols-3 gap-10">
                       <div className="col-span-2 grid grid-cols-2 gap-6">
                          {[
-                           { label: "Навъ", value: selectedRoom.type === 'lab' ? "Лаборатория" : "Лексия", icon: selectedRoom.type === 'lab' ? Microscope : Presentation, tone: "emerald" },
+                           { label: "Навъ", value: selectedRoom.type === 'laboratory' ? "Лаборатория" : "Лексия", icon: selectedRoom.type === 'laboratory' ? Microscope : Presentation, tone: "emerald" },
                            { label: "Бино", value: `Бинои ${selectedRoom.building}`, icon: Building2, tone: "blue" },
                            { label: "Ҳолат", value: selectedRoom.is_active ? "Фаъол" : "Ғайрифаъол", icon: Activity, tone: "violet" },
                            { label: "Ғунҷоиш", value: `${selectedRoom.capacity} нафар`, icon: Users, tone: "emerald" },

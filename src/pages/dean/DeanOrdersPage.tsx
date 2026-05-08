@@ -450,7 +450,7 @@ export default function DeanOrdersPage() {
                     <div className="w-10 h-10 rounded-xl bg-white/20 backdrop-blur-md flex items-center justify-center">
                       {selectedRow.type === "order" ? <ScrollText className="h-5 w-5" /> : <Megaphone className="h-5 w-5" />}
                     </div>
-                    <SmartBadge variant="secondary" className="bg-white/20 text-white border-none text-[10px] font-black uppercase tracking-widest">
+                    <SmartBadge variant="neutral" className="bg-white/20 text-white border-none text-[10px] font-black uppercase tracking-widest">
                       {selectedRow.type === "order" ? "Фармони расмӣ" : "Эълони факултет"}
                     </SmartBadge>
                   </div>

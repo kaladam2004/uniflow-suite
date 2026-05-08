@@ -80,8 +80,8 @@ export default function SubjectsPage() {
       ]);
 
       if (s.error) throw s.error;
-      setItems((s.data ?? []) as Subject[]);
-      setDepartments((d.data ?? []) as Department[]);
+      setItems(((s.data ?? []) as unknown) as Subject[]);
+      setDepartments(((d.data ?? []) as unknown) as Department[]);
     } catch (e: any) { toast.error(e.message); } finally { setLoading(false); }
   };
 
