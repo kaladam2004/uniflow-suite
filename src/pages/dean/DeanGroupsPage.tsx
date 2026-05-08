@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { SmartBadge } from "@/components/smart";
@@ -9,11 +10,14 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Users2, GraduationCap, BookOpen, ChevronRight, UserPlus, Loader2, Search, Filter, TrendingUp, UserCheck } from "lucide-react";
-import { initials } from "@/lib/utils";
+import { 
+  Users2, GraduationCap, BookOpen, ChevronRight, UserPlus, 
+  Loader2, Search, Filter, TrendingUp, UserCheck, 
+  ArrowUpRight, Info, MoreHorizontal
+} from "lucide-react";
+import { initials, cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
-import { cn } from "@/lib/utils";
 
 interface GroupRow {
   id: string;
@@ -32,92 +36,100 @@ interface StudentRow {
   studentNumber: string | null;
   status: string | null;
   fundingType: string | null;
+  avatar_url?: string | null;
 }
 
 export default function DeanGroupsPage() {
   const navigate = useNavigate();
+  const qc = useQueryClient();
   const { roles } = useAuth();
-  const facultyId = roles.find((r) => r.role === "dean")?.faculty_id;
+  const facultyId = roles.find((r) => r.role === "dean" || r.role === "vice_dean")?.faculty_id;
 
-  const [groups, setGroups] = useState<GroupRow[]>([]);
-  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
-
+  const [courseFilter, setCourseFilter] = useState<string>("all");
+  
   // Sheet state
-  const [selectedGroup, setSelectedGroup] = useState<GroupRow | null>(null);
-  const [groupStudents, setGroupStudents] = useState<StudentRow[]>([]);
-  const [studentsLoading, setStudentsLoading] = useState(false);
+  const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!facultyId) return;
-    (async () => {
-      try {
-        setLoading(true);
-        const { data: grps } = await supabase
-          .from("groups")
-          .select("id, name, code, course, curator_id")
-          .eq("faculty_id", facultyId)
-          .is("deleted_at", null)
-          .order("course")
-          .order("name");
+  // 1. Fetch Groups with useQuery
+  const { data: groups = [], isLoading } = useQuery({
+    queryKey: ["dean-groups", facultyId],
+    enabled: !!facultyId,
+    queryFn: async () => {
+      const { data: grps, error: grpsErr } = await supabase
+        .from("groups")
+        .select("id, name, code, course, curator_id")
+        .eq("faculty_id", facultyId!)
+        .is("deleted_at", null)
+        .order("course")
+        .order("name");
 
-        const enriched: GroupRow[] = await Promise.all(
-          (grps ?? []).map(async (g) => {
-            const [{ data: students }, { data: curator }] = await Promise.all([
-              supabase.from("students").select("id").eq("group_id", g.id),
-              g.curator_id
-                ? supabase.from("profiles").select("first_name, last_name").eq("user_id", g.curator_id).maybeSingle()
-                : Promise.resolve({ data: null }),
-            ]);
-            const sids = (students ?? []).map((s) => s.id);
-            let avgGpa: number | null = null;
-            if (sids.length > 0) {
-              const { data: results } = await supabase
-                .from("final_results")
-                .select("final_score")
-                .in("student_id", sids);
-              const valid = (results ?? []).filter((r) => r.final_score != null);
-              if (valid.length > 0)
-                avgGpa = valid.reduce((a, r) => a + Number(r.final_score), 0) / valid.length;
-            }
-            return {
-              id: g.id,
-              name: g.name,
-              code: g.code ?? g.name,
-              course: g.course,
-              studentCount: sids.length,
-              curatorName: curator
-                ? [curator.last_name, curator.first_name].filter(Boolean).join(" ") || null
-                : null,
-              avgGpa,
-            };
-          })
-        );
-        setGroups(enriched);
-      } catch (error: any) {
-        toast.error("Хатогӣ ҳангоми боргузории гурӯҳҳо: " + error.message);
-      } finally {
-        setLoading(false);
-      }
-    })();
-  }, [facultyId]);
+      if (grpsErr) throw grpsErr;
 
-  const openGroup = async (g: GroupRow) => {
-    setSelectedGroup(g);
-    setStudentsLoading(true);
-    const { data: studs } = await supabase
-      .from("students")
-      .select("id, user_id, student_id_number, status, funding_type")
-      .eq("group_id", g.id)
-      .is("deleted_at", null)
-      .order("created_at");
-    const userIds = (studs ?? []).map((s) => s.user_id).filter(Boolean);
-    const { data: profs } = userIds.length
-      ? await supabase.from("profiles").select("user_id, first_name, last_name").in("user_id", userIds)
-      : { data: [] as any[] };
-    const pMap = new Map((profs ?? []).map((p: any) => [p.user_id, p]));
-    setGroupStudents(
-      (studs ?? []).map((s) => {
+      // Enriched data
+      const enriched: GroupRow[] = await Promise.all(
+        (grps ?? []).map(async (g) => {
+          const [{ data: students }, { data: curator }] = await Promise.all([
+            supabase.from("students").select("id").eq("group_id", g.id),
+            g.curator_id
+              ? supabase.from("profiles").select("first_name, last_name").eq("user_id", g.curator_id).maybeSingle()
+              : Promise.resolve({ data: null }),
+          ]);
+          
+          const sids = (students ?? []).map((s) => s.id);
+          let avgGpa: number | null = null;
+          
+          if (sids.length > 0) {
+            const { data: results } = await supabase
+              .from("final_results")
+              .select("final_score")
+              .in("student_id", sids);
+            const valid = (results ?? []).filter((r) => r.final_score != null);
+            if (valid.length > 0)
+              avgGpa = valid.reduce((a, r) => a + Number(r.final_score), 0) / valid.length;
+          }
+          
+          return {
+            id: g.id,
+            name: g.name,
+            code: g.code ?? g.name,
+            course: g.course,
+            studentCount: sids.length,
+            curatorName: curator
+              ? [curator.last_name, curator.first_name].filter(Boolean).join(" ") || null
+              : null,
+            avgGpa,
+          };
+        })
+      );
+      return enriched;
+    },
+  });
+
+  const selectedGroup = groups.find(g => g.id === selectedGroupId);
+
+  // 2. Fetch Group Students with useQuery
+  const { data: groupStudents = [], isLoading: studentsLoading } = useQuery({
+    queryKey: ["dean-group-students", selectedGroupId],
+    enabled: !!selectedGroupId,
+    queryFn: async () => {
+      const { data: studs, error: studsErr } = await supabase
+        .from("students")
+        .select("id, user_id, student_id_number, status, funding_type")
+        .eq("group_id", selectedGroupId!)
+        .is("deleted_at", null)
+        .order("created_at");
+      
+      if (studsErr) throw studsErr;
+
+      const userIds = (studs ?? []).map((s) => s.user_id).filter(Boolean);
+      const { data: profs } = userIds.length
+        ? await supabase.from("profiles").select("user_id, first_name, last_name, avatar_url").in("user_id", userIds)
+        : { data: [] as any[] };
+      
+      const pMap = new Map((profs ?? []).map((p: any) => [p.user_id, p]));
+      
+      return (studs ?? []).map((s) => {
         const p = pMap.get(s.user_id);
         return {
           id: s.id,
@@ -126,11 +138,11 @@ export default function DeanGroupsPage() {
           studentNumber: s.student_id_number ?? null,
           status: s.status ?? null,
           fundingType: s.funding_type ?? null,
+          avatar_url: p?.avatar_url
         };
-      })
-    );
-    setStudentsLoading(false);
-  };
+      });
+    },
+  });
 
   // ── Curator assignment ────────────────────────────────────────────────
   const [curatorDialog, setCuratorDialog] = useState(false);
@@ -189,10 +201,7 @@ export default function DeanGroupsPage() {
       if (gErr) throw gErr;
 
       toast.success("Куратор таъин шуд");
-      const cand = curatorCandidates.find((c) => c.user_id === selectedCuratorId);
-      const updatedName = cand?.name ?? null;
-      setGroups((prev) => prev.map((g) => g.id === selectedGroup.id ? { ...g, curatorName: updatedName } : g));
-      setSelectedGroup({ ...selectedGroup, curatorName: updatedName });
+      qc.invalidateQueries({ queryKey: ["dean-groups"] });
       setCuratorDialog(false);
     } catch (e: any) {
       toast.error(e.message ?? "Хатогӣ");
@@ -201,10 +210,13 @@ export default function DeanGroupsPage() {
     }
   };
 
-  const filteredGroups = groups.filter(g => 
-    g.name.toLowerCase().includes(search.toLowerCase()) || 
-    g.curatorName?.toLowerCase().includes(search.toLowerCase())
-  );
+  const filteredGroups = groups.filter(g => {
+    const matchesSearch = g.name.toLowerCase().includes(search.toLowerCase()) || 
+                          g.curatorName?.toLowerCase().includes(search.toLowerCase()) ||
+                          g.code.toLowerCase().includes(search.toLowerCase());
+    const matchesCourse = courseFilter === "all" || g.course.toString() === courseFilter;
+    return matchesSearch && matchesCourse;
+  });
 
   return (
     <div className="premium-page animate-in fade-in slide-in-from-bottom-4 duration-700">
@@ -215,261 +227,291 @@ export default function DeanGroupsPage() {
           <div>
             <div className="premium-eyebrow">
               <Users2 className="h-3 w-3 mr-1" />
-              Идоракунии гурӯҳҳо
+              Идоракунии академикӣ
             </div>
             <h1 className="premium-h1">Гурӯҳҳои факултет</h1>
-            <p className="premium-subtitle">Назорати кураторон, миқдори донишҷӯён ва рейтингҳои гурӯҳӣ.</p>
+            <p className="premium-subtitle">Назорати ҷараёни таълим, кураторон ва дастовардҳои гурӯҳӣ.</p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 bg-white/40 backdrop-blur-md p-2 rounded-2xl border border-white/40 shadow-sm">
+          <div className="flex flex-wrap items-center gap-3 bg-white/60 backdrop-blur-xl p-2 rounded-2xl border border-white/40 shadow-sm">
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input 
                 placeholder="Ҷустуҷӯи гурӯҳ ё куратор..."
-                className="h-10 pl-10 w-[280px] bg-white/60 border-none focus-visible:ring-1 focus-visible:ring-primary/20 transition-all"
+                className="h-10 pl-10 w-[260px] bg-white/80 border-none focus-visible:ring-1 focus-visible:ring-primary/20 transition-all rounded-xl"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
             </div>
+            <div className="h-6 w-px bg-slate-200 mx-1" />
+            <Select value={courseFilter} onValueChange={setCourseFilter}>
+              <SelectTrigger className="h-10 w-32 border-none bg-white/80 rounded-xl focus:ring-0">
+                <SelectValue placeholder="Курс" />
+              </SelectTrigger>
+              <SelectContent className="rounded-xl border-slate-100 shadow-2xl">
+                <SelectItem value="all">Ҳама курсҳо</SelectItem>
+                {[1, 2, 3, 4, 5].map(c => (
+                  <SelectItem key={c} value={c.toString()}>{c}-ум курс</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
         </div>
 
-        {/* ── Groups Table ───────────────────────────────────── */}
-        <div className="premium-card overflow-hidden">
-          <div className="p-5 border-b flex items-center justify-between bg-white/50 backdrop-blur-sm">
-            <div className="flex items-center gap-3">
-              <div className="p-2 bg-primary text-white rounded-lg shadow-lg shadow-primary/10">
-                <Users2 className="h-5 w-5" />
+        {/* ── Stats ──────────────────────────────────────────── */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          {[
+            { label: "Ҷамъи гурӯҳҳо", value: groups.length, icon: Users2, color: "blue" },
+            { label: "Донишҷӯён", value: groups.reduce((a, b) => a + b.studentCount, 0), icon: GraduationCap, color: "violet" },
+            { label: "GPA Миёна", value: (groups.reduce((a, b) => a + (b.avgGpa || 0), 0) / (groups.filter(g => g.avgGpa).length || 1)).toFixed(1), icon: TrendingUp, color: "emerald" },
+            { label: "Курсҳои фаъол", value: new Set(groups.map(g => g.course)).size, icon: BookOpen, color: "amber" },
+          ].map((s) => (
+            <div key={s.label} className="premium-card p-5 group hover:shadow-xl transition-all">
+              <div className={cn(
+                "w-10 h-10 rounded-xl flex items-center justify-center text-white shadow-lg mb-3 shrink-0",
+                s.color === "blue" ? "bg-blue-500" :
+                s.color === "violet" ? "bg-violet-500" :
+                s.color === "emerald" ? "bg-emerald-500" :
+                "bg-amber-500"
+              )}>
+                <s.icon className="h-5 w-5" />
               </div>
-              <h3 className="font-bold text-sm">Рӯйхати умумии гурӯҳҳо</h3>
+              <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{s.label}</p>
+              <p className="text-2xl font-black mt-1">{isLoading ? "—" : s.value}</p>
             </div>
-            <div className="flex items-center gap-2">
-              <SmartBadge variant="neutral" className="text-[10px]">Ҳамагӣ: {groups.length}</SmartBadge>
-            </div>
-          </div>
-          
-          <div className="overflow-x-auto">
-            <table className="smart-table w-full">
-              <thead>
-                <tr>
-                  <th>Гурӯҳ</th>
-                  <th className="text-center">Курс</th>
-                  <th className="text-center">Донишҷӯён</th>
-                  <th>Куратор</th>
-                  <th className="text-right">GPA</th>
-                  <th className="w-10"></th>
-                </tr>
-              </thead>
-              <tbody>
-                {loading ? (
-                  Array.from({ length: 8 }).map((_, i) => (
-                    <tr key={i}>
-                      <td><Skeleton className="h-4 w-32" /></td>
-                      <td className="text-center"><Skeleton className="h-4 w-8 mx-auto" /></td>
-                      <td className="text-center"><Skeleton className="h-4 w-12 mx-auto" /></td>
-                      <td><Skeleton className="h-4 w-40" /></td>
-                      <td className="text-right"><Skeleton className="h-4 w-10 ml-auto" /></td>
-                      <td></td>
-                    </tr>
-                  ))
-                ) : filteredGroups.length === 0 ? (
-                  <tr><td colSpan={6} className="py-20 text-center text-muted-foreground italic">Гурӯҳҳо ёфт нашуданд</td></tr>
-                ) : (
-                  filteredGroups.map((r) => (
-                    <tr key={r.id} className="group transition-colors hover:bg-slate-50/50 cursor-pointer" onClick={() => openGroup(r)}>
-                      <td>
-                        <div className="flex flex-col">
-                           <span className="font-bold text-sm group-hover:text-primary transition-colors">{r.name}</span>
-                           <span className="text-[10px] text-muted-foreground font-mono">{r.code}</span>
-                        </div>
-                      </td>
-                      <td className="text-center">
-                         <span className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-slate-50 text-[11px] font-black text-slate-600">
-                           {r.course}
-                         </span>
-                      </td>
-                      <td className="text-center">
-                         <div className="flex items-center justify-center gap-1.5">
-                            <GraduationCap className="h-3 w-3 text-slate-400" />
-                            <span className="text-sm font-bold text-slate-700">{r.studentCount}</span>
-                         </div>
-                      </td>
-                      <td>
-                        <div className="flex items-center gap-2">
-                           <div className="w-6 h-6 rounded-full bg-slate-100 flex items-center justify-center">
-                              <UserCheck className="h-3 w-3 text-slate-500" />
-                           </div>
-                           <span className={cn("text-xs font-medium", !r.curatorName && "text-muted-foreground italic")}>
-                             {r.curatorName ?? "Таъин нашудааст"}
-                           </span>
-                        </div>
-                      </td>
-                      <td className="text-right">
-                        {r.avgGpa == null ? (
-                          <span className="text-muted-foreground text-[10px]">—</span>
-                        ) : (
-                          <div className={cn(
-                            "inline-flex items-center justify-center h-7 px-3 rounded-xl font-black text-[10px]",
-                            r.avgGpa >= 76 ? "bg-emerald-50 text-emerald-600" :
-                            r.avgGpa >= 70 ? "bg-blue-50 text-blue-600" :
-                            r.avgGpa >= 50 ? "bg-amber-50 text-amber-600" :
-                            "bg-rose-50 text-rose-600",
-                          )}>
-                            {r.avgGpa.toFixed(1)}
-                          </div>
-                        )}
-                      </td>
-                      <td className="text-right">
-                         <ChevronRight className="h-4 w-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-all -translate-x-2 group-hover:translate-x-0" />
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
+          ))}
         </div>
 
-      </div>
+        {/* ── Groups Grid ───────────────────────────────────── */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {isLoading ? (
+            Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-44 rounded-[2rem]" />)
+          ) : filteredGroups.length === 0 ? (
+            <div className="col-span-full premium-card py-24 text-center">
+               <Users2 className="h-12 w-12 text-slate-100 mx-auto mb-4" />
+               <p className="text-muted-foreground italic">Гурӯҳҳо ёфт нашуданд</p>
+            </div>
+          ) : (
+            filteredGroups.map((g) => (
+              <div 
+                key={g.id} 
+                onClick={() => setSelectedGroupId(g.id)}
+                className="premium-card p-6 group hover:border-primary/20 hover:shadow-2xl transition-all relative overflow-hidden cursor-pointer bg-white/70"
+              >
+                <div className="absolute top-0 right-0 p-6 opacity-5 group-hover:opacity-10 transition-opacity">
+                  <Users2 className="h-24 w-24 text-primary" />
+                </div>
 
-      {/* ── Group detail sheet ─────────────────────────────────────────────── */}
-      <Sheet open={!!selectedGroup} onOpenChange={(o) => !o && setSelectedGroup(null)}>
-        <SheetContent className="w-full sm:max-w-2xl overflow-y-auto premium-glass border-l border-white/20">
-          {selectedGroup && (
-            <div className="animate-in fade-in slide-in-from-right-4 duration-500">
-              <SheetHeader className="mb-8">
-                <div className="flex items-start justify-between gap-4">
-                  <div>
-                    <div className="flex items-center gap-2 mb-1">
-                       <span className="px-2 py-0.5 rounded bg-primary text-white text-[10px] font-black uppercase tracking-tighter">
-                          Гурӯҳи {selectedGroup.course}-ум курс
-                       </span>
+                <div className="flex items-start justify-between mb-6">
+                  <div className="flex items-center gap-4">
+                    <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-primary to-violet-600 text-white flex items-center justify-center font-black text-lg shadow-xl shadow-primary/20 transition-transform group-hover:scale-110">
+                      {g.course}
                     </div>
-                    <SheetTitle className="text-2xl font-black tracking-tight">{selectedGroup.name}</SheetTitle>
-                    <div className="text-xs text-muted-foreground mt-2 font-medium flex items-center gap-3">
-                       <span className="flex items-center gap-1"><BookOpen className="h-3 w-3" /> {selectedGroup.code}</span>
-                       {selectedGroup.curatorName && <span className="flex items-center gap-1"><UserCheck className="h-3 w-3" /> {selectedGroup.curatorName}</span>}
+                    <div>
+                      <h3 className="font-black text-lg tracking-tight group-hover:text-primary transition-colors">
+                        {g.name}
+                      </h3>
+                      <div className="flex items-center gap-2 mt-1">
+                        <SmartBadge variant="neutral" className="text-[9px] font-mono">{g.code}</SmartBadge>
+                        <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">{g.course}-ум курс</span>
+                      </div>
                     </div>
                   </div>
-                  <Button size="sm" onClick={openCuratorDialog} className="premium-shadow gap-2 h-9 px-4 text-xs font-bold">
+                  <div className="w-10 h-10 rounded-full bg-slate-50 flex items-center justify-center group-hover:bg-primary/5 transition-colors">
+                    <ArrowUpRight className="h-5 w-5 text-slate-300 group-hover:text-primary transition-all" />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4 pt-6 border-t border-slate-50">
+                  <div className="space-y-1">
+                    <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Куратор</p>
+                    <div className="flex items-center gap-2">
+                       <UserCheck className="h-3.5 w-3.5 text-primary" />
+                       <span className={cn("text-xs font-bold truncate", !g.curatorName && "text-muted-foreground italic")}>
+                         {g.curatorName ?? "Таъин нашудааст"}
+                       </span>
+                    </div>
+                  </div>
+                  <div className="space-y-1">
+                    <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground text-right">Натиҷаҳо</p>
+                    <div className="flex items-center justify-end gap-3">
+                       <div className="flex items-center gap-1.5">
+                          <GraduationCap className="h-3.5 w-3.5 text-emerald-500" />
+                          <span className="text-xs font-black">{g.studentCount}</span>
+                       </div>
+                       <div className={cn(
+                         "h-6 px-2 rounded-lg flex items-center justify-center text-[10px] font-black border",
+                         !g.avgGpa ? "bg-slate-50 text-slate-400 border-slate-100" :
+                         g.avgGpa >= 76 ? "bg-emerald-50 text-emerald-600 border-emerald-100" :
+                         "bg-amber-50 text-amber-600 border-amber-100"
+                       )}>
+                         GPA: {g.avgGpa?.toFixed(1) ?? "—"}
+                       </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+
+      {/* ── Group Detail Sheet ─────────────────────────────────────────────── */}
+      <Sheet open={!!selectedGroupId} onOpenChange={(o) => !o && setSelectedGroupId(null)}>
+        <SheetContent className="w-full sm:max-w-2xl premium-glass border-l border-white/20 p-0 overflow-hidden outline-none flex flex-col">
+          {selectedGroup && (
+            <>
+              <div className="p-8 bg-gradient-to-br from-primary/10 to-violet-500/5 border-b border-white/40">
+                <div className="flex items-start justify-between">
+                  <div className="flex items-center gap-6">
+                    <div className="w-16 h-16 rounded-[22px] bg-primary text-white flex items-center justify-center shadow-2xl shadow-primary/30 shrink-0">
+                      <Users2 className="h-8 w-8" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-3 mb-1.5">
+                        <h2 className="text-2xl font-black tracking-tight leading-none truncate">{selectedGroup.name}</h2>
+                        <SmartBadge variant="neutral" className="text-[9px] px-2 py-0.5 font-mono">{selectedGroup.code}</SmartBadge>
+                      </div>
+                      <p className="text-sm text-muted-foreground font-medium leading-relaxed">
+                        {selectedGroup.course}-ум курс · {selectedGroup.studentCount} донишҷӯ
+                      </p>
+                    </div>
+                  </div>
+                  <Button size="sm" onClick={openCuratorDialog} className="premium-shadow gap-2 h-10 px-5 text-xs font-bold rounded-xl">
                     <UserPlus className="h-4 w-4" />
-                    {selectedGroup.curatorName ? "Тағйир" : "Таъин"}
+                    {selectedGroup.curatorName ? "Тағйири куратор" : "Таъини куратор"}
                   </Button>
                 </div>
-              </SheetHeader>
-
-              <div className="grid grid-cols-3 gap-4 mb-8">
-                <div className="premium-card p-4 bg-blue-50/30 border-blue-100/50">
-                   <p className="text-[10px] font-bold text-blue-600 uppercase tracking-widest mb-1">Донишҷӯён</p>
-                   <p className="text-2xl font-black text-blue-700">{selectedGroup.studentCount}</p>
-                </div>
-                <div className="premium-card p-4 bg-violet-50/30 border-violet-100/50">
-                   <p className="text-[10px] font-bold text-violet-600 uppercase tracking-widest mb-1">Курс</p>
-                   <p className="text-2xl font-black text-violet-700">{selectedGroup.course}</p>
-                </div>
-                <div className={cn(
-                   "premium-card p-4 border-opacity-50",
-                   selectedGroup.avgGpa && selectedGroup.avgGpa >= 76 ? "bg-emerald-50/30 border-emerald-100" : "bg-amber-50/30 border-amber-100"
-                )}>
-                   <p className={cn(
-                     "text-[10px] font-bold uppercase tracking-widest mb-1",
-                     selectedGroup.avgGpa && selectedGroup.avgGpa >= 76 ? "text-emerald-600" : "text-amber-600"
-                   )}>GPA Миёна</p>
-                   <p className={cn(
-                     "text-2xl font-black",
-                     selectedGroup.avgGpa && selectedGroup.avgGpa >= 76 ? "text-emerald-700" : "text-amber-700"
-                   )}>{selectedGroup.avgGpa?.toFixed(1) ?? "—"}</p>
-                </div>
               </div>
 
-              <div className="flex items-center gap-3 mb-4">
-                 <h3 className="text-sm font-black uppercase tracking-tight">Донишҷӯёни гурӯҳ</h3>
-                 <div className="flex-1 h-px bg-slate-100" />
-              </div>
+              <div className="flex-1 overflow-y-auto p-8 space-y-6 custom-scrollbar">
+                 <div className="grid grid-cols-2 gap-4">
+                    <div className="premium-card p-5 bg-white/40 border-white/60">
+                       <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1">Куратори гурӯҳ</p>
+                       <div className="flex items-center gap-3">
+                          <div className="w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center">
+                             <UserCheck className="h-4 w-4" />
+                          </div>
+                          <span className="text-sm font-bold">{selectedGroup.curatorName ?? "Таъин нашудааст"}</span>
+                       </div>
+                    </div>
+                    <div className="premium-card p-5 bg-white/40 border-white/60">
+                       <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1">Нишондиҳандаи GPA</p>
+                       <div className="flex items-center gap-3">
+                          <div className={cn(
+                            "w-8 h-8 rounded-full flex items-center justify-center",
+                            !selectedGroup.avgGpa ? "bg-slate-100 text-slate-400" : "bg-emerald-100 text-emerald-600"
+                          )}>
+                             <TrendingUp className="h-4 w-4" />
+                          </div>
+                          <span className="text-sm font-black">{selectedGroup.avgGpa?.toFixed(1) ?? "0.0"}</span>
+                       </div>
+                    </div>
+                 </div>
 
-              {studentsLoading ? (
-                <div className="space-y-3">{Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-16 rounded-xl" />)}</div>
-              ) : groupStudents.length === 0 ? (
-                <div className="premium-empty">
-                   <div className="premium-empty-icon"><GraduationCap className="h-8 w-8" /></div>
-                   <p className="premium-empty-title">Донишҷӯ нест</p>
-                   <p className="premium-empty-subtitle">Дар ин гурӯҳ ягон донишҷӯ сабт нашудааст.</p>
-                </div>
-              ) : (
-                <div className="space-y-2">
-                  {groupStudents.map((s, idx) => (
-                    <button
-                      key={s.id}
-                      onClick={() => {
-                        setSelectedGroup(null);
-                        navigate(`/dean/students/${s.id}`);
-                      }}
-                      className="w-full flex items-center gap-4 p-4 premium-card border-transparent hover:border-primary/20 hover:shadow-lg transition-all text-left group"
-                    >
-                      <div className="text-[10px] font-black text-slate-300 w-4">{idx + 1}</div>
-                      <Avatar className="h-10 w-10 shrink-0 ring-2 ring-white shadow-sm">
-                        <AvatarFallback className="bg-primary/5 text-primary text-xs font-black">
-                          {initials(s.fullName.split(" ")[1], s.fullName.split(" ")[0])}
-                        </AvatarFallback>
-                      </Avatar>
-                      <div className="flex-1 min-w-0">
-                        <div className="font-bold text-sm group-hover:text-primary transition-colors">
-                          {s.fullName}
-                        </div>
-                        {s.studentNumber && (
-                          <div className="text-[10px] font-mono text-muted-foreground mt-0.5">{s.studentNumber}</div>
-                        )}
+                 <div className="space-y-4">
+                    <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                       <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 flex items-center gap-2">
+                          <GraduationCap className="h-3 w-3" /> Рӯйхати донишҷӯён
+                       </h4>
+                       <span className="text-[10px] font-black bg-primary/10 text-primary px-3 py-1 rounded-full">
+                          {selectedGroup.studentCount} нафар
+                       </span>
+                    </div>
+
+                    {studentsLoading ? (
+                      <div className="space-y-2">{Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-16 rounded-2xl" />)}</div>
+                    ) : groupStudents.length === 0 ? (
+                      <div className="py-20 text-center bg-slate-50/50 rounded-3xl border border-dashed border-slate-200">
+                         <GraduationCap className="h-10 w-10 text-slate-100 mx-auto mb-3" />
+                         <p className="text-xs text-muted-foreground italic">Донишҷӯён ёфт нашуданд</p>
                       </div>
-                      <div className="flex items-center gap-3 shrink-0">
-                        <SmartBadge variant={s.status === "active" ? "success" : s.status === "expelled" ? "danger" : "neutral"} className="text-[9px]">
-                          {s.status === "active" ? "Фаъол" : s.status ?? "—"}
-                        </SmartBadge>
-                        <ChevronRight className="h-4 w-4 text-slate-300 group-hover:text-primary transition-colors" />
+                    ) : (
+                      <div className="space-y-2">
+                        {groupStudents.map((s, idx) => (
+                          <div 
+                            key={s.id}
+                            onClick={() => {
+                              setSelectedGroupId(null);
+                              navigate(`/dean/students/${s.id}`);
+                            }}
+                            className="flex items-center gap-4 p-4 rounded-2xl bg-white border border-slate-100 hover:border-primary/20 hover:shadow-xl transition-all cursor-pointer group/s"
+                          >
+                            <div className="text-[10px] font-black text-slate-300 w-4">{idx + 1}</div>
+                            <Avatar className="h-11 w-11 rounded-xl border border-slate-100 group-hover/s:border-primary/20 transition-colors">
+                              <AvatarFallback className="bg-slate-50 text-primary text-xs font-black">
+                                {initials(s.fullName.split(" ")[1], s.fullName.split(" ")[0])}
+                              </AvatarFallback>
+                            </Avatar>
+                            <div className="flex-1 min-w-0">
+                              <p className="text-sm font-bold truncate group-hover/s:text-primary transition-colors">{s.fullName}</p>
+                              <div className="flex items-center gap-2 mt-0.5">
+                                 <span className="text-[9px] font-bold text-muted-foreground uppercase tracking-tight">{s.studentNumber || "ID: —"}</span>
+                                 <span className="w-1 h-1 rounded-full bg-slate-200" />
+                                 <span className="text-[9px] font-bold text-primary uppercase tracking-tight">{s.fundingType === "contract" ? "Шартнома" : "Буҷавӣ"}</span>
+                              </div>
+                            </div>
+                            <SmartBadge variant={s.status === "active" ? "success" : "neutral"} className="text-[8px] uppercase">
+                              {s.status === "active" ? "Фаъол" : s.status ?? "—"}
+                            </SmartBadge>
+                            <ChevronRight className="h-4 w-4 text-slate-300 group-hover/s:text-primary transition-all" />
+                          </div>
+                        ))}
                       </div>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
+                    )}
+                 </div>
+              </div>
+            </>
           )}
         </SheetContent>
       </Sheet>
 
-      {/* ── Assign Curator dialog ──────────────────────────────────────── */}
+      {/* ── Assign Curator Dialog ──────────────────────────────────────── */}
       <Dialog open={curatorDialog} onOpenChange={setCuratorDialog}>
-        <DialogContent className="max-w-md premium-glass border-white/40">
-          <DialogHeader>
-            <DialogTitle className="text-xl font-black">Куратор таъин кардан</DialogTitle>
-          </DialogHeader>
-          <div className="py-6 space-y-4">
-             <div className="p-4 bg-blue-50 text-blue-700 rounded-2xl border border-blue-100 flex gap-3">
-                <Users2 className="h-5 w-5 shrink-0 mt-0.5" />
-                <p className="text-xs leading-relaxed font-medium">
-                  Як куратор танҳо ба як гурӯҳ таъин мешавад. Кураторҳои қаблии ин гурӯҳ автоматӣ бекор мешаванд.
+        <DialogContent className="max-w-md premium-glass border-white/40 p-0 overflow-hidden outline-none">
+          <div className="p-8 bg-primary/5 border-b border-primary/10 flex items-center gap-4">
+             <div className="w-12 h-12 rounded-2xl bg-primary text-white flex items-center justify-center shadow-lg shadow-primary/20">
+                <UserCheck className="h-6 w-6" />
+             </div>
+             <div>
+                <DialogTitle className="text-xl font-black">Таъини куратор</DialogTitle>
+                <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-0.5">Идоракунии ҳайат</p>
+             </div>
+          </div>
+          
+          <div className="p-8 space-y-6">
+             <div className="p-5 bg-blue-50/50 rounded-2xl border border-blue-100 flex gap-4">
+                <Info className="h-5 w-5 text-blue-500 shrink-0 mt-0.5" />
+                <p className="text-xs text-blue-700 leading-relaxed font-medium">
+                  Интихоби куратори нав куратори қаблии ин гурӯҳро ба таври худкор хориҷ мекунад.
                 </p>
              </div>
-            <div className="space-y-2">
-               <label className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground px-1">Интихоби омӯзгор</label>
-               <Select value={selectedCuratorId} onValueChange={setSelectedCuratorId}>
-                <SelectTrigger className="h-12 rounded-xl bg-white/80 border-slate-200">
-                   <SelectValue placeholder="Кураторро интихоб кунед" />
-                </SelectTrigger>
-                <SelectContent className="rounded-xl overflow-hidden shadow-2xl">
-                  {curatorCandidates.map((c) => (
-                    <SelectItem key={c.user_id} value={c.user_id} className="text-sm py-2.5">{c.name}</SelectItem>
-                  ))}
-                  {curatorCandidates.length === 0 && (
-                    <div className="px-3 py-4 text-center text-sm text-muted-foreground italic">Номзад нест</div>
-                  )}
-                </SelectContent>
-              </Select>
-            </div>
+
+             <div className="space-y-2">
+                <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Интихоби омӯзгор</label>
+                <Select value={selectedCuratorId} onValueChange={setSelectedCuratorId}>
+                  <SelectTrigger className="h-12 rounded-xl bg-white/80 border-slate-200 font-bold">
+                    <SelectValue placeholder="Омӯзгорро интихоб кунед" />
+                  </SelectTrigger>
+                  <SelectContent className="rounded-xl border-slate-100 shadow-2xl">
+                    {curatorCandidates.map((c) => (
+                      <SelectItem key={c.user_id} value={c.user_id} className="font-bold py-3 text-sm">{c.name}</SelectItem>
+                    ))}
+                    {curatorCandidates.length === 0 && (
+                      <div className="p-4 text-center text-xs text-muted-foreground italic">Омӯзгорон ёфт нашуданд</div>
+                    )}
+                  </SelectContent>
+                </Select>
+             </div>
           </div>
-          <DialogFooter className="gap-2">
-            <Button variant="outline" onClick={() => setCuratorDialog(false)} className="rounded-xl h-11 px-6 font-bold text-xs">Бекор</Button>
-            <Button onClick={assignCurator} disabled={!selectedCuratorId || savingCurator} className="premium-shadow rounded-xl h-11 px-8 font-bold text-xs">
-              {savingCurator ? <Loader2 className="h-4 w-4 animate-spin" /> : "Тасдиқ ва сабт"}
-            </Button>
+
+          <DialogFooter className="p-8 bg-slate-50/50 border-t border-slate-100 flex items-center gap-3">
+             <Button variant="outline" onClick={() => setCuratorDialog(false)} className="h-11 px-6 rounded-xl font-black text-xs uppercase tracking-widest">
+                Бекор
+             </Button>
+             <Button onClick={assignCurator} disabled={!selectedCuratorId || savingCurator} className="h-11 px-8 rounded-xl premium-shadow font-black text-xs uppercase tracking-widest gap-2">
+                {savingCurator ? <Loader2 className="h-4 w-4 animate-spin" /> : "Тасдиқ ва сабт"}
+             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

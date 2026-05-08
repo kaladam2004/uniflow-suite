@@ -35,6 +35,7 @@ const ViceDeanAttendancePage = lazy(() => import("../pages/vice-dean/ViceDeanAtt
 const ViceDeanStudentsPage = lazy(() => import("../pages/vice-dean/ViceDeanStudentsPage"));
 const ViceDeanCurriculumPage = lazy(() => import("../pages/vice-dean/ViceDeanCurriculumPage"));
 const ViceDeanAnnouncementsPage = lazy(() => import("../pages/vice-dean/ViceDeanAnnouncementsPage"));
+const ViceDeanTeachersPage = lazy(() => import("../pages/vice-dean/ViceDeanTeachersPage"));
 
 export const DeanRoutes = (
   <>
@@ -74,6 +75,7 @@ export const ViceDeanRoutes = (
     <Route path="/vice-dean/departments"        element={<DeanDepartmentsPage />} />
     <Route path="/vice-dean/exams"              element={<DeanExamsPage />} />
     <Route path="/vice-dean/announcements"      element={<ViceDeanAnnouncementsPage />} />
+    <Route path="/vice-dean/teachers"          element={<ViceDeanTeachersPage />} />
     <Route path="/vice-dean/reports"            element={<ViceDeanReportsPage />} />
     <Route path="/vice-dean/calendar"           element={<AcademicCalendarPage />} />
     <Route path="/vice-dean/profile"            element={<ProfilePage />} />

@@ -15,6 +15,7 @@ import {
   Wand2,
   ShieldAlert,
   Building2,
+  BookOpen,
 } from "lucide-react";
 import type { SmartSidebarItem } from "@/components/smart";
 
@@ -36,5 +37,6 @@ export const VICE_DEAN_NAV: SmartSidebarItem[] = [
 
   { to: "/vice-dean/contracts", label: "Шартномаҳо", icon: Receipt, group: "Тасдиқҳо" },
 
+  { to: "/vice-dean/teachers", label: "Кадрҳои факултет", icon: BookOpen, group: "Иловагӣ" },
   { to: "/vice-dean/reports", label: "Гузоришҳо", icon: FileText, group: "Иловагӣ" },
 ];
