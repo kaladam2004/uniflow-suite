@@ -187,7 +187,7 @@ export default function CurriculumPlansPage() {
                 <div>
                    <div className="flex items-center gap-3 mb-1.5">
                       <h2 className="text-2xl font-black text-slate-900 tracking-tight">{activePlan.name}</h2>
-                      <SmartBadge variant={activePlan.status === 'approved' ? 'success' : activePlan.status === 'draft' ? 'warning' : 'neutral'} className="text-[9px] font-black uppercase tracking-widest px-3 py-1">{labels.curriculumStatus(activePlan.status)}</SmartBadge>
+                      <SmartBadge variant={activePlan.status === 'approved' ? 'success' : activePlan.status === 'draft' ? 'warn' : 'neutral'} className="text-[9px] font-black uppercase tracking-widest px-3 py-1">{labels.curriculumStatus(activePlan.status)}</SmartBadge>
                    </div>
                    <p className="text-xs font-bold text-slate-400 flex items-center gap-4">
                       <Building2 className="h-4 w-4 text-indigo-500" /> {facName(activePlan.faculty_id)} • <CalendarDays className="h-4 w-4 text-indigo-500" /> {activePlan.admission_year} • <GraduationCap className="h-4 w-4 text-indigo-500" /> Курси {activePlan.course}
@@ -379,7 +379,7 @@ export default function CurriculumPlansPage() {
                            <div className="flex items-center gap-1"><Calendar className="h-3 w-3 text-indigo-500" /><span className="text-[9px] font-black text-slate-700">{p.admission_year}</span></div>
                            <div className="flex items-center gap-1 text-indigo-600 font-black text-[9px]">{p.total_credits} Cr</div>
                         </div>
-                        <SmartBadge variant={p.status === 'approved' ? 'success' : p.status === 'draft' ? 'warning' : 'neutral'} className="text-[6px] px-1.5 py-0 uppercase tracking-widest font-black">{labels.curriculumStatus(p.status)}</SmartBadge>
+                        <SmartBadge variant={p.status === 'approved' ? 'success' : p.status === 'draft' ? 'warn' : 'neutral'} className="text-[6px] px-1.5 py-0 uppercase tracking-widest font-black">{labels.curriculumStatus(p.status)}</SmartBadge>
                      </div>
                   </div>
                </div>
@@ -405,7 +405,7 @@ export default function CurriculumPlansPage() {
                          <TableCell className="text-xs font-bold text-slate-500">{facName(p.faculty_id)}</TableCell>
                          <TableCell className="text-center text-xs font-black">{p.course}</TableCell>
                          <TableCell className="text-center text-xs font-bold text-slate-400">{p.admission_year}</TableCell>
-                         <TableCell><SmartBadge variant={p.status === 'approved' ? 'success' : p.status === 'draft' ? 'warning' : 'neutral'} className="text-[8px] font-black uppercase tracking-widest">{labels.curriculumStatus(p.status)}</SmartBadge></TableCell>
+                         <TableCell><SmartBadge variant={p.status === 'approved' ? 'success' : p.status === 'draft' ? 'warn' : 'neutral'} className="text-[8px] font-black uppercase tracking-widest">{labels.curriculumStatus(p.status)}</SmartBadge></TableCell>
                          <TableCell className="text-right px-8" onClick={e => e.stopPropagation()}>
                             <div className="flex justify-end gap-1">
                                <Button variant="ghost" size="icon" onClick={(e) => openPlanEdit(e, p)} disabled={p.status !== 'draft'} className="h-8 w-8 rounded-lg hover:bg-white hover:text-indigo-600 transition-all"><Edit className="h-4 w-4" /></Button>
