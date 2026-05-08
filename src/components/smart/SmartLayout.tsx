@@ -46,7 +46,6 @@ const SUPER_ADMIN_NAV: SmartSidebarItem[] = [
   { to: "/super-admin", label: "Панели асосӣ", icon: LayoutDashboard, end: true, group: "Асосӣ" },
 
   { to: "/super-admin/users", label: "Корбарон", icon: Users, group: "Идоракунӣ" },
-  { to: "/super-admin/roles", label: "Ролҳо", icon: Network, group: "Идоракунӣ" },
   { to: "/super-admin/faculties", label: "Факултетҳо", icon: Building2, group: "Идоракунӣ" },
   { to: "/super-admin/departments", label: "Кафедраҳо", icon: GraduationCap, group: "Идоракунӣ" },
   { to: "/super-admin/groups", label: "Гурӯҳҳо", icon: Users2, group: "Идоракунӣ" },

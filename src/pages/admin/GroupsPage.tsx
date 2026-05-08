@@ -1,429 +1,328 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Plus, Pencil, Trash2, Search, Users, Loader2 } from "lucide-react";
+import { 
+  Plus, Pencil, Trash2, Search, Users, Loader2, 
+  Building2, GraduationCap, Layers, ExternalLink, 
+  ArrowUpRight, Filter, Activity, User, ArrowLeft, X,
+  CheckCircle2, XCircle, ShieldCheck, Zap, Info, UserCheck, Mail,
+  Calendar, Star, Hash, BookOpen, Layout
+} from "lucide-react";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
+import { useSearchParams, useNavigate } from "react-router-dom";
 import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
+  Form, FormControl, FormField, FormItem, FormLabel, FormMessage,
 } from "@/components/ui/form";
 import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
+  Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
-import { Badge } from "@/components/ui/badge";
-import { PremiumCard } from "@/components/ui/PremiumCard";
 import { Skeleton } from "@/components/ui/skeleton";
-import { PremiumEmpty } from "@/components/premium/PremiumStates";
 import { supabase } from "@/integrations/supabase/client";
 import { confirmDialog } from "@/lib/confirmDialog";
 import { toast } from "sonner";
+import { SmartBadge } from "@/components/smart";
+import { cn, initials } from "@/lib/utils";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useQuery } from "@tanstack/react-query";
 
-// Zod Schema
 const groupSchema = z.object({
-  faculty_id: z.string().min(1, "Факултетро интихоб кунед"),
-  code: z.string().min(1, "Код ҳатмӣ аст").max(20, "Рамз хеле дароз аст"),
-  name: z.string().min(2, "Ном ҳатмӣ аст"),
+  faculty_id: z.string().min(1, "Факултет"),
+  code: z.string().min(1, "Код").max(20),
+  name: z.string().min(2, "Ном"),
   course: z.number().min(1).max(6),
-  enrollment_year: z.number().min(2000).max(new Date().getFullYear() + 1),
+  enrollment_year: z.number().min(2000).max(2030),
   is_active: z.boolean().default(true),
 });
 
 type GroupFormValues = z.infer<typeof groupSchema>;
 
-interface Group {
-  id: string;
-  code: string;
-  name: string;
-  faculty_id: string;
-  course: number;
-  enrollment_year: number | null;
-  is_active: boolean;
-}
-
-interface Faculty {
-  id: string;
-  name_tg: string;
-  name_ru: string;
-}
-
 export default function GroupsPage() {
   const { t, i18n } = useTranslation();
-  const [items, setItems] = useState<Group[]>([]);
-  const [faculties, setFaculties] = useState<Faculty[]>([]);
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const targetId = searchParams.get("id");
+
+  const [items, setItems] = useState<any[]>([]);
+  const [faculties, setFaculties] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
+  
+  // Advanced Filters
+  const [filterFaculty, setFilterFaculty] = useState<string>("all");
+  const [filterCourse, setFilterCourse] = useState<string>("all");
+
   const [open, setOpen] = useState(false);
-  const [editing, setEditing] = useState<Group | null>(null);
+  const [editing, setEditing] = useState<any | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
 
   const form = useForm<GroupFormValues>({
     resolver: zodResolver(groupSchema),
-    defaultValues: {
-      faculty_id: "",
-      code: "",
-      name: "",
-      course: 1,
-      enrollment_year: new Date().getFullYear(),
-      is_active: true,
-    },
+    defaultValues: { faculty_id: "", code: "", name: "", course: 1, enrollment_year: 2024, is_active: true },
   });
 
   const load = async () => {
     setLoading(true);
-    const [gRes, fRes] = await Promise.all([
-      supabase.from("groups").select("*").is("deleted_at", null).order("code"),
-      supabase.from("faculties").select("id, name_tg, name_ru").is("deleted_at", null).order("name_tg"),
-    ]);
-
-    if (gRes.error) {
-      toast.error(gRes.error.message);
-    } else {
-      setItems((gRes.data ?? []) as Group[]);
+    try {
+      const [{ data: grps }, { data: facs }] = await Promise.all([
+        supabase.from("groups").select("*, faculties(id, name_tg, code)").is("deleted_at", null).order("course"),
+        supabase.from("faculties").select("*").is("deleted_at", null).order("name_tg")
+      ]);
+      setItems(grps ?? []);
+      setFaculties(facs ?? []);
+      if (targetId) setSelectedGroupId(targetId);
+    } catch (e: any) {
+      toast.error("Хатогӣ ҳангоми боргузорӣ");
+    } finally {
+      setLoading(false);
     }
+  };
 
-    if (fRes.error) {
-      toast.error(fRes.error.message);
-    } else {
-      setFaculties((fRes.data ?? []) as Faculty[]);
+  useEffect(() => { void load(); }, []);
+
+  const { data: groupIntel, isLoading: intelLoading } = useQuery({
+    queryKey: ["group-intel-fix-v2", selectedGroupId],
+    enabled: !!selectedGroupId,
+    queryFn: async () => {
+      const [{ data: students }, { data: curator }] = await Promise.all([
+        supabase.from("group_students").select("user_id, profiles(*)").eq("group_id", selectedGroupId!),
+        supabase.from("user_roles").select("user_id, profiles(*)").eq("group_id", selectedGroupId!).eq("role", "curator").is("revoked_at", null).maybeSingle()
+      ]);
+      return { students: (students ?? []).map((s: any) => ({ ...s.profiles, id: s.user_id })), curator: curator ? { ...curator.profiles, id: curator.user_id } : null };
     }
-    
-    setLoading(false);
-  };
-
-  useEffect(() => {
-    void load();
-  }, []);
-
-  const openCreate = () => {
-    setEditing(null);
-    form.reset({
-      faculty_id: faculties.length > 0 ? faculties[0].id : "",
-      code: "",
-      name: "",
-      course: 1,
-      enrollment_year: new Date().getFullYear(),
-      is_active: true,
-    });
-    setOpen(true);
-  };
-
-  const openEdit = (g: Group) => {
-    setEditing(g);
-    form.reset({
-      faculty_id: g.faculty_id,
-      code: g.code,
-      name: g.name,
-      course: g.course,
-      enrollment_year: g.enrollment_year ?? new Date().getFullYear(),
-      is_active: g.is_active,
-    });
-    setOpen(true);
-  };
+  });
 
   const onSubmit = async (values: GroupFormValues) => {
     setIsSubmitting(true);
     try {
-      if (editing) {
-        const { error } = await supabase
-          .from("groups")
-          .update(values)
-          .eq("id", editing.id);
-        if (error) throw error;
-        toast.success("Тағирот бомуваффақият захира шуд!");
-      } else {
-        const { error } = await supabase.from("groups").insert(values as any);
-        if (error) throw error;
-        toast.success("Гурӯҳи нав бомуваффақият эҷод шуд!");
-      }
-      setOpen(false);
-      void load();
-    } catch (error: any) {
-      toast.error(error.message || "Хатогӣ ҳангоми нигоҳдорӣ");
-    } finally {
-      setIsSubmitting(false);
-    }
+      if (editing) await supabase.from("groups").update(values).eq("id", editing.id);
+      else await supabase.from("groups").insert([values]);
+      setOpen(false); void load(); toast.success("Сабт шуд");
+    } catch (e: any) { toast.error(e.message); } finally { setIsSubmitting(false); }
   };
 
-  const remove = async (g: Group) => {
-    if (!(await confirmDialog(`${t("common.delete")} "${g.name}"?`))) return;
-    try {
-      const { error } = await supabase
-        .from("groups")
-        .update({ deleted_at: new Date().toISOString() })
-        .eq("id", g.id);
-      if (error) throw error;
-      toast.success("Гурӯҳ нест карда шуд");
-      void load();
-    } catch (e: any) {
-      toast.error(e.message);
-    }
-  };
-
-  const getFacultyName = (id: string) => {
-    const f = faculties.find((x) => x.id === id);
-    if (!f) return "—";
-    return i18n.language === "ru" ? f.name_ru : f.name_tg;
-  };
-
-  const filtered = items.filter((g) =>
-    [g.code, g.name].some((x) => x.toLowerCase().includes(search.toLowerCase())),
-  );
+  const filteredGroups = useMemo(() => {
+    return items.filter((g) => {
+      const matchesSearch = [g.code, g.name].some((x) => x.toLowerCase().includes(search.toLowerCase()));
+      const matchesFaculty = filterFaculty === "all" || g.faculty_id === filterFaculty;
+      const matchesCourse = filterCourse === "all" || g.course === Number(filterCourse);
+      return matchesSearch && matchesFaculty && matchesCourse;
+    });
+  }, [items, search, filterFaculty, filterCourse]);
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-500">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="smart-page-h1 flex items-center gap-2">
-            <Users className="h-6 w-6 text-primary" />
-            {t("nav.groups") || "Гурӯҳҳо"}
-          </h1>
-          <p className="smart-page-subtitle">
-            Идоракунии рӯйхати гурӯҳҳои таълимии донишгоҳ
-          </p>
-        </div>
-        <Button onClick={openCreate} className="premium-btn-primary">
-          <Plus className="h-4 w-4 mr-2" />
-          {t("common.create") || "Эҷод кардан"}
-        </Button>
-      </div>
+    <div className="premium-page animate-in fade-in duration-500">
+      <div className="max-w-[1440px] mx-auto space-y-8 px-6">
+        
+        {/* Header */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="flex items-center gap-4">
+             <div className="w-12 h-12 rounded-2xl bg-amber-500/10 flex items-center justify-center text-amber-600 shadow-sm border border-amber-500/10"><Layers className="h-6 w-6" /></div>
+             <div>
+                <h1 className="text-2xl font-black tracking-tight text-slate-900 leading-none">Гурӯҳҳо</h1>
+                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-1.5 flex items-center gap-2">
+                   <Users className="h-3 w-3" /> Филтр ва идоракунии гурӯҳҳо
+                </p>
+             </div>
+          </div>
 
-      <PremiumCard className="p-0">
-        <div className="p-4 sm:p-6 border-b border-border/50 bg-muted/20">
-          <div className="relative max-w-md">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder={t("common.search") || "Ҷустуҷӯ..."}
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="pl-9 h-10 bg-background"
-            />
+          <div className="flex items-center gap-3 bg-white/40 backdrop-blur-xl p-1.5 rounded-2xl border border-white shadow-sm overflow-x-auto no-scrollbar max-w-full">
+             {/* Search */}
+             <div className="relative group shrink-0">
+                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
+                <Input placeholder="Ҷустуҷӯ..." className="h-10 pl-10 w-[180px] rounded-xl bg-white border-none text-xs font-bold shadow-none" value={search} onChange={(e) => setSearch(e.target.value)} />
+             </div>
+
+             {/* Faculty Filter */}
+             <Select value={filterFaculty} onValueChange={setFilterFaculty}>
+                <SelectTrigger className="h-10 w-[160px] rounded-xl bg-white border-none text-xs font-bold shadow-none shrink-0"><SelectValue placeholder="Факултет" /></SelectTrigger>
+                <SelectContent className="rounded-xl border-none shadow-2xl p-1">
+                   <SelectItem value="all" className="rounded-lg font-bold text-xs py-2.5">Ҳамаи факултетҳо</SelectItem>
+                   {faculties.map(f => <SelectItem key={f.id} value={f.id} className="rounded-lg font-bold text-xs py-2.5">{f.name_tg}</SelectItem>)}
+                </SelectContent>
+             </Select>
+
+             {/* Course Filter */}
+             <Select value={filterCourse} onValueChange={setFilterCourse}>
+                <SelectTrigger className="h-10 w-[120px] rounded-xl bg-white border-none text-xs font-bold shadow-none shrink-0"><SelectValue placeholder="Курс" /></SelectTrigger>
+                <SelectContent className="rounded-xl border-none shadow-2xl p-1">
+                   <SelectItem value="all" className="rounded-lg font-bold text-xs py-2.5">Ҳамаи курсҳо</SelectItem>
+                   {[1,2,3,4,5,6].map(c => <SelectItem key={c} value={c.toString()} className="rounded-lg font-bold text-xs py-2.5">Курси {c}</SelectItem>)}
+                </SelectContent>
+             </Select>
+
+             <Button onClick={() => { setEditing(null); form.reset({faculty_id:"", code:"", name:"", course:1, enrollment_year:2024, is_active:true}); setOpen(true); }} className="h-10 px-6 rounded-xl premium-shadow font-black text-[10px] uppercase tracking-widest gap-2 shrink-0">
+                <Plus className="h-4 w-4" /> Нав
+             </Button>
           </div>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="smart-table">
-            <thead>
-              <tr>
-                <th>Код</th>
-                <th>Ном</th>
-                <th>Факултет</th>
-                <th>{t("students.course") || "Курс"}</th>
-                <th>{t("students.admissionYear") || "Соли қабул"}</th>
-                <th>{t("common.status") || "Ҳолат"}</th>
-                <th className="text-right">{t("common.actions") || "Амалҳо"}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {loading ? (
-                Array.from({ length: 4 }).map((_, i) => (
-                  <tr key={i}>
-                    <td><Skeleton className="h-5 w-16" /></td>
-                    <td><Skeleton className="h-5 w-24" /></td>
-                    <td><Skeleton className="h-5 w-32" /></td>
-                    <td><Skeleton className="h-5 w-8" /></td>
-                    <td><Skeleton className="h-5 w-12" /></td>
-                    <td><Skeleton className="h-5 w-16" /></td>
-                    <td className="text-right"><Skeleton className="h-8 w-16 ml-auto" /></td>
-                  </tr>
-                ))
-              ) : filtered.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="p-0">
-                    <PremiumEmpty
-                      icon={<Users className="h-7 w-7" />}
-                      title="Гурӯҳҳо ёфт нашуданд"
-                      subtitle={search ? "Ҷустуҷӯро тағйир диҳед" : "Гурӯҳи нав эҷод кунед"}
-                    />
-                  </td>
-                </tr>
-              ) : (
-                filtered.map((g) => (
-                  <tr key={g.id} className="group">
-                    <td className="font-mono text-xs">{g.code}</td>
-                    <td className="font-medium text-[14px] text-foreground">{g.name}</td>
-                    <td className="text-[13.5px] text-muted-foreground">
-                      {getFacultyName(g.faculty_id)}
-                    </td>
-                    <td>{g.course}</td>
-                    <td>{g.enrollment_year ?? "—"}</td>
-                    <td>
-                      {g.is_active ? (
-                        <Badge className="smart-badge smart-badge--success">Фаъол</Badge>
-                      ) : (
-                        <Badge className="smart-badge smart-badge--neutral">Бойгонӣ</Badge>
-                      )}
-                    </td>
-                    <td className="text-right">
-                      <div className="flex items-center justify-end gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
-                        <Button variant="ghost" size="icon" onClick={() => openEdit(g)} className="h-8 w-8 hover:text-primary">
-                          <Pencil className="h-4 w-4" />
-                        </Button>
-                        <Button variant="ghost" size="icon" onClick={() => remove(g)} className="h-8 w-8 hover:text-destructive hover:bg-destructive/10">
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+        {/* Stats */}
+        <div className="grid grid-cols-4 gap-4">
+           {[
+             { label: "Ҷамъ", value: items.length, icon: Layout, tone: "blue" },
+             { label: "Филтршуда", value: filteredGroups.length, icon: Filter, tone: "amber" },
+             { label: "Фаъол", value: items.filter(g=>g.is_active).length, icon: CheckCircle2, tone: "violet" },
+             { label: "Бойгонӣ", value: items.filter(g=>!g.is_active).length, icon: XCircle, tone: "rose" },
+           ].map((s, i) => (
+             <div key={i} className="p-5 rounded-[2rem] bg-white border border-slate-100 shadow-xl shadow-slate-200/20 flex items-center gap-5 hover:border-primary/10 transition-all cursor-default group">
+                <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center text-white shadow-lg group-hover:scale-110 transition-transform", s.tone === "blue" ? "bg-blue-500 shadow-blue-500/20" : s.tone === "amber" ? "bg-amber-500 shadow-amber-500/20" : s.tone === "violet" ? "bg-violet-500 shadow-violet-500/20" : "bg-rose-500 shadow-rose-500/20")}>
+                   <s.icon className="h-5 w-5" />
+                </div>
+                <div><p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">{s.label}</p><p className="text-xl font-black text-slate-800 leading-none mt-1">{s.value}</p></div>
+             </div>
+           ))}
         </div>
-      </PremiumCard>
 
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="sm:max-w-[550px]">
-          <DialogHeader>
-            <DialogTitle>
-              {editing ? "Таҳрири гурӯҳ" : "Эҷоди гурӯҳи нав"}
-            </DialogTitle>
-          </DialogHeader>
-          <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 pt-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <FormField
-                  control={form.control}
-                  name="faculty_id"
-                  render={({ field }) => (
-                    <FormItem className="sm:col-span-2">
-                      <FormLabel>Факултет <span className="text-destructive">*</span></FormLabel>
-                      <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value}>
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Интихоб кунед..." />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {faculties.map((f) => (
-                            <SelectItem key={f.id} value={f.id}>
-                              {i18n.language === "ru" ? f.name_ru : f.name_tg}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="code"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Код <span className="text-destructive">*</span></FormLabel>
-                      <FormControl>
-                        <Input placeholder="Масалан: G-101" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="name"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Ном <span className="text-destructive">*</span></FormLabel>
-                      <FormControl>
-                        <Input placeholder="Номи гурӯҳ..." {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="course"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Курс <span className="text-destructive">*</span></FormLabel>
-                      <Select onValueChange={(val) => field.onChange(Number(val))} value={String(field.value)}>
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Интихоб кунед..." />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {[1, 2, 3, 4, 5, 6].map((c) => (
-                            <SelectItem key={c} value={String(c)}>{c}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="enrollment_year"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Соли қабул <span className="text-destructive">*</span></FormLabel>
-                      <FormControl>
-                        <Input 
-                          type="number" 
-                          {...field} 
-                          onChange={(e) => field.onChange(Number(e.target.value))}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="is_active"
-                  render={({ field }) => (
-                    <FormItem className="sm:col-span-2 flex flex-row items-center justify-between rounded-lg border p-4 shadow-sm bg-muted/20">
-                      <div className="space-y-0.5">
-                        <FormLabel className="text-base">Ҳолати гурӯҳ</FormLabel>
-                        <div className="text-[13px] text-muted-foreground">
-                          {field.value ? "Гурӯҳ фаъол аст" : "Гурӯҳ ба бойгонӣ рафтааст"}
-                        </div>
+        {/* Mosaic Iconic Grid */}
+        {loading ? (
+          <div className="grid grid-cols-4 gap-4">
+            {Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} className="h-44 rounded-[2rem]" />)}
+          </div>
+        ) : filteredGroups.length === 0 ? (
+          <div className="py-20 text-center space-y-4 bg-white/40 rounded-[3rem] border border-dashed border-slate-200 animate-in fade-in zoom-in-95">
+             <div className="w-16 h-16 rounded-3xl bg-slate-100 flex items-center justify-center text-slate-300 mx-auto"><Search className="h-8 w-8" /></div>
+             <p className="text-slate-400 font-bold italic">Гурӯҳҳо ёфт нашуданд.</p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-4 gap-6">
+            {filteredGroups.map((g) => (
+              <div key={g.id} onClick={() => setSelectedGroupId(g.id)} className="group relative h-52 rounded-[2.2rem] bg-white border border-slate-100 shadow-xl shadow-slate-200/20 hover:border-amber-500/20 transition-all duration-500 cursor-pointer overflow-hidden">
+                <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-amber-500/10 group-hover:bg-amber-500 transition-colors" />
+                
+                <div className="p-8 flex flex-col h-full relative z-10 pl-10">
+                   <div className="flex items-start justify-between mb-4">
+                      <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 text-white flex items-center justify-center font-black text-sm shadow-xl shadow-amber-500/10 group-hover:rotate-6 transition-transform">
+                        {g.course}
                       </div>
-                      <FormControl>
-                        <Switch
-                          checked={field.value}
-                          onCheckedChange={field.onChange}
-                        />
-                      </FormControl>
-                    </FormItem>
-                  )}
-                />
+                      <div className="w-8 h-8 rounded-lg bg-slate-50 flex items-center justify-center text-slate-300 group-hover:text-amber-500 transition-all">
+                        <ArrowUpRight className="h-4 w-4" />
+                      </div>
+                   </div>
+                   <div className="flex-1">
+                      <h3 className="text-[13px] font-black text-slate-800 leading-tight group-hover:text-amber-600 transition-colors line-clamp-2">{g.name}</h3>
+                      <div className="flex items-center gap-2 mt-3">
+                         <Layers className="h-3 w-3 text-amber-500" />
+                         <p className="text-[8px] font-black text-amber-600 uppercase tracking-widest">Курси {g.course} • {g.faculties?.code}</p>
+                      </div>
+                   </div>
+                   <div className="pt-4 border-t border-slate-50 flex items-center justify-between">
+                      <div className="flex items-center gap-1.5"><Hash className="h-3 w-3 text-slate-300" /><span className="text-[9px] font-black text-slate-400">{g.code}</span></div>
+                      <div className={cn("w-2 h-2 rounded-full", g.is_active ? "bg-emerald-500" : "bg-slate-300")} />
+                   </div>
+                </div>
               </div>
+            ))}
+          </div>
+        )}
+      </div>
 
-              <DialogFooter className="pt-4">
-                <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
-                  Бекор кардан
-                </Button>
-                <Button type="submit" className="premium-btn-primary" disabled={isSubmitting}>
-                  {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                  {editing ? "Захира кардан" : "Эҷод кардан"}
-                </Button>
+      {/* --- Group Hub --- */}
+      <Dialog open={!!selectedGroupId} onOpenChange={(o) => !o && setSelectedGroupId(null)}>
+        <DialogContent className="max-w-[1100px] w-[95vw] h-[80vh] premium-glass border-white/40 p-0 overflow-hidden rounded-[2.5rem] shadow-2xl outline-none">
+          {items.find(g => g.id === selectedGroupId) && (() => {
+            const g = items.find(x => x.id === selectedGroupId);
+            return (
+              <div className="flex flex-col bg-white/95">
+                <div className="p-10 border-b border-slate-50">
+                   <div className="flex items-start justify-between">
+                      <div className="flex items-center gap-6">
+                         <div className="w-16 h-16 rounded-[1.8rem] bg-amber-500 text-white flex items-center justify-center shadow-2xl shadow-amber-500/20 shrink-0 transform -rotate-3 border-4 border-white"><Layers className="h-8 w-8" /></div>
+                         <div className="flex-1">
+                            <div className="flex items-center gap-3 mb-2">
+                               <h2 className="text-xl font-black text-slate-900 tracking-tight">{g.name}</h2>
+                               <SmartBadge variant="neutral" className="text-[8px] px-2 py-0.5 uppercase tracking-widest"><Hash className="h-2 w-2 mr-1" /> {g.code}</SmartBadge>
+                            </div>
+                            <p className="text-xs font-medium text-slate-400 max-w-2xl flex items-center gap-2">
+                               <Building2 className="h-3 w-3" /> {g.faculties?.name_tg} • Курси {g.course}
+                            </p>
+                         </div>
+                      </div>
+                   </div>
+                </div>
+                <div className="p-10 h-[45vh] overflow-auto custom-scrollbar pr-2 pb-10">
+                   <div className="grid grid-cols-3 gap-10">
+                      <div className="col-span-2 space-y-6">
+                         <h4 className="text-[9px] font-black uppercase text-slate-400 tracking-widest flex items-center gap-2 animate-in fade-in"><GraduationCap className="h-3 w-3" /> Донишҷӯёни гурӯҳ ({groupIntel?.students.length || 0})</h4>
+                         <div className="grid grid-cols-2 gap-3">
+                            {intelLoading ? <Skeleton className="h-16 rounded-xl w-full" /> : 
+                             groupIntel?.students.length ? groupIntel.students.map((s: any) => (
+                               <div key={s.id} onClick={() => navigate(`/super-admin/users?id=${s.id}`)} className="p-3.5 rounded-2xl bg-white border border-slate-100 flex items-center gap-4 cursor-pointer hover:border-amber-500/20 hover:shadow-lg transition-all group/s">
+                                  <Avatar className="h-10 w-10 rounded-xl shadow-sm border border-white group-hover/s:rotate-6 transition-transform">
+                                     <AvatarFallback className="bg-amber-50 text-amber-600 font-black text-[10px]">{initials(s.last_name, s.first_name)}</AvatarFallback>
+                                  </Avatar>
+                                  <div className="min-w-0 flex-1">
+                                     <p className="text-[11px] font-black text-slate-800 truncate leading-tight">{s.last_name} {s.first_name}</p>
+                                     <p className="text-[8px] font-black text-slate-400 uppercase mt-0.5 flex items-center gap-1"><User className="h-2 w-2" /> Донишҷӯ</p>
+                                  </div>
+                                  <ArrowUpRight className="h-3.5 w-3.5 text-slate-200 group-hover/s:text-amber-500" />
+                               </div>
+                             )) : <div className="col-span-2 py-10 text-center text-slate-300 italic font-bold">Донишҷӯён ёфт нашуданд.</div>}
+                         </div>
+                      </div>
+                      <div className="space-y-6 animate-in fade-in slide-in-from-right-2">
+                         <div className="p-7 rounded-[2rem] bg-gradient-to-br from-amber-500 to-orange-600 text-white shadow-xl shadow-amber-500/20 relative overflow-hidden group/c">
+                            <ShieldCheck className="absolute top-0 right-0 h-24 w-24 opacity-10 -mr-6 -mt-6 group-hover/c:scale-110 transition-transform duration-700" />
+                            <h4 className="text-[8px] font-black uppercase tracking-widest opacity-60 mb-5 flex items-center gap-2"><UserCheck className="h-3 w-3" /> Куратори гурӯҳ</h4>
+                            {groupIntel?.curator ? (
+                               <div className="relative z-10 flex items-center gap-4">
+                                  <Avatar className="h-11 w-11 rounded-xl border border-white/20"><AvatarFallback className="bg-white/10 text-[10px] font-black">{initials(groupIntel.curator.last_name, groupIntel.curator.first_name)}</AvatarFallback></Avatar>
+                                  <div className="min-w-0 flex-1"><p className="font-black text-sm truncate leading-tight">{groupIntel.curator.last_name} {groupIntel.curator.first_name}</p><p className="text-[8px] opacity-60 truncate mt-0.5 flex items-center gap-2"><Mail className="h-2 w-2" /> {groupIntel.curator.email}</p></div>
+                               </div>
+                            ) : <div className="text-center py-2"><p className="text-[10px] font-bold opacity-60 italic mb-3">Таъин нашудааст</p><Button onClick={() => navigate('/super-admin/users?role=curator')} className="w-full h-8 bg-white/10 hover:bg-white/20 text-white rounded-lg text-[9px] font-black uppercase">Таъин кардан</Button></div>}
+                         </div>
+                         <div className="p-7 rounded-[2rem] bg-slate-50 border border-slate-100 space-y-4">
+                            <div className="flex items-center justify-between"><span className="text-[9px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2"><Activity className="h-3 w-3" /> Ҳолат</span><SmartBadge variant={g.is_active ? "success" : "neutral"} className="text-[8px]">{g.is_active ? "Фаъол" : "Бойгонӣ"}</SmartBadge></div>
+                            <div className="flex items-center justify-between"><span className="text-[9px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2"><Calendar className="h-3 w-3" /> Қабул</span><span className="text-[11px] font-black text-slate-700">{g.enrollment_year}</span></div>
+                            <div className="flex items-center justify-between"><span className="text-[9px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2"><BookOpen className="h-3 w-3" /> Фанҳо</span><span className="text-[11px] font-black text-slate-700">12</span></div>
+                         </div>
+                      </div>
+                   </div>
+                </div>
+                <div className="p-8 border-t border-slate-50 bg-white/80 flex items-center justify-between mt-auto">
+                   <div className="flex items-center gap-3">
+                      <div className="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-600"><ShieldCheck className="h-4 w-4" /></div>
+                      <span className="text-[10px] font-black text-slate-900">Authorized Access</span>
+                   </div>
+                   <Button variant="outline" onClick={() => setSelectedGroupId(null)} className="h-10 px-10 rounded-xl font-black text-[9px] uppercase tracking-widest bg-slate-50 border-none hover:bg-slate-100">Пӯшидан</Button>
+                </div>
+              </div>
+            );
+          })()}
+        </DialogContent>
+      </Dialog>
+
+      {/* --- Add/Edit Dialog --- */}
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="max-w-md p-0 overflow-hidden rounded-[2.2rem] border-none shadow-2xl">
+          <div className="p-10 bg-amber-500/5 border-b border-amber-500/10 flex flex-col items-center text-center gap-4">
+            <div className="w-16 h-16 rounded-[24px] bg-amber-500 text-white flex items-center justify-center shadow-2xl shadow-amber-500/20 transform rotate-3"><Plus className="h-8 w-8" /></div>
+            <DialogTitle className="text-lg font-black text-slate-900">{editing ? "Таҳрири Гурӯҳ" : "Нави Гурӯҳ"}</DialogTitle>
+          </div>
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="p-8 space-y-5 bg-white">
+              <FormField control={form.control} name="faculty_id" render={({ field }) => (
+                  <FormItem><FormLabel className="text-[9px] font-black uppercase text-slate-400 ml-1.5 flex items-center gap-2"><Building2 className="h-3 w-3" /> Факултет</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger className="h-12 rounded-xl bg-slate-50 border-none font-black text-xs shadow-none"><SelectValue placeholder="Интихоб кунед..." /></SelectTrigger></FormControl><SelectContent className="rounded-xl border-none p-2 shadow-2xl">{faculties.map(f => <SelectItem key={f.id} value={f.id} className="rounded-lg font-bold text-xs py-3">{f.name_tg}</SelectItem>)}</SelectContent></Select></FormItem>)}/>
+              <div className="grid grid-cols-2 gap-4">
+                 <FormField control={form.control} name="code" render={({field})=>(<FormItem><FormLabel className="text-[9px] font-black uppercase text-slate-400 ml-1.5 flex items-center gap-2"><Zap className="h-3 w-3" /> Рамз</FormLabel><FormControl><Input {...field} className="h-12 rounded-xl bg-slate-50 border-none font-black text-xs"/></FormControl></FormItem>)}/>
+                 <FormField control={form.control} name="name" render={({field})=>(<FormItem><FormLabel className="text-[9px] font-black uppercase text-slate-400 ml-1.5 flex items-center gap-2"><Info className="h-3 w-3" /> Ном</FormLabel><FormControl><Input {...field} className="h-12 rounded-xl bg-slate-50 border-none font-black text-xs"/></FormControl></FormItem>)}/>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                 <FormField control={form.control} name="course" render={({field})=>(<FormItem><FormLabel className="text-[9px] font-black uppercase text-slate-400 ml-1.5 flex items-center gap-2"><Activity className="h-3 w-3" /> Курс</FormLabel><FormControl><Input type="number" {...field} onChange={e=>field.onChange(Number(e.target.value))} className="h-12 rounded-xl bg-slate-50 border-none font-black text-xs"/></FormControl></FormItem>)}/>
+                 <FormField control={form.control} name="enrollment_year" render={({field})=>(<FormItem><FormLabel className="text-[9px] font-black uppercase text-slate-400 ml-1.5 flex items-center gap-2"><Calendar className="h-3 w-3" /> Соли қабул</FormLabel><FormControl><Input type="number" {...field} onChange={e=>field.onChange(Number(e.target.value))} className="h-12 rounded-xl bg-slate-50 border-none font-black text-xs"/></FormControl></FormItem>)}/>
+              </div>
+              <DialogFooter className="pt-6 gap-3">
+                 <Button type="button" variant="ghost" onClick={() => setOpen(false)} className="h-12 px-7 rounded-xl font-black text-[9px] uppercase tracking-widest text-slate-400">Бекор</Button>
+                 <Button type="submit" disabled={isSubmitting} className="h-12 px-10 rounded-xl premium-shadow font-black text-[9px] uppercase tracking-widest bg-amber-500 text-white flex-1">{isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : "Захира"}</Button>
               </DialogFooter>
             </form>
           </Form>

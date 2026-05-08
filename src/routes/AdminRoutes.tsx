@@ -3,7 +3,6 @@ import { Route } from "react-router-dom";
 
 const SuperAdminDashboard = lazy(() => import("../pages/super-admin/SuperAdminDashboard"));
 const UsersPage = lazy(() => import("../pages/admin/UsersPage"));
-const RolesPage = lazy(() => import("../pages/admin/RolesPage"));
 const FacultiesPage = lazy(() => import("../pages/admin/FacultiesPage"));
 const DepartmentsPage = lazy(() => import("../pages/admin/DepartmentsPage"));
 const GroupsPage = lazy(() => import("../pages/admin/GroupsPage"));
@@ -34,7 +33,6 @@ export const AdminRoutes = (
   <>
     <Route path="/super-admin"                element={<SuperAdminDashboard />} />
     <Route path="/super-admin/users"          element={<UsersPage />} />
-    <Route path="/super-admin/roles"          element={<RolesPage />} />
     <Route path="/super-admin/faculties"      element={<FacultiesPage />} />
     <Route path="/super-admin/departments"    element={<DepartmentsPage />} />
     <Route path="/super-admin/groups"         element={<GroupsPage />} />
