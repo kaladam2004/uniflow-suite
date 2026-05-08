@@ -25,7 +25,7 @@ export default function DeanDepartmentsPage() {
   
   const { roles } = useAuth();
   const qc = useQueryClient();
-  const facultyId = roles.find((r) => r.role === "dean")?.faculty_id;
+  const facultyId = roles.find((r) => r.role === "dean" || r.role === "vice_dean")?.faculty_id;
 
   const [search, setSearch] = useState("");
   const [open, setOpen] = useState(false);
@@ -294,14 +294,14 @@ export default function DeanDepartmentsPage() {
                   <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                     <Button
                       variant="ghost" size="sm"
-                      onClick={() => handleEdit(d)}
+                      onClick={(e) => { e.stopPropagation(); handleEdit(d); }}
                       className="h-8 w-8 p-0 rounded-lg hover:bg-primary/10 hover:text-primary"
                     >
                       <Edit className="h-3.5 w-3.5" />
                     </Button>
                     <Button
                       variant="ghost" size="sm"
-                      onClick={() => handleDelete(d.id, d.name_tg)}
+                      onClick={(e) => { e.stopPropagation(); handleDelete(d.id, d.name_tg); }}
                       className="h-8 w-8 p-0 rounded-lg hover:bg-rose-50 hover:text-rose-600"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
@@ -342,7 +342,7 @@ export default function DeanDepartmentsPage() {
 
       </div>
 
-      {/* ── Dialog ────────────────────────────────────────── */}
+      {/* ── Add/Edit Dialog ────────────────────────────────── */}
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-md premium-glass border-white/40 overflow-hidden p-0">
           <div className="p-6 bg-primary/5 border-b border-primary/10 flex items-center justify-between">
@@ -357,9 +357,7 @@ export default function DeanDepartmentsPage() {
                 <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest mt-0.5">Сохтори факултет</p>
               </div>
             </div>
-            <Button variant="ghost" size="icon" onClick={() => setOpen(false)} className="rounded-full h-8 w-8">
-              <X className="h-4 w-4" />
-            </Button>
+            {/* Relying on default Shadcn X close button, removing manual one if redundant */}
           </div>
 
           <div className="p-8 space-y-5">
@@ -430,93 +428,92 @@ export default function DeanDepartmentsPage() {
 
       {/* ── Details Dialog ─────────────────────────────────── */}
       <Dialog open={!!selectedDepId} onOpenChange={(o) => !o && setSelectedDepId(null)}>
-        <DialogContent className="max-w-2xl premium-glass border-white/40 p-0 overflow-hidden">
+        <DialogContent className="max-w-2xl premium-glass border-white/40 p-0 overflow-hidden outline-none">
            {selectedDep && (
              <>
-               <div className="p-8 bg-gradient-to-br from-primary/10 to-violet-500/5 border-b border-white/40">
-                  <div className="flex items-start justify-between">
-                     <div className="flex items-center gap-5">
-                        <div className="w-16 h-16 rounded-[22px] bg-primary text-white flex items-center justify-center shadow-2xl shadow-primary/20">
-                           <Building2 className="h-8 w-8" />
+               <div className="p-8 bg-gradient-to-br from-primary/10 to-violet-500/5 border-b border-white/20 relative">
+                  <div className="flex items-start gap-6">
+                    <div className="w-16 h-16 rounded-[22px] bg-primary text-white flex items-center justify-center shadow-2xl shadow-primary/30 shrink-0">
+                        <Building2 className="h-8 w-8" />
+                    </div>
+                    <div className="min-w-0 pr-8">
+                        <div className="flex items-center gap-3 mb-1.5">
+                          <h2 className="text-2xl font-black tracking-tight leading-none truncate">{selectedDep.name_tg}</h2>
+                          <SmartBadge variant="neutral" className="text-[9px] px-2 py-0.5 font-mono">{selectedDep.code}</SmartBadge>
                         </div>
-                        <div>
-                           <div className="flex items-center gap-3 mb-1">
-                              <h2 className="text-2xl font-black tracking-tight">{selectedDep.name_tg}</h2>
-                              <SmartBadge variant="neutral" className="text-[9px] px-2 py-0.5">{selectedDep.code}</SmartBadge>
-                           </div>
-                           <p className="text-sm text-muted-foreground font-medium leading-relaxed max-w-md">{selectedDep.description || "Тавсифи кафедра мавҷуд нест."}</p>
-                        </div>
-                     </div>
-                     <Button variant="ghost" size="icon" onClick={() => setSelectedDepId(null)} className="rounded-full bg-white/20 backdrop-blur-md">
-                        <X className="h-4 w-4" />
-                     </Button>
+                        <p className="text-sm text-muted-foreground font-medium leading-relaxed line-clamp-2">
+                          {selectedDep.description || "Тавсифи кафедра мавҷуд нест."}
+                        </p>
+                    </div>
                   </div>
                </div>
 
                <div className="p-8 grid grid-cols-1 md:grid-cols-2 gap-8">
-                  <div className="space-y-4">
-                     <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                        <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-400 flex items-center gap-2">
+                  <div className="space-y-5">
+                     <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                        <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 flex items-center gap-2">
                            <Users className="h-3 w-3" /> Омӯзгорон
                         </h4>
-                        <span className="text-[10px] font-black bg-primary/10 text-primary px-2 py-0.5 rounded-full">
+                        <span className="text-[10px] font-black bg-primary/10 text-primary px-3 py-1 rounded-full">
                            {(teacherCounts as any)[selectedDep.id] ?? 0}
                         </span>
                      </div>
-                     <div className="space-y-2 max-h-[240px] overflow-auto pr-2 custom-scrollbar">
+                     <div className="space-y-2 max-h-[280px] overflow-auto pr-2 custom-scrollbar">
                         {deptDetails?.teachers?.length ? deptDetails.teachers.map((t: any) => (
                            <div 
                              key={t.id} 
                              onClick={() => {
-                               setSelectedDepId(null);
-                               navigate(`/${base}/teachers/${t.id}`);
+                                setSelectedDepId(null);
+                                navigate(`/${base}/teachers/${t.id}`);
                              }}
-                             className="flex items-center gap-3 p-2 rounded-xl bg-slate-50 border border-slate-100/50 cursor-pointer hover:bg-primary/5 hover:border-primary/20 transition-all group/t"
+                             className="flex items-center gap-3 p-3 rounded-xl bg-slate-50 border border-slate-100/50 cursor-pointer hover:bg-white hover:border-primary/20 hover:shadow-md transition-all group/t"
                            >
-                              <div className="w-8 h-8 rounded-lg bg-white flex items-center justify-center text-[10px] font-black text-primary border border-slate-100 group-hover/t:bg-primary group-hover/t:text-white transition-colors">
+                              <div className="w-9 h-9 rounded-xl bg-white flex items-center justify-center text-[10px] font-black text-primary border border-slate-100 group-hover/t:bg-primary group-hover/t:text-white transition-colors">
                                  {t.full_name?.slice(0, 2).toUpperCase()}
                               </div>
-                              <div className="min-w-0">
+                              <div className="min-w-0 flex-1">
                                  <p className="text-xs font-bold truncate group-hover/t:text-primary transition-colors">{t.full_name}</p>
-                                 <p className="text-[9px] text-muted-foreground uppercase font-black tracking-tighter">Омӯзгор</p>
+                                 <p className="text-[9px] text-muted-foreground uppercase font-black tracking-tighter mt-0.5">Омӯзгор</p>
                               </div>
+                              <ChevronRight className="h-3 w-3 text-slate-300 group-hover/t:text-primary transition-colors" />
                            </div>
                         )) : (
-                           <p className="text-[10px] text-muted-foreground italic text-center py-4">Омӯзгор ёфт нашуд</p>
+                           <div className="py-12 text-center">
+                              <Users className="h-8 w-8 text-slate-100 mx-auto mb-2" />
+                              <p className="text-[10px] text-muted-foreground italic">Омӯзгор ёфт нашуд</p>
+                           </div>
                         )}
                      </div>
                   </div>
 
-                  <div className="space-y-4">
-                     <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                        <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-400 flex items-center gap-2">
+                  <div className="space-y-5">
+                     <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                        <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 flex items-center gap-2">
                            <BookOpen className="h-3 w-3" /> Фанҳои таълимӣ
                         </h4>
-                        <span className="text-[10px] font-black bg-violet-100 text-violet-700 px-2 py-0.5 rounded-full">
+                        <span className="text-[10px] font-black bg-violet-100 text-violet-700 px-3 py-1 rounded-full">
                            {(subjectCounts as any)[selectedDep.id] ?? 0}
                         </span>
                      </div>
-                     <div className="space-y-2 max-h-[240px] overflow-auto pr-2 custom-scrollbar">
+                     <div className="space-y-2 max-h-[280px] overflow-auto pr-2 custom-scrollbar">
                         {deptDetails?.subjects?.length ? deptDetails.subjects.map((s: any) => (
-                           <div key={s.id} className="flex items-center gap-3 p-2 rounded-xl bg-slate-50 border border-slate-100/50">
-                              <div className="w-8 h-8 rounded-lg bg-white flex items-center justify-center text-violet-600 border border-slate-100">
-                                 <BookOpen className="h-3.5 w-3.5" />
+                           <div key={s.id} className="flex items-center gap-3 p-3 rounded-xl bg-slate-50 border border-slate-100/50 hover:bg-white transition-all">
+                              <div className="w-9 h-9 rounded-xl bg-white flex items-center justify-center text-violet-600 border border-slate-100">
+                                 <BookOpen className="h-4 w-4" />
                               </div>
-                              <div className="min-w-0">
+                              <div className="min-w-0 flex-1">
                                  <p className="text-xs font-bold truncate">{s.name_tg}</p>
-                                 <p className="text-[9px] text-muted-foreground uppercase font-black tracking-tighter">{s.credits} КРЕДИТ</p>
+                                 <p className="text-[9px] text-muted-foreground uppercase font-black tracking-tighter mt-0.5">{s.credits} КРЕДИТ</p>
                               </div>
                            </div>
                         )) : (
-                           <p className="text-[10px] text-muted-foreground italic text-center py-4">Фанҳо мавҷуд нестанд</p>
+                           <div className="py-12 text-center">
+                              <BookOpen className="h-8 w-8 text-slate-100 mx-auto mb-2" />
+                              <p className="text-[10px] text-muted-foreground italic">Фанҳо мавҷуд нестанд</p>
+                           </div>
                         )}
                      </div>
                   </div>
-               </div>
-               <div className="p-6 bg-slate-50 border-t border-slate-100 flex justify-end">
-                  <Button variant="outline" onClick={() => setSelectedDepId(null)} className="h-10 px-6 rounded-xl font-black text-xs uppercase tracking-widest">
-                     Пӯшидан
-                  </Button>
                </div>
              </>
            )}

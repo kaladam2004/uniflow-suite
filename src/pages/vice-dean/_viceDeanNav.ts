@@ -14,12 +14,14 @@ import {
   Inbox,
   Wand2,
   ShieldAlert,
+  Building2,
 } from "lucide-react";
 import type { SmartSidebarItem } from "@/components/smart";
 
 export const VICE_DEAN_NAV: SmartSidebarItem[] = [
   { to: "/vice-dean", label: "Панели муовин", icon: LayoutDashboard, end: true, group: "Асосӣ" },
 
+  { to: "/vice-dean/departments", label: "Кафедраҳо", icon: Building2, group: "Ҷадвал" },
   { to: "/vice-dean/schedule", label: "Ҷадвали дарсӣ", icon: CalendarDays, group: "Ҷадвал" },
   { to: "/vice-dean/ai-schedule", label: "AI Генератори ҷадвал", icon: Wand2, group: "Ҷадвал" },
   { to: "/vice-dean/calendar", label: "Тақвими таълим", icon: CalendarDays, group: "Ҷадвал" },

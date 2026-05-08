@@ -71,6 +71,7 @@ export const ViceDeanRoutes = (
     <Route path="/vice-dean/blocked"            element={<DeanBlockedPage />} />
     <Route path="/vice-dean/performance"        element={<ViceDeanPerformancePage />} />
     <Route path="/vice-dean/curriculum"         element={<ViceDeanCurriculumPage />} />
+    <Route path="/vice-dean/departments"        element={<DeanDepartmentsPage />} />
     <Route path="/vice-dean/exams"              element={<DeanExamsPage />} />
     <Route path="/vice-dean/announcements"      element={<ViceDeanAnnouncementsPage />} />
     <Route path="/vice-dean/reports"            element={<ViceDeanReportsPage />} />
