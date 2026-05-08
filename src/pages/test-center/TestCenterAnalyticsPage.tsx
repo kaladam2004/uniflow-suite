@@ -1,9 +1,9 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { BarChart3, FileText, Users, Award } from "lucide-react";
+import { BarChart3, FileText, Users, Award, TrendingUp } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { Card } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { SmartCard, SmartStatCard, SmartEmptyState } from "@/components/smart";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export default function TestCenterAnalyticsPage() {
   const { data: quizzes = [], isLoading: quizzesLoading } = useQuery({
@@ -63,10 +63,10 @@ export default function TestCenterAnalyticsPage() {
   const scoreDistribution = useMemo(() => {
     const submitted = (attempts as any[]).filter((a) => a.submitted_at && a.max_score > 0);
     const bands = [
-      { label: "90–100%", min: 90, count: 0 },
-      { label: "70–89%", min: 70, count: 0 },
-      { label: "50–69%", min: 50, count: 0 },
-      { label: "0–49%", min: 0, count: 0 },
+      { label: "90–100%", min: 90, count: 0, color: "hsl(160,84%,42%)" },
+      { label: "70–89%",  min: 70, count: 0, color: "hsl(217,91%,60%)" },
+      { label: "50–69%",  min: 50, count: 0, color: "hsl(38,96%,54%)" },
+      { label: "0–49%",   min: 0,  count: 0, color: "hsl(346,84%,61%)" },
     ];
     for (const a of submitted) {
       const pct = (a.score / a.max_score) * 100;
@@ -79,90 +79,88 @@ export default function TestCenterAnalyticsPage() {
   }, [attempts]);
 
   return (
-    <div className="space-y-6 p-4 md:p-6">
-      <div className="flex items-center gap-3">
-        <BarChart3 className="h-6 w-6 text-primary" />
-        <div>
-          <h1 className="text-2xl font-bold">Таҳлили тестҳо</h1>
-          <p className="text-sm text-muted-foreground">Омори умумии маркази тестҳо</p>
+    <div className="space-y-5">
+      <div className="smart-card relative overflow-hidden bg-gradient-to-r from-[hsl(var(--sm-navy))] to-[hsl(var(--sm-navy-soft))] text-white">
+        <div className="relative z-10 p-6">
+          <div className="flex items-center gap-2 text-xs uppercase tracking-wider opacity-80">
+            <BarChart3 className="h-3.5 w-3.5" /> Маркази тестҳо · Таҳлил
+          </div>
+          <h2 className="mt-1 text-2xl font-bold">Таҳлили тестҳо</h2>
+          <p className="text-sm opacity-80 mt-1">Омори умумии маркази тестҳо ва иштирок</p>
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        {[
-          { icon: FileText, label: "Тестҳо", value: stats.total },
-          { icon: Users, label: "Иштирокҳо", value: stats.attempts },
-          { icon: Award, label: "Миёна бал", value: `${stats.avgPct}%` },
-          { icon: Award, label: "Гузашт %", value: `${stats.passRate}%` },
-        ].map((s) => (
-          <Card key={s.label} className="p-4 flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
-              <s.icon className="h-5 w-5 text-primary" />
-            </div>
-            <div>
-              <p className="text-2xl font-bold">{isLoading ? "—" : s.value}</p>
-              <p className="text-xs text-muted-foreground">{s.label}</p>
-            </div>
-          </Card>
-        ))}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <SmartStatCard label="Тестҳо" value={stats.total} icon={FileText} tone="blue" loading={isLoading} />
+        <SmartStatCard label="Иштирокҳо" value={stats.attempts} icon={Users} tone="violet" loading={isLoading} />
+        <SmartStatCard label="Миёна бал" value={`${stats.avgPct}%`} icon={Award} tone="amber" loading={isLoading} />
+        <SmartStatCard label="Гузашт %" value={`${stats.passRate}%`} icon={TrendingUp} tone="emerald" loading={isLoading} />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <Card>
-          <div className="p-4 border-b">
-            <h2 className="font-semibold">Тестҳои серталаб (топ-10)</h2>
-          </div>
+        <SmartCard title="Тестҳои серталаб" number="01" description="ТОП-10 аз рӯи иштирок">
           {isLoading ? (
-            <div className="p-8 text-center text-sm text-muted-foreground">Боргузорӣ...</div>
+            <div className="space-y-2">
+              {Array.from({ length: 5 }).map((_, i) => (
+                <Skeleton key={i} className="h-10 w-full rounded-lg" />
+              ))}
+            </div>
           ) : topQuizzes.length === 0 ? (
-            <div className="p-8 text-center text-sm text-muted-foreground">Маълумот нест</div>
+            <SmartEmptyState icon={FileText} title="Иштирок нест" description="Ҳанӯз ягон иштирок дар тестҳо нашудааст" />
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>#</TableHead>
-                  <TableHead>Тест</TableHead>
-                  <TableHead className="text-right">Иштирок</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {topQuizzes.map((q, i) => (
-                  <TableRow key={q.id}>
-                    <TableCell className="text-muted-foreground">{i + 1}</TableCell>
-                    <TableCell className="font-medium">{q.title}</TableCell>
-                    <TableCell className="text-right font-mono">{q.attemptCount}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+            <div className="overflow-x-auto">
+              <table className="smart-table">
+                <thead>
+                  <tr>
+                    <th style={{ width: 40 }}>#</th>
+                    <th>Тест</th>
+                    <th className="text-right" style={{ width: 100 }}>Иштирок</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {topQuizzes.map((q, i) => (
+                    <tr key={q.id}>
+                      <td className="text-[hsl(var(--sm-text-muted))]">{i + 1}</td>
+                      <td className="font-medium">{q.title}</td>
+                      <td className="smart-table-num"><strong>{q.attemptCount}</strong></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
-        </Card>
+        </SmartCard>
 
-        <Card>
-          <div className="p-4 border-b">
-            <h2 className="font-semibold">Тақсими натиҷаҳо</h2>
-          </div>
-          <div className="p-4 space-y-3">
-            {scoreDistribution.map((band) => {
-              const total = scoreDistribution.reduce((a, b) => a + b.count, 0);
-              const pct = total > 0 ? Math.round((band.count / total) * 100) : 0;
-              return (
-                <div key={band.label} className="space-y-1">
-                  <div className="flex justify-between text-sm">
-                    <span>{band.label}</span>
-                    <span className="font-mono text-muted-foreground">{band.count} ({pct}%)</span>
+        <SmartCard title="Тақсими натиҷаҳо" number="02" description="Сатҳи донишҷӯён">
+          {isLoading ? (
+            <div className="space-y-3">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <Skeleton key={i} className="h-8 w-full rounded-lg" />
+              ))}
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {scoreDistribution.map((band) => {
+                const total = scoreDistribution.reduce((a, b) => a + b.count, 0);
+                const pct = total > 0 ? Math.round((band.count / total) * 100) : 0;
+                return (
+                  <div key={band.label} className="space-y-1.5">
+                    <div className="flex justify-between text-[12.5px]">
+                      <span className="font-medium">{band.label}</span>
+                      <span className="font-mono text-[hsl(var(--sm-text-muted))]">{band.count} ({pct}%)</span>
+                    </div>
+                    <div className="h-2 rounded-full bg-[hsl(var(--sm-line))] overflow-hidden">
+                      <div
+                        className="h-full rounded-full transition-all duration-500"
+                        style={{ width: `${pct}%`, background: band.color }}
+                      />
+                    </div>
                   </div>
-                  <div className="h-2 rounded-full bg-muted overflow-hidden">
-                    <div
-                      className="h-full rounded-full bg-primary transition-all"
-                      style={{ width: `${pct}%` }}
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </Card>
+                );
+              })}
+            </div>
+          )}
+        </SmartCard>
       </div>
     </div>
   );
