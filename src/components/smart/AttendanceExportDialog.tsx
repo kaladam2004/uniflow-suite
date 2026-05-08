@@ -14,7 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { CalendarDays, Download, Loader2, Filter, Users, Calendar } from "lucide-react";
 import { toast } from "sonner";
 import { format, startOfWeek, endOfWeek, startOfMonth, endOfMonth, subDays } from "date-fns";
-import { tj } from "date-fns/locale";
+// removed unused locale import
 import { cn } from "@/lib/utils";
 
 interface AttendanceExportDialogProps {
@@ -233,6 +233,6 @@ export function AttendanceExportDialog({ isOpen, onClose, facultyId }: Attendanc
   );
 }
 
-function cn(...inputs: any[]) {
+function _cnLocal(...inputs: any[]) {
   return inputs.filter(Boolean).join(" ");
 }

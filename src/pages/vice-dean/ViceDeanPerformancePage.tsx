@@ -94,8 +94,8 @@ export default function ViceDeanPerformancePage() {
         }
 
         if (mounted && facultyId) {
-          const { data: fac } = await supabase.from("faculties").select("name").eq("id", facultyId).single();
-          if (fac) setFacultyName(fac.name);
+          const { data: fac } = await supabase.from("faculties").select("name_tg").eq("id", facultyId).single();
+          if (fac) setFacultyName(fac.name_tg);
         }
       } catch (e) {
         console.error(e);

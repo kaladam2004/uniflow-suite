@@ -21,7 +21,7 @@ import {
   endOfMonth,
   subDays
 } from "date-fns";
-import { tj } from "date-fns/locale";
+// removed unused locale import
 
 export default function ViceDeanAttendancePage() {
   const { roles } = useAuth();
