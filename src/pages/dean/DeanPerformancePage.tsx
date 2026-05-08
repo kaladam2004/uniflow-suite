@@ -409,7 +409,7 @@ export default function DeanPerformancePage() {
                 render: (r) => (
                   <div className="flex justify-end">
                      <SmartBadge 
-                      variant={r.atRiskCount > 0 ? "danger" : r.avgGpa != null ? "success" : "secondary"} 
+                      variant={r.atRiskCount > 0 ? "danger" : r.avgGpa != null ? "success" : "neutral"} 
                       className="rounded-lg px-3 py-1 font-black text-[10px] tracking-widest uppercase"
                     >
                       {r.atRiskCount > 0 ? `${r.atRiskCount} ХАТАР` : r.avgGpa != null ? "МӮЪТАДИЛ" : "БЕ БАҲО"}

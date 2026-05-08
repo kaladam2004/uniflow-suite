@@ -70,7 +70,7 @@ export default function ViceDeanDashboardPage() {
   if (!facultyId && !facLoading) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
-        <PremiumCard title="Дастрасӣ маҳдуд аст" icon={ShieldAlert} tone="rose" className="max-w-md text-center p-12 border-none shadow-2xl">
+        <PremiumCard title="Дастрасӣ маҳдуд аст" icon={ShieldAlert} className="max-w-md text-center p-12 border-none shadow-2xl">
           <p className="text-slate-500 font-medium mb-8 leading-relaxed">
             Шумо ҳамчун муовини декан ворид шудед, вале ягон факултет ба профили шумо вобаста нашудааст.
           </p>

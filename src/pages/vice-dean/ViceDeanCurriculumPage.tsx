@@ -130,7 +130,7 @@ export default function ViceDeanCurriculumPage() {
     return {
       total: plans.length,
       approved: plans.filter(p => p.status === "approved").length,
-      pending: plans.filter(p => p.status === "pending").length,
+      pending: plans.filter(p => (p.status as string) === "pending").length,
       drafts: plans.filter(p => p.status === "draft").length
     };
   }, [plans]);
@@ -282,7 +282,7 @@ export default function ViceDeanCurriculumPage() {
                  <PremiumCard key={plan.id} className="p-0 overflow-hidden group hover:shadow-2xl transition-all hover:-translate-y-1 border-white/40">
                     <div className={cn(
                        "h-2 w-full",
-                       plan.status === 'approved' ? "bg-emerald-500" : plan.status === 'pending' ? "bg-amber-500" : "bg-slate-300"
+                       plan.status === 'approved' ? "bg-emerald-500" : (plan.status as string) === 'pending' ? "bg-amber-500" : "bg-slate-300"
                     )} />
                     <div className="p-8 space-y-6">
                        <div className="flex items-start justify-between gap-4">

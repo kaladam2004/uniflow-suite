@@ -100,8 +100,8 @@ export function StudentExportDialog({ isOpen, onClose, facultyId }: StudentExpor
 
       if (courseFilter !== "all") query = query.eq("course", parseInt(courseFilter));
       if (groupId !== "all") query = query.eq("group_id", groupId);
-      if (statusFilter !== "all") query = query.eq("status", statusFilter);
-      if (fundingFilter !== "all") query = query.eq("funding_type", fundingFilter);
+      if (statusFilter !== "all") query = query.eq("status", statusFilter as any);
+      if (fundingFilter !== "all") query = query.eq("funding_type", fundingFilter as any);
       
       if (search) {
         query = query.or(`student_id_number.ilike.%${search}%, profile.last_name.ilike.%${search}%, profile.first_name.ilike.%${search}%`);
