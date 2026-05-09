@@ -108,7 +108,7 @@ export default function AdminDormitoryPage() {
   };
 
   const deleteDorm = async (id: string) => {
-    if (!await confirm("Шумо мутмаин ҳастед?", "Хобгоҳ ва тамоми маълумоти он нест карда мешавад.")) return;
+    if (!await confirm({ title: "Шумо мутмаин ҳастед?", description: "Хобгоҳ ва тамоми маълумоти он нест карда мешавад.", destructive: true })) return;
     try {
       await supabase.from("dormitories").update({ deleted_at: new Date().toISOString() }).eq("id", id);
       qc.invalidateQueries({ queryKey: ["admin-dormitories"] });

@@ -146,7 +146,7 @@ export default function AnnouncementsPage() {
   });
 
   const handleDelete = async (id: string) => {
-    if (await confirm("Шумо мутмаин ҳастед?", "Эъломия комилан нест карда мешавад.")) {
+    if (await confirm({ title: "Шумо мутмаин ҳастед?", description: "Эъломия комилан нест карда мешавад.", destructive: true })) {
       removeMutation.mutate(id);
     }
   };

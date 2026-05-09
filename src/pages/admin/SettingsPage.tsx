@@ -11,7 +11,7 @@ import {
   FileSpreadsheet, Zap, History, MousePointer2,
   BookOpen, Calculator, Calendar, Timer,
   Mail, MessageSquare, Monitor, Layers,
-  Key, Radio
+  Key, Radio, Loader2
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";

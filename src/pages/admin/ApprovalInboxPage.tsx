@@ -205,8 +205,8 @@ export default function ApprovalInboxPage() {
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
            {[
              { label: "Дар навбат", value: orders.length, icon: Clock, tone: "amber" },
-             { label: "Фармонҳо", value: orders.filter(o=>o.order_type === 'order').length, icon: FileText, tone: "blue" },
-             { label: "Аризаҳо", value: orders.filter(o=>o.order_type !== 'order').length, icon: Zap, tone: "violet" },
+             { label: "Фармонҳо", value: orders.filter(o=>(o.order_type as string) === 'order').length, icon: FileText, tone: "blue" },
+             { label: "Аризаҳо", value: orders.filter(o=>(o.order_type as string) !== 'order').length, icon: Zap, tone: "violet" },
              { label: "Ҳолат", value: "Draft", icon: Activity, tone: "emerald" },
            ].map((s, i) => (
              <div key={i} className="p-5 rounded-[2rem] bg-white border border-slate-100 shadow-xl shadow-slate-200/20 flex items-center gap-5 group cursor-default">

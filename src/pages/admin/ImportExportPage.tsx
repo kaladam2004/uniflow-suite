@@ -60,15 +60,15 @@ export default function ImportExportPage() {
   async function exportStudents() {
     setLoading("students");
     try {
-      let query = supabase
+      let query = (supabase as any)
         .from("students")
-        .select("student_id_number, course, status, study_form, study_basis, profile:profiles!students_profile_fkey(first_name, last_name, email, phone), group:groups(name), faculty:faculties(name_tg)")
+        .select("student_id_number, course, status, study_form, funding_type, profile:profiles!students_profile_fkey(first_name, last_name, email, phone), group:groups(name), faculty:faculties(name_tg)")
         .is("deleted_at", null);
 
       if (fFaculty !== "all") query = query.eq("faculty_id", fFaculty);
       if (fGroup !== "all") query = query.eq("group_id", fGroup);
       if (fCourse !== "all") query = query.eq("course", Number(fCourse));
-      if (fBasis !== "all") query = query.eq("study_basis", fBasis);
+      if (fBasis !== "all") query = query.eq("funding_type", fBasis);
       if (fForm !== "all") query = query.eq("study_form", fForm);
 
       const { data } = await query.order("created_at");
@@ -81,7 +81,7 @@ export default function ImportExportPage() {
         "Курс": s.course || "",
         "Ҳолат": s.status || "",
         "Шакли таҳсил": s.study_form || "",
-        "Асоси таҳсил": s.study_basis || "",
+        "Асоси таҳсил": s.funding_type || "",
         "Email": s.profile?.email || "",
         "Телефон": s.profile?.phone || ""
       }));
@@ -209,10 +209,11 @@ export default function ImportExportPage() {
   async function exportTeachers() {
     setLoading("teachers");
     try {
-      const { data } = await supabase
-        .from("teachers")
-        .select("id, profile:profiles!teachers_profile_fkey(first_name, last_name, email, phone), department:departments(name_tg)")
-        .is("deleted_at", null);
+      const { data } = await (supabase as any)
+        .from("user_roles")
+        .select("user_id, profile:profiles!user_roles_user_id_fkey(first_name, last_name, email, phone), department:departments(name_tg)")
+        .eq("role", "teacher")
+        .is("revoked_at", null);
 
       const formatted = (data ?? []).map((t: any) => ({
         "Ному насаб": `${t.profile?.last_name || ""} ${t.profile?.first_name || ""}`,
@@ -418,21 +419,3 @@ export default function ImportExportPage() {
   );
 }
 
-// Re-using icon for teachers
-const GraduationCap = (props: any) => (
-  <svg
-    {...props}
-    xmlns="http://www.w3.org/2000/svg"
-    width="24"
-    height="24"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-  >
-    <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
-    <path d="M6 12v5c3 3 9 3 12 0v-5" />
-  </svg>
-);
