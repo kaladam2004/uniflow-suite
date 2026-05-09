@@ -6,7 +6,7 @@ import {
   Users, UserPlus, ClipboardList, FileCheck, Archive,
   ScrollText, ChevronRight, GraduationCap, Building2,
   TrendingUp, AlertCircle, ArrowUpRight, Zap, Target, History,
-  Star, Activity, LayoutDashboard
+  Star, Activity, LayoutDashboard, Sparkles
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { PremiumCard } from "@/components/ui/PremiumCard";

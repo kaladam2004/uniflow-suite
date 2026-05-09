@@ -39,7 +39,7 @@ export default function RectorOrdersPage() {
   const qc = useQueryClient();
   const { profile } = useAuth();
   const { confirm, dialog } = useConfirm();
-  const canCreate = ["super_admin", "rector"].includes(profile?.role || "");
+  const canCreate = ["super_admin", "rector"].includes(((profile as any)?.role) || "");
 
   const [statusFilter, setStatusFilter] = useState<"all" | "issued" | "executed">("issued");
   const [search, setSearch] = useState("");

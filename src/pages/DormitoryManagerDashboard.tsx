@@ -5,7 +5,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import {
   Building2, Users, AlertTriangle, DollarSign, Wrench, FileText, Calendar, BedDouble, 
   ClipboardList, ArrowUpRight, Zap, Target, History, Star, Activity, LayoutDashboard,
-  ChevronRight, MapPin, Clock, ShieldCheck
+  ChevronRight, MapPin, Clock, ShieldCheck, AlertCircle
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { PremiumCard } from "@/components/ui/PremiumCard";
