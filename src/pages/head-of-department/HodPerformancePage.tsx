@@ -191,10 +191,10 @@ export default function HodPerformancePage() {
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <SmartStatCard label="Омӯзгорон" value={summary.teachers} icon={Users} tone="primary" />
+        <SmartStatCard label="Омӯзгорон" value={summary.teachers} icon={Users} tone="indigo" />
         <SmartStatCard label="Шумораи баҳоҳо" value={summary.totalGrades} icon={BarChart3} tone="info" />
-        <SmartStatCard label="Миёнаи умумӣ" value={summary.overallAvg || "—"} icon={Award} tone="warn" />
-        <SmartStatCard label="Муваффақият" value={`${summary.overallPass}%`} icon={Target} tone="success" />
+        <SmartStatCard label="Миёнаи умумӣ" value={summary.overallAvg || "—"} icon={Award} tone="amber" />
+        <SmartStatCard label="Муваффақият" value={`${summary.overallPass}%`} icon={Target} tone="emerald" />
       </div>
 
       <SmartCard title="Омӯзгорон" icon={TrendingUp} className="overflow-hidden">
