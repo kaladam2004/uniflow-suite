@@ -16,6 +16,8 @@ const AnnouncementsPage = lazy(() => import("../pages/AnnouncementsPage"));
 const TranscriptPage = lazy(() => import("../pages/TranscriptPage"));
 const RatingPeriodsPage = lazy(() => import("../pages/RatingPeriodsPage"));
 const ProfilePage = lazy(() => import("../pages/ProfilePage"));
+const TeacherProfilePage = lazy(() => import("../pages/TeacherProfilePage"));
+const StudentProfilePage = lazy(() => import("../pages/StudentProfilePage"));
 
 // Academic Council
 const AcademicCouncilDashboard = lazy(() => import("../pages/AcademicCouncilDashboard"));
@@ -114,6 +116,12 @@ export const OtherRoutes = (
     <Route path="/rector/settings"            element={<RectorSettingsPage />} />
     <Route path="/rector/rating-periods"      element={<RatingPeriodsPage />} />
     <Route path="/rector/profile"             element={<ProfilePage />} />
+    <Route path="/rector/staff/:teacherId"    element={<TeacherProfilePage />} />
+    <Route path="/rector/students/:studentId" element={<StudentProfilePage />} />
+
+    {/* Shared Profile Routes (Available in all layouts using OtherRoutes) */}
+    <Route path="/shared/teachers/:teacherId" element={<TeacherProfilePage />} />
+    <Route path="/shared/students/:studentId" element={<StudentProfilePage />} />
 
     {/* Academic Council */}
     <Route path="/academic-council"                   element={<AcademicCouncilDashboard />} />

@@ -255,7 +255,7 @@ export default function GroupsPage() {
                          <div className="grid grid-cols-2 gap-3">
                             {intelLoading ? <Skeleton className="h-16 rounded-xl w-full" /> : 
                              groupIntel?.students.length ? groupIntel.students.map((s: any) => (
-                               <div key={s.id} onClick={() => navigate(`/super-admin/users?id=${s.id}`)} className="p-3.5 rounded-2xl bg-white border border-slate-100 flex items-center gap-4 cursor-pointer hover:border-amber-500/20 hover:shadow-lg transition-all group/s">
+                               <div key={s.id} onClick={() => navigate(`/super-admin/students/${s.id}`)} className="p-3.5 rounded-2xl bg-white border border-slate-100 flex items-center gap-4 cursor-pointer hover:border-amber-500/20 hover:shadow-lg transition-all group/s">
                                   <Avatar className="h-10 w-10 rounded-xl shadow-sm border border-white group-hover/s:rotate-6 transition-transform">
                                      <AvatarFallback className="bg-amber-50 text-amber-600 font-black text-[10px]">{initials(s.last_name, s.first_name)}</AvatarFallback>
                                   </Avatar>

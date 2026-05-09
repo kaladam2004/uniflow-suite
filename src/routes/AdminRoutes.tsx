@@ -18,7 +18,7 @@ const ExamsPage = lazy(() => import("../pages/ExamsPage"));
 const ResultsPage = lazy(() => import("../pages/ResultsPage"));
 const ContractsPage = lazy(() => import("../pages/ContractsPage"));
 const LibraryPage = lazy(() => import("../pages/LibraryPage"));
-const DormitoryPage = lazy(() => import("../pages/DormitoryPage"));
+const AdminDormitoryPage = lazy(() => import("../pages/admin/AdminDormitoryPage"));
 const AnnouncementsPage = lazy(() => import("../pages/AnnouncementsPage"));
 const AuditLogsPage = lazy(() => import("../pages/admin/AuditLogsPage"));
 const AcademicCalendarPage = lazy(() => import("../pages/admin/AcademicCalendarPage"));
@@ -28,11 +28,15 @@ const AISettingsPage = lazy(() => import("../pages/admin/AISettingsPage"));
 const SettingsPage = lazy(() => import("../pages/admin/SettingsPage"));
 const SystemBackupPage = lazy(() => import("../pages/super-admin/SystemBackupPage"));
 const ProfilePage = lazy(() => import("../pages/ProfilePage"));
+const TeacherProfilePage = lazy(() => import("../pages/TeacherProfilePage"));
+const StudentProfilePage = lazy(() => import("../pages/StudentProfilePage"));
 
 export const AdminRoutes = (
   <>
     <Route path="/super-admin"                element={<SuperAdminDashboard />} />
     <Route path="/super-admin/users"          element={<UsersPage />} />
+    <Route path="/super-admin/teachers/:teacherId" element={<TeacherProfilePage />} />
+    <Route path="/super-admin/students/:studentId" element={<StudentProfilePage />} />
     <Route path="/super-admin/faculties"      element={<FacultiesPage />} />
     <Route path="/super-admin/departments"    element={<DepartmentsPage />} />
     <Route path="/super-admin/groups"         element={<GroupsPage />} />
@@ -48,7 +52,7 @@ export const AdminRoutes = (
     <Route path="/super-admin/results"        element={<ResultsPage />} />
     <Route path="/super-admin/contracts"      element={<ContractsPage />} />
     <Route path="/super-admin/library"        element={<LibraryPage />} />
-    <Route path="/super-admin/dormitory"      element={<DormitoryPage />} />
+    <Route path="/super-admin/dormitory"      element={<AdminDormitoryPage />} />
     <Route path="/super-admin/announcements"  element={<AnnouncementsPage />} />
     <Route path="/super-admin/audit-logs"     element={<AuditLogsPage />} />
     <Route path="/super-admin/calendar"       element={<AcademicCalendarPage />} />

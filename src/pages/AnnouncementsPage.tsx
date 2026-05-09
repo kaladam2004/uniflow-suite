@@ -8,20 +8,40 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Megaphone, Plus, Pin, Clock, Trash2, Pencil } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
+import { 
+  Megaphone, Plus, Pin, Clock, Trash2, Pencil, 
+  Users, UserCheck, GraduationCap, Users2, 
+  Globe, LayoutGrid, Calendar, ShieldCheck, 
+  Search, ArrowUpRight, Loader2, Zap, Star, Info
+} from "lucide-react";
 import { toast } from "sonner";
-import { confirmDialog } from "@/lib/confirmDialog";
+import { SmartBadge, useConfirm } from "@/components/smart";
+import { cn, initials } from "@/lib/utils";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 
 const AUDIENCE_LABELS: Record<string, string> = {
-  all: "Ҳама", students: "Донишҷӯён", teachers: "Омӯзгорон",
-  parents: "Волидайн", staff: "Кормандон",
+  all: "Ҳама", 
+  students: "Донишҷӯён", 
+  teachers: "Омӯзгорон",
+  parents: "Волидайн", 
+  staff: "Кормандон",
 };
-const AUDIENCE_STYLE: Record<string, string> = {
-  all: "bg-blue-100 text-blue-700",
-  students: "bg-green-100 text-green-700",
-  teachers: "bg-purple-100 text-purple-700",
-  parents: "bg-orange-100 text-orange-700",
-  staff: "bg-gray-100 text-gray-600",
+
+const AUDIENCE_ICONS: Record<string, any> = {
+  all: Globe,
+  students: GraduationCap,
+  teachers: Users2,
+  parents: Users,
+  staff: UserCheck,
+};
+
+const AUDIENCE_COLORS: Record<string, string> = {
+  all: "blue",
+  students: "emerald",
+  teachers: "violet",
+  parents: "amber",
+  staff: "slate",
 };
 
 const EMPTY_FORM = { title: "", body: "", audience: "all", is_pinned: false, expires_at: "" };
@@ -29,183 +49,224 @@ const EMPTY_FORM = { title: "", body: "", audience: "all", is_pinned: false, exp
 export default function AnnouncementsPage() {
   const { user, hasAnyRole } = useAuth();
   const qc = useQueryClient();
+  const { confirm, dialog: confirmDialog } = useConfirm();
+  
   const canCreate = hasAnyRole(["super_admin", "rector", "dean", "vice_dean", "head_of_department", "registrar"]);
-  const [dialog, setDialog] = useState(false);
+  
+  const [search, setSearch] = useState("");
+  const [dialogOpen, setDialogOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<any>(null);
   const [form, setForm] = useState({ ...EMPTY_FORM });
 
   const { data: announcements = [], isLoading } = useQuery({
-    queryKey: ["announcements"],
+    queryKey: ["announcements-premium"],
     queryFn: async () => {
       const { data } = await supabase
         .from("announcements")
-        .select("*, author:profiles!announcements_author_id_fkey(first_name, last_name)")
+        .select("*, author:profiles!announcements_author_id_fkey(first_name, last_name, avatar_url)")
         .order("is_pinned", { ascending: false })
-        .order("created_at", { ascending: false })
-        .limit(100);
+        .order("created_at", { ascending: false });
       return data ?? [];
     },
   });
 
-  const openCreate = () => { setEditTarget(null); setForm({ ...EMPTY_FORM }); setDialog(true); };
-  const openEdit   = (a: any) => {
+  const filteredAnnouncements = announcements.filter((a: any) => 
+    a.title.toLowerCase().includes(search.toLowerCase()) || 
+    a.body.toLowerCase().includes(search.toLowerCase())
+  );
+
+  const openCreate = () => { setEditTarget(null); setForm({ ...EMPTY_FORM }); setDialogOpen(true); };
+  const openEdit = (a: any) => {
     setEditTarget(a);
     setForm({ title: a.title, body: a.body, audience: a.audience, is_pinned: a.is_pinned, expires_at: a.expires_at?.slice(0, 10) ?? "" });
-    setDialog(true);
+    setDialogOpen(true);
   };
 
-  const create = useMutation({
+  const saveMutation = useMutation({
     mutationFn: async () => {
-      if (!form.title.trim()) throw new Error("Сарлавҳа зарур");
-      if (!form.body.trim()) throw new Error("Матн зарур");
-      const { error } = await supabase.from("announcements").insert({
+      if (!form.title.trim() || !form.body.trim()) throw new Error("Маълумоти заруриро пур кунед");
+      
+      const payload = {
         title: form.title,
         body: form.body,
         audience: form.audience as any,
         is_pinned: form.is_pinned,
-        author_id: user!.id,
         expires_at: form.expires_at || null,
         is_published: true,
-      } as any);
-      if (error) throw error;
+      };
+
+      if (editTarget) {
+        const { error } = await supabase.from("announcements").update(payload).eq("id", editTarget.id);
+        if (error) throw error;
+      } else {
+        const { error } = await supabase.from("announcements").insert({ ...payload, author_id: user!.id } as any);
+        if (error) throw error;
+      }
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["announcements"] });
-      setDialog(false);
-      toast.success("Эъломия нашр шуд");
+      qc.invalidateQueries({ queryKey: ["announcements-premium"] });
+      setDialogOpen(false);
+      toast.success(editTarget ? "Эъломия нав карда шуд" : "Эъломия нашр шуд");
     },
     onError: (e: any) => toast.error(e.message),
   });
 
-  const update = useMutation({
-    mutationFn: async () => {
-      if (!form.title.trim()) throw new Error("Сарлавҳа зарур");
-      if (!form.body.trim()) throw new Error("Матн зарур");
-      const { error } = await supabase.from("announcements").update({
-        title: form.title,
-        body: form.body,
-        audience: form.audience as any,
-        is_pinned: form.is_pinned,
-        expires_at: form.expires_at || null,
-      } as any).eq("id", editTarget.id);
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["announcements"] });
-      setDialog(false);
-      toast.success("Эъломия янгиланди");
-    },
-    onError: (e: any) => toast.error(e.message),
-  });
-
-  const remove = useMutation({
+  const removeMutation = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase.from("announcements").delete().eq("id", id);
       if (error) throw error;
     },
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["announcements"] }); toast.success("Ҳазф шуд"); },
-    onError: () => toast.error("Хато"),
+    onSuccess: () => { 
+      qc.invalidateQueries({ queryKey: ["announcements-premium"] }); 
+      toast.success("Эъломия ҳазф шуд"); 
+    },
+    onError: () => toast.error("Хатогӣ ҳангоми ҳазф"),
   });
 
   const handleDelete = async (id: string) => {
-    if (await confirmDialog("Эъломияни ҳазф кунем?")) remove.mutate(id);
+    if (await confirm("Шумо мутмаин ҳастед?", "Эъломия комилан нест карда мешавад.")) {
+      removeMutation.mutate(id);
+    }
   };
 
-  const pinned  = announcements.filter((a: any) => a.is_pinned);
-  const regular = announcements.filter((a: any) => !a.is_pinned);
-  const isPending = create.isPending || update.isPending;
-
   return (
-    <div className="space-y-5">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <h1 className="text-2xl font-bold text-gray-800">Ахборот ва эълонҳо</h1>
-          <span className="text-xs bg-gray-100 text-gray-500 px-2 py-0.5 rounded-full font-medium">{announcements.length}</span>
+    <div className="premium-page animate-in fade-in duration-500">
+      {confirmDialog}
+      <div className="max-w-[1440px] mx-auto space-y-8 px-6">
+
+        {/* Header */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="flex items-center gap-4">
+             <div className="w-12 h-12 rounded-2xl bg-amber-500/10 flex items-center justify-center text-amber-600 shadow-sm border border-amber-500/10"><Megaphone className="h-6 w-6" /></div>
+             <div>
+                <h1 className="text-2xl font-black tracking-tight text-slate-900 leading-none">Ахборот ва эълонҳо</h1>
+                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-1.5 flex items-center gap-2">
+                   <ShieldCheck className="h-3 w-3" /> Панели иттилоотии донишгоҳ
+                </p>
+             </div>
+          </div>
+
+          <div className="flex items-center gap-3 bg-white/40 backdrop-blur-xl p-1.5 rounded-2xl border border-white shadow-sm">
+            <div className="relative group">
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
+              <Input
+                placeholder="Ҷустуҷӯи эълон..."
+                className="h-10 pl-10 w-[240px] rounded-xl bg-white border-none shadow-none font-bold text-xs"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </div>
+            {canCreate && (
+              <Button onClick={openCreate} className="h-10 px-6 rounded-xl premium-shadow gap-2 font-black text-[10px] uppercase tracking-widest bg-slate-900 text-white">
+                <Plus className="h-4 w-4" /> Нав
+              </Button>
+            )}
+          </div>
         </div>
-        {canCreate && (
-          <Button onClick={openCreate} className="bg-[#1e3a8a] hover:bg-[#1e40af] text-white h-9 px-4 rounded-lg text-sm flex items-center gap-2">
-            <Plus className="h-4 w-4" /> Эъломия илова кардан
-          </Button>
+
+        {/* Stats Grid */}
+        <div className="grid grid-cols-4 gap-4">
+           {[
+             { label: "Умумӣ", value: announcements.length, icon: Megaphone, tone: "blue" },
+             { label: "Сабтшуда", value: announcements.filter(a=>a.is_pinned).length, icon: Pin, tone: "amber" },
+             { label: "Барои ҳама", value: announcements.filter(a=>a.audience === 'all').length, icon: Globe, tone: "emerald" },
+             { label: "Барои донишҷӯён", value: announcements.filter(a=>a.audience === 'students').length, icon: GraduationCap, tone: "violet" },
+           ].map((s, i) => (
+             <div key={i} className="p-5 rounded-[2rem] bg-white border border-slate-100 shadow-xl shadow-slate-200/20 flex items-center gap-5 group cursor-default">
+                <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center text-white shadow-lg", 
+                  s.tone === "blue" ? "bg-blue-500 shadow-blue-500/20" : 
+                  s.tone === "amber" ? "bg-amber-500 shadow-amber-500/20" : 
+                  s.tone === "emerald" ? "bg-emerald-500 shadow-emerald-500/20" : "bg-violet-500 shadow-violet-500/20")}>
+                   <s.icon className="h-5 w-5" />
+                </div>
+                <div>
+                   <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">{s.label}</p>
+                   <p className="text-xl font-black text-slate-800 leading-none mt-1">{s.value}</p>
+                </div>
+             </div>
+           ))}
+        </div>
+
+        {/* Announcements Content */}
+        {isLoading ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-48 rounded-[2.2rem]" />)}
+          </div>
+        ) : filteredAnnouncements.length === 0 ? (
+          <div className="bg-white/50 backdrop-blur-xl rounded-[3rem] border border-dashed border-slate-200 py-32 text-center">
+             <Megaphone className="h-16 w-16 mx-auto mb-4 text-slate-200" />
+             <p className="text-slate-400 font-black uppercase tracking-widest text-xs">Эъломия ёфт нашуд</p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            {filteredAnnouncements.map((a: any) => (
+              <AnnouncementCard 
+                key={a.id} 
+                a={a} 
+                canManage={canCreate} 
+                onEdit={() => openEdit(a)} 
+                onDelete={() => handleDelete(a.id)} 
+              />
+            ))}
+          </div>
         )}
       </div>
 
-      {isLoading ? (
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-10 text-center text-sm text-gray-400">Боркунӣ…</div>
-      ) : announcements.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm py-20 text-center">
-          <Megaphone className="h-12 w-12 mx-auto mb-3 text-gray-200" />
-          <p className="text-sm text-gray-400">Эъломия нест</p>
-        </div>
-      ) : (
-        <div className="space-y-4">
-          {pinned.length > 0 && (
-            <div className="space-y-3">
-              <div className="flex items-center gap-2">
-                <Pin className="h-3.5 w-3.5 text-[#1e3a8a]" />
-                <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Сабтшуда</span>
-              </div>
-              {pinned.map((a: any) => (
-                <ACard key={a.id} a={a} canCreate={canCreate} onEdit={() => openEdit(a)} onDelete={() => handleDelete(a.id)} isPinned />
-              ))}
-            </div>
-          )}
-          {regular.length > 0 && (
-            <div className="space-y-3">
-              {pinned.length > 0 && <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide block">Ҳама эъломияҳо</span>}
-              {regular.map((a: any) => (
-                <ACard key={a.id} a={a} canCreate={canCreate} onEdit={() => openEdit(a)} onDelete={() => handleDelete(a.id)} />
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Create / Edit Dialog */}
-      <Dialog open={dialog} onOpenChange={o => { if (!o) { setDialog(false); setEditTarget(null); } }}>
-        <DialogContent className="max-w-lg rounded-2xl">
-          <DialogHeader>
-            <DialogTitle className="text-lg font-bold text-gray-800">
-              {editTarget ? "Эъломияни таҳрир кардан" : "Эъломияи нав"}
-            </DialogTitle>
-          </DialogHeader>
-          <div className="space-y-3">
+      {/* Add/Edit Dialog */}
+      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+        <DialogContent className="max-w-xl p-0 overflow-hidden rounded-[2.5rem] border-none shadow-2xl">
+          <div className="p-10 bg-slate-900 border-b border-white/10 flex flex-col items-center text-center gap-4 text-white">
+            <div className="w-16 h-16 rounded-[24px] bg-amber-500 text-white flex items-center justify-center shadow-2xl shadow-amber-500/40 transform rotate-3"><Megaphone className="h-8 w-8" /></div>
             <div>
-              <Label className="text-xs text-gray-500 mb-1 block">Сарлавҳа *</Label>
-              <Input value={form.title} onChange={e => setForm(p => ({ ...p, title: e.target.value }))} className="rounded-lg border-gray-200" />
-            </div>
-            <div>
-              <Label className="text-xs text-gray-500 mb-1 block">Матн *</Label>
-              <Textarea value={form.body} onChange={e => setForm(p => ({ ...p, body: e.target.value }))} rows={4} className="rounded-lg border-gray-200 resize-none" />
-            </div>
-            <div>
-              <Label className="text-xs text-gray-500 mb-1 block">Мухотаб</Label>
-              <Select value={form.audience} onValueChange={v => setForm(p => ({ ...p, audience: v }))}>
-                <SelectTrigger className="rounded-lg border-gray-200"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {Object.entries(AUDIENCE_LABELS).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <Label className="text-xs text-gray-500 mb-1 block">Мӯҳлати амал</Label>
-                <Input type="date" value={form.expires_at} onChange={e => setForm(p => ({ ...p, expires_at: e.target.value }))} className="rounded-lg border-gray-200" />
-              </div>
-              <div className="flex items-center gap-2 pt-5">
-                <input type="checkbox" id="pinned" checked={form.is_pinned} onChange={e => setForm(p => ({ ...p, is_pinned: e.target.checked }))} className="w-4 h-4 rounded accent-[#1e3a8a]" />
-                <Label htmlFor="pinned" className="text-sm cursor-pointer">Сабт кардан</Label>
-              </div>
+              <DialogTitle className="text-lg font-black">{editTarget ? "Таҳрири Эъломия" : "Нашри Эъломияи Нав"}</DialogTitle>
+              <p className="text-[9px] font-black text-white/40 uppercase tracking-[0.2em] mt-1.5">Системаи Ахборотии Донишгоҳ</p>
             </div>
           </div>
-          <DialogFooter className="gap-2">
-            <Button variant="outline" onClick={() => setDialog(false)} className="rounded-lg">Бекор</Button>
-            <Button
-              onClick={() => editTarget ? update.mutate() : create.mutate()}
-              disabled={isPending}
-              className="bg-[#1e3a8a] hover:bg-[#1e40af] text-white rounded-lg"
-            >
-              {isPending ? "Сабт..." : editTarget ? "Сабт кардан" : "Нашр кардан"}
+          <div className="p-8 space-y-6 bg-white">
+            <div className="space-y-2.5">
+               <Label className="text-[9px] font-black uppercase text-slate-400 ml-1.5 flex items-center gap-2"><Zap className="h-3 w-3" /> Сарлавҳа *</Label>
+               <Input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} className="h-12 rounded-xl bg-slate-50 border-none font-black text-xs" placeholder="Масалан: Оғози имтиҳонҳо" />
+            </div>
+            <div className="space-y-2.5">
+               <Label className="text-[9px] font-black uppercase text-slate-400 ml-1.5 flex items-center gap-2"><Star className="h-3 w-3" /> Матн *</Label>
+               <Textarea value={form.body} onChange={(e) => setForm({ ...form, body: e.target.value })} className="rounded-xl bg-slate-50 border-none font-medium text-[12px] h-32 resize-none p-4" placeholder="Мазмуни эълон..." />
+            </div>
+            
+            <div className="grid grid-cols-2 gap-6">
+              <div className="space-y-2.5">
+                 <Label className="text-[9px] font-black uppercase text-slate-400 ml-1.5 flex items-center gap-2"><Users className="h-3 w-3" /> Мухотаб (Audience)</Label>
+                 <Select value={form.audience} onValueChange={(v) => setForm({ ...form, audience: v })}>
+                   <SelectTrigger className="h-12 rounded-xl bg-slate-50 border-none font-black text-[10px]">
+                     <SelectValue />
+                   </SelectTrigger>
+                   <SelectContent className="rounded-xl border-slate-100 font-bold">
+                     {Object.entries(AUDIENCE_LABELS).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}
+                   </SelectContent>
+                 </Select>
+              </div>
+              <div className="space-y-2.5">
+                 <Label className="text-[9px] font-black uppercase text-slate-400 ml-1.5 flex items-center gap-2"><Calendar className="h-3 w-3" /> Мӯҳлат (То санаи)</Label>
+                 <Input type="date" value={form.expires_at} onChange={(e) => setForm({ ...form, expires_at: e.target.value })} className="h-12 rounded-xl bg-slate-50 border-none font-black text-[10px]" />
+              </div>
+            </div>
+
+            <div className="flex items-center gap-4 p-4 rounded-2xl bg-slate-50 border border-slate-100">
+               <div className="flex-1">
+                  <p className="text-[11px] font-black text-slate-800">Сабт дар боло (Pin)</p>
+                  <p className="text-[9px] font-medium text-slate-400">Ин эълон дар болои рӯйхат нишон дода мешавад</p>
+               </div>
+               <button 
+                  onClick={() => setForm({ ...form, is_pinned: !form.is_pinned })}
+                  className={cn("w-12 h-6 rounded-full transition-all flex items-center p-1", form.is_pinned ? "bg-amber-500" : "bg-slate-300")}
+               >
+                  <div className={cn("w-4 h-4 bg-white rounded-full shadow-sm transition-all", form.is_pinned ? "translate-x-6" : "translate-x-0")} />
+               </button>
+            </div>
+          </div>
+          <DialogFooter className="p-8 bg-slate-50 border-t border-slate-100 gap-3">
+            <Button variant="ghost" onClick={() => setDialogOpen(false)} className="h-12 px-7 rounded-xl font-black text-[9px] uppercase tracking-widest text-slate-400">Бекор кардан</Button>
+            <Button onClick={() => saveMutation.mutate()} disabled={saveMutation.isPending} className="h-12 px-10 rounded-xl premium-shadow font-black text-[9px] uppercase tracking-widest bg-slate-900 text-white flex-1">
+              {saveMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : (editTarget ? "Захираи тағйирот" : "Нашр ва сабт")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -214,49 +275,59 @@ export default function AnnouncementsPage() {
   );
 }
 
-function ACard({ a, canCreate, onEdit, onDelete, isPinned }: {
-  a: any; canCreate: boolean; onEdit: () => void; onDelete: () => void; isPinned?: boolean;
-}) {
-  const expired = a.expires_at && new Date(a.expires_at) < new Date();
-  const authorName = [a.author?.last_name, a.author?.first_name].filter(Boolean).join(" ") || "—";
-  const dateStr = new Date(a.created_at).toLocaleDateString("ru-RU", { day: "2-digit", month: "short", year: "numeric" });
+function AnnouncementCard({ a, canManage, onEdit, onDelete }: { a: any, canManage: boolean, onEdit: () => void, onDelete: () => void }) {
+  const isExpired = a.expires_at && new Date(a.expires_at) < new Date();
+  const AudienceIcon = AUDIENCE_ICONS[a.audience] || Globe;
+  const tone = AUDIENCE_COLORS[a.audience] || "slate";
+  const authorInitials = initials(a.author?.last_name, a.author?.first_name);
 
   return (
-    <div className={`bg-white rounded-2xl border shadow-sm p-4 transition-all ${isPinned ? "border-[#1e3a8a]/30 bg-blue-50/30" : "border-gray-200"} ${expired ? "opacity-60" : ""}`}>
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex items-start gap-2 min-w-0">
-          {isPinned && <Pin className="h-3.5 w-3.5 text-[#1e3a8a] mt-0.5 flex-shrink-0" />}
-          <div className="min-w-0">
-            <h3 className="font-semibold text-sm text-gray-800">{a.title}</h3>
-            <p className="text-sm text-gray-500 mt-1.5 leading-relaxed whitespace-pre-wrap">{a.body}</p>
-          </div>
+    <div className={cn(
+      "group relative flex flex-col rounded-[2.5rem] bg-white border border-slate-100 shadow-xl shadow-slate-200/20 transition-all duration-500 hover:shadow-2xl hover:shadow-primary/5 hover:border-primary/20",
+      a.is_pinned && "border-amber-200 bg-amber-50/10",
+      isExpired && "opacity-60 grayscale-[0.5]"
+    )}>
+      
+      {/* Pinned Accent */}
+      {a.is_pinned && (
+        <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-4 py-1 rounded-full bg-amber-500 text-white text-[8px] font-black uppercase tracking-[0.2em] shadow-lg flex items-center gap-2">
+          <Pin className="h-3 w-3" /> Сабтшуда
         </div>
-        <div className="flex items-center gap-2 flex-shrink-0">
-          <span className={`text-xs px-2.5 py-1 rounded-full font-medium ${AUDIENCE_STYLE[a.audience] ?? "bg-gray-100 text-gray-600"}`}>
-            {AUDIENCE_LABELS[a.audience] ?? a.audience}
-          </span>
-          {expired && <span className="text-xs bg-red-100 text-red-600 px-2 py-0.5 rounded-full font-medium">Мӯҳлат гузашт</span>}
-        </div>
-      </div>
+      )}
 
-      <div className="flex items-center justify-between mt-3 pt-3 border-t border-gray-100">
-        <div className="flex items-center gap-3 text-xs text-gray-400">
-          <span className="font-medium text-gray-500">{authorName}</span>
-          <span>{dateStr}</span>
-          {a.expires_at && (
-            <span className="flex items-center gap-1"><Clock className="h-3 w-3" /> То {new Date(a.expires_at).toLocaleDateString("ru-RU")}</span>
-          )}
-        </div>
-        {canCreate && (
-          <div className="flex items-center gap-2">
-            <button onClick={onEdit} className="flex items-center gap-1 text-xs text-blue-400 hover:text-blue-600 transition-colors">
-              <Pencil className="h-3.5 w-3.5" /> Таҳрир
-            </button>
-            <button onClick={onDelete} className="flex items-center gap-1 text-xs text-red-400 hover:text-red-600 transition-colors">
-              <Trash2 className="h-3.5 w-3.5" /> Ҳазф
-            </button>
-          </div>
-        )}
+      <div className="p-8 flex-1">
+         <div className="flex items-center justify-between mb-6">
+            <SmartBadge variant={tone as any} className="text-[8px] font-black tracking-widest px-3 py-1 uppercase gap-1.5 border-none">
+               <AudienceIcon className="h-3 w-3" /> {AUDIENCE_LABELS[a.audience]}
+            </SmartBadge>
+            <span className="text-[10px] font-black text-slate-300 flex items-center gap-1.5 uppercase">
+               <Clock className="h-3 w-3" /> {new Date(a.created_at).toLocaleDateString()}
+            </span>
+         </div>
+
+         <h3 className="text-base font-black text-slate-900 leading-tight mb-4 group-hover:text-primary transition-colors">{a.title}</h3>
+         <p className="text-[12px] font-medium text-slate-500 leading-relaxed line-clamp-4 mb-6">{a.body}</p>
+
+         <div className="flex items-center justify-between pt-6 border-t border-slate-50">
+            <div className="flex items-center gap-3">
+               <Avatar className="h-10 w-10 rounded-xl border-2 border-white shadow-sm ring-1 ring-slate-100">
+                  <AvatarFallback className="bg-slate-50 text-slate-400 font-black text-[10px] uppercase">
+                     {authorInitials}
+                  </AvatarFallback>
+               </Avatar>
+               <div>
+                  <p className="text-[10px] font-black text-slate-900 leading-none">{a.author?.last_name} {a.author?.first_name}</p>
+                  <p className="text-[8px] font-bold text-slate-400 uppercase tracking-tight mt-1">Маъмурият</p>
+               </div>
+            </div>
+
+            {canManage && (
+              <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-all transform translate-x-2 group-hover:translate-x-0">
+                 <Button variant="ghost" size="icon" onClick={onEdit} className="h-8 w-8 rounded-lg text-blue-500 hover:bg-blue-50"><Pencil className="h-3.5 w-3.5" /></Button>
+                 <Button variant="ghost" size="icon" onClick={onDelete} className="h-8 w-8 rounded-lg text-rose-500 hover:bg-rose-50"><Trash2 className="h-3.5 w-3.5" /></Button>
+              </div>
+            )}
+         </div>
       </div>
     </div>
   );

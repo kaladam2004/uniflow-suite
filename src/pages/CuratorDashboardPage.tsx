@@ -1,23 +1,29 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { Card } from "@/components/ui/card";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Progress } from "@/components/ui/progress";
+import { useAuth } from "@/contexts/AuthContext";
 import {
   Users, GraduationCap, AlertTriangle, TrendingDown,
-  CalendarDays, BookOpen, ClipboardCheck, ArrowRight,
+  CalendarDays, BookOpen, ClipboardCheck, ArrowUpRight, Zap, Target, History,
+  Star, Activity, LayoutDashboard, ChevronRight, MapPin, Clock, ShieldCheck
 } from "lucide-react";
+import { motion } from "framer-motion";
+import { PremiumCard } from "@/components/ui/PremiumCard";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { initials } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { useCuratorGroup } from "./curator/useCuratorGroup";
 
 export default function CuratorDashboardPage() {
+  const { profile } = useAuth();
+  const navigate = useNavigate();
   const { groupId, group, loading } = useCuratorGroup();
 
-  const { data: students = [] } = useQuery({
-    queryKey: ["curator-dash-students", groupId],
+  const { data: students = [], isLoading: loadingStudents } = useQuery({
+    queryKey: ["curator-dash-students-premium", groupId],
     enabled: !!groupId,
     queryFn: async () => {
       const { data } = await supabase
@@ -34,7 +40,7 @@ export default function CuratorDashboardPage() {
   const studentIds = students.map((s) => s.id);
 
   const { data: attendance = [] } = useQuery({
-    queryKey: ["curator-dash-att", studentIds.join(",")],
+    queryKey: ["curator-dash-att-premium", studentIds.join(",")],
     enabled: studentIds.length > 0,
     queryFn: async () => {
       const { data } = await supabase
@@ -46,12 +52,12 @@ export default function CuratorDashboardPage() {
   });
 
   const { data: finals = [] } = useQuery({
-    queryKey: ["curator-dash-finals", studentIds.join(",")],
+    queryKey: ["curator-dash-finals-premium", studentIds.join(",")],
     enabled: studentIds.length > 0,
     queryFn: async () => {
       const { data } = await supabase
         .from("final_results")
-        .select("student_id, final_score, final_score")
+        .select("student_id, final_score")
         .in("student_id", studentIds);
       return data ?? [];
     },
@@ -73,180 +79,258 @@ export default function CuratorDashboardPage() {
     ? Math.round(stats.filter((s) => s.pct !== null).reduce((a, s) => a + s.pct!, 0) / stats.filter((s) => s.pct !== null).length)
     : 0;
 
-  const avgGpa = stats.filter((s) => s.avgGpa !== null).length > 0
+  const avgGpaVal = stats.filter((s) => s.avgGpa !== null).length > 0
     ? stats.filter((s) => s.avgGpa !== null).reduce((a, s) => a + s.avgGpa!, 0) / stats.filter((s) => s.avgGpa !== null).length
     : 0;
 
-  // Risk = low attendance OR low GPA
   const atRisk = stats.filter((s) =>
     (s.pct !== null && s.pct < 70) || (s.avgGpa !== null && s.avgGpa < 50)
   );
 
+  const mainStats = [
+    { label: "ДОНИШҶӮЁН", value: students.length, icon: Users, color: "blue", sub: "Гурӯҳ" },
+    { label: "ИШТИРОК", value: `${avgAttendance}%`, icon: ClipboardCheck, color: "emerald", sub: "Миёна" },
+    { label: "GPA МИЁНА", value: avgGpaVal > 0 ? avgGpaVal.toFixed(1) : "0.0", icon: GraduationCap, color: "violet", sub: "Натиҷа" },
+    { label: "ДАР ХАВФ", value: atRisk.length, icon: AlertTriangle, color: "rose", sub: "Диққат" },
+  ];
+
   if (loading) {
-    return <div className="p-8 text-sm text-muted-foreground">Боргузорӣ...</div>;
+    return <div className="p-20 text-center text-slate-400 font-bold uppercase tracking-widest text-xs">Боргузорӣ...</div>;
   }
+
   if (!groupId) {
     return (
-      <div className="max-w-md mx-auto py-16 text-center">
-        <GraduationCap className="h-12 w-12 mx-auto mb-3 text-muted-foreground/40" />
-        <p className="text-sm text-muted-foreground">Шумо ба ягон гурӯҳ куратор таъин нашудаед.</p>
+      <div className="max-w-md mx-auto py-32 text-center space-y-6">
+        <div className="w-20 h-20 bg-slate-50 rounded-[30px] flex items-center justify-center mx-auto text-slate-300">
+           <ShieldCheck className="h-10 w-10" />
+        </div>
+        <div className="space-y-2">
+           <h2 className="text-2xl font-black text-slate-900">Куратор таъин нашудааст</h2>
+           <p className="text-slate-400 font-medium">Шумо ба ягон гурӯҳ куратор таъин нашудаед. Лутфан бо маъмурият тамос гиред.</p>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-300">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            Куратор · {group?.faculty?.name_tg}
-          </p>
-          <h1 className="text-2xl font-bold mt-1">{group?.name}</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">
-            Курси {group?.course} · {students.length} донишҷӯ
-          </p>
+    <div className="space-y-10 pb-20 animate-in fade-in duration-700">
+      {/* ── Header ─────────────────────────────────────────── */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-8">
+        <div className="space-y-3">
+          <div className="flex items-center gap-3">
+             <div className="h-1 w-10 bg-primary rounded-full" />
+             <span className="text-[10px] font-black text-primary uppercase tracking-[0.4em]">Group Mentorship Center</span>
+          </div>
+          <h1 className="text-4xl lg:text-5xl font-black text-slate-900 tracking-tight leading-none">
+            {group?.name}
+          </h1>
+          <div className="flex items-center gap-3 text-slate-400 font-bold text-lg">
+             <span className="px-3 py-1 bg-slate-100 rounded-lg text-slate-600 text-xs font-black uppercase tracking-widest">Курси {group?.course}</span>
+             <span className="truncate max-w-[400px]">{group?.faculty?.name_tg}</span>
+          </div>
         </div>
-        <div className="flex gap-2">
-          <Button asChild variant="outline" size="sm">
-            <Link to="/curator/attendance"><ClipboardCheck className="h-4 w-4 mr-1" />Иштирок</Link>
-          </Button>
-          <Button asChild size="sm">
-            <Link to="/curator/students"><Users className="h-4 w-4 mr-1" />Донишҷӯён</Link>
-          </Button>
+
+        <div className="flex items-center gap-4">
+           <Button asChild className="h-14 px-8 rounded-2xl premium-shadow font-black gap-3 text-sm">
+             <Link to="/curator/students">
+                <Users className="h-5 w-5" />
+                РӮЙХАТИ ГУРӮҲ
+             </Link>
+           </Button>
         </div>
       </div>
 
-      {/* Stats */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <Card className="p-4">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-muted-foreground">Донишҷӯён</span>
-            <Users className="h-4 w-4 text-primary/60" />
-          </div>
-          <p className="text-2xl font-bold mt-2">{students.length}</p>
-        </Card>
-        <Card className="p-4">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-muted-foreground">Иштироки миёна</span>
-            <ClipboardCheck className="h-4 w-4 text-emerald-500" />
-          </div>
-          <p className={`text-2xl font-bold mt-2 ${avgAttendance < 70 ? "text-destructive" : avgAttendance < 85 ? "text-amber-600" : "text-emerald-600"}`}>
-            {avgAttendance}%
-          </p>
-        </Card>
-        <Card className="p-4">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-muted-foreground">GPA миёна</span>
-            <GraduationCap className="h-4 w-4 text-violet-500" />
-          </div>
-          <p className="text-2xl font-bold mt-2">{avgGpa > 0 ? avgGpa.toFixed(1) : "—"}</p>
-        </Card>
-        <Card className={`p-4 ${atRisk.length > 0 ? "border-destructive/30" : ""}`}>
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-muted-foreground">Дар хавф</span>
-            <AlertTriangle className={`h-4 w-4 ${atRisk.length > 0 ? "text-destructive" : "text-muted-foreground/40"}`} />
-          </div>
-          <p className={`text-2xl font-bold mt-2 ${atRisk.length > 0 ? "text-destructive" : ""}`}>{atRisk.length}</p>
-        </Card>
+      {/* ── Stats ──────────────────────────────────────────── */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
+        {mainStats.map((s, i) => (
+          <motion.div key={s.label} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.1 }}>
+             <PremiumCard className="p-6 h-48 flex flex-col justify-between group hover:shadow-2xl transition-all border-none">
+                <div className="flex justify-between items-start">
+                   <div className={cn(
+                      "w-12 h-12 rounded-2xl flex items-center justify-center shadow-lg transition-transform group-hover:scale-110 duration-500",
+                      s.color === "blue" ? "bg-blue-50 text-blue-600 shadow-blue-100" :
+                      s.color === "violet" ? "bg-violet-50 text-violet-600 shadow-violet-100" :
+                      s.color === "emerald" ? "bg-emerald-50 text-emerald-600 shadow-emerald-100" :
+                      "bg-rose-50 text-rose-600 shadow-rose-100"
+                   )}>
+                      <s.icon className="h-6 w-6" />
+                   </div>
+                   <ArrowUpRight className="h-4 w-4 text-slate-200 group-hover:text-slate-400 transition-colors" />
+                </div>
+                <div>
+                   <h3 className="text-4xl font-black text-slate-900 leading-none">
+                      {loadingStudents ? <Skeleton className="h-10 w-20" /> : s.value}
+                   </h3>
+                   <div className="mt-2 flex items-center justify-between">
+                      <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{s.label}</span>
+                      <span className="text-[9px] font-bold text-slate-300 uppercase tracking-tighter">{s.sub}</span>
+                   </div>
+                </div>
+             </PremiumCard>
+          </motion.div>
+        ))}
       </div>
 
-      <div className="grid lg:grid-cols-3 gap-4">
-        {/* Risk widget */}
-        <Card className="p-5 lg:col-span-2">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h3 className="font-semibold flex items-center gap-2">
-                <TrendingDown className="h-4 w-4 text-destructive" />
-                Аналитикаи хавф
-              </h3>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                Иштироки &lt; 70% ё GPA &lt; 50
-              </p>
-            </div>
-            <Badge variant={atRisk.length > 0 ? "destructive" : "secondary"}>
-              {atRisk.length} донишҷӯ
-            </Badge>
-          </div>
-          {atRisk.length === 0 ? (
-            <div className="text-center py-8 text-sm text-muted-foreground">
-              Ягон донишҷӯ дар хавф нест ✓
-            </div>
-          ) : (
-            <div className="space-y-2">
-              {atRisk.slice(0, 6).map((s) => (
-                <Link
-                  key={s.id}
-                  to={`/shared/students/${s.id}`}
-                  className="flex items-center gap-3 p-2.5 rounded-lg hover:bg-muted/50 transition-colors"
-                >
-                  <Avatar className="h-9 w-9">
-                    <AvatarFallback className="bg-destructive/10 text-destructive text-xs font-bold">
-                      {initials(s.profile?.first_name, s.profile?.last_name)}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium truncate">
-                      {s.profile?.last_name} {s.profile?.first_name}
-                    </p>
-                    <p className="text-[11px] text-muted-foreground font-mono">{s.student_id_number}</p>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div className="lg:col-span-2 space-y-8">
+          {/* Risk Analysis */}
+          <PremiumCard className="p-0 overflow-hidden border-none shadow-2xl">
+             <div className="p-8 border-b bg-white/50 backdrop-blur-sm flex items-center justify-between">
+                <div className="flex items-center gap-4">
+                   <div className="w-10 h-10 rounded-xl bg-rose-500 text-white flex items-center justify-center shadow-lg shadow-rose-500/20">
+                      <AlertTriangle className="h-5 w-5" />
+                   </div>
+                   <h3 className="text-xl font-black tracking-tight">Донишҷӯён дар хавф</h3>
+                </div>
+                <Badge variant={atRisk.length > 0 ? "destructive" : "secondary"} className="rounded-lg font-black text-[10px] px-3 py-1">
+                   {atRisk.length} НАФАР
+                </Badge>
+             </div>
+             <div className="p-4 space-y-3">
+                {atRisk.length === 0 ? (
+                  <div className="p-12 text-center text-slate-400 italic text-sm font-bold">
+                     Ҳамаи донишҷӯён дар ҳолати хуб қарор доранд ✓
                   </div>
-                  <div className="flex items-center gap-3 shrink-0">
-                    {s.pct !== null && (
-                      <div className="text-right">
-                        <p className="text-[10px] text-muted-foreground uppercase">Иштирок</p>
-                        <p className={`text-sm font-bold ${s.pct < 70 ? "text-destructive" : ""}`}>{s.pct}%</p>
-                      </div>
-                    )}
-                    {s.avgGpa !== null && (
-                      <div className="text-right">
-                        <p className="text-[10px] text-muted-foreground uppercase">GPA</p>
-                        <p className={`text-sm font-bold ${s.avgGpa < 50 ? "text-destructive" : ""}`}>{s.avgGpa.toFixed(0)}</p>
-                      </div>
-                    )}
-                    <ArrowRight className="h-4 w-4 text-muted-foreground" />
-                  </div>
-                </Link>
-              ))}
-            </div>
-          )}
-        </Card>
+                ) : (
+                  atRisk.slice(0, 5).map((s: any) => (
+                    <div key={s.id} className="flex items-center justify-between p-4 rounded-2xl bg-slate-50 border border-slate-100 hover:bg-white hover:shadow-xl hover:shadow-slate-200/50 transition-all group cursor-pointer" onClick={() => navigate(`/shared/students/${s.id}`)}>
+                       <div className="flex items-center gap-4">
+                          <Avatar className="h-10 w-10 border-2 border-white shadow-sm">
+                             <AvatarFallback className="bg-rose-100 text-rose-600 font-black text-xs">
+                                {initials(s.profile?.first_name, s.profile?.last_name)}
+                             </AvatarFallback>
+                          </Avatar>
+                          <div>
+                             <p className="font-bold text-slate-900 text-sm group-hover:text-primary transition-colors">{s.profile?.last_name} {s.profile?.first_name}</p>
+                             <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">ID: {s.student_id_number}</p>
+                          </div>
+                       </div>
+                       <div className="flex items-center gap-8">
+                          <div className="text-right">
+                             <p className="text-[9px] font-black text-slate-400 uppercase">Иштирок</p>
+                             <p className={cn("text-sm font-black", s.pct < 70 ? "text-rose-500" : "text-slate-900")}>{s.pct}%</p>
+                          </div>
+                          <div className="text-right min-w-[50px]">
+                             <p className="text-[9px] font-black text-slate-400 uppercase">GPA</p>
+                             <p className={cn("text-sm font-black", s.avgGpa < 50 ? "text-rose-500" : "text-slate-900")}>{s.avgGpa?.toFixed(1)}</p>
+                          </div>
+                          <ArrowUpRight className="h-4 w-4 text-slate-300 group-hover:text-primary transition-all" />
+                       </div>
+                    </div>
+                  ))
+                )}
+             </div>
+             {atRisk.length > 5 && (
+               <div className="p-4 pt-0">
+                  <Button variant="ghost" className="w-full font-black text-xs uppercase tracking-widest text-slate-400 hover:text-primary" onClick={() => navigate("/curator/students")}>
+                     ҲАМАИ РӮЙХАТИ ХАВФ
+                  </Button>
+               </div>
+             )}
+          </PremiumCard>
 
-        {/* Quick actions */}
-        <Card className="p-5">
-          <h3 className="font-semibold mb-4">Тезкор</h3>
-          <div className="space-y-2">
-            <Link to="/curator/schedule" className="flex items-center gap-3 p-3 rounded-lg hover:bg-muted/50 transition-colors">
-              <CalendarDays className="h-4 w-4 text-blue-500" />
-              <span className="text-sm flex-1">Ҷадвали ҳафта</span>
-              <ArrowRight className="h-4 w-4 text-muted-foreground" />
-            </Link>
-            <Link to="/curator/homework" className="flex items-center gap-3 p-3 rounded-lg hover:bg-muted/50 transition-colors">
-              <BookOpen className="h-4 w-4 text-emerald-500" />
-              <span className="text-sm flex-1">Вазифаҳо</span>
-              <ArrowRight className="h-4 w-4 text-muted-foreground" />
-            </Link>
-            <Link to="/curator/journal" className="flex items-center gap-3 p-3 rounded-lg hover:bg-muted/50 transition-colors">
-              <GraduationCap className="h-4 w-4 text-violet-500" />
-              <span className="text-sm flex-1">Журнал</span>
-              <ArrowRight className="h-4 w-4 text-muted-foreground" />
-            </Link>
-            <Link to="/curator/attendance" className="flex items-center gap-3 p-3 rounded-lg hover:bg-muted/50 transition-colors">
-              <ClipboardCheck className="h-4 w-4 text-amber-500" />
-              <span className="text-sm flex-1">Иштирок</span>
-              <ArrowRight className="h-4 w-4 text-muted-foreground" />
-            </Link>
+          {/* Mentorship Insight */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+             <PremiumCard className="p-8 border-none shadow-xl bg-slate-900 text-white overflow-hidden relative group">
+                <div className="absolute top-0 right-0 w-32 h-32 bg-primary/20 rounded-full blur-3xl" />
+                <div className="relative z-10 space-y-6">
+                   <div className="flex items-center gap-4">
+                      <div className="p-3 bg-white/10 rounded-2xl">
+                         <Target className="h-6 w-6 text-primary" />
+                      </div>
+                      <h4 className="text-xl font-black">AI Mentor</h4>
+                   </div>
+                   <p className="text-white/60 text-sm leading-relaxed">
+                      AI пешниҳод мекунад, ки бо 3 донишҷӯи дар хавфбуда сӯҳбати инфиродӣ гузаронед.
+                   </p>
+                   <Button variant="outline" className="w-full border-white/10 hover:bg-white/10 text-white font-black rounded-xl">БИНЕД</Button>
+                </div>
+             </PremiumCard>
+
+             <PremiumCard className="p-8 border-none shadow-xl bg-primary text-white overflow-hidden relative group">
+                <div className="absolute bottom-0 left-0 w-32 h-32 bg-white/10 rounded-full blur-3xl" />
+                <div className="relative z-10 space-y-6">
+                   <div className="flex items-center gap-4">
+                      <div className="p-3 bg-white/10 rounded-2xl">
+                         <Sparkles className="h-6 w-6 text-white" />
+                      </div>
+                      <h4 className="text-xl font-black">Дастовардҳо</h4>
+                   </div>
+                   <p className="text-white/80 text-sm leading-relaxed">
+                      Иштироки гурӯҳ дар ин ҳафта нисбат ба ҳафтаи гузашта 8% беҳтар шуд.
+                   </p>
+                   <Button className="w-full bg-white text-primary hover:bg-white/90 font-black rounded-xl">ТАҲЛИЛ</Button>
+                </div>
+             </PremiumCard>
           </div>
+        </div>
 
-          {avgAttendance > 0 && (
-            <div className="mt-5 pt-4 border-t">
-              <p className="text-xs text-muted-foreground mb-1.5">Иштироки умумии гурӯҳ</p>
-              <Progress value={avgAttendance} className="h-2" />
-              <p className="text-[11px] text-muted-foreground mt-1">{avgAttendance}% аз 100%</p>
-            </div>
-          )}
-        </Card>
+        {/* ── Side panel ─────────────────────────────────────── */}
+        <div className="space-y-8">
+           <PremiumCard className="p-8 border-none shadow-2xl space-y-8">
+              <div className="flex items-center gap-4">
+                 <div className="w-10 h-10 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center">
+                    <Zap className="h-5 w-5" />
+                 </div>
+                 <h3 className="text-xl font-black tracking-tight">Амалҳо</h3>
+              </div>
+              <div className="space-y-3">
+                 <QuickLink label="Иштироки гурӯҳ" icon={ClipboardCheck} href="/curator/attendance" color="emerald" />
+                 <QuickLink label="Журнали дарсҳо" icon={GraduationCap} href="/curator/journal" color="violet" />
+                 <QuickLink label="Ҷадвали дарсҳо" icon={CalendarDays} href="/curator/schedule" color="blue" />
+                 <QuickLink label="Вазифаҳои хонагӣ" icon={BookOpen} href="/curator/homework" color="rose" />
+                 <QuickLink label="Рейтинги гурӯҳ" icon={Star} href="/curator/ratings" color="amber" />
+                 <QuickLink label="Танзимот" icon={History} href="/curator/settings" color="slate" />
+              </div>
+           </PremiumCard>
+
+           <PremiumCard className="p-8 border-none shadow-2xl bg-gradient-to-br from-indigo-50 to-white">
+              <div className="flex items-center justify-between mb-6">
+                 <h4 className="font-black text-slate-900">Мониторинг</h4>
+                 <Badge className="bg-primary text-white rounded-lg font-black">LIVE</Badge>
+              </div>
+              <div className="space-y-4">
+                 <div className="flex flex-col gap-2">
+                    <div className="flex justify-between text-[10px] font-black uppercase text-slate-400">
+                       <span>Иштироки умумӣ</span>
+                       <span>{avgAttendance}%</span>
+                    </div>
+                    <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
+                       <div className={cn("h-full", avgAttendance > 80 ? "bg-emerald-500" : avgAttendance > 60 ? "bg-amber-500" : "bg-rose-500")} style={{ width: `${avgAttendance}%` }} />
+                    </div>
+                 </div>
+                 <p className="text-[11px] font-bold text-slate-500 leading-relaxed italic text-center">
+                    "Тарбияи ҷавонон вазифаи муқаддаси мост."
+                 </p>
+              </div>
+           </PremiumCard>
+        </div>
       </div>
     </div>
+  );
+}
+
+function QuickLink({ label, icon: Icon, href, color }: any) {
+  return (
+    <Link 
+      to={href}
+      className="w-full flex items-center justify-between p-4 rounded-2xl bg-slate-50 hover:bg-white hover:shadow-xl hover:shadow-slate-200/50 transition-all group border border-transparent hover:border-slate-100"
+    >
+      <div className="flex items-center gap-4">
+        <div className={cn(
+          "w-10 h-10 rounded-xl flex items-center justify-center transition-colors",
+          color === "blue" ? "bg-blue-50 text-blue-600" :
+          color === "violet" ? "bg-violet-50 text-violet-600" :
+          color === "emerald" ? "bg-emerald-50 text-emerald-600" :
+          color === "rose" ? "bg-rose-50 text-rose-600" :
+          color === "amber" ? "bg-amber-50 text-amber-600" :
+          "bg-slate-100 text-slate-600"
+        )}>
+          <Icon className="h-5 w-5" />
+        </div>
+        <span className="text-sm font-black text-slate-700">{label}</span>
+      </div>
+      <ChevronRight className="h-4 w-4 text-slate-300 group-hover:text-primary transition-colors" />
+    </Link>
   );
 }

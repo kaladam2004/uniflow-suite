@@ -63,31 +63,30 @@ export default function StudentProfilePage() {
   const { user } = useAuth();
   const isViewingOther = !!studentId;
 
-  // When viewing another student, first resolve their user_id
+  // 1. Resolve student record (can be students.id OR profiles.user_id)
   const { data: studentLookup } = useQuery({
-    queryKey: ["student-lookup-by-id", studentId],
+    queryKey: ["student-lookup-robust", studentId],
     queryFn: async () => {
-      const { data } = await supabase
-        .from("students")
-        .select("id, user_id")
-        .eq("id", studentId!)
-        .maybeSingle();
-      return data;
+      // Try by students.id first
+      const { data: byId } = await supabase.from("students").select("id, user_id").eq("id", studentId!).maybeSingle();
+      if (byId) return byId;
+      
+      // Try by user_id
+      const { data: byUser } = await supabase.from("students").select("id, user_id").eq("user_id", studentId!).maybeSingle();
+      return byUser;
     },
     enabled: isViewingOther,
   });
 
   const targetUserId = isViewingOther ? studentLookup?.user_id : user?.id;
+  const targetStudentId = isViewingOther ? studentLookup?.id : null;
 
   // ── base profile ──────────────────────────────────────────
   const { data: profile } = useQuery({
     queryKey: ["profile", targetUserId],
     queryFn: async () => {
-      const { data } = await supabase
-        .from("profiles")
-        .select("*")
-        .eq("user_id", targetUserId!)
-        .single();
+      if (!targetUserId) return null;
+      const { data } = await supabase.from("profiles").select("*").eq("user_id", targetUserId).single();
       return data;
     },
     enabled: !!targetUserId,
@@ -95,7 +94,7 @@ export default function StudentProfilePage() {
 
   // ── student record ────────────────────────────────────────
   const { data: student } = useQuery({
-    queryKey: ["student-record", studentId ?? targetUserId],
+    queryKey: ["student-record-full", targetStudentId ?? targetUserId],
     queryFn: async () => {
       let q = supabase.from("students").select(`
           *,
@@ -103,15 +102,17 @@ export default function StudentProfilePage() {
           group:groups(id, name, code),
           department:departments(id, name_tg)
         `);
-      if (studentId) {
-        q = q.eq("id", studentId);
+      
+      if (isViewingOther) {
+        if (!targetStudentId) return null;
+        q = q.eq("id", targetStudentId);
       } else {
         q = q.eq("user_id", user!.id);
       }
       const { data } = await q.maybeSingle();
       return data;
     },
-    enabled: studentId ? true : !!user,
+    enabled: isViewingOther ? !!targetStudentId : !!user,
   });
 
   // ── attendance summary ────────────────────────────────────

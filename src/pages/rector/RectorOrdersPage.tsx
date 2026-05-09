@@ -2,16 +2,23 @@ import { useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { SmartCard, SmartTable, SmartBadge, SmartStatCard } from "@/components/smart";
+import {
+  ShieldCheck, UserX, AlertCircle, FileCheck, CheckCircle2, Plus, Search, 
+  ArrowUpRight, ChevronRight, Zap, Target, History, Star, Activity, 
+  Download, Filter, MoreHorizontal, FileText, Trash2, X
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { confirmDialog } from "@/lib/confirmDialog";
 import { toast } from "sonner";
-import { ShieldCheck, UserX, AlertCircle, FileCheck, CheckCircle2, Plus, Search } from "lucide-react";
+import { PremiumCard } from "@/components/ui/PremiumCard";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
+import { useConfirm } from "@/components/smart";
 
 const ORDER_TYPE_LABEL: Record<string, string> = {
   enroll:         "Қабул",
@@ -30,8 +37,9 @@ const STATUS_LABEL: Record<string, string> = {
 
 export default function RectorOrdersPage() {
   const qc = useQueryClient();
-  const { hasAnyRole } = useAuth();
-  const canCreate = hasAnyRole(["super_admin", "rector"]);
+  const { profile } = useAuth();
+  const { confirm, dialog } = useConfirm();
+  const canCreate = ["super_admin", "rector"].includes(profile?.role || "");
 
   const [statusFilter, setStatusFilter] = useState<"all" | "issued" | "executed">("issued");
   const [search, setSearch] = useState("");
@@ -46,7 +54,7 @@ export default function RectorOrdersPage() {
   });
 
   const { data: orders = [], isLoading } = useQuery({
-    queryKey: ["rector-orders", statusFilter],
+    queryKey: ["rector-orders-premium", statusFilter],
     queryFn: async () => {
       let q = supabase
         .from("student_orders")
@@ -66,7 +74,7 @@ export default function RectorOrdersPage() {
   });
 
   const { data: studentResults = [] } = useQuery({
-    queryKey: ["rector-student-search", studentSearch],
+    queryKey: ["rector-student-search-premium", studentSearch],
     enabled: studentSearch.trim().length >= 2,
     queryFn: async () => {
       const q = studentSearch.trim();
@@ -87,7 +95,7 @@ export default function RectorOrdersPage() {
       if (error) throw error;
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["rector-orders"] });
+      qc.invalidateQueries({ queryKey: ["rector-orders-premium"] });
       toast.success("Фармон иҷро шуд");
     },
     onError: (e: any) => toast.error(e.message),
@@ -99,7 +107,7 @@ export default function RectorOrdersPage() {
       if (error) throw error;
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["rector-orders"] });
+      qc.invalidateQueries({ queryKey: ["rector-orders-premium"] });
       toast.success("Фармон бекор шуд");
     },
     onError: (e: any) => toast.error(e.message),
@@ -121,7 +129,7 @@ export default function RectorOrdersPage() {
       if (error) throw error;
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["rector-orders"] });
+      qc.invalidateQueries({ queryKey: ["rector-orders-premium"] });
       setCreateOpen(false);
       setSelectedStudent(null);
       setStudentSearch("");
@@ -148,232 +156,259 @@ export default function RectorOrdersPage() {
     academic: orders.filter((o: any) => o.order_type === "academic_leave").length,
   };
 
+  const mainStats = [
+    { label: "ТАСДИҚ ИНТИЗОР", value: stats.issued, icon: FileCheck, color: "blue", sub: "Pending Approval" },
+    { label: "ИХРОҶ (УМУМ)", value: stats.expel, icon: UserX, color: "rose", sub: "Expulsion Orders" },
+    { label: "ТАЪТИЛИ АКАДЕМӢ", value: stats.academic, icon: AlertCircle, color: "amber", sub: "Academic Leave" },
+    { label: "ҲАМАГИ ФАРМОНҲО", value: orders.length, icon: FileText, color: "violet", sub: "Total Records" },
+  ];
+
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <ShieldCheck className="h-6 w-6 text-primary" />
-          <div>
-            <h1 className="text-2xl font-bold">Фармонҳои ректор</h1>
-            <p className="text-xs text-muted-foreground uppercase tracking-widest font-mono">Rector's Orders</p>
-          </div>
-        </div>
-        {canCreate && (
-          <Button onClick={() => setCreateOpen(true)}>
-            <Plus className="h-4 w-4 mr-1" /> Фармони нав
-          </Button>
-        )}
-      </div>
+    <div className="premium-page animate-in fade-in duration-500">
+      {dialog}
+      <div className="max-w-[1440px] mx-auto space-y-10 px-6 pb-20">
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-        <SmartStatCard label="Тасдиқ интизор"    value={stats.issued}   icon={FileCheck}   tone="blue"  />
-        <SmartStatCard label="Ихроҷ (умум)"      value={stats.expel}    icon={UserX}        tone="rose"  />
-        <SmartStatCard label="Таътили академӣ"   value={stats.academic} icon={AlertCircle}  tone="amber" />
-      </div>
+        {/* ── Sleek Header ─────────────────────────────────────────── */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-8">
+           <div className="space-y-3">
+              <div className="flex items-center gap-3">
+                 <div className="h-1 w-10 bg-primary rounded-full" />
+                 <span className="text-[10px] font-black text-primary uppercase tracking-[0.4em]">Official Directives Hub</span>
+              </div>
+              <h1 className="text-4xl lg:text-5xl font-black text-slate-900 tracking-tight leading-none">Фармонҳо</h1>
+              <div className="flex items-center gap-3 text-slate-400 font-bold text-lg">
+                 <span className="px-3 py-1 bg-slate-100 rounded-lg text-slate-600 text-xs font-black uppercase tracking-widest">Rector's Orders</span>
+                 <span className="truncate max-w-[400px]">Идоракунии фармонҳои донишҷӯён</span>
+              </div>
+           </div>
 
-      <SmartCard title="Рӯйхати фармонҳо" number="01">
-        <div className="mb-3 flex flex-col sm:flex-row gap-3">
-          <div className="relative max-w-sm w-full">
-            <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              className="h-9 pl-9"
-              placeholder="Ном, ID, рақами фармон..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </div>
-          <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as any)}>
-            <SelectTrigger className="h-9 w-44">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Ҳама ҳолатҳо</SelectItem>
-              <SelectItem value="issued">Тасдиқ интизор</SelectItem>
-              <SelectItem value="executed">Иҷро шуда</SelectItem>
-            </SelectContent>
-          </Select>
+           <div className="flex items-center gap-4">
+              {/* Read-only view */}
+           </div>
         </div>
 
-        <SmartTable
-          rows={filtered}
-          rowKey={(r: any) => r.id}
-          emptyMessage={isLoading ? "Боргузорӣ…" : "Фармон нест"}
-          columns={[
-            {
-              key: "num", header: "№ Фармон", width: "130px",
-              render: (r: any) => <span className="font-mono text-xs font-bold text-primary">{r.order_number || "—"}</span>,
-            },
-            {
-              key: "name", header: "Донишҷӯ",
-              render: (r: any) => (
-                <div>
-                  <div className="font-semibold text-sm">
-                    {r.student?.profile?.last_name} {r.student?.profile?.first_name}
-                  </div>
-                  <div className="text-xs text-muted-foreground">{r.student?.student_id_number}</div>
+        {/* ── Stats ──────────────────────────────────────────── */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
+           {mainStats.map((s, i) => (
+             <PremiumCard key={s.label} className="p-6 h-48 flex flex-col justify-between group hover:shadow-2xl transition-all border-none">
+                <div className="flex justify-between items-start">
+                   <div className={cn(
+                      "w-12 h-12 rounded-2xl flex items-center justify-center shadow-lg transition-transform group-hover:scale-110 duration-500",
+                      s.color === "blue" ? "bg-blue-50 text-blue-600 shadow-blue-100" :
+                      s.color === "violet" ? "bg-violet-50 text-violet-600 shadow-violet-100" :
+                      s.color === "amber" ? "bg-amber-50 text-amber-600 shadow-amber-100" :
+                      "bg-rose-50 text-rose-600 shadow-rose-100"
+                   )}>
+                      <s.icon className="h-6 w-6" />
+                   </div>
+                   <ArrowUpRight className="h-4 w-4 text-slate-200 group-hover:text-slate-400 transition-colors" />
                 </div>
-              ),
-            },
-            {
-              key: "type", header: "Намуд", width: "130px",
-              render: (r: any) => (
-                <SmartBadge variant={r.order_type === "expel" ? "danger" : r.order_type === "reinstate" ? "success" : "info"}>
-                  {ORDER_TYPE_LABEL[r.order_type] || r.order_type}
-                </SmartBadge>
-              ),
-            },
-            {
-              key: "status", header: "Ҳолат", width: "130px",
-              render: (r: any) => (
-                <SmartBadge variant={r.status === "executed" ? "success" : r.status === "archived" ? "neutral" : "warn"}>
-                  {STATUS_LABEL[r.status] || r.status}
-                </SmartBadge>
-              ),
-            },
-            {
-              key: "reason", header: "Сабаб",
-              render: (r: any) => <span className="text-xs text-muted-foreground italic line-clamp-1">{r.reason || "—"}</span>,
-            },
-            {
-              key: "date", header: "Сана", width: "110px",
-              render: (r: any) => (
-                <span className="text-xs">{new Date(r.created_at).toLocaleDateString("tg-TJ")}</span>
-              ),
-            },
-            {
-              key: "actions", header: "Амал", width: "170px",
-              render: (r: any) =>
-                canCreate && r.status === "issued" ? (
-                  <div className="flex gap-2">
-                    <Button
-                      size="sm"
-                      className="h-7 px-3 text-[10px] uppercase font-bold tracking-widest bg-emerald-600 hover:bg-emerald-700"
-                      onClick={() => finalizeOrder.mutate(r.id)}
-                      disabled={finalizeOrder.isPending}
-                    >
-                      <CheckCircle2 className="h-3 w-3 mr-1" /> Тасдиқ
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="h-7 text-destructive hover:text-destructive"
-                      onClick={async () => {
-                        const ok = await confirmDialog({
-                          title: "Бекор кардани фармон",
-                          description: `Фармон №${r.order_number || "—"} бекор карда мешавад.`,
-                        });
-                        if (ok) cancelOrder.mutate(r.id);
-                      }}
-                      disabled={cancelOrder.isPending}
-                    >
-                      Бекор
-                    </Button>
-                  </div>
-                ) : null,
-            },
-          ]}
-        />
-      </SmartCard>
+                <div>
+                   <h3 className="text-4xl font-black text-slate-900 leading-none">
+                      {isLoading ? <Skeleton className="h-10 w-20" /> : s.value}
+                   </h3>
+                   <div className="mt-2 flex items-center justify-between">
+                      <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{s.label}</span>
+                      <span className="text-[9px] font-bold text-slate-300 uppercase tracking-tighter">{s.sub}</span>
+                   </div>
+                </div>
+             </PremiumCard>
+           ))}
+        </div>
 
-      {/* ── Create order dialog ── */}
+        {/* ── Orders Table ────────────────────────────────────────── */}
+        <PremiumCard className="p-0 overflow-hidden border-none shadow-2xl">
+           <div className="p-8 border-b bg-white/50 backdrop-blur-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div className="flex items-center gap-4">
+                 <div className="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center">
+                    <ShieldCheck className="h-5 w-5" />
+                 </div>
+                 <h3 className="text-xl font-black tracking-tight">Рӯйхати фармонҳо</h3>
+              </div>
+              
+              <div className="flex items-center gap-3">
+                 <div className="relative group">
+                    <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
+                    <Input
+                       placeholder="Ҷустуҷӯ..."
+                       className="h-11 pl-10 w-[240px] rounded-xl bg-white border border-slate-100 font-bold text-xs"
+                       value={search}
+                       onChange={(e) => setSearch(e.target.value)}
+                    />
+                 </div>
+                 <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as any)}>
+                    <SelectTrigger className="h-11 w-44 rounded-xl bg-white border-slate-100 font-black text-[10px] uppercase tracking-widest">
+                       <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className="rounded-xl border-none shadow-2xl">
+                       <SelectItem value="all">Ҳама ҳолатҳо</SelectItem>
+                       <SelectItem value="issued">Тасдиқ интизор</SelectItem>
+                       <SelectItem value="executed">Иҷро шуда</SelectItem>
+                    </SelectContent>
+                 </Select>
+              </div>
+           </div>
+
+           <div className="overflow-x-auto">
+              <table className="w-full">
+                 <thead>
+                    <tr className="bg-slate-50 border-b border-slate-100">
+                       <th className="px-8 py-5 text-left text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">№ Фармон</th>
+                       <th className="px-8 py-5 text-left text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Донишҷӯ</th>
+                       <th className="px-8 py-5 text-left text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Намуд</th>
+                       <th className="px-8 py-5 text-left text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Ҳолат</th>
+                       <th className="px-8 py-5 text-left text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Сана</th>
+                       <th className="px-8 py-5 text-right text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Амал</th>
+                    </tr>
+                 </thead>
+                 <tbody className="divide-y divide-slate-50">
+                    {isLoading ? (
+                       Array.from({ length: 8 }).map((_, i) => (
+                          <tr key={i}><td colSpan={6} className="px-8 py-6"><Skeleton className="h-12 w-full rounded-2xl" /></td></tr>
+                       ))
+                    ) : filtered.length === 0 ? (
+                       <tr><td colSpan={6} className="py-24 text-center text-slate-300 font-bold uppercase text-xs tracking-widest">No orders found</td></tr>
+                    ) : (
+                       filtered.map((r) => (
+                          <tr key={r.id} className="group hover:bg-slate-50 transition-all duration-300">
+                             <td className="px-8 py-6">
+                                <span className="font-black text-xs text-primary bg-primary/5 px-2 py-1 rounded-md">{r.order_number || "—"}</span>
+                             </td>
+                             <td className="px-8 py-6">
+                                <div className="flex flex-col">
+                                   <p className="font-bold text-slate-900 group-hover:text-primary transition-colors">{r.student?.profile?.last_name} {r.student?.profile?.first_name}</p>
+                                   <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{r.student?.student_id_number}</p>
+                                </div>
+                             </td>
+                             <td className="px-8 py-6">
+                                <Badge className={cn(
+                                   "border-none font-black text-[9px] tracking-widest uppercase px-3 py-1",
+                                   r.order_type === "expel" ? "bg-rose-50 text-rose-600" : 
+                                   r.order_type === "reinstate" ? "bg-emerald-50 text-emerald-600" : 
+                                   "bg-blue-50 text-blue-600"
+                                )}>
+                                   {ORDER_TYPE_LABEL[r.order_type] || r.order_type}
+                                </Badge>
+                             </td>
+                             <td className="px-8 py-6">
+                                <Badge className={cn(
+                                   "border-none font-black text-[9px] tracking-widest uppercase px-3 py-1",
+                                   r.status === "executed" ? "bg-emerald-50 text-emerald-600" : 
+                                   r.status === "archived" ? "bg-slate-100 text-slate-400" : 
+                                   "bg-amber-50 text-amber-600"
+                                )}>
+                                   {STATUS_LABEL[r.status] || r.status}
+                                </Badge>
+                             </td>
+                             <td className="px-8 py-6">
+                                <span className="text-xs font-bold text-slate-500">{new Date(r.created_at).toLocaleDateString("tg-TJ")}</span>
+                             </td>
+                             <td className="px-8 py-6 text-right">
+                                <Button variant="ghost" size="icon" className="h-9 w-9 text-slate-300">
+                                   <MoreHorizontal className="h-5 w-5" />
+                                </Button>
+                             </td>
+                          </tr>
+                       ))
+                    )}
+                 </tbody>
+              </table>
+           </div>
+        </PremiumCard>
+
+      </div>
+
+      {/* ── CREATE ORDER DIALOG ─────────────────────────────────────── */}
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent className="max-w-lg">
-          <DialogHeader>
-            <DialogTitle>Фармони нав</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4 py-1">
-            <div className="space-y-1">
-              <Label>Донишҷӯ *</Label>
-              <Input
-                placeholder="Шумораи ID-ро ворид кунед..."
-                value={studentSearch}
-                onChange={(e) => { setStudentSearch(e.target.value); setSelectedStudent(null); }}
-              />
+        <DialogContent className="max-w-lg p-0 overflow-hidden rounded-[2.5rem] border-none shadow-2xl">
+          <div className="p-10 bg-slate-900 text-white flex items-center justify-between">
+             <div className="space-y-1">
+                <DialogTitle className="text-2xl font-black tracking-tight">Фармони нав</DialogTitle>
+                <p className="text-white/50 text-[10px] font-black uppercase tracking-widest">New Academic Directive</p>
+             </div>
+             <div className="w-14 h-14 bg-primary rounded-2xl flex items-center justify-center shadow-xl shadow-primary/20 transform rotate-3">
+                <FileText className="h-7 w-7 text-white" />
+             </div>
+          </div>
+          
+          <div className="p-10 space-y-6 bg-white">
+            <div className="space-y-2">
+              <Label className="text-[10px] font-black uppercase text-slate-400 ml-1.5">Донишҷӯ *</Label>
+              <div className="relative">
+                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                 <Input
+                    placeholder="Шумораи ID-ро ворид кунед..."
+                    className="h-14 pl-12 rounded-2xl bg-slate-50 border-none font-bold text-sm focus:ring-2 focus:ring-primary/20 transition-all"
+                    value={studentSearch}
+                    onChange={(e) => { setStudentSearch(e.target.value); setSelectedStudent(null); }}
+                 />
+              </div>
+              
               {studentResults.length > 0 && !selectedStudent && (
-                <div className="border rounded-md divide-y max-h-40 overflow-y-auto mt-1">
+                <div className="absolute z-50 left-10 right-10 mt-1 bg-white border border-slate-100 rounded-2xl shadow-2xl overflow-hidden divide-y divide-slate-50 max-h-48 overflow-y-auto">
                   {studentResults.map((s: any) => (
                     <button
                       key={s.id}
-                      className="w-full text-left px-3 py-2 text-sm hover:bg-muted transition"
+                      className="w-full text-left px-5 py-3 hover:bg-slate-50 transition-colors flex items-center justify-between"
                       onClick={() => {
                         setSelectedStudent(s);
-                        setStudentSearch(
-                          `${s.profile?.last_name ?? ""} ${s.profile?.first_name ?? ""} (${s.student_id_number})`
-                        );
+                        setStudentSearch(`${s.profile?.last_name ?? ""} ${s.profile?.first_name ?? ""} (${s.student_id_number})`);
                       }}
                     >
-                      <div className="font-medium">
-                        {s.profile?.last_name} {s.profile?.first_name}
+                      <div>
+                        <p className="font-bold text-slate-900 text-sm">{s.profile?.last_name} {s.profile?.first_name}</p>
+                        <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{s.student_id_number}</p>
                       </div>
-                      <div className="text-xs text-muted-foreground">{s.student_id_number}</div>
+                      <ChevronRight className="h-4 w-4 text-slate-200" />
                     </button>
                   ))}
                 </div>
               )}
-              {selectedStudent && (
-                <div className="flex items-center justify-between rounded-md bg-muted/40 px-3 py-2 text-sm mt-1">
-                  <span className="font-medium">
-                    {selectedStudent.profile?.last_name} {selectedStudent.profile?.first_name}
-                    <span className="text-xs text-muted-foreground ml-2">({selectedStudent.student_id_number})</span>
-                  </span>
-                  <button
-                    className="text-xs text-destructive"
-                    onClick={() => { setSelectedStudent(null); setStudentSearch(""); }}
-                  >
-                    Тоза
-                  </button>
-                </div>
-              )}
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <Label>Намуди фармон *</Label>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label className="text-[10px] font-black uppercase text-slate-400 ml-1.5">Намуд *</Label>
                 <Select value={form.order_type} onValueChange={(v) => setForm((p) => ({ ...p, order_type: v }))}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
+                  <SelectTrigger className="h-14 rounded-2xl bg-slate-50 border-none font-bold text-sm"><SelectValue /></SelectTrigger>
+                  <SelectContent className="rounded-2xl border-none shadow-2xl">
                     {Object.entries(ORDER_TYPE_LABEL).map(([k, v]) => (
                       <SelectItem key={k} value={k}>{v}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               </div>
-              <div className="space-y-1">
-                <Label>Рақами фармон *</Label>
+              <div className="space-y-2">
+                <Label className="text-[10px] font-black uppercase text-slate-400 ml-1.5">Рақам *</Label>
                 <Input
+                  className="h-14 rounded-2xl bg-slate-50 border-none font-bold text-sm"
                   value={form.order_number}
                   onChange={(e) => setForm((p) => ({ ...p, order_number: e.target.value }))}
-                  placeholder="масалан: Ф-2026/45"
+                  placeholder="Ф-2026/45"
                 />
               </div>
             </div>
 
-            <div className="space-y-1">
-              <Label>Санаи фармон</Label>
-              <Input
-                type="date"
-                value={form.order_date}
-                onChange={(e) => setForm((p) => ({ ...p, order_date: e.target.value }))}
-              />
-            </div>
-
-            <div className="space-y-1">
-              <Label>Сабаб *</Label>
+            <div className="space-y-2">
+              <Label className="text-[10px] font-black uppercase text-slate-400 ml-1.5">Сабаб *</Label>
               <Textarea
+                className="rounded-2xl bg-slate-50 border-none font-medium text-sm p-5 min-h-[100px] resize-none focus:ring-2 focus:ring-primary/20 transition-all"
                 value={form.reason}
                 onChange={(e) => setForm((p) => ({ ...p, reason: e.target.value }))}
-                rows={3}
-                placeholder="Сабаби асоснок..."
+                placeholder="Сабаби асосноки фармонро ворид кунед..."
               />
             </div>
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setCreateOpen(false)}>Бекор</Button>
+
+          <DialogFooter className="p-10 bg-slate-50 border-t border-slate-100 flex items-center gap-4">
+            <Button variant="ghost" onClick={() => setCreateOpen(false)} className="h-14 px-8 rounded-2xl font-black text-[10px] uppercase tracking-widest text-slate-400">Бекор кардан</Button>
             <Button
               onClick={() => createOrder.mutate()}
               disabled={createOrder.isPending || !selectedStudent || !form.order_number.trim() || !form.reason.trim()}
+              className="h-14 flex-1 rounded-2xl premium-shadow font-black text-[11px] uppercase tracking-widest gap-3"
             >
-              Сохтан
+              {createOrder.isPending ? <Activity className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
+              САБТ ВА ТАСДИҚ
             </Button>
           </DialogFooter>
         </DialogContent>

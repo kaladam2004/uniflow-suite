@@ -1,14 +1,19 @@
 import { useMemo } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { cn } from "@/lib/utils";
-import { SmartCard, SmartStatCard, SmartTable, SmartBadge } from "@/components/smart";
 import {
   Building2, Users, GraduationCap, TrendingUp, Award, AlertTriangle,
-  Megaphone, FileText, ChevronRight, Sparkles, Activity, Crown, BarChart3, Receipt, Plus
+  Megaphone, FileText, ChevronRight, Sparkles, Activity, Crown, BarChart3, Receipt, Plus,
+  ArrowUpRight, Zap, Target, History, Star, ShieldAlert
 } from "lucide-react";
+import { motion } from "framer-motion";
+import { PremiumCard } from "@/components/ui/PremiumCard";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export default function RectorDashboard() {
   const { profile, user } = useAuth();
@@ -29,380 +34,319 @@ export default function RectorDashboard() {
   const { data: counts } = useQuery({
     queryKey: ["rector-counts"],
     queryFn: async () => {
-      try {
-        const [exams, finalResults, announcements, curriculum, risks, contracts, balanceData] = await Promise.all([
-          supabase.from("exams").select("id", { count: "exact", head: true }),
-          supabase.from("final_results").select("id", { count: "exact", head: true }),
-          supabase.from("announcements").select("id", { count: "exact", head: true }),
-          supabase.from("curriculum_plans").select("id", { count: "exact", head: true }),
-          supabase.from("risk_alerts").select("id", { count: "exact", head: true }).eq("is_resolved", false),
-          supabase.from("student_contracts").select("id", { count: "exact", head: true }).neq("status", "paid"),
-          supabase.from("student_contracts").select("balance_amount"),
-        ]);
-        
-        const totalBalance = (balanceData.data ?? []).reduce((acc, curr) => acc + (Number(curr.balance_amount) || 0), 0);
+      const [exams, finalResults, announcements, curriculum, risks, contracts, balanceData] = await Promise.all([
+        supabase.from("exams").select("id", { count: "exact", head: true }),
+        supabase.from("final_results").select("id", { count: "exact", head: true }),
+        supabase.from("announcements").select("id", { count: "exact", head: true }),
+        supabase.from("curriculum_plans").select("id", { count: "exact", head: true }),
+        supabase.from("risk_alerts").select("id", { count: "exact", head: true }).eq("is_resolved", false),
+        supabase.from("student_contracts").select("id", { count: "exact", head: true }).neq("status", "paid"),
+        supabase.from("student_contracts").select("balance_amount"),
+      ]);
+      
+      const totalBalance = (balanceData.data ?? []).reduce((acc, curr) => acc + (Number(curr.balance_amount) || 0), 0);
 
-        return {
-          exams: exams.count ?? 0,
-          finalResults: finalResults.count ?? 0,
-          riskAlerts: risks.count ?? 0,
-          contracts: contracts.count ?? 0,
-          announcements: announcements.count ?? 0,
-          curriculum: curriculum.count ?? 0,
-          totalBalance,
-        };
-      } catch (err) {
-        console.error("Rector dashboard counts error:", err);
-        return { exams: 0, finalResults: 0, riskAlerts: 0, contracts: 0, announcements: 0, curriculum: 0, totalBalance: 0 };
-      }
+      return {
+        exams: exams.count ?? 0,
+        finalResults: finalResults.count ?? 0,
+        riskAlerts: risks.count ?? 0,
+        contracts: contracts.count ?? 0,
+        announcements: announcements.count ?? 0,
+        curriculum: curriculum.count ?? 0,
+        totalBalance,
+      };
     },
   });
 
   const { data: faculties = [] } = useQuery({
     queryKey: ["rector-faculties-base"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("faculties")
-        .select("id, name_tg")
-        .is("deleted_at", null)
-        .order("name_tg");
-      if (error) throw error;
-      return (data ?? []) as { id: string; name_tg: string }[];
+      const { data } = await supabase.from("faculties").select("id, name_tg").is("deleted_at", null).order("name_tg");
+      return data ?? [];
     },
   });
 
-  const { data: allDepts = [] } = useQuery({
-    queryKey: ["rector-batch-depts"],
-    queryFn: async () => {
-      const { data, error } = await supabase.from("departments").select("faculty_id").is("deleted_at", null);
-      if (error) throw error;
-      return (data ?? []) as { faculty_id: string }[];
-    },
-  });
-
-  const { data: allGroups = [] } = useQuery({
-    queryKey: ["rector-batch-groups"],
-    queryFn: async () => {
-      const { data, error } = await supabase.from("groups").select("faculty_id").is("deleted_at", null);
-      if (error) throw error;
-      return (data ?? []) as { faculty_id: string }[];
-    },
-  });
-
-  const { data: allStudents = [] } = useQuery({
-    queryKey: ["rector-batch-students"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("students")
-        .select("id, faculty_id")
-        .is("deleted_at", null);
-      if (error) throw error;
-      return (data ?? []) as { id: string; faculty_id: string }[];
-    },
-  });
-
-  const { data: allGrades = [] } = useQuery({
-    queryKey: ["rector-batch-grades"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("final_results")
-        .select("student_id, final_score, is_passed")
-        .limit(10000);
-      if (error) throw error;
-      return (data ?? []) as { student_id: string; final_score: number | null; is_passed: boolean }[];
-    },
-  });
-
-  const { data: allRisks = [] } = useQuery({
-    queryKey: ["rector-batch-risks"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("risk_alerts")
-        .select("student_id, students!inner(faculty_id)")
-        .eq("is_resolved", false);
-      if (error) return [];
-      return data as any[];
-    },
-  });
-
-  const { data: allTeachers = [] } = useQuery({
-    queryKey: ["rector-batch-teachers"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("user_roles")
-        .select("user_id")
-        .eq("role", "teacher")
-        .is("revoked_at", null);
-      if (error) throw error;
-      return (data ?? []) as { user_id: string }[];
-    },
-  });
-
-  const { data: decrees = [], isLoading: loadingDecrees } = useQuery({
-    queryKey: ["rector-decrees"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("announcements")
-        .select("id, title, category, created_at")
-        .order("created_at", { ascending: false })
-        .limit(6);
-      if (error) throw error;
-      return (data ?? []) as any[];
-    },
-  });
+  const { data: allDepts = [] } = useQuery({ queryKey: ["rector-batch-depts"], queryFn: async () => (await supabase.from("departments").select("faculty_id").is("deleted_at", null)).data ?? [] });
+  const { data: allGroups = [] } = useQuery({ queryKey: ["rector-batch-groups"], queryFn: async () => (await supabase.from("groups").select("faculty_id").is("deleted_at", null)).data ?? [] });
+  const { data: allStudents = [] } = useQuery({ queryKey: ["rector-batch-students"], queryFn: async () => (await supabase.from("students").select("id, faculty_id").is("deleted_at", null)).data ?? [] });
+  const { data: allGrades = [] } = useQuery({ queryKey: ["rector-batch-grades"], queryFn: async () => (await supabase.from("final_results").select("student_id, final_score, is_passed").limit(10000)).data ?? [] });
+  const { data: allRisks = [] } = useQuery({ queryKey: ["rector-batch-risks"], queryFn: async () => (await supabase.from("risk_alerts").select("student_id, students!inner(faculty_id)").eq("is_resolved", false)).data as any[] ?? [] });
+  const { data: allTeachers = [] } = useQuery({ queryKey: ["rector-batch-teachers"], queryFn: async () => (await supabase.from("user_roles").select("user_id").eq("role", "teacher").is("revoked_at", null)).data ?? [] });
+  const { data: decrees = [], isLoading: loadingDecrees } = useQuery({ queryKey: ["rector-decrees"], queryFn: async () => (await supabase.from("announcements").select("id, title, category, created_at").order("created_at", { ascending: false }).limit(6)).data ?? [] });
 
   const facultyPerf = useMemo(() => {
     const riskMap = new Map<string, number>();
-    for (const r of allRisks) {
-      const facId = (r.students as any)?.faculty_id;
+    allRisks.forEach((r: any) => {
+      const facId = r.students?.faculty_id;
       if (facId) riskMap.set(facId, (riskMap.get(facId) || 0) + 1);
-    }
+    });
 
-    const gradeMap = new Map<string, { final_score: number | null; is_passed: boolean }[]>();
-    for (const g of allGrades) {
+    const gradeMap = new Map<string, any[]>();
+    allGrades.forEach((g: any) => {
       const arr = gradeMap.get(g.student_id) ?? [];
       arr.push(g);
       gradeMap.set(g.student_id, arr);
-    }
-    return faculties.map((f) => {
-      const deptCount = allDepts.filter((d) => d.faculty_id === f.id).length;
-      const groupCount = allGroups.filter((g) => g.faculty_id === f.id).length;
-      const studentIds = allStudents.filter((s) => s.faculty_id === f.id).map((s) => s.id);
+    });
+
+    return faculties.map((f: any) => {
+      const studentIds = allStudents.filter((s: any) => s.faculty_id === f.id).map((s: any) => s.id);
       const grades = studentIds.flatMap((sid) => gradeMap.get(sid) ?? []);
       const valid = grades.filter((g) => g.final_score != null);
-      const avgGpa =
-        valid.length > 0
-          ? +(valid.reduce((a, g) => a + Number(g.final_score), 0) / valid.length).toFixed(2)
-          : null;
-      const passRate =
-        grades.length > 0
-          ? Math.round((grades.filter((g) => g.is_passed).length / grades.length) * 100)
-          : null;
-      const atRisk = riskMap.get(f.id) || 0;
+      const avgGpa = valid.length > 0 ? +(valid.reduce((a, g) => a + Number(g.final_score), 0) / valid.length).toFixed(2) : null;
+      const passRate = grades.length > 0 ? Math.round((grades.filter((g) => g.is_passed).length / grades.length) * 100) : null;
       return {
         id: f.id,
         name: f.name_tg,
-        departments: deptCount,
-        groups: groupCount,
+        departments: allDepts.filter((d: any) => d.faculty_id === f.id).length,
+        groups: allGroups.filter((g: any) => g.faculty_id === f.id).length,
         students: studentIds.length,
-        avgGpa,
-        passRate,
-        atRisk,
+        avgGpa, passRate, atRisk: riskMap.get(f.id) || 0,
       };
     });
   }, [faculties, allDepts, allGroups, allStudents, allGrades, allRisks]);
 
   const totalAvgGpa = useMemo(() => {
     const v = facultyPerf.filter((f) => f.avgGpa != null);
-    return v.length > 0
-      ? +(v.reduce((a, f) => a + (f.avgGpa ?? 0), 0) / v.length).toFixed(2)
-      : 0;
+    return v.length > 0 ? +(v.reduce((a, f) => a + (f.avgGpa ?? 0), 0) / v.length).toFixed(2) : 0;
   }, [facultyPerf]);
 
   const overallPassRate = useMemo(() => {
     const v = facultyPerf.filter((f) => f.passRate != null);
-    return v.length > 0
-      ? Math.round(v.reduce((a, f) => a + (f.passRate ?? 0), 0) / v.length)
-      : 0;
+    return v.length > 0 ? Math.round(v.reduce((a, f) => a + (f.passRate ?? 0), 0) / v.length) : 0;
   }, [facultyPerf]);
 
-  const semesterLabel = useMemo(() => {
-    if (!semester) return null;
-    const ay = (semester as any).academic_year?.name ?? "";
-    const typeLabel =
-      semester.type === "autumn" ? "Тирамоҳ" : semester.type === "spring" ? "Баҳор" : "Тобистон";
-    return `${ay} • ${typeLabel}`;
-  }, [semester]);
-
-  const loading = faculties.length === 0 && allStudents.length === 0;
-  const userName =
-    [profile?.first_name, profile?.last_name].filter(Boolean).join(" ") || user?.email || "Ректор";
+  const mainStats = [
+    { label: "GPA-И МИЁНА", value: totalAvgGpa || "0.0", icon: TrendingUp, color: "blue", sub: "Донишгоҳ" },
+    { label: "МУВАФФАҚИЯТ", value: `${overallPassRate}%`, icon: Activity, color: "violet", sub: "Сифат" },
+    { label: "ХАТАРҲО", value: counts?.riskAlerts ?? 0, icon: ShieldAlert, color: "rose", sub: "Диққат" },
+    { label: "БАҚИЯИ ПАРДОХТ", value: `${((counts?.totalBalance ?? 0) / 1000).toFixed(1)}k`, icon: Receipt, color: "emerald", sub: "TJS" },
+  ];
 
   return (
-    <>
-      <section className="mb-6 rounded-[32px] border border-white/40 bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-600 p-8 text-white shadow-2xl relative overflow-hidden group">
-        <div className="absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full blur-3xl -mr-32 -mt-32 group-hover:scale-125 transition-transform duration-1000" />
-        <div className="absolute bottom-0 left-0 w-48 h-48 bg-indigo-400/20 rounded-full blur-2xl -ml-24 -mb-24" />
-        
-        <div className="relative z-10 flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
-          <div className="space-y-2">
-            <div className="flex items-center gap-2">
-              <div className="p-1.5 bg-white/20 backdrop-blur-md rounded-lg border border-white/30">
-                <Crown className="h-4 w-4 text-amber-300" />
-              </div>
-              <span className="text-[10px] font-black uppercase tracking-[0.3em] text-white/80">
-                Strategic Oversight Center {semesterLabel ? ` · ${semesterLabel}` : ""}
-              </span>
-            </div>
-            <h1 className="text-3xl font-black tracking-tight md:text-4xl">
-              Хуш омадед, <span className="text-amber-200">{userName}</span>
-            </h1>
-            <p className="text-sm font-medium text-white/70 max-w-xl leading-relaxed">
-              Мудирияти стратегӣ, назорати сифати таълим ва мониторинги фаъолияти тамоми сохторҳои донишгоҳ дар як платформаи зеҳнӣ.
-            </p>
+    <div className="space-y-10 pb-20 animate-in fade-in duration-700">
+      {/* ── Header ─────────────────────────────────────────── */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-8">
+        <div className="space-y-3">
+          <div className="flex items-center gap-3">
+             <div className="h-1 w-10 bg-primary rounded-full" />
+             <span className="text-[10px] font-black text-primary uppercase tracking-[0.4em]">Rectorate Control Center</span>
           </div>
-          
-          <div className="flex flex-wrap gap-3">
-            <button
-              onClick={() => navigate("/rector/strategic-reports")}
-              className="h-12 px-5 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 text-[12px] font-black uppercase tracking-widest hover:bg-white/20 transition-all flex items-center gap-2 shadow-lg"
-            >
-              <BarChart3 className="h-4 w-4 text-indigo-200" /> Гузориши стратегӣ
-            </button>
-            <button
-              onClick={() => navigate("/rector/orders")}
-              className="h-12 px-5 rounded-2xl bg-white text-indigo-600 text-[12px] font-black uppercase tracking-widest hover:bg-white/90 transition-all shadow-xl flex items-center gap-2"
-            >
-              <Plus className="h-4 w-4" /> Фармони нав
-            </button>
+          <h1 className="text-4xl lg:text-5xl font-black text-slate-900 tracking-tight leading-none">
+            {profile?.first_name ? `Хуш омадед, ${profile.first_name}` : "Ректорат"}
+          </h1>
+          <div className="flex items-center gap-3 text-slate-400 font-bold text-lg">
+             <span className="px-3 py-1 bg-slate-100 rounded-lg text-slate-600 text-xs font-black uppercase tracking-widest">Стратегия</span>
+             <span className="truncate max-w-[400px]">Мудирияти стратегии донишгоҳ</span>
           </div>
         </div>
-      </section>
 
-      <section className="mb-6">
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-          <SmartStatCard label="Факултетҳо"           value={faculties.length}              icon={Building2}     tone="indigo" />
-          <SmartStatCard label="Донишҷӯён"            value={allStudents.length}            icon={Users}         tone="blue"   />
-          <SmartStatCard label="GPA-и миёна"          value={totalAvgGpa || "—"}            icon={TrendingUp}    tone="amber"  />
-          <SmartStatCard label="Муваффақият"          value={`${overallPassRate}%`}         icon={Activity}      tone="emerald" />
-          <SmartStatCard label="Хатарҳо"              value={counts?.riskAlerts ?? 0}       icon={AlertTriangle} tone="rose"   />
-          <SmartStatCard label="Бақияи пардохт"      value={`${(counts?.totalBalance ?? 0).toLocaleString()} TJS`} icon={Receipt} tone="orange" />
-          <SmartStatCard label="Омӯзгорон"            value={allTeachers.length}            icon={Award}         tone="violet" />
-          <SmartStatCard label="Эълонҳо"              value={counts?.announcements ?? 0}    icon={Megaphone}     tone="slate"  />
+        <div className="flex items-center gap-4">
+           <Button asChild className="h-14 px-8 rounded-2xl premium-shadow font-black gap-3 text-sm">
+             <Link to="/rector/strategic-reports">
+                <BarChart3 className="h-5 w-5" />
+                ГУЗОРИШИ СТРАТЕГӢ
+             </Link>
+           </Button>
         </div>
-      </section>
+      </div>
 
-      <section className="mb-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <SmartCard
-          title="Нишондиҳандаҳои факултетҳо"
-          flush
-          className="lg:col-span-8 border-none shadow-2xl shadow-slate-200/40 rounded-[32px]"
-          action={
-            <button onClick={() => navigate("/rector/performance")} className="h-9 px-4 rounded-xl bg-slate-50 text-slate-600 text-[11px] font-black uppercase tracking-widest hover:bg-slate-100 transition-all flex items-center gap-2">
-              Тафсилот <ChevronRight className="h-3.5 w-3.5" />
-            </button>
-          }
-        >
-          <SmartTable
-            columns={[
-              { key: "n",    header: "№",           width: "40px",  render: (_: any, i: number) => <span className="text-slate-400 font-mono text-[10px]">{i + 1}</span> },
-              { key: "name", header: "Факултет",                    render: (r: any) => <span className="font-bold text-slate-800">{r.name}</span> },
-              { key: "d",    header: "Кафедра",     numeric: true,  render: (r: any) => <span className="font-semibold text-slate-600">{r.departments}</span> },
-              { key: "s",    header: "Донишҷӯ",     numeric: true,  render: (r: any) => <span className="font-semibold text-slate-600">{r.students}</span> },
-              { key: "gpa",  header: "GPA",         numeric: true,  render: (r: any) => <span className="font-black text-indigo-600">{r.avgGpa ?? "—"}</span> },
-              {
-                key: "pass", header: "Сифат",
-                render: (r: any) =>
-                  r.passRate == null ? (
-                    <span className="text-slate-300">—</span>
-                  ) : (
-                    <div className="flex items-center gap-2">
-                      <div className="w-12 h-1 bg-slate-100 rounded-full overflow-hidden">
-                        <div 
-                          className={cn("h-full rounded-full", r.passRate >= 75 ? "bg-emerald-500" : r.passRate >= 50 ? "bg-amber-500" : "bg-rose-500")}
-                          style={{ width: `${r.passRate}%` }}
-                        />
+      {/* ── Stats ──────────────────────────────────────────── */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
+        {mainStats.map((s, i) => (
+          <motion.div key={s.label} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.1 }}>
+             <PremiumCard className="p-6 h-48 flex flex-col justify-between group hover:shadow-2xl transition-all border-none">
+                <div className="flex justify-between items-start">
+                   <div className={cn(
+                      "w-12 h-12 rounded-2xl flex items-center justify-center shadow-lg transition-transform group-hover:scale-110 duration-500",
+                      s.color === "blue" ? "bg-blue-50 text-blue-600 shadow-blue-100" :
+                      s.color === "violet" ? "bg-violet-50 text-violet-600 shadow-violet-100" :
+                      s.color === "emerald" ? "bg-emerald-50 text-emerald-600 shadow-emerald-100" :
+                      "bg-rose-50 text-rose-600 shadow-rose-100"
+                   )}>
+                      <s.icon className="h-6 w-6" />
+                   </div>
+                   <ArrowUpRight className="h-4 w-4 text-slate-200 group-hover:text-slate-400 transition-colors" />
+                </div>
+                <div>
+                   <h3 className="text-4xl font-black text-slate-900 leading-none">
+                      {!counts ? <Skeleton className="h-10 w-20" /> : s.value}
+                   </h3>
+                   <div className="mt-2 flex items-center justify-between">
+                      <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{s.label}</span>
+                      <span className="text-[9px] font-bold text-slate-300 uppercase tracking-tighter">{s.sub}</span>
+                   </div>
+                </div>
+             </PremiumCard>
+          </motion.div>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div className="lg:col-span-2 space-y-8">
+          {/* Faculty Performance */}
+          <PremiumCard className="p-0 overflow-hidden border-none shadow-2xl">
+             <div className="p-8 border-b bg-white/50 backdrop-blur-sm flex items-center justify-between">
+                <div className="flex items-center gap-4">
+                   <div className="w-10 h-10 rounded-xl bg-primary text-white flex items-center justify-center shadow-lg shadow-primary/20">
+                      <Building2 className="h-5 w-5" />
+                   </div>
+                   <h3 className="text-xl font-black tracking-tight">Нишондиҳандаҳои факултетҳо</h3>
+                </div>
+                <Button variant="ghost" asChild className="font-black text-xs uppercase tracking-widest text-primary hover:bg-primary/5 px-6 rounded-xl">
+                   <Link to="/rector/performance">Тафсилот <ChevronRight className="ml-2 h-4 w-4" /></Link>
+                </Button>
+             </div>
+             <div className="overflow-x-auto">
+                <table className="w-full">
+                   <thead>
+                      <tr className="bg-slate-50/50">
+                         <th className="py-5 px-8 text-left text-[10px] font-black uppercase tracking-widest text-slate-400">Факултет</th>
+                         <th className="py-5 text-center text-[10px] font-black uppercase tracking-widest text-slate-400">GPA</th>
+                         <th className="py-5 text-center text-[10px] font-black uppercase tracking-widest text-slate-400">Сифат</th>
+                         <th className="py-5 px-8 text-right text-[10px] font-black uppercase tracking-widest text-slate-400">Хатар</th>
+                      </tr>
+                   </thead>
+                   <tbody className="divide-y divide-slate-50">
+                      {facultyPerf.map((f: any) => (
+                         <tr key={f.id} className="group hover:bg-slate-50/80 transition-all cursor-pointer" onClick={() => navigate("/rector/performance")}>
+                            <td className="py-5 px-8">
+                               <div className="flex flex-col">
+                                  <span className="font-bold text-slate-800 text-sm group-hover:text-primary transition-colors">{f.name}</span>
+                                  <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{f.students} донишҷӯ</span>
+                               </div>
+                            </td>
+                            <td className="py-5 text-center font-black text-indigo-600">{f.avgGpa || "—"}</td>
+                            <td className="py-5 text-center">
+                               <div className="flex flex-col items-center gap-1">
+                                  <div className="w-16 h-1 bg-slate-100 rounded-full overflow-hidden">
+                                     <div className={cn("h-full rounded-full", (f.passRate || 0) >= 75 ? "bg-emerald-500" : (f.passRate || 0) >= 50 ? "bg-amber-500" : "bg-rose-500")} style={{ width: `${f.passRate || 0}%` }} />
+                                  </div>
+                                  <span className="text-[10px] font-black text-slate-500">{f.passRate || 0}%</span>
+                               </div>
+                            </td>
+                            <td className="py-5 px-8 text-right">
+                               <Badge className={cn("rounded-lg font-black text-[10px] px-3 py-1", f.atRisk > 0 ? "bg-rose-50 text-rose-600 border-none" : "bg-emerald-50 text-emerald-600 border-none")}>
+                                  {f.atRisk}
+                               </Badge>
+                            </td>
+                         </tr>
+                      ))}
+                   </tbody>
+                </table>
+             </div>
+          </PremiumCard>
+
+          {/* Strategic Actions Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+             <PremiumCard className="p-8 border-none shadow-xl bg-slate-900 text-white overflow-hidden relative group">
+                <div className="absolute top-0 right-0 w-32 h-32 bg-primary/20 rounded-full blur-3xl" />
+                <div className="relative z-10 space-y-6">
+                   <div className="flex items-center gap-4">
+                      <div className="p-3 bg-white/10 rounded-2xl">
+                         <Target className="h-6 w-6 text-primary" />
                       </div>
-                      <span className={cn("text-[11px] font-black", r.passRate >= 75 ? "text-emerald-600" : r.passRate >= 50 ? "text-amber-600" : "text-rose-600")}>
-                        {r.passRate}%
-                      </span>
-                    </div>
-                  ),
-              },
-              {
-                key: "risk", header: "Хатар", numeric: true,
-                render: (r: any) => (
-                  <SmartBadge variant={r.atRisk > 0 ? "danger" : "success"} className="rounded-lg font-black text-[10px]">
-                    {r.atRisk}
-                  </SmartBadge>
-                )
-              }
-            ]}
-            rows={facultyPerf}
-            rowKey={(r: any) => r.id}
-            emptyMessage={loading ? "Бор шуда истодааст..." : "Маълумот нест"}
-          />
-        </SmartCard>
+                      <h4 className="text-xl font-black">Стратегия 2026</h4>
+                   </div>
+                   <p className="text-white/60 text-sm leading-relaxed">
+                      Мониторинги нақшаҳои таълимӣ ва рушди кадрӣ дар соли ҷорӣ.
+                   </p>
+                   <Button variant="outline" className="w-full border-white/10 hover:bg-white/10 text-white font-black rounded-xl">БИНЕД</Button>
+                </div>
+             </PremiumCard>
 
-        <SmartCard
-          title="Фармонҳои охирин"
-          className="lg:col-span-4 border-none shadow-2xl shadow-slate-200/40 rounded-[32px]"
-          action={
-            <button onClick={() => navigate("/rector/orders")} className="h-9 px-4 rounded-xl bg-slate-50 text-slate-600 text-[11px] font-black uppercase tracking-widest hover:bg-slate-100 transition-all flex items-center gap-2">
-              Ҳама <ChevronRight className="h-3.5 w-3.5" />
-            </button>
-          }
-        >
-          {decrees.length === 0 ? (
-            <div className="py-12 text-center text-xs text-slate-400 italic">
-              {loadingDecrees ? "Бор шуда истодааст..." : "Ҳоло фармон нест"}
-            </div>
-          ) : (
-            <div className="space-y-4">
-              {decrees.map((d: any) => (
-                <button
-                  key={d.id}
-                  onClick={() => navigate(`/rector/orders/${d.id}`)}
-                  className="w-full flex items-start gap-3 p-3 rounded-2xl bg-slate-50 hover:bg-slate-100 transition-all border border-transparent hover:border-slate-200 group text-left"
-                >
-                  <div className="mt-1 h-8 w-8 rounded-xl bg-white flex items-center justify-center border border-slate-200 group-hover:scale-110 transition-transform">
-                    <Megaphone className="h-4 w-4 text-indigo-600" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="line-clamp-2 text-xs font-bold text-slate-800 leading-relaxed">{d.title}</div>
-                    <div className="mt-1.5 flex items-center justify-between">
-                      <span className="text-[9px] font-black uppercase tracking-widest text-slate-400">
-                        {new Date(d.created_at).toLocaleDateString("ru-RU")}
-                      </span>
-                      {d.category && (
-                        <SmartBadge variant="info" className="text-[8px] font-black uppercase px-1.5 py-0 rounded-md border-slate-200 text-slate-500">
-                          {d.category}
-                        </SmartBadge>
-                      )}
-                    </div>
-                  </div>
-                </button>
-              ))}
-            </div>
-          )}
-        </SmartCard>
-      </section>
-      <section className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <ShortcutCard n={3} icon={Building2}  title="Сохтори донишгоҳ" desc="Факултетҳо, кафедраҳо, гурӯҳҳо" stat={`${faculties.length} факултет · ${allDepts.length} кафедра`}          onClick={() => navigate("/rector/faculties")} />
-        <ShortcutCard n={4} icon={Users}      title="Кадрҳо"           desc="Профессорон ва кормандон"        stat={`${allTeachers.length} муаллим`}                                        onClick={() => navigate("/rector/staff")} />
-        <ShortcutCard n={5} icon={Activity}   title="Натиҷаҳои таҳсил" desc="GPA, имтиҳонҳо, хатарҳо"        stat={`${counts?.finalResults ?? 0} натиҷа · ${counts?.riskAlerts ?? 0} хатар`} onClick={() => navigate("/rector/performance")} />
-        <ShortcutCard n={6} icon={Sparkles}   title="Стратегия"        desc="Гузоришҳои тулонимуддат"         stat={`${counts?.curriculum ?? 0} нақшаи таълимӣ`}                            onClick={() => navigate("/rector/strategic-reports")} />
-      </section>
-    </>
+             <PremiumCard className="p-8 border-none shadow-xl bg-primary text-white overflow-hidden relative group">
+                <div className="absolute bottom-0 left-0 w-32 h-32 bg-white/10 rounded-full blur-3xl" />
+                <div className="relative z-10 space-y-6">
+                   <div className="flex items-center gap-4">
+                      <div className="p-3 bg-white/10 rounded-2xl">
+                         <Sparkles className="h-6 w-6 text-white" />
+                      </div>
+                      <h4 className="text-xl font-black">AI Insights</h4>
+                   </div>
+                   <p className="text-white/80 text-sm leading-relaxed">
+                      AI тавсияҳои стратегиро барои беҳтар кардани сифати таълим омода кард.
+                   </p>
+                   <Button className="w-full bg-white text-primary hover:bg-white/90 font-black rounded-xl">ТАҲЛИЛ</Button>
+                </div>
+             </PremiumCard>
+          </div>
+        </div>
+
+        {/* ── Side panel ─────────────────────────────────────── */}
+        <div className="space-y-8">
+           <PremiumCard className="p-8 border-none shadow-2xl space-y-8">
+              <div className="flex items-center gap-4">
+                 <div className="w-10 h-10 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center">
+                    <Zap className="h-5 w-5" />
+                 </div>
+                 <h3 className="text-xl font-black tracking-tight">Амалҳо</h3>
+              </div>
+              <div className="space-y-3">
+                 <QuickLink label="Сохтори донишгоҳ" icon={Building2} href="/rector/faculties" color="blue" />
+                 <QuickLink label="Натиҷаҳои таҳсил" icon={Activity} href="/rector/performance" color="violet" />
+                 <QuickLink label="Кадрҳо ва штат" icon={Users} href="/rector/staff" color="emerald" />
+                 <QuickLink label="Фармонҳо" icon={FileText} href="/rector/orders" color="rose" />
+                 <QuickLink label="Нақшаи таълим" icon={GraduationCap} href="/rector/curriculum" color="amber" />
+                 <QuickLink label="Танзимот" icon={History} href="/rector/settings" color="slate" />
+              </div>
+           </PremiumCard>
+
+           <PremiumCard className="p-8 border-none shadow-2xl bg-gradient-to-br from-indigo-50 to-white">
+              <div className="flex items-center justify-between mb-6">
+                 <h4 className="font-black text-slate-900">Фармонҳо</h4>
+                 <Badge className="bg-primary text-white rounded-lg font-black">{decrees.length}</Badge>
+              </div>
+              <div className="space-y-4">
+                 {loadingDecrees ? (
+                   Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-12 w-full rounded-xl" />)
+                 ) : (
+                   decrees.map((d: any) => (
+                     <div key={d.id} className="flex items-center justify-between p-3 rounded-xl hover:bg-white transition-all group cursor-pointer border border-transparent hover:border-slate-100 hover:shadow-sm" onClick={() => navigate(`/rector/orders/${d.id}`)}>
+                        <div className="flex items-center gap-3">
+                           <div className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center text-slate-400 group-hover:bg-primary/10 group-hover:text-primary transition-colors">
+                              <Megaphone className="h-4 w-4" />
+                           </div>
+                           <div className="flex flex-col">
+                             <span className="font-bold text-xs text-slate-700 truncate max-w-[120px]">{d.title}</span>
+                             <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">{new Date(d.created_at).toLocaleDateString()}</span>
+                           </div>
+                        </div>
+                        <ArrowUpRight className="h-3 w-3 text-slate-300 group-hover:text-primary" />
+                     </div>
+                   ))
+                 )}
+              </div>
+              <Button variant="ghost" className="w-full mt-6 font-black text-xs uppercase tracking-widest text-slate-400 hover:text-primary" onClick={() => navigate("/rector/orders")}>
+                 ҲАМАИ ФАРМОНҲО
+              </Button>
+           </PremiumCard>
+        </div>
+      </div>
+    </div>
   );
 }
 
-function ShortcutCard({ n, icon: Icon, title, desc, stat, onClick }: {
-  n: number;
-  icon: React.ComponentType<{ className?: string }>;
-  title: string;
-  desc: string;
-  stat: string;
-  onClick: () => void;
-}) {
+function QuickLink({ label, icon: Icon, href, color }: any) {
   return (
-    <button
-      onClick={onClick}
-      className="group flex flex-col gap-2 rounded-xl border border-[hsl(var(--sm-border))] bg-[hsl(var(--sm-surface))] p-4 text-left transition hover:border-[hsl(354_78%_42%)] hover:shadow-md"
+    <Link 
+      to={href}
+      className="w-full flex items-center justify-between p-4 rounded-2xl bg-slate-50 hover:bg-white hover:shadow-xl hover:shadow-slate-200/50 transition-all group border border-transparent hover:border-slate-100"
     >
-      <div className="flex items-center justify-between">
-        <span className="rounded-md bg-[hsl(354_78%_42%/0.1)] p-2 text-[hsl(354_78%_42%)]">
-          <Icon className="h-4 w-4" />
-        </span>
-        <span className="text-[10.5px] font-mono text-[hsl(var(--sm-text-muted))]">#{n}</span>
+      <div className="flex items-center gap-4">
+        <div className={cn(
+          "w-10 h-10 rounded-xl flex items-center justify-center transition-colors",
+          color === "blue" ? "bg-blue-50 text-blue-600" :
+          color === "violet" ? "bg-violet-50 text-violet-600" :
+          color === "emerald" ? "bg-emerald-50 text-emerald-600" :
+          color === "rose" ? "bg-rose-50 text-rose-600" :
+          color === "amber" ? "bg-amber-50 text-amber-600" :
+          "bg-slate-100 text-slate-600"
+        )}>
+          <Icon className="h-5 w-5" />
+        </div>
+        <span className="text-sm font-black text-slate-700">{label}</span>
       </div>
-      <div className="space-y-0.5">
-        <div className="text-[13px] font-semibold text-[hsl(var(--sm-text))]">{title}</div>
-        <div className="text-[11.5px] text-[hsl(var(--sm-text-muted))]">{desc}</div>
-      </div>
-      <div className="mt-auto pt-1 text-[11.5px] font-medium text-[hsl(218_60%_30%)] group-hover:text-[hsl(354_78%_42%)] transition">
-        {stat}
-      </div>
-    </button>
+      <ChevronRight className="h-4 w-4 text-slate-300 group-hover:text-primary transition-colors" />
+    </Link>
   );
 }
