@@ -213,7 +213,6 @@ export default function TeacherLibrarySubmissionsPage() {
                           const ok = await confirmDialog({
                             title: "Нест кардан?",
                             description: "Дархост нест карда мешавад. Ин амал бекор нест.",
-                            destructive: true,
                           });
                           if (ok) deleteMut.mutate(s.id);
                         }}
