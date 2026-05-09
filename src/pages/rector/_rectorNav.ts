@@ -21,8 +21,10 @@ export const RECTOR_NAV: SmartSidebarItem[] = [
   { to: "/rector", label: "Панели иҷроия", icon: LayoutDashboard, end: true, group: "Асосӣ" },
 
   { to: "/rector/faculties",         label: "Факултетҳо",          icon: Building2,    group: "Назорат" },
-  { to: "/rector/performance",       label: "Натиҷаҳои таҳсил",    icon: TrendingUp,   group: "Назорат" },
+  { to: "/rector/performance",       label: "Гузоришҳо ва экспорт",  icon: BarChart3,   group: "Назорат" },
+
   { to: "/rector/staff",             label: "Кадрҳо",              icon: Users,        group: "Назорат" },
+  { to: "/rector/results",           label: "Протоколи натиҷаҳо", icon: ClipboardList, group: "Назорат" },
   { to: "/rector/orders",            label: "Фармонҳо",            icon: ScrollText,   group: "Назорат" },
   { to: "/rector/contracts",         label: "Шартномаҳо",          icon: Receipt,      group: "Назорат" },
 
@@ -32,7 +34,7 @@ export const RECTOR_NAV: SmartSidebarItem[] = [
   { to: "/rector/rating-periods",    label: "Давраҳои баҳогузорӣ", icon: Briefcase,     group: "Академӣ" },
   { to: "/rector/transcript",        label: "Транскриптҳо",        icon: FileText,      group: "Академӣ" },
 
-  { to: "/rector/strategic-reports", label: "Гузоришҳои стратегӣ", icon: BarChart3,    group: "Гузоришҳо" },
+
 
   { to: "/rector/announcements",     label: "Эълонҳо",             icon: Megaphone,    group: "Иловагӣ" },
   { to: "/rector/settings",          label: "Танзимот ва гузоришҳо",icon: Settings,     group: "Иловагӣ" },

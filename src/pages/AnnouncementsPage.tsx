@@ -13,7 +13,7 @@ import {
   Megaphone, Plus, Pin, Clock, Trash2, Pencil, 
   Users, UserCheck, GraduationCap, Users2, 
   Globe, LayoutGrid, Calendar, ShieldCheck, 
-  Search, ArrowUpRight, Loader2, Zap, Star, Info
+  Search, ArrowUpRight, Loader2, Zap, Star, Info, Filter
 } from "lucide-react";
 import { toast } from "sonner";
 import { SmartBadge, useConfirm } from "@/components/smart";
@@ -54,26 +54,48 @@ export default function AnnouncementsPage() {
   const canCreate = hasAnyRole(["super_admin", "rector", "dean", "vice_dean", "head_of_department", "registrar"]);
   
   const [search, setSearch] = useState("");
+  const [filterAudience, setFilterAudience] = useState("all_audiences");
+  const [filterStatus, setFilterStatus] = useState("all_status");
   const [dialogOpen, setDialogOpen] = useState(false);
+
   const [editTarget, setEditTarget] = useState<any>(null);
+  const [viewTarget, setViewTarget] = useState<any>(null); // State for viewing full announcement
   const [form, setForm] = useState({ ...EMPTY_FORM });
 
   const { data: announcements = [], isLoading } = useQuery({
     queryKey: ["announcements-premium"],
     queryFn: async () => {
-      const { data } = await supabase
+      // Try to fetch with author profiles first
+      const { data, error } = await supabase
         .from("announcements")
         .select("*, author:profiles!announcements_author_id_fkey(first_name, last_name, avatar_url)")
         .order("is_pinned", { ascending: false })
         .order("created_at", { ascending: false });
-      return data ?? [];
+
+      if (!error && data) return data;
+
+      // Fallback: fetch without join if the foreign key relation fails
+      const { data: fallbackData } = await supabase
+        .from("announcements")
+        .select("*")
+        .order("is_pinned", { ascending: false })
+        .order("created_at", { ascending: false });
+        
+      return fallbackData ?? [];
     },
   });
 
-  const filteredAnnouncements = announcements.filter((a: any) => 
-    a.title.toLowerCase().includes(search.toLowerCase()) || 
-    a.body.toLowerCase().includes(search.toLowerCase())
-  );
+  const filteredAnnouncements = announcements.filter((a: any) => {
+    const matchesSearch = a.title.toLowerCase().includes(search.toLowerCase()) || a.body.toLowerCase().includes(search.toLowerCase());
+    const matchesAudience = filterAudience === "all_audiences" || a.audience === filterAudience;
+    
+    let matchesStatus = true;
+    if (filterStatus === "pinned") matchesStatus = a.is_pinned;
+    if (filterStatus === "active") matchesStatus = !a.expires_at || new Date(a.expires_at) >= new Date();
+    if (filterStatus === "expired") matchesStatus = a.expires_at && new Date(a.expires_at) < new Date();
+
+    return matchesSearch && matchesAudience && matchesStatus;
+  });
 
   const openCreate = () => { setEditTarget(null); setForm({ ...EMPTY_FORM }); setDialogOpen(true); };
   const openEdit = (a: any) => {
@@ -146,18 +168,45 @@ export default function AnnouncementsPage() {
              </div>
           </div>
 
-          <div className="flex items-center gap-3 bg-white/40 backdrop-blur-xl p-1.5 rounded-2xl border border-white shadow-sm">
-            <div className="relative group">
+          <div className="flex flex-wrap items-center gap-3 bg-white/40 backdrop-blur-xl p-1.5 rounded-2xl border border-white shadow-sm">
+            <div className="relative group hidden sm:block">
               <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
               <Input
-                placeholder="Ҷустуҷӯи эълон..."
-                className="h-10 pl-10 w-[240px] rounded-xl bg-white border-none shadow-none font-bold text-xs"
+                placeholder="Ҷустуҷӯ..."
+                className="h-10 pl-10 w-[160px] rounded-xl bg-white border-none shadow-none font-bold text-xs"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
             </div>
+            
+            <div className="flex items-center gap-2 bg-white rounded-xl p-1 shadow-sm">
+              <Select value={filterAudience} onValueChange={setFilterAudience}>
+                <SelectTrigger className="h-8 border-none bg-transparent font-bold text-[10px] w-[130px] shadow-none focus:ring-0">
+                  <SelectValue placeholder="Мухотаб" />
+                </SelectTrigger>
+                <SelectContent className="rounded-xl border-slate-100 font-bold text-xs">
+                  <SelectItem value="all_audiences">Ҳамаи мухотабон</SelectItem>
+                  {Object.entries(AUDIENCE_LABELS).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}
+                </SelectContent>
+              </Select>
+              
+              <div className="w-px h-4 bg-slate-100" />
+              
+              <Select value={filterStatus} onValueChange={setFilterStatus}>
+                <SelectTrigger className="h-8 border-none bg-transparent font-bold text-[10px] w-[130px] shadow-none focus:ring-0">
+                  <SelectValue placeholder="Ҳолат" />
+                </SelectTrigger>
+                <SelectContent className="rounded-xl border-slate-100 font-bold text-xs">
+                  <SelectItem value="all_status">Ҳамаи ҳолатҳо</SelectItem>
+                  <SelectItem value="active">Фаъол</SelectItem>
+                  <SelectItem value="pinned">Сабтшуда (Pinned)</SelectItem>
+                  <SelectItem value="expired">Мӯҳлат гузашта</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
             {canCreate && (
-              <Button onClick={openCreate} className="h-10 px-6 rounded-xl premium-shadow gap-2 font-black text-[10px] uppercase tracking-widest bg-slate-900 text-white">
+              <Button onClick={openCreate} className="h-10 px-6 rounded-xl premium-shadow gap-2 font-black text-[10px] uppercase tracking-widest bg-slate-900 text-white ml-2">
                 <Plus className="h-4 w-4" /> Нав
               </Button>
             )}
@@ -206,6 +255,7 @@ export default function AnnouncementsPage() {
                 canManage={canCreate} 
                 onEdit={() => openEdit(a)} 
                 onDelete={() => handleDelete(a.id)} 
+                onView={() => setViewTarget(a)}
               />
             ))}
           </div>
@@ -271,19 +321,62 @@ export default function AnnouncementsPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      {/* View Dialog */}
+      <Dialog open={!!viewTarget} onOpenChange={(open) => !open && setViewTarget(null)}>
+        <DialogContent className="max-w-2xl p-0 overflow-hidden rounded-[2.5rem] border-none shadow-2xl">
+          {viewTarget && (
+            <>
+              <div className="p-8 bg-slate-900 border-b border-white/10 text-white">
+                <div className="flex items-center gap-4 mb-4">
+                  <SmartBadge variant={(AUDIENCE_COLORS[viewTarget.audience] || "slate") as any} className="text-[10px] font-black tracking-widest px-3 py-1 uppercase border-none">
+                    {AUDIENCE_LABELS[viewTarget.audience]}
+                  </SmartBadge>
+                  <span className="text-[10px] font-black text-white/50 flex items-center gap-1.5 uppercase">
+                    <Clock className="h-3 w-3" /> {new Date(viewTarget.created_at).toLocaleDateString()}
+                  </span>
+                </div>
+                <h2 className="text-2xl font-black">{viewTarget.title}</h2>
+              </div>
+              <div className="p-8 bg-white max-h-[60vh] overflow-y-auto">
+                <div className="whitespace-pre-wrap text-sm font-medium text-slate-700 leading-relaxed">
+                  {viewTarget.body}
+                </div>
+              </div>
+              <div className="p-6 bg-slate-50 border-t border-slate-100 flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <Avatar className="h-10 w-10 rounded-xl border-2 border-white shadow-sm ring-1 ring-slate-100">
+                    <AvatarFallback className="bg-slate-50 text-slate-400 font-black text-[10px] uppercase">
+                       {initials(viewTarget.author?.last_name, viewTarget.author?.first_name)}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div>
+                    <p className="text-[10px] font-black text-slate-900 leading-none">{viewTarget.author?.last_name} {viewTarget.author?.first_name}</p>
+                    <p className="text-[8px] font-bold text-slate-400 uppercase tracking-tight mt-1">Муаллиф</p>
+                  </div>
+                </div>
+                <Button variant="ghost" onClick={() => setViewTarget(null)} className="h-10 px-6 rounded-xl font-black text-[10px] uppercase tracking-widest text-slate-500">
+                  Пӯшидан
+                </Button>
+              </div>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
 
-function AnnouncementCard({ a, canManage, onEdit, onDelete }: { a: any, canManage: boolean, onEdit: () => void, onDelete: () => void }) {
+function AnnouncementCard({ a, canManage, onEdit, onDelete, onView }: { a: any, canManage: boolean, onEdit: () => void, onDelete: () => void, onView: () => void }) {
   const isExpired = a.expires_at && new Date(a.expires_at) < new Date();
   const AudienceIcon = AUDIENCE_ICONS[a.audience] || Globe;
   const tone = AUDIENCE_COLORS[a.audience] || "slate";
   const authorInitials = initials(a.author?.last_name, a.author?.first_name);
 
   return (
-    <div className={cn(
-      "group relative flex flex-col rounded-[2.5rem] bg-white border border-slate-100 shadow-xl shadow-slate-200/20 transition-all duration-500 hover:shadow-2xl hover:shadow-primary/5 hover:border-primary/20",
+    <div 
+      onClick={onView}
+      className={cn(
+      "group relative flex flex-col rounded-[2.5rem] bg-white border border-slate-100 shadow-xl shadow-slate-200/20 transition-all duration-500 hover:shadow-2xl hover:shadow-primary/5 hover:border-primary/20 cursor-pointer",
       a.is_pinned && "border-amber-200 bg-amber-50/10",
       isExpired && "opacity-60 grayscale-[0.5]"
     )}>
@@ -323,8 +416,8 @@ function AnnouncementCard({ a, canManage, onEdit, onDelete }: { a: any, canManag
 
             {canManage && (
               <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-all transform translate-x-2 group-hover:translate-x-0">
-                 <Button variant="ghost" size="icon" onClick={onEdit} className="h-8 w-8 rounded-lg text-blue-500 hover:bg-blue-50"><Pencil className="h-3.5 w-3.5" /></Button>
-                 <Button variant="ghost" size="icon" onClick={onDelete} className="h-8 w-8 rounded-lg text-rose-500 hover:bg-rose-50"><Trash2 className="h-3.5 w-3.5" /></Button>
+                 <Button variant="ghost" size="icon" onClick={(e) => { e.stopPropagation(); onEdit(); }} className="h-8 w-8 rounded-lg text-blue-500 hover:bg-blue-50 z-10 relative"><Pencil className="h-3.5 w-3.5" /></Button>
+                 <Button variant="ghost" size="icon" onClick={(e) => { e.stopPropagation(); onDelete(); }} className="h-8 w-8 rounded-lg text-rose-500 hover:bg-rose-50 z-10 relative"><Trash2 className="h-3.5 w-3.5" /></Button>
               </div>
             )}
          </div>

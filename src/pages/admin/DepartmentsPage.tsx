@@ -12,7 +12,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { useSearchParams, useNavigate } from "react-router-dom";
+import { useSearchParams, useNavigate, useLocation } from "react-router-dom";
 import {
   Form, FormControl, FormField, FormItem, FormLabel, FormMessage,
 } from "@/components/ui/form";
@@ -45,8 +45,10 @@ type DepartmentFormValues = z.infer<typeof departmentSchema>;
 export default function DepartmentsPage() {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams] = useSearchParams();
   const targetId = searchParams.get("id");
+  const basePath = location.pathname.startsWith("/rector") ? "/rector" : "/super-admin";
 
   const [items, setItems] = useState<any[]>([]);
   const [faculties, setFaculties] = useState<any[]>([]);
@@ -206,7 +208,7 @@ export default function DepartmentsPage() {
                         <TabsContent value="staff" className="m-0 grid grid-cols-2 gap-4 animate-in fade-in slide-in-from-bottom-2">
                            {intelLoading ? <Skeleton className="h-20 rounded-2xl w-full" /> : 
                             deptIntel?.teachers.map((t: any) => (
-                              <div key={t.id} onClick={() => navigate(`/super-admin/users?id=${t.id}`)} className="p-4 rounded-2xl bg-white border border-slate-50 flex items-center gap-5 hover:border-blue-500/20 hover:shadow-lg transition-all cursor-pointer group/t">
+                              <div key={t.id} onClick={() => navigate(`${basePath === '/rector' ? '/rector/staff' : '/super-admin/users'}/${t.id}`)} className="p-4 rounded-2xl bg-white border border-slate-50 flex items-center gap-5 hover:border-blue-500/20 hover:shadow-lg transition-all cursor-pointer group/t">
                                  <Avatar className="h-12 w-12 rounded-xl shadow-sm group-hover/t:rotate-6 transition-transform"><AvatarFallback className="bg-blue-50 text-blue-600 font-black text-xs">{initials(t.last_name, t.first_name)}</AvatarFallback></Avatar>
                                  <div className="min-w-0 flex-1">
                                     <h4 className="text-[11px] font-black text-slate-900 truncate leading-tight">{t.last_name} {t.first_name}</h4>

@@ -13,7 +13,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { useSearchParams, useNavigate } from "react-router-dom";
+import { useSearchParams, useNavigate, useLocation } from "react-router-dom";
 import {
   Form, FormControl, FormField, FormItem, FormLabel, FormMessage,
 } from "@/components/ui/form";
@@ -47,8 +47,10 @@ type GroupFormValues = z.infer<typeof groupSchema>;
 export default function GroupsPage() {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams] = useSearchParams();
   const targetId = searchParams.get("id");
+  const basePath = location.pathname.startsWith("/rector") ? "/rector" : "/super-admin";
 
   const [items, setItems] = useState<any[]>([]);
   const [faculties, setFaculties] = useState<any[]>([]);
@@ -255,7 +257,7 @@ export default function GroupsPage() {
                          <div className="grid grid-cols-2 gap-3">
                             {intelLoading ? <Skeleton className="h-16 rounded-xl w-full" /> : 
                              groupIntel?.students.length ? groupIntel.students.map((s: any) => (
-                               <div key={s.id} onClick={() => navigate(`/super-admin/students/${s.id}`)} className="p-3.5 rounded-2xl bg-white border border-slate-100 flex items-center gap-4 cursor-pointer hover:border-amber-500/20 hover:shadow-lg transition-all group/s">
+                               <div key={s.id} onClick={() => navigate(`${basePath === '/rector' ? '/rector/students' : '/super-admin/students'}/${s.id}`)} className="p-3.5 rounded-2xl bg-white border border-slate-100 flex items-center gap-4 cursor-pointer hover:border-amber-500/20 hover:shadow-lg transition-all group/s">
                                   <Avatar className="h-10 w-10 rounded-xl shadow-sm border border-white group-hover/s:rotate-6 transition-transform">
                                      <AvatarFallback className="bg-amber-50 text-amber-600 font-black text-[10px]">{initials(s.last_name, s.first_name)}</AvatarFallback>
                                   </Avatar>
@@ -277,7 +279,7 @@ export default function GroupsPage() {
                                   <Avatar className="h-11 w-11 rounded-xl border border-white/20"><AvatarFallback className="bg-white/10 text-[10px] font-black">{initials(groupIntel.curator.last_name, groupIntel.curator.first_name)}</AvatarFallback></Avatar>
                                   <div className="min-w-0 flex-1"><p className="font-black text-sm truncate leading-tight">{groupIntel.curator.last_name} {groupIntel.curator.first_name}</p><p className="text-[8px] opacity-60 truncate mt-0.5 flex items-center gap-2"><Mail className="h-2 w-2" /> {groupIntel.curator.email}</p></div>
                                </div>
-                            ) : <div className="text-center py-2"><p className="text-[10px] font-bold opacity-60 italic mb-3">Таъин нашудааст</p><Button onClick={() => navigate('/super-admin/users?role=curator')} className="w-full h-8 bg-white/10 hover:bg-white/20 text-white rounded-lg text-[9px] font-black uppercase">Таъин кардан</Button></div>}
+                            ) : <div className="text-center py-2"><p className="text-[10px] font-bold opacity-60 italic mb-3">Таъин нашудааст</p><Button onClick={() => navigate(`${basePath}/users?role=curator`)} className="w-full h-8 bg-white/10 hover:bg-white/20 text-white rounded-lg text-[9px] font-black uppercase">Таъин кардан</Button></div>}
                          </div>
                          <div className="p-7 rounded-[2rem] bg-slate-50 border border-slate-100 space-y-4">
                             <div className="flex items-center justify-between"><span className="text-[9px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2"><Activity className="h-3 w-3" /> Ҳолат</span><SmartBadge variant={g.is_active ? "success" : "neutral"} className="text-[8px]">{g.is_active ? "Фаъол" : "Бойгонӣ"}</SmartBadge></div>

@@ -7,8 +7,11 @@ const RectorFacultiesPage = lazy(() => import("../pages/rector/RectorFacultiesPa
 const RectorPerformancePage = lazy(() => import("../pages/rector/RectorPerformancePage"));
 const RectorStaffPage = lazy(() => import("../pages/rector/RectorStaffPage"));
 const RectorOrdersPage = lazy(() => import("../pages/rector/RectorOrdersPage"));
-const RectorStrategicReportsPage = lazy(() => import("../pages/rector/RectorStrategicReportsPage"));
+
 const RectorSettingsPage = lazy(() => import("../pages/rector/RectorSettingsPage"));
+const RectorDepartmentsPage = lazy(() => import("../pages/admin/DepartmentsPage"));
+const RectorGroupsPage = lazy(() => import("../pages/admin/GroupsPage"));
+const RectorUsersPage = lazy(() => import("../pages/admin/UsersPage"));
 const CurriculumPlansPage = lazy(() => import("../pages/admin/CurriculumPlansPage"));
 const AcademicCalendarPage = lazy(() => import("../pages/admin/AcademicCalendarPage"));
 const ExamsPage = lazy(() => import("../pages/ExamsPage"));
@@ -106,14 +109,18 @@ export const OtherRoutes = (
     <Route path="/rector/performance"         element={<RectorPerformancePage />} />
     <Route path="/rector/staff"               element={<RectorStaffPage />} />
     <Route path="/rector/orders"              element={<RectorOrdersPage />} />
-    <Route path="/rector/strategic-reports"   element={<RectorStrategicReportsPage />} />
+
     <Route path="/rector/curriculum"          element={<CurriculumPlansPage />} />
     <Route path="/rector/calendar"            element={<AcademicCalendarPage />} />
     <Route path="/rector/exams"               element={<ExamsPage />} />
+    <Route path="/rector/results"             element={<ResultsPage />} />
     <Route path="/rector/announcements"       element={<AnnouncementsPage />} />
     <Route path="/rector/transcript"          element={<TranscriptPage />} />
     <Route path="/rector/contracts"           element={<ContractsPage />} />
     <Route path="/rector/settings"            element={<RectorSettingsPage />} />
+    <Route path="/rector/departments"         element={<RectorDepartmentsPage />} />
+    <Route path="/rector/groups"              element={<RectorGroupsPage />} />
+    <Route path="/rector/users"               element={<RectorUsersPage />} />
     <Route path="/rector/rating-periods"      element={<RatingPeriodsPage />} />
     <Route path="/rector/profile"             element={<ProfilePage />} />
     <Route path="/rector/staff/:teacherId"    element={<TeacherProfilePage />} />

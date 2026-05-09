@@ -115,70 +115,57 @@ export default function RectorDashboard() {
     return v.length > 0 ? Math.round(v.reduce((a, f) => a + (f.passRate ?? 0), 0) / v.length) : 0;
   }, [facultyPerf]);
 
-  const mainStats = [
-    { label: "GPA-И МИЁНА", value: totalAvgGpa || "0.0", icon: TrendingUp, color: "blue", sub: "Донишгоҳ" },
-    { label: "МУВАФФАҚИЯТ", value: `${overallPassRate}%`, icon: Activity, color: "violet", sub: "Сифат" },
-    { label: "ХАТАРҲО", value: counts?.riskAlerts ?? 0, icon: ShieldAlert, color: "rose", sub: "Диққат" },
-    { label: "БАҚИЯИ ПАРДОХТ", value: `${((counts?.totalBalance ?? 0) / 1000).toFixed(1)}k`, icon: Receipt, color: "emerald", sub: "TJS" },
-  ];
-
   return (
-    <div className="space-y-10 pb-20 animate-in fade-in duration-700">
-      {/* ── Header ─────────────────────────────────────────── */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-8">
-        <div className="space-y-3">
-          <div className="flex items-center gap-3">
-             <div className="h-1 w-10 bg-primary rounded-full" />
-             <span className="text-[10px] font-black text-primary uppercase tracking-[0.4em]">Rectorate Control Center</span>
+    <div className="space-y-8 pb-20 animate-in fade-in duration-700">
+
+      {/* ── Aurora Hero ─────────────────────────────────────── */}
+      <div className="relative overflow-hidden rounded-3xl p-8 text-white"
+        style={{ background: "linear-gradient(135deg, #0f172a 0%, #1e1b4b 40%, #1e0a3c 70%, #0f172a 100%)" }}>
+        <div className="absolute top-0 left-1/4 w-96 h-96 rounded-full opacity-20 blur-3xl pointer-events-none"
+          style={{ background: "radial-gradient(circle, #6366f1, transparent)" }} />
+        <div className="absolute bottom-0 right-1/4 w-64 h-64 rounded-full opacity-15 blur-3xl pointer-events-none"
+          style={{ background: "radial-gradient(circle, #8b5cf6, transparent)" }} />
+
+        <div className="relative z-10 flex flex-col md:flex-row justify-between items-start md:items-end gap-8">
+          <div className="space-y-4">
+            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-indigo-500/30 bg-indigo-500/10">
+              <Activity className="h-3.5 w-3.5 text-emerald-400 animate-pulse" />
+              <span className="text-[11px] font-black text-indigo-300 uppercase tracking-[0.25em]">Rectorate Control Center</span>
+            </div>
+            <h1 className="text-4xl font-black tracking-tight leading-none">
+              {profile?.first_name ? `Хуш омадед, ${profile.first_name}` : "Ректорат"}
+            </h1>
+            <p className="text-slate-400 text-sm max-w-md">Мудирияти стратегии донишгоҳ — назорат, таҳлил ва идоракунии комил.</p>
+            <div className="flex flex-wrap gap-3 pt-1">
+              {[
+                { l: "GPA", v: totalAvgGpa || "0.0", c: "#818cf8" },
+                { l: "МУВАФФАҚИЯТ", v: `${overallPassRate}%`, c: "#34d399" },
+                { l: "ХАТАРҲО", v: counts?.riskAlerts ?? 0, c: "#f87171" },
+              ].map((m, i) => (
+                <div key={i} className="flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-white/5 border border-white/10">
+                  <div className="w-2 h-2 rounded-full animate-pulse" style={{ backgroundColor: m.c }} />
+                  <div>
+                    <div className="text-[9px] font-black uppercase tracking-widest text-white/40">{m.l}</div>
+                    <div className="text-lg font-black leading-none" style={{ color: m.c }}>{m.v}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
-          <h1 className="text-4xl lg:text-5xl font-black text-slate-900 tracking-tight leading-none">
-            {profile?.first_name ? `Хуш омадед, ${profile.first_name}` : "Ректорат"}
-          </h1>
-          <div className="flex items-center gap-3 text-slate-400 font-bold text-lg">
-             <span className="px-3 py-1 bg-slate-100 rounded-lg text-slate-600 text-xs font-black uppercase tracking-widest">Стратегия</span>
-             <span className="truncate max-w-[400px]">Мудирияти стратегии донишгоҳ</span>
+          <div className="flex flex-col gap-3">
+            <Button asChild className="h-12 px-8 rounded-2xl font-black gap-2"
+              style={{ background: "linear-gradient(135deg, #6366f1, #8b5cf6)" }}>
+              <Link to="/rector/performance">
+                <BarChart3 className="h-4 w-4" /> ГУЗОРИШҲО
+              </Link>
+            </Button>
+            <Button asChild variant="outline" className="h-12 px-8 rounded-2xl font-black bg-white/5 border-white/20 text-white hover:bg-white/10">
+              <Link to="/rector/faculties">
+                <Building2 className="h-4 w-4 mr-2" /> ФАКУЛТЕТҲО
+              </Link>
+            </Button>
           </div>
         </div>
-
-        <div className="flex items-center gap-4">
-           <Button asChild className="h-14 px-8 rounded-2xl premium-shadow font-black gap-3 text-sm">
-             <Link to="/rector/strategic-reports">
-                <BarChart3 className="h-5 w-5" />
-                ГУЗОРИШИ СТРАТЕГӢ
-             </Link>
-           </Button>
-        </div>
-      </div>
-
-      {/* ── Stats ──────────────────────────────────────────── */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
-        {mainStats.map((s, i) => (
-          <motion.div key={s.label} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.1 }}>
-             <PremiumCard className="p-6 h-48 flex flex-col justify-between group hover:shadow-2xl transition-all border-none">
-                <div className="flex justify-between items-start">
-                   <div className={cn(
-                      "w-12 h-12 rounded-2xl flex items-center justify-center shadow-lg transition-transform group-hover:scale-110 duration-500",
-                      s.color === "blue" ? "bg-blue-50 text-blue-600 shadow-blue-100" :
-                      s.color === "violet" ? "bg-violet-50 text-violet-600 shadow-violet-100" :
-                      s.color === "emerald" ? "bg-emerald-50 text-emerald-600 shadow-emerald-100" :
-                      "bg-rose-50 text-rose-600 shadow-rose-100"
-                   )}>
-                      <s.icon className="h-6 w-6" />
-                   </div>
-                   <ArrowUpRight className="h-4 w-4 text-slate-200 group-hover:text-slate-400 transition-colors" />
-                </div>
-                <div>
-                   <h3 className="text-4xl font-black text-slate-900 leading-none">
-                      {!counts ? <Skeleton className="h-10 w-20" /> : s.value}
-                   </h3>
-                   <div className="mt-2 flex items-center justify-between">
-                      <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{s.label}</span>
-                      <span className="text-[9px] font-bold text-slate-300 uppercase tracking-tighter">{s.sub}</span>
-                   </div>
-                </div>
-             </PremiumCard>
-          </motion.div>
-        ))}
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -193,8 +180,8 @@ export default function RectorDashboard() {
                    <h3 className="text-xl font-black tracking-tight">Нишондиҳандаҳои факултетҳо</h3>
                 </div>
                 <Button variant="ghost" asChild className="font-black text-xs uppercase tracking-widest text-primary hover:bg-primary/5 px-6 rounded-xl">
-                   <Link to="/rector/performance">Тафсилот <ChevronRight className="ml-2 h-4 w-4" /></Link>
-                </Button>
+                 <Link to="/rector/results">Тафсилот <ChevronRight className="ml-2 h-4 w-4" /></Link>
+              </Button>
              </div>
              <div className="overflow-x-auto">
                 <table className="w-full">
@@ -208,7 +195,7 @@ export default function RectorDashboard() {
                    </thead>
                    <tbody className="divide-y divide-slate-50">
                       {facultyPerf.map((f: any) => (
-                         <tr key={f.id} className="group hover:bg-slate-50/80 transition-all cursor-pointer" onClick={() => navigate("/rector/performance")}>
+                         <tr key={f.id} className="group hover:bg-slate-50/80 transition-all cursor-pointer" onClick={() => navigate("/rector/results")}>
                             <td className="py-5 px-8">
                                <div className="flex flex-col">
                                   <span className="font-bold text-slate-800 text-sm group-hover:text-primary transition-colors">{f.name}</span>
@@ -283,7 +270,7 @@ export default function RectorDashboard() {
               </div>
               <div className="space-y-3">
                  <QuickLink label="Сохтори донишгоҳ" icon={Building2} href="/rector/faculties" color="blue" />
-                 <QuickLink label="Натиҷаҳои таҳсил" icon={Activity} href="/rector/performance" color="violet" />
+                 <QuickLink label="Гузоришҳо ва экспорт" icon={BarChart3} href="/rector/performance" color="violet" />
                  <QuickLink label="Кадрҳо ва штат" icon={Users} href="/rector/staff" color="emerald" />
                  <QuickLink label="Фармонҳо" icon={FileText} href="/rector/orders" color="rose" />
                  <QuickLink label="Нақшаи таълим" icon={GraduationCap} href="/rector/curriculum" color="amber" />

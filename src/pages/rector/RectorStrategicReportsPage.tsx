@@ -1,261 +1,360 @@
-import { useMemo } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import {
-  BarChart3, TrendingUp, Award, Users, GraduationCap,
-  AlertTriangle, FileText, Target, ArrowUpRight, Zap, 
-  Activity, Star, Download, Filter, ChevronRight, PieChart,
-  ShieldCheck, Globe, DollarSign
-} from "lucide-react";
-import { PremiumCard } from "@/components/ui/PremiumCard";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { motion } from "framer-motion";
+import {
+  BarChart3, TrendingUp, Award, Users, GraduationCap,
+  AlertTriangle, FileText, Target, ArrowUpRight,
+  Activity, Globe, DollarSign, Building2, Network,
+  Users2, BookOpen, ClipboardList, Zap, RefreshCw,
+  CheckCircle, XCircle, ShieldCheck, Star,
+} from "lucide-react";
+import {
+  BarChart, Bar, XAxis, YAxis, CartesianGrid,
+  Tooltip as ChartTooltip, ResponsiveContainer, Cell,
+  PieChart, Pie, Cell as PieCell,
+} from "recharts";
 
 export default function RectorStrategicReportsPage() {
-  const { data: counts, isLoading: loadingCounts } = useQuery({
-    queryKey: ["rector-strategic-counts-premium"],
-    queryFn: async () => {
-      try {
-        const [students, teachers, faculties, departments, groups, curriculum, syllabi] = await Promise.all([
-          supabase.from("students").select("id", { count: "exact", head: true }).is("deleted_at", null),
-          supabase.from("user_roles").select("id", { count: "exact", head: true }).eq("role", "teacher").is("revoked_at", null),
-          supabase.from("faculties").select("id", { count: "exact", head: true }).is("deleted_at", null),
-          supabase.from("departments").select("id", { count: "exact", head: true }).is("deleted_at", null),
-          supabase.from("groups").select("id", { count: "exact", head: true }).is("deleted_at", null),
-          supabase.from("curriculum_plans").select("id", { count: "exact", head: true }),
-          supabase.from("syllabi").select("id", { count: "exact", head: true }),
-        ]);
+  const [loading, setLoading] = useState(true);
+  const [refreshed, setRefreshed] = useState(new Date());
+  const [infra, setInfra] = useState({ students: 0, teachers: 0, faculties: 0, departments: 0, groups: 0, curriculum: 0, syllabi: 0, exams: 0 });
+  const [grades, setGrades] = useState({ passed: 0, failed: 0, avgGpa: 0, total: 0 });
+  const [finance, setFinance] = useState({ contracts: 0, paid: 0, balance: 0 });
+  const [risks, setRisks] = useState(0);
+  const [chart, setChart] = useState<{ name: string; gpa: number }[]>([]);
 
-        return {
-          students:    students.count    ?? 0,
-          teachers:    teachers.count    ?? 0,
-          faculties:   faculties.count   ?? 0,
-          departments: departments.count ?? 0,
-          groups:      groups.count      ?? 0,
-          curriculum:  curriculum.count  ?? 0,
-          syllabi:     syllabi.count     ?? 0,
-          risks:       0, 
-        };
-      } catch (err) {
-        console.error("Rector counts error:", err);
-        return {
-          students: 0, teachers: 0, faculties: 0, departments: 0, groups: 0, curriculum: 0, syllabi: 0, risks: 0
-        };
+  const load = async () => {
+    setLoading(true);
+    try {
+      const [stu, tea, fac, dep, grp, cur, syl, exm, ris, allC, paidC, balD] = await Promise.all([
+        supabase.from("students").select("id", { count: "exact", head: true }).is("deleted_at", null),
+        supabase.from("user_roles").select("id", { count: "exact", head: true }).eq("role", "teacher").is("revoked_at", null),
+        supabase.from("faculties").select("id", { count: "exact", head: true }).is("deleted_at", null),
+        supabase.from("departments").select("id", { count: "exact", head: true }).is("deleted_at", null),
+        supabase.from("groups").select("id", { count: "exact", head: true }).is("deleted_at", null),
+        supabase.from("curriculum_plans").select("id", { count: "exact", head: true }),
+        supabase.from("syllabi").select("id", { count: "exact", head: true }),
+        supabase.from("exams").select("id", { count: "exact", head: true }),
+        supabase.from("risk_alerts").select("id", { count: "exact", head: true }).eq("is_resolved", false),
+        supabase.from("student_contracts").select("id", { count: "exact", head: true }),
+        supabase.from("student_contracts").select("id", { count: "exact", head: true }).eq("status", "paid"),
+        supabase.from("student_contracts").select("balance_amount"),
+      ]);
+
+      setInfra({ students: stu.count ?? 0, teachers: tea.count ?? 0, faculties: fac.count ?? 0, departments: dep.count ?? 0, groups: grp.count ?? 0, curriculum: cur.count ?? 0, syllabi: syl.count ?? 0, exams: exm.count ?? 0 });
+      setRisks(ris.count ?? 0);
+      const bal = (balD.data ?? []).reduce((a, c) => a + (Number(c.balance_amount) || 0), 0);
+      setFinance({ contracts: allC.count ?? 0, paid: paidC.count ?? 0, balance: bal });
+
+      const { data: gr } = await supabase.from("final_results").select("final_score, is_passed").limit(15000);
+      if (gr) {
+        const valid = gr.filter(g => g.final_score != null);
+        const passed = gr.filter(g => g.is_passed).length;
+        const failed = gr.filter(g => g.is_passed === false).length;
+        const avg = valid.length > 0 ? +(valid.reduce((a, g) => a + Number(g.final_score), 0) / valid.length).toFixed(2) : 0;
+        setGrades({ passed, failed, avgGpa: avg, total: gr.length });
       }
-    },
-  });
 
-  const { data: grades = [] } = useQuery({
-    queryKey: ["rector-strategic-grades-premium"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("final_results")
-        .select("final_score, is_passed")
-        .limit(10000);
-      if (error) throw error;
-      return (data ?? []) as { final_score: number | null; is_passed: boolean }[];
-    },
-  });
+      const { data: facData } = await supabase.from("faculties").select("id, name_tg").is("deleted_at", null);
+      const { data: allS } = await supabase.from("students").select("id, faculty_id").is("deleted_at", null);
+      const { data: allR } = await supabase.from("final_results").select("student_id, final_score").limit(15000);
+      if (facData) {
+        const gm = new Map<string, number[]>();
+        (allR ?? []).forEach(r => { if (r.final_score != null) { const a = gm.get(r.student_id) ?? []; a.push(Number(r.final_score)); gm.set(r.student_id, a); } });
+        const rows = facData.map(f => {
+          const ids = (allS ?? []).filter(s => s.faculty_id === f.id).map(s => s.id);
+          const sc = ids.flatMap(id => gm.get(id) ?? []);
+          const gpa = sc.length > 0 ? +(sc.reduce((a, b) => a + b, 0) / sc.length).toFixed(2) : 0;
+          return { name: f.name_tg.slice(0, 14), gpa };
+        }).sort((a, b) => b.gpa - a.gpa).slice(0, 8);
+        setChart(rows);
+      }
+    } catch (e) { console.error(e); }
+    finally { setLoading(false); setRefreshed(new Date()); }
+  };
 
-  const gradeStats = useMemo(() => {
-    const valid = grades.filter((g) => g.final_score != null);
-    const avgGpa = valid.length > 0
-      ? +(valid.reduce((a, g) => a + Number(g.final_score), 0) / valid.length).toFixed(2)
-      : 0;
-    const topGrade = valid.length > 0 ? Math.max(...valid.map((g) => Number(g.final_score))) : 0;
-    const passed = grades.filter((g) => g.is_passed).length;
-    const failed = grades.filter((g) => g.is_passed === false).length;
-    return { avgGpa, topGrade, passed, failed, total: grades.length };
-  }, [grades]);
+  useEffect(() => { load(); }, []);
 
-  const passRate     = gradeStats.total > 0 ? Math.round((gradeStats.passed / gradeStats.total) * 100) : 0;
-  const teacherRatio = counts && counts.teachers > 0 ? Math.round(counts.students / counts.teachers) : 0;
+  const passRate = grades.total > 0 ? Math.round((grades.passed / grades.total) * 100) : 0;
+  const payRate = finance.contracts > 0 ? Math.round((finance.paid / finance.contracts) * 100) : 0;
+  const ratio = infra.teachers > 0 ? Math.round(infra.students / infra.teachers) : 0;
 
-  const mainStats = [
-    { label: "GPA-И УМУМӢ", value: gradeStats.avgGpa || "0.0", icon: Award, color: "emerald", sub: "Academic Quality" },
-    { label: "МУВАФФАҚИЯТ", value: `${passRate}%`, icon: TrendingUp, color: "blue", sub: "Pass Rate Index" },
-    { label: "ХАТАРҲО", value: counts?.risks ?? 0, icon: AlertTriangle, color: "rose", sub: "Urgent Alerts" },
-    { label: "S/T RATIO", value: teacherRatio || "0", icon: Target, color: "violet", sub: "Student to Teacher" },
-  ];
+  const pieData = [
+    { name: "Муваффақ", value: grades.passed, fill: "#10b981" },
+    { name: "Нагузашт", value: grades.failed, fill: "#f43f5e" },
+  ].filter(d => d.value > 0);
 
   return (
-    <div className="premium-page animate-in fade-in duration-500">
-      <div className="max-w-[1440px] mx-auto space-y-10 px-6 pb-20">
+    <div className="space-y-8 animate-in fade-in duration-500">
 
-        {/* ── Sleek Header ─────────────────────────────────────────── */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-8">
-           <div className="space-y-3">
-              <div className="flex items-center gap-3">
-                 <div className="h-1 w-10 bg-primary rounded-full" />
-                 <span className="text-[10px] font-black text-primary uppercase tracking-[0.4em]">Strategic Intelligence Hub</span>
-              </div>
-              <h1 className="text-4xl lg:text-5xl font-black text-slate-900 tracking-tight leading-none">Гузоришҳои стратегӣ</h1>
-              <div className="flex items-center gap-3 text-slate-400 font-bold text-lg">
-                 <span className="px-3 py-1 bg-slate-100 rounded-lg text-slate-600 text-xs font-black uppercase tracking-widest">Executive Analytics</span>
-                 <span className="truncate max-w-[400px]">Назари панорамӣ ба ҳолати донишгоҳ</span>
-              </div>
-           </div>
+      {/* HERO */}
+      <div className="relative overflow-hidden rounded-3xl p-8 text-white"
+        style={{ background: "linear-gradient(135deg, #0f172a 0%, #2d1b69 45%, #1a0a2e 75%, #0f172a 100%)" }}>
+        <div className="absolute top-0 right-1/3 w-80 h-80 rounded-full opacity-20 blur-3xl pointer-events-none"
+          style={{ background: "radial-gradient(circle, #a855f7, transparent)" }} />
+        <div className="absolute bottom-0 left-1/4 w-64 h-64 rounded-full opacity-15 blur-3xl pointer-events-none"
+          style={{ background: "radial-gradient(circle, #6366f1, transparent)" }} />
 
-           <div className="flex items-center gap-4">
-              <Button variant="outline" className="h-14 px-8 rounded-2xl bg-white border-slate-200 font-black gap-3 text-sm text-slate-600 shadow-sm">
-                 <Download className="h-5 w-5" /> EXPORT FULL REPORT
-              </Button>
-           </div>
+        <div className="relative z-10 flex flex-col lg:flex-row justify-between items-start lg:items-end gap-8">
+          <div className="space-y-4">
+            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-purple-500/30 bg-purple-500/10 backdrop-blur-sm">
+              <Activity className="h-3.5 w-3.5 text-emerald-400 animate-pulse" />
+              <span className="text-[11px] font-black text-purple-300 uppercase tracking-[0.25em]">Strategic Intelligence Hub</span>
+            </div>
+            <h1 className="text-4xl lg:text-5xl font-black tracking-tight leading-none">
+              Гузоришҳои <span className="text-transparent bg-clip-text" style={{ backgroundImage: "linear-gradient(90deg, #c084fc, #818cf8)" }}>Стратегӣ</span>
+            </h1>
+            <p className="text-slate-400 text-sm max-w-md leading-relaxed">
+              Назари панорамии ҳолати донишгоҳ — сохтор, сифати таълим, молия ва нишондиҳандаҳои стратегии рушд.
+            </p>
+            <div className="flex flex-wrap gap-3 pt-1">
+              {[
+                { l: "GPA", v: loading ? "—" : grades.avgGpa.toFixed(2), c: "#a78bfa" },
+                { l: "МУВАФФАҚИЯТ", v: loading ? "—" : `${passRate}%`, c: "#34d399" },
+                { l: "ПАРДОХТ", v: loading ? "—" : `${payRate}%`, c: "#60a5fa" },
+                { l: "ХАТАРҲО", v: loading ? "—" : risks, c: "#f87171" },
+              ].map((m, i) => (
+                <div key={i} className="flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-sm">
+                  <div className="w-2 h-2 rounded-full animate-pulse" style={{ backgroundColor: m.c }} />
+                  <div>
+                    <div className="text-[9px] font-black uppercase tracking-widest text-white/40">{m.l}</div>
+                    <div className="text-lg font-black leading-none" style={{ color: m.c }}>{m.v}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="flex gap-3">
+            <Button variant="outline" onClick={load} disabled={loading}
+              className="h-12 px-6 rounded-2xl font-black bg-white/5 border-white/20 text-white hover:bg-white/10">
+              <RefreshCw className={cn("h-4 w-4 mr-2", loading && "animate-spin")} /> Навсозӣ
+            </Button>
+            <Button className="h-12 px-8 rounded-2xl font-black shadow-lg shadow-purple-900/50"
+              style={{ background: "linear-gradient(135deg, #7c3aed, #6366f1)" }}>
+              EXPORT PDF
+            </Button>
+          </div>
+        </div>
+      </div>
+
+      {/* MAIN GRID */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+        {/* Infrastructure list */}
+        <div className="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
+          <div className="flex items-center gap-3 px-6 py-5 border-b border-slate-50">
+            <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+              <Globe className="h-4 w-4" />
+            </div>
+            <div>
+              <h3 className="font-black text-slate-900 text-sm">Сохтори Донишгоҳ</h3>
+              <p className="text-[10px] text-slate-400 font-black uppercase tracking-widest">Academic Infrastructure</p>
+            </div>
+          </div>
+          <div className="p-4 space-y-2">
+            {[
+              { l: "Факултетҳо", v: infra.faculties, icon: Building2, c: "#3b82f6" },
+              { l: "Кафедраҳо", v: infra.departments, icon: Network, c: "#8b5cf6" },
+              { l: "Гурӯҳҳо", v: infra.groups, icon: Users2, c: "#10b981" },
+              { l: "Донишҷӯён", v: infra.students, icon: GraduationCap, c: "#3b82f6" },
+              { l: "Омӯзгорон", v: infra.teachers, icon: Users, c: "#f59e0b" },
+              { l: "Нақшаҳо", v: infra.curriculum, icon: ClipboardList, c: "#6366f1" },
+              { l: "Силлабусҳо", v: infra.syllabi, icon: BookOpen, c: "#a855f7" },
+              { l: "Имтиҳонҳо", v: infra.exams, icon: FileText, c: "#f97316" },
+            ].map((r, i) => (
+              <div key={i} className="flex items-center justify-between p-3 rounded-2xl hover:bg-slate-50 transition-all group">
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-xl flex items-center justify-center" style={{ backgroundColor: r.c + "15" }}>
+                    <r.icon className="h-4 w-4" style={{ color: r.c }} />
+                  </div>
+                  <span className="text-sm font-bold text-slate-700">{r.l}</span>
+                </div>
+                <span className="text-lg font-black text-slate-900 tabular-nums">
+                  {loading ? <Skeleton className="h-5 w-10" /> : r.v.toLocaleString()}
+                </span>
+              </div>
+            ))}
+          </div>
         </div>
 
-        {/* ── Stats ──────────────────────────────────────────── */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
-           {mainStats.map((s, i) => (
-             <PremiumCard key={s.label} className="p-6 h-48 flex flex-col justify-between group hover:shadow-2xl transition-all border-none">
-                <div className="flex justify-between items-start">
-                   <div className={cn(
-                      "w-12 h-12 rounded-2xl flex items-center justify-center shadow-lg transition-transform group-hover:scale-110 duration-500",
-                      s.color === "blue" ? "bg-blue-50 text-blue-600 shadow-blue-100" :
-                      s.color === "violet" ? "bg-violet-50 text-violet-600 shadow-violet-100" :
-                      s.color === "emerald" ? "bg-emerald-50 text-emerald-600 shadow-emerald-100" :
-                      "bg-rose-50 text-rose-600 shadow-rose-100"
-                   )}>
-                      <s.icon className="h-6 w-6" />
-                   </div>
-                   <ArrowUpRight className="h-4 w-4 text-slate-200 group-hover:text-slate-400 transition-colors" />
+        {/* Middle: Pie + Quality */}
+        <div className="space-y-6">
+          {/* Pie chart */}
+          <div className="bg-white rounded-3xl border border-slate-100 shadow-sm p-6">
+            <div className="flex items-center gap-3 mb-4">
+              <div className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                <BarChart3 className="h-4 w-4" />
+              </div>
+              <div>
+                <h3 className="font-black text-slate-900 text-sm">Натиҷаҳои Умумӣ</h3>
+                <p className="text-[10px] text-slate-400 font-black uppercase tracking-widest">{grades.total.toLocaleString()} Рекорд</p>
+              </div>
+            </div>
+            <div className="h-[180px]">
+              {loading ? <Skeleton className="h-full rounded-2xl" /> : pieData.length > 0 ? (
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie data={pieData} cx="50%" cy="50%" innerRadius={55} outerRadius={80} dataKey="value" paddingAngle={4}>
+                      {pieData.map((e, i) => <PieCell key={i} fill={e.fill} />)}
+                    </Pie>
+                    <ChartTooltip contentStyle={{ borderRadius: "16px", border: "none", boxShadow: "0 10px 30px rgba(0,0,0,0.1)", fontSize: "12px", fontWeight: 800 }} />
+                  </PieChart>
+                </ResponsiveContainer>
+              ) : <div className="h-full flex items-center justify-center text-slate-400 text-sm font-bold italic">Маълумот нест</div>}
+            </div>
+            <div className="flex justify-center gap-6 mt-2">
+              {pieData.map((d, i) => (
+                <div key={i} className="flex items-center gap-2">
+                  <div className="w-3 h-3 rounded-full" style={{ backgroundColor: d.fill }} />
+                  <span className="text-[11px] font-bold text-slate-600">{d.name}: {d.value.toLocaleString()}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Quality KPIs */}
+          <div className="bg-white rounded-3xl border border-slate-100 shadow-sm p-6 space-y-3">
+            <h3 className="font-black text-slate-900 text-sm mb-4">Сифати Таълим</h3>
+            {[
+              { l: "Муваффақ", v: grades.passed, icon: CheckCircle, c: "emerald" },
+              { l: "Нагузашта", v: grades.failed, icon: XCircle, c: "rose" },
+              { l: "Хатарҳо (фаъол)", v: risks, icon: AlertTriangle, c: "rose" },
+              { l: "Нисбати Д/О", v: `${ratio}:1`, icon: Target, c: "indigo" },
+            ].map((r, i) => (
+              <div key={i} className={cn("flex items-center justify-between p-3 rounded-2xl",
+                r.c === "emerald" ? "bg-emerald-50" : r.c === "rose" ? "bg-rose-50" : "bg-indigo-50"
+              )}>
+                <div className="flex items-center gap-3">
+                  <r.icon className={cn("h-4 w-4", r.c === "emerald" ? "text-emerald-600" : r.c === "rose" ? "text-rose-600" : "text-indigo-600")} />
+                  <span className="text-sm font-bold text-slate-700">{r.l}</span>
+                </div>
+                <span className={cn("text-lg font-black tabular-nums", r.c === "emerald" ? "text-emerald-700" : r.c === "rose" ? "text-rose-700" : "text-indigo-700")}>
+                  {loading ? <Skeleton className="h-5 w-12" /> : (typeof r.v === "number" ? r.v.toLocaleString() : r.v)}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Right: Finance + AI */}
+        <div className="space-y-6">
+          {/* Finance */}
+          <div className="rounded-3xl p-6 text-white overflow-hidden relative"
+            style={{ background: "linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%)" }}>
+            <div className="absolute top-0 right-0 w-32 h-32 opacity-20 blur-3xl"
+              style={{ background: "radial-gradient(circle, #c084fc, transparent)" }} />
+            <div className="relative z-10">
+              <div className="flex items-center gap-3 mb-6">
+                <div className="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center">
+                  <DollarSign className="h-5 w-5" />
                 </div>
                 <div>
-                   <h3 className="text-4xl font-black text-slate-900 leading-none">
-                      {loadingCounts ? <Skeleton className="h-10 w-20" /> : s.value}
-                   </h3>
-                   <div className="mt-2 flex items-center justify-between">
-                      <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{s.label}</span>
-                      <span className="text-[9px] font-bold text-slate-300 uppercase tracking-tighter">{s.sub}</span>
-                   </div>
+                  <p className="font-black text-base">Молиявӣ</p>
+                  <p className="text-white/50 text-[10px] font-black uppercase tracking-widest">Financial Dashboard</p>
                 </div>
-             </PremiumCard>
-           ))}
-        </div>
-
-        {/* ── Strategic Grid ──────────────────────────────────────── */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-           
-           {/* Academic Infrastructure */}
-           <PremiumCard className="p-8 border-none shadow-2xl space-y-8">
-              <div className="flex items-center gap-4">
-                 <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
-                    <Globe className="h-5 w-5" />
-                 </div>
-                 <h3 className="text-xl font-black tracking-tight">Сохтори донишгоҳ</h3>
               </div>
-              <div className="space-y-4">
-                 <StrategicRow label="Факултетҳо" value={counts?.faculties ?? 0} icon={PieChart} color="blue" />
-                 <StrategicRow label="Кафедраҳо" value={counts?.departments ?? 0} icon={GraduationCap} color="violet" />
-                 <StrategicRow label="Гурӯҳҳо" value={counts?.groups ?? 0} icon={Activity} color="emerald" />
-                 <StrategicRow label="Донишҷӯён" value={counts?.students ?? 0} icon={Users} color="rose" />
-                 <StrategicRow label="Омӯзгорон" value={counts?.teachers ?? 0} icon={ShieldCheck} color="amber" />
+              <div className="space-y-2 mb-4 text-[12px] font-black text-white/70 flex justify-between">
+                <span>Пардохтшуда</span>
+                <span>{loading ? "—" : `${payRate}%`}</span>
               </div>
-           </PremiumCard>
-
-           {/* Learning & Quality */}
-           <PremiumCard className="p-8 border-none shadow-2xl space-y-8">
-              <div className="flex items-center gap-4">
-                 <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-                    <Star className="h-5 w-5" />
-                 </div>
-                 <h3 className="text-xl font-black tracking-tight">Сифати таълим</h3>
+              <div className="h-3 bg-white/15 rounded-full overflow-hidden mb-4">
+                <div className="h-full bg-white rounded-full transition-all duration-1000" style={{ width: `${payRate}%` }} />
               </div>
-              <div className="space-y-4">
-                 <StrategicRow label="Ҳамаи натиҷаҳо" value={gradeStats.total} icon={FileText} color="slate" />
-                 <StrategicRow label="Муваффақ" value={gradeStats.passed} icon={Award} color="emerald" />
-                 <StrategicRow label="Нагузашта" value={gradeStats.failed} icon={AlertTriangle} color="rose" />
-                 <StrategicRow label="Нақшаҳои таълимӣ" value={counts?.curriculum ?? 0} icon={Target} color="blue" />
-                 <StrategicRow label="Силлабусҳо" value={counts?.syllabi ?? 0} icon={Zap} color="violet" />
+              <div className="flex justify-between text-[11px] font-bold text-white/50 mb-6">
+                <span>{finance.paid.toLocaleString()} пардохтшуда</span>
+                <span>{finance.contracts.toLocaleString()} умумӣ</span>
               </div>
-           </PremiumCard>
-
-           {/* AI Analysis & Prediction */}
-           <div className="space-y-8">
-              <PremiumCard className="p-8 border-none shadow-2xl bg-slate-900 text-white overflow-hidden relative group">
-                 <div className="absolute top-0 right-0 w-32 h-32 bg-primary/20 rounded-full blur-3xl" />
-                 <div className="relative z-10 space-y-6">
-                    <div className="flex items-center gap-4">
-                       <div className="p-3 bg-white/10 rounded-2xl text-primary">
-                          <Zap className="h-6 w-6" />
-                       </div>
-                       <h4 className="text-xl font-black tracking-tight">AI Executive Insight</h4>
-                    </div>
-                    <p className="text-white/60 text-sm leading-relaxed font-medium">
-                       Based on current data, the university is on track to reach a 92% graduation rate this academic year. Strategic focus should remain on the Engineering departments.
-                    </p>
-                    <div className="pt-6 border-t border-white/10">
-                       <Button className="w-full bg-white text-slate-900 hover:bg-white/90 font-black rounded-xl">GENERATE AI REPORT</Button>
-                    </div>
-                 </div>
-              </PremiumCard>
-
-              <PremiumCard className="p-8 border-none shadow-2xl bg-primary text-white overflow-hidden relative group">
-                 <div className="absolute bottom-0 left-0 w-32 h-32 bg-white/10 rounded-full blur-3xl" />
-                 <div className="relative z-10 space-y-6">
-                    <div className="flex items-center gap-4">
-                       <div className="p-3 bg-white/10 rounded-2xl text-white">
-                          <DollarSign className="h-6 w-6" />
-                       </div>
-                       <h4 className="text-xl font-black tracking-tight">Молиявӣ</h4>
-                    </div>
-                    <div className="space-y-2">
-                       <div className="flex justify-between text-[10px] font-black uppercase tracking-widest text-white/60">
-                          <span>Дараҷаи пардохт</span>
-                          <span>84%</span>
-                       </div>
-                       <div className="h-2 bg-white/10 rounded-full overflow-hidden">
-                          <div className="h-full bg-white w-[84%]" />
-                       </div>
-                    </div>
-                    <Button variant="outline" className="w-full border-white/20 text-white hover:bg-white/10 font-black rounded-xl">FINANCIAL HUB</Button>
-                 </div>
-              </PremiumCard>
-           </div>
-
-        </div>
-
-        {/* ── Footer ───────────────────────────────────────────────── */}
-        <div className="flex items-center justify-between py-10 border-t border-slate-100">
-           <div className="flex items-center gap-4">
-              <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-900 flex items-center justify-center"><Activity className="h-5 w-5" /></div>
-              <div>
-                 <p className="text-xs font-black text-slate-900 uppercase tracking-widest">University Strategic Monitor</p>
-                 <p className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter">Verified strategic data aggregated in real-time</p>
+              <div className="border-t border-white/15 pt-4">
+                <p className="text-white/50 text-[10px] font-black uppercase tracking-widest">Бақияи умумӣ</p>
+                <p className="text-3xl font-black mt-1">
+                  {loading ? "—" : `${(finance.balance / 1000).toFixed(1)}k TJS`}
+                </p>
               </div>
-           </div>
-           <Button variant="ghost" className="rounded-xl font-black text-[10px] uppercase tracking-widest gap-2 text-slate-400 hover:text-primary">
-              <Activity className="h-4 w-4" /> REFRESH LIVE DATA
-           </Button>
-        </div>
-
-      </div>
-    </div>
-  );
-}
-
-function StrategicRow({ label, value, icon: Icon, color }: any) {
-  return (
-    <div className="flex items-center justify-between p-4 rounded-2xl bg-slate-50 border border-slate-100 group hover:bg-white hover:shadow-xl hover:shadow-slate-200/50 transition-all">
-       <div className="flex items-center gap-4">
-          <div className={cn(
-             "w-10 h-10 rounded-xl flex items-center justify-center transition-colors shadow-sm",
-             color === "blue" ? "bg-blue-50 text-blue-500" :
-             color === "violet" ? "bg-violet-50 text-violet-500" :
-             color === "emerald" ? "bg-emerald-50 text-emerald-500" :
-             color === "rose" ? "bg-rose-50 text-rose-500" :
-             color === "amber" ? "bg-amber-50 text-amber-500" :
-             "bg-slate-100 text-slate-500"
-          )}>
-             <Icon className="h-5 w-5" />
+            </div>
           </div>
-          <p className="text-sm font-black text-slate-700">{label}</p>
-       </div>
-       <div className="text-lg font-black text-slate-900">
-          {value.toLocaleString()}
-       </div>
+
+          {/* AI Insight */}
+          <div className="rounded-3xl p-6 text-white overflow-hidden relative"
+            style={{ background: "linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%)" }}>
+            <div className="absolute top-0 right-0 w-24 h-24 opacity-20 blur-2xl"
+              style={{ background: "radial-gradient(circle, #818cf8, transparent)" }} />
+            <div className="relative z-10 space-y-4">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-indigo-500/20 flex items-center justify-center">
+                  <Zap className="h-5 w-5 text-indigo-400" />
+                </div>
+                <div>
+                  <p className="font-black">AI Executive Insight</p>
+                  <p className="text-white/40 text-[10px] font-black uppercase tracking-widest">Strategic Recommendation</p>
+                </div>
+              </div>
+              <p className="text-white/60 text-sm leading-relaxed">
+                {loading ? "Таҳлил дар ҳоли оростан..." : `Дар асоси маълумот, ${passRate}% донишҷӯён муваффақ шуданд. Нисбати донишҷӯ ба омӯзгор ${ratio}:1 мебошад.`}
+              </p>
+              <Button className="w-full rounded-2xl font-black text-sm"
+                style={{ background: "linear-gradient(135deg, #6366f1, #8b5cf6)" }}>
+                <Star className="h-4 w-4 mr-2" /> GENERATE AI REPORT
+              </Button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* GPA BAR CHART */}
+      <div className="bg-white rounded-3xl border border-slate-100 shadow-sm p-8">
+        <div className="flex items-center justify-between mb-8">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center">
+              <BarChart3 className="h-5 w-5" />
+            </div>
+            <div>
+              <h3 className="font-black text-slate-900">GPA аз рӯи Факултетҳо — Таҳлили Муқоисавӣ</h3>
+              <p className="text-[10px] text-slate-400 font-black uppercase tracking-widest">Comparative Academic Index · Faculty Level</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-4">
+            {[{ c: "bg-emerald-500", l: "≥70 Аъло" }, { c: "bg-indigo-500", l: "50–70 Хуб" }, { c: "bg-rose-500", l: "<50 Паст" }].map((i, idx) => (
+              <div key={idx} className="flex items-center gap-2">
+                <div className={cn("w-3 h-3 rounded-full", i.c)} />
+                <span className="text-[11px] font-bold text-slate-500">{i.l}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+        <div className="h-[280px]">
+          {loading ? <Skeleton className="h-full rounded-2xl" /> : chart.length > 0 ? (
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={chart} margin={{ top: 10, right: 20, left: -10, bottom: 40 }}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f8fafc" />
+                <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 9, fontWeight: 700, fill: "#94a3b8" }} angle={-25} textAnchor="end" interval={0} />
+                <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fontWeight: 700, fill: "#94a3b8" }} domain={[0, 100]} />
+                <ChartTooltip contentStyle={{ borderRadius: "16px", border: "none", boxShadow: "0 20px 40px rgba(0,0,0,0.1)", fontSize: "12px", fontWeight: 800 }} />
+                <Bar dataKey="gpa" name="GPA" radius={[10, 10, 0, 0]} barSize={32}>
+                  {chart.map((e, i) => <Cell key={i} fill={e.gpa >= 70 ? "#10b981" : e.gpa >= 50 ? "#6366f1" : "#f43f5e"} fillOpacity={0.9} />)}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          ) : <div className="h-full flex items-center justify-center text-slate-400 font-bold italic text-sm">Маълумоти кофӣ нест</div>}
+        </div>
+      </div>
+
+      {/* Footer */}
+      <div className="flex items-center justify-between py-4 border-t border-slate-100">
+        <div className="flex items-center gap-3">
+          <div className="w-9 h-9 rounded-xl bg-slate-100 flex items-center justify-center"><ShieldCheck className="h-4 w-4 text-slate-600" /></div>
+          <div>
+            <p className="text-xs font-black text-slate-700 uppercase tracking-widest">University Strategic Monitor v2.0</p>
+            <p className="text-[10px] text-slate-400 font-bold">Охирин навсозӣ: {refreshed.toLocaleString()}</p>
+          </div>
+        </div>
+        <Button variant="ghost" onClick={load} disabled={loading} className="rounded-xl font-black text-[10px] uppercase tracking-widest gap-2 text-slate-400 hover:text-purple-600">
+          <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} /> НАВСОЗИИ ЗИНДА
+        </Button>
+      </div>
+
     </div>
   );
 }
