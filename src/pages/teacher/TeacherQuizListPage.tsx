@@ -64,7 +64,7 @@ export default function TeacherQuizListPage() {
   const handleDelete = async (id: string, e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    if (await confirm("Шумо мутмаин ҳастед?", "Тест ва ҳамаи саволҳои он нест карда мешаванд.")) {
+    if (await confirm({ title: "Шумо мутмаин ҳастед?", description: "Тест ва ҳамаи саволҳои он нест карда мешаванд.", destructive: true })) {
       deleteMut.mutate(id);
     }
   };
