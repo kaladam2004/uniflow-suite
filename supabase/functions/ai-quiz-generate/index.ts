@@ -157,8 +157,10 @@ Language: ${langName}
 Difficulty: ${quizSet.difficulty ?? "medium"}
 Allowed question types: ${types.join(", ")}
 Distribute types roughly evenly across the allowed types.
+Difficulty distribution target: 30% easy, 50% medium, 20% hard (adjust to overall difficulty setting).
 
 STRICT RULES:
+- Base every question STRICTLY on the SOURCE MATERIAL. Do NOT invent facts.
 - mcq: exactly 4 options array, one correct_index (0-3). No "all/none of the above".
 - true_false: a clear factual statement, set correct_bool (true or false).
 - short_answer: 1-3 expected_answers array (≤8 words each), case_sensitive=false.
