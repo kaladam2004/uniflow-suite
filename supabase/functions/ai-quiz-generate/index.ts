@@ -26,8 +26,9 @@ Deno.serve(async (req) => {
   const SUPABASE_URL     = Deno.env.get("SUPABASE_URL")!;
   const SUPABASE_ANON    = Deno.env.get("SUPABASE_ANON_KEY")!;
   const SUPABASE_SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-  // Read key early but check AFTER we can call markFailed
+  // Read keys early but check AFTER we can call markFailed
   const GEMINI_API_KEY   = Deno.env.get("GEMINI_API_KEY") ?? Deno.env.get("GOOGLE_API_KEY") ?? "";
+  const LOVABLE_API_KEY  = Deno.env.get("LOVABLE_API_KEY") ?? "";
 
   // Service client — bypasses RLS for storage and status updates
   const adminClient = createClient(SUPABASE_URL, SUPABASE_SERVICE);
