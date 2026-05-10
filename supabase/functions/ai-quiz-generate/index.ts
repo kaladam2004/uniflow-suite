@@ -26,8 +26,9 @@ Deno.serve(async (req) => {
   const SUPABASE_URL     = Deno.env.get("SUPABASE_URL")!;
   const SUPABASE_ANON    = Deno.env.get("SUPABASE_ANON_KEY")!;
   const SUPABASE_SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-  // Read key early but check AFTER we can call markFailed
+  // Read keys early but check AFTER we can call markFailed
   const GEMINI_API_KEY   = Deno.env.get("GEMINI_API_KEY") ?? Deno.env.get("GOOGLE_API_KEY") ?? "";
+  const LOVABLE_API_KEY  = Deno.env.get("LOVABLE_API_KEY") ?? "";
 
   // Service client — bypasses RLS for storage and status updates
   const adminClient = createClient(SUPABASE_URL, SUPABASE_SERVICE);
@@ -60,6 +61,18 @@ Deno.serve(async (req) => {
       return json({ error: "quiz_set_id is required" }, 400);
     }
 
+    // ── Role check: only teachers / test_center / super_admin can generate ──
+    const { data: roleRows } = await adminClient
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", userId)
+      .is("revoked_at", null);
+    const allowedRoles = new Set(["teacher", "test_center", "super_admin", "head_of_department", "academic_council"]);
+    const hasPerm = (roleRows ?? []).some((r: any) => allowedRoles.has(r.role));
+    if (!hasPerm) {
+      return json({ error: "Шумо барои тавлиди тест ҳуқуқ надоред." }, 403);
+    }
+
     // ── Fetch quiz set ───────────────────────────────────────────
     const { data: quizSet, error: qsErr } = await adminClient
       .from("quiz_sets")
@@ -83,12 +96,12 @@ Deno.serve(async (req) => {
       .update({ status: "generating" })
       .eq("id", quizSet.id);
 
-    // ── GEMINI_API_KEY check (after marking generating) ──────────
-    if (!GEMINI_API_KEY) {
-      console.error("GEMINI_API_KEY / GOOGLE_API_KEY not set in Supabase secrets");
-      await markFailed(adminClient, quizSet.id, { error: "GEMINI_API_KEY_missing" });
+    // ── AI provider check (Lovable AI is auto-provisioned, Gemini is fallback) ──
+    if (!LOVABLE_API_KEY && !GEMINI_API_KEY) {
+      console.error("No AI provider configured (LOVABLE_API_KEY or GEMINI_API_KEY)");
+      await markFailed(adminClient, quizSet.id, { error: "ai_provider_missing" });
       return json(
-        { error: "AI калити API танзим нашудааст. Supabase Dashboard → Settings → Edge Functions → Secrets ичида GEMINI_API_KEY қўшинг." },
+        { error: "AI хидмат танзим нашудааст. Бо администратор тамос гиред." },
         500
       );
     }
@@ -144,8 +157,10 @@ Language: ${langName}
 Difficulty: ${quizSet.difficulty ?? "medium"}
 Allowed question types: ${types.join(", ")}
 Distribute types roughly evenly across the allowed types.
+Difficulty distribution target: 30% easy, 50% medium, 20% hard (adjust to overall difficulty setting).
 
 STRICT RULES:
+- Base every question STRICTLY on the SOURCE MATERIAL. Do NOT invent facts.
 - mcq: exactly 4 options array, one correct_index (0-3). No "all/none of the above".
 - true_false: a clear factual statement, set correct_bool (true or false).
 - short_answer: 1-3 expected_answers array (≤8 words each), case_sensitive=false.
@@ -191,55 +206,78 @@ SOURCE MATERIAL:
 ${sourceText}
 """`;
 
-    // ── 4. Call Gemini REST API ──────────────────────────────────
-    const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${GEMINI_API_KEY}`;
+    // ── 4. Call AI (Lovable AI Gateway preferred, Gemini direct as fallback) ──
+    let rawText = "";
+    let usedModel = "";
 
-    let aiData: unknown;
-    try {
-      const aiResp = await fetch(geminiUrl, {
+    async function callLovableAI(): Promise<string> {
+      const resp = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${LOVABLE_API_KEY}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          model: "google/gemini-2.5-flash",
+          messages: [
+            { role: "system", content: "You are an expert exam writer. Output strictly valid JSON only, no markdown, no commentary." },
+            { role: "user", content: prompt },
+          ],
+          temperature: 0.4,
+          response_format: { type: "json_object" },
+        }),
+      });
+      if (!resp.ok) {
+        const t = await resp.text();
+        throw new Error(`Lovable AI ${resp.status}: ${t.slice(0, 200)}`);
+      }
+      const d = await resp.json();
+      usedModel = "lovable/google/gemini-2.5-flash";
+      return d.choices?.[0]?.message?.content ?? "";
+    }
+
+    async function callGeminiDirect(): Promise<string> {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${GEMINI_API_KEY}`;
+      const resp = await fetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           contents: [{ role: "user", parts: [{ text: prompt }] }],
-          generationConfig: {
-            responseMimeType: "application/json",
-            temperature: 0.4,
-            maxOutputTokens: 8192,
-          },
+          generationConfig: { responseMimeType: "application/json", temperature: 0.4, maxOutputTokens: 8192 },
         }),
       });
-
-      if (!aiResp.ok) {
-        const errText = await aiResp.text();
-        console.error("Gemini HTTP error:", aiResp.status, errText.slice(0, 300));
-        await markFailed(adminClient, quizSet.id, {
-          error: "gemini_http_error",
-          status: aiResp.status,
-          detail: errText.slice(0, 300),
-        });
-        if (aiResp.status === 429) {
-          return json({ error: "Gemini rate limit. Бир дақиқадан сўнг кўшинг." }, 429);
-        }
-        if (aiResp.status === 400) {
-          return json({ error: "Gemini so'rov xatosi (400). PDF mazmuni juda katta yoki formatsiz bo'lishi mumkin." }, 400);
-        }
-        return json({ error: `Gemini API хатолик: ${aiResp.status}` }, 500);
+      if (!resp.ok) {
+        const t = await resp.text();
+        throw new Error(`Gemini ${resp.status}: ${t.slice(0, 200)}`);
       }
-
-      aiData = await aiResp.json();
-    } catch (fetchErr) {
-      console.error("Gemini fetch error:", fetchErr);
-      await markFailed(adminClient, quizSet.id, { error: "gemini_network_error" });
-      return json({ error: "AI серверга уланишда хатолик. Интернет ёки Gemini хизмати текширинг." }, 500);
+      const d = await resp.json();
+      usedModel = `google/${GEMINI_MODEL}`;
+      return d?.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
     }
 
-    // ── 5. Parse Gemini response ─────────────────────────────────
-    const rawText: string =
-      (aiData as any)?.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
+    try {
+      if (LOVABLE_API_KEY) {
+        try {
+          rawText = await callLovableAI();
+        } catch (e) {
+          console.warn("Lovable AI failed, trying Gemini direct:", e);
+          if (GEMINI_API_KEY) rawText = await callGeminiDirect();
+          else throw e;
+        }
+      } else {
+        rawText = await callGeminiDirect();
+      }
+    } catch (aiErr: any) {
+      console.error("AI call failed:", aiErr);
+      const msg = String(aiErr?.message ?? "");
+      await markFailed(adminClient, quizSet.id, { error: "ai_call_failed", detail: msg.slice(0, 300) });
+      if (msg.includes("429")) return json({ error: "AI rate limit. Якчанд лаҳза баъдтар уриниб бинед." }, 429);
+      if (msg.includes("402")) return json({ error: "AI кредитҳо тамом шуданд." }, 402);
+      return json({ error: "AI серверга уланишда хатолик." }, 500);
+    }
 
     if (!rawText) {
-      console.error("Empty Gemini response:", JSON.stringify(aiData).slice(0, 400));
-      await markFailed(adminClient, quizSet.id, { error: "empty_gemini_response" });
+      await markFailed(adminClient, quizSet.id, { error: "empty_ai_response" });
       return json({ error: "AI бўш жавоб қайтарди. Яна уриниб кўринг." }, 500);
     }
 
@@ -337,14 +375,14 @@ ${sourceText}
     await adminClient.from("quiz_sets").update({
       status:              "ready",
       total_questions:     rows.length,
-      ai_model:            GEMINI_MODEL,
+      ai_model:            usedModel || GEMINI_MODEL,
       source_text_excerpt: sourceText.slice(0, 2000),
       ai_generation_meta: {
         generated_at:  new Date().toISOString(),
         source_chars:  extractedText.length,
         requested:     totalQ,
         produced:      rows.length,
-        model:         GEMINI_MODEL,
+        model:         usedModel || GEMINI_MODEL,
       },
     }).eq("id", quizSet.id);
 

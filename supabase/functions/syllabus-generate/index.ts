@@ -97,54 +97,58 @@ Return JSON with this exact shape:
 Make sure your calendar_plan perfectly aligns with the provided manual_topics (if any), assigning topics week by week.`;
 
 async function callLLM(system: string, user: string): Promise<string> {
-  // Try GROQ first
-  if (GROQ_API_KEY) {
+  // Prefer Lovable AI Gateway (auto-provisioned, no user key required)
+  if (LOVABLE_API_KEY) {
     try {
-      const resp = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+      const resp = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
         method: "POST",
         headers: {
-          "Authorization": `Bearer ${GROQ_API_KEY}`,
+          "Authorization": `Bearer ${LOVABLE_API_KEY}`,
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          model: "llama-3.3-70b-versatile",
+          model: "google/gemini-2.5-pro",
           messages: [
             { role: "system", content: system },
             { role: "user", content: user },
           ],
           temperature: 0.4,
           response_format: { type: "json_object" },
-          max_tokens: 8000,
         }),
       });
       if (resp.ok) {
         const data = await resp.json();
         return data.choices?.[0]?.message?.content ?? "{}";
       }
-      console.warn("GROQ failed:", resp.status, await resp.text());
+      const t = await resp.text();
+      console.warn("Lovable AI failed:", resp.status, t.slice(0, 200));
+      if (resp.status === 429) throw new Error("AI rate limit. Якчанд лаҳза баъдтар уриниб бинед.");
+      if (resp.status === 402) throw new Error("AI кредитҳо тамом шуданд.");
     } catch (e) {
-      console.warn("GROQ error:", e);
+      console.warn("Lovable AI error:", e);
+      if (!GROQ_API_KEY) throw e;
     }
   }
-  // Fallback to Lovable AI Gateway (Gemini)
-  if (LOVABLE_API_KEY) {
-    const resp = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+  // Fallback to GROQ
+  if (GROQ_API_KEY) {
+    const resp = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
       headers: {
-        "Authorization": `Bearer ${LOVABLE_API_KEY}`,
+        "Authorization": `Bearer ${GROQ_API_KEY}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: "google/gemini-2.5-pro",
+        model: "llama-3.3-70b-versatile",
         messages: [
           { role: "system", content: system },
           { role: "user", content: user },
         ],
         temperature: 0.4,
         response_format: { type: "json_object" },
+        max_tokens: 8000,
       }),
     });
-    if (!resp.ok) throw new Error(`Lovable AI failed: ${resp.status} ${await resp.text()}`);
+    if (!resp.ok) throw new Error(`GROQ failed: ${resp.status} ${(await resp.text()).slice(0, 200)}`);
     const data = await resp.json();
     return data.choices?.[0]?.message?.content ?? "{}";
   }
@@ -164,6 +168,20 @@ Deno.serve(async (req) => {
     const { data: userData, error: authErr } = await userClient.auth.getUser();
     if (authErr || !userData?.user?.id) return json({ error: "Unauthorized" }, 401);
     const userId = userData.user.id;
+
+    // Role check — only teaching/academic staff can generate syllabi
+    const { data: roleRows } = await userClient
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", userId)
+      .is("revoked_at", null);
+    const allowed = new Set([
+      "teacher", "head_of_department", "academic_council",
+      "dean", "vice_dean", "super_admin", "rector",
+    ]);
+    if (!(roleRows ?? []).some((r: any) => allowed.has(r.role))) {
+      return json({ error: "Шумо барои тавлиди силлабус ҳуқуқ надоред." }, 403);
+    }
 
     const body = (await req.json()) as GenerateBody;
     if (!body.syllabus_id || !body.subject_name) {
@@ -198,7 +216,7 @@ Deno.serve(async (req) => {
         source_book_ids: body.source_book_ids ?? [],
         prompt_input: body as any,
         status: "running",
-        model: GROQ_API_KEY ? "groq/llama-3.3-70b" : "google/gemini-2.5-pro",
+        model: LOVABLE_API_KEY ? "google/gemini-2.5-pro" : "groq/llama-3.3-70b",
       })
       .select()
       .single();
