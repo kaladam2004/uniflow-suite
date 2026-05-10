@@ -15,7 +15,19 @@ import { AdminRoutes } from "./routes/AdminRoutes";
 import { StudentRoutes } from "./routes/StudentRoutes";
 import { TeacherRoutes } from "./routes/TeacherRoutes";
 import { DeanRoutes, ViceDeanRoutes } from "./routes/DeanRoutes";
-import { OtherRoutes } from "./routes/OtherRoutes";
+import {
+  RectorRoutes,
+  AcademicCouncilRoutes,
+  HodRoutes,
+  CuratorRoutes,
+  RegistrarRoutes,
+  LibrarianRoutes,
+  DormitoryRoutes,
+  ExamManagerRoutes,
+  TestCenterRoutes,
+  ParentRoutes,
+  SharedProfileRoutes,
+} from "./routes/OtherRoutes";
 
 // Public pages
 const Login = lazy(() => import("./pages/auth/Login"));
@@ -65,12 +77,14 @@ const App = () => (
 
               {/* Rector */}
               <Route element={<ProtectedRoute roles={["rector", "super_admin"]}><SmartLayout role="rector" /></ProtectedRoute>}>
-                {OtherRoutes}
+                {RectorRoutes}
+                {SharedProfileRoutes}
               </Route>
 
               {/* Academic Council */}
               <Route element={<ProtectedRoute roles={["academic_council", "super_admin"]}><SmartLayout role="academic_council" /></ProtectedRoute>}>
-                {OtherRoutes}
+                {AcademicCouncilRoutes}
+                {SharedProfileRoutes}
               </Route>
 
               {/* Dean */}
@@ -85,7 +99,8 @@ const App = () => (
 
               {/* Head of Department */}
               <Route element={<ProtectedRoute roles={["head_of_department", "super_admin"]}><SmartLayout role="head_of_department" /></ProtectedRoute>}>
-                {OtherRoutes}
+                {HodRoutes}
+                {SharedProfileRoutes}
               </Route>
 
               {/* Teacher */}
@@ -95,7 +110,7 @@ const App = () => (
 
               {/* Curator */}
               <Route element={<ProtectedRoute roles={["curator", "super_admin"]}><SmartLayout role="curator" /></ProtectedRoute>}>
-                {OtherRoutes}
+                {CuratorRoutes}
               </Route>
 
               {/* Student */}
@@ -105,32 +120,35 @@ const App = () => (
 
               {/* Parent */}
               <Route element={<ProtectedRoute roles={["parent", "super_admin"]}><SmartLayout role="parent" /></ProtectedRoute>}>
-                {OtherRoutes}
+                {ParentRoutes}
               </Route>
 
               {/* Registrar */}
               <Route element={<ProtectedRoute roles={["registrar", "super_admin"]}><SmartLayout role="registrar" /></ProtectedRoute>}>
-                {OtherRoutes}
+                {RegistrarRoutes}
+                {SharedProfileRoutes}
               </Route>
 
               {/* Librarian */}
               <Route element={<ProtectedRoute roles={["librarian", "super_admin"]}><SmartLayout role="librarian" /></ProtectedRoute>}>
-                {OtherRoutes}
+                {LibrarianRoutes}
               </Route>
 
               {/* Dormitory */}
               <Route element={<ProtectedRoute roles={["dormitory_manager", "super_admin"]}><SmartLayout role="dormitory_manager" /></ProtectedRoute>}>
-                {OtherRoutes}
+                {DormitoryRoutes}
               </Route>
 
               {/* Exam Manager */}
               <Route element={<ProtectedRoute roles={["exam_manager", "super_admin"]}><SmartLayout role="exam_manager" /></ProtectedRoute>}>
-                {OtherRoutes}
+                {ExamManagerRoutes}
+                {SharedProfileRoutes}
               </Route>
 
               {/* Test Center */}
               <Route element={<ProtectedRoute roles={["test_center_admin", "super_admin"]}><SmartLayout role="test_center_admin" /></ProtectedRoute>}>
-                {OtherRoutes}
+                {TestCenterRoutes}
+                {SharedProfileRoutes}
               </Route>
 
 

@@ -139,7 +139,7 @@ export default function TeacherProfilePage() {
       if (dbErr) throw dbErr;
       qc.invalidateQueries({ queryKey: ["profile", targetId] });
       qc.invalidateQueries({ queryKey: ["teacher-profile", targetId] });
-      toast.success("Аватар янгиланди");
+      toast.success("Аватар навсозӣ шуд");
     } catch (e: any) {
       toast.error(e.message);
     } finally {

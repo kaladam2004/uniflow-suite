@@ -32,6 +32,11 @@ interface CreateStudentBody {
   birth_date?: string;
   passport_number?: string;
   address?: string;
+  citizenship?: string;
+  pin?: string;
+  specialty?: string;
+  education_level?: string;
+  department_id?: string;
 }
 
 function generateTempPassword(): string {
@@ -111,6 +116,11 @@ serve(async (req) => {
       birth_date: body.birth_date ?? null,
       passport_number: body.passport_number ?? null,
       address: body.address ?? null,
+      citizenship: body.citizenship ?? null,
+      pin: body.pin ?? null,
+      specialty: body.specialty ?? null,
+      education_level: body.education_level ?? null,
+      department_id: body.department_id ?? null,
     });
     if (studErr) {
       // rollback auth user

@@ -1,20 +1,18 @@
-// AI Quiz Generator — PDF → text → Gemini 2.5 Flash → quiz_set_questions
+// AI Quiz Generator — PDF → text → Gemini → quiz_set_questions
 // Inputs: { quiz_set_id: string }
 // The quiz_set must already exist in 'draft' status with pdf_path set.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
-// @ts-ignore - npm specifier for Deno
+// @ts-ignore
 import { extractText, getDocumentProxy } from "https://esm.sh/unpdf@0.12.1";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
-const AI_GATEWAY = "https://ai.gateway.lovable.dev/v1/chat/completions";
-const DEFAULT_MODEL = "google/gemini-2.5-flash";
+const GEMINI_MODEL = "gemini-2.0-flash";
 
 interface GenerateBody {
   quiz_set_id: string;
@@ -22,25 +20,25 @@ interface GenerateBody {
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders });
+    return json(null, 200);
   }
 
+  const SUPABASE_URL     = Deno.env.get("SUPABASE_URL")!;
+  const SUPABASE_ANON    = Deno.env.get("SUPABASE_ANON_KEY")!;
+  const SUPABASE_SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+  // Read key early but check AFTER we can call markFailed
+  const GEMINI_API_KEY   = Deno.env.get("GEMINI_API_KEY") ?? Deno.env.get("GOOGLE_API_KEY") ?? "";
+
+  // Service client — bypasses RLS for storage and status updates
+  const adminClient = createClient(SUPABASE_URL, SUPABASE_SERVICE);
+
   try {
+    // ── Auth ────────────────────────────────────────────────────
     const authHeader = req.headers.get("Authorization");
     if (!authHeader?.startsWith("Bearer ")) {
       return json({ error: "Unauthorized" }, 401);
     }
 
-    const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-    const SUPABASE_ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
-    const SUPABASE_SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
-
-    if (!LOVABLE_API_KEY) {
-      return json({ error: "LOVABLE_API_KEY not configured" }, 500);
-    }
-
-    // Auth client (uses caller JWT for RLS-protected reads)
     const userClient = createClient(SUPABASE_URL, SUPABASE_ANON, {
       global: { headers: { Authorization: authHeader } },
     });
@@ -51,54 +49,62 @@ Deno.serve(async (req) => {
     }
     const userId = userData.user.id;
 
-    // Service client for storage download + privileged updates
-    const adminClient = createClient(SUPABASE_URL, SUPABASE_SERVICE);
-
-    const body = (await req.json()) as GenerateBody;
+    // ── Parse body ───────────────────────────────────────────────
+    let body: GenerateBody;
+    try {
+      body = (await req.json()) as GenerateBody;
+    } catch {
+      return json({ error: "Invalid JSON body" }, 400);
+    }
     if (!body?.quiz_set_id) {
       return json({ error: "quiz_set_id is required" }, 400);
     }
 
-    // Fetch quiz set (RLS-checked via userClient)
-    const { data: quizSet, error: qsErr } = await userClient
+    // ── Fetch quiz set ───────────────────────────────────────────
+    const { data: quizSet, error: qsErr } = await adminClient
       .from("quiz_sets")
       .select("*")
       .eq("id", body.quiz_set_id)
       .maybeSingle();
 
     if (qsErr || !quizSet) {
-      return json({ error: "Quiz set not found or access denied" }, 404);
+      return json({ error: "Quiz set not found" }, 404);
     }
     if (quizSet.created_by !== userId) {
-      return json({ error: "Only the creator can regenerate" }, 403);
+      return json({ error: "Only the creator can generate questions" }, 403);
     }
     if (!quizSet.pdf_path) {
       return json({ error: "Quiz set has no PDF attached" }, 400);
     }
 
-    // Mark generating
+    // ── Mark as generating FIRST (so markFailed can be called on any error below) ──
     await adminClient
       .from("quiz_sets")
       .update({ status: "generating" })
       .eq("id", quizSet.id);
 
-    // Download PDF
+    // ── GEMINI_API_KEY check (after marking generating) ──────────
+    if (!GEMINI_API_KEY) {
+      console.error("GEMINI_API_KEY / GOOGLE_API_KEY not set in Supabase secrets");
+      await markFailed(adminClient, quizSet.id, { error: "GEMINI_API_KEY_missing" });
+      return json(
+        { error: "AI калити API танзим нашудааст. Supabase Dashboard → Settings → Edge Functions → Secrets ичида GEMINI_API_KEY қўшинг." },
+        500
+      );
+    }
+
+    // ── 1. Download PDF ─────────────────────────────────────────
     const { data: pdfBlob, error: dlErr } = await adminClient.storage
       .from("quiz-pdfs")
       .download(quizSet.pdf_path);
 
     if (dlErr || !pdfBlob) {
-      await adminClient
-        .from("quiz_sets")
-        .update({
-          status: "failed",
-          ai_generation_meta: { error: dlErr?.message ?? "download failed" },
-        })
-        .eq("id", quizSet.id);
-      return json({ error: "Failed to download PDF" }, 500);
+      console.error("PDF download error:", dlErr?.message);
+      await markFailed(adminClient, quizSet.id, { error: "pdf_download_failed", detail: dlErr?.message });
+      return json({ error: `PDF юклашда хатолик: ${dlErr?.message ?? "unknown"}` }, 500);
     }
 
-    // Parse PDF → text
+    // ── 2. Extract text ─────────────────────────────────────────
     let extractedText = "";
     try {
       const arrayBuffer = await pdfBlob.arrayBuffer();
@@ -106,225 +112,211 @@ Deno.serve(async (req) => {
       const { text } = await extractText(pdf, { mergePages: true });
       extractedText = (Array.isArray(text) ? text.join("\n") : text).trim();
     } catch (e) {
-      console.error("PDF parse error", e);
-      await adminClient
-        .from("quiz_sets")
-        .update({
-          status: "failed",
-          ai_generation_meta: { error: "pdf_parse_failed" },
-        })
-        .eq("id", quizSet.id);
-      return json({ error: "Failed to parse PDF" }, 500);
+      console.error("PDF parse error:", e);
+      await markFailed(adminClient, quizSet.id, { error: "pdf_parse_failed" });
+      return json({ error: "PDF файл таҳлил нашуд. Файл шикаста ёки химоялангандир." }, 500);
     }
 
-    if (extractedText.length < 100) {
-      await adminClient
-        .from("quiz_sets")
-        .update({
-          status: "failed",
-          ai_generation_meta: { error: "pdf_too_short", chars: extractedText.length },
-        })
-        .eq("id", quizSet.id);
-      return json({ error: "PDF text too short to generate quiz" }, 400);
+    if (extractedText.length < 50) {
+      await markFailed(adminClient, quizSet.id, { error: "pdf_too_short", chars: extractedText.length });
+      return json({ error: `PDF матни хеле кам (${extractedText.length} белги). Маводли PDF юкланг.` }, 400);
     }
 
-    // Cap text to ~30k chars to stay within model context
-    const sourceText = extractedText.slice(0, 30000);
+    // Cap to ~28k chars to stay within Gemini context window
+    const sourceText = extractedText.slice(0, 28000);
 
-    const langName = { tg: "Tajik (тоҷикӣ)", ru: "Russian (русский)", en: "English" }[
-      quizSet.language as "tg" | "ru" | "en"
-    ];
+    // ── 3. Build prompt ─────────────────────────────────────────
+    const langName = {
+      tg: "Tajik (тоҷикӣ)",
+      ru: "Russian (русский)",
+      en: "English",
+    }[(quizSet.language as string) ?? "tg"] ?? "Tajik (тоҷикӣ)";
 
-    const types = quizSet.question_types as string[];
-    const totalQ = quizSet.total_questions || 10;
+    const types: string[] = Array.isArray(quizSet.question_types)
+      ? quizSet.question_types
+      : ["mcq"];
 
-    const systemPrompt =
-      `You are an expert exam writer for a university LMS. Generate a high-quality quiz strictly from the provided source material. Respond in ${langName}. Use only facts present in the source — do NOT hallucinate.`;
+    const totalQ = Math.min(Number(quizSet.total_questions) || 10, 150);
 
-    const userPrompt = `Generate exactly ${totalQ} quiz questions based on the source material below.
-Difficulty: ${quizSet.difficulty}.
-Allowed question types: ${types.join(", ")}.
-Distribute the question types roughly evenly across the requested types.
+    const prompt = `You are an expert university exam writer. Generate exactly ${totalQ} quiz questions from the SOURCE MATERIAL below.
 
-Rules:
-- For "mcq": provide exactly 4 plausible options and a single correct_index (0-3). Avoid "all of the above" / "none of the above".
-- For "true_false": question_text is a clear statement; set correct_bool to true or false. No options needed.
-- For "short_answer": provide 1–3 expected_answers as short factual strings (≤ 8 words each). Set case_sensitive=false.
-- For "drag_drop":
-    * mode="matching": provide 4–6 pairs as { left, right }. The student matches left to right.
-    * mode="ordering": provide 4–6 items in correct_order (the student must reorder them).
-- Each question must include a brief "explanation" (1–2 sentences) citing the source.
-- Difficulty per question: easy | medium | hard.
+Language: ${langName}
+Difficulty: ${quizSet.difficulty ?? "medium"}
+Allowed question types: ${types.join(", ")}
+Distribute types roughly evenly across the allowed types.
+
+STRICT RULES:
+- mcq: exactly 4 options array, one correct_index (0-3). No "all/none of the above".
+- true_false: a clear factual statement, set correct_bool (true or false).
+- short_answer: 1-3 expected_answers array (≤8 words each), case_sensitive=false.
+- drag_drop matching: pairs array with 4-6 {left, right} objects.
+- drag_drop ordering: correct_order array of 4-6 strings.
+- Every question MUST have: question_type, question_text, difficulty (easy|medium|hard), explanation (1-2 sentences), points (integer ≥1).
+- DO NOT include any markdown, code fences, or extra commentary. Return ONLY the JSON.
+
+Return exactly this JSON shape (no wrapping):
+{
+  "questions": [
+    {
+      "question_type": "mcq",
+      "question_text": "...",
+      "difficulty": "medium",
+      "explanation": "...",
+      "points": 1,
+      "options": ["A","B","C","D"],
+      "correct_index": 0
+    },
+    {
+      "question_type": "true_false",
+      "question_text": "...",
+      "difficulty": "easy",
+      "explanation": "...",
+      "points": 1,
+      "correct_bool": true
+    },
+    {
+      "question_type": "short_answer",
+      "question_text": "...",
+      "difficulty": "medium",
+      "explanation": "...",
+      "points": 2,
+      "expected_answers": ["answer1", "answer2"],
+      "case_sensitive": false
+    }
+  ]
+}
 
 SOURCE MATERIAL:
 """
 ${sourceText}
 """`;
 
-    const tools = [
-      {
-        type: "function",
-        function: {
-          name: "emit_quiz",
-          description: "Return the generated quiz",
-          parameters: {
-            type: "object",
-            properties: {
-              questions: {
-                type: "array",
-                items: {
-                  type: "object",
-                  properties: {
-                    question_type: { type: "string", enum: ["mcq", "true_false", "short_answer", "drag_drop"] },
-                    question_text: { type: "string" },
-                    explanation: { type: "string" },
-                    difficulty: { type: "string", enum: ["easy", "medium", "hard"] },
-                    points: { type: "number" },
-                    // MCQ
-                    options: { type: "array", items: { type: "string" } },
-                    correct_index: { type: "integer" },
-                    // TRUE_FALSE
-                    correct_bool: { type: "boolean" },
-                    // SHORT
-                    expected_answers: { type: "array", items: { type: "string" } },
-                    case_sensitive: { type: "boolean" },
-                    // DRAG_DROP
-                    mode: { type: "string", enum: ["matching", "ordering"] },
-                    pairs: {
-                      type: "array",
-                      items: {
-                        type: "object",
-                        properties: { left: { type: "string" }, right: { type: "string" } },
-                        required: ["left", "right"],
-                      },
-                    },
-                    items: { type: "array", items: { type: "string" } },
-                    correct_order: { type: "array", items: { type: "string" } },
-                  },
-                  required: ["question_type", "question_text", "explanation", "difficulty"],
-                },
-              },
-            },
-            required: ["questions"],
-          },
-        },
-      },
-    ];
+    // ── 4. Call Gemini REST API ──────────────────────────────────
+    const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${GEMINI_API_KEY}`;
 
-    // Call Lovable AI Gateway
-    const aiResp = await fetch(AI_GATEWAY, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${LOVABLE_API_KEY}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: DEFAULT_MODEL,
-        messages: [
-          { role: "system", content: systemPrompt },
-          { role: "user", content: userPrompt },
-        ],
-        tools,
-        tool_choice: { type: "function", function: { name: "emit_quiz" } },
-      }),
-    });
-
-    if (!aiResp.ok) {
-      const errText = await aiResp.text();
-      console.error("AI gateway error:", aiResp.status, errText);
-      await adminClient
-        .from("quiz_sets")
-        .update({
-          status: "failed",
-          ai_generation_meta: { error: "ai_gateway", status: aiResp.status },
-        })
-        .eq("id", quizSet.id);
-      if (aiResp.status === 429) {
-        return json({ error: "Rate limit exceeded. Please try again shortly." }, 429);
-      }
-      if (aiResp.status === 402) {
-        return json({ error: "AI credits exhausted. Add funds to continue." }, 402);
-      }
-      return json({ error: "AI generation failed" }, 500);
-    }
-
-    const aiData = await aiResp.json();
-    const toolCall = aiData?.choices?.[0]?.message?.tool_calls?.[0];
-    if (!toolCall?.function?.arguments) {
-      await adminClient
-        .from("quiz_sets")
-        .update({
-          status: "failed",
-          ai_generation_meta: { error: "no_tool_call", raw: aiData },
-        })
-        .eq("id", quizSet.id);
-      return json({ error: "AI did not return structured output" }, 500);
-    }
-
-    let parsed: { questions: any[] };
+    let aiData: unknown;
     try {
-      parsed = JSON.parse(toolCall.function.arguments);
-    } catch {
-      await adminClient
-        .from("quiz_sets")
-        .update({ status: "failed", ai_generation_meta: { error: "json_parse" } })
-        .eq("id", quizSet.id);
-      return json({ error: "Invalid JSON from AI" }, 500);
+      const aiResp = await fetch(geminiUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ role: "user", parts: [{ text: prompt }] }],
+          generationConfig: {
+            responseMimeType: "application/json",
+            temperature: 0.4,
+            maxOutputTokens: 8192,
+          },
+        }),
+      });
+
+      if (!aiResp.ok) {
+        const errText = await aiResp.text();
+        console.error("Gemini HTTP error:", aiResp.status, errText.slice(0, 300));
+        await markFailed(adminClient, quizSet.id, {
+          error: "gemini_http_error",
+          status: aiResp.status,
+          detail: errText.slice(0, 300),
+        });
+        if (aiResp.status === 429) {
+          return json({ error: "Gemini rate limit. Бир дақиқадан сўнг кўшинг." }, 429);
+        }
+        if (aiResp.status === 400) {
+          return json({ error: "Gemini so'rov xatosi (400). PDF mazmuni juda katta yoki formatsiz bo'lishi mumkin." }, 400);
+        }
+        return json({ error: `Gemini API хатолик: ${aiResp.status}` }, 500);
+      }
+
+      aiData = await aiResp.json();
+    } catch (fetchErr) {
+      console.error("Gemini fetch error:", fetchErr);
+      await markFailed(adminClient, quizSet.id, { error: "gemini_network_error" });
+      return json({ error: "AI серверга уланишда хатолик. Интернет ёки Gemini хизмати текширинг." }, 500);
     }
 
-    const questions = (parsed.questions ?? []).filter((q) => q?.question_text);
+    // ── 5. Parse Gemini response ─────────────────────────────────
+    const rawText: string =
+      (aiData as any)?.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
+
+    if (!rawText) {
+      console.error("Empty Gemini response:", JSON.stringify(aiData).slice(0, 400));
+      await markFailed(adminClient, quizSet.id, { error: "empty_gemini_response" });
+      return json({ error: "AI бўш жавоб қайтарди. Яна уриниб кўринг." }, 500);
+    }
+
+    let parsed: { questions: unknown[] };
+    try {
+      // Strip possible markdown fences Gemini might add despite instruction
+      const clean = rawText
+        .replace(/^```[a-z]*\n?/im, "")
+        .replace(/```\s*$/m, "")
+        .trim();
+      parsed = JSON.parse(clean);
+    } catch (parseErr) {
+      console.error("JSON parse failed. Raw excerpt:", rawText.slice(0, 500));
+      await markFailed(adminClient, quizSet.id, { error: "json_parse_error", excerpt: rawText.slice(0, 200) });
+      return json({ error: "AI JSON форматини бузди. Яна уриниб кўринг." }, 500);
+    }
+
+    const questions = (parsed.questions ?? []).filter(
+      (q): q is Record<string, unknown> =>
+        !!q && typeof (q as any).question_text === "string"
+    );
+
     if (questions.length === 0) {
-      await adminClient
-        .from("quiz_sets")
-        .update({ status: "failed", ai_generation_meta: { error: "no_questions" } })
-        .eq("id", quizSet.id);
-      return json({ error: "AI returned no usable questions" }, 500);
+      await markFailed(adminClient, quizSet.id, { error: "no_valid_questions" });
+      return json({ error: "AI ягона савол ҳосил қила олмади. PDF мазмунини текширинг." }, 500);
     }
 
-    // Wipe any prior questions for this set (regen)
+    // ── 6. Save questions ────────────────────────────────────────
+    // Delete old questions (for regen support)
     await adminClient
       .from("quiz_set_questions")
       .delete()
       .eq("quiz_set_id", quizSet.id);
 
     const rows = questions.map((q, idx) => {
-      const base = {
-        quiz_set_id: quizSet.id,
-        position: idx + 1,
-        question_type: q.question_type,
+      const t = (q.question_type as string) ?? "mcq";
+      const base: Record<string, unknown> = {
+        quiz_set_id:   quizSet.id,
+        position:      idx + 1,
+        question_type: t,
         question_text: q.question_text,
-        explanation: q.explanation ?? null,
-        difficulty: q.difficulty ?? null,
-        points: typeof q.points === "number" ? q.points : 1,
-        payload: {} as Record<string, unknown>,
+        explanation:   (q.explanation as string) ?? null,
+        difficulty:    (q.difficulty as string)  ?? "medium",
+        points:        typeof q.points === "number" ? q.points : 1,
+        payload:       {} as Record<string, unknown>,
       };
-      if (q.question_type === "mcq") {
+
+      if (t === "mcq") {
         base.payload = {
-          options: Array.isArray(q.options) ? q.options.slice(0, 6) : [],
+          options:       Array.isArray(q.options) ? (q.options as unknown[]).slice(0, 6) : [],
           correct_index: typeof q.correct_index === "number" ? q.correct_index : 0,
         };
-      } else if (q.question_type === "true_false") {
+      } else if (t === "true_false") {
         base.payload = {
           correct_bool: typeof q.correct_bool === "boolean" ? q.correct_bool : true,
         };
-      } else if (q.question_type === "short_answer") {
+      } else if (t === "short_answer") {
         base.payload = {
           expected_answers: Array.isArray(q.expected_answers) ? q.expected_answers : [],
-          case_sensitive: !!q.case_sensitive,
+          case_sensitive:   !!q.case_sensitive,
         };
-      } else if (q.question_type === "drag_drop") {
-        if (q.mode === "ordering") {
+      } else if (t === "drag_drop") {
+        if ((q as any).mode === "ordering" || Array.isArray((q as any).correct_order)) {
           base.payload = {
-            mode: "ordering",
-            correct_order: Array.isArray(q.correct_order) ? q.correct_order : (q.items ?? []),
+            mode:          "ordering",
+            correct_order: Array.isArray(q.correct_order)
+              ? q.correct_order
+              : Array.isArray((q as any).items) ? (q as any).items : [],
           };
         } else {
           base.payload = {
-            mode: "matching",
+            mode:  "matching",
             pairs: Array.isArray(q.pairs) ? q.pairs : [],
           };
         }
       }
+
       return base;
     });
 
@@ -333,39 +325,59 @@ ${sourceText}
       .insert(rows);
 
     if (insertErr) {
-      console.error("Insert error", insertErr);
-      await adminClient
-        .from("quiz_sets")
-        .update({
-          status: "failed",
-          ai_generation_meta: { error: "insert_failed", detail: insertErr.message },
-        })
-        .eq("id", quizSet.id);
-      return json({ error: "Failed to save questions" }, 500);
+      console.error("DB insert error:", insertErr.message);
+      await markFailed(adminClient, quizSet.id, {
+        error:  "db_insert_failed",
+        detail: insertErr.message,
+      });
+      return json({ error: `Саволҳо сақланмади: ${insertErr.message}` }, 500);
     }
 
-    await adminClient
-      .from("quiz_sets")
-      .update({
-        status: "ready",
-        total_questions: rows.length,
-        ai_model: DEFAULT_MODEL,
-        source_text_excerpt: sourceText.slice(0, 2000),
-        ai_generation_meta: {
-          generated_at: new Date().toISOString(),
-          source_chars: extractedText.length,
-          requested: totalQ,
-          produced: rows.length,
-        },
-      })
-      .eq("id", quizSet.id);
+    // ── 7. Mark ready ────────────────────────────────────────────
+    await adminClient.from("quiz_sets").update({
+      status:              "ready",
+      total_questions:     rows.length,
+      ai_model:            GEMINI_MODEL,
+      source_text_excerpt: sourceText.slice(0, 2000),
+      ai_generation_meta: {
+        generated_at:  new Date().toISOString(),
+        source_chars:  extractedText.length,
+        requested:     totalQ,
+        produced:      rows.length,
+        model:         GEMINI_MODEL,
+      },
+    }).eq("id", quizSet.id);
 
+    console.log(`✅ Quiz ${quizSet.id}: ${rows.length} questions generated`);
     return json({ ok: true, generated: rows.length, quiz_set_id: quizSet.id });
+
   } catch (e) {
-    console.error("ai-quiz-generate fatal", e);
-    return json({ error: e instanceof Error ? e.message : "Unknown error" }, 500);
+    console.error("ai-quiz-generate fatal error:", e);
+    // Best-effort markFailed if we have a quiz_set_id in the body
+    try {
+      const bodyClone = await req.clone().json().catch(() => null);
+      if (bodyClone?.quiz_set_id) {
+        await markFailed(adminClient, bodyClone.quiz_set_id, {
+          error: "fatal",
+          detail: e instanceof Error ? e.message : String(e),
+        });
+      }
+    } catch { /* ignore */ }
+    return json({ error: e instanceof Error ? e.message : "Unknown server error" }, 500);
   }
 });
+
+// ── Helpers ──────────────────────────────────────────────────────
+async function markFailed(
+  client: ReturnType<typeof createClient>,
+  quizId: string,
+  meta: Record<string, unknown>
+) {
+  await client
+    .from("quiz_sets")
+    .update({ status: "failed", ai_generation_meta: meta })
+    .eq("id", quizId);
+}
 
 function json(obj: unknown, status = 200) {
   return new Response(JSON.stringify(obj), {

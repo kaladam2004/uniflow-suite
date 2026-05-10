@@ -1,8 +1,11 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { SmartCard, SmartTable, SmartBadge, SmartStatCard } from "@/components/smart";
-import { DoorOpen, BedDouble, Building2, UserCheck, Zap } from "lucide-react";
+import {
+  DoorOpen, BedDouble, Building2, UserCheck, Zap, Plus,
+  Search, Pencil, Trash2, ChevronLeft, ChevronRight, Loader2,
+  X, Check,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -11,48 +14,73 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useAuth } from "@/contexts/AuthContext";
 import { confirmDialog } from "@/lib/confirmDialog";
 import { toast } from "sonner";
+import { cn } from "@/lib/utils";
 
-const BED_STATUS_LABEL: Record<string, string> = {
-  free:        "Холӣ",
-  occupied:    "Банд",
-  reserved:    "Захира",
-  maintenance: "Таъмир",
+/* ── Bed status config ──────────────────────────────────────── */
+const BED_STATUS: Record<string, { label: string; bg: string; text: string; dot: string }> = {
+  free:        { label: "Холӣ",   bg: "bg-emerald-50",  text: "text-emerald-700", dot: "bg-emerald-400" },
+  occupied:    { label: "Банд",   bg: "bg-rose-50",     text: "text-rose-700",    dot: "bg-rose-400"    },
+  reserved:    { label: "Захира", bg: "bg-amber-50",    text: "text-amber-700",   dot: "bg-amber-400"   },
+  maintenance: { label: "Таъмир", bg: "bg-gray-100",    text: "text-gray-600",    dot: "bg-gray-400"    },
 };
 
-const BED_STATUS_VARIANT: Record<string, "success" | "danger" | "warn" | "neutral"> = {
-  free:        "success",
-  occupied:    "danger",
-  reserved:    "warn",
-  maintenance: "neutral",
-};
+function BedDot({ status }: { status: string }) {
+  const cfg = BED_STATUS[status] ?? BED_STATUS.free;
+  return (
+    <span title={cfg.label} className={cn("inline-block w-5 h-5 rounded-md border-2 border-white shadow-sm", cfg.dot)} />
+  );
+}
+
+function StatusPill({ status }: { status: string }) {
+  const cfg = BED_STATUS[status] ?? BED_STATUS.free;
+  return (
+    <span className={cn("inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold", cfg.bg, cfg.text)}>
+      <span className={cn("w-1.5 h-1.5 rounded-full", cfg.dot)} />
+      {cfg.label}
+    </span>
+  );
+}
+
+/* ── Stat card ──────────────────────────────────────────────── */
+function StatCard({ label, value, icon: Icon, color }: { label: string; value: number; icon: any; color: string }) {
+  return (
+    <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 flex items-center gap-4">
+      <div className={cn("w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0", color)}>
+        <Icon className="h-5 w-5 text-white" />
+      </div>
+      <div>
+        <p className="text-2xl font-bold text-gray-800 leading-none">{value}</p>
+        <p className="text-xs text-gray-400 mt-1 font-medium">{label}</p>
+      </div>
+    </div>
+  );
+}
 
 export default function DormitoryRoomsPage() {
   const { hasAnyRole } = useAuth();
   const qc = useQueryClient();
   const canManage = hasAnyRole(["super_admin", "rector", "dormitory_manager"]);
-  const [search, setSearch] = useState("");
-  const [dormFilter, setDormFilter] = useState("all");
-  const [page, setPage] = useState(1);
-  const [roomDialogOpen, setRoomDialogOpen] = useState(false);
-  const [roomEditing, setRoomEditing] = useState<any | null>(null);
-  const [roomForm, setRoomForm] = useState({ dormitory_id: "", room_number: "", floor: "", capacity: "2", notes: "" });
-  const [bedDialogOpen, setBedDialogOpen] = useState(false);
-  const [bedRoom, setBedRoom] = useState<any | null>(null);
-  const [bedNumber, setBedNumber] = useState("");
-  const [bedStatus, setBedStatus] = useState("free");
-  const [editingBed, setEditingBed] = useState<any | null>(null);
-  const pageSize = 10;
 
+  const [search,         setSearch]         = useState("");
+  const [dormFilter,     setDormFilter]     = useState("all");
+  const [page,           setPage]           = useState(1);
+  const [roomDialogOpen, setRoomDialogOpen] = useState(false);
+  const [roomEditing,    setRoomEditing]    = useState<any | null>(null);
+  const [roomForm,       setRoomForm]       = useState({ dormitory_id: "", room_number: "", floor: "", capacity: "2", notes: "" });
+  const [bedDialogOpen,  setBedDialogOpen]  = useState(false);
+  const [bedRoom,        setBedRoom]        = useState<any | null>(null);
+  const [bedNumber,      setBedNumber]      = useState("");
+  const [bedStatus,      setBedStatus]      = useState("free");
+  const [editingBed,     setEditingBed]     = useState<any | null>(null);
+  const pageSize = 12;
+
+  /* ── Queries ─────────────────────────────────────────────── */
   const { data: rooms = [], isLoading } = useQuery({
     queryKey: ["dorm-rooms"],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("dorm_rooms")
-        .select(`
-          id, room_number, floor, capacity, notes, dormitory_id,
-          dormitories(name),
-          dorm_beds(id, status)
-        `)
+        .select(`id, room_number, floor, capacity, notes, dormitory_id, dormitories(name), dorm_beds(id, status)`)
         .order("room_number");
       if (error) throw error;
       return (data ?? []) as any[];
@@ -62,93 +90,61 @@ export default function DormitoryRoomsPage() {
   const { data: dormitories = [] } = useQuery({
     queryKey: ["dormitories-select"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("dormitories")
-        .select("id, name")
-        .eq("is_active", true)
-        .is("deleted_at", null)
-        .order("name");
+      const { data, error } = await supabase.from("dormitories").select("id, name").eq("is_active", true).is("deleted_at", null).order("name");
       if (error) throw error;
       return data ?? [];
     },
   });
 
-  // Separate live query for beds in the open dialog — always fresh
   const { data: dialogBeds = [] } = useQuery({
     queryKey: ["dorm-beds-dialog", bedRoom?.id],
     enabled: !!bedRoom?.id && bedDialogOpen,
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("dorm_beds")
-        .select("id, bed_number, status")
-        .eq("room_id", bedRoom!.id)
-        .order("bed_number");
+      const { data, error } = await supabase.from("dorm_beds").select("id, bed_number, status").eq("room_id", bedRoom!.id).order("bed_number");
       if (error) throw error;
       return (data ?? []) as any[];
     },
   });
 
+  /* ── Stats ───────────────────────────────────────────────── */
   const stats = {
     totalRooms:   rooms.length,
-    totalBeds:    rooms.reduce((acc, r) => acc + (r.dorm_beds?.length || 0), 0),
-    freeBeds:     rooms.reduce((acc, r) => acc + (r.dorm_beds?.filter((b: any) => b.status === "free").length || 0), 0),
-    occupiedBeds: rooms.reduce((acc, r) => acc + (r.dorm_beds?.filter((b: any) => b.status === "occupied").length || 0), 0),
+    totalBeds:    rooms.reduce((a, r) => a + (r.dorm_beds?.length || 0), 0),
+    freeBeds:     rooms.reduce((a, r) => a + (r.dorm_beds?.filter((b: any) => b.status === "free").length || 0), 0),
+    occupiedBeds: rooms.reduce((a, r) => a + (r.dorm_beds?.filter((b: any) => b.status === "occupied").length || 0), 0),
   };
 
+  /* ── Filter ──────────────────────────────────────────────── */
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return rooms
       .filter((r: any) => dormFilter === "all" || r.dormitory_id === dormFilter)
-      .filter((r: any) =>
-        !q ||
-        String(r.room_number ?? "").toLowerCase().includes(q) ||
-        String(r.dormitories?.name ?? "").toLowerCase().includes(q)
-      );
+      .filter((r: any) => !q || String(r.room_number ?? "").toLowerCase().includes(q) || String(r.dormitories?.name ?? "").toLowerCase().includes(q));
   }, [rooms, search, dormFilter]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
-  const pagedRows = filtered.slice((page - 1) * pageSize, page * pageSize);
+  const pagedRows  = filtered.slice((page - 1) * pageSize, page * pageSize);
 
+  /* ── Invalidate ──────────────────────────────────────────── */
   const invalidateRooms = () => {
     qc.invalidateQueries({ queryKey: ["dorm-rooms"] });
     qc.invalidateQueries({ queryKey: ["dorm-bed-stats"] });
   };
 
+  /* ── Mutations ───────────────────────────────────────────── */
   const createRoom = useMutation({
     mutationFn: async () => {
       if (!roomForm.dormitory_id) throw new Error("Хобгоҳро интихоб кунед");
       if (!roomForm.room_number.trim()) throw new Error("Рақами ҳуҷра ҳатмист");
       const capacity = Number(roomForm.capacity);
-      const floor = roomForm.floor ? Number(roomForm.floor) : null;
-      if (!Number.isFinite(capacity) || capacity <= 0) throw new Error("Иқтидор нодуруст аст");
-
-      const { data: newRoom, error } = await supabase
-        .from("dorm_rooms")
-        .insert({
-          dormitory_id: roomForm.dormitory_id,
-          room_number: roomForm.room_number.trim(),
-          floor,
-          capacity,
-          notes: roomForm.notes.trim() || null,
-        } as any)
-        .select("id")
-        .single();
+      const floor    = roomForm.floor ? Number(roomForm.floor) : null;
+      const { data: newRoom, error } = await supabase.from("dorm_rooms").insert({ dormitory_id: roomForm.dormitory_id, room_number: roomForm.room_number.trim(), floor, capacity, notes: roomForm.notes.trim() || null } as any).select("id").single();
       if (error) throw error;
-
-      // Auto-create beds based on capacity
-      const beds = Array.from({ length: capacity }, (_, i) => ({
-        room_id: newRoom.id,
-        bed_number: String(i + 1),
-        status: "free" as const,
-      }));
+      const beds = Array.from({ length: capacity }, (_, i) => ({ room_id: newRoom.id, bed_number: String(i + 1), status: "free" as const }));
       const { error: bedError } = await supabase.from("dorm_beds").insert(beds as any);
       if (bedError) throw bedError;
     },
-    onSuccess: () => {
-      invalidateRooms();
-      setRoomDialogOpen(false);
-      toast.success(`Ҳуҷра ва катҳо илова шуданд`);
-    },
+    onSuccess: () => { invalidateRooms(); setRoomDialogOpen(false); toast.success("Ҳуҷра ва катҳо илова шуданд"); },
     onError: (e: any) => toast.error(e.message),
   });
 
@@ -156,29 +152,13 @@ export default function DormitoryRoomsPage() {
     mutationFn: async () => {
       if (!roomEditing) return;
       const capacity = Number(roomForm.capacity);
-      const floor = roomForm.floor ? Number(roomForm.floor) : null;
+      const floor    = roomForm.floor ? Number(roomForm.floor) : null;
       if (!roomForm.room_number.trim()) throw new Error("Рақами ҳуҷра ҳатмист");
-      if (!Number.isFinite(capacity) || capacity <= 0) throw new Error("Иқтидор нодуруст аст");
-      const { error } = await supabase
-        .from("dorm_rooms")
-        .update({
-          dormitory_id: roomForm.dormitory_id,
-          room_number: roomForm.room_number.trim(),
-          floor,
-          capacity,
-          notes: roomForm.notes.trim() || null,
-        } as any)
-        .eq("id", roomEditing.id);
+      const { error } = await supabase.from("dorm_rooms").update({ dormitory_id: roomForm.dormitory_id, room_number: roomForm.room_number.trim(), floor, capacity, notes: roomForm.notes.trim() || null } as any).eq("id", roomEditing.id);
       if (error) throw error;
-
-      // If capacity changed and room has no beds yet, auto-create them
       const existingBeds = roomEditing.dorm_beds?.length ?? 0;
       if (existingBeds === 0) {
-        const beds = Array.from({ length: capacity }, (_, i) => ({
-          room_id: roomEditing.id,
-          bed_number: String(i + 1),
-          status: "free" as const,
-        }));
+        const beds = Array.from({ length: capacity }, (_, i) => ({ room_id: roomEditing.id, bed_number: String(i + 1), status: "free" as const }));
         await supabase.from("dorm_beds").insert(beds as any);
       }
     },
@@ -187,10 +167,7 @@ export default function DormitoryRoomsPage() {
   });
 
   const deleteRoom = useMutation({
-    mutationFn: async (id: string) => {
-      const { error } = await supabase.from("dorm_rooms").delete().eq("id", id);
-      if (error) throw error;
-    },
+    mutationFn: async (id: string) => { const { error } = await supabase.from("dorm_rooms").delete().eq("id", id); if (error) throw error; },
     onSuccess: () => { invalidateRooms(); toast.success("Ҳуҷра ҳазф шуд"); },
     onError: (e: any) => toast.error(e.message),
   });
@@ -200,26 +177,17 @@ export default function DormitoryRoomsPage() {
       if (!bedRoom?.id) throw new Error("Ҳуҷра интихоб нашудааст");
       if (!bedNumber.trim()) throw new Error("Рақами кат ҳатмист");
       if (editingBed) {
-        const { error } = await supabase
-          .from("dorm_beds")
-          .update({ bed_number: bedNumber.trim(), status: bedStatus as any } as any)
-          .eq("id", editingBed.id);
+        const { error } = await supabase.from("dorm_beds").update({ bed_number: bedNumber.trim(), status: bedStatus as any } as any).eq("id", editingBed.id);
         if (error) throw error;
       } else {
-        const { error } = await supabase.from("dorm_beds").insert({
-          room_id: bedRoom.id,
-          bed_number: bedNumber.trim(),
-          status: bedStatus as any,
-        } as any);
+        const { error } = await supabase.from("dorm_beds").insert({ room_id: bedRoom.id, bed_number: bedNumber.trim(), status: bedStatus as any } as any);
         if (error) throw error;
       }
     },
     onSuccess: () => {
       invalidateRooms();
       qc.invalidateQueries({ queryKey: ["dorm-beds-dialog", bedRoom?.id] });
-      setEditingBed(null);
-      setBedNumber("");
-      setBedStatus("free");
+      setEditingBed(null); setBedNumber(""); setBedStatus("free");
       toast.success("Кат сабт шуд");
     },
     onError: (e: any) => toast.error(e.message),
@@ -227,23 +195,20 @@ export default function DormitoryRoomsPage() {
 
   const autoFillAllBeds = useMutation({
     mutationFn: async () => {
-      const roomsWithoutBeds = rooms.filter((r: any) => !r.dorm_beds || r.dorm_beds.length === 0);
-      if (roomsWithoutBeds.length === 0) throw new Error("Тамоми ҳуҷраҳо аллакай катдор ҳастанд");
+      const incomplete = rooms.filter((r: any) => (r.dorm_beds?.length ?? 0) < Number(r.capacity || 2));
+      if (incomplete.length === 0) throw new Error("Тамоми ҳуҷраҳо аллакай катдор ҳастанд");
       const bedsToInsert: any[] = [];
-      for (const r of roomsWithoutBeds) {
+      for (const r of incomplete) {
         const cap = Number(r.capacity) || 2;
-        for (let i = 1; i <= cap; i++) {
-          bedsToInsert.push({ room_id: r.id, bed_number: String(i), status: "free" });
-        }
+        const existing = r.dorm_beds?.length ?? 0;
+        for (let i = existing + 1; i <= cap; i++) bedsToInsert.push({ room_id: r.id, bed_number: String(i), status: "free" });
       }
+      if (bedsToInsert.length === 0) throw new Error("Тамоми ҳуҷраҳо аллакай катдор ҳастанд");
       const { error } = await supabase.from("dorm_beds").insert(bedsToInsert as any);
       if (error) throw error;
-      return roomsWithoutBeds.length;
+      return incomplete.length;
     },
-    onSuccess: (count) => {
-      invalidateRooms();
-      toast.success(`${count} та ҳуҷрага катҳо автоматик илова шуд`);
-    },
+    onSuccess: (count) => { invalidateRooms(); toast.success(`Ба ${count} ҳуҷра катҳо автоматик илова шуданд`); },
     onError: (e: any) => toast.error(e.message),
   });
 
@@ -261,197 +226,252 @@ export default function DormitoryRoomsPage() {
     onError: (e: any) => toast.error(e.message),
   });
 
+  const hasIncomplete = rooms.some((r: any) => (r.dorm_beds?.length ?? 0) < Number(r.capacity || 2));
+
+  /* ── UI ──────────────────────────────────────────────────── */
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-3">
-        <Building2 className="h-6 w-6 text-primary" />
-        <h1 className="text-2xl font-bold">Идораи фонд ва заминаи моддӣ</h1>
+
+      {/* ── Header ── */}
+      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+        <div className="h-2 bg-gradient-to-r from-[#1e3a8a] to-[#3b82f6]" />
+        <div className="px-6 py-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-[#1e3a8a] flex items-center justify-center">
+              <DoorOpen className="h-5 w-5 text-white" />
+            </div>
+            <div>
+              <h1 className="text-xl font-bold text-gray-800">Ҳуҷраҳои хобгоҳ</h1>
+              <p className="text-xs text-gray-400 mt-0.5">Идоракунии ҳуҷраҳо ва ҷойҳо</p>
+            </div>
+          </div>
+          {canManage && (
+            <div className="flex gap-2 flex-wrap">
+              {hasIncomplete && (
+                <Button variant="outline" size="sm" className="gap-2 text-amber-600 border-amber-200 hover:bg-amber-50" onClick={() => autoFillAllBeds.mutate()} disabled={autoFillAllBeds.isPending}>
+                  {autoFillAllBeds.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Zap className="h-4 w-4" />}
+                  Катҳоро пур кун
+                </Button>
+              )}
+              <Button size="sm" className="gap-2 bg-[#1e3a8a] hover:bg-[#1e4096]" onClick={() => { setRoomEditing(null); setRoomForm({ dormitory_id: "", room_number: "", floor: "", capacity: "2", notes: "" }); setRoomDialogOpen(true); }}>
+                <Plus className="h-4 w-4" /> Ҳуҷраи нав
+              </Button>
+            </div>
+          )}
+        </div>
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <SmartStatCard label="Ҳамаи ҳуҷраҳо"  value={stats.totalRooms}   icon={DoorOpen}  tone="blue" />
-        <SmartStatCard label="Ҳамаи ҷойҳо"     value={stats.totalBeds}   icon={BedDouble} tone="neutral" />
-        <SmartStatCard label="Ҷойҳои холӣ"     value={stats.freeBeds}   icon={BedDouble} tone="green" />
-        <SmartStatCard label="Ишғолшуда"        value={stats.occupiedBeds} icon={UserCheck} tone="rose" />
+      {/* ── Stats ── */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <StatCard label="Ҳамаи ҳуҷраҳо" value={stats.totalRooms}   icon={DoorOpen}  color="bg-[#1e3a8a]" />
+        <StatCard label="Ҳамаи ҷойҳо"    value={stats.totalBeds}   icon={BedDouble} color="bg-slate-500"  />
+        <StatCard label="Ҷойҳои холӣ"    value={stats.freeBeds}    icon={BedDouble} color="bg-emerald-500" />
+        <StatCard label="Ишғолшуда"       value={stats.occupiedBeds}icon={UserCheck} color="bg-rose-500"   />
       </div>
 
-      <div className="flex flex-col lg:flex-row gap-3 lg:items-center lg:justify-between">
-        <div className="flex flex-col sm:flex-row gap-2">
+      {/* ── Filters ── */}
+      <div className="flex flex-col sm:flex-row gap-3">
+        <div className="relative flex-1 max-w-xs">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
           <Input
-            className="h-9 w-full sm:w-64"
+            className="pl-9 h-9 bg-white border-gray-200 rounded-xl"
             placeholder="Ҷустуҷӯи ҳуҷра..."
             value={search}
             onChange={(e) => { setSearch(e.target.value); setPage(1); }}
           />
-          <Select value={dormFilter} onValueChange={(v) => { setDormFilter(v); setPage(1); }}>
-            <SelectTrigger className="h-9 w-full sm:w-56">
-              <SelectValue placeholder="Ҳамаи хобгоҳҳо" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Ҳамаи хобгоҳҳо</SelectItem>
-              {dormitories.map((d: any) => (
-                <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
         </div>
-        {canManage && (
-          <div className="flex gap-2">
-            {rooms.some((r: any) => !r.dorm_beds || r.dorm_beds.length === 0) && (
-              <Button
-                variant="outline"
-                onClick={() => autoFillAllBeds.mutate()}
-                disabled={autoFillAllBeds.isPending}
-                title="Ҳуҷраҳое, ки кат надоранд, автоматик тўлдириш"
-              >
-                <Zap className="h-4 w-4 mr-1 text-amber-500" />
-                Катҳоро автоматик илова кун
-              </Button>
-            )}
-            <Button
-              onClick={() => {
-                setRoomEditing(null);
-                setRoomForm({ dormitory_id: "", room_number: "", floor: "", capacity: "2", notes: "" });
-                setRoomDialogOpen(true);
-              }}
-            >
-              + Ҳуҷраи нав
-            </Button>
-          </div>
-        )}
+        <Select value={dormFilter} onValueChange={(v) => { setDormFilter(v); setPage(1); }}>
+          <SelectTrigger className="h-9 w-full sm:w-56 rounded-xl bg-white border-gray-200">
+            <SelectValue placeholder="Ҳамаи хобгоҳҳо" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Ҳамаи хобгоҳҳо</SelectItem>
+            {dormitories.map((d: any) => (
+              <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
 
-      <SmartCard title="Фонди ҳуҷраҳо" number="01">
-        <SmartTable
-          rows={pagedRows}
-          rowKey={(r) => r.id}
-          emptyMessage={isLoading ? "Боргузорӣ…" : "Маълумот ёфт нашуд"}
-          columns={[
-            { key: "dorm",  header: "Хобгоҳ",   render: (r) => r.dormitories?.name || "—" },
-            { key: "room",  header: "Ҳуҷра",     width: "100px", render: (r) => <span className="font-bold text-sm">№ {r.room_number}</span> },
-            { key: "floor", header: "Қават",     width: "80px",  numeric: true, render: (r) => r.floor || "—" },
-            {
-              key: "cap",
-              header: "Иқтидор",
-              width: "110px",
-              render: (r) => (
-                <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${r.capacity === 2 ? "bg-blue-50 text-blue-700" : "bg-violet-50 text-violet-700"}`}>
-                  {r.capacity}-нафара
-                </span>
-              ),
-            },
-            {
-              key: "beds",
-              header: "Ҳолати ҷойҳо",
-              width: "150px",
-              render: (r) => {
-                const total = r.dorm_beds?.length || 0;
-                const free  = r.dorm_beds?.filter((b: any) => b.status === "free").length || 0;
-                return (
-                  <SmartBadge variant={free > 0 ? "success" : "danger"}>
-                    {total - free} / {total} банд
-                  </SmartBadge>
-                );
-              },
-            },
-            { key: "notes", header: "Изоҳот", render: (r) => <span className="text-xs text-muted-foreground italic">{r.notes || "—"}</span> },
-            {
-              key: "actions",
-              header: "Амал",
-              width: "220px",
-              render: (r) =>
-                canManage ? (
-                  <div className="flex gap-2">
+      {/* ── Room grid ── */}
+      {isLoading ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+          {Array.from({ length: 8 }).map((_, i) => (
+            <div key={i} className="bg-white rounded-2xl border border-gray-100 p-5 animate-pulse">
+              <div className="h-4 bg-gray-100 rounded w-1/2 mb-3" />
+              <div className="h-3 bg-gray-100 rounded w-3/4 mb-4" />
+              <div className="flex gap-2 mb-4">{Array.from({ length: 2 }).map((_, j) => <div key={j} className="w-6 h-6 bg-gray-100 rounded-md" />)}</div>
+              <div className="h-2 bg-gray-100 rounded w-full" />
+            </div>
+          ))}
+        </div>
+      ) : pagedRows.length === 0 ? (
+        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-16 text-center">
+          <DoorOpen className="h-12 w-12 text-gray-200 mx-auto mb-3" />
+          <p className="text-sm font-medium text-gray-400">Ҳуҷра ёфт нашуд</p>
+          {canManage && (
+            <Button size="sm" className="mt-4 bg-[#1e3a8a] hover:bg-[#1e4096]" onClick={() => { setRoomEditing(null); setRoomForm({ dormitory_id: "", room_number: "", floor: "", capacity: "2", notes: "" }); setRoomDialogOpen(true); }}>
+              <Plus className="h-4 w-4 mr-1" /> Ҳуҷраи нав илова кун
+            </Button>
+          )}
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+          {pagedRows.map((r: any) => {
+            const beds     = r.dorm_beds ?? [];
+            const total    = beds.length;
+            const free     = beds.filter((b: any) => b.status === "free").length;
+            const occupied = beds.filter((b: any) => b.status === "occupied").length;
+            const pct      = total > 0 ? Math.round((occupied / total) * 100) : 0;
+            const isFullyOccupied = total > 0 && free === 0;
+
+            return (
+              <div key={r.id} className="bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-md transition-shadow group flex flex-col">
+                {/* Card header */}
+                <div className="px-5 pt-5 pb-3 border-b border-gray-50">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-center gap-2.5">
+                      <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold text-sm flex-shrink-0", isFullyOccupied ? "bg-rose-500" : "bg-[#1e3a8a]")}>
+                        {r.room_number}
+                      </div>
+                      <div>
+                        <p className="text-[11px] text-gray-400 font-medium">{r.dormitories?.name ?? "—"}</p>
+                        <div className="flex items-center gap-1.5 mt-0.5">
+                          {r.floor != null && (
+                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-gray-100 text-gray-500 font-medium">{r.floor}-қ.</span>
+                          )}
+                          <span className={cn("text-[10px] px-1.5 py-0.5 rounded font-medium", r.capacity === 2 ? "bg-blue-50 text-blue-600" : "bg-violet-50 text-violet-600")}>
+                            {r.capacity}-нафара
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                    {/* Occupancy badge */}
+                    <span className={cn("text-[11px] font-bold px-2 py-0.5 rounded-full flex-shrink-0", isFullyOccupied ? "bg-rose-50 text-rose-600" : free > 0 ? "bg-emerald-50 text-emerald-600" : "bg-gray-100 text-gray-500")}>
+                      {occupied}/{total}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Bed slots visual */}
+                <div className="px-5 py-4 flex-1">
+                  {total === 0 ? (
+                    <div className="flex items-center gap-2 py-2">
+                      <div className="flex-1 h-px bg-gray-100" />
+                      <span className="text-[10px] text-gray-300 font-medium">Кат илова нашудааст</span>
+                      <div className="flex-1 h-px bg-gray-100" />
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      <div className="flex gap-1.5 flex-wrap">
+                        {beds.map((b: any) => <BedDot key={b.id} status={b.status} />)}
+                      </div>
+                      {/* Progress bar */}
+                      <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
+                        <div
+                          className={cn("h-full rounded-full transition-all", pct === 100 ? "bg-rose-400" : pct > 60 ? "bg-amber-400" : "bg-emerald-400")}
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                      <p className="text-[10px] text-gray-400">{free} холӣ · {occupied} банд · {pct}% ишғол</p>
+                    </div>
+                  )}
+                  {r.notes && (
+                    <p className="mt-2 text-[10px] text-gray-400 italic line-clamp-1">{r.notes}</p>
+                  )}
+                </div>
+
+                {/* Actions */}
+                {canManage && (
+                  <div className="px-5 pb-4 flex gap-2 border-t border-gray-50 pt-3">
                     <Button
                       size="sm"
                       variant="outline"
+                      className="flex-1 h-8 text-xs rounded-lg"
+                      onClick={() => {
+                        setBedRoom(r); setBedDialogOpen(true);
+                        setEditingBed(null); setBedNumber(""); setBedStatus("free");
+                      }}
+                    >
+                      <BedDouble className="h-3.5 w-3.5 mr-1" /> Катҳо
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="h-8 w-8 p-0 rounded-lg"
                       onClick={() => {
                         setRoomEditing(r);
-                        setRoomForm({
-                          dormitory_id: r.dormitory_id,
-                          room_number: String(r.room_number ?? ""),
-                          floor: r.floor == null ? "" : String(r.floor),
-                          capacity: String(r.capacity ?? 1),
-                          notes: r.notes ?? "",
-                        });
+                        setRoomForm({ dormitory_id: r.dormitory_id, room_number: String(r.room_number ?? ""), floor: r.floor == null ? "" : String(r.floor), capacity: String(r.capacity ?? 2), notes: r.notes ?? "" });
                         setRoomDialogOpen(true);
                       }}
                     >
-                      Таҳрир
+                      <Pencil className="h-3.5 w-3.5" />
                     </Button>
                     <Button
                       size="sm"
                       variant="outline"
-                      onClick={() => {
-                        setBedRoom(r);
-                        setBedDialogOpen(true);
-                        setEditingBed(null);
-                        setBedNumber("");
-                        setBedStatus("free");
-                      }}
-                    >
-                      Катҳо
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="text-destructive"
-                      onClick={async () => {
-                        const occupied = r.dorm_beds?.some((b: any) => b.status === "occupied");
-                        if (occupied) { toast.error("Ҳуҷрае, ки сокин дорад, нест карда намешавад"); return; }
-                        if (await confirmDialog("Ин ҳуҷра нест карда шавад?")) {
-                          deleteRoom.mutate(r.id);
-                        }
-                      }}
+                      className="h-8 w-8 p-0 rounded-lg text-rose-500 hover:text-rose-600 hover:bg-rose-50 hover:border-rose-200"
                       disabled={deleteRoom.isPending}
+                      onClick={async () => {
+                        const occupiedBed = r.dorm_beds?.some((b: any) => b.status === "occupied");
+                        if (occupiedBed) { toast.error("Ҳуҷрае, ки сокин дорад, нест карда намешавад"); return; }
+                        if (await confirmDialog("Ин ҳуҷра нест карда шавад?")) deleteRoom.mutate(r.id);
+                      }}
                     >
-                      Хориҷ
+                      <Trash2 className="h-3.5 w-3.5" />
                     </Button>
                   </div>
-                ) : null,
-            },
-          ]}
-        />
-        <div className="mt-3 flex items-center justify-between text-xs text-muted-foreground">
-          <span>Саҳифа {page} / {totalPages}</span>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* ── Pagination ── */}
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between">
+          <p className="text-xs text-gray-400">{filtered.length} та ҳуҷра · Саҳифа {page} / {totalPages}</p>
           <div className="flex gap-2">
-            <Button size="sm" variant="outline" disabled={page === 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>Пеш</Button>
-            <Button size="sm" variant="outline" disabled={page >= totalPages} onClick={() => setPage((p) => Math.min(totalPages, p + 1))}>Баъд</Button>
+            <Button size="sm" variant="outline" className="rounded-lg" disabled={page === 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
+              <ChevronLeft className="h-4 w-4" />
+            </Button>
+            <Button size="sm" variant="outline" className="rounded-lg" disabled={page >= totalPages} onClick={() => setPage((p) => Math.min(totalPages, p + 1))}>
+              <ChevronRight className="h-4 w-4" />
+            </Button>
           </div>
         </div>
-      </SmartCard>
+      )}
 
-      {/* ── Room dialog ───────────────────────────────────────── */}
+      {/* ── Room dialog ── */}
       <Dialog open={roomDialogOpen} onOpenChange={setRoomDialogOpen}>
-        <DialogContent>
+        <DialogContent className="rounded-2xl max-w-md">
           <DialogHeader>
-            <DialogTitle>{roomEditing ? "Таҳрири ҳуҷра" : "Иловаи ҳуҷра"}</DialogTitle>
+            <DialogTitle>{roomEditing ? "Таҳрири ҳуҷра" : "Ҳуҷраи нав"}</DialogTitle>
           </DialogHeader>
-          <div className="space-y-3">
-            <div className="space-y-1">
-              <Label>Хобгоҳ *</Label>
+          <div className="space-y-4 pt-1">
+            <div>
+              <Label className="text-xs text-gray-500 font-semibold">Хобгоҳ *</Label>
               <Select value={roomForm.dormitory_id} onValueChange={(v) => setRoomForm((p) => ({ ...p, dormitory_id: v }))}>
-                <SelectTrigger><SelectValue placeholder="Хобгоҳро интихоб кунед" /></SelectTrigger>
+                <SelectTrigger className="mt-1 rounded-lg"><SelectValue placeholder="Хобгоҳро интихоб кунед" /></SelectTrigger>
                 <SelectContent>
-                  {dormitories.map((d: any) => (
-                    <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>
-                  ))}
+                  {dormitories.map((d: any) => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
-            <div className="grid grid-cols-3 gap-2">
-              <div className="space-y-1">
-                <Label>Ҳуҷра *</Label>
-                <Input value={roomForm.room_number} onChange={(e) => setRoomForm((p) => ({ ...p, room_number: e.target.value }))} />
+            <div className="grid grid-cols-3 gap-3">
+              <div>
+                <Label className="text-xs text-gray-500 font-semibold">Рақам *</Label>
+                <Input className="mt-1 h-9 rounded-lg" value={roomForm.room_number} onChange={(e) => setRoomForm((p) => ({ ...p, room_number: e.target.value }))} placeholder="101" />
               </div>
-              <div className="space-y-1">
-                <Label>Қават</Label>
-                <Input type="number" value={roomForm.floor} onChange={(e) => setRoomForm((p) => ({ ...p, floor: e.target.value }))} />
+              <div>
+                <Label className="text-xs text-gray-500 font-semibold">Қават</Label>
+                <Input className="mt-1 h-9 rounded-lg" type="number" min={1} value={roomForm.floor} onChange={(e) => setRoomForm((p) => ({ ...p, floor: e.target.value }))} placeholder="1" />
               </div>
-              <div className="space-y-1">
-                <Label>Иқтидор *</Label>
+              <div>
+                <Label className="text-xs text-gray-500 font-semibold">Иқтидор *</Label>
                 <Select value={roomForm.capacity} onValueChange={(v) => setRoomForm((p) => ({ ...p, capacity: v }))}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="mt-1 h-9 rounded-lg"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="2">2 нафара</SelectItem>
                     <SelectItem value="4">4 нафара</SelectItem>
@@ -459,117 +479,113 @@ export default function DormitoryRoomsPage() {
                 </Select>
               </div>
             </div>
-            <div className="space-y-1">
-              <Label>Изоҳ</Label>
-              <Input value={roomForm.notes} onChange={(e) => setRoomForm((p) => ({ ...p, notes: e.target.value }))} />
+            <div>
+              <Label className="text-xs text-gray-500 font-semibold">Изоҳ</Label>
+              <Input className="mt-1 h-9 rounded-lg" value={roomForm.notes} onChange={(e) => setRoomForm((p) => ({ ...p, notes: e.target.value }))} placeholder="Иловагӣ..." />
             </div>
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setRoomDialogOpen(false)}>Бекор</Button>
-            <Button
-              onClick={() => roomEditing ? updateRoom.mutate() : createRoom.mutate()}
-              disabled={createRoom.isPending || updateRoom.isPending}
-            >
+          <DialogFooter className="gap-2">
+            <Button variant="outline" className="rounded-lg" onClick={() => setRoomDialogOpen(false)}>Бекор</Button>
+            <Button className="rounded-lg bg-[#1e3a8a] hover:bg-[#1e4096]" onClick={() => roomEditing ? updateRoom.mutate() : createRoom.mutate()} disabled={createRoom.isPending || updateRoom.isPending}>
+              {(createRoom.isPending || updateRoom.isPending) ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4 mr-1" />}
               Сабт
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      {/* ── Beds dialog ───────────────────────────────────────── */}
+      {/* ── Beds dialog ── */}
       <Dialog open={bedDialogOpen} onOpenChange={(open) => { if (!open) { setBedDialogOpen(false); setEditingBed(null); setBedNumber(""); setBedStatus("free"); } }}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="rounded-2xl max-w-lg">
           <DialogHeader>
-            <DialogTitle>Идораи катҳо — Ҳуҷраи {bedRoom?.room_number}</DialogTitle>
+            <DialogTitle>
+              <span className="flex items-center gap-2">
+                <BedDouble className="h-5 w-5 text-[#1e3a8a]" />
+                Ҳуҷра №{bedRoom?.room_number} — катҳо
+              </span>
+            </DialogTitle>
           </DialogHeader>
-          <div className="space-y-3">
-            {canManage && (
-              <div className="grid grid-cols-3 gap-2 p-3 rounded-md bg-muted/30 border">
-                <div className="space-y-1">
-                  <Label>Рақами кат *</Label>
-                  <Input value={bedNumber} onChange={(e) => setBedNumber(e.target.value)} placeholder="масалан A1" />
-                </div>
-                <div className="space-y-1">
-                  <Label>Ҳолат</Label>
-                  <Select value={bedStatus} onValueChange={setBedStatus}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="free">Холӣ</SelectItem>
-                      <SelectItem value="occupied">Банд</SelectItem>
-                      <SelectItem value="reserved">Захира</SelectItem>
-                      <SelectItem value="maintenance">Таъмир</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="flex items-end">
-                  <Button onClick={() => saveBed.mutate()} disabled={saveBed.isPending || !bedNumber.trim()} className="w-full">
-                    {editingBed ? "Навсозӣ" : "Илова"}
-                  </Button>
-                </div>
-              </div>
-            )}
 
-            <div className="rounded-md border overflow-hidden">
-              <table className="w-full text-sm">
-                <thead className="bg-muted/50">
-                  <tr>
-                    <th className="text-left p-2 font-medium">Кат</th>
-                    <th className="text-left p-2 font-medium">Ҳолат</th>
-                    {canManage && <th className="text-right p-2 font-medium">Амал</th>}
-                  </tr>
-                </thead>
-                <tbody>
-                  {dialogBeds.length === 0 ? (
-                    <tr>
-                      <td colSpan={canManage ? 3 : 2} className="p-4 text-center text-xs text-muted-foreground">
-                        Кате илова нашудааст
-                      </td>
-                    </tr>
-                  ) : (
-                    dialogBeds.map((b: any) => (
-                      <tr key={b.id} className="border-t">
-                        <td className="p-2 font-mono font-bold">{b.bed_number}</td>
-                        <td className="p-2">
-                          <SmartBadge variant={BED_STATUS_VARIANT[b.status] ?? "neutral"}>
-                            {BED_STATUS_LABEL[b.status] ?? b.status}
-                          </SmartBadge>
-                        </td>
-                        {canManage && (
-                          <td className="p-2 text-right">
-                            <div className="inline-flex gap-1">
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() => { setEditingBed(b); setBedNumber(b.bed_number); setBedStatus(b.status); }}
-                              >
-                                Таҳрир
-                              </Button>
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                className="text-destructive"
-                                disabled={deleteBed.isPending}
-                                onClick={async () => {
-                                  if (b.status === "occupied") { toast.error("Кати банд буданро нест кардан мумкин нест"); return; }
-                                  if (await confirmDialog("Ин кат нест карда шавад?")) {
-                                    deleteBed.mutate(b);
-                                  }
-                                }}
-                              >
-                                Нест
-                              </Button>
-                            </div>
-                          </td>
-                        )}
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
+          {/* Current beds grid */}
+          {dialogBeds.length > 0 && (
+            <div className="grid grid-cols-2 gap-2 max-h-52 overflow-y-auto pr-1">
+              {dialogBeds.map((b: any) => {
+                const cfg = BED_STATUS[b.status] ?? BED_STATUS.free;
+                const isEditing = editingBed?.id === b.id;
+                return (
+                  <div key={b.id} className={cn("flex items-center justify-between p-3 rounded-xl border-2 transition-all", isEditing ? "border-[#1e3a8a] bg-blue-50" : "border-gray-100 bg-gray-50 hover:border-gray-200")}>
+                    <div className="flex items-center gap-2">
+                      <span className={cn("w-7 h-7 rounded-lg flex items-center justify-center text-white text-xs font-bold", cfg.dot)}>
+                        {b.bed_number}
+                      </span>
+                      <StatusPill status={b.status} />
+                    </div>
+                    {canManage && (
+                      <div className="flex gap-1">
+                        <button
+                          onClick={() => { setEditingBed(b); setBedNumber(b.bed_number); setBedStatus(b.status); }}
+                          className="w-6 h-6 rounded-md hover:bg-white flex items-center justify-center text-gray-400 hover:text-gray-600 transition-colors"
+                        >
+                          <Pencil className="h-3 w-3" />
+                        </button>
+                        <button
+                          disabled={deleteBed.isPending}
+                          onClick={async () => {
+                            if (b.status === "occupied") { toast.error("Кати банд буданро нест кардан мумкин нест"); return; }
+                            if (await confirmDialog("Ин кат нест карда шавад?")) deleteBed.mutate(b);
+                          }}
+                          className="w-6 h-6 rounded-md hover:bg-rose-50 flex items-center justify-center text-gray-300 hover:text-rose-500 transition-colors"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
-          </div>
+          )}
+
+          {dialogBeds.length === 0 && (
+            <div className="py-8 text-center">
+              <BedDouble className="h-10 w-10 text-gray-200 mx-auto mb-2" />
+              <p className="text-sm text-gray-400">Кате илова нашудааст</p>
+            </div>
+          )}
+
+          {/* Add/edit form */}
+          {canManage && (
+            <div className="flex gap-2 pt-2 border-t border-gray-100">
+              <div className="flex-1">
+                <Input
+                  className="h-9 rounded-lg text-sm"
+                  placeholder={editingBed ? `Кат ${editingBed.bed_number} таҳрир...` : "Рақами кат..."}
+                  value={bedNumber}
+                  onChange={(e) => setBedNumber(e.target.value)}
+                />
+              </div>
+              <Select value={bedStatus} onValueChange={setBedStatus}>
+                <SelectTrigger className="h-9 w-32 rounded-lg text-sm"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="free">Холӣ</SelectItem>
+                  <SelectItem value="occupied">Банд</SelectItem>
+                  <SelectItem value="reserved">Захира</SelectItem>
+                  <SelectItem value="maintenance">Таъмир</SelectItem>
+                </SelectContent>
+              </Select>
+              <Button className="h-9 px-3 rounded-lg bg-[#1e3a8a] hover:bg-[#1e4096]" onClick={() => saveBed.mutate()} disabled={saveBed.isPending || !bedNumber.trim()}>
+                {saveBed.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : editingBed ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+              </Button>
+              {editingBed && (
+                <Button variant="outline" size="sm" className="h-9 px-3 rounded-lg" onClick={() => { setEditingBed(null); setBedNumber(""); setBedStatus("free"); }}>
+                  <X className="h-4 w-4" />
+                </Button>
+              )}
+            </div>
+          )}
+
           <DialogFooter>
-            <Button variant="outline" onClick={() => setBedDialogOpen(false)}>Пӯшидан</Button>
+            <Button variant="outline" className="rounded-lg" onClick={() => setBedDialogOpen(false)}>Пӯшидан</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

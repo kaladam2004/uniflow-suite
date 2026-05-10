@@ -34,8 +34,12 @@ export default function ParentDashboard() {
         { count: recentGrades },
         { count: announcements }
       ] = await Promise.all([
-        supabase.from("exams").select("id", { count: "exact", head: true }).in("group_id", groupIds).gte("exam_date", new Date().toISOString().split('T')[0]),
-        supabase.from("current_grades").select("id", { count: "exact", head: true }).in("student_id", studentIds),
+        groupIds.length > 0
+          ? supabase.from("exams").select("id", { count: "exact", head: true }).in("group_id", groupIds).gte("exam_date", new Date().toISOString().split('T')[0])
+          : Promise.resolve({ count: 0 }),
+        studentIds.length > 0
+          ? supabase.from("current_grades").select("id", { count: "exact", head: true }).in("student_id", studentIds)
+          : Promise.resolve({ count: 0 }),
         supabase.from("announcements").select("id", { count: "exact", head: true }).eq("target_role", "parent").eq("is_published", true)
       ]);
 

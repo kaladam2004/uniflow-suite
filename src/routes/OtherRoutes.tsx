@@ -1,7 +1,16 @@
 import { lazy } from "react";
 import { Route } from "react-router-dom";
 
+// Parent
+const ParentDashboard = lazy(() => import("../pages/ParentDashboard"));
+const ParentChildrenPage = lazy(() => import("../pages/parent/ParentChildrenPage"));
+const ParentAttendancePage = lazy(() => import("../pages/parent/ParentAttendancePage"));
+const ParentPerformancePage = lazy(() => import("../pages/parent/ParentPerformancePage"));
+const ParentSchedulePage = lazy(() => import("../pages/parent/ParentSchedulePage"));
+const ParentContractsPage = lazy(() => import("../pages/parent/ParentContractsPage"));
+
 // Rector
+const RectorStrategicReportsPage = lazy(() => import("../pages/rector/RectorStrategicReportsPage"));
 const RectorDashboard = lazy(() => import("../pages/rector/RectorDashboard"));
 const RectorFacultiesPage = lazy(() => import("../pages/rector/RectorFacultiesPage"));
 const RectorPerformancePage = lazy(() => import("../pages/rector/RectorPerformancePage"));
@@ -71,7 +80,6 @@ const LibrarianLoansPage = lazy(() => import("../pages/librarian/LibrarianLoansP
 const LibrarianReadersPage = lazy(() => import("../pages/librarian/LibrarianReadersPage"));
 const LibrarianReportsPage = lazy(() => import("../pages/librarian/LibrarianReportsPage"));
 const LibrarianBooksPage = lazy(() => import("../pages/librarian/LibrarianBooksPage"));
-const LibraryAIChatPage = lazy(() => import("../pages/library/LibraryAIChatPage"));
 const LibraryPage = lazy(() => import("../pages/LibraryPage"));
 
 // Dormitory
@@ -80,6 +88,7 @@ const DormitoryBuildingsPage = lazy(() => import("../pages/dormitory/DormitoryBu
 const DormitoryRoomsPage = lazy(() => import("../pages/dormitory/DormitoryRoomsPage"));
 const DormitoryResidentsPage = lazy(() => import("../pages/dormitory/DormitoryResidentsPage"));
 const DormitoryApplicationsPage = lazy(() => import("../pages/dormitory/DormitoryApplicationsPage"));
+const DormitoryWaitingListPage = lazy(() => import("../pages/dormitory/DormitoryWaitingListPage"));
 const DormitoryPaymentsPage = lazy(() => import("../pages/dormitory/DormitoryPaymentsPage"));
 
 // Exam Manager
@@ -101,9 +110,8 @@ const TestCenterAnalyticsPage = lazy(() => import("../pages/test-center/TestCent
 const TeacherQuizListPage = lazy(() => import("../pages/teacher/TeacherQuizListPage"));
 const TeacherQuizBuilderPage = lazy(() => import("../pages/teacher/TeacherQuizBuilderPage"));
 
-export const OtherRoutes = (
+export const RectorRoutes = (
   <>
-    {/* Rector */}
     <Route path="/rector"                     element={<RectorDashboard />} />
     <Route path="/rector/faculties"           element={<RectorFacultiesPage />} />
     <Route path="/rector/performance"         element={<RectorPerformancePage />} />
@@ -114,9 +122,10 @@ export const OtherRoutes = (
     <Route path="/rector/calendar"            element={<AcademicCalendarPage />} />
     <Route path="/rector/exams"               element={<ExamsPage />} />
     <Route path="/rector/results"             element={<ResultsPage />} />
-    <Route path="/rector/announcements"       element={<AnnouncementsPage />} />
+    <Route path="/rector/announcements"        element={<AnnouncementsPage />} />
     <Route path="/rector/transcript"          element={<TranscriptPage />} />
     <Route path="/rector/contracts"           element={<ContractsPage />} />
+    <Route path="/rector/strategic-reports"   element={<RectorStrategicReportsPage />} />
     <Route path="/rector/settings"            element={<RectorSettingsPage />} />
     <Route path="/rector/departments"         element={<RectorDepartmentsPage />} />
     <Route path="/rector/groups"              element={<RectorGroupsPage />} />
@@ -125,12 +134,19 @@ export const OtherRoutes = (
     <Route path="/rector/profile"             element={<ProfilePage />} />
     <Route path="/rector/staff/:teacherId"    element={<TeacherProfilePage />} />
     <Route path="/rector/students/:studentId" element={<StudentProfilePage />} />
+  </>
+);
 
-    {/* Shared Profile Routes (Available in all layouts using OtherRoutes) */}
+export const SharedProfileRoutes = (
+  <>
+    {/* Shared Profile Routes (Available in all layouts) */}
     <Route path="/shared/teachers/:teacherId" element={<TeacherProfilePage />} />
     <Route path="/shared/students/:studentId" element={<StudentProfilePage />} />
+  </>
+);
 
-    {/* Academic Council */}
+export const AcademicCouncilRoutes = (
+  <>
     <Route path="/academic-council"                   element={<AcademicCouncilDashboard />} />
     <Route path="/academic-council/curriculum"        element={<CurriculumPlansPage />} />
     <Route path="/academic-council/syllabi"           element={<AcademicCouncilSyllabiPage />} />
@@ -141,8 +157,11 @@ export const OtherRoutes = (
     <Route path="/academic-council/announcements"     element={<AnnouncementsPage />} />
     <Route path="/academic-council/notifications"     element={<NotificationsPage />} />
     <Route path="/academic-council/profile"           element={<ProfilePage />} />
+  </>
+);
 
-    {/* HoD */}
+export const HodRoutes = (
+  <>
     <Route path="/hod"                  element={<HeadOfDepartmentPage />} />
     <Route path="/hod/teachers"         element={<HodTeachersPage />} />
     <Route path="/hod/loads"            element={<HodLoadsPage />} />
@@ -156,8 +175,11 @@ export const OtherRoutes = (
     <Route path="/hod/reports"          element={<HodReportsPage />} />
     <Route path="/hod/announcements"    element={<AnnouncementsPage />} />
     <Route path="/hod/profile"          element={<ProfilePage />} />
+  </>
+);
 
-    {/* Curator */}
+export const CuratorRoutes = (
+  <>
     <Route path="/curator"                  element={<CuratorDashboardPage />} />
     <Route path="/curator/students"         element={<CuratorStudentsPage />} />
     <Route path="/curator/attendance"       element={<CuratorAttendancePage />} />
@@ -166,8 +188,11 @@ export const OtherRoutes = (
     <Route path="/curator/homework"         element={<CuratorHomeworkPage />} />
     <Route path="/curator/journal"          element={<CuratorJournalPage />} />
     <Route path="/curator/profile"          element={<SmartProfileRouter />} />
+  </>
+);
 
-    {/* Registrar */}
+export const RegistrarRoutes = (
+  <>
     <Route path="/registrar"                element={<RegistrarPage />} />
     <Route path="/registrar/admission"      element={<RegistrarAdmissionPage />} />
     <Route path="/registrar/students"       element={<StudentsPage />} />
@@ -178,14 +203,16 @@ export const OtherRoutes = (
     <Route path="/registrar/groups"         element={<GroupsPage />} />
     <Route path="/registrar/faculties"      element={<FacultiesPage />} />
     <Route path="/registrar/announcements"  element={<AnnouncementsPage />} />
-    <Route path="/registrar/notifications"  element={<NotificationsPage />} />
     <Route path="/registrar/profile"        element={<ProfilePage />} />
+    <Route path="/registrar/students/:studentId" element={<StudentProfilePage />} />
+  </>
+);
 
-    {/* Librarian */}
+export const LibrarianRoutes = (
+  <>
     <Route path="/librarian"                element={<LibrarianDashboard />} />
     <Route path="/librarian/catalog"        element={<LibraryPage />} />
     <Route path="/librarian/books"          element={<LibrarianBooksPage />} />
-    <Route path="/librarian/ai-chat"        element={<LibraryAIChatPage />} />
     <Route path="/librarian/submissions"    element={<LibrarianSubmissionsPage />} />
     <Route path="/librarian/loans"          element={<LibrarianLoansPage />} />
     <Route path="/librarian/readers"        element={<LibrarianReadersPage />} />
@@ -193,19 +220,26 @@ export const OtherRoutes = (
     <Route path="/librarian/announcements"  element={<AnnouncementsPage />} />
     <Route path="/librarian/notifications"  element={<NotificationsPage />} />
     <Route path="/librarian/profile"        element={<ProfilePage />} />
+  </>
+);
 
-    {/* Dormitory */}
+export const DormitoryRoutes = (
+  <>
     <Route path="/dormitory-manager"                    element={<DormitoryManagerDashboard />} />
     <Route path="/dormitory-manager/buildings"          element={<DormitoryBuildingsPage />} />
     <Route path="/dormitory-manager/rooms"              element={<DormitoryRoomsPage />} />
     <Route path="/dormitory-manager/residents"          element={<DormitoryResidentsPage />} />
     <Route path="/dormitory-manager/applications"       element={<DormitoryApplicationsPage />} />
+    <Route path="/dormitory-manager/waiting-list"       element={<DormitoryWaitingListPage />} />
     <Route path="/dormitory-manager/payments"           element={<DormitoryPaymentsPage />} />
     <Route path="/dormitory-manager/announcements"      element={<AnnouncementsPage />} />
     <Route path="/dormitory-manager/notifications"      element={<NotificationsPage />} />
     <Route path="/dormitory-manager/profile"            element={<ProfilePage />} />
+  </>
+);
 
-    {/* Exam Manager */}
+export const ExamManagerRoutes = (
+  <>
     <Route path="/exam-manager"                 element={<ExamManagerDashboard />} />
     <Route path="/exam-manager/sessions"        element={<ExamSessionsPage />} />
     <Route path="/exam-manager/schedule"        element={<ExamSchedulePage />} />
@@ -220,8 +254,11 @@ export const OtherRoutes = (
     <Route path="/exam-manager/announcements"   element={<AnnouncementsPage />} />
     <Route path="/exam-manager/notifications"   element={<NotificationsPage />} />
     <Route path="/exam-manager/profile"         element={<ProfilePage />} />
+  </>
+);
 
-    {/* Test Center */}
+export const TestCenterRoutes = (
+  <>
     <Route path="/test-center"                  element={<TestCenterDashboard />} />
     <Route path="/test-center/quizzes"          element={<TeacherQuizListPage />} />
     <Route path="/test-center/ai-builder"       element={<TeacherQuizBuilderPage />} />
@@ -231,5 +268,20 @@ export const OtherRoutes = (
     <Route path="/test-center/announcements"    element={<AnnouncementsPage />} />
     <Route path="/test-center/notifications"    element={<NotificationsPage />} />
     <Route path="/test-center/profile"          element={<ProfilePage />} />
+  </>
+);
+
+export const ParentRoutes = (
+  <>
+    <Route path="/parent"                       element={<ParentDashboard />} />
+    <Route path="/parent/children"              element={<ParentChildrenPage />} />
+    <Route path="/parent/performance"           element={<ParentPerformancePage />} />
+    <Route path="/parent/attendance"            element={<ParentAttendancePage />} />
+    <Route path="/parent/schedule"              element={<ParentSchedulePage />} />
+    <Route path="/parent/contracts"             element={<ParentContractsPage />} />
+    <Route path="/parent/transcript"            element={<TranscriptPage />} />
+    <Route path="/parent/announcements"         element={<AnnouncementsPage />} />
+    <Route path="/parent/notifications"         element={<NotificationsPage />} />
+    <Route path="/parent/profile"               element={<ProfilePage />} />
   </>
 );

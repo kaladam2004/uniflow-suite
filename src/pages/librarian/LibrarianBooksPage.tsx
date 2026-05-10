@@ -91,7 +91,7 @@ export default function LibrarianBooksPage() {
         if (ext !== "pdf" && ext !== "docx") {
           throw new Error("Танҳо PDF ва DOCX дастгирӣ мешавад");
         }
-        storagePath = `${book.id}/${file.name}`;
+        storagePath = `${book.id}/book.${ext}`;
         const { error: upErr } = await supabase.storage.from("book-files").upload(storagePath, file, { upsert: true });
         if (upErr) throw upErr;
       } else {

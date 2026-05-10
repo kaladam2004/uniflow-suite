@@ -1,7 +1,6 @@
 import {
   LayoutDashboard,
   Building2,
-  TrendingUp,
   Users,
   ScrollText,
   ClipboardList,
@@ -11,7 +10,7 @@ import {
   FileText,
   BarChart3,
   Briefcase,
-  ShieldCheck,
+  LineChart,
   Settings,
   Receipt,
 } from "lucide-react";
@@ -36,6 +35,7 @@ export const RECTOR_NAV: SmartSidebarItem[] = [
 
 
 
-  { to: "/rector/announcements",     label: "Эълонҳо",             icon: Megaphone,    group: "Иловагӣ" },
-  { to: "/rector/settings",          label: "Танзимот ва гузоришҳо",icon: Settings,     group: "Иловагӣ" },
+  { to: "/rector/strategic-reports", label: "Гузоришҳои стратегӣ", icon: LineChart,    group: "Иловагӣ" },
+  { to: "/rector/announcements",     label: "Эълонҳо",              icon: Megaphone,    group: "Иловагӣ" },
+  { to: "/rector/settings",          label: "Танзимот",             icon: Settings,     group: "Иловагӣ" },
 ];

@@ -1,5 +1,11 @@
 project_id = "nswmzmrfripnoaoktcus"
 
+[functions.ai-quiz-generate]
+verify_jwt = true
+
+[functions.ai-quiz-grade]
+verify_jwt = true
+
 [functions.admin-create-student]
 verify_jwt = true
 

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -34,6 +35,7 @@ export default function RegistrarAdmissionPage() {
     student_id_number: "", group_id: "", faculty_id: "", course: 1,
     study_form: "full_time", funding_type: "budget",
     admission_year: new Date().getFullYear(), birth_date: "", passport_number: "",
+    address: "", citizenship: "", pin: "", specialty: "", education_level: "bachelor", department_id: "",
   };
   const [form, setForm] = useState(emptyForm);
 
@@ -42,7 +44,7 @@ export default function RegistrarAdmissionPage() {
     queryFn: async () => {
       let q = supabase
         .from("students")
-        .select("id, user_id, student_id_number, course, status, created_at, study_form, funding_type, admission_year, birth_date, passport_number, profile:profiles(first_name, last_name, middle_name, phone, email), group:groups(id, name), faculty:faculties(id, name_tg)")
+        .select("id, user_id, student_id_number, course, status, created_at, study_form, funding_type, admission_year, birth_date, passport_number, address, citizenship, pin, specialty, education_level, department_id, profile:profiles(first_name, last_name, middle_name, phone, email), group:groups(id, name), faculty:faculties(id, name_tg)")
         .order("created_at", { ascending: false });
       if (statusFilter) q = q.eq("status", statusFilter as any);
       const { data } = await q;
@@ -66,7 +68,16 @@ export default function RegistrarAdmissionPage() {
     },
   });
 
+  const { data: departments = [] } = useQuery({
+    queryKey: ["reg-departments"],
+    queryFn: async () => {
+      const { data } = await supabase.from("departments").select("id, name_tg, faculty_id").is("deleted_at", null);
+      return data ?? [];
+    },
+  });
+
   const filteredGroups = form.faculty_id ? (groups as any[]).filter((g) => g.faculty_id === form.faculty_id) : groups as any[];
+  const filteredDepartments = form.faculty_id ? (departments as any[]).filter((d) => d.faculty_id === form.faculty_id) : departments as any[];
 
   const submit = async () => {
     if (!form.first_name || !form.last_name || !form.student_id_number || !form.group_id || !form.faculty_id) {
@@ -88,12 +99,18 @@ export default function RegistrarAdmissionPage() {
           student_id_number: form.student_id_number,
           group_id: form.group_id,
           faculty_id: form.faculty_id,
+          department_id: form.department_id || null,
           course: form.course,
           study_form: form.study_form as any,
           funding_type: form.funding_type as any,
+          education_level: form.education_level as any,
           admission_year: form.admission_year,
           birth_date: form.birth_date || null,
           passport_number: form.passport_number,
+          address: form.address,
+          citizenship: form.citizenship,
+          pin: form.pin,
+          specialty: form.specialty,
         } as any).eq("id", editingId);
         if (studentErr) throw studentErr;
 
@@ -137,12 +154,18 @@ export default function RegistrarAdmissionPage() {
       student_id_number: s.student_id_number || "",
       group_id: s.group?.id || "",
       faculty_id: s.faculty?.id || "",
+      department_id: s.department_id || "",
       course: s.course || 1,
       study_form: s.study_form || "full_time",
       funding_type: s.funding_type || "budget",
+      education_level: s.education_level || "bachelor",
       admission_year: s.admission_year || new Date().getFullYear(),
       birth_date: s.birth_date || "",
       passport_number: s.passport_number || "",
+      address: s.address || "",
+      citizenship: s.citizenship || "",
+      pin: s.pin || "",
+      specialty: s.specialty || "",
     });
     setEditingId(s.id);
     setEditingUserId(s.user_id);
@@ -235,7 +258,14 @@ export default function RegistrarAdmissionPage() {
                   {(students as any[]).map((s) => (
                     <TableRow key={s.id}>
                       <TableCell className="font-mono text-xs">{s.student_id_number}</TableCell>
-                      <TableCell>{s.profile?.first_name} {s.profile?.last_name}</TableCell>
+                      <TableCell>
+                        <Link 
+                          to={`/registrar/students/${s.user_id}`}
+                          className="font-medium text-primary hover:underline"
+                        >
+                          {s.profile?.first_name} {s.profile?.last_name}
+                        </Link>
+                      </TableCell>
                       <TableCell>{s.course}-курс</TableCell>
                       <TableCell>{s.group?.name ?? "—"}</TableCell>
                       <TableCell>{s.faculty?.name_tg ?? "—"}</TableCell>
@@ -276,6 +306,10 @@ export default function RegistrarAdmissionPage() {
               { label: "Курс *", key: "course", type: "number" },
               { label: "Рӯзи таваллуд", key: "birth_date", type: "date" },
               { label: "Рақами шиноснома", key: "passport_number" },
+              { label: "Шаҳрвандӣ", key: "citizenship" },
+              { label: "ПИН / ИНН", key: "pin" },
+              { label: "Суроға", key: "address" },
+              { label: "Ихтисос", key: "specialty" },
             ].map((f) => (
               <div key={f.key} className="grid grid-cols-3 items-center gap-2">
                 <Label className="text-right text-xs">{f.label}</Label>
@@ -301,6 +335,29 @@ export default function RegistrarAdmissionPage() {
               </div>
             </div>
             <div className="grid grid-cols-3 items-center gap-2">
+              <Label className="text-right text-xs">Кафедра</Label>
+              <div className="col-span-2">
+                <Select value={form.department_id} onValueChange={(v) => set("department_id", v)}>
+                  <SelectTrigger className="h-8 text-sm"><SelectValue placeholder="Интихоб кунед" /></SelectTrigger>
+                  <SelectContent>{filteredDepartments.map((d: any) => <SelectItem key={d.id} value={d.id}>{d.name_tg}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+            </div>
+            <div className="grid grid-cols-3 items-center gap-2">
+              <Label className="text-right text-xs">Дараҷаи таҳсилот</Label>
+              <div className="col-span-2">
+                <Select value={form.education_level} onValueChange={(v) => set("education_level", v)}>
+                  <SelectTrigger className="h-8 text-sm"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="bachelor">Бакалавр</SelectItem>
+                    <SelectItem value="master">Магистр</SelectItem>
+                    <SelectItem value="phd">PhD / Доктор</SelectItem>
+                    <SelectItem value="specialist">Мутахассис</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <div className="grid grid-cols-3 items-center gap-2">
               <Label className="text-right text-xs">Шакли таҳсил</Label>
               <div className="col-span-2">
                 <Select value={form.study_form} onValueChange={(v) => set("study_form", v)}>
@@ -309,6 +366,7 @@ export default function RegistrarAdmissionPage() {
                     <SelectItem value="full_time">Рӯзона</SelectItem>
                     <SelectItem value="part_time">Ғоибона</SelectItem>
                     <SelectItem value="evening">Шабона</SelectItem>
+                    <SelectItem value="distance">Фосилавӣ</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
