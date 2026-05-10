@@ -61,6 +61,18 @@ Deno.serve(async (req) => {
       return json({ error: "quiz_set_id is required" }, 400);
     }
 
+    // ── Role check: only teachers / test_center / super_admin can generate ──
+    const { data: roleRows } = await adminClient
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", userId)
+      .is("revoked_at", null);
+    const allowedRoles = new Set(["teacher", "test_center", "super_admin", "head_of_department", "academic_council"]);
+    const hasPerm = (roleRows ?? []).some((r: any) => allowedRoles.has(r.role));
+    if (!hasPerm) {
+      return json({ error: "Шумо барои тавлиди тест ҳуқуқ надоред." }, 403);
+    }
+
     // ── Fetch quiz set ───────────────────────────────────────────
     const { data: quizSet, error: qsErr } = await adminClient
       .from("quiz_sets")
@@ -84,12 +96,12 @@ Deno.serve(async (req) => {
       .update({ status: "generating" })
       .eq("id", quizSet.id);
 
-    // ── GEMINI_API_KEY check (after marking generating) ──────────
-    if (!GEMINI_API_KEY) {
-      console.error("GEMINI_API_KEY / GOOGLE_API_KEY not set in Supabase secrets");
-      await markFailed(adminClient, quizSet.id, { error: "GEMINI_API_KEY_missing" });
+    // ── AI provider check (Lovable AI is auto-provisioned, Gemini is fallback) ──
+    if (!LOVABLE_API_KEY && !GEMINI_API_KEY) {
+      console.error("No AI provider configured (LOVABLE_API_KEY or GEMINI_API_KEY)");
+      await markFailed(adminClient, quizSet.id, { error: "ai_provider_missing" });
       return json(
-        { error: "AI калити API танзим нашудааст. Supabase Dashboard → Settings → Edge Functions → Secrets ичида GEMINI_API_KEY қўшинг." },
+        { error: "AI хидмат танзим нашудааст. Бо администратор тамос гиред." },
         500
       );
     }
