@@ -206,55 +206,78 @@ SOURCE MATERIAL:
 ${sourceText}
 """`;
 
-    // ── 4. Call Gemini REST API ──────────────────────────────────
-    const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${GEMINI_API_KEY}`;
+    // ── 4. Call AI (Lovable AI Gateway preferred, Gemini direct as fallback) ──
+    let rawText = "";
+    let usedModel = "";
 
-    let aiData: unknown;
-    try {
-      const aiResp = await fetch(geminiUrl, {
+    async function callLovableAI(): Promise<string> {
+      const resp = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${LOVABLE_API_KEY}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          model: "google/gemini-2.5-flash",
+          messages: [
+            { role: "system", content: "You are an expert exam writer. Output strictly valid JSON only, no markdown, no commentary." },
+            { role: "user", content: prompt },
+          ],
+          temperature: 0.4,
+          response_format: { type: "json_object" },
+        }),
+      });
+      if (!resp.ok) {
+        const t = await resp.text();
+        throw new Error(`Lovable AI ${resp.status}: ${t.slice(0, 200)}`);
+      }
+      const d = await resp.json();
+      usedModel = "lovable/google/gemini-2.5-flash";
+      return d.choices?.[0]?.message?.content ?? "";
+    }
+
+    async function callGeminiDirect(): Promise<string> {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${GEMINI_API_KEY}`;
+      const resp = await fetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           contents: [{ role: "user", parts: [{ text: prompt }] }],
-          generationConfig: {
-            responseMimeType: "application/json",
-            temperature: 0.4,
-            maxOutputTokens: 8192,
-          },
+          generationConfig: { responseMimeType: "application/json", temperature: 0.4, maxOutputTokens: 8192 },
         }),
       });
-
-      if (!aiResp.ok) {
-        const errText = await aiResp.text();
-        console.error("Gemini HTTP error:", aiResp.status, errText.slice(0, 300));
-        await markFailed(adminClient, quizSet.id, {
-          error: "gemini_http_error",
-          status: aiResp.status,
-          detail: errText.slice(0, 300),
-        });
-        if (aiResp.status === 429) {
-          return json({ error: "Gemini rate limit. Бир дақиқадан сўнг кўшинг." }, 429);
-        }
-        if (aiResp.status === 400) {
-          return json({ error: "Gemini so'rov xatosi (400). PDF mazmuni juda katta yoki formatsiz bo'lishi mumkin." }, 400);
-        }
-        return json({ error: `Gemini API хатолик: ${aiResp.status}` }, 500);
+      if (!resp.ok) {
+        const t = await resp.text();
+        throw new Error(`Gemini ${resp.status}: ${t.slice(0, 200)}`);
       }
-
-      aiData = await aiResp.json();
-    } catch (fetchErr) {
-      console.error("Gemini fetch error:", fetchErr);
-      await markFailed(adminClient, quizSet.id, { error: "gemini_network_error" });
-      return json({ error: "AI серверга уланишда хатолик. Интернет ёки Gemini хизмати текширинг." }, 500);
+      const d = await resp.json();
+      usedModel = `google/${GEMINI_MODEL}`;
+      return d?.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
     }
 
-    // ── 5. Parse Gemini response ─────────────────────────────────
-    const rawText: string =
-      (aiData as any)?.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
+    try {
+      if (LOVABLE_API_KEY) {
+        try {
+          rawText = await callLovableAI();
+        } catch (e) {
+          console.warn("Lovable AI failed, trying Gemini direct:", e);
+          if (GEMINI_API_KEY) rawText = await callGeminiDirect();
+          else throw e;
+        }
+      } else {
+        rawText = await callGeminiDirect();
+      }
+    } catch (aiErr: any) {
+      console.error("AI call failed:", aiErr);
+      const msg = String(aiErr?.message ?? "");
+      await markFailed(adminClient, quizSet.id, { error: "ai_call_failed", detail: msg.slice(0, 300) });
+      if (msg.includes("429")) return json({ error: "AI rate limit. Якчанд лаҳза баъдтар уриниб бинед." }, 429);
+      if (msg.includes("402")) return json({ error: "AI кредитҳо тамом шуданд." }, 402);
+      return json({ error: "AI серверга уланишда хатолик." }, 500);
+    }
 
     if (!rawText) {
-      console.error("Empty Gemini response:", JSON.stringify(aiData).slice(0, 400));
-      await markFailed(adminClient, quizSet.id, { error: "empty_gemini_response" });
+      await markFailed(adminClient, quizSet.id, { error: "empty_ai_response" });
       return json({ error: "AI бўш жавоб қайтарди. Яна уриниб кўринг." }, 500);
     }
 
