@@ -216,7 +216,7 @@ Deno.serve(async (req) => {
         source_book_ids: body.source_book_ids ?? [],
         prompt_input: body as any,
         status: "running",
-        model: GROQ_API_KEY ? "groq/llama-3.3-70b" : "google/gemini-2.5-pro",
+        model: LOVABLE_API_KEY ? "google/gemini-2.5-pro" : "groq/llama-3.3-70b",
       })
       .select()
       .single();
