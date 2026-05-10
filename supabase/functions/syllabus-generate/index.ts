@@ -165,6 +165,20 @@ Deno.serve(async (req) => {
     if (authErr || !userData?.user?.id) return json({ error: "Unauthorized" }, 401);
     const userId = userData.user.id;
 
+    // Role check — only teaching/academic staff can generate syllabi
+    const { data: roleRows } = await userClient
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", userId)
+      .is("revoked_at", null);
+    const allowed = new Set([
+      "teacher", "head_of_department", "academic_council",
+      "dean", "vice_dean", "super_admin", "rector",
+    ]);
+    if (!(roleRows ?? []).some((r: any) => allowed.has(r.role))) {
+      return json({ error: "Шумо барои тавлиди силлабус ҳуқуқ надоред." }, 403);
+    }
+
     const body = (await req.json()) as GenerateBody;
     if (!body.syllabus_id || !body.subject_name) {
       return json({ error: "syllabus_id and subject_name required" }, 400);
