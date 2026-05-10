@@ -375,14 +375,14 @@ ${sourceText}
     await adminClient.from("quiz_sets").update({
       status:              "ready",
       total_questions:     rows.length,
-      ai_model:            GEMINI_MODEL,
+      ai_model:            usedModel || GEMINI_MODEL,
       source_text_excerpt: sourceText.slice(0, 2000),
       ai_generation_meta: {
         generated_at:  new Date().toISOString(),
         source_chars:  extractedText.length,
         requested:     totalQ,
         produced:      rows.length,
-        model:         GEMINI_MODEL,
+        model:         usedModel || GEMINI_MODEL,
       },
     }).eq("id", quizSet.id);
 
