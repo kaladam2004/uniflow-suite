@@ -112,7 +112,7 @@ export const MultilingualChat: React.FC<MultilingualChatProps> = ({
       {/* Toolbar */}
       <div className="flex shrink-0 items-center justify-between border-b border-border bg-muted/30 px-4 py-2">
         <span className="text-xs font-medium uppercase tracking-widest text-muted-foreground">
-          Smart UMS AI · {userRole}
+          AI Чат · умумӣ
         </span>
         <Button variant="ghost" size="icon" onClick={reset} className="h-7 w-7 text-muted-foreground hover:text-foreground">
           <Trash2 className="h-3.5 w-3.5" />
