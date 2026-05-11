@@ -107,9 +107,9 @@ export default function UsersPage() {
         supabase.from("user_roles")
           .select("id, user_id, role, faculty_id, department_id, group_id, faculties(name_tg, code), departments(name_tg), groups(name)")
           .is("revoked_at", null),
-        supabase.from("faculties").select("id, code, name_tg").is("deleted_at", null),
-        supabase.from("departments").select("id, name_tg").is("deleted_at", null),
-        supabase.from("groups").select("id, name").is("deleted_at", null),
+        supabase.from("faculties").select("id, code, name_tg").is("deleted_at", null).order("name_tg"),
+        supabase.from("departments").select("id, name_tg, faculty_id").is("deleted_at", null).order("name_tg"),
+        supabase.from("groups").select("id, name, faculty_id").is("deleted_at", null).order("name"),
       ]);
 
       setFaculties(facs ?? []);
@@ -179,6 +179,21 @@ export default function UsersPage() {
 
   const grantRole = async () => {
     if (!target) return;
+    // Validate required scopes
+    if ((newRole === "dean" || newRole === "vice_dean") && !selectedFaculty) {
+      toast.error("Барои деканат факултетро интихоб кунед");
+      return;
+    }
+    if (newRole === "curator" && !selectedGroup) {
+      toast.error("Барои куратор гурӯҳро интихоб кунед");
+      return;
+    }
+    if (target.role_ids.some(r => r.role === newRole &&
+        (r as any).faculty_id === (selectedFaculty || null))) {
+      toast.error("Ин нақш аллакай таъин шудааст");
+      return;
+    }
+
     setIsSubmitting(true);
     try {
       const { data, error } = await supabase.from("user_roles").insert({
@@ -212,7 +227,14 @@ export default function UsersPage() {
       setSelectedGroup("");
       void load();
     } catch (e: any) {
-      toast.error(e.message || "Хатогӣ ҳангоми таъини нақш");
+      const msg = e?.message || "";
+      if (msg.includes("row-level security") || msg.includes("permission")) {
+        toast.error("Шумо ҳуқуқи таъини нақшҳоро надоред (танҳо Super Admin)");
+      } else if (msg.includes("duplicate") || msg.includes("unique")) {
+        toast.error("Ин нақш аллакай мавҷуд аст");
+      } else {
+        toast.error(msg || "Хатогӣ ҳангоми таъини нақш");
+      }
     } finally {
       setIsSubmitting(false);
     }
@@ -578,7 +600,7 @@ export default function UsersPage() {
           <div className="p-10 space-y-8">
             <div className="space-y-3">
               <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Интихоби нақш</Label>
-              <Select value={newRole} onValueChange={(v) => setNewRole(v as AppRole)}>
+              <Select value={newRole} onValueChange={(v) => { setNewRole(v as AppRole); setSelectedFaculty(""); setSelectedDept(""); setSelectedGroup(""); }}>
                 <SelectTrigger className="h-16 rounded-3xl bg-white border-slate-100 font-black text-slate-700 shadow-sm">
                   <SelectValue />
                 </SelectTrigger>
@@ -591,10 +613,10 @@ export default function UsersPage() {
             </div>
 
             {/* ── Dynamic Scopes ────────────────────────────────────── */}
-            {(newRole === "dean" || newRole === "vice_dean") && (
+            {(newRole === "dean" || newRole === "vice_dean" || newRole === "head_of_department" || newRole === "teacher" || newRole === "registrar") && (
               <div className="space-y-3 animate-in fade-in slide-in-from-top-2 duration-300">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Факултет</Label>
-                <Select value={selectedFaculty} onValueChange={setSelectedFaculty}>
+                <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Факултет {(newRole === "dean" || newRole === "vice_dean") && "*"}</Label>
+                <Select value={selectedFaculty} onValueChange={(v) => { setSelectedFaculty(v); setSelectedDept(""); }}>
                   <SelectTrigger className="h-16 rounded-3xl bg-white border-slate-100 font-black text-slate-700 shadow-sm">
                     <SelectValue placeholder="Интихоби факултет" />
                   </SelectTrigger>
@@ -605,15 +627,17 @@ export default function UsersPage() {
               </div>
             )}
 
-            {(newRole === "head_of_department") && (
+            {(newRole === "head_of_department" || newRole === "teacher") && (
               <div className="space-y-3 animate-in fade-in slide-in-from-top-2 duration-300">
                 <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Кафедра</Label>
                 <Select value={selectedDept} onValueChange={setSelectedDept}>
                   <SelectTrigger className="h-16 rounded-3xl bg-white border-slate-100 font-black text-slate-700 shadow-sm">
-                    <SelectValue placeholder="Интихоби кафедра" />
+                    <SelectValue placeholder={selectedFaculty ? "Интихоби кафедра" : "Аввал факултетро интихоб кунед"} />
                   </SelectTrigger>
                   <SelectContent className="rounded-3xl border-slate-100 shadow-2xl p-2">
-                    {departments.map(d => <SelectItem key={d.id} value={d.id} className="rounded-2xl font-bold py-4">{d.name_tg}</SelectItem>)}
+                    {departments
+                      .filter(d => !selectedFaculty || d.faculty_id === selectedFaculty)
+                      .map(d => <SelectItem key={d.id} value={d.id} className="rounded-2xl font-bold py-4">{d.name_tg}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>
@@ -621,7 +645,7 @@ export default function UsersPage() {
 
             {(newRole === "curator") && (
               <div className="space-y-3 animate-in fade-in slide-in-from-top-2 duration-300">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Гурӯҳ</Label>
+                <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Гурӯҳ *</Label>
                 <Select value={selectedGroup} onValueChange={setSelectedGroup}>
                   <SelectTrigger className="h-16 rounded-3xl bg-white border-slate-100 font-black text-slate-700 shadow-sm">
                     <SelectValue placeholder="Интихоби гурӯҳ" />
@@ -730,12 +754,14 @@ export default function UsersPage() {
                     <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Кафедра</Label>
                     <Select value={createForm.department_id} onValueChange={(v) => setCreateForm({ ...createForm, department_id: v })}>
                       <SelectTrigger className="h-14 rounded-2xl bg-white border-slate-100 font-bold">
-                        <SelectValue placeholder="Интихоби кафедра" />
+                        <SelectValue placeholder={createForm.faculty_id ? "Интихоби кафедра" : "Аввал факултетро интихоб кунед"} />
                       </SelectTrigger>
                       <SelectContent className="rounded-2xl">
-                        {departments.filter(d => !createForm.faculty_id || faculties.find(f => f.id === createForm.faculty_id)?.id).map(d => (
-                          <SelectItem key={d.id} value={d.id} className="font-bold">{d.name_tg}</SelectItem>
-                        ))}
+                        {departments
+                          .filter(d => !createForm.faculty_id || d.faculty_id === createForm.faculty_id)
+                          .map(d => (
+                            <SelectItem key={d.id} value={d.id} className="font-bold">{d.name_tg}</SelectItem>
+                          ))}
                       </SelectContent>
                     </Select>
                   </div>
