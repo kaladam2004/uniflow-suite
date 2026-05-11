@@ -37,7 +37,7 @@ export default function TeacherQuizListPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("quiz_sets")
-        .select("id, title, status, language, total_questions, time_limit_min, created_at, group_id, subject_id, groups(code,name), subjects(code,name)")
+        .select("id, title, status, language, total_questions, time_limit_min, created_at, group_id, subject_id, groups(code,name), subjects(code,name_tg,name_ru)")
         .is("deleted_at", null)
         .order("created_at", { ascending: false });
       if (error) throw error;
