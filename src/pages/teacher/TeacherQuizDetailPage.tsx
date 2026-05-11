@@ -25,7 +25,7 @@ export default function TeacherQuizDetailPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("quiz_sets")
-        .select("*, groups(code,name), subjects(code,name)")
+        .select("*, groups(code,name), subjects(code,name_tg,name_ru)")
         .eq("id", id)
         .maybeSingle();
       if (error) throw error;
