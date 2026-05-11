@@ -107,9 +107,9 @@ export default function UsersPage() {
         supabase.from("user_roles")
           .select("id, user_id, role, faculty_id, department_id, group_id, faculties(name_tg, code), departments(name_tg), groups(name)")
           .is("revoked_at", null),
-        supabase.from("faculties").select("id, code, name_tg").is("deleted_at", null),
-        supabase.from("departments").select("id, name_tg").is("deleted_at", null),
-        supabase.from("groups").select("id, name").is("deleted_at", null),
+        supabase.from("faculties").select("id, code, name_tg").is("deleted_at", null).order("name_tg"),
+        supabase.from("departments").select("id, name_tg, faculty_id").is("deleted_at", null).order("name_tg"),
+        supabase.from("groups").select("id, name, faculty_id").is("deleted_at", null).order("name"),
       ]);
 
       setFaculties(facs ?? []);
