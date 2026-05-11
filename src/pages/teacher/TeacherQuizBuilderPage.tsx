@@ -554,7 +554,7 @@ export default function TeacherQuizBuilderPage() {
                 <SelectContent>
                   <SelectItem value="none">— Барчаси —</SelectItem>
                   {(subjects as any[]).map((s) => (
-                    <SelectItem key={s.id} value={s.id}>{s.code} — {s.name}</SelectItem>
+                    <SelectItem key={s.id} value={s.id}>{s.code} — {s.name_tg ?? s.name_ru}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
