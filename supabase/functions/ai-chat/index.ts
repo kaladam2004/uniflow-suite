@@ -149,13 +149,15 @@ async function fetchTeacherContext(sb: any, userId: string): Promise<string> {
   let studentCount = 0;
   let topRatings: any[] = [];
   let lowResults: any[] = [];
+  let attendanceByGroup: Record<string, { present: number; total: number; name: string }> = {};
+  let avgResultsBySubject: Record<string, { sum: number; n: number; passed: number; name: string }> = {};
   if (groupIds.length) {
     const sCount = await sb.from("students").select("*", { count: "exact", head: true })
       .in("group_id", groupIds).is("deleted_at", null);
     studentCount = sCount.count ?? 0;
 
     if (subjectIds.length) {
-      const [rR, fR] = await Promise.all([
+      const [rR, fR, attR, allFR] = await Promise.all([
         sb.from("ratings")
           .select("score, kind, student:students(student_id_number, group:groups(name)), subject:subjects(name_tg)")
           .in("subject_id", subjectIds)
@@ -165,9 +167,30 @@ async function fetchTeacherContext(sb: any, userId: string): Promise<string> {
           .in("subject_id", subjectIds)
           .lt("final_score", 50)
           .order("computed_at", { ascending: false }).limit(8),
+        sb.from("attendance")
+          .select("status, group_id, group:groups(name)")
+          .in("group_id", groupIds).in("subject_id", subjectIds).limit(2000),
+        sb.from("final_results")
+          .select("final_score, is_passed, subject_id, subject:subjects(name_tg)")
+          .in("subject_id", subjectIds).limit(2000),
       ]);
       topRatings = rR.data ?? [];
       lowResults = fR.data ?? [];
+      (attR.data ?? []).forEach((a: any) => {
+        const k = a.group_id;
+        if (!attendanceByGroup[k]) attendanceByGroup[k] = { present: 0, total: 0, name: a.group?.name || "—" };
+        attendanceByGroup[k].total += 1;
+        if (a.status === "present") attendanceByGroup[k].present += 1;
+      });
+      (allFR.data ?? []).forEach((r: any) => {
+        const k = r.subject_id;
+        if (!avgResultsBySubject[k]) avgResultsBySubject[k] = { sum: 0, n: 0, passed: 0, name: r.subject?.name_tg || "—" };
+        if (r.final_score != null) {
+          avgResultsBySubject[k].sum += Number(r.final_score);
+          avgResultsBySubject[k].n += 1;
+          if (r.is_passed) avgResultsBySubject[k].passed += 1;
+        }
+      });
     }
   }
 
