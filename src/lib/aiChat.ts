@@ -10,10 +10,11 @@ export async function sendAIMessage(
   supabase: SupabaseClient,
   message: string,
   userRole: string,
-  history: ChatHistoryItem[] = []
+  history: ChatHistoryItem[] = [],
+  mode: "general" | "system" = "system"
 ): Promise<string> {
   const { data, error } = await supabase.functions.invoke("ai-chat", {
-    body: { message, role: userRole, history },
+    body: { message, role: userRole, history, mode },
   });
 
   if (error) {
