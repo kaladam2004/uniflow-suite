@@ -133,7 +133,7 @@ async function fetchTeacherContext(sb: any, userId: string): Promise<string> {
       .eq("teacher_id", userId)
       .order("due_date", { ascending: false }).limit(15),
     sb.from("teacher_loads")
-      .select("hours, group_id, subject_id, group:groups(id,name,code), subject:subjects(name_tg,name_ru), semester:semesters(name)")
+      .select("hours_per_week, lecture_hours, seminar_hours, lab_hours, group_id, subject_id, group:groups(id,name,code), subject:subjects(name_tg,name_ru), semester:semesters(name)")
       .eq("teacher_id", userId).is("deleted_at", null).limit(40),
     sb.from("quiz_sets")
       .select("title, status, total_questions, group:groups(name), subject:subjects(name_tg)")
@@ -149,13 +149,15 @@ async function fetchTeacherContext(sb: any, userId: string): Promise<string> {
   let studentCount = 0;
   let topRatings: any[] = [];
   let lowResults: any[] = [];
+  let attendanceByGroup: Record<string, { present: number; total: number; name: string }> = {};
+  let avgResultsBySubject: Record<string, { sum: number; n: number; passed: number; name: string }> = {};
   if (groupIds.length) {
     const sCount = await sb.from("students").select("*", { count: "exact", head: true })
       .in("group_id", groupIds).is("deleted_at", null);
     studentCount = sCount.count ?? 0;
 
     if (subjectIds.length) {
-      const [rR, fR] = await Promise.all([
+      const [rR, fR, attR, allFR] = await Promise.all([
         sb.from("ratings")
           .select("score, kind, student:students(student_id_number, group:groups(name)), subject:subjects(name_tg)")
           .in("subject_id", subjectIds)
@@ -165,9 +167,31 @@ async function fetchTeacherContext(sb: any, userId: string): Promise<string> {
           .in("subject_id", subjectIds)
           .lt("final_score", 50)
           .order("computed_at", { ascending: false }).limit(8),
+        sb.from("attendance")
+          .select("status, student:students(group_id, group:groups(name))")
+          .eq("recorded_by", userId).limit(2000),
+        sb.from("final_results")
+          .select("final_score, is_passed, subject_id, subject:subjects(name_tg)")
+          .in("subject_id", subjectIds).limit(2000),
       ]);
       topRatings = rR.data ?? [];
       lowResults = fR.data ?? [];
+      (attR.data ?? []).forEach((a: any) => {
+        const k = a.student?.group_id;
+        if (!k) return;
+        if (!attendanceByGroup[k]) attendanceByGroup[k] = { present: 0, total: 0, name: a.student?.group?.name || "—" };
+        attendanceByGroup[k].total += 1;
+        if (a.status === "present") attendanceByGroup[k].present += 1;
+      });
+      (allFR.data ?? []).forEach((r: any) => {
+        const k = r.subject_id;
+        if (!avgResultsBySubject[k]) avgResultsBySubject[k] = { sum: 0, n: 0, passed: 0, name: r.subject?.name_tg || "—" };
+        if (r.final_score != null) {
+          avgResultsBySubject[k].sum += Number(r.final_score);
+          avgResultsBySubject[k].n += 1;
+          if (r.is_passed) avgResultsBySubject[k].passed += 1;
+        }
+      });
     }
   }
 
@@ -184,7 +208,7 @@ async function fetchTeacherContext(sb: any, userId: string): Promise<string> {
   if (loads.length) {
     lines.push(`\nЮКЛАМАҲОИ ФАЪОЛ (${loads.length}):`);
     loads.slice(0, 10).forEach((l: any) =>
-      lines.push(`  ${l.subject?.name_tg || l.subject?.name_ru || "—"} → ${l.group?.name || "—"} | ${l.hours}с | ${l.semester?.name || "—"}`));
+      lines.push(`  ${l.subject?.name_tg || l.subject?.name_ru || "—"} → ${l.group?.name || "—"} | ${l.hours_per_week ?? ((l.lecture_hours||0)+(l.seminar_hours||0)+(l.lab_hours||0))}с/ҳафта | ${l.semester?.name || "—"}`));
   }
 
   // Today schedule
@@ -213,6 +237,22 @@ async function fetchTeacherContext(sb: any, userId: string): Promise<string> {
     lines.push(`\nВАЗИФАҲО: умумӣ ${hwRes.data.length}, оянда ${upcoming.length}`);
     hwRes.data.slice(0, 6).forEach((h: any) =>
       lines.push(`  - ${h.title} (${h.subject?.name_tg || "—"}, ${h.group?.name || "—"}) | ${h.due_date} | ${h.status}`));
+  }
+
+  // Attendance per group (recorded by this teacher)
+  const attEntries = Object.values(attendanceByGroup);
+  if (attEntries.length) {
+    lines.push(`\nИШТИРОК АЗ РУЙИ ГУРӮҲ (бо журнали худи шумо):`);
+    attEntries.forEach((g) =>
+      lines.push(`  ${g.name}: ${g.total ? Math.round(g.present/g.total*100) : 0}% (${g.present}/${g.total})`));
+  }
+
+  // Average results per subject
+  const avgEntries = Object.values(avgResultsBySubject);
+  if (avgEntries.length) {
+    lines.push(`\nНАТИҶАҲОИ МИЁНА АЗ РУЙИ ФАН:`);
+    avgEntries.forEach((s) =>
+      lines.push(`  ${s.name}: миёна ${s.n ? (s.sum/s.n).toFixed(1) : "—"} | гузашт ${s.passed}/${s.n}`));
   }
 
   // Recent ratings given
@@ -284,20 +324,29 @@ async function fetchHodContext(sb: any, userId: string): Promise<string> {
   if (!scope?.department_id) return "=== МУДИРИ КАФЕДРА: кафедра маълум нест ===";
   const did = scope.department_id;
 
-  const [dept, teacherCount, loadCount, syllabusCount] = await Promise.all([
+  const [dept, teacherCount, syllabusCount] = await Promise.all([
     sb.from("departments").select("name_tg, code").eq("id", did).maybeSingle(),
     sb.from("user_roles").select("*", { count: "exact", head: true })
       .eq("department_id", did).eq("role", "teacher").is("revoked_at", null),
-    sb.from("teacher_loads").select("*", { count: "exact", head: true })
-      .eq("department_id", did).is("deleted_at", null),
     sb.from("syllabi").select("*", { count: "exact", head: true })
       .eq("department_id", did),
   ]);
 
+  // teacher_loads has no department_id — derive via teachers in this dept
+  const { data: deptTeachers } = await sb.from("user_roles")
+    .select("user_id").eq("department_id", did).eq("role", "teacher").is("revoked_at", null);
+  const teacherIds = (deptTeachers ?? []).map((r: any) => r.user_id);
+  let loadCount = 0;
+  if (teacherIds.length) {
+    const lc = await sb.from("teacher_loads").select("*", { count: "exact", head: true })
+      .in("teacher_id", teacherIds).is("deleted_at", null);
+    loadCount = lc.count ?? 0;
+  }
+
   return [
     `=== МУДИРИ КАФЕДРА ===`,
     `Кафедра: ${dept.data?.name_tg || "—"} (${dept.data?.code || "—"})`,
-    `Омӯзгорон: ${teacherCount.count ?? 0} | Юкламаҳо: ${loadCount.count ?? 0} | Силлабусҳо: ${syllabusCount.count ?? 0}`,
+    `Омӯзгорон: ${teacherCount.count ?? 0} | Юкламаҳо: ${loadCount} | Силлабусҳо: ${syllabusCount.count ?? 0}`,
   ].join("\n");
 }
 
