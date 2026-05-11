@@ -184,7 +184,7 @@ async function fetchTeacherContext(sb: any, userId: string): Promise<string> {
   if (loads.length) {
     lines.push(`\nЮКЛАМАҲОИ ФАЪОЛ (${loads.length}):`);
     loads.slice(0, 10).forEach((l: any) =>
-      lines.push(`  ${l.subject?.name_tg || l.subject?.name_ru || "—"} → ${l.group?.name || "—"} | ${l.hours}с | ${l.semester?.name || "—"}`));
+      lines.push(`  ${l.subject?.name_tg || l.subject?.name_ru || "—"} → ${l.group?.name || "—"} | ${l.hours_per_week ?? ((l.lecture_hours||0)+(l.seminar_hours||0)+(l.lab_hours||0))}с/ҳафта | ${l.semester?.name || "—"}`));
   }
 
   // Today schedule
