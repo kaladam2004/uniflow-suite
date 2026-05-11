@@ -168,8 +168,8 @@ async function fetchTeacherContext(sb: any, userId: string): Promise<string> {
           .lt("final_score", 50)
           .order("computed_at", { ascending: false }).limit(8),
         sb.from("attendance")
-          .select("status, group_id, group:groups(name)")
-          .in("group_id", groupIds).in("subject_id", subjectIds).limit(2000),
+          .select("status, student:students(group_id, group:groups(name))")
+          .eq("recorded_by", userId).limit(2000),
         sb.from("final_results")
           .select("final_score, is_passed, subject_id, subject:subjects(name_tg)")
           .in("subject_id", subjectIds).limit(2000),
