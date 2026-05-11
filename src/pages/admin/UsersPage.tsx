@@ -730,12 +730,14 @@ export default function UsersPage() {
                     <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Кафедра</Label>
                     <Select value={createForm.department_id} onValueChange={(v) => setCreateForm({ ...createForm, department_id: v })}>
                       <SelectTrigger className="h-14 rounded-2xl bg-white border-slate-100 font-bold">
-                        <SelectValue placeholder="Интихоби кафедра" />
+                        <SelectValue placeholder={createForm.faculty_id ? "Интихоби кафедра" : "Аввал факултетро интихоб кунед"} />
                       </SelectTrigger>
                       <SelectContent className="rounded-2xl">
-                        {departments.filter(d => !createForm.faculty_id || faculties.find(f => f.id === createForm.faculty_id)?.id).map(d => (
-                          <SelectItem key={d.id} value={d.id} className="font-bold">{d.name_tg}</SelectItem>
-                        ))}
+                        {departments
+                          .filter(d => !createForm.faculty_id || d.faculty_id === createForm.faculty_id)
+                          .map(d => (
+                            <SelectItem key={d.id} value={d.id} className="font-bold">{d.name_tg}</SelectItem>
+                          ))}
                       </SelectContent>
                     </Select>
                   </div>
