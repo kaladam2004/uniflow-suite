@@ -284,15 +284,24 @@ async function fetchHodContext(sb: any, userId: string): Promise<string> {
   if (!scope?.department_id) return "=== МУДИРИ КАФЕДРА: кафедра маълум нест ===";
   const did = scope.department_id;
 
-  const [dept, teacherCount, loadCount, syllabusCount] = await Promise.all([
+  const [dept, teacherCount, syllabusCount] = await Promise.all([
     sb.from("departments").select("name_tg, code").eq("id", did).maybeSingle(),
     sb.from("user_roles").select("*", { count: "exact", head: true })
       .eq("department_id", did).eq("role", "teacher").is("revoked_at", null),
-    sb.from("teacher_loads").select("*", { count: "exact", head: true })
-      .eq("department_id", did).is("deleted_at", null),
     sb.from("syllabi").select("*", { count: "exact", head: true })
       .eq("department_id", did),
   ]);
+
+  // teacher_loads has no department_id — derive via teachers in this dept
+  const { data: deptTeachers } = await sb.from("user_roles")
+    .select("user_id").eq("department_id", did).eq("role", "teacher").is("revoked_at", null);
+  const teacherIds = (deptTeachers ?? []).map((r: any) => r.user_id);
+  let loadCount = 0;
+  if (teacherIds.length) {
+    const lc = await sb.from("teacher_loads").select("*", { count: "exact", head: true })
+      .in("teacher_id", teacherIds).is("deleted_at", null);
+    loadCount = lc.count ?? 0;
+  }
 
   return [
     `=== МУДИРИ КАФЕДРА ===`,
