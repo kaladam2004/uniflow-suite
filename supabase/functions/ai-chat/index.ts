@@ -133,7 +133,7 @@ async function fetchTeacherContext(sb: any, userId: string): Promise<string> {
       .eq("teacher_id", userId)
       .order("due_date", { ascending: false }).limit(15),
     sb.from("teacher_loads")
-      .select("hours, group_id, subject_id, group:groups(id,name,code), subject:subjects(name_tg,name_ru), semester:semesters(name)")
+      .select("hours_per_week, lecture_hours, seminar_hours, lab_hours, group_id, subject_id, group:groups(id,name,code), subject:subjects(name_tg,name_ru), semester:semesters(name)")
       .eq("teacher_id", userId).is("deleted_at", null).limit(40),
     sb.from("quiz_sets")
       .select("title, status, total_questions, group:groups(name), subject:subjects(name_tg)")
