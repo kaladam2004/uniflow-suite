@@ -306,7 +306,7 @@ async function fetchHodContext(sb: any, userId: string): Promise<string> {
   return [
     `=== МУДИРИ КАФЕДРА ===`,
     `Кафедра: ${dept.data?.name_tg || "—"} (${dept.data?.code || "—"})`,
-    `Омӯзгорон: ${teacherCount.count ?? 0} | Юкламаҳо: ${loadCount.count ?? 0} | Силлабусҳо: ${syllabusCount.count ?? 0}`,
+    `Омӯзгорон: ${teacherCount.count ?? 0} | Юкламаҳо: ${loadCount} | Силлабусҳо: ${syllabusCount.count ?? 0}`,
   ].join("\n");
 }
 
