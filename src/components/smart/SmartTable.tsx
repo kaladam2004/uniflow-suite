@@ -59,6 +59,8 @@ interface SmartTableProps<T = any> {
   showSearch?: boolean;
   showExport?: boolean;
   showFullscreen?: boolean;
+  loading?: boolean;
+  loadingRows?: number;
 }
 
 export function SmartTable<T extends Record<string, any>>({
