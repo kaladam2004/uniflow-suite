@@ -143,7 +143,7 @@ export function SmartShell({
 
           {/* ── Scrollable content — only this area scrolls ── */}
           <main className="flex-1 overflow-y-auto custom-scrollbar min-h-0">
-            <div className="px-4 md:px-8 py-6 md:py-8 max-w-[1600px] mx-auto w-full">
+            <div className="px-4 md:px-8 py-6 md:py-8 max-w-[1840px] mx-auto w-full">
               {/* Page title strip */}
               <div className="mb-8 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
                 <div className="min-w-0">
