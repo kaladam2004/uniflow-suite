@@ -239,6 +239,22 @@ async function fetchTeacherContext(sb: any, userId: string): Promise<string> {
       lines.push(`  - ${h.title} (${h.subject?.name_tg || "—"}, ${h.group?.name || "—"}) | ${h.due_date} | ${h.status}`));
   }
 
+  // Attendance per group (recorded by this teacher)
+  const attEntries = Object.values(attendanceByGroup);
+  if (attEntries.length) {
+    lines.push(`\nИШТИРОК АЗ РУЙИ ГУРӮҲ (бо журнали худи шумо):`);
+    attEntries.forEach((g) =>
+      lines.push(`  ${g.name}: ${g.total ? Math.round(g.present/g.total*100) : 0}% (${g.present}/${g.total})`));
+  }
+
+  // Average results per subject
+  const avgEntries = Object.values(avgResultsBySubject);
+  if (avgEntries.length) {
+    lines.push(`\nНАТИҶАҲОИ МИЁНА АЗ РУЙИ ФАН:`);
+    avgEntries.forEach((s) =>
+      lines.push(`  ${s.name}: миёна ${s.n ? (s.sum/s.n).toFixed(1) : "—"} | гузашт ${s.passed}/${s.n}`));
+  }
+
   // Recent ratings given
   if (topRatings.length) {
     lines.push(`\nОХИРИН РЕЙТИНГҲОИ ГУЗОШТАИ ШУМО:`);
