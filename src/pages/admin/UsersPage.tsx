@@ -179,6 +179,21 @@ export default function UsersPage() {
 
   const grantRole = async () => {
     if (!target) return;
+    // Validate required scopes
+    if ((newRole === "dean" || newRole === "vice_dean") && !selectedFaculty) {
+      toast.error("Барои деканат факултетро интихоб кунед");
+      return;
+    }
+    if (newRole === "curator" && !selectedGroup) {
+      toast.error("Барои куратор гурӯҳро интихоб кунед");
+      return;
+    }
+    if (target.role_ids.some(r => r.role === newRole &&
+        (r as any).faculty_id === (selectedFaculty || null))) {
+      toast.error("Ин нақш аллакай таъин шудааст");
+      return;
+    }
+
     setIsSubmitting(true);
     try {
       const { data, error } = await supabase.from("user_roles").insert({
@@ -212,7 +227,14 @@ export default function UsersPage() {
       setSelectedGroup("");
       void load();
     } catch (e: any) {
-      toast.error(e.message || "Хатогӣ ҳангоми таъини нақш");
+      const msg = e?.message || "";
+      if (msg.includes("row-level security") || msg.includes("permission")) {
+        toast.error("Шумо ҳуқуқи таъини нақшҳоро надоред (танҳо Super Admin)");
+      } else if (msg.includes("duplicate") || msg.includes("unique")) {
+        toast.error("Ин нақш аллакай мавҷуд аст");
+      } else {
+        toast.error(msg || "Хатогӣ ҳангоми таъини нақш");
+      }
     } finally {
       setIsSubmitting(false);
     }
