@@ -578,7 +578,7 @@ export default function UsersPage() {
           <div className="p-10 space-y-8">
             <div className="space-y-3">
               <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Интихоби нақш</Label>
-              <Select value={newRole} onValueChange={(v) => setNewRole(v as AppRole)}>
+              <Select value={newRole} onValueChange={(v) => { setNewRole(v as AppRole); setSelectedFaculty(""); setSelectedDept(""); setSelectedGroup(""); }}>
                 <SelectTrigger className="h-16 rounded-3xl bg-white border-slate-100 font-black text-slate-700 shadow-sm">
                   <SelectValue />
                 </SelectTrigger>
