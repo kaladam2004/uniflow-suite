@@ -591,10 +591,10 @@ export default function UsersPage() {
             </div>
 
             {/* ── Dynamic Scopes ────────────────────────────────────── */}
-            {(newRole === "dean" || newRole === "vice_dean") && (
+            {(newRole === "dean" || newRole === "vice_dean" || newRole === "head_of_department" || newRole === "teacher" || newRole === "registrar") && (
               <div className="space-y-3 animate-in fade-in slide-in-from-top-2 duration-300">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Факултет</Label>
-                <Select value={selectedFaculty} onValueChange={setSelectedFaculty}>
+                <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Факултет {(newRole === "dean" || newRole === "vice_dean") && "*"}</Label>
+                <Select value={selectedFaculty} onValueChange={(v) => { setSelectedFaculty(v); setSelectedDept(""); }}>
                   <SelectTrigger className="h-16 rounded-3xl bg-white border-slate-100 font-black text-slate-700 shadow-sm">
                     <SelectValue placeholder="Интихоби факултет" />
                   </SelectTrigger>
@@ -605,15 +605,17 @@ export default function UsersPage() {
               </div>
             )}
 
-            {(newRole === "head_of_department") && (
+            {(newRole === "head_of_department" || newRole === "teacher") && (
               <div className="space-y-3 animate-in fade-in slide-in-from-top-2 duration-300">
                 <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Кафедра</Label>
                 <Select value={selectedDept} onValueChange={setSelectedDept}>
                   <SelectTrigger className="h-16 rounded-3xl bg-white border-slate-100 font-black text-slate-700 shadow-sm">
-                    <SelectValue placeholder="Интихоби кафедра" />
+                    <SelectValue placeholder={selectedFaculty ? "Интихоби кафедра" : "Аввал факултетро интихоб кунед"} />
                   </SelectTrigger>
                   <SelectContent className="rounded-3xl border-slate-100 shadow-2xl p-2">
-                    {departments.map(d => <SelectItem key={d.id} value={d.id} className="rounded-2xl font-bold py-4">{d.name_tg}</SelectItem>)}
+                    {departments
+                      .filter(d => !selectedFaculty || d.faculty_id === selectedFaculty)
+                      .map(d => <SelectItem key={d.id} value={d.id} className="rounded-2xl font-bold py-4">{d.name_tg}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>
@@ -621,7 +623,7 @@ export default function UsersPage() {
 
             {(newRole === "curator") && (
               <div className="space-y-3 animate-in fade-in slide-in-from-top-2 duration-300">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Гурӯҳ</Label>
+                <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Гурӯҳ *</Label>
                 <Select value={selectedGroup} onValueChange={setSelectedGroup}>
                   <SelectTrigger className="h-16 rounded-3xl bg-white border-slate-100 font-black text-slate-700 shadow-sm">
                     <SelectValue placeholder="Интихоби гурӯҳ" />
