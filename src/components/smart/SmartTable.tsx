@@ -77,6 +77,8 @@ export function SmartTable<T extends Record<string, any>>({
   showSearch = true,
   showExport = true,
   showFullscreen = true,
+  loading = false,
+  loadingRows = 6,
 }: SmartTableProps<T>) {
   const dataset = (data ?? rows ?? []) as T[];
   const [search, setSearch] = useState("");
