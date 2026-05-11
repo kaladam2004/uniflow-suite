@@ -460,5 +460,29 @@
     "thinking": "Думает…",
     "error": "Произошла ошибка. Попробуйте ещё раз.",
     "retry": "Попробовать ещё раз"
+  },
+  "form": {
+    "required": "Это поле обязательно",
+    "invalidEmail": "Неверный email",
+    "minLength": "Минимум {{n}} символов",
+    "maxLength": "Максимум {{n}} символов",
+    "invalidNumber": "Неверное число",
+    "passwordMismatch": "Пароли не совпадают",
+    "saveSuccess": "Успешно сохранено",
+    "saveError": "Ошибка при сохранении",
+    "deleteConfirm": "Вы уверены?",
+    "unsavedChanges": "Есть несохранённые изменения"
+  },
+  "table": {
+    "noData": "Данные не найдены",
+    "loading": "Загрузка...",
+    "rowsSelected": "Выбрано {{n}} записей",
+    "showing": "Показано",
+    "of": "из",
+    "records": "записей",
+    "columns": "Столбцы",
+    "export": "Экспорт",
+    "fullscreen": "Во весь экран",
+    "exitFullscreen": "Выйти"
   }
 }

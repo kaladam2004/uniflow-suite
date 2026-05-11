@@ -59,6 +59,8 @@ interface SmartTableProps<T = any> {
   showSearch?: boolean;
   showExport?: boolean;
   showFullscreen?: boolean;
+  loading?: boolean;
+  loadingRows?: number;
 }
 
 export function SmartTable<T extends Record<string, any>>({
@@ -75,6 +77,8 @@ export function SmartTable<T extends Record<string, any>>({
   showSearch = true,
   showExport = true,
   showFullscreen = true,
+  loading = false,
+  loadingRows = 6,
 }: SmartTableProps<T>) {
   const dataset = (data ?? rows ?? []) as T[];
   const [search, setSearch] = useState("");
@@ -262,7 +266,17 @@ export function SmartTable<T extends Record<string, any>>({
             </tr>
           </thead>
           <tbody>
-            {filteredData.length === 0 ? (
+            {loading ? (
+              Array.from({ length: loadingRows }).map((_, i) => (
+                <tr key={`sk-${i}`}>
+                  {columns.filter(c => visibleColumns.includes(c.key as string)).map((col) => (
+                    <td key={col.key as string} className="px-6 py-5">
+                      <div className="h-4 w-3/4 rounded skeleton-shimmer" />
+                    </td>
+                  ))}
+                </tr>
+              ))
+            ) : filteredData.length === 0 ? (
               <tr>
                 <td colSpan={columns.length} className="py-24 text-center">
                   <div className="flex flex-col items-center gap-3">
@@ -270,7 +284,7 @@ export function SmartTable<T extends Record<string, any>>({
                       <Search className="h-5 w-5 text-white/20" />
                     </div>
                     <p className="text-[11px] font-black text-white/20 uppercase tracking-widest">
-                      Маълумот ёфт нашуд
+                      {emptyMessage || "Маълумот ёфт нашуд"}
                     </p>
                   </div>
                 </td>
