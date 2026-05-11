@@ -177,8 +177,9 @@ async function fetchTeacherContext(sb: any, userId: string): Promise<string> {
       topRatings = rR.data ?? [];
       lowResults = fR.data ?? [];
       (attR.data ?? []).forEach((a: any) => {
-        const k = a.group_id;
-        if (!attendanceByGroup[k]) attendanceByGroup[k] = { present: 0, total: 0, name: a.group?.name || "—" };
+        const k = a.student?.group_id;
+        if (!k) return;
+        if (!attendanceByGroup[k]) attendanceByGroup[k] = { present: 0, total: 0, name: a.student?.group?.name || "—" };
         attendanceByGroup[k].total += 1;
         if (a.status === "present") attendanceByGroup[k].present += 1;
       });
