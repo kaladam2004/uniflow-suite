@@ -30,21 +30,11 @@ const LANG_LABELS: Record<string, string> = {
   tg: '🇹🇯 Тоҷикӣ', ru: '🇷🇺 Русский', en: '🇬🇧 English', fa: '🇮🇷 فارسی',
 };
 
-const ROLE_GREETINGS: Record<string, string> = {
-  student: 'Салом! Дар бораи ҷадвал, баҳоҳо, имтиҳон ва вазифаҳо пурсед.',
-  teacher: 'Салом! Журнал, рейтинг, силлабус ва ҷадвал — ҳама чизро пурсед.',
-  parent: 'Салом! Маълумоти фарзандтонро пурсед — баҳоҳо, иштирок ва имтиҳонҳо.',
-  vice_dean: 'Салом! Ҷадвал, имтиҳонҳо ва рейтингҳоро пурсед.',
-  dean: 'Салом! Оморҳои факулта ва гурӯҳҳоро пурсед.',
-  head_of_department: 'Салом! Юкламаҳои муаллимон ва силлабусҳоро пурсед.',
-  registrar: 'Салом! Буйруқҳо, шартномаҳо ва сабти донишҷӯёнро пурсед.',
-  librarian: 'Салом! Китобхона, китобҳо ва PDF-файлҳоро пурсед.',
-  dormitory_manager: 'Салом! Дархостҳо ва рӯйхати интизорро пурсед.',
-  super_admin: 'Салом! Ҳама бахши система дастраси шумо аст.',
-};
+const GENERAL_GREETING =
+  "Салом! Ман AI Чат — ёрдамчии умумии шумо ҳастам. Дар бораи ҳама гуна мавзӯъ — илм, барномасозӣ, тарҷума, формулаҳо, маслиҳат — пурсед.\n\nЭзоҳ: барои маълумоти системавӣ (ҷадвал, баҳо, гурӯҳ) ба варақаи **AI Ёрдамчӣ** гузаред.";
 
-function getGreeting(role: string) {
-  return ROLE_GREETINGS[role] ?? 'Салом! Саволи худро нависед.';
+function getGreeting(_role: string) {
+  return GENERAL_GREETING;
 }
 
 const STORAGE_PREFIX = 'smart-ums-chat:';
@@ -101,7 +91,7 @@ export const MultilingualChat: React.FC<MultilingualChatProps> = ({
     setLoading(true);
     try {
       const history = buildHistory(updated);
-      const reply = await sendAIMessage(supabase, text, userRole, history);
+      const reply = await sendAIMessage(supabase, text, userRole, history, "general");
       setMessages((prev) => [...prev, { role: 'bot', text: reply, lang: detectLang(reply) }]);
     } catch (err: any) {
       setMessages((prev) => [...prev, { role: 'bot', text: err.message ?? 'Хатогӣ рӯй дод.' }]);
@@ -122,7 +112,7 @@ export const MultilingualChat: React.FC<MultilingualChatProps> = ({
       {/* Toolbar */}
       <div className="flex shrink-0 items-center justify-between border-b border-border bg-muted/30 px-4 py-2">
         <span className="text-xs font-medium uppercase tracking-widest text-muted-foreground">
-          Smart UMS AI · {userRole}
+          AI Чат · умумӣ
         </span>
         <Button variant="ghost" size="icon" onClick={reset} className="h-7 w-7 text-muted-foreground hover:text-foreground">
           <Trash2 className="h-3.5 w-3.5" />

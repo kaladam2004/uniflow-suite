@@ -123,40 +123,110 @@ async function fetchTeacherContext(sb: any, userId: string): Promise<string> {
   const today = todayISO();
   const weekday = todayWeekday();
 
-  const [schedRes, hwRes, loadsRes] = await Promise.all([
+  const [schedRes, hwRes, loadsRes, quizRes] = await Promise.all([
     sb.from("schedule_lessons")
       .select("subject:subjects(name_tg), group:groups(name), time_slot:time_slots(slot_number,start_time,end_time), lesson_kind, classroom:classrooms(building,number)")
       .eq("teacher_id", userId).eq("weekday", weekday)
       .order("time_slot_id").limit(10),
     sb.from("homework_assignments")
-      .select("title, due_date, group:groups(name), subject:subjects(name_tg)")
-      .eq("teacher_id", userId).gte("due_date", today)
-      .order("due_date").limit(8),
+      .select("title, due_date, status, group:groups(name), subject:subjects(name_tg)")
+      .eq("teacher_id", userId)
+      .order("due_date", { ascending: false }).limit(15),
     sb.from("teacher_loads")
-      .select("hours, group:groups(name), subject:subjects(name_tg), semester:semesters(name)")
-      .eq("teacher_id", userId).is("deleted_at", null).limit(20),
+      .select("hours, group_id, subject_id, group:groups(id,name,code), subject:subjects(name_tg,name_ru), semester:semesters(name)")
+      .eq("teacher_id", userId).is("deleted_at", null).limit(40),
+    sb.from("quiz_sets")
+      .select("title, status, total_questions, group:groups(name), subject:subjects(name_tg)")
+      .eq("created_by", userId).is("deleted_at", null)
+      .order("created_at", { ascending: false }).limit(10),
   ]);
+
+  const loads = loadsRes.data ?? [];
+  const groupIds = Array.from(new Set(loads.map((l: any) => l.group_id).filter(Boolean)));
+  const subjectIds = Array.from(new Set(loads.map((l: any) => l.subject_id).filter(Boolean)));
+
+  // Aggregate students count + recent ratings within teacher's groups/subjects
+  let studentCount = 0;
+  let topRatings: any[] = [];
+  let lowResults: any[] = [];
+  if (groupIds.length) {
+    const sCount = await sb.from("students").select("*", { count: "exact", head: true })
+      .in("group_id", groupIds).is("deleted_at", null);
+    studentCount = sCount.count ?? 0;
+
+    if (subjectIds.length) {
+      const [rR, fR] = await Promise.all([
+        sb.from("ratings")
+          .select("score, kind, student:students(student_id_number, group:groups(name)), subject:subjects(name_tg)")
+          .in("subject_id", subjectIds)
+          .order("created_at", { ascending: false }).limit(10),
+        sb.from("final_results")
+          .select("final_score, letter_grade, student:students(student_id_number, group:groups(name)), subject:subjects(name_tg)")
+          .in("subject_id", subjectIds)
+          .lt("final_score", 50)
+          .order("computed_at", { ascending: false }).limit(8),
+      ]);
+      topRatings = rR.data ?? [];
+      lowResults = fR.data ?? [];
+    }
+  }
 
   const lines = [`=== ОМӮЗГОР ===`];
 
-  if (loadsRes.data?.length) {
-    lines.push(`Юкламаҳои фаъол: ${loadsRes.data.length} та`);
-    loadsRes.data.slice(0, 8).forEach((l: any) =>
-      lines.push(`  ${l.subject?.name_tg || "—"} → ${l.group?.name || "—"} | ${l.hours}с | ${l.semester?.name || "—"}`));
+  // Groups
+  const uniqueGroups = Array.from(new Map(loads.map((l: any) => [l.group?.id, l.group])).values()).filter(Boolean);
+  if (uniqueGroups.length) {
+    lines.push(`ГУРӮҲҲОИ ШУМО (${uniqueGroups.length}): ${uniqueGroups.map((g: any) => `${g.name}${g.code ? ` (${g.code})` : ""}`).join(", ")}`);
+    lines.push(`Шумораи донишҷӯён дар ҳамаи гурӯҳҳо: ${studentCount}`);
   }
 
+  // Subjects/loads
+  if (loads.length) {
+    lines.push(`\nЮКЛАМАҲОИ ФАЪОЛ (${loads.length}):`);
+    loads.slice(0, 10).forEach((l: any) =>
+      lines.push(`  ${l.subject?.name_tg || l.subject?.name_ru || "—"} → ${l.group?.name || "—"} | ${l.hours}с | ${l.semester?.name || "—"}`));
+  }
+
+  // Today schedule
   if (schedRes.data?.length) {
     lines.push(`\nДАРСҲОИ ИМРӮЗ (${weekday}):`);
     schedRes.data.forEach((l: any) =>
       lines.push(`  ${l.time_slot?.slot_number}. ${l.time_slot?.start_time?.slice(0,5)}: ${l.subject?.name_tg || "—"} — ${l.group?.name || "—"} ${l.classroom ? `[${l.classroom.building}-${l.classroom.number}]` : ""}`));
   } else {
-    lines.push(`\nИмрӯз дарс нест.`);
+    lines.push(`\nИмрӯз (${weekday}) дарс нест.`);
   }
 
+  // Quizzes
+  if (quizRes.data?.length) {
+    const total = quizRes.data.length;
+    const published = quizRes.data.filter((q: any) => q.status === "published").length;
+    lines.push(`\nТЕСТҲОИ ШУМО: ${total} (нашршуда: ${published})`);
+    quizRes.data.slice(0, 6).forEach((q: any) =>
+      lines.push(`  - ${q.title} | ${q.status} | ${q.total_questions} савол ${q.group?.name ? `→ ${q.group.name}` : ""}`));
+  } else {
+    lines.push(`\nТЕСТҲО: ҳоло ягон тест эҷод нашудааст.`);
+  }
+
+  // Homework
   if (hwRes.data?.length) {
-    lines.push(`\nВАЗИФАҲОИ ФАЪОЛ:`);
-    hwRes.data.forEach((h: any) =>
-      lines.push(`  - ${h.title} (${h.subject?.name_tg}, ${h.group?.name}) | ${h.due_date}`));
+    const upcoming = hwRes.data.filter((h: any) => h.due_date >= today);
+    lines.push(`\nВАЗИФАҲО: умумӣ ${hwRes.data.length}, оянда ${upcoming.length}`);
+    hwRes.data.slice(0, 6).forEach((h: any) =>
+      lines.push(`  - ${h.title} (${h.subject?.name_tg || "—"}, ${h.group?.name || "—"}) | ${h.due_date} | ${h.status}`));
+  }
+
+  // Recent ratings given
+  if (topRatings.length) {
+    lines.push(`\nОХИРИН РЕЙТИНГҲОИ ГУЗОШТАИ ШУМО:`);
+    topRatings.slice(0, 6).forEach((r: any) =>
+      lines.push(`  ${r.student?.student_id_number || "—"} (${r.student?.group?.name || "—"}): ${r.subject?.name_tg || "—"} ${r.kind} = ${r.score}`));
+  }
+
+  // Failing students
+  if (lowResults.length) {
+    lines.push(`\nДОНИШҶӮЁНИ ҚАРЗДОР (final < 50):`);
+    lowResults.forEach((r: any) =>
+      lines.push(`  ${r.student?.student_id_number || "—"} (${r.student?.group?.name || "—"}): ${r.subject?.name_tg || "—"} = ${r.final_score} (${r.letter_grade || "—"})`));
   }
 
   return lines.join("\n");
@@ -464,8 +534,18 @@ function sanitizeUserMessage(text: string): { safe: string; injected: boolean } 
 interface ChatRequest {
   message: string;
   role?: string;
+  mode?: "general" | "system";
   history?: Array<{ role: "user" | "assistant"; content: string }>;
 }
+
+const GENERAL_SYSTEM_PROMPT = `Ту як ёрдамчии умумии AI ҳастӣ (ба монанди ChatGPT). Ту ба пойгоҳи додаҳои Smart UMS пайваст НЕСТӢ ва ягон маълумоти системаи донишгоҳро намебинӣ.
+
+Ҳадафи ту:
+- Бо корбар сӯҳбат кардан дар бораи ҳама гуна мавзӯъ (илм, барномасозӣ, тарҷума, маслиҳат, эҷодиёт, дарс гирифтан, формулаҳо, рамзҳо, кӯмак ба матн, ғ.).
+- Агар корбар дар бораи маълумоти мушаххаси донишгоҳ (ҷадвал, баҳо, гурӯҳ, шартнома, имтиҳони худаш) пурсад — бо адаб бигӯ, ки барои ин ӯ бояд ба варақаи "AI Ёрдамчӣ" гузарад, зеро он ба система пайваст аст.
+- Бо забони саволдиҳанда ҷавоб бидеҳ (тоҷикӣ, русӣ, англисӣ, форсӣ, ғ.).
+- Кӯтоҳ, дақиқ ва бо markdown (рӯйхатҳо, **bold**, code blocks) ҷавоб бидеҳ.
+- Ҳеҷ гоҳ маълумотро эҷод (hallucinate) накун. Агар намедонӣ — бигӯ.`;
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
@@ -519,35 +599,39 @@ serve(async (req) => {
 
     const { safe: message, injected } = sanitizeUserMessage(raw);
 
-    const requestedRole = (body.role ?? "default") as string;
-
-    // Verify role: caller must actually have it (else degrade to "default")
+    const mode = body.mode === "general" ? "general" : "system";
     let userRole = "default";
-    if (requestedRole === "default") {
-      userRole = "default";
+    let systemPrompt: string;
+
+    if (mode === "general") {
+      // Open chatbot — no DB context, no role scoping
+      systemPrompt = GENERAL_SYSTEM_PROMPT;
     } else {
-      const { data: roleRow } = await adminSb
-        .from("user_roles")
-        .select("role")
-        .eq("user_id", user.id)
-        .eq("role", requestedRole)
-        .is("revoked_at", null)
-        .maybeSingle();
-      userRole = roleRow?.role ?? "default";
+      const requestedRole = (body.role ?? "default") as string;
+      if (requestedRole !== "default") {
+        const { data: roleRow } = await adminSb
+          .from("user_roles")
+          .select("role")
+          .eq("user_id", user.id)
+          .eq("role", requestedRole)
+          .is("revoked_at", null)
+          .maybeSingle();
+        userRole = roleRow?.role ?? "default";
+      }
+
+      const dbContext = await buildDBContext(adminSb, user.id, userRole);
+      const rolePrompt = ROLE_PROMPTS[userRole] ?? ROLE_PROMPTS.default;
+
+      systemPrompt = [
+        `=== КОНТЕКСТИ КОРБАР (танҳо маълумоти ин корбар) ===`,
+        dbContext || "(контексти махсус нест)",
+        ``,
+        `=== РОЛ ===`,
+        rolePrompt,
+        ``,
+        BASE_RULES,
+      ].join("\n");
     }
-
-    const dbContext = await buildDBContext(adminSb, user.id, userRole);
-    const rolePrompt = ROLE_PROMPTS[userRole] ?? ROLE_PROMPTS.default;
-
-    const systemPrompt = [
-      `=== КОНТЕКСТИ КОРБАР (танҳо маълумоти ин корбар) ===`,
-      dbContext || "(контексти махсус нест)",
-      ``,
-      `=== РОЛ ===`,
-      rolePrompt,
-      ``,
-      BASE_RULES,
-    ].join("\n");
 
     const history = (body.history ?? []).slice(-6).map((m) => ({
       role: m.role === "assistant" ? "assistant" : "user",
