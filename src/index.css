@@ -1520,3 +1520,69 @@
   body { background: white !important; }
   .shadow-elegant, .shadow-lg, .shadow-2xl { box-shadow: none !important; }
 }
+
+/* =========================================================
+   STANDARDIZED UI UTILITIES (Loop 1 — production polish)
+   ========================================================= */
+
+/* Custom scrollbar (used by SmartShell main area) */
+.custom-scrollbar::-webkit-scrollbar { width: 10px; height: 10px; }
+.custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: hsl(var(--border));
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--muted-foreground) / 0.4);
+  background-clip: content-box;
+  border: 2px solid transparent;
+}
+.custom-scrollbar { scrollbar-width: thin; scrollbar-color: hsl(var(--border)) transparent; }
+
+/* Skeleton shimmer */
+@keyframes ums-skeleton {
+  0%   { background-position: -400px 0; }
+  100% { background-position: 400px 0; }
+}
+.skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    hsl(var(--muted)) 0%,
+    hsl(var(--muted) / 0.6) 50%,
+    hsl(var(--muted)) 100%
+  );
+  background-size: 800px 100%;
+  animation: ums-skeleton 1.4s ease-in-out infinite;
+}
+
+/* Hover lift (cards / list rows) */
+.hover-lift {
+  transition: transform 200ms ease, box-shadow 200ms ease;
+}
+.hover-lift:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 30px -12px hsl(var(--foreground) / 0.18);
+}
+
+/* Page enter (route-level) */
+@keyframes ums-page-enter {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.animate-page-enter { animation: ums-page-enter 350ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+/* Soft pulse for badges / live indicators */
+@keyframes ums-soft-pulse {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.55; }
+}
+.animate-soft-pulse { animation: ums-soft-pulse 2s ease-in-out infinite; }
+
+/* Standard focus ring */
+.focus-ring:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px hsl(var(--background)), 0 0 0 4px hsl(var(--ring) / 0.55);
+  border-radius: var(--ln-radius, 8px);
+}
