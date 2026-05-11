@@ -212,7 +212,7 @@ export function SmartTopbar({ onSearchClick }: { onSearchClick?: () => void } = 
               <span className="text-xs font-semibold">{t("nav.notifications") || "Огоҳиҳо"}</span>
             </DropdownMenuItem>
             {primaryRole === "super_admin" && (
-              <DropdownMenuItem onClick={() => navigate("/admin/settings")} className="rounded-xl px-3 py-2 text-slate-600 focus:bg-slate-50 transition-colors cursor-pointer">
+              <DropdownMenuItem onClick={() => navigate("/super-admin/settings")} className="rounded-xl px-3 py-2 text-slate-600 focus:bg-slate-50 transition-colors cursor-pointer">
                 <Settings className="mr-3 h-4 w-4 opacity-40" />
                 <span className="text-xs font-semibold">{t("nav.settings") || "Танзимот"}</span>
               </DropdownMenuItem>
