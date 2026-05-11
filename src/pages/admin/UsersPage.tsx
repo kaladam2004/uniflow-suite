@@ -15,7 +15,8 @@ import {
   Loader2, UserCheck, UserX,
   MoreVertical, Mail, Calendar, Key,
   ShieldCheck, ArrowUpRight, Filter,
-  RefreshCw, Activity, Lock, X
+  RefreshCw, Activity, Lock, X, UserPlus,
+  Copy, Check, Info
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { supabase } from "@/integrations/supabase/client";
@@ -81,6 +82,20 @@ export default function UsersPage() {
   const [selectedDept, setSelectedDept] = useState<string>("");
   const [selectedGroup, setSelectedGroup] = useState<string>("");
 
+  // Create User State
+  const [createOpen, setCreateOpen] = useState(false);
+  const [createForm, setCreateForm] = useState({
+    email: "",
+    first_name: "",
+    last_name: "",
+    role: "teacher" as AppRole,
+    faculty_id: "",
+    department_id: "",
+    group_id: ""
+  });
+  const [createResult, setCreateResult] = useState<{ temp_password: string; email: string } | null>(null);
+  const [copied, setCopied] = useState(false);
+
   const load = async () => {
     setLoading(true);
     try {
@@ -129,6 +144,38 @@ export default function UsersPage() {
   };
 
   useEffect(() => { void load(); }, []);
+
+  const createUser = async () => {
+    if (!createForm.email || !createForm.first_name || !createForm.last_name) {
+      toast.error("Лутфан тамоми майдонҳоро пур кунед");
+      return;
+    }
+    setIsSubmitting(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("admin-manage-user", {
+        body: createForm
+      });
+
+      if (error) throw error;
+
+      setCreateResult(data);
+      toast.success("Корбар бо муваффақият сохта шуд");
+      void load();
+    } catch (e: any) {
+      toast.error(e.message || "Хатогӣ ҳангоми сохтани корбар");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const copyPassword = () => {
+    if (createResult) {
+      void navigator.clipboard.writeText(createResult.temp_password);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+      toast.success("Парол нусхабардорӣ шуд");
+    }
+  };
 
   const grantRole = async () => {
     if (!target) return;
@@ -302,13 +349,26 @@ export default function UsersPage() {
                 <p className="text-sm font-bold text-muted-foreground uppercase tracking-widest">Идоракунии умумии система</p>
               </div>
             </div>
-            <Button 
-              onClick={() => void load()} 
-              variant="outline" 
-              className="h-12 w-12 rounded-2xl border-slate-200 hover:bg-white hover:shadow-xl transition-all"
-            >
-              <RefreshCw className={cn("h-4 w-4 text-primary", loading && "animate-spin")} />
-            </Button>
+            <div className="flex items-center gap-3">
+              <Button 
+                onClick={() => {
+                  setCreateResult(null);
+                  setCreateForm({ email: "", first_name: "", last_name: "", role: "teacher", faculty_id: "", department_id: "", group_id: "" });
+                  setCreateOpen(true);
+                }}
+                className="h-12 px-6 rounded-2xl premium-shadow gap-2 font-black text-xs uppercase tracking-widest"
+              >
+                <UserPlus className="h-4.5 w-4.5" />
+                Корбари нав
+              </Button>
+              <Button 
+                onClick={() => void load()} 
+                variant="outline" 
+                className="h-12 w-12 rounded-2xl border-slate-200 hover:bg-white hover:shadow-xl transition-all"
+              >
+                <RefreshCw className={cn("h-4 w-4 text-primary", loading && "animate-spin")} />
+              </Button>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -583,6 +643,170 @@ export default function UsersPage() {
                 Тасдиқ ва таъин
              </Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* ── Create User Dialog ────────────────────────────────────── */}
+      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+        <DialogContent className="max-w-xl p-0 overflow-hidden border-none bg-white/90 backdrop-blur-2xl rounded-[3rem] shadow-2xl">
+          {!createResult ? (
+            <>
+              <div className="p-10 bg-primary/5 border-b border-primary/10 flex flex-col items-center text-center gap-4">
+                <div className="w-20 h-20 rounded-3xl bg-primary text-white flex items-center justify-center shadow-2xl shadow-primary/30 transform -rotate-6">
+                  <UserPlus className="h-10 w-10" />
+                </div>
+                <div>
+                  <DialogTitle className="text-2xl font-black text-slate-900">Сохтани корбари нав</DialogTitle>
+                  <p className="text-[10px] text-slate-400 font-black uppercase tracking-[0.2em] mt-2">Бақайдгирии маъмурии корманд ё донишҷӯ</p>
+                </div>
+              </div>
+              
+              <div className="p-10 space-y-6">
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Насаб *</Label>
+                    <Input 
+                      placeholder="Мисоли: Раҳимов" 
+                      value={createForm.last_name}
+                      onChange={(e) => setCreateForm({ ...createForm, last_name: e.target.value })}
+                      className="h-14 rounded-2xl bg-white border-slate-100 font-bold"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Ном *</Label>
+                    <Input 
+                      placeholder="Мисоли: Аҳмад" 
+                      value={createForm.first_name}
+                      onChange={(e) => setCreateForm({ ...createForm, first_name: e.target.value })}
+                      className="h-14 rounded-2xl bg-white border-slate-100 font-bold"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Почтаи электронӣ *</Label>
+                  <Input 
+                    type="email"
+                    placeholder="example@smartums.tj" 
+                    value={createForm.email}
+                    onChange={(e) => setCreateForm({ ...createForm, email: e.target.value })}
+                    className="h-14 rounded-2xl bg-white border-slate-100 font-bold"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Нақш *</Label>
+                    <Select value={createForm.role} onValueChange={(v) => setCreateForm({ ...createForm, role: v as AppRole })}>
+                      <SelectTrigger className="h-14 rounded-2xl bg-white border-slate-100 font-bold">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent className="rounded-2xl">
+                        {ALL_ROLES.map(r => (
+                          <SelectItem key={r} value={r} className="font-bold">{t(`roles.${r}`)}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {/* Contextual Selectors based on role */}
+                  {(createForm.role === "dean" || createForm.role === "vice_dean" || createForm.role === "teacher" || createForm.role === "head_of_department") && (
+                    <div className="space-y-2">
+                      <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Факултет</Label>
+                      <Select value={createForm.faculty_id} onValueChange={(v) => setCreateForm({ ...createForm, faculty_id: v })}>
+                        <SelectTrigger className="h-14 rounded-2xl bg-white border-slate-100 font-bold">
+                          <SelectValue placeholder="Интихоби факултет" />
+                        </SelectTrigger>
+                        <SelectContent className="rounded-2xl">
+                          {faculties.map(f => <SelectItem key={f.id} value={f.id} className="font-bold">{f.name_tg}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
+                </div>
+
+                {(createForm.role === "head_of_department" || createForm.role === "teacher") && (
+                  <div className="space-y-2 animate-in fade-in slide-in-from-top-2">
+                    <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Кафедра</Label>
+                    <Select value={createForm.department_id} onValueChange={(v) => setCreateForm({ ...createForm, department_id: v })}>
+                      <SelectTrigger className="h-14 rounded-2xl bg-white border-slate-100 font-bold">
+                        <SelectValue placeholder="Интихоби кафедра" />
+                      </SelectTrigger>
+                      <SelectContent className="rounded-2xl">
+                        {departments.filter(d => !createForm.faculty_id || faculties.find(f => f.id === createForm.faculty_id)?.id).map(d => (
+                          <SelectItem key={d.id} value={d.id} className="font-bold">{d.name_tg}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
+
+                {createForm.role === "curator" && (
+                  <div className="space-y-2 animate-in fade-in slide-in-from-top-2">
+                    <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Гурӯҳ</Label>
+                    <Select value={createForm.group_id} onValueChange={(v) => setCreateForm({ ...createForm, group_id: v })}>
+                      <SelectTrigger className="h-14 rounded-2xl bg-white border-slate-100 font-bold">
+                        <SelectValue placeholder="Интихоби гурӯҳ" />
+                      </SelectTrigger>
+                      <SelectContent className="rounded-2xl">
+                        {groups.map(g => <SelectItem key={g.id} value={g.id} className="font-bold">{g.name}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
+              </div>
+
+              <DialogFooter className="p-10 bg-slate-50/50 border-t border-slate-100 gap-4">
+                <Button variant="ghost" onClick={() => setCreateOpen(false)} className="h-16 px-8 rounded-3xl font-black text-xs uppercase tracking-widest text-slate-400">
+                  Бекор
+                </Button>
+                <Button onClick={createUser} disabled={isSubmitting} className="h-16 px-10 rounded-3xl premium-shadow font-black text-xs uppercase tracking-widest gap-3 bg-primary text-white hover:bg-primary/90 flex-1">
+                  {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <UserPlus className="h-5 w-5" />}
+                  Сохтан ва сабт
+                </Button>
+              </DialogFooter>
+            </>
+          ) : (
+            <div className="p-12 text-center space-y-8 animate-in zoom-in-95 duration-500">
+              <div className="w-24 h-24 rounded-full bg-emerald-500 text-white flex items-center justify-center mx-auto shadow-2xl shadow-emerald-500/30">
+                <ShieldCheck className="h-12 w-12" />
+              </div>
+              <div>
+                <h2 className="text-3xl font-black text-slate-900">Корбар сохта шуд!</h2>
+                <p className="text-sm text-muted-foreground mt-2">Маълумоти зеринро ба корбар фиристед:</p>
+              </div>
+
+              <div className="bg-slate-50 rounded-[2rem] p-8 border border-slate-100 space-y-6">
+                <div className="flex flex-col items-center gap-2">
+                  <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">Логин / Email</span>
+                  <p className="text-xl font-black text-slate-900">{createResult.email}</p>
+                </div>
+                
+                <div className="h-px bg-slate-200 w-full" />
+
+                <div className="flex flex-col items-center gap-3">
+                  <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">Пароли муваққатӣ</span>
+                  <div className="flex items-center gap-3 bg-white px-6 py-4 rounded-2xl border border-primary/20 shadow-inner">
+                    <code className="text-2xl font-black text-primary tracking-wider">{createResult.temp_password}</code>
+                    <Button variant="ghost" size="icon" onClick={copyPassword} className="h-10 w-10 text-primary hover:bg-primary/5">
+                      {copied ? <Check className="h-5 w-5 text-emerald-500" /> : <Copy className="h-5 w-5" />}
+                    </Button>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-3 p-4 bg-amber-50 rounded-2xl border border-amber-100 text-left">
+                <Info className="h-5 w-5 text-amber-500 shrink-0 mt-0.5" />
+                <p className="text-[11px] text-amber-700 font-medium leading-relaxed">
+                  Диққат! Ин парол танҳо як бор нишон дода мешавад. Лутфан онро нусхабардорӣ кунед ва ба корбар фиристед. Корбар ҳангоми воридшавии аввал бояд онро иваз кунад.
+                </p>
+              </div>
+
+              <Button onClick={() => setCreateOpen(false)} className="w-full h-16 rounded-3xl font-black uppercase tracking-widest bg-slate-900 text-white hover:bg-slate-800">
+                Фаҳмо, баргаштан
+              </Button>
+            </div>
+          )}
         </DialogContent>
       </Dialog>
     </div>
