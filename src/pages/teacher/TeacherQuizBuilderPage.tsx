@@ -133,7 +133,7 @@ export default function TeacherQuizBuilderPage() {
     queryFn: async () => {
       const { data } = await supabase
         .from("teacher_loads")
-        .select("subject_id, subjects(id, code, name)")
+        .select("subject_id, subjects(id, code, name_tg, name_ru)")
         .eq("teacher_id", user!.id);
       const seen = new Set<string>();
       return (data ?? [])
