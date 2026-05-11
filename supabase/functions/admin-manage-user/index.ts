@@ -25,10 +25,9 @@ function generateTempPassword(): string {
 }
 
 serve(async (req) => {
-  const origin = req.headers.get("origin");
-  const headers = corsHeaders(origin);
+  const headers = corsHeaders;
 
-  if (req.method === "OPTIONS") return new Response(null, { headers });
+  if (req.method === "OPTIONS") return new Response("ok", { headers });
 
   try {
     const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
