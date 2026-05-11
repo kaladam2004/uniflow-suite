@@ -133,7 +133,7 @@ export default function TeacherQuizBuilderPage() {
     queryFn: async () => {
       const { data } = await supabase
         .from("teacher_loads")
-        .select("subject_id, subjects(id, code, name)")
+        .select("subject_id, subjects(id, code, name_tg, name_ru)")
         .eq("teacher_id", user!.id);
       const seen = new Set<string>();
       return (data ?? [])
@@ -554,7 +554,7 @@ export default function TeacherQuizBuilderPage() {
                 <SelectContent>
                   <SelectItem value="none">— Барчаси —</SelectItem>
                   {(subjects as any[]).map((s) => (
-                    <SelectItem key={s.id} value={s.id}>{s.code} — {s.name}</SelectItem>
+                    <SelectItem key={s.id} value={s.id}>{s.code} — {s.name_tg ?? s.name_ru}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
