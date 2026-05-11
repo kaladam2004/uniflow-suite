@@ -36,7 +36,7 @@ export default function TeacherReportsPage() {
       const { data, error } = await supabase
         .from("teacher_loads")
         .select(
-          "id, hours_per_week, lecture_hours, seminar_hours, lab_hours, status, subject:subjects(id, name, code), group:groups(id, name)"
+          "id, hours_per_week, lecture_hours, seminar_hours, lab_hours, status, subject:subjects(id, name_tg, name_ru, code), group:groups(id, name)"
         )
         .eq("teacher_id", user!.id)
         .eq("semester_id", semester!.id)
@@ -135,7 +135,7 @@ export default function TeacherReportsPage() {
               {(loads as any[]).map((load) => (
                 <TableRow key={load.id}>
                   <TableCell className="font-medium">
-                    {load.subject?.name ?? "—"}
+                    {load.subject?.name_tg ?? load.subject?.name_ru ?? "—"}
                   </TableCell>
                   <TableCell className="text-muted-foreground font-mono text-xs">
                     {load.subject?.code ?? "—"}
@@ -207,7 +207,7 @@ export default function TeacherReportsPage() {
                       {groupLoads.map((l: any) => (
                         <div key={l.id} className="flex justify-between">
                           <span className="truncate max-w-[160px]">
-                            {l.subject?.name ?? "—"}
+                            {l.subject?.name_tg ?? l.subject?.name_ru ?? "—"}
                           </span>
                           <span className="font-mono text-xs">
                             {l.hours_per_week}с/ҳ
