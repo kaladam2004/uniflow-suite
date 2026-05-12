@@ -4501,6 +4501,9 @@ export type Database = {
         Args: { _teacher_user_id: string }
         Returns: boolean
       }
+      current_user_dept_ids: { Args: never; Returns: string[] }
+      current_user_faculty_ids: { Args: never; Returns: string[] }
+      current_user_has_global_view: { Args: never; Returns: boolean }
       current_user_is_dean_of_faculty: {
         Args: { _faculty_id: string }
         Returns: boolean
