@@ -2,55 +2,82 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { PremiumCard } from "@/components/ui/PremiumCard";
-import { Badge } from "@/components/ui/badge";
+import { SmartBadge } from "@/components/smart";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ScrollText, CheckCircle, XCircle, Clock, FileText, User, BookOpen } from "lucide-react";
+import { ScrollText, CheckCircle, XCircle, FileText, BookOpen, ArrowUpRight, Zap, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
-import { cn } from "@/lib/utils";
+import { initials } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
+import { motion } from "framer-motion";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { useNavigate } from "react-router-dom";
 
 export default function HodSyllabiPage() {
-  const { user } = useAuth();
+  const { user, roles } = useAuth();
   const qc = useQueryClient();
+  const navigate = useNavigate();
 
-  const { data: headRole } = useQuery({
-    queryKey: ["hod-role-syl", user?.id],
-    enabled: !!user,
-    queryFn: async () => {
-      const { data } = await supabase.from("user_roles").select("department_id").eq("user_id", user!.id).eq("role", "head_of_department").is("revoked_at", null).maybeSingle();
-      return data;
-    },
-  });
+  const hodRole = roles.find((r) => r.role === "head_of_department");
+  const departmentId = hodRole?.department_id ?? null;
 
-  const { data: teachers = [] } = useQuery({
-    queryKey: ["hod-teachers-syl", headRole?.department_id],
-    enabled: !!headRole?.department_id,
+  // Fetch teachers IDs in this department
+  const { data: teachers = [], isLoading: loadingTeachers } = useQuery({
+    queryKey: ["hod-syl-teachers", departmentId],
+    enabled: !!departmentId,
     queryFn: async () => {
-      const { data } = await supabase.from("teacher_profiles").select("user_id").eq("department_id", headRole!.department_id!);
+      const { data } = await supabase
+        .from("teacher_profiles")
+        .select("user_id")
+        .eq("department_id", departmentId!);
       return data ?? [];
     },
   });
 
-  const { data: syllabi = [] } = useQuery({
-    queryKey: ["hod-syllabi-all", headRole?.department_id, teachers.length],
+  // Fetch ALL syllabi for those teachers regardless of status
+  const { data: syllabi = [], isLoading: loadingSyllabi } = useQuery({
+    queryKey: ["hod-syllabi-v2", departmentId, teachers.length],
     enabled: teachers.length > 0,
     queryFn: async () => {
-      const ids = (teachers as any[]).map((t) => t.user_id).filter(Boolean);
-      const { data } = await supabase.from("syllabi").select("*, subject:subjects(name_tg), teacher:profiles!syllabi_teacher_id_fkey(first_name, last_name), semester:semesters(type, academic_year:academic_years(name))").in("teacher_id", ids).order("created_at", { ascending: false });
+      const ids = teachers.map((t) => t.user_id).filter(Boolean);
+      if (!ids.length) return [];
+      const { data, error } = await supabase
+        .from("syllabi")
+        .select(`
+          id, title, status, created_at, submitted_at,
+          subject:subjects(name_tg, code),
+          teacher:profiles!syllabi_teacher_id_fkey(first_name, last_name, avatar_url),
+          semester:semesters(type, academic_year:academic_years(name))
+        `)
+        .in("teacher_id", ids)
+        .is("deleted_at", null)
+        .order("created_at", { ascending: false });
+      if (error) throw error;
       return data ?? [];
     },
   });
+
+  const isLoading = loadingTeachers || loadingSyllabi;
 
   const review = useMutation({
     mutationFn: async ({ id, status, notes }: { id: string; status: string; notes?: string }) => {
-      const update: any = { status, reviewed_by: user!.id, reviewed_at: new Date().toISOString() };
+      const update: any = {
+        status,
+        reviewed_by: user!.id,
+        reviewed_at: new Date().toISOString(),
+      };
       if (notes) update.review_notes = notes;
-      if (status === "approved") { update.approved_by = user!.id; update.approved_at = new Date().toISOString(); }
+      if (status === "approved") {
+        update.approved_by = user!.id;
+        update.approved_at = new Date().toISOString();
+      }
       const { error } = await supabase.from("syllabi").update(update).eq("id", id);
       if (error) throw error;
     },
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["hod-syllabi-all"] }); toast.success("Сабт шуд"); },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["hod-syllabi-v2"] });
+      toast.success("Сабт шуд");
+    },
     onError: (e: any) => toast.error(e?.message ?? "Хатогӣ"),
   });
 
@@ -60,123 +87,199 @@ export default function HodSyllabiPage() {
     review.mutate({ id, status: "rejected", notes: notes.trim() || "Бе сабаб" });
   };
 
-  const filterBy = (status: string) => (syllabi as any[]).filter((s) => s.status === status);
+  const filterBy = (status: string) => syllabi.filter((s) => s.status === status);
+
+  const statusLabel = (s: string) => {
+    if (s === "submitted") return "Дар интизор";
+    if (s === "approved") return "Тасдиқ";
+    if (s === "rejected") return "Радшуда";
+    return "Лоиҳа";
+  };
+
+  const statusTone = (s: string): "success" | "info" | "warn" | "default" => {
+    if (s === "approved") return "success";
+    if (s === "rejected") return "warn";
+    if (s === "submitted") return "info";
+    return "default";
+  };
 
   const renderTable = (rows: any[], status: string) => (
-    <PremiumCard className="p-0 overflow-hidden shadow-sm border-slate-200">
-      <div className="overflow-x-auto">
-        <table className="smart-table">
-          <thead>
-            <tr>
-              <th>Силлабус</th>
-              <th>Омӯзгор</th>
-              <th>Фан</th>
-              <th>Семестр</th>
-              {status === "submitted" && <th className="text-right">Амалҳо</th>}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.length === 0 ? (
+    <motion.div
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.4 }}
+    >
+      <PremiumCard className="p-0 overflow-hidden border-none shadow-2xl shadow-slate-200/30 bg-white/70 backdrop-blur-xl">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse">
+            <thead className="bg-slate-50/50">
               <tr>
-                <td colSpan={status === "submitted" ? 5 : 4} className="text-center py-16 text-muted-foreground font-medium">
-                   <div className="flex flex-col items-center gap-2 opacity-40">
-                      <FileText className="h-10 w-10" />
-                      <p>Маълумот дар ин бахш вуҷуд надорад</p>
-                   </div>
-                </td>
+                <th className="px-6 py-4 font-black text-[9px] uppercase tracking-widest text-slate-400">Силлабус / Фан</th>
+                <th className="px-6 py-4 font-black text-[9px] uppercase tracking-widest text-slate-400">Омӯзгор</th>
+                <th className="px-6 py-4 font-black text-[9px] uppercase tracking-widest text-slate-400 text-center">Семестр</th>
+                <th className="px-6 py-4 font-black text-[9px] uppercase tracking-widest text-slate-400 text-center">Статус</th>
+                <th className="px-6 py-4 font-black text-[9px] uppercase tracking-widest text-slate-400 text-right">Амал</th>
               </tr>
-            ) : (
-              rows.map((s) => (
-                <tr key={s.id} className="hover:bg-slate-50/50 transition-colors">
-                  <td>
-                    <div className="font-bold text-slate-800">{s.title}</div>
-                    <div className="text-[10px] text-muted-foreground font-bold flex items-center gap-1 mt-0.5 uppercase tracking-tighter">
-                       <Clock className="h-3 w-3" /> {new Date(s.created_at).toLocaleDateString()}
+            </thead>
+            <tbody className="divide-y divide-slate-50">
+              {isLoading ? (
+                Array.from({ length: 4 }).map((_, i) => (
+                  <tr key={i} className="animate-pulse">
+                    <td className="px-6 py-4"><Skeleton className="h-9 w-48 rounded-xl" /></td>
+                    <td className="px-6 py-4"><Skeleton className="h-8 w-32 rounded-lg" /></td>
+                    <td className="px-6 py-4"><Skeleton className="h-6 w-16 mx-auto rounded-lg" /></td>
+                    <td className="px-6 py-4"><Skeleton className="h-6 w-20 mx-auto rounded-lg" /></td>
+                    <td className="px-6 py-4"><Skeleton className="h-8 w-8 ml-auto rounded-lg" /></td>
+                  </tr>
+                ))
+              ) : rows.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="px-6 py-20 text-center">
+                    <div className="flex flex-col items-center gap-4 opacity-40">
+                      <FileText className="h-12 w-12 text-slate-300" />
+                      <p className="text-slate-400 font-bold text-sm">Дар ин бахш маълумот нест</p>
                     </div>
                   </td>
-                  <td>
-                    <div className="flex items-center gap-2">
-                       <div className="h-7 w-7 rounded-full bg-slate-100 flex items-center justify-center text-[10px] font-bold text-slate-500 border border-slate-200">
-                          {s.teacher?.last_name?.[0]}{s.teacher?.first_name?.[0]}
-                       </div>
-                       <div className="text-sm font-medium text-slate-700">
-                          {s.teacher?.last_name} {s.teacher?.first_name}
-                       </div>
-                    </div>
-                  </td>
-                  <td>
-                    <div className="flex items-center gap-2 text-sm font-semibold text-slate-600">
-                       <BookOpen className="h-3.5 w-3.5 opacity-40" />
-                       {s.subject?.name_tg}
-                    </div>
-                  </td>
-                  <td className="text-xs font-medium text-muted-foreground">
-                    {s.semester?.academic_year?.name} <br/> 
-                    <span className="text-[10px] uppercase font-black tracking-widest opacity-60">{s.semester?.type === "autumn" ? "Тирамоҳ" : "Баҳор"}</span>
-                  </td>
-                  {status === "submitted" && (
-                    <td className="text-right">
-                      <div className="flex justify-end gap-2">
-                        <Button 
-                          size="sm" 
-                          className="h-8 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-[11px]" 
-                          onClick={() => review.mutate({ id: s.id, status: "approved" })}
-                        >
-                          <CheckCircle className="h-3.5 w-3.5 mr-1" /> Тасдиқ
-                        </Button>
-                        <Button 
-                          size="sm" 
-                          variant="ghost" 
-                          className="h-8 rounded-lg text-rose-600 hover:bg-rose-50 font-bold text-[11px]" 
-                          onClick={() => handleReject(s.id)}
-                        >
-                          <XCircle className="h-3.5 w-3.5 mr-1" /> Рад
-                        </Button>
+                </tr>
+              ) : (
+                rows.map((s) => (
+                  <tr key={s.id} className="group hover:bg-indigo-50/30 transition-all">
+                    <td className="px-6 py-4">
+                      <div className="flex flex-col">
+                        <span className="font-bold text-slate-900 text-xs">{s.title ?? "—"}</span>
+                        <div className="flex items-center gap-1.5 mt-1">
+                          <BookOpen className="h-3 w-3 text-indigo-400" />
+                          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{s.subject?.name_tg}</span>
+                        </div>
                       </div>
                     </td>
-                  )}
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
-    </PremiumCard>
+                    <td className="px-6 py-4">
+                      <div className="flex items-center gap-2.5">
+                        <Avatar className="h-8 w-8 rounded-lg border border-slate-100 shadow-sm shrink-0">
+                          {s.teacher?.avatar_url && <AvatarImage src={s.teacher.avatar_url} className="object-cover" />}
+                          <AvatarFallback className="bg-indigo-50 text-indigo-600 font-black text-[9px] uppercase">
+                            {initials(s.teacher?.last_name, s.teacher?.first_name)}
+                          </AvatarFallback>
+                        </Avatar>
+                        <span className="text-xs font-semibold text-slate-700 whitespace-nowrap">
+                          {s.teacher?.last_name} {s.teacher?.first_name}
+                        </span>
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 text-center">
+                      <div className="flex flex-col items-center gap-0.5">
+                        <span className="text-[10px] font-bold text-slate-500">{s.semester?.academic_year?.name}</span>
+                        <SmartBadge tone="info" className="px-1.5 py-0 text-[8px] uppercase">
+                          {s.semester?.type === "autumn" ? "Тирамоҳ" : "Баҳор"}
+                        </SmartBadge>
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 text-center">
+                      <SmartBadge
+                        tone={statusTone(s.status)}
+                        className="px-2 py-0.5 font-black text-[8px] uppercase tracking-wider"
+                      >
+                        {statusLabel(s.status)}
+                      </SmartBadge>
+                    </td>
+                    <td className="px-6 py-4 text-right">
+                      <div className="flex items-center justify-end gap-1.5">
+                        {s.status === "submitted" && (
+                          <>
+                            <Button
+                              size="icon"
+                              className="h-8 w-8 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white shadow-lg shadow-emerald-500/20"
+                              onClick={() => review.mutate({ id: s.id, status: "approved" })}
+                            >
+                              <CheckCircle className="h-4 w-4" />
+                            </Button>
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              className="h-8 w-8 rounded-lg text-rose-500 hover:bg-rose-50 border border-rose-100"
+                              onClick={() => handleReject(s.id)}
+                            >
+                              <XCircle className="h-4 w-4" />
+                            </Button>
+                          </>
+                        )}
+                        <button
+                          onClick={() => navigate(`/hod/syllabi/${s.id}`)}
+                          className="h-8 w-8 rounded-lg bg-slate-50 flex items-center justify-center text-slate-400 hover:bg-indigo-600 hover:text-white transition-all border border-slate-100/50 shadow-sm"
+                        >
+                          <ExternalLink className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </PremiumCard>
+    </motion.div>
   );
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-500">
-      <div className="space-y-1">
-        <h1 className="smart-page-h1 text-slate-800">Силлабусҳои кафедра</h1>
-        <p className="smart-page-subtitle">Баррасӣ ва тасдиқи нақшаҳои таълимии омӯзгорони кафедра</p>
-      </div>
+    <div className="premium-page animate-in fade-in slide-in-from-bottom-4 duration-700">
+      <div className="premium-page-narrow space-y-8 pb-20">
 
-      <Tabs defaultValue="submitted" className="w-full">
-        <TabsList className="bg-slate-100 p-1 rounded-xl mb-6">
-          <TabsTrigger value="submitted" className="rounded-lg px-4 font-bold text-xs uppercase tracking-widest data-[state=active]:bg-white data-[state=active]:shadow-sm">
-            Дар интизор 
-            <Badge className="ml-2 bg-blue-500 text-white border-none text-[10px] px-1.5 h-4 min-w-[1.25rem] flex items-center justify-center">
-              {filterBy("submitted").length}
-            </Badge>
-          </TabsTrigger>
-          <TabsTrigger value="approved" className="rounded-lg px-4 font-bold text-xs uppercase tracking-widest data-[state=active]:bg-white data-[state=active]:shadow-sm">
-            Тасдиқшуда
-          </TabsTrigger>
-          <TabsTrigger value="rejected" className="rounded-lg px-4 font-bold text-xs uppercase tracking-widest data-[state=active]:bg-white data-[state=active]:shadow-sm">
-            Радшуда
-          </TabsTrigger>
-          <TabsTrigger value="draft" className="rounded-lg px-4 font-bold text-xs uppercase tracking-widest data-[state=active]:bg-white data-[state=active]:shadow-sm">
-            Лоиҳа
-          </TabsTrigger>
-        </TabsList>
-        
-        <div className="mt-4">
-           <TabsContent value="submitted" className="focus-visible:outline-none">{renderTable(filterBy("submitted"), "submitted")}</TabsContent>
-           <TabsContent value="approved" className="focus-visible:outline-none">{renderTable(filterBy("approved"), "approved")}</TabsContent>
-           <TabsContent value="rejected" className="focus-visible:outline-none">{renderTable(filterBy("rejected"), "rejected")}</TabsContent>
-           <TabsContent value="draft" className="focus-visible:outline-none">{renderTable(filterBy("draft"), "draft")}</TabsContent>
+        {/* Header */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="space-y-2">
+            <div className="premium-eyebrow">
+              <ScrollText className="h-3 w-3 mr-1" />
+              Curriculum Review
+            </div>
+            <h1 className="premium-h1">Силлабусҳои кафедра</h1>
+            <p className="premium-subtitle">Баррасӣ ва тасдиқи нақшаҳои таълимии омӯзгорони кафедра</p>
+          </div>
+          <div className="h-10 w-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-xl shadow-indigo-500/20 shrink-0">
+            <Zap className="h-5 w-5" />
+          </div>
         </div>
-      </Tabs>
+
+        {!departmentId ? (
+          <PremiumCard className="py-20 text-center border-none bg-white/60">
+            <FileText className="h-12 w-12 text-slate-200 mx-auto mb-4" />
+            <p className="text-slate-400 font-bold">Шумо ба кафедра вобаста нестед</p>
+          </PremiumCard>
+        ) : (
+          <Tabs defaultValue="submitted" className="w-full">
+            <div className="mb-6 bg-white/40 backdrop-blur-md p-1.5 rounded-2xl border border-white/40 shadow-sm w-fit">
+              <TabsList className="bg-transparent h-10 p-0 gap-1">
+                {[
+                  { id: "submitted", label: "Дар интизор", count: filterBy("submitted").length },
+                  { id: "approved", label: "Тасдиқшуда", count: filterBy("approved").length },
+                  { id: "rejected", label: "Радшуда", count: filterBy("rejected").length },
+                  { id: "draft", label: "Лоиҳа", count: filterBy("draft").length },
+                ].map((tab) => (
+                  <TabsTrigger
+                    key={tab.id}
+                    value={tab.id}
+                    className="rounded-xl px-5 h-9 font-black text-[9px] uppercase tracking-widest data-[state=active]:bg-indigo-600 data-[state=active]:text-white data-[state=active]:shadow-lg transition-all"
+                  >
+                    {tab.label}
+                    {tab.count > 0 && (
+                      <span className="ml-2 bg-indigo-100 text-indigo-700 px-1.5 rounded-md text-[8px] font-black">
+                        {tab.count}
+                      </span>
+                    )}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </div>
+
+            <div>
+              <TabsContent value="submitted" className="focus-visible:outline-none">{renderTable(filterBy("submitted"), "submitted")}</TabsContent>
+              <TabsContent value="approved" className="focus-visible:outline-none">{renderTable(filterBy("approved"), "approved")}</TabsContent>
+              <TabsContent value="rejected" className="focus-visible:outline-none">{renderTable(filterBy("rejected"), "rejected")}</TabsContent>
+              <TabsContent value="draft" className="focus-visible:outline-none">{renderTable(filterBy("draft"), "draft")}</TabsContent>
+            </div>
+          </Tabs>
+        )}
+      </div>
     </div>
   );
 }
