@@ -318,12 +318,30 @@ export default function HodTeachersPage() {
   const deleteTeacher = async (id: string) => {
     if (!confirm("Оё шумо мутмаинед, ки ин омӯзгорро аз кафедра хориҷ кардан мехоҳед?")) return;
     try {
-       const { error } = await supabase
-         .from("teacher_profiles")
-         .update({ deleted_at: new Date().toISOString() } as any)
-         .eq("id", id);
-       
-       if (error) throw error;
+       // Find the teacher record
+       const t = teachers.find((x: any) => x.id === id);
+       if (!t) return;
+
+       // Soft-delete teacher_profiles if it exists (real id, not "pending-*")
+       if (typeof id === "string" && !id.startsWith("pending-")) {
+         const { error } = await supabase
+           .from("teacher_profiles")
+           .update({ deleted_at: new Date().toISOString() } as any)
+           .eq("id", id);
+         if (error) throw error;
+       }
+
+       // Revoke teacher role for this department
+       if (t.user_id && departmentId) {
+         await supabase
+           .from("user_roles")
+           .update({ revoked_at: new Date().toISOString() } as any)
+           .eq("user_id", t.user_id)
+           .eq("role", "teacher")
+           .eq("department_id", departmentId)
+           .is("revoked_at", null);
+       }
+
        toast.success("Омӯзгор хориҷ карда шуд");
        qc.invalidateQueries({ queryKey: ["hod-teachers-full"] });
     } catch (e: any) {
