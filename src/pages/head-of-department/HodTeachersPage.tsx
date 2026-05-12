@@ -66,12 +66,47 @@ export default function HodTeachersPage() {
     queryKey: ["hod-teachers-full", departmentId],
     enabled: !!departmentId,
     queryFn: async () => {
-      const { data } = await supabase
-        .from("teacher_profiles")
-        .select("*, profile:profiles(user_id, first_name, last_name, email, phone, avatar_url)")
+      // 1. Get all teacher user_ids assigned to this department via user_roles
+      const { data: roleRows, error: roleErr } = await supabase
+        .from("user_roles")
+        .select("user_id")
+        .eq("role", "teacher")
         .eq("department_id", departmentId!)
-        .is("deleted_at", null);
-      return data ?? [];
+        .is("revoked_at", null);
+      if (roleErr) {
+        console.error("HOD teachers role query error:", roleErr);
+        return [];
+      }
+      const userIds = Array.from(new Set((roleRows ?? []).map((r: any) => r.user_id).filter(Boolean)));
+      if (userIds.length === 0) return [];
+
+      // 2. Fetch teacher_profiles + profiles in parallel
+      const [profilesRes, tpRes] = await Promise.all([
+        supabase
+          .from("profiles")
+          .select("user_id, first_name, last_name, email, phone, avatar_url")
+          .in("user_id", userIds),
+        supabase
+          .from("teacher_profiles")
+          .select("*")
+          .in("user_id", userIds)
+          .is("deleted_at", null),
+      ]);
+
+      const profilesMap = new Map((profilesRes.data ?? []).map((p: any) => [p.user_id, p]));
+      const tpMap = new Map((tpRes.data ?? []).map((t: any) => [t.user_id, t]));
+
+      // 3. Merge — every teacher (by user_role) appears, with optional profile/teacher_profile
+      return userIds.map((uid) => {
+        const tp = tpMap.get(uid) ?? {};
+        const prof = profilesMap.get(uid) ?? null;
+        return {
+          id: tp.id ?? `pending-${uid}`,
+          user_id: uid,
+          ...tp,
+          profile: prof,
+        };
+      });
     },
   });
 
