@@ -66,12 +66,47 @@ export default function HodTeachersPage() {
     queryKey: ["hod-teachers-full", departmentId],
     enabled: !!departmentId,
     queryFn: async () => {
-      const { data } = await supabase
-        .from("teacher_profiles")
-        .select("*, profile:profiles(user_id, first_name, last_name, email, phone, avatar_url)")
+      // 1. Get all teacher user_ids assigned to this department via user_roles
+      const { data: roleRows, error: roleErr } = await supabase
+        .from("user_roles")
+        .select("user_id")
+        .eq("role", "teacher")
         .eq("department_id", departmentId!)
-        .is("deleted_at", null);
-      return data ?? [];
+        .is("revoked_at", null);
+      if (roleErr) {
+        console.error("HOD teachers role query error:", roleErr);
+        return [];
+      }
+      const userIds = Array.from(new Set((roleRows ?? []).map((r: any) => r.user_id).filter(Boolean)));
+      if (userIds.length === 0) return [];
+
+      // 2. Fetch teacher_profiles + profiles in parallel
+      const [profilesRes, tpRes] = await Promise.all([
+        supabase
+          .from("profiles")
+          .select("user_id, first_name, last_name, email, phone, avatar_url")
+          .in("user_id", userIds),
+        supabase
+          .from("teacher_profiles")
+          .select("*")
+          .in("user_id", userIds)
+          .is("deleted_at", null),
+      ]);
+
+      const profilesMap = new Map((profilesRes.data ?? []).map((p: any) => [p.user_id, p]));
+      const tpMap = new Map((tpRes.data ?? []).map((t: any) => [t.user_id, t]));
+
+      // 3. Merge — every teacher (by user_role) appears, with optional profile/teacher_profile
+      return userIds.map((uid) => {
+        const tp = tpMap.get(uid) ?? {};
+        const prof = profilesMap.get(uid) ?? null;
+        return {
+          id: tp.id ?? `pending-${uid}`,
+          user_id: uid,
+          ...tp,
+          profile: prof,
+        };
+      });
     },
   });
 
@@ -283,12 +318,30 @@ export default function HodTeachersPage() {
   const deleteTeacher = async (id: string) => {
     if (!confirm("Оё шумо мутмаинед, ки ин омӯзгорро аз кафедра хориҷ кардан мехоҳед?")) return;
     try {
-       const { error } = await supabase
-         .from("teacher_profiles")
-         .update({ deleted_at: new Date().toISOString() } as any)
-         .eq("id", id);
-       
-       if (error) throw error;
+       // Find the teacher record
+       const t = teachers.find((x: any) => x.id === id);
+       if (!t) return;
+
+       // Soft-delete teacher_profiles if it exists (real id, not "pending-*")
+       if (typeof id === "string" && !id.startsWith("pending-")) {
+         const { error } = await supabase
+           .from("teacher_profiles")
+           .update({ deleted_at: new Date().toISOString() } as any)
+           .eq("id", id);
+         if (error) throw error;
+       }
+
+       // Revoke teacher role for this department
+       if (t.user_id && departmentId) {
+         await supabase
+           .from("user_roles")
+           .update({ revoked_at: new Date().toISOString() } as any)
+           .eq("user_id", t.user_id)
+           .eq("role", "teacher")
+           .eq("department_id", departmentId)
+           .is("revoked_at", null);
+       }
+
        toast.success("Омӯзгор хориҷ карда шуд");
        qc.invalidateQueries({ queryKey: ["hod-teachers-full"] });
     } catch (e: any) {
