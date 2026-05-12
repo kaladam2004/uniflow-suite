@@ -31,8 +31,11 @@ serve(async (req) => {
 
   try {
     const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-    const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     const ANON_KEY = Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ?? Deno.env.get("SUPABASE_ANON_KEY")!;
+    if (!SERVICE_KEY) {
+      return new Response(JSON.stringify({ error: "Configuration Error: Missing SERVICE_ROLE_KEY" }), { status: 500, headers: { ...headers, "Content-Type": "application/json" } });
+    }
 
     // 1. Authenticate the caller
     const authHeader = req.headers.get("Authorization") ?? "";
@@ -42,29 +45,51 @@ serve(async (req) => {
     const { data: { user: caller }, error: authErr } = await userClient.auth.getUser();
     
     if (authErr || !caller) {
-      return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: { ...headers, "Content-Type": "application/json" } });
+      return new Response(JSON.stringify({ error: "Unauthorized: Invalid token", details: authErr }), { status: 401, headers: { ...headers, "Content-Type": "application/json" } });
     }
 
-    // 2. Check permissions (Super Admin, Rector, or Registrar)
+    // 2. Check permissions (Super Admin, Rector, Registrar, Dean, or HOD)
     const admin = createClient(SUPABASE_URL, SERVICE_KEY);
-    const { data: roleCheck } = await admin
+    const { data: roleCheck, error: roleErr } = await admin
       .from("user_roles")
       .select("role")
       .eq("user_id", caller.id)
       .is("revoked_at", null);
       
-    const isAllowed = (roleCheck ?? []).some((r) =>
-      ["super_admin", "rector", "registrar"].includes(r.role),
-    );
+    if (roleErr) {
+       return new Response(JSON.stringify({ error: `Санҷиши ҳуқуқҳо ноком шуд: ${roleErr.message}` }), { status: 500, headers: { ...headers, "Content-Type": "application/json" } });
+    }
+      
+    const userRoles = (roleCheck ?? []).map(r => r.role);
+    const isSuperAdmin = userRoles.includes("super_admin");
+    const isRector = userRoles.includes("rector");
+    const isRegistrar = userRoles.includes("registrar");
+    const isDean = userRoles.includes("dean");
+    const isHOD = userRoles.includes("head_of_department");
+
+    const isAllowed = isSuperAdmin || isRector || isRegistrar || isDean || isHOD;
     
     if (!isAllowed) {
-      return new Response(JSON.stringify({ error: "Forbidden: You don't have permission to manage users" }), { status: 403, headers: { ...headers, "Content-Type": "application/json" } });
+      console.error(`Access denied for user ${caller.id}. Roles:`, userRoles);
+      return new Response(JSON.stringify({ 
+         error: "Шумо ҳуқуқи илова кардани корбаронро надоред",
+         details: { user_roles: userRoles }
+      }), { status: 403, headers: { ...headers, "Content-Type": "application/json" } });
     }
 
     // 3. Process request
     const body = (await req.json()) as CreateUserBody;
+    console.log(`Processing ${req.method} request for role ${body.role} by user ${caller.id}`);
+    
+    // Restricted roles can only create teachers
+    const hasFullPower = isSuperAdmin || isRector || isRegistrar;
+    if (!hasFullPower && body.role !== 'teacher') {
+       console.error(`Restricted role attempt to create role ${body.role}`);
+       return new Response(JSON.stringify({ error: "Шумо танҳо ҳуқуқи сохтани ҳисобҳои омӯзгоронро доред" }), { status: 403, headers: { ...headers, "Content-Type": "application/json" } });
+    }
+
     if (!body.email || !body.first_name || !body.last_name || !body.role) {
-      return new Response(JSON.stringify({ error: "Missing required fields" }), { status: 400, headers: { ...headers, "Content-Type": "application/json" } });
+      return new Response(JSON.stringify({ error: "Майдонҳои ҳатмиро пур кунед" }), { status: 400, headers: { ...headers, "Content-Type": "application/json" } });
     }
 
     const tempPassword = generateTempPassword();
@@ -81,7 +106,15 @@ serve(async (req) => {
     });
 
     if (createErr || !created.user) {
-      return new Response(JSON.stringify({ error: createErr?.message ?? "Failed to create auth user" }), { status: 400, headers: { ...headers, "Content-Type": "application/json" } });
+      console.error("Auth creation error:", createErr);
+      const isDuplicate = createErr?.message?.toLowerCase().includes("already registered") || createErr?.status === 422;
+      return new Response(
+        JSON.stringify({ 
+          error: isDuplicate ? "Ин почтаи электронӣ аллакай дар система мавҷуд аст" : (createErr?.message ?? "Хатогӣ ҳангоми сохтани корбар дар Auth"),
+          code: isDuplicate ? "duplicate_email" : "auth_error"
+        }), 
+        { status: 400, headers: { ...headers, "Content-Type": "application/json" } }
+      );
     }
 
     const newUserId = created.user.id;
@@ -112,7 +145,7 @@ serve(async (req) => {
     if (roleErr) {
       // Rollback auth user if role assignment fails
       await admin.auth.admin.deleteUser(newUserId);
-      return new Response(JSON.stringify({ error: `Role assignment failed: ${roleErr.message}` }), { status: 400, headers: { ...headers, "Content-Type": "application/json" } });
+      return new Response(JSON.stringify({ error: `Хатогӣ ҳангоми вобаста кардани рол: ${roleErr.message}` }), { status: 400, headers: { ...headers, "Content-Type": "application/json" } });
     }
 
     // 7. Success
@@ -121,7 +154,7 @@ serve(async (req) => {
         user_id: newUserId, 
         temp_password: tempPassword, 
         email: body.email,
-        message: "User created successfully" 
+        message: "Корбар бо муваффақият сохта шуд" 
       }),
       { headers: { ...headers, "Content-Type": "application/json" } },
     );

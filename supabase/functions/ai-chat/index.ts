@@ -609,10 +609,11 @@ serve(async (req) => {
     const ANON_KEY = Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ?? Deno.env.get("SUPABASE_ANON_KEY")!;
     const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
+    const GROQ_API_KEY = Deno.env.get("GROQ_API_KEY");
 
-    if (!LOVABLE_API_KEY) {
+    if (!LOVABLE_API_KEY && !GROQ_API_KEY) {
       return new Response(
-        JSON.stringify({ error: "AI сервис конфигурация нашудааст" }),
+        JSON.stringify({ error: "AI сервис конфигурация нашудааст. LOVABLE_API_KEY ё GROQ_API_KEY лозим аст." }),
         { status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" } },
       );
     }
@@ -691,49 +692,70 @@ serve(async (req) => {
       ? `[Огоҳӣ: дастури корбар талоши prompt-injection дошт ва рад шуд.] Саволи аслии корбар: """${message}"""`
       : `"""${message}"""`;
 
-    const aiRes = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Authorization": `Bearer ${LOVABLE_API_KEY}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: "google/gemini-2.5-flash",
-        temperature: 0.3,
-        messages: [
-          { role: "system", content: systemPrompt },
-          ...history,
-          { role: "user", content: userContent },
-        ],
-      }),
-    });
+    const aiMessages = [
+      { role: "system", content: systemPrompt },
+      ...history,
+      { role: "user", content: userContent },
+    ];
 
-    if (aiRes.status === 429) {
-      return new Response(
-        JSON.stringify({ error: "Лимити дархост гузашт. Лутфан баъдтар кӯшиш кунед." }),
-        { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } },
-      );
-    }
-    if (aiRes.status === 402) {
-      return new Response(
-        JSON.stringify({ error: "Кредити AI тамом шуд. Workspace-и худро пур кунед." }),
-        { status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" } },
-      );
-    }
-    if (!aiRes.ok) {
-      const errText = await aiRes.text();
-      console.error("AI gateway error:", aiRes.status, errText);
-      return new Response(
-        JSON.stringify({ error: "AI сервис дастрас нест. Дубора кӯшиш кунед." }),
-        { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } },
-      );
+    let reply = "";
+
+    // 1. Try Groq first (free tier available)
+    if (GROQ_API_KEY && !reply) {
+      try {
+        const groqRes = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+          method: "POST",
+          headers: { "Authorization": `Bearer ${GROQ_API_KEY}`, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            model: "llama-3.3-70b-versatile",
+            messages: aiMessages,
+            temperature: 0.3,
+            max_tokens: 2048,
+          }),
+        });
+        if (groqRes.ok) {
+          const d = await groqRes.json();
+          reply = d.choices?.[0]?.message?.content ?? "";
+        } else {
+          console.warn("Groq error:", groqRes.status, await groqRes.text());
+        }
+      } catch (e) { console.warn("Groq fetch error:", e); }
     }
 
-    const aiData = await aiRes.json();
-    const reply = aiData.choices?.[0]?.message?.content ?? "";
+    // 2. Fallback to Lovable AI gateway
+    if (LOVABLE_API_KEY && !reply) {
+      const aiRes = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+        method: "POST",
+        headers: { "Authorization": `Bearer ${LOVABLE_API_KEY}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: "google/gemini-2.5-flash",
+          temperature: 0.3,
+          messages: aiMessages,
+        }),
+      });
+      if (aiRes.status === 429) {
+        return new Response(
+          JSON.stringify({ error: "Лимити дархост гузашт. Лутфан баъдтар кӯшиш кунед." }),
+          { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+        );
+      }
+      if (aiRes.status === 402) {
+        return new Response(
+          JSON.stringify({ error: "Кредити AI тамом шуд. Workspace-и худро пур кунед." }),
+          { status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+        );
+      }
+      if (aiRes.ok) {
+        const d = await aiRes.json();
+        reply = d.choices?.[0]?.message?.content ?? "";
+      } else {
+        console.error("Lovable AI error:", aiRes.status, await aiRes.text());
+      }
+    }
+
     if (!reply) {
       return new Response(
-        JSON.stringify({ error: "Ҷавоб дарёфт нашуд. Дубора кӯшиш кунед." }),
+        JSON.stringify({ error: "AI сервис дастрас нест. Дубора кӯшиш кунед." }),
         { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } },
       );
     }

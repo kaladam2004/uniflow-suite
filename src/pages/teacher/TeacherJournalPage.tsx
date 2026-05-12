@@ -2,11 +2,13 @@ import { useEffect, useMemo, useRef, useState, KeyboardEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, addMonths, subMonths } from "date-fns";
 import {
-  ChevronLeft, ChevronRight, BookOpen, Users, MessageSquare, Check, X,
-  Clock, AlertCircle, CheckCircle2, Loader2, Info,
+  ChevronLeft, ChevronRight, MessageSquare, Check, X,
+  Clock, AlertCircle, CheckCircle2, Loader2, Info, Calendar,
+  Edit3, Trash2, Lock, Save
 } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -17,30 +19,26 @@ type AttStatus = Database["public"]["Enums"]["attendance_status"];
 
 const WEEKDAY_KEYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const;
 
-/* ── Status config ─────────────────────────────────── */
+/* ── Status config matching the premium image ──────────────── */
 const STATUS_META: Record<AttStatus, {
   label: string; short: string;
-  bg: string; text: string; icon: React.ReactNode;
+  color: string; bg: string;
 }> = {
   present: {
-    label: "Ҳозир", short: "Ҳ",
-    bg: "hsl(160 70% 36% / 0.15)", text: "hsl(160 70% 26%)",
-    icon: <Check style={{ width: 13, height: 13 }} strokeWidth={3} />,
+    label: "On time", short: "Ҳ",
+    color: "hsl(142 71% 45%)", bg: "hsl(142 71% 95%)",
   },
   absent: {
-    label: "Ғоиб", short: "Ғ",
-    bg: "hsl(346 78% 52% / 0.15)", text: "hsl(346 78% 38%)",
-    icon: <X style={{ width: 13, height: 13 }} strokeWidth={3} />,
+    label: "Absent", short: "Ғ",
+    color: "hsl(0 84% 60%)", bg: "hsl(0 84% 95%)",
   },
   late: {
-    label: "Дер", short: "Д",
-    bg: "hsl(38 90% 50% / 0.15)", text: "hsl(38 90% 32%)",
-    icon: <Clock style={{ width: 11, height: 11 }} strokeWidth={2.5} />,
+    label: "Late", short: "Д",
+    color: "hsl(38 92% 50%)", bg: "hsl(38 92% 95%)",
   },
   excused: {
-    label: "Узр", short: "У",
-    bg: "hsl(217 80% 52% / 0.15)", text: "hsl(217 80% 36%)",
-    icon: <AlertCircle style={{ width: 11, height: 11 }} strokeWidth={2.5} />,
+    label: "Excused", short: "У",
+    color: "hsl(217 91% 60%)", bg: "hsl(217 91% 95%)",
   },
 };
 
@@ -67,7 +65,9 @@ export default function TeacherJournalPage() {
   const [savingKey, setSavingKey]   = useState<string | null>(null);
   const [savedKey, setSavedKey]     = useState<string | null>(null);
   const [focus, setFocus]           = useState<CellRef | null>(null);
-  const [openComment, setOpenComment] = useState<string | null>(null); // key
+  const [openComment, setOpenComment] = useState<string | null>(null);
+  const [userSearch, setUserSearch] = useState("");
+  const [isSaving, setIsSaving]     = useState(false);
   const commentInputRef = useRef<HTMLTextAreaElement>(null);
 
   /* ── Semester ── */
@@ -135,15 +135,30 @@ export default function TeacherJournalPage() {
       const ids = (studs ?? []).map((s) => s.user_id);
       if (!ids.length) return [];
       const { data: profs } = await supabase
-        .from("profiles").select("user_id, first_name, last_name").in("user_id", ids);
+        .from("profiles").select("user_id, first_name, last_name, avatar_url").in("user_id", ids);
       return (studs ?? [])
         .map((s) => {
           const p = profs?.find((p) => p.user_id === s.user_id);
-          return { ...s, first_name: p?.first_name ?? "", last_name: p?.last_name ?? "" };
+          return { 
+            ...s, 
+            first_name: p?.first_name ?? "", 
+            last_name: p?.last_name ?? "",
+            avatar_url: p?.avatar_url
+          };
         })
         .sort((a, b) => (a.last_name ?? "").localeCompare(b.last_name ?? ""));
     },
   });
+
+  const filteredStudents = useMemo(() => {
+    if (!userSearch) return students;
+    const s = userSearch.toLowerCase();
+    return (students as any[]).filter(st => 
+      st.first_name.toLowerCase().includes(s) || 
+      st.last_name.toLowerCase().includes(s) ||
+      st.student_id_number.toLowerCase().includes(s)
+    );
+  }, [students, userSearch]);
 
   /* ── Load attendance + comments ── */
   useEffect(() => {
@@ -205,41 +220,26 @@ export default function TeacherJournalPage() {
     return data.id;
   };
 
-  const setCell = async (studentId: string, date: string, status: AttStatus | null) => {
+  const isToday = (date: string) => date === format(new Date(), "yyyy-MM-dd");
+
+  const setCell = (studentId: string, date: string, status: AttStatus | null) => {
+    if (!isToday(date)) {
+      toast.error("Шумо танҳо дарси имрӯзаро ислоҳ карда метавонед");
+      return;
+    }
     const key = `${studentId}|${date}`;
     setAtt((prev) => {
       const n = { ...prev };
       if (status) n[key] = status; else delete n[key];
       return n;
     });
-    setSavingKey(key);
-    const instId = await ensureInstance(date);
-    if (!instId) { setSavingKey(null); return; }
-    if (status) {
-      await supabase.from("attendance").upsert(
-        { lesson_instance_id: instId, student_id: studentId, status, recorded_by: user?.id, notes: comments[key] ?? null },
-        { onConflict: "lesson_instance_id,student_id" }
-      );
-    } else {
-      await supabase.from("attendance").delete()
-        .eq("lesson_instance_id", instId).eq("student_id", studentId);
-    }
-    setSavingKey(null);
-    setSavedKey(key);
-    setTimeout(() => setSavedKey((k) => (k === key ? null : k)), 1000);
   };
 
-  const saveComment = async (studentId: string, date: string, note: string) => {
+  const saveComment = (studentId: string, date: string, note: string) => {
+    if (!isToday(date)) return;
     const key = `${studentId}|${date}`;
     setComments((prev) => ({ ...prev, [key]: note }));
-    const instId = await ensureInstance(date);
-    if (!instId) return;
-    const status = att[key];
-    if (!status) return;
-    await supabase.from("attendance").upsert(
-      { lesson_instance_id: instId, student_id: studentId, status, notes: note || null, recorded_by: user?.id },
-      { onConflict: "lesson_instance_id,student_id" }
-    );
+    if (!att[key]) setAtt(prev => ({ ...prev, [key]: "present" }));
   };
 
   const cycle = (studentId: string, date: string) => {
@@ -249,22 +249,50 @@ export default function TeacherJournalPage() {
     setCell(studentId, date, STATUS_CYCLE[(idx + 1) % STATUS_CYCLE.length]);
   };
 
-  const saveTopic = async (date: string, topic: string) => {
-    const instId = await ensureInstance(date);
-    if (!instId) return;
-    await supabase.from("lesson_instances").update({ topic: topic || null }).eq("id", instId);
+
+  const saveAllToday = async () => {
+    const today = format(new Date(), "yyyy-MM-dd");
+    if (!lessonDates.some(d => format(d, "yyyy-MM-dd") === today)) {
+      toast.error("Имрӯз рӯзи дарсии шумо нест");
+      return;
+    }
+    
+    setIsSaving(true);
+    try {
+      const instId = await ensureInstance(today);
+      if (!instId) throw new Error("Could not create lesson instance");
+
+      // 1) Update Topic
+      await supabase.from("lesson_instances").update({ topic: topics[today] || null }).eq("id", instId);
+
+      // 2) Update Attendance for all students
+      const rows = students.map(s => ({
+        lesson_instance_id: instId,
+        student_id: s.id,
+        status: att[`${s.id}|${today}`] || "present",
+        notes: comments[`${s.id}|${today}`] || null,
+        recorded_by: user?.id
+      }));
+
+      await supabase.from("attendance").upsert(rows, { onConflict: "lesson_instance_id,student_id" });
+      toast.success("Маълумот бомуваффақият захира шуд");
+    } catch (e: any) {
+      toast.error(e.message);
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   /* ── Keyboard nav ── */
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
     if (!focus) return;
-    const sIdx = (students as any[]).findIndex((s) => s.id === focus.studentId);
+    const sIdx = (filteredStudents as any[]).findIndex((s) => s.id === focus.studentId);
     const dIdx = dateKeys.indexOf(focus.date);
     if (sIdx < 0 || dIdx < 0) return;
     const move = (ds: number, dd: number) => {
-      const ns = Math.max(0, Math.min((students as any[]).length - 1, sIdx + ds));
+      const ns = Math.max(0, Math.min((filteredStudents as any[]).length - 1, sIdx + ds));
       const nd = Math.max(0, Math.min(dateKeys.length - 1, dIdx + dd));
-      setFocus({ studentId: (students as any[])[ns].id, date: dateKeys[nd] });
+      setFocus({ studentId: (filteredStudents as any[])[ns].id, date: dateKeys[nd] });
       e.preventDefault();
     };
     if      (e.key === "ArrowUp")    move(-1, 0);
@@ -294,288 +322,204 @@ export default function TeacherJournalPage() {
     return out;
   }, [students, dateKeys, att]);
 
+  const globalStats = useMemo(() => {
+    let p = 0, a = 0, l = 0, total = 0;
+    Object.values(att).forEach(v => {
+      if (v === "present") p++;
+      else if (v === "absent") a++;
+      else if (v === "late") l++;
+      total++;
+    });
+    if (!total) return { p: 0, a: 0, l: 0 };
+    return {
+      p: Math.round((p / total) * 100),
+      a: Math.round((a / total) * 100),
+      l: Math.round((l / total) * 100),
+    };
+  }, [att]);
+
+  const initials = (last?: string, first?: string) => 
+    `${(last || "").charAt(0)}${(first || "").charAt(0)}`.toUpperCase();
+
   /* ══════════════════════════ RENDER ══════════════════════════ */
   return (
-    <div className="space-y-4" onKeyDown={onKey} tabIndex={0} style={{ outline: "none" }}>
+    <div className="min-h-screen bg-[#fcfcfd] p-4 md:p-6 lg:p-8 space-y-8" onKeyDown={onKey} tabIndex={0} style={{ outline: "none" }}>
+      
 
-      {/* ── Header ── */}
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div>
-          <p className="text-fluid-lg font-black tracking-tight" style={{ color: "hsl(var(--foreground))" }}>
-            Журнали электронӣ
-          </p>
-          <p className="text-[12px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>
-            Иштироки донишҷӯёнро бо як клик қайд кунед — захира худкор иҷро мешавад
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {/* Load selector */}
-          <Select value={loadId} onValueChange={setLoadId}>
-            <SelectTrigger
-              className="h-9 w-[260px] text-[12px] font-semibold"
-              style={{
-                background: "hsl(var(--card))", border: "1px solid hsl(var(--border))",
-                color: "hsl(var(--foreground))",
-              }}
+      {/* ── Filter Bar ── */}
+      <div className="flex flex-wrap items-center justify-between gap-4 py-2">
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-1 bg-white border border-slate-200 rounded-full p-1 shadow-sm">
+            <button 
+              onClick={() => setMonthDate(subMonths(monthDate, 1))}
+              className="p-2 hover:bg-slate-50 rounded-full transition-colors text-slate-400"
             >
-              <SelectValue placeholder="Гурӯҳ ва фан" />
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <div className="flex items-center h-8 px-4 rounded-full bg-slate-900 text-white shadow-lg shadow-slate-900/10 cursor-pointer">
+              <Calendar className="w-4 h-4 mr-2 opacity-70" />
+              <span className="text-xs font-bold tabular-nums">
+                {format(monthDate, "MMMM yyyy")}
+              </span>
+            </div>
+            <button 
+              onClick={() => setMonthDate(addMonths(monthDate, 1))}
+              className="p-2 hover:bg-slate-50 rounded-full transition-colors text-slate-400"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
+
+          <Select value={loadId} onValueChange={setLoadId}>
+            <SelectTrigger className="h-10 px-4 rounded-full bg-white border border-slate-200 text-xs font-bold text-slate-700 min-w-[200px]">
+              <SelectValue placeholder="Course & Group" />
             </SelectTrigger>
             <SelectContent>
               {(loads as any[]).map((l) => (
-                <SelectItem key={l.id} value={l.id} className="text-[12px]">
+                <SelectItem key={l.id} value={l.id} className="text-xs">
                   {l.group?.name} · {l.subject?.name_tg}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
+        </div>
 
-          {/* Month nav */}
-          <div
-            className="flex items-center rounded-xl overflow-hidden"
-            style={{ border: "1px solid hsl(var(--border))", background: "hsl(var(--card))" }}
-          >
-            <button
-              onClick={() => setMonthDate((d) => subMonths(d, 1))}
-              className="h-9 w-9 flex items-center justify-center transition-colors hover:bg-[hsl(var(--accent))]"
-              style={{ color: "hsl(var(--muted-foreground))" }}
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </button>
-            <span className="min-w-[130px] px-2 text-center text-[12px] font-bold tabular-nums"
-              style={{ color: "hsl(var(--foreground))" }}>
-              {format(monthDate, "LLLL yyyy")}
-            </span>
-            <button
-              onClick={() => setMonthDate((d) => addMonths(d, 1))}
-              className="h-9 w-9 flex items-center justify-center transition-colors hover:bg-[hsl(var(--accent))]"
-              style={{ color: "hsl(var(--muted-foreground))" }}
-            >
-              <ChevronRight className="h-4 w-4" />
-            </button>
-          </div>
-          <button
-            onClick={() => setMonthDate(new Date())}
-            className="h-9 px-3 rounded-xl text-[11px] font-bold transition-colors hover:bg-[hsl(var(--accent))]"
-            style={{ border: "1px solid hsl(var(--border))", background: "hsl(var(--card))", color: "hsl(var(--foreground))" }}
-          >
-            Имрӯз
-          </button>
+        <div className="flex items-center gap-6">
+           <div className="flex items-center gap-4">
+              <div className="flex items-center gap-2">
+                <span className="w-2.5 h-2.5 rounded-full bg-slate-400" />
+                <span className="text-xs font-bold text-slate-500">Holiday</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="w-2.5 h-2.5 rounded-full bg-green-500" />
+                <span className="text-xs font-bold text-slate-500">On time {globalStats.p}%</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="w-2.5 h-2.5 rounded-full bg-yellow-400" />
+                <span className="text-xs font-bold text-slate-500">Late {globalStats.l}%</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="w-2.5 h-2.5 rounded-full bg-red-500" />
+                <span className="text-xs font-bold text-slate-500">Absent {globalStats.a}%</span>
+              </div>
+           </div>
+           
+           <button 
+             onClick={saveAllToday}
+             disabled={isSaving}
+             className="flex items-center gap-2 h-10 px-6 rounded-full bg-primary text-white shadow-lg shadow-primary/20 hover:bg-primary/90 transition-all active:scale-95 disabled:opacity-50"
+           >
+             {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+             <span className="text-xs font-bold uppercase tracking-wider">Save Today</span>
+           </button>
         </div>
       </div>
 
-      {/* ── Legend strip ── */}
-      <div
-        className="flex flex-wrap items-center gap-3 rounded-xl px-4 py-2.5 text-[11px]"
-        style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}
-      >
-        {(Object.keys(STATUS_META) as AttStatus[]).map((s) => (
-          <span key={s} className="flex items-center gap-1.5">
-            <span
-              className="h-5 w-5 rounded-md flex items-center justify-center"
-              style={{ background: STATUS_META[s].bg, color: STATUS_META[s].text }}
-            >
-              {STATUS_META[s].icon}
-            </span>
-            <span style={{ color: "hsl(var(--muted-foreground))" }}>
-              {STATUS_META[s].label}
-            </span>
-          </span>
-        ))}
-        <span className="ml-auto flex items-center gap-1.5" style={{ color: "hsl(var(--muted-foreground))" }}>
-          <Info className="h-3.5 w-3.5" />
-          <kbd className="rounded border px-1 text-[9px] font-mono"
-            style={{ border: "1px solid hsl(var(--border))", background: "hsl(var(--accent))" }}>P</kbd>
-          <kbd className="rounded border px-1 text-[9px] font-mono"
-            style={{ border: "1px solid hsl(var(--border))", background: "hsl(var(--accent))" }}>A</kbd>
-          <kbd className="rounded border px-1 text-[9px] font-mono"
-            style={{ border: "1px solid hsl(var(--border))", background: "hsl(var(--accent))" }}>L</kbd>
-          <kbd className="rounded border px-1 text-[9px] font-mono"
-            style={{ border: "1px solid hsl(var(--border))", background: "hsl(var(--accent))" }}>E</kbd>
-          <span className="hidden sm:inline ml-1">· ←↑→↓ ҳаракат</span>
-        </span>
-      </div>
-
-      {/* ── Empty states ── */}
-      {!loadId ? (
-        <EmptyState icon={BookOpen} title="Фан ва гурӯҳро интихоб кунед" hint="Аз рӯйхати болотарин дарси худро интихоб кунед." />
-      ) : !(students as any[]).length ? (
-        <EmptyState icon={Users} title="Гурӯҳ донишҷӯ надорад" hint="Дар ин гурӯҳ ягон донишҷӯи фаъол сабт нашудааст." />
-      ) : !dateKeys.length ? (
-        <EmptyState icon={BookOpen} title="Дар ин моҳ дарс нест" hint="Барои моҳи дигар гузаред ё ҷадвалро тафтиш кунед." />
-      ) : (
-        <>
-          {/* ── Desktop table ── */}
-          <div
-            className="hidden md:block overflow-hidden rounded-xl"
-            style={{ border: "1px solid hsl(var(--border))" }}
-          >
-            <div className="relative overflow-auto" style={{ maxHeight: "65vh" }}>
-              <table className="w-full border-separate border-spacing-0 text-sm">
-                {/* ── Sticky header ── */}
-                <thead>
-                  <tr>
-                    {/* Student column header */}
-                    <th
-                      className="sticky left-0 top-0 z-30 min-w-[220px] px-4 py-3 text-left text-[10px] font-black uppercase tracking-wider"
-                      style={{
-                        borderBottom: "1px solid hsl(var(--border))",
-                        borderRight:  "1px solid hsl(var(--border))",
-                        background: "hsl(var(--card))",
-                        color: "hsl(var(--muted-foreground))",
-                      }}
-                    >
-                      Донишҷӯ
+      {/* ── Table Container ── */}
+      <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full border-collapse">
+            <thead>
+              <tr className="bg-slate-50/50">
+                <th className="sticky left-0 z-40 bg-slate-50 border-b border-r border-slate-200 p-4 text-left min-w-[250px]">
+                   <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Student Name</span>
+                </th>
+                
+                {lessonDates.map((date) => {
+                  const k = format(date, "yyyy-MM-dd");
+                  return (
+                    <th key={k} className="bg-slate-50 border-b border-r border-slate-200 p-4 min-w-[140px] text-center">
+                       <p className="text-xs font-bold text-slate-900">{format(date, "d MMM")}</p>
+                       <p className="text-[10px] text-slate-400 font-medium">{format(date, "EEEE")}</p>
+                       
+                       <div className="mt-2">
+                         {isToday(k) ? (
+                           <textarea 
+                             placeholder="Мавзӯъ..."
+                             className="w-full text-[10px] font-medium bg-white border border-slate-200 rounded p-1.5 outline-none focus:ring-2 focus:ring-primary/20 resize-none h-12"
+                             value={topics[k] || ""}
+                             onChange={(e) => setTopics(p => ({ ...p, [k]: e.target.value }))}
+                           />
+                         ) : (
+                           <div className="flex items-center justify-center gap-1 opacity-60">
+                             <p className="text-[9px] text-slate-400 italic line-clamp-1">
+                               {topics[k] || "No topic"}
+                             </p>
+                             <Lock className="w-2.5 h-2.5 text-slate-300" />
+                           </div>
+                         )}
+                       </div>
                     </th>
-
-                    {/* Date columns */}
-                    {lessonDates.map((d) => {
-                      const k = format(d, "yyyy-MM-dd");
-                      const isToday = format(new Date(), "yyyy-MM-dd") === k;
-                      return (
-                        <th
-                          key={k}
-                          className="sticky top-0 z-20 min-w-[56px] px-1 py-2 text-center"
-                          style={{
-                            borderBottom: "1px solid hsl(var(--border))",
-                            borderRight:  "1px solid hsl(var(--border))",
-                            background: isToday
-                              ? "hsl(239 84% 60% / 0.08)"
-                              : "hsl(var(--card))",
-                          }}
-                        >
-                          <div className="text-[9px] font-bold uppercase"
-                            style={{ color: isToday ? "hsl(239 84% 50%)" : "hsl(var(--muted-foreground))" }}>
-                            {format(d, "EEE")}
-                          </div>
-                          <div className="text-[13px] font-black tabular-nums"
-                            style={{ color: isToday ? "hsl(239 84% 50%)" : "hsl(var(--foreground))" }}>
-                            {format(d, "d")}
-                          </div>
-                          {/* Topic dot */}
-                          {topics[k] && (
-                            <div
-                              className="mx-auto mt-0.5 h-1.5 w-1.5 rounded-full"
-                              style={{ background: "hsl(239 84% 60%)" }}
-                              title={topics[k]}
-                            />
-                          )}
-                          {/* Inline topic input */}
-                          <input
-                            defaultValue={topics[k] ?? ""}
-                            placeholder="Мавзӯ..."
-                            className="mt-1 w-full rounded-md px-1.5 py-0.5 text-[9px] font-medium text-center transition-all"
-                            style={{
-                              background: "transparent",
-                              border: "1px solid transparent",
-                              color: "hsl(var(--muted-foreground))",
-                              outline: "none",
-                            }}
-                            onFocus={(e) => {
-                              e.currentTarget.style.background = "hsl(var(--accent))";
-                              e.currentTarget.style.border = "1px solid hsl(var(--border))";
-                            }}
-                            onBlur={(e) => {
-                              e.currentTarget.style.background = "transparent";
-                              e.currentTarget.style.border = "1px solid transparent";
-                              const v = e.target.value.trim();
-                              setTopics((p) => ({ ...p, [k]: v }));
-                              saveTopic(k, v);
-                            }}
-                          />
-                        </th>
-                      );
-                    })}
-
-                    {/* Stats column */}
-                    <th
-                      className="sticky right-0 top-0 z-30 min-w-[72px] px-2 py-3 text-center text-[10px] font-black uppercase tracking-wider"
-                      style={{
-                        borderBottom: "1px solid hsl(var(--border))",
-                        borderLeft:   "1px solid hsl(var(--border))",
-                        background: "hsl(var(--card))",
-                        color: "hsl(var(--muted-foreground))",
-                      }}
-                    >
-                      %
-                    </th>
-                  </tr>
-                </thead>
-
-                {/* ── Rows ── */}
-                <tbody>
-                  {(students as any[]).map((s, idx) => (
-                    <tr key={s.id} className="group">
-                      {/* Student name (sticky left) */}
-                      <th
-                        className="sticky left-0 z-10 px-4 py-2.5 text-left transition-colors group-hover:brightness-95"
-                        style={{
-                          borderBottom: "1px solid hsl(var(--border))",
-                          borderRight:  "1px solid hsl(var(--border))",
-                          background: "hsl(var(--card))",
-                        }}
-                      >
-                        <div className="flex items-center gap-2">
-                          <span className="w-5 text-[10px] tabular-nums"
-                            style={{ color: "hsl(var(--muted-foreground))" }}>
-                            {idx + 1}
-                          </span>
-                          <div className="min-w-0">
-                            <div className="truncate text-[12px] font-semibold"
-                              style={{ color: "hsl(var(--foreground))" }}>
-                              {s.last_name} {s.first_name}
-                            </div>
-                            <div className="text-[9px] font-mono"
-                              style={{ color: "hsl(var(--muted-foreground))" }}>
-                              {s.student_id_number}
-                            </div>
-                          </div>
+                  );
+                })}
+              </tr>
+            </thead>
+            
+            <tbody>
+              {filteredStudents.map((student) => (
+                <tr key={student.id} className="hover:bg-slate-50/50 transition-colors">
+                  <td className="sticky left-0 z-30 bg-white border-b border-r border-slate-200 p-4">
+                     <div className="flex items-center gap-3">
+                        <Avatar className="w-8 h-8 rounded-lg">
+                          <AvatarImage src={student.avatar_url} />
+                          <AvatarFallback className="bg-slate-100 text-slate-400 text-xs font-bold">
+                            {initials(student.last_name, student.first_name)}
+                          </AvatarFallback>
+                        </Avatar>
+                        <div>
+                          <p className="text-xs font-bold text-slate-900">{student.last_name} {student.first_name}</p>
+                          <p className="text-[10px] text-slate-400">{student.student_id_number}</p>
                         </div>
-                      </th>
+                     </div>
+                  </td>
+                  
+                  {dateKeys.map((date) => {
+                    const key = `${student.id}|${date}`;
+                    const status = att[key];
+                    const note = comments[key];
+                    const meta = status ? STATUS_META[status] : null;
+                    const isFocus = focus?.studentId === student.id && focus?.date === date;
 
-                      {/* Attendance cells */}
-                      {dateKeys.map((d) => {
-                        const key   = `${s.id}|${d}`;
-                        const v     = att[key];
-                        const note  = comments[key] ?? "";
-                        const meta  = v ? STATUS_META[v] : null;
-                        const isFocus = focus?.studentId === s.id && focus?.date === d;
-                        const saving  = savingKey === key;
-                        const saved   = savedKey  === key;
-
-                        return (
-                          <td
-                            key={d}
-                            className="p-0"
-                            style={{ borderBottom: "1px solid hsl(var(--border))", borderRight: "1px solid hsl(var(--border))" }}
-                          >
-                            <div
-                              className="relative flex h-11 w-full items-center justify-center"
-                              style={{
-                                background: meta ? meta.bg : "transparent",
-                                outline: isFocus ? "2px solid hsl(239 84% 60%)" : "none",
-                                outlineOffset: "-2px",
-                              }}
-                            >
-                              {/* Main click — cycle status */}
-                              <button
-                                onClick={() => { setFocus({ studentId: s.id, date: d }); cycle(s.id, d); }}
-                                onFocus={() => setFocus({ studentId: s.id, date: d })}
-                                className="absolute inset-0 flex items-center justify-center transition-opacity hover:opacity-80"
-                                title={meta?.label ?? "Клик барои тағйир"}
+                    return (
+                      <td 
+                        key={date} 
+                        className={cn(
+                          "border-b border-r border-slate-200 p-0 relative group/cell",
+                          isFocus && "bg-primary/5"
+                        )}
+                      >
+                         <div 
+                           className={cn(
+                             "w-full h-16 flex flex-col items-center justify-center gap-1 cursor-pointer transition-all",
+                             !isToday(date) && "cursor-default"
+                           )}
+                           onClick={() => { 
+                             if (isToday(date)) {
+                               setFocus({ studentId: student.id, date }); 
+                               cycle(student.id, date); 
+                             }
+                           }}
+                         >
+                            {status ? (
+                              <div 
+                                className="px-2 py-1 rounded-md text-[11px] font-bold"
+                                style={{ color: meta?.color, backgroundColor: meta?.bg }}
                               >
-                                {saving ? (
-                                  <Loader2 className="h-3.5 w-3.5 animate-spin" style={{ color: "hsl(var(--muted-foreground))" }} />
-                                ) : saved && !meta ? (
-                                  <CheckCircle2 className="h-3.5 w-3.5 opacity-40" style={{ color: "hsl(160 70% 36%)" }} />
-                                ) : meta ? (
-                                  <span style={{ color: meta.text }}>{meta.icon}</span>
-                                ) : (
-                                  <span className="text-[10px] font-light" style={{ color: "hsl(var(--muted-foreground))" }}>·</span>
-                                )}
-                              </button>
+                                {meta?.label}
+                              </div>
+                            ) : (
+                              <span className="text-slate-300 text-xs">---</span>
+                            )}
+                            
+                            {note && (
+                              <p className="text-[9px] text-slate-400 font-medium px-2 truncate max-w-full italic">
+                                "{note}"
+                              </p>
+                            )}
 
-                              {/* Comment icon — visible on hover or if note exists */}
-                              <Popover
+                            {/* Comment Trigger */}
+                            {isToday(date) && (
+                              <Popover 
                                 open={openComment === key}
                                 onOpenChange={(o) => {
                                   setOpenComment(o ? key : null);
@@ -583,219 +527,42 @@ export default function TeacherJournalPage() {
                                 }}
                               >
                                 <PopoverTrigger asChild>
-                                  <button
-                                    onClick={(e) => e.stopPropagation()}
+                                  <button 
                                     className={cn(
-                                      "absolute bottom-0.5 right-0.5 h-4 w-4 flex items-center justify-center rounded transition-opacity z-10",
-                                      note ? "opacity-100" : "opacity-0 group-hover:opacity-60"
+                                      "absolute top-1 right-1 p-1 rounded hover:bg-slate-100 text-slate-400 transition-all",
+                                      note ? "opacity-100" : "opacity-0 group-hover/cell:opacity-100"
                                     )}
-                                    style={{ color: note ? "hsl(239 84% 50%)" : "hsl(var(--muted-foreground))" }}
-                                    title="Изоҳ"
+                                    onClick={(e) => { e.stopPropagation(); setOpenComment(key); }}
                                   >
-                                    <MessageSquare style={{ width: 10, height: 10 }} strokeWidth={2.5} />
+                                    <MessageSquare className="w-3 h-3" />
                                   </button>
                                 </PopoverTrigger>
-                                <PopoverContent
-                                  className="w-64 p-3"
-                                  side="top"
-                                  style={{
-                                    background: "hsl(var(--card))",
-                                    border: "1px solid hsl(var(--border))",
-                                    boxShadow: "0 8px 24px hsl(0 0% 0% / 0.10)",
-                                  }}
-                                  onClick={(e) => e.stopPropagation()}
-                                >
-                                  <p className="text-[10px] font-black uppercase tracking-widest mb-2"
-                                    style={{ color: "hsl(var(--muted-foreground))" }}>
-                                    Изоҳ — {s.last_name} {s.first_name}
-                                  </p>
-                                  <textarea
-                                    ref={commentInputRef}
-                                    rows={3}
-                                    placeholder="Изоҳ нависед..."
-                                    defaultValue={note}
-                                    className="w-full resize-none rounded-lg px-2.5 py-2 text-[12px] outline-none transition-all"
-                                    style={{
-                                      background: "hsl(var(--accent))",
-                                      border: "1px solid hsl(var(--border))",
-                                      color: "hsl(var(--foreground))",
-                                    }}
-                                    onBlur={(e) => {
-                                      saveComment(s.id, d, e.target.value.trim());
-                                      setOpenComment(null);
-                                    }}
-                                  />
-                                  <p className="mt-1.5 text-[9px]" style={{ color: "hsl(var(--muted-foreground))" }}>
-                                    Blur → худкор захира мешавад
-                                  </p>
+                                <PopoverContent className="p-3 w-64 rounded-lg shadow-xl border-slate-200">
+                                   <textarea 
+                                     ref={commentInputRef}
+                                     className="w-full h-20 p-2 text-xs border rounded-md focus:ring-2 focus:ring-primary/20 outline-none resize-none"
+                                     placeholder="Изоҳ..."
+                                     defaultValue={note}
+                                     onBlur={(e) => {
+                                       const v = e.target.value.trim();
+                                       saveComment(student.id, date, v);
+                                       setOpenComment(null);
+                                     }}
+                                   />
                                 </PopoverContent>
                               </Popover>
-                            </div>
-                          </td>
-                        );
-                      })}
-
-                      {/* Attendance % (sticky right) */}
-                      <td
-                        className="sticky right-0 z-10 px-2 py-2.5 text-center transition-colors group-hover:brightness-95"
-                        style={{
-                          borderBottom: "1px solid hsl(var(--border))",
-                          borderLeft:   "1px solid hsl(var(--border))",
-                          background: "hsl(var(--card))",
-                        }}
-                      >
-                        {stats[s.id] && (
-                          <span
-                            className="inline-flex items-center justify-center h-7 px-2 rounded-lg text-[11px] font-bold tabular-nums"
-                            style={{
-                              background:
-                                stats[s.id].pct >= 75
-                                  ? "hsl(160 70% 36% / 0.12)"
-                                  : stats[s.id].pct >= 50
-                                  ? "hsl(38 90% 50% / 0.12)"
-                                  : "hsl(346 78% 52% / 0.12)",
-                              color:
-                                stats[s.id].pct >= 75
-                                  ? "hsl(160 70% 26%)"
-                                  : stats[s.id].pct >= 50
-                                  ? "hsl(38 90% 32%)"
-                                  : "hsl(346 78% 38%)",
-                            }}
-                          >
-                            {stats[s.id].pct}%
-                          </span>
-                        )}
+                            )}
+                         </div>
                       </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            {/* Footer hint */}
-            <div
-              className="flex items-center justify-between px-4 py-2 text-[10px]"
-              style={{
-                borderTop: "1px solid hsl(var(--border))",
-                background: "hsl(var(--card))",
-                color: "hsl(var(--muted-foreground))",
-              }}
-            >
-              <span className="flex items-center gap-1.5">
-                <CheckCircle2 className="h-3 w-3" />
-                Тағйирот худкор захира мешавад
-              </span>
-              <span className="hidden sm:block">
-                Клик: давр · Backspace: тоза · 💬: изоҳ · ←↑→↓: ҳаракат
-              </span>
-            </div>
-          </div>
-
-          {/* ── Mobile card view ── */}
-          <div className="md:hidden space-y-3">
-            {(students as any[]).map((s, idx) => {
-              const st = stats[s.id] ?? { p: 0, a: 0, l: 0, e: 0, pct: 0 };
-              return (
-                <div
-                  key={s.id}
-                  className="rounded-xl overflow-hidden"
-                  style={{ border: "1px solid hsl(var(--border))", background: "hsl(var(--card))" }}
-                >
-                  {/* Student header */}
-                  <div
-                    className="flex items-center justify-between px-4 py-3"
-                    style={{ borderBottom: "1px solid hsl(var(--border))" }}
-                  >
-                    <div className="flex items-center gap-2">
-                      <span className="text-[10px] tabular-nums" style={{ color: "hsl(var(--muted-foreground))" }}>
-                        {idx + 1}
-                      </span>
-                      <div>
-                        <p className="text-[13px] font-bold" style={{ color: "hsl(var(--foreground))" }}>
-                          {s.last_name} {s.first_name}
-                        </p>
-                        <p className="text-[9px] font-mono" style={{ color: "hsl(var(--muted-foreground))" }}>
-                          {s.student_id_number}
-                        </p>
-                      </div>
-                    </div>
-                    <span
-                      className="text-[12px] font-bold px-2.5 py-1 rounded-lg"
-                      style={{
-                        background: st.pct >= 75 ? "hsl(160 70% 36% / 0.12)" : st.pct >= 50 ? "hsl(38 90% 50% / 0.12)" : "hsl(346 78% 52% / 0.12)",
-                        color: st.pct >= 75 ? "hsl(160 70% 26%)" : st.pct >= 50 ? "hsl(38 90% 32%)" : "hsl(346 78% 38%)",
-                      }}
-                    >
-                      {st.pct}%
-                    </span>
-                  </div>
-
-                  {/* Date cells in wrapping grid */}
-                  <div className="p-3 flex flex-wrap gap-1.5">
-                    {dateKeys.map((d) => {
-                      const key  = `${s.id}|${d}`;
-                      const v    = att[key];
-                      const meta = v ? STATUS_META[v] : null;
-                      return (
-                        <button
-                          key={d}
-                          onClick={() => cycle(s.id, d)}
-                          className="flex flex-col items-center justify-center w-10 h-10 rounded-lg text-center transition-all active:scale-95"
-                          style={{
-                            background: meta ? meta.bg : "hsl(var(--accent))",
-                            border: "1px solid hsl(var(--border))",
-                          }}
-                          title={`${format(new Date(d), "d MMM")} — ${meta?.label ?? "Қайд нашудааст"}`}
-                        >
-                          <span className="text-[8px] font-bold" style={{ color: "hsl(var(--muted-foreground))" }}>
-                            {format(new Date(d), "d")}
-                          </span>
-                          {meta ? (
-                            <span style={{ color: meta.text }}>{meta.icon}</span>
-                          ) : (
-                            <span className="text-[8px]" style={{ color: "hsl(var(--muted-foreground))" }}>·</span>
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  {/* Stats row */}
-                  <div
-                    className="flex items-center gap-3 px-3 pb-3 text-[10px] font-semibold"
-                  >
-                    {[
-                      { label: "Ҳ", val: st.p, color: "hsl(160 70% 26%)" },
-                      { label: "Ғ", val: st.a, color: "hsl(346 78% 38%)" },
-                      { label: "Д", val: st.l, color: "hsl(38 90% 32%)" },
-                      { label: "У", val: st.e, color: "hsl(217 80% 36%)" },
-                    ].map((item) => (
-                      <span key={item.label} className="flex items-center gap-1">
-                        <span style={{ color: "hsl(var(--muted-foreground))" }}>{item.label}:</span>
-                        <span style={{ color: item.color }}>{item.val}</span>
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </>
-      )}
-    </div>
-  );
-}
-
-/* ── Empty state helper ── */
-function EmptyState({ icon: Icon, title, hint }: { icon: any; title: string; hint: string }) {
-  return (
-    <div
-      className="flex flex-col items-center justify-center gap-3 rounded-xl py-20 text-center"
-      style={{ border: "1px dashed hsl(var(--border))", background: "hsl(var(--card))" }}
-    >
-      <Icon className="h-10 w-10 opacity-20" style={{ color: "hsl(var(--muted-foreground))" }} />
-      <p className="text-[14px] font-bold" style={{ color: "hsl(var(--foreground))" }}>{title}</p>
-      <p className="max-w-sm text-[12px]" style={{ color: "hsl(var(--muted-foreground))" }}>{hint}</p>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      
     </div>
   );
 }
