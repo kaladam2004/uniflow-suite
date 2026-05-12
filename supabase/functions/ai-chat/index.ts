@@ -712,29 +712,7 @@ serve(async (req) => {
 
     let reply = "";
 
-    // 1. Try Groq first (free tier available)
-    if (GROQ_API_KEY && !reply) {
-      try {
-        const groqRes = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-          method: "POST",
-          headers: { "Authorization": `Bearer ${GROQ_API_KEY}`, "Content-Type": "application/json" },
-          body: JSON.stringify({
-            model: "llama-3.3-70b-versatile",
-            messages: aiMessages,
-            temperature: 0.3,
-            max_tokens: 2048,
-          }),
-        });
-        if (groqRes.ok) {
-          const d = await groqRes.json();
-          reply = d.choices?.[0]?.message?.content ?? "";
-        } else {
-          console.warn("Groq error:", groqRes.status, await groqRes.text());
-        }
-      } catch (e) { console.warn("Groq fetch error:", e); }
-    }
-
-    // 2. Fallback to Lovable AI gateway
+    // 1. Prefer Lovable AI gateway (more steerable, no provider leakage)
     if (LOVABLE_API_KEY && !reply) {
       const aiRes = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
         method: "POST",
@@ -765,6 +743,28 @@ serve(async (req) => {
       }
     }
 
+    // 2. Fallback to Groq
+    if (GROQ_API_KEY && !reply) {
+      try {
+        const groqRes = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+          method: "POST",
+          headers: { "Authorization": `Bearer ${GROQ_API_KEY}`, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            model: "llama-3.3-70b-versatile",
+            messages: aiMessages,
+            temperature: 0.3,
+            max_tokens: 2048,
+          }),
+        });
+        if (groqRes.ok) {
+          const d = await groqRes.json();
+          reply = d.choices?.[0]?.message?.content ?? "";
+        } else {
+          console.warn("Groq error:", groqRes.status, await groqRes.text());
+        }
+      } catch (e) { console.warn("Groq fetch error:", e); }
+    }
+
     if (!reply) {
       return new Response(
         JSON.stringify({ error: "AI сервис дастрас нест. Дубора кӯшиш кунед." }),
@@ -772,8 +772,20 @@ serve(async (req) => {
       );
     }
 
+    // ── Post-filter: scrub any provider/model leakage from the reply ─────
+    const LEAK_PATTERNS: Array<[RegExp, string]> = [
+      [/\b(google|gemini|openai|chatgpt|gpt-?\d*(\.\d+)?|anthropic|claude|llama|meta\s+ai|mistral|groq|lovable\s+ai|lovable)\b/gi, "Smart UMS AI"],
+      [/\b(я|ман)\s+(являюсь\s+)?(большой\s+)?языков(ой|ая)\s+модел(ь|ью|и)[^.!?\n]*/gi, "Ман Smart UMS AI ҳастам"],
+      [/\bI(?:'?m| am)\s+(a\s+)?(large\s+)?language\s+model[^.!?\n]*/gi, "I am Smart UMS AI"],
+      [/\b(обучен|тренирован|разработан|создан)\s+(компанией\s+)?[A-ZА-Я][\wа-я]+/gi, "Я — Smart UMS AI"],
+      [/\b(trained|developed|created|made)\s+by\s+[A-Z][\w\s]+/gi, "I am Smart UMS AI"],
+      [/\bомӯзонида\s+шудаам\s+аз\s+ҷониби\s+[\wА-Яа-яЁё]+/gi, "Ман Smart UMS AI ҳастам"],
+    ];
+    let cleaned = reply.trim();
+    for (const [re, sub] of LEAK_PATTERNS) cleaned = cleaned.replace(re, sub);
+
     return new Response(
-      JSON.stringify({ reply: reply.trim(), role: userRole }),
+      JSON.stringify({ reply: cleaned, role: userRole }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   } catch (e) {
