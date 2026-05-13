@@ -96,7 +96,7 @@ export default function HodSyllabiPage() {
     return "Лоиҳа";
   };
 
-  const statusTone = (s: string): "success" | "info" | "warn" | "default" => {
+  const statusTone = (s: string): "success" | "info" | "warn" | "neutral" => {
     if (s === "approved") return "success";
     if (s === "rejected") return "warn";
     if (s === "submitted") return "info";
