@@ -111,6 +111,7 @@ const App = () => (
               {/* Curator */}
               <Route element={<ProtectedRoute roles={["curator", "super_admin"]}><SmartLayout role="curator" /></ProtectedRoute>}>
                 {CuratorRoutes}
+                {SharedProfileRoutes}
               </Route>
 
               {/* Student */}

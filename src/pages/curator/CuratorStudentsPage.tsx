@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { PremiumCard } from "@/components/ui/PremiumCard";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -13,6 +13,7 @@ import { useCuratorGroup } from "./useCuratorGroup";
 
 export default function CuratorStudentsPage() {
   const { groupId, group, loading } = useCuratorGroup();
+  const navigate = useNavigate();
   const [q, setQ] = useState("");
 
   const { data: students = [], isLoading } = useQuery({
@@ -144,18 +145,22 @@ export default function CuratorStudentsPage() {
         ) : (
           <div className="divide-y divide-slate-100">
             {filtered.map((s: any, i: number) => (
-              <div key={s.id} className="flex items-center justify-between px-6 py-4 hover:bg-slate-50/50 transition-colors group flex-wrap gap-3">
+              <div
+                key={s.id}
+                onClick={() => navigate(`/shared/students/${s.id}`)}
+                className="flex items-center justify-between px-6 py-4 hover:bg-slate-50/70 transition-colors group flex-wrap gap-3 cursor-pointer"
+              >
                 <div className="flex items-center gap-4">
                   <span className="text-xs font-black text-slate-300 w-5 text-right">{i + 1}</span>
-                  <Avatar className="h-10 w-10 border-2 border-white shadow-sm">
+                  <Avatar className="h-10 w-10 border-2 border-white shadow-sm group-hover:border-primary/20 transition-all">
                     <AvatarFallback className="bg-primary/10 text-primary font-black text-xs">
                       {initials(s.profile?.first_name, s.profile?.last_name)}
                     </AvatarFallback>
                   </Avatar>
                   <div>
-                    <Link to={`/shared/students/${s.id}`} className="font-bold text-slate-900 text-sm hover:text-primary transition-colors">
+                    <p className="font-bold text-slate-900 text-sm group-hover:text-primary transition-colors">
                       {s.profile?.last_name} {s.profile?.first_name}
-                    </Link>
+                    </p>
                     <p className="text-[11px] font-black text-slate-400 font-mono">{s.student_id_number ?? "—"}</p>
                   </div>
                 </div>
@@ -173,9 +178,9 @@ export default function CuratorStudentsPage() {
                   <Badge className={cn("font-bold rounded-lg text-[10px]", statusStyle(s.status))}>
                     {statusLabel(s.status)}
                   </Badge>
-                  <Link to={`/shared/students/${s.id}`} className="inline-flex items-center gap-1 text-primary text-xs font-black hover:underline">
+                  <div className="inline-flex items-center gap-1 text-primary text-xs font-black group-hover:underline">
                     Дидан <ArrowRight className="h-3 w-3" />
-                  </Link>
+                  </div>
                 </div>
               </div>
             ))}
