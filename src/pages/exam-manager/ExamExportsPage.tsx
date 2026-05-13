@@ -7,8 +7,7 @@ import {
   ArrowDownToLine, PieChart, ShieldCheck
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { SmartBadge } from "@/components/smart";
-import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
@@ -203,9 +202,7 @@ export default function ExamExportsPage() {
                        <PieChart className="h-4 w-4 text-primary" />
                        Таҳлил аз рӯи навъи сессия
                     </h3>
-                    <div className="flex items-center gap-2">
-                       <SmartBadge variant="violet" className="text-[8px] px-2 py-0.5">СЕМЕСТРИ 2</SmartBadge>
-                    </div>
+                    <Badge className="bg-violet-50 text-violet-700 border border-violet-200 font-black rounded-lg text-[8px]">СЕМЕСТРИ 2</Badge>
                  </div>
 
                  <div className="overflow-x-auto">
@@ -230,9 +227,14 @@ export default function ExamExportsPage() {
                              bySession.map((row) => (
                                 <tr key={row.session} className="group hover:bg-slate-50/50 transition-colors">
                                    <td>
-                                      <SmartBadge variant={row.session === "commission" ? "rose" : row.session === "regular" ? "indigo" : "amber"} className="text-[9px] uppercase px-2 font-black">
-                                         {row.label}
-                                      </SmartBadge>
+                                      <Badge className={cn(
+                                        "font-black rounded-lg text-[9px] uppercase border",
+                                        row.session === "commission" ? "bg-rose-50 text-rose-700 border-rose-200" :
+                                        row.session === "regular" ? "bg-indigo-50 text-indigo-700 border-indigo-200" :
+                                        "bg-amber-50 text-amber-700 border-amber-200"
+                                      )}>
+                                        {row.label}
+                                      </Badge>
                                    </td>
                                    <td className="text-right font-mono text-slate-600 font-bold">{row.total}</td>
                                    <td className="text-right font-mono text-emerald-600 font-bold">{row.passed}</td>
@@ -290,7 +292,7 @@ export default function ExamExportsPage() {
                           </div>
                           <div className="text-left">
                              <p className="font-bold text-xs">Протоколи пурра</p>
-                             <p className="text-[9px] text-muted-foreground uppercase font-black">CSV FORMAT</p>
+                             <p className="text-[9px] text-muted-foreground uppercase font-black">ФОРМАТИ CSV</p>
                           </div>
                        </div>
                        <Download className="h-4 w-4 text-slate-300" />
@@ -303,7 +305,7 @@ export default function ExamExportsPage() {
                           </div>
                           <div className="text-left">
                              <p className="font-bold text-xs">Ҳисоботи ҷамъбастӣ</p>
-                             <p className="text-[9px] text-muted-foreground uppercase font-black">EXCEL READY</p>
+                             <p className="text-[9px] text-muted-foreground uppercase font-black">БАРОИ EXCEL</p>
                           </div>
                        </div>
                        <Download className="h-4 w-4 text-slate-300" />

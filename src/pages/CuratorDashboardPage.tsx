@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   Users, GraduationCap, AlertTriangle, TrendingDown,
-  CalendarDays, BookOpen, ClipboardCheck, ArrowUpRight, Zap, Target, History,
+  CalendarDays, BookOpen, ClipboardCheck, ArrowUpRight, Zap, Target, User,
   Star, Activity, LayoutDashboard, ChevronRight, MapPin, Clock, ShieldCheck, Sparkles
 } from "lucide-react";
 import { motion } from "framer-motion";
@@ -119,7 +119,7 @@ export default function CuratorDashboardPage() {
         <div className="space-y-3">
           <div className="flex items-center gap-3">
              <div className="h-1 w-10 bg-primary rounded-full" />
-             <span className="text-[10px] font-black text-primary uppercase tracking-[0.4em]">Group Mentorship Center</span>
+             <span className="text-[10px] font-black text-primary uppercase tracking-[0.4em]">Маркази роҳнамоии гурӯҳ</span>
           </div>
           <h1 className="text-4xl lg:text-5xl font-black text-slate-900 tracking-tight leading-none">
             {group?.name}
@@ -279,8 +279,8 @@ export default function CuratorDashboardPage() {
                  <QuickLink label="Журнали дарсҳо" icon={GraduationCap} href="/curator/journal" color="violet" />
                  <QuickLink label="Ҷадвали дарсҳо" icon={CalendarDays} href="/curator/schedule" color="blue" />
                  <QuickLink label="Вазифаҳои хонагӣ" icon={BookOpen} href="/curator/homework" color="rose" />
-                 <QuickLink label="Рейтинги гурӯҳ" icon={Star} href="/curator/ratings" color="amber" />
-                 <QuickLink label="Танзимот" icon={History} href="/curator/settings" color="slate" />
+                 <QuickLink label="Рейтинги гурӯҳ" icon={Star} href="/curator/performance" color="amber" />
+                 <QuickLink label="Профили ман" icon={User} href="/curator/profile" color="slate" />
               </div>
            </PremiumCard>
 

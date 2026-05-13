@@ -255,10 +255,10 @@ export default function ClassroomsPage() {
                          <h4 className="text-[10px] font-black uppercase text-slate-400 tracking-widest flex items-center gap-3"><Info className="h-4 w-4" /> Тавсиф ва таҷҳизот</h4>
                          <div className="space-y-5">
                             {[
-                                { n: "Projector", ok: true },
-                                { n: "Air Conditioning", ok: true },
-                                { n: "High-speed Wi-Fi", ok: true },
-                                { n: "Sound System", ok: false }
+                                { n: "Проектор", ok: true },
+                                { n: "Кондитсионер", ok: true },
+                                { n: "Wi-Fi", ok: true },
+                                { n: "Акустикӣ", ok: false }
                             ].map((item, idx) => (
                                 <div key={idx} className="flex items-center justify-between text-xs font-black text-slate-500 border-b border-white pb-4">
                                     <span>{item.n}</span>

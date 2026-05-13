@@ -137,7 +137,7 @@ export default function UsersPage() {
       });
       setUsers(rows);
     } catch (e: any) {
-      toast.error(e.message || "Failed to load users");
+      toast.error(e.message || "Хатои боргузории корбарон");
     } finally {
       setLoading(false);
     }

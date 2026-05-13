@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
+import { PremiumCard } from "@/components/ui/PremiumCard";
 import { CalendarDays, MapPin } from "lucide-react";
 import { useCuratorGroup } from "./useCuratorGroup";
 import { formatTeacher, useCurrentSemester, useCuratorSubjects } from "./curatorData";
@@ -95,22 +95,30 @@ export default function CuratorSchedulePage() {
   const error = semesterQuery.error || slotsQuery.error || lessonsQuery.error || subjectsQuery.error;
   const isDerived = savedLessons.length === 0 && displayLessons.length > 0;
 
-  if (loading) return <div className="p-8 text-sm text-muted-foreground">Боргузорӣ...</div>;
-  if (!groupId) return <div className="p-8 text-center text-muted-foreground">Гурӯҳ таъин нашудааст.</div>;
+  if (loading) return <div className="p-8 text-sm text-slate-400 font-bold">Боргузорӣ...</div>;
+  if (!groupId) return (
+    <div className="py-24 text-center">
+      <CalendarDays className="h-16 w-16 mx-auto mb-4 text-slate-200" />
+      <p className="text-slate-400 font-bold">Гурӯҳ таъин нашудааст.</p>
+    </div>
+  );
 
   return (
-    <div className="space-y-5 animate-in fade-in duration-300">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2">
-            <CalendarDays className="h-6 w-6 text-primary" />
-            Ҷадвали ҳафтаинаи {group?.name}
+    <div className="space-y-10 pb-20 animate-in fade-in duration-700">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="space-y-3">
+          <div className="flex items-center gap-3">
+            <div className="h-1 w-10 bg-primary rounded-full" />
+            <span className="text-[10px] font-black text-primary uppercase tracking-[0.4em]">Куратор · {group?.name}</span>
+          </div>
+          <h1 className="text-4xl lg:text-5xl font-black text-slate-900 tracking-tight leading-none">
+            Ҷадвали ҳафтаина
           </h1>
-          <p className="text-sm text-muted-foreground mt-1">Ҷадвали расмӣ; агар сабт нашуда бошад, аз сарбории омӯзгорон сохта мешавад</p>
+          <p className="text-slate-400 font-bold text-lg">Ҷадвали расмии гурӯҳ</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Badge variant="secondary">{subjects.length} фан</Badge>
-          {isDerived && <Badge variant="outline">Намоиши аз сарборӣ</Badge>}
+          <Badge className="bg-primary/10 text-primary border-none font-black rounded-lg">{subjects.length} фан</Badge>
+          {isDerived && <Badge className="bg-amber-50 text-amber-700 border border-amber-200 font-bold rounded-lg">Аз сарборӣ</Badge>}
         </div>
       </div>
 
@@ -121,46 +129,52 @@ export default function CuratorSchedulePage() {
         </Alert>
       )}
 
-      <Card className="overflow-hidden">
+      <PremiumCard className="p-0 overflow-hidden border-none shadow-2xl">
         {isLoading ? (
-          <div className="p-12 text-center text-sm text-muted-foreground">Боркунӣ...</div>
+          <div className="p-16 text-center text-slate-400 font-bold">Боргузорӣ...</div>
         ) : slots.length === 0 ? (
-          <div className="p-12 text-center text-sm text-muted-foreground">Вақтҳои дарсӣ ёфт нашуд</div>
+          <div className="p-16 text-center">
+            <CalendarDays className="h-12 w-12 text-slate-200 mx-auto mb-4" />
+            <p className="text-slate-400 font-bold">Вақтҳои дарсӣ ёфт нашуд</p>
+          </div>
         ) : displayLessons.length === 0 ? (
-          <div className="p-12 text-center text-sm text-muted-foreground">Барои ин гурӯҳ ҷадвал ё сарбории фанҳо ёфт нашуд</div>
+          <div className="p-16 text-center">
+            <CalendarDays className="h-12 w-12 text-slate-200 mx-auto mb-4" />
+            <p className="text-slate-400 font-bold">Барои ин гурӯҳ ҷадвал ёфт нашуд</p>
+          </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[980px] text-sm border-collapse">
               <thead>
-                <tr className="bg-muted/40">
-                  <th className="px-3 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider w-32">Вақт</th>
+                <tr className="border-b border-slate-100 bg-slate-50/50">
+                  <th className="px-4 py-3 text-left text-[10px] font-black text-slate-400 uppercase tracking-widest w-28">Вақт</th>
                   {WEEKDAYS.map((d) => (
-                    <th key={d.key} className="px-3 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">{d.label}</th>
+                    <th key={d.key} className="px-3 py-3 text-left text-[10px] font-black text-slate-400 uppercase tracking-widest">{d.label}</th>
                   ))}
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="divide-y divide-slate-100">
                 {slots.map((slot: any) => (
-                  <tr key={slot.id} className="border-t">
-                    <td className="px-3 py-3 align-top">
-                      <div className="text-xs font-bold">{slot.slot_number}</div>
-                      <div className="text-[11px] text-muted-foreground font-mono">{String(slot.start_time).slice(0,5)}–{String(slot.end_time).slice(0,5)}</div>
+                  <tr key={slot.id}>
+                    <td className="px-4 py-3 align-top">
+                      <div className="text-xs font-black text-slate-900">{slot.slot_number}</div>
+                      <div className="text-[11px] text-slate-400 font-mono font-bold">{String(slot.start_time).slice(0,5)}–{String(slot.end_time).slice(0,5)}</div>
                     </td>
                     {WEEKDAYS.map((d) => {
                       const items = cell(d.key, slot.id);
                       return (
                         <td key={d.key} className="px-2 py-2 align-top min-w-[140px]">
-                          {items.length === 0 ? <div className="text-xs text-muted-foreground/50">—</div> : items.map((l: any) => (
-                            <div key={l.id} className={`p-2 rounded-md border-l-4 ${KIND_COLOR[l.lesson_kind] ?? "border-l-muted bg-muted/40"} mb-1.5`}>
-                              <div className="text-xs font-semibold leading-snug">{l.subject?.name_tg}</div>
-                              <div className="text-[10px] text-muted-foreground mt-0.5">{formatTeacher(l.teacher)}</div>
+                          {items.length === 0 ? <div className="text-xs text-slate-200 font-black">—</div> : items.map((l: any) => (
+                            <div key={l.id} className={`p-2.5 rounded-xl border-l-4 ${KIND_COLOR[l.lesson_kind] ?? "border-l-slate-200 bg-slate-50"} mb-1.5`}>
+                              <div className="text-xs font-black text-slate-900 leading-snug">{l.subject?.name_tg}</div>
+                              <div className="text-[10px] text-slate-500 font-bold mt-0.5">{formatTeacher(l.teacher)}</div>
                               {l.classroom && (
-                                <div className="text-[10px] text-muted-foreground flex items-center gap-1 mt-0.5">
+                                <div className="text-[10px] text-slate-400 flex items-center gap-1 mt-0.5 font-bold">
                                   <MapPin className="h-2.5 w-2.5" />
                                   {l.classroom.building}-{l.classroom.number}
                                 </div>
                               )}
-                              {l.isDerived && <div className="text-[10px] text-muted-foreground mt-1">аз сарборӣ</div>}
+                              {l.isDerived && <div className="text-[10px] text-amber-500 font-bold mt-1">аз сарборӣ</div>}
                             </div>
                           ))}
                         </td>
@@ -172,7 +186,7 @@ export default function CuratorSchedulePage() {
             </table>
           </div>
         )}
-      </Card>
+      </PremiumCard>
     </div>
   );
 }

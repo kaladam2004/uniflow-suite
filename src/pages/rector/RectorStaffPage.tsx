@@ -91,7 +91,7 @@ export default function RectorStaffPage() {
       });
       setUsers(rows);
     } catch (e: any) {
-      toast.error(e.message || "Failed to load staff");
+      toast.error(e.message || "Хатои боргузории кормандон");
     } finally {
       setLoading(false);
     }

@@ -1,10 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Card } from "@/components/ui/card";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ClipboardCheck } from "lucide-react";
+import { PremiumCard } from "@/components/ui/PremiumCard";
+import { Badge } from "@/components/ui/badge";
+import { motion } from "framer-motion";
+import { cn } from "@/lib/utils";
+import { ClipboardCheck, Users, TrendingUp, AlertTriangle, ArrowUpRight } from "lucide-react";
 import { useCuratorGroup } from "./useCuratorGroup";
 import { startOfDay, startOfWeek, startOfMonth, formatISO } from "date-fns";
 
@@ -35,7 +36,7 @@ export default function CuratorAttendancePage() {
     },
   });
 
-  const studentIds = students.map((s) => s.id);
+  const studentIds = students.map((s: any) => s.id);
 
   const { data: rows = [], isLoading } = useQuery({
     queryKey: ["curator-att-rows", studentIds.join(","), since],
@@ -48,7 +49,7 @@ export default function CuratorAttendancePage() {
     },
   });
 
-  const summaries = students.map((s) => {
+  const summaries = students.map((s: any) => {
     const rec = rows.filter((r: any) => r.student_id === s.id);
     const present = rec.filter((r: any) => r.status === "present").length;
     const late = rec.filter((r: any) => r.status === "late").length;
@@ -63,74 +64,149 @@ export default function CuratorAttendancePage() {
     };
   });
 
-  const avgPct = summaries.length > 0 && summaries.some((s) => s.total > 0)
-    ? Math.round(summaries.filter((s) => s.total > 0).reduce((a, s) => a + s.pct, 0) / summaries.filter((s) => s.total > 0).length)
+  const avgPct = summaries.length > 0 && summaries.some((s: any) => s.total > 0)
+    ? Math.round(summaries.filter((s: any) => s.total > 0).reduce((a: number, s: any) => a + s.pct, 0) / summaries.filter((s: any) => s.total > 0).length)
     : 0;
 
-  if (loading) return <div className="p-8 text-sm text-muted-foreground">Боргузорӣ...</div>;
-  if (!groupId) return <div className="p-8 text-center text-muted-foreground">Гурӯҳ таъин нашудааст.</div>;
+  const riskCount = summaries.filter((s: any) => s.total > 0 && s.pct < 70).length;
 
-  const pctColor = (p: number) => p >= 80 ? "text-emerald-600" : p >= 60 ? "text-amber-600" : "text-destructive";
+  const pctColor = (p: number) => p >= 80 ? "text-emerald-600" : p >= 60 ? "text-amber-600" : "text-rose-600";
+  const pctBg = (p: number) => p >= 80 ? "bg-emerald-50 text-emerald-700 border-emerald-200" : p >= 60 ? "bg-amber-50 text-amber-700 border-amber-200" : "bg-rose-50 text-rose-700 border-rose-200";
+
+  const PERIODS: { value: Period; label: string }[] = [
+    { value: "day", label: "Имрӯз" },
+    { value: "week", label: "Ҳафта" },
+    { value: "month", label: "Моҳ" },
+    { value: "all", label: "Ҳама" },
+  ];
+
+  if (loading) return <div className="p-8 text-sm text-slate-400 font-bold">Боргузорӣ...</div>;
+  if (!groupId) return (
+    <div className="py-24 text-center">
+      <ClipboardCheck className="h-16 w-16 mx-auto mb-4 text-slate-200" />
+      <p className="text-slate-400 font-bold">Гурӯҳ таъин нашудааст.</p>
+    </div>
+  );
 
   return (
-    <div className="space-y-5 animate-in fade-in duration-300">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2">
-            <ClipboardCheck className="h-6 w-6 text-primary" />
-            Иштироки гурӯҳи {group?.name}
+    <div className="space-y-10 pb-20 animate-in fade-in duration-700">
+      {/* Header */}
+      <div className="flex items-end justify-between gap-4 flex-wrap">
+        <div className="space-y-3">
+          <div className="flex items-center gap-3">
+            <div className="h-1 w-10 bg-primary rounded-full" />
+            <span className="text-[10px] font-black text-primary uppercase tracking-[0.4em]">Куратор · {group?.name}</span>
+          </div>
+          <h1 className="text-4xl lg:text-5xl font-black text-slate-900 tracking-tight leading-none">
+            Иштироки ҳозирӣ
           </h1>
-          <p className="text-sm text-muted-foreground mt-1">Назорати ҳозирӣ бо филтри давра</p>
+          <p className="text-slate-400 font-bold text-lg">Назорати ҳозирӣ бо филтри давра</p>
         </div>
-        <Tabs value={period} onValueChange={(v) => setPeriod(v as Period)}>
-          <TabsList>
-            <TabsTrigger value="day">Имрӯз</TabsTrigger>
-            <TabsTrigger value="week">Ҳафта</TabsTrigger>
-            <TabsTrigger value="month">Моҳ</TabsTrigger>
-            <TabsTrigger value="all">Ҳама</TabsTrigger>
-          </TabsList>
-        </Tabs>
+        <div className="flex gap-2">
+          {PERIODS.map((p) => (
+            <button
+              key={p.value}
+              onClick={() => setPeriod(p.value)}
+              className={cn(
+                "px-4 py-2 rounded-xl text-xs font-black border transition-all",
+                period === p.value
+                  ? "bg-primary text-white border-primary shadow-sm"
+                  : "border-slate-200 text-slate-500 hover:border-slate-300 hover:bg-slate-50"
+              )}
+            >
+              {p.label}
+            </button>
+          ))}
+        </div>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <Card className="p-4"><p className="text-xs text-muted-foreground">Донишҷӯён</p><p className="text-2xl font-bold mt-1">{students.length}</p></Card>
-        <Card className="p-4"><p className="text-xs text-muted-foreground">Иштироки миёна</p><p className={`text-2xl font-bold mt-1 ${pctColor(avgPct)}`}>{avgPct}%</p></Card>
-        <Card className="p-4"><p className="text-xs text-muted-foreground">&lt; 70%</p><p className="text-2xl font-bold mt-1 text-destructive">{summaries.filter((s) => s.total > 0 && s.pct < 70).length}</p></Card>
-        <Card className="p-4"><p className="text-xs text-muted-foreground">Ҳамагӣ сабт</p><p className="text-2xl font-bold mt-1">{rows.length}</p></Card>
+      {/* Stats */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
+        {[
+          { label: "ДОНИШҶӮЁН", value: students.length, icon: Users, color: "blue", sub: "Умумӣ" },
+          { label: "ИШТИРОК МИЁ.", value: `${avgPct}%`, icon: TrendingUp, color: "emerald", sub: "Фоиз" },
+          { label: "ХАТАРнок", value: riskCount, icon: AlertTriangle, color: "rose", sub: "< 70%" },
+          { label: "САБТҲО", value: rows.length, icon: ClipboardCheck, color: "violet", sub: "Ҳамагӣ" },
+        ].map((s, i) => (
+          <motion.div key={s.label} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.1 }}>
+            <PremiumCard className="p-6 h-40 flex flex-col justify-between group hover:shadow-2xl transition-all border-none">
+              <div className="flex justify-between items-start">
+                <div className={cn(
+                  "w-11 h-11 rounded-2xl flex items-center justify-center shadow-lg transition-transform group-hover:scale-110 duration-500",
+                  s.color === "blue" ? "bg-blue-50 text-blue-600 shadow-blue-100" :
+                  s.color === "violet" ? "bg-violet-50 text-violet-600 shadow-violet-100" :
+                  s.color === "emerald" ? "bg-emerald-50 text-emerald-600 shadow-emerald-100" :
+                  "bg-rose-50 text-rose-600 shadow-rose-100"
+                )}>
+                  <s.icon className="h-5 w-5" />
+                </div>
+                <ArrowUpRight className="h-4 w-4 text-slate-200 group-hover:text-slate-400 transition-colors" />
+              </div>
+              <div>
+                <h3 className="text-3xl font-black text-slate-900 leading-none">{s.value}</h3>
+                <div className="mt-2 flex items-center justify-between">
+                  <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{s.label}</span>
+                  <span className="text-[9px] font-bold text-slate-300 uppercase tracking-tighter">{s.sub}</span>
+                </div>
+              </div>
+            </PremiumCard>
+          </motion.div>
+        ))}
       </div>
 
-      <Card>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="w-10">#</TableHead>
-              <TableHead>Донишҷӯ</TableHead>
-              <TableHead className="text-center">Ҳозир</TableHead>
-              <TableHead className="text-center">Дер</TableHead>
-              <TableHead className="text-center">Узрнок</TableHead>
-              <TableHead className="text-center">Ғоиб</TableHead>
-              <TableHead className="text-center">Ҳамагӣ</TableHead>
-              <TableHead className="text-center">%</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading ? (
-              <TableRow><TableCell colSpan={8} className="text-center py-8 text-muted-foreground">Боркунӣ...</TableCell></TableRow>
-            ) : summaries.map((s, i) => (
-              <TableRow key={s.id}>
-                <TableCell className="text-xs text-muted-foreground">{i + 1}</TableCell>
-                <TableCell className="font-medium text-sm">{s.name}</TableCell>
-                <TableCell className="text-center text-emerald-600 font-medium">{s.present}</TableCell>
-                <TableCell className="text-center text-amber-600">{s.late}</TableCell>
-                <TableCell className="text-center text-blue-600">{s.excused}</TableCell>
-                <TableCell className="text-center text-destructive font-medium">{s.absent}</TableCell>
-                <TableCell className="text-center">{s.total}</TableCell>
-                <TableCell className={`text-center font-bold ${pctColor(s.pct)}`}>{s.total > 0 ? `${s.pct}%` : "—"}</TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </Card>
+      {/* Attendance Table */}
+      <PremiumCard className="p-0 overflow-hidden border-none shadow-2xl">
+        <div className="p-6 border-b bg-white/50 backdrop-blur-sm">
+          <h3 className="text-xl font-black tracking-tight flex items-center gap-3">
+            <ClipboardCheck className="h-5 w-5 text-primary" />
+            Ҷадвали ҳозирӣ
+            <Badge className="bg-primary text-white rounded-lg font-black">{students.length}</Badge>
+          </h3>
+        </div>
+
+        {isLoading ? (
+          <div className="p-16 text-center text-slate-400 font-bold">Боргузорӣ...</div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-slate-100 bg-slate-50/50">
+                  <th className="text-left px-6 py-3 text-[10px] font-black text-slate-400 uppercase tracking-widest w-10">#</th>
+                  <th className="text-left px-6 py-3 text-[10px] font-black text-slate-400 uppercase tracking-widest">Донишҷӯ</th>
+                  <th className="text-center px-4 py-3 text-[10px] font-black text-emerald-600 uppercase tracking-widest">Ҳозир</th>
+                  <th className="text-center px-4 py-3 text-[10px] font-black text-amber-600 uppercase tracking-widest">Дер</th>
+                  <th className="text-center px-4 py-3 text-[10px] font-black text-blue-600 uppercase tracking-widest">Узрнок</th>
+                  <th className="text-center px-4 py-3 text-[10px] font-black text-rose-600 uppercase tracking-widest">Ғоиб</th>
+                  <th className="text-center px-4 py-3 text-[10px] font-black text-slate-400 uppercase tracking-widest">Ҳамагӣ</th>
+                  <th className="text-center px-4 py-3 text-[10px] font-black text-slate-400 uppercase tracking-widest">%</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {summaries.map((s: any, i: number) => (
+                  <tr key={s.id} className="hover:bg-slate-50/50 transition-colors">
+                    <td className="px-6 py-4 text-xs font-black text-slate-300">{i + 1}</td>
+                    <td className="px-6 py-4 font-bold text-slate-900">{s.name}</td>
+                    <td className="px-4 py-4 text-center font-black text-emerald-600">{s.present}</td>
+                    <td className="px-4 py-4 text-center font-black text-amber-600">{s.late}</td>
+                    <td className="px-4 py-4 text-center font-black text-blue-600">{s.excused}</td>
+                    <td className="px-4 py-4 text-center font-black text-rose-600">{s.absent}</td>
+                    <td className="px-4 py-4 text-center font-bold text-slate-500">{s.total}</td>
+                    <td className="px-4 py-4 text-center">
+                      {s.total > 0 ? (
+                        <Badge className={cn("font-black rounded-lg text-[10px] border", pctBg(s.pct))}>
+                          {s.pct}%
+                        </Badge>
+                      ) : (
+                        <span className="text-slate-300 font-bold">—</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </PremiumCard>
     </div>
   );
 }

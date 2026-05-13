@@ -45,7 +45,6 @@ export default function ParentDashboard() {
 
       return {
         childrenCount: children?.length || 0,
-        pendingPayments: 0, // Mock for now or fetch if table exists
         upcomingExams: upcomingExams || 0,
         recentGrades: recentGrades || 0,
         announcements: announcements || 0,

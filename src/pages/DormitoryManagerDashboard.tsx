@@ -64,7 +64,7 @@ export default function DormitoryManagerDashboard() {
     { title: "Дархостҳои нав", icon: ClipboardList, path: "/dormitory-manager/applications", color: "emerald" },
     { title: "Пардохтҳо", icon: DollarSign, path: "/dormitory-manager/payments", color: "rose" },
     { title: "Биноҳои хобгоҳ", icon: Calendar, path: "/dormitory-manager/buildings", color: "amber" },
-    { title: "Гузоришҳо", icon: FileText, path: "/dormitory-manager/applications", color: "slate" },
+    { title: "Гузоришҳо", icon: FileText, path: "/dormitory-manager/waiting-list", color: "slate" },
   ];
 
   return (
@@ -74,7 +74,7 @@ export default function DormitoryManagerDashboard() {
         <div className="space-y-3">
           <div className="flex items-center gap-3">
              <div className="h-1 w-10 bg-primary rounded-full" />
-             <span className="text-[10px] font-black text-primary uppercase tracking-[0.4em]">Dormitory Management</span>
+             <span className="text-[10px] font-black text-primary uppercase tracking-[0.4em]">Системаи идоракунии хобгоҳ</span>
           </div>
           <h1 className="text-4xl lg:text-5xl font-black text-slate-900 tracking-tight leading-none">
             {profile?.first_name ? `Салом, ${profile.first_name}` : "Мудири хобгоҳ"}

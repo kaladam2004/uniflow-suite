@@ -101,6 +101,7 @@ const ExamOralEntryPage = lazy(() => import("../pages/exam-manager/ExamOralEntry
 const ExamRetakesPage = lazy(() => import("../pages/exam-manager/ExamRetakesPage"));
 const ExamExportsPage = lazy(() => import("../pages/exam-manager/ExamExportsPage"));
 const ClassroomsPage = lazy(() => import("../pages/admin/ClassroomsPage"));
+const ExamProctorsPage = lazy(() => import("../pages/exam-manager/ExamProctorsPage"));
 const RolePlaceholderPage = lazy(() => import("../pages/_shared/RolePlaceholderPage"));
 
 // Test Center
@@ -251,7 +252,7 @@ export const ExamManagerRoutes = (
     <Route path="/exam-manager/oral-entry"      element={<ExamOralEntryPage />} />
     <Route path="/exam-manager/retakes"         element={<ExamRetakesPage />} />
     <Route path="/exam-manager/exports"         element={<ExamExportsPage />} />
-    <Route path="/exam-manager/proctors"        element={<RolePlaceholderPage title="Прокторҳо" />} />
+    <Route path="/exam-manager/proctors"        element={<ExamProctorsPage />} />
     <Route path="/exam-manager/halls"           element={<ClassroomsPage />} />
     <Route path="/exam-manager/reports"         element={<ExamExportsPage />} />
     <Route path="/exam-manager/announcements"   element={<AnnouncementsPage />} />

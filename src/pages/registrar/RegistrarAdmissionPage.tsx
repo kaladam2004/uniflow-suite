@@ -2,17 +2,20 @@ import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { PremiumCard } from "@/components/ui/PremiumCard";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { motion } from "framer-motion";
+import { cn, initials } from "@/lib/utils";
 import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from "@/components/ui/table";
-import { UserPlus, KeyRound } from "lucide-react";
+  UserPlus, KeyRound, Users, GraduationCap, UserX, BookOpen,
+  Search, ChevronLeft, ChevronRight, ArrowUpRight, Pencil,
+} from "lucide-react";
 import { toast } from "sonner";
 
 const STATUS_OPTIONS = [
@@ -21,9 +24,13 @@ const STATUS_OPTIONS = [
   { value: "inactive", label: "Ғайрифаъол" },
 ];
 
+const PAGE_SIZE = 15;
+
 export default function RegistrarAdmissionPage() {
   const qc = useQueryClient();
   const [statusFilter, setStatusFilter] = useState("");
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
   const [open, setOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingUserId, setEditingUserId] = useState<string | null>(null);
@@ -86,7 +93,6 @@ export default function RegistrarAdmissionPage() {
     setCreating(true);
     try {
       if (editingId && editingUserId) {
-        // Edit mode (basic profile and student info)
         const { error: profileErr } = await supabase.from("profiles").update({
           first_name: form.first_name,
           last_name: form.last_name,
@@ -116,7 +122,6 @@ export default function RegistrarAdmissionPage() {
 
         toast.success("Маълумоти донишҷӯ навсозӣ шуд");
       } else {
-        // Create mode
         if (!form.email) {
           toast.error("Майдони email ҳатмӣ аст"); return;
         }
@@ -181,10 +186,25 @@ export default function RegistrarAdmissionPage() {
 
   const set = (k: string, v: any) => setForm((f) => ({ ...f, [k]: v }));
 
-  const total = (students as any[]).length;
-  const active = (students as any[]).filter((s) => s.status === "active").length;
-  const graduated = (students as any[]).filter((s) => s.status === "graduated").length;
-  const expelled = (students as any[]).filter((s) => s.status === "expelled").length;
+  const all = students as any[];
+  const total = all.length;
+  const active = all.filter((s) => s.status === "active").length;
+  const graduated = all.filter((s) => s.status === "graduated").length;
+  const expelled = all.filter((s) => s.status === "expelled").length;
+
+  const filtered = all.filter((s) => {
+    const q = search.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      `${s.profile?.last_name ?? ""} ${s.profile?.first_name ?? ""}`.toLowerCase().includes(q) ||
+      String(s.student_id_number ?? "").toLowerCase().includes(q) ||
+      String(s.group?.name ?? "").toLowerCase().includes(q) ||
+      String(s.faculty?.name_tg ?? "").toLowerCase().includes(q)
+    );
+  });
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const pagedRows = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
   const statusLabel = (s: string) => {
     if (s === "active") return "Фаъол";
@@ -193,107 +213,203 @@ export default function RegistrarAdmissionPage() {
     if (s === "inactive") return "Ғайрифаъол";
     return s;
   };
-  const statusVariant = (s: string): "default" | "secondary" | "destructive" | "outline" => {
-    if (s === "active") return "default";
-    if (s === "graduated") return "secondary";
-    if (s === "expelled") return "destructive";
-    return "outline";
+
+  const statusStyle = (s: string) => {
+    if (s === "active") return "bg-emerald-50 text-emerald-700 border border-emerald-200";
+    if (s === "graduated") return "bg-blue-50 text-blue-700 border border-blue-200";
+    if (s === "expelled") return "bg-red-50 text-red-700 border border-red-200";
+    return "bg-slate-100 text-slate-600 border border-slate-200";
   };
 
+  const mainStats = [
+    { label: "ҲАМАИ ДОНИШҶӮЁН", value: total, icon: Users, color: "blue", sub: "Умумӣ" },
+    { label: "ФАЪОЛ", value: active, icon: BookOpen, color: "emerald", sub: "Таҳсил мекунад" },
+    { label: "ХАТМКАРДА", value: graduated, icon: GraduationCap, color: "violet", sub: "Дипломдор" },
+    { label: "ИХРОҶШУДА", value: expelled, icon: UserX, color: "rose", sub: "Ихроҷ" },
+  ];
+
   return (
-    <div className="p-6 space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <p className="text-sm text-muted-foreground">Дафтари сабт · Қабул</p>
-          <h1 className="text-2xl font-bold">Рӯйхати донишҷӯён</h1>
+    <div className="space-y-10 pb-20 animate-in fade-in duration-700">
+      {/* Header */}
+      <div className="flex items-end justify-between gap-4">
+        <div className="space-y-3">
+          <div className="flex items-center gap-3">
+            <div className="h-1 w-10 bg-primary rounded-full" />
+            <span className="text-[10px] font-black text-primary uppercase tracking-[0.4em]">Дафтари сабт</span>
+          </div>
+          <h1 className="text-4xl lg:text-5xl font-black text-slate-900 tracking-tight leading-none">
+            Рӯйхати донишҷӯён
+          </h1>
+          <p className="text-slate-400 font-bold text-lg">Қабул ва идоракунии донишҷӯён</p>
         </div>
-        <Button onClick={() => { setForm(emptyForm); setEditingId(null); setEditingUserId(null); setOpen(true); }}><UserPlus className="h-4 w-4 mr-2" />Донишҷӯи нав</Button>
+        <Button
+          className="rounded-xl font-black h-11 px-5 gap-2 shadow-lg"
+          onClick={() => { setForm(emptyForm); setEditingId(null); setEditingUserId(null); setOpen(true); }}
+        >
+          <UserPlus className="h-4 w-4" />
+          ДОНИШҶӮИ НАВ
+        </Button>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        {[
-          { label: "Ҳама", value: total, cls: "" },
-          { label: "Фаъол", value: active, cls: "text-green-600" },
-          { label: "Хатмкарда", value: graduated, cls: "text-blue-600" },
-          { label: "Ихроҷшуда", value: expelled, cls: "text-red-600" },
-        ].map((s) => (
-          <Card key={s.label}>
-            <CardHeader className="pb-2"><CardTitle className="text-base">{s.label}</CardTitle></CardHeader>
-            <CardContent><p className={`text-3xl font-bold ${s.cls}`}>{s.value}</p></CardContent>
-          </Card>
+      {/* Stats */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
+        {mainStats.map((s, i) => (
+          <motion.div key={s.label} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.1 }}>
+            <PremiumCard className="p-6 h-44 flex flex-col justify-between group hover:shadow-2xl transition-all border-none">
+              <div className="flex justify-between items-start">
+                <div className={cn(
+                  "w-12 h-12 rounded-2xl flex items-center justify-center shadow-lg transition-transform group-hover:scale-110 duration-500",
+                  s.color === "blue" ? "bg-blue-50 text-blue-600 shadow-blue-100" :
+                  s.color === "violet" ? "bg-violet-50 text-violet-600 shadow-violet-100" :
+                  s.color === "emerald" ? "bg-emerald-50 text-emerald-600 shadow-emerald-100" :
+                  "bg-rose-50 text-rose-600 shadow-rose-100"
+                )}>
+                  <s.icon className="h-6 w-6" />
+                </div>
+                <ArrowUpRight className="h-4 w-4 text-slate-200 group-hover:text-slate-400 transition-colors" />
+              </div>
+              <div>
+                <h3 className="text-4xl font-black text-slate-900 leading-none">{s.value}</h3>
+                <div className="mt-2 flex items-center justify-between">
+                  <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{s.label}</span>
+                  <span className="text-[9px] font-bold text-slate-300 uppercase tracking-tighter">{s.sub}</span>
+                </div>
+              </div>
+            </PremiumCard>
+          </motion.div>
         ))}
       </div>
 
-      <Card>
-        <CardHeader>
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <CardTitle>Донишҷӯён</CardTitle>
+      {/* Main Table Card */}
+      <PremiumCard className="p-0 overflow-hidden border-none shadow-2xl">
+        <div className="p-6 border-b bg-white/50 backdrop-blur-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <h3 className="text-xl font-black tracking-tight flex items-center gap-3">
+            <Users className="h-5 w-5 text-primary" />
+            Донишҷӯён
+            <Badge className="bg-primary text-white rounded-lg font-black">{filtered.length}</Badge>
+          </h3>
+          <div className="flex flex-col sm:flex-row gap-3 flex-wrap items-start sm:items-center">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+              <Input
+                className="pl-9 h-10 w-[220px] rounded-xl border-slate-200"
+                placeholder="Ном, ID, гурӯҳ..."
+                value={search}
+                onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+              />
+            </div>
             <div className="flex gap-2 flex-wrap">
               {STATUS_OPTIONS.map((o) => (
-                <button key={o.value} onClick={() => setStatusFilter(o.value)}
-                  className={`px-3 py-1 rounded-full text-sm border transition-colors ${statusFilter === o.value ? "bg-primary text-primary-foreground border-primary" : "border-border hover:bg-muted"}`}>
+                <button
+                  key={o.value}
+                  onClick={() => { setStatusFilter(o.value); setPage(1); }}
+                  className={cn(
+                    "px-3 py-1.5 rounded-xl text-xs font-black border transition-all",
+                    statusFilter === o.value
+                      ? "bg-primary text-white border-primary shadow-sm"
+                      : "border-slate-200 text-slate-500 hover:border-slate-300 hover:bg-slate-50"
+                  )}
+                >
                   {o.label}
                 </button>
               ))}
             </div>
           </div>
-        </CardHeader>
-        <CardContent>
-          {isLoading ? <p className="text-muted-foreground">Боргузорӣ...</p>
-            : (students as any[]).length === 0 ? <p className="text-muted-foreground">Маълумот нест.</p>
-            : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>ID</TableHead>
-                    <TableHead>Ному насаб</TableHead>
-                    <TableHead>Курс</TableHead>
-                    <TableHead>Гурӯҳ</TableHead>
-                    <TableHead>Факултет</TableHead>
-                    <TableHead>Ҳолат</TableHead>
-                    <TableHead className="text-right">Амалҳо</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {(students as any[]).map((s) => (
-                    <TableRow key={s.id}>
-                      <TableCell className="font-mono text-xs">{s.student_id_number}</TableCell>
-                      <TableCell>
-                        <Link 
-                          to={`/registrar/students/${s.user_id}`}
-                          className="font-medium text-primary hover:underline"
-                        >
-                          {s.profile?.first_name} {s.profile?.last_name}
-                        </Link>
-                      </TableCell>
-                      <TableCell>{s.course}-курс</TableCell>
-                      <TableCell>{s.group?.name ?? "—"}</TableCell>
-                      <TableCell>{s.faculty?.name_tg ?? "—"}</TableCell>
-                      <TableCell><Badge variant={statusVariant(s.status)}>{statusLabel(s.status)}</Badge></TableCell>
-                      <TableCell className="text-right space-x-2">
-                        <Button variant="outline" size="sm" onClick={() => openEdit(s)}>Ислоҳ</Button>
-                        <Select value={s.status} onValueChange={(v) => updateStatus(s.id, v)}>
-                          <SelectTrigger className="w-28 h-8 inline-flex"><SelectValue /></SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="active">Фаъол</SelectItem>
-                            <SelectItem value="graduated">Хатмкарда</SelectItem>
-                            <SelectItem value="expelled">Ихроҷшуда</SelectItem>
-                            <SelectItem value="inactive">Ғайрифаъол</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            )}
-        </CardContent>
-      </Card>
+        </div>
 
-      {/* Create / Edit student dialog */}
+        {isLoading ? (
+          <div className="p-16 text-center text-slate-400 font-bold">Боргузорӣ...</div>
+        ) : pagedRows.length === 0 ? (
+          <div className="p-16 text-center">
+            <Users className="h-12 w-12 text-slate-200 mx-auto mb-4" />
+            <p className="text-slate-400 font-bold">Донишҷӯ ёфт нашуд</p>
+          </div>
+        ) : (
+          <div className="divide-y divide-slate-100">
+            {pagedRows.map((s: any) => (
+              <div key={s.id} className="flex items-center justify-between px-6 py-4 hover:bg-slate-50/50 transition-colors group flex-wrap gap-3">
+                <div className="flex items-center gap-4 min-w-0">
+                  <Avatar className="h-10 w-10 border-2 border-white shadow-sm shrink-0">
+                    <AvatarFallback className="bg-primary/10 text-primary font-black text-xs">
+                      {initials(s.profile?.first_name, s.profile?.last_name)}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className="min-w-0">
+                    <Link
+                      to={`/registrar/students/${s.user_id}`}
+                      className="font-bold text-slate-900 text-sm hover:text-primary transition-colors"
+                    >
+                      {s.profile?.last_name} {s.profile?.first_name}
+                    </Link>
+                    <p className="text-[11px] font-black text-slate-400 font-mono">{s.student_id_number}</p>
+                  </div>
+                </div>
+
+                <div className="hidden sm:flex items-center gap-1 px-3 py-1 bg-slate-100 rounded-lg">
+                  <span className="text-xs font-bold text-slate-600">{s.group?.name || "—"}</span>
+                </div>
+
+                <div className="hidden md:block text-xs font-bold text-slate-500 truncate max-w-[160px]">
+                  {s.faculty?.name_tg || "—"}
+                </div>
+
+                <div className="hidden sm:block text-xs font-bold text-slate-400">
+                  {s.course}-курс
+                </div>
+
+                <div className="flex items-center gap-3">
+                  <Badge className={cn("font-bold rounded-lg text-[10px]", statusStyle(s.status))}>
+                    {statusLabel(s.status)}
+                  </Badge>
+                  <Select value={s.status} onValueChange={(v) => updateStatus(s.id, v)}>
+                    <SelectTrigger className="w-32 h-8 rounded-xl border-slate-200 text-xs font-bold">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="active">Фаъол</SelectItem>
+                      <SelectItem value="graduated">Хатмкарда</SelectItem>
+                      <SelectItem value="expelled">Ихроҷшуда</SelectItem>
+                      <SelectItem value="inactive">Ғайрифаъол</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="rounded-xl gap-1.5 font-bold border-slate-200 hover:border-primary hover:text-primary"
+                    onClick={() => openEdit(s)}
+                  >
+                    <Pencil className="h-3 w-3" />
+                    Ислоҳ
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {totalPages > 1 && (
+          <div className="px-6 py-4 border-t border-slate-100 flex items-center justify-between">
+            <span className="text-xs font-bold text-slate-400">{filtered.length} донишҷӯ · Саҳифа {page} / {totalPages}</span>
+            <div className="flex gap-2">
+              <Button size="sm" variant="outline" className="rounded-xl w-8 h-8 p-0 font-bold" disabled={page === 1} onClick={() => setPage(p => Math.max(1, p - 1))}>
+                <ChevronLeft className="h-4 w-4" />
+              </Button>
+              <Button size="sm" variant="outline" className="rounded-xl w-8 h-8 p-0 font-bold" disabled={page >= totalPages} onClick={() => setPage(p => Math.min(totalPages, p + 1))}>
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+            </div>
+          </div>
+        )}
+      </PremiumCard>
+
+      {/* Create / Edit Dialog */}
       <Dialog open={open} onOpenChange={closeDialog}>
-        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
-          <DialogHeader><DialogTitle>{editingId ? "Таҳрири донишҷӯ" : "Донишҷӯи нав қайд кардан"}</DialogTitle></DialogHeader>
+        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl">
+          <DialogHeader>
+            <DialogTitle className="font-black text-lg">
+              {editingId ? "Таҳрири донишҷӯ" : "Донишҷӯи нав қайд кардан"}
+            </DialogTitle>
+          </DialogHeader>
           <div className="grid gap-3 py-2">
             {[
               { label: "Электронная почта *", key: "email", type: "email", disabled: !!editingId },
@@ -312,42 +428,52 @@ export default function RegistrarAdmissionPage() {
               { label: "Ихтисос", key: "specialty" },
             ].map((f) => (
               <div key={f.key} className="grid grid-cols-3 items-center gap-2">
-                <Label className="text-right text-xs">{f.label}</Label>
-                <Input disabled={f.disabled} type={f.type ?? "text"} value={(form as any)[f.key]} onChange={(e) => set(f.key, f.type === "number" ? Number(e.target.value) : e.target.value)} className="col-span-2 h-8 text-sm" />
+                <Label className="text-right text-xs font-bold text-slate-600">{f.label}</Label>
+                <Input
+                  disabled={f.disabled}
+                  type={f.type ?? "text"}
+                  value={(form as any)[f.key]}
+                  onChange={(e) => set(f.key, f.type === "number" ? Number(e.target.value) : e.target.value)}
+                  className="col-span-2 h-9 text-sm rounded-xl border-slate-200"
+                />
+              </div>
+            ))}
+            {[
+              {
+                label: "Факултет *", key: "faculty_id",
+                options: (faculties as any[]).map((f) => ({ value: f.id, label: f.name_tg })),
+                onChange: (v: string) => { set("faculty_id", v); set("group_id", ""); },
+              },
+              {
+                label: "Гурӯҳ *", key: "group_id",
+                options: filteredGroups.map((g: any) => ({ value: g.id, label: g.name })),
+                onChange: (v: string) => set("group_id", v),
+              },
+              {
+                label: "Кафедра", key: "department_id",
+                options: filteredDepartments.map((d: any) => ({ value: d.id, label: d.name_tg })),
+                onChange: (v: string) => set("department_id", v),
+              },
+            ].map((sel) => (
+              <div key={sel.key} className="grid grid-cols-3 items-center gap-2">
+                <Label className="text-right text-xs font-bold text-slate-600">{sel.label}</Label>
+                <div className="col-span-2">
+                  <Select value={(form as any)[sel.key]} onValueChange={sel.onChange}>
+                    <SelectTrigger className="h-9 text-sm rounded-xl border-slate-200">
+                      <SelectValue placeholder="Интихоб кунед" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {sel.options.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
             ))}
             <div className="grid grid-cols-3 items-center gap-2">
-              <Label className="text-right text-xs">Факултет *</Label>
-              <div className="col-span-2">
-                <Select value={form.faculty_id} onValueChange={(v) => { set("faculty_id", v); set("group_id", ""); }}>
-                  <SelectTrigger className="h-8 text-sm"><SelectValue placeholder="Интихоб кунед" /></SelectTrigger>
-                  <SelectContent>{(faculties as any[]).map((f) => <SelectItem key={f.id} value={f.id}>{f.name_tg}</SelectItem>)}</SelectContent>
-                </Select>
-              </div>
-            </div>
-            <div className="grid grid-cols-3 items-center gap-2">
-              <Label className="text-right text-xs">Гурӯҳ *</Label>
-              <div className="col-span-2">
-                <Select value={form.group_id} onValueChange={(v) => set("group_id", v)}>
-                  <SelectTrigger className="h-8 text-sm"><SelectValue placeholder="Интихоб кунед" /></SelectTrigger>
-                  <SelectContent>{filteredGroups.map((g: any) => <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>)}</SelectContent>
-                </Select>
-              </div>
-            </div>
-            <div className="grid grid-cols-3 items-center gap-2">
-              <Label className="text-right text-xs">Кафедра</Label>
-              <div className="col-span-2">
-                <Select value={form.department_id} onValueChange={(v) => set("department_id", v)}>
-                  <SelectTrigger className="h-8 text-sm"><SelectValue placeholder="Интихоб кунед" /></SelectTrigger>
-                  <SelectContent>{filteredDepartments.map((d: any) => <SelectItem key={d.id} value={d.id}>{d.name_tg}</SelectItem>)}</SelectContent>
-                </Select>
-              </div>
-            </div>
-            <div className="grid grid-cols-3 items-center gap-2">
-              <Label className="text-right text-xs">Дараҷаи таҳсилот</Label>
+              <Label className="text-right text-xs font-bold text-slate-600">Дараҷаи таҳсилот</Label>
               <div className="col-span-2">
                 <Select value={form.education_level} onValueChange={(v) => set("education_level", v)}>
-                  <SelectTrigger className="h-8 text-sm"><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="h-9 text-sm rounded-xl border-slate-200"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="bachelor">Бакалавр</SelectItem>
                     <SelectItem value="master">Магистр</SelectItem>
@@ -358,10 +484,10 @@ export default function RegistrarAdmissionPage() {
               </div>
             </div>
             <div className="grid grid-cols-3 items-center gap-2">
-              <Label className="text-right text-xs">Шакли таҳсил</Label>
+              <Label className="text-right text-xs font-bold text-slate-600">Шакли таҳсил</Label>
               <div className="col-span-2">
                 <Select value={form.study_form} onValueChange={(v) => set("study_form", v)}>
-                  <SelectTrigger className="h-8 text-sm"><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="h-9 text-sm rounded-xl border-slate-200"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="full_time">Рӯзона</SelectItem>
                     <SelectItem value="part_time">Ғоибона</SelectItem>
@@ -372,10 +498,10 @@ export default function RegistrarAdmissionPage() {
               </div>
             </div>
             <div className="grid grid-cols-3 items-center gap-2">
-              <Label className="text-right text-xs">Асоси маблағ</Label>
+              <Label className="text-right text-xs font-bold text-slate-600">Асоси маблағ</Label>
               <div className="col-span-2">
                 <Select value={form.funding_type} onValueChange={(v) => set("funding_type", v)}>
-                  <SelectTrigger className="h-8 text-sm"><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="h-9 text-sm rounded-xl border-slate-200"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="budget">Буҷетӣ</SelectItem>
                     <SelectItem value="contract">Шартномавӣ</SelectItem>
@@ -384,28 +510,35 @@ export default function RegistrarAdmissionPage() {
               </div>
             </div>
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={closeDialog}>Бекор</Button>
-            <Button onClick={submit} disabled={creating}>{creating ? "Сабт..." : "Сабт"}</Button>
+          <DialogFooter className="gap-2">
+            <Button variant="outline" className="rounded-xl font-bold" onClick={closeDialog}>Бекор</Button>
+            <Button className="rounded-xl font-black" onClick={submit} disabled={creating}>
+              {creating ? "Сабт..." : "Сабт"}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      {/* Show temp credentials */}
+      {/* Temp credentials dialog */}
       {credentials && (
         <Dialog open={!!credentials} onOpenChange={() => setCredentials(null)}>
-          <DialogContent>
-            <DialogHeader><DialogTitle className="flex items-center gap-2"><KeyRound className="h-5 w-5" />Муваффақ! Маълумоти вуруд</DialogTitle></DialogHeader>
+          <DialogContent className="rounded-2xl">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2 font-black">
+                <KeyRound className="h-5 w-5 text-primary" />
+                Муваффақ! Маълумоти вуруд
+              </DialogTitle>
+            </DialogHeader>
             <div className="space-y-3 py-2">
-              <p className="text-sm text-muted-foreground">Донишҷӯро ба ин маълумот огоҳ кунед:</p>
-              <div className="bg-muted rounded-lg p-4 space-y-2 font-mono text-sm">
-                <div><span className="text-muted-foreground">Email: </span><strong>{credentials.email}</strong></div>
-                <div><span className="text-muted-foreground">Парол: </span><strong>{credentials.password}</strong></div>
+              <p className="text-sm font-bold text-slate-500">Донишҷӯро ба ин маълумот огоҳ кунед:</p>
+              <div className="bg-slate-50 rounded-xl p-4 space-y-2 font-mono text-sm border border-slate-200">
+                <div><span className="text-slate-400">Email: </span><strong>{credentials.email}</strong></div>
+                <div><span className="text-slate-400">Парол: </span><strong>{credentials.password}</strong></div>
               </div>
-              <p className="text-xs text-amber-600">Паролро пас аз вуруди аввал иваз кунед.</p>
+              <p className="text-xs font-bold text-amber-600">Паролро пас аз вуруди аввал иваз кунед.</p>
             </div>
             <DialogFooter>
-              <Button onClick={() => setCredentials(null)}>Фаҳмидам</Button>
+              <Button className="rounded-xl font-black" onClick={() => setCredentials(null)}>Фаҳмидам</Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>

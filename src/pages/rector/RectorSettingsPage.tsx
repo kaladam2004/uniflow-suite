@@ -105,7 +105,7 @@ export default function RectorSettingsPage() {
                     <SettingsToggle 
                        icon={AlertTriangle} 
                        label="Реҷаи техникӣ" 
-                       desc="Maintenance Mode" 
+                       desc="Реҷаи нигоҳдорӣ"
                        checked={settings.maintenanceMode} 
                        onChange={() => toggleSetting("maintenanceMode")}
                        color="rose"
@@ -113,7 +113,7 @@ export default function RectorSettingsPage() {
                     <SettingsToggle 
                        icon={CheckCircle2} 
                        label="Қабули ҳуҷҷатҳо" 
-                       desc="Allow Student Registration" 
+                       desc="Қабули ҳуҷҷатҳо ва сабт"
                        checked={settings.allowRegistration} 
                        onChange={() => toggleSetting("allowRegistration")}
                        color="emerald"
@@ -121,7 +121,7 @@ export default function RectorSettingsPage() {
                     <SettingsToggle 
                        icon={Lock} 
                        label="Аутентификатсияи 2FA" 
-                       desc="Require Two-Factor Auth" 
+                       desc="Тасдиқи дуқадамаи вуруд"
                        checked={settings.requireTwoFactor} 
                        onChange={() => toggleSetting("requireTwoFactor")}
                        color="blue"
@@ -129,7 +129,7 @@ export default function RectorSettingsPage() {
                     <SettingsToggle 
                        icon={Bell} 
                        label="Огоҳиномаҳо" 
-                       desc="System Notifications" 
+                       desc="Огоҳиномаҳои система"
                        checked={settings.notifications} 
                        onChange={() => toggleSetting("notifications")}
                        color="violet"

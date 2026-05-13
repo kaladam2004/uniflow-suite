@@ -343,7 +343,7 @@ export default function Dashboard() {
           },
           {
             id: "quick-actions",
-            title: "Quick Access",
+            title: "Дастрасии зуд",
             description: "Амалҳои зуд",
             span: 2,
             children: (

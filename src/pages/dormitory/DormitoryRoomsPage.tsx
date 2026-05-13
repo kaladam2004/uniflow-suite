@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import {
   DoorOpen, BedDouble, Building2, UserCheck, Zap, Plus,
   Search, Pencil, Trash2, ChevronLeft, ChevronRight, Loader2,
-  X, Check,
+  X, Check, ArrowUpRight,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,6 +15,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { confirmDialog } from "@/lib/confirmDialog";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { PremiumCard } from "@/components/ui/PremiumCard";
+import { motion } from "framer-motion";
 
 /* ── Bed status config ──────────────────────────────────────── */
 const BED_STATUS: Record<string, { label: string; bg: string; text: string; dot: string }> = {
@@ -41,20 +43,6 @@ function StatusPill({ status }: { status: string }) {
   );
 }
 
-/* ── Stat card ──────────────────────────────────────────────── */
-function StatCard({ label, value, icon: Icon, color }: { label: string; value: number; icon: any; color: string }) {
-  return (
-    <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 flex items-center gap-4">
-      <div className={cn("w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0", color)}>
-        <Icon className="h-5 w-5 text-white" />
-      </div>
-      <div>
-        <p className="text-2xl font-bold text-gray-800 leading-none">{value}</p>
-        <p className="text-xs text-gray-400 mt-1 font-medium">{label}</p>
-      </div>
-    </div>
-  );
-}
 
 export default function DormitoryRoomsPage() {
   const { hasAnyRole } = useAuth();
@@ -230,58 +218,82 @@ export default function DormitoryRoomsPage() {
 
   /* ── UI ──────────────────────────────────────────────────── */
   return (
-    <div className="space-y-6">
+    <div className="space-y-10 pb-20 animate-in fade-in duration-700">
 
-      {/* ── Header ── */}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-        <div className="h-2 bg-gradient-to-r from-[#1e3a8a] to-[#3b82f6]" />
-        <div className="px-6 py-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      {/* Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-8">
+        <div className="space-y-3">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#1e3a8a] flex items-center justify-center">
-              <DoorOpen className="h-5 w-5 text-white" />
-            </div>
-            <div>
-              <h1 className="text-xl font-bold text-gray-800">Ҳуҷраҳои хобгоҳ</h1>
-              <p className="text-xs text-gray-400 mt-0.5">Идоракунии ҳуҷраҳо ва ҷойҳо</p>
-            </div>
+            <div className="h-1 w-10 bg-primary rounded-full" />
+            <span className="text-[10px] font-black text-primary uppercase tracking-[0.4em]">Идораи хобгоҳ</span>
           </div>
-          {canManage && (
-            <div className="flex gap-2 flex-wrap">
-              {hasIncomplete && (
-                <Button variant="outline" size="sm" className="gap-2 text-amber-600 border-amber-200 hover:bg-amber-50" onClick={() => autoFillAllBeds.mutate()} disabled={autoFillAllBeds.isPending}>
-                  {autoFillAllBeds.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Zap className="h-4 w-4" />}
-                  Катҳоро пур кун
-                </Button>
-              )}
-              <Button size="sm" className="gap-2 bg-[#1e3a8a] hover:bg-[#1e4096]" onClick={() => { setRoomEditing(null); setRoomForm({ dormitory_id: "", room_number: "", floor: "", capacity: "2", notes: "" }); setRoomDialogOpen(true); }}>
-                <Plus className="h-4 w-4" /> Ҳуҷраи нав
-              </Button>
-            </div>
-          )}
+          <h1 className="text-4xl lg:text-5xl font-black text-slate-900 tracking-tight leading-none">
+            Ҳуҷраҳои хобгоҳ
+          </h1>
+          <p className="text-slate-400 font-bold text-lg">Идоракунии ҳуҷраҳо ва ҷойҳо</p>
         </div>
+        {canManage && (
+          <div className="flex gap-3 flex-wrap">
+            {hasIncomplete && (
+              <Button variant="outline" className="h-12 px-6 rounded-2xl gap-2 font-bold text-amber-600 border-amber-200 hover:bg-amber-50" onClick={() => autoFillAllBeds.mutate()} disabled={autoFillAllBeds.isPending}>
+                {autoFillAllBeds.isPending ? <Loader2 className="h-5 w-5 animate-spin" /> : <Zap className="h-5 w-5" />}
+                Катҳоро пур кун
+              </Button>
+            )}
+            <Button className="h-12 px-8 rounded-2xl premium-shadow font-black gap-2" onClick={() => { setRoomEditing(null); setRoomForm({ dormitory_id: "", room_number: "", floor: "", capacity: "2", notes: "" }); setRoomDialogOpen(true); }}>
+              <Plus className="h-5 w-5" /> ҲУҶРАИ НАВ
+            </Button>
+          </div>
+        )}
       </div>
 
-      {/* ── Stats ── */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard label="Ҳамаи ҳуҷраҳо" value={stats.totalRooms}   icon={DoorOpen}  color="bg-[#1e3a8a]" />
-        <StatCard label="Ҳамаи ҷойҳо"    value={stats.totalBeds}   icon={BedDouble} color="bg-slate-500"  />
-        <StatCard label="Ҷойҳои холӣ"    value={stats.freeBeds}    icon={BedDouble} color="bg-emerald-500" />
-        <StatCard label="Ишғолшуда"       value={stats.occupiedBeds}icon={UserCheck} color="bg-rose-500"   />
+      {/* Stats */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
+        {[
+          { label: "ҲУҶРАҲО", value: stats.totalRooms, icon: DoorOpen, color: "blue", sub: "Ҳамагӣ" },
+          { label: "ҶОЙҲО", value: stats.totalBeds, icon: BedDouble, color: "violet", sub: "Умумӣ" },
+          { label: "ХОЛӢ", value: stats.freeBeds, icon: BedDouble, color: "emerald", sub: "Озод" },
+          { label: "ИШҒОЛШУДА", value: stats.occupiedBeds, icon: UserCheck, color: "rose", sub: "Банд" },
+        ].map((s, i) => (
+          <motion.div key={s.label} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.1 }}>
+            <PremiumCard className="p-6 h-44 flex flex-col justify-between group hover:shadow-2xl transition-all border-none">
+              <div className="flex justify-between items-start">
+                <div className={cn(
+                  "w-12 h-12 rounded-2xl flex items-center justify-center shadow-lg transition-transform group-hover:scale-110 duration-500",
+                  s.color === "blue" ? "bg-blue-50 text-blue-600 shadow-blue-100" :
+                  s.color === "violet" ? "bg-violet-50 text-violet-600 shadow-violet-100" :
+                  s.color === "emerald" ? "bg-emerald-50 text-emerald-600 shadow-emerald-100" :
+                  "bg-rose-50 text-rose-600 shadow-rose-100"
+                )}>
+                  <s.icon className="h-6 w-6" />
+                </div>
+                <ArrowUpRight className="h-4 w-4 text-slate-200 group-hover:text-slate-400 transition-colors" />
+              </div>
+              <div>
+                <h3 className="text-4xl font-black text-slate-900 leading-none">{s.value}</h3>
+                <div className="mt-2 flex items-center justify-between">
+                  <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{s.label}</span>
+                  <span className="text-[9px] font-bold text-slate-300 uppercase tracking-tighter">{s.sub}</span>
+                </div>
+              </div>
+            </PremiumCard>
+          </motion.div>
+        ))}
       </div>
 
-      {/* ── Filters ── */}
+      {/* Filters */}
       <div className="flex flex-col sm:flex-row gap-3">
         <div className="relative flex-1 max-w-xs">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
           <Input
-            className="pl-9 h-9 bg-white border-gray-200 rounded-xl"
+            className="pl-9 h-10 rounded-xl border-slate-200"
             placeholder="Ҷустуҷӯи ҳуҷра..."
             value={search}
             onChange={(e) => { setSearch(e.target.value); setPage(1); }}
           />
         </div>
         <Select value={dormFilter} onValueChange={(v) => { setDormFilter(v); setPage(1); }}>
-          <SelectTrigger className="h-9 w-full sm:w-56 rounded-xl bg-white border-gray-200">
+          <SelectTrigger className="h-10 w-full sm:w-56 rounded-xl border-slate-200">
             <SelectValue placeholder="Ҳамаи хобгоҳҳо" />
           </SelectTrigger>
           <SelectContent>
@@ -293,28 +305,28 @@ export default function DormitoryRoomsPage() {
         </Select>
       </div>
 
-      {/* ── Room grid ── */}
+      {/* Room grid */}
       {isLoading ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
           {Array.from({ length: 8 }).map((_, i) => (
-            <div key={i} className="bg-white rounded-2xl border border-gray-100 p-5 animate-pulse">
-              <div className="h-4 bg-gray-100 rounded w-1/2 mb-3" />
-              <div className="h-3 bg-gray-100 rounded w-3/4 mb-4" />
-              <div className="flex gap-2 mb-4">{Array.from({ length: 2 }).map((_, j) => <div key={j} className="w-6 h-6 bg-gray-100 rounded-md" />)}</div>
-              <div className="h-2 bg-gray-100 rounded w-full" />
+            <div key={i} className="bg-white rounded-2xl border border-slate-100 p-5 animate-pulse shadow-sm">
+              <div className="h-4 bg-slate-100 rounded w-1/2 mb-3" />
+              <div className="h-3 bg-slate-100 rounded w-3/4 mb-4" />
+              <div className="flex gap-2 mb-4">{Array.from({ length: 2 }).map((_, j) => <div key={j} className="w-6 h-6 bg-slate-100 rounded-md" />)}</div>
+              <div className="h-2 bg-slate-100 rounded w-full" />
             </div>
           ))}
         </div>
       ) : pagedRows.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-16 text-center">
-          <DoorOpen className="h-12 w-12 text-gray-200 mx-auto mb-3" />
-          <p className="text-sm font-medium text-gray-400">Ҳуҷра ёфт нашуд</p>
+        <PremiumCard className="p-16 text-center border-none shadow-xl">
+          <DoorOpen className="h-12 w-12 text-slate-200 mx-auto mb-4" />
+          <p className="font-bold text-slate-400">Ҳуҷра ёфт нашуд</p>
           {canManage && (
-            <Button size="sm" className="mt-4 bg-[#1e3a8a] hover:bg-[#1e4096]" onClick={() => { setRoomEditing(null); setRoomForm({ dormitory_id: "", room_number: "", floor: "", capacity: "2", notes: "" }); setRoomDialogOpen(true); }}>
-              <Plus className="h-4 w-4 mr-1" /> Ҳуҷраи нав илова кун
+            <Button className="mt-6 rounded-2xl font-bold gap-2" onClick={() => { setRoomEditing(null); setRoomForm({ dormitory_id: "", room_number: "", floor: "", capacity: "2", notes: "" }); setRoomDialogOpen(true); }}>
+              <Plus className="h-4 w-4" /> Ҳуҷраи нав илова кун
             </Button>
           )}
-        </div>
+        </PremiumCard>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
           {pagedRows.map((r: any) => {
@@ -326,98 +338,66 @@ export default function DormitoryRoomsPage() {
             const isFullyOccupied = total > 0 && free === 0;
 
             return (
-              <div key={r.id} className="bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-md transition-shadow group flex flex-col">
-                {/* Card header */}
-                <div className="px-5 pt-5 pb-3 border-b border-gray-50">
+              <div key={r.id} className="bg-white rounded-2xl border border-slate-100 shadow-sm hover:shadow-xl transition-all group flex flex-col">
+                <div className="px-5 pt-5 pb-3 border-b border-slate-50">
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-2.5">
-                      <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold text-sm flex-shrink-0", isFullyOccupied ? "bg-rose-500" : "bg-[#1e3a8a]")}>
+                      <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold text-sm flex-shrink-0", isFullyOccupied ? "bg-rose-500" : "bg-primary")}>
                         {r.room_number}
                       </div>
                       <div>
-                        <p className="text-[11px] text-gray-400 font-medium">{r.dormitories?.name ?? "—"}</p>
+                        <p className="text-[11px] text-slate-400 font-bold">{r.dormitories?.name ?? "—"}</p>
                         <div className="flex items-center gap-1.5 mt-0.5">
                           {r.floor != null && (
-                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-gray-100 text-gray-500 font-medium">{r.floor}-қ.</span>
+                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 font-bold">{r.floor}-қ.</span>
                           )}
-                          <span className={cn("text-[10px] px-1.5 py-0.5 rounded font-medium", r.capacity === 2 ? "bg-blue-50 text-blue-600" : "bg-violet-50 text-violet-600")}>
+                          <span className={cn("text-[10px] px-1.5 py-0.5 rounded font-bold", r.capacity === 2 ? "bg-blue-50 text-blue-600" : "bg-violet-50 text-violet-600")}>
                             {r.capacity}-нафара
                           </span>
                         </div>
                       </div>
                     </div>
-                    {/* Occupancy badge */}
-                    <span className={cn("text-[11px] font-bold px-2 py-0.5 rounded-full flex-shrink-0", isFullyOccupied ? "bg-rose-50 text-rose-600" : free > 0 ? "bg-emerald-50 text-emerald-600" : "bg-gray-100 text-gray-500")}>
+                    <span className={cn("text-[11px] font-black px-2 py-0.5 rounded-full flex-shrink-0", isFullyOccupied ? "bg-rose-50 text-rose-600" : free > 0 ? "bg-emerald-50 text-emerald-600" : "bg-slate-100 text-slate-500")}>
                       {occupied}/{total}
                     </span>
                   </div>
                 </div>
 
-                {/* Bed slots visual */}
                 <div className="px-5 py-4 flex-1">
                   {total === 0 ? (
                     <div className="flex items-center gap-2 py-2">
-                      <div className="flex-1 h-px bg-gray-100" />
-                      <span className="text-[10px] text-gray-300 font-medium">Кат илова нашудааст</span>
-                      <div className="flex-1 h-px bg-gray-100" />
+                      <div className="flex-1 h-px bg-slate-100" />
+                      <span className="text-[10px] text-slate-300 font-bold">Кат илова нашудааст</span>
+                      <div className="flex-1 h-px bg-slate-100" />
                     </div>
                   ) : (
                     <div className="space-y-2">
                       <div className="flex gap-1.5 flex-wrap">
                         {beds.map((b: any) => <BedDot key={b.id} status={b.status} />)}
                       </div>
-                      {/* Progress bar */}
-                      <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
-                        <div
-                          className={cn("h-full rounded-full transition-all", pct === 100 ? "bg-rose-400" : pct > 60 ? "bg-amber-400" : "bg-emerald-400")}
-                          style={{ width: `${pct}%` }}
-                        />
+                      <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                        <div className={cn("h-full rounded-full transition-all", pct === 100 ? "bg-rose-400" : pct > 60 ? "bg-amber-400" : "bg-emerald-400")} style={{ width: `${pct}%` }} />
                       </div>
-                      <p className="text-[10px] text-gray-400">{free} холӣ · {occupied} банд · {pct}% ишғол</p>
+                      <p className="text-[10px] text-slate-400 font-bold">{free} холӣ · {occupied} банд · {pct}% ишғол</p>
                     </div>
                   )}
-                  {r.notes && (
-                    <p className="mt-2 text-[10px] text-gray-400 italic line-clamp-1">{r.notes}</p>
-                  )}
+                  {r.notes && <p className="mt-2 text-[10px] text-slate-400 italic line-clamp-1">{r.notes}</p>}
                 </div>
 
-                {/* Actions */}
                 {canManage && (
-                  <div className="px-5 pb-4 flex gap-2 border-t border-gray-50 pt-3">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="flex-1 h-8 text-xs rounded-lg"
-                      onClick={() => {
-                        setBedRoom(r); setBedDialogOpen(true);
-                        setEditingBed(null); setBedNumber(""); setBedStatus("free");
-                      }}
-                    >
+                  <div className="px-5 pb-4 flex gap-2 border-t border-slate-50 pt-3">
+                    <Button size="sm" variant="outline" className="flex-1 h-8 text-xs rounded-xl font-bold" onClick={() => { setBedRoom(r); setBedDialogOpen(true); setEditingBed(null); setBedNumber(""); setBedStatus("free"); }}>
                       <BedDouble className="h-3.5 w-3.5 mr-1" /> Катҳо
                     </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="h-8 w-8 p-0 rounded-lg"
-                      onClick={() => {
-                        setRoomEditing(r);
-                        setRoomForm({ dormitory_id: r.dormitory_id, room_number: String(r.room_number ?? ""), floor: r.floor == null ? "" : String(r.floor), capacity: String(r.capacity ?? 2), notes: r.notes ?? "" });
-                        setRoomDialogOpen(true);
-                      }}
-                    >
+                    <Button size="sm" variant="outline" className="h-8 w-8 p-0 rounded-xl" onClick={() => { setRoomEditing(r); setRoomForm({ dormitory_id: r.dormitory_id, room_number: String(r.room_number ?? ""), floor: r.floor == null ? "" : String(r.floor), capacity: String(r.capacity ?? 2), notes: r.notes ?? "" }); setRoomDialogOpen(true); }}>
                       <Pencil className="h-3.5 w-3.5" />
                     </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="h-8 w-8 p-0 rounded-lg text-rose-500 hover:text-rose-600 hover:bg-rose-50 hover:border-rose-200"
-                      disabled={deleteRoom.isPending}
+                    <Button size="sm" variant="outline" className="h-8 w-8 p-0 rounded-xl text-destructive hover:text-destructive hover:bg-destructive/5 hover:border-destructive/20" disabled={deleteRoom.isPending}
                       onClick={async () => {
                         const occupiedBed = r.dorm_beds?.some((b: any) => b.status === "occupied");
                         if (occupiedBed) { toast.error("Ҳуҷрае, ки сокин дорад, нест карда намешавад"); return; }
                         if (await confirmDialog("Ин ҳуҷра нест карда шавад?")) deleteRoom.mutate(r.id);
-                      }}
-                    >
+                      }}>
                       <Trash2 className="h-3.5 w-3.5" />
                     </Button>
                   </div>
@@ -428,15 +408,15 @@ export default function DormitoryRoomsPage() {
         </div>
       )}
 
-      {/* ── Pagination ── */}
+      {/* Pagination */}
       {totalPages > 1 && (
         <div className="flex items-center justify-between">
-          <p className="text-xs text-gray-400">{filtered.length} та ҳуҷра · Саҳифа {page} / {totalPages}</p>
+          <p className="text-xs font-bold text-slate-400">{filtered.length} та ҳуҷра · Саҳифа {page} / {totalPages}</p>
           <div className="flex gap-2">
-            <Button size="sm" variant="outline" className="rounded-lg" disabled={page === 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
+            <Button size="sm" variant="outline" className="rounded-xl font-bold w-8 h-8 p-0" disabled={page === 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
               <ChevronLeft className="h-4 w-4" />
             </Button>
-            <Button size="sm" variant="outline" className="rounded-lg" disabled={page >= totalPages} onClick={() => setPage((p) => Math.min(totalPages, p + 1))}>
+            <Button size="sm" variant="outline" className="rounded-xl font-bold w-8 h-8 p-0" disabled={page >= totalPages} onClick={() => setPage((p) => Math.min(totalPages, p + 1))}>
               <ChevronRight className="h-4 w-4" />
             </Button>
           </div>
@@ -451,7 +431,7 @@ export default function DormitoryRoomsPage() {
           </DialogHeader>
           <div className="space-y-4 pt-1">
             <div>
-              <Label className="text-xs text-gray-500 font-semibold">Хобгоҳ *</Label>
+              <Label className="text-xs text-slate-500 font-bold">Хобгоҳ *</Label>
               <Select value={roomForm.dormitory_id} onValueChange={(v) => setRoomForm((p) => ({ ...p, dormitory_id: v }))}>
                 <SelectTrigger className="mt-1 rounded-lg"><SelectValue placeholder="Хобгоҳро интихоб кунед" /></SelectTrigger>
                 <SelectContent>
@@ -461,15 +441,15 @@ export default function DormitoryRoomsPage() {
             </div>
             <div className="grid grid-cols-3 gap-3">
               <div>
-                <Label className="text-xs text-gray-500 font-semibold">Рақам *</Label>
+                <Label className="text-xs text-slate-500 font-bold">Рақам *</Label>
                 <Input className="mt-1 h-9 rounded-lg" value={roomForm.room_number} onChange={(e) => setRoomForm((p) => ({ ...p, room_number: e.target.value }))} placeholder="101" />
               </div>
               <div>
-                <Label className="text-xs text-gray-500 font-semibold">Қават</Label>
+                <Label className="text-xs text-slate-500 font-bold">Қават</Label>
                 <Input className="mt-1 h-9 rounded-lg" type="number" min={1} value={roomForm.floor} onChange={(e) => setRoomForm((p) => ({ ...p, floor: e.target.value }))} placeholder="1" />
               </div>
               <div>
-                <Label className="text-xs text-gray-500 font-semibold">Иқтидор *</Label>
+                <Label className="text-xs text-slate-500 font-bold">Иқтидор *</Label>
                 <Select value={roomForm.capacity} onValueChange={(v) => setRoomForm((p) => ({ ...p, capacity: v }))}>
                   <SelectTrigger className="mt-1 h-9 rounded-lg"><SelectValue /></SelectTrigger>
                   <SelectContent>
@@ -480,13 +460,13 @@ export default function DormitoryRoomsPage() {
               </div>
             </div>
             <div>
-              <Label className="text-xs text-gray-500 font-semibold">Изоҳ</Label>
+              <Label className="text-xs text-slate-500 font-bold">Изоҳ</Label>
               <Input className="mt-1 h-9 rounded-lg" value={roomForm.notes} onChange={(e) => setRoomForm((p) => ({ ...p, notes: e.target.value }))} placeholder="Иловагӣ..." />
             </div>
           </div>
           <DialogFooter className="gap-2">
             <Button variant="outline" className="rounded-lg" onClick={() => setRoomDialogOpen(false)}>Бекор</Button>
-            <Button className="rounded-lg bg-[#1e3a8a] hover:bg-[#1e4096]" onClick={() => roomEditing ? updateRoom.mutate() : createRoom.mutate()} disabled={createRoom.isPending || updateRoom.isPending}>
+            <Button className="rounded-lg bg-primary hover:bg-primary/90" onClick={() => roomEditing ? updateRoom.mutate() : createRoom.mutate()} disabled={createRoom.isPending || updateRoom.isPending}>
               {(createRoom.isPending || updateRoom.isPending) ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4 mr-1" />}
               Сабт
             </Button>
@@ -573,7 +553,7 @@ export default function DormitoryRoomsPage() {
                   <SelectItem value="maintenance">Таъмир</SelectItem>
                 </SelectContent>
               </Select>
-              <Button className="h-9 px-3 rounded-lg bg-[#1e3a8a] hover:bg-[#1e4096]" onClick={() => saveBed.mutate()} disabled={saveBed.isPending || !bedNumber.trim()}>
+              <Button className="h-9 px-3 rounded-lg bg-primary hover:bg-primary/90" onClick={() => saveBed.mutate()} disabled={saveBed.isPending || !bedNumber.trim()}>
                 {saveBed.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : editingBed ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
               </Button>
               {editingBed && (

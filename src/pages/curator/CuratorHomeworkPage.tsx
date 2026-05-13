@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { Card } from "@/components/ui/card";
+import { PremiumCard } from "@/components/ui/PremiumCard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -101,33 +101,45 @@ export default function CuratorHomeworkPage() {
     onError: (e: any) => { setUploading(false); toast.error(e.message); },
   });
 
-  if (loading) return <div className="p-8 text-sm text-muted-foreground">Боргузорӣ...</div>;
-  if (!groupId) return <div className="p-8 text-center text-muted-foreground">Гурӯҳ таъин нашудааст.</div>;
+  if (loading) return <div className="p-8 text-sm text-slate-400 font-bold">Боргузорӣ...</div>;
+  if (!groupId) return (
+    <div className="py-24 text-center">
+      <BookOpen className="h-16 w-16 mx-auto mb-4 text-slate-200" />
+      <p className="text-slate-400 font-bold">Гурӯҳ таъин нашудааст.</p>
+    </div>
+  );
 
   return (
-    <div className="space-y-5 animate-in fade-in duration-300">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2">
-            <BookOpen className="h-6 w-6 text-primary" />
-            Вазифаҳои хонагии {group?.name}
+    <div className="space-y-10 pb-20 animate-in fade-in duration-700">
+      {/* Header */}
+      <div className="flex items-end justify-between gap-4 flex-wrap">
+        <div className="space-y-3">
+          <div className="flex items-center gap-3">
+            <div className="h-1 w-10 bg-primary rounded-full" />
+            <span className="text-[10px] font-black text-primary uppercase tracking-[0.4em]">Куратор · {group?.name}</span>
+          </div>
+          <h1 className="text-4xl lg:text-5xl font-black text-slate-900 tracking-tight leading-none">
+            Вазифаҳои хонагӣ
           </h1>
-          <p className="text-sm text-muted-foreground mt-1">Идоракунии супоришҳои гурӯҳ</p>
+          <p className="text-slate-400 font-bold text-lg">Идоракунии супоришҳои гурӯҳ</p>
         </div>
-        <Button onClick={() => setOpen(true)}><Plus className="h-4 w-4 mr-1" />Вазифаи нав</Button>
+        <Button className="rounded-xl font-black h-11 px-5 gap-2 shadow-lg" onClick={() => setOpen(true)}>
+          <Plus className="h-4 w-4" />ВАЗИФАИ НАВ
+        </Button>
       </div>
 
-      <div className="flex flex-col sm:flex-row gap-3">
+      {/* Filters */}
+      <div className="flex flex-col sm:flex-row gap-3 flex-wrap">
         <Tabs value={period} onValueChange={(v) => setPeriod(v as Period)}>
-          <TabsList>
-            <TabsTrigger value="day">Имрӯз</TabsTrigger>
-            <TabsTrigger value="week">Ҳафта</TabsTrigger>
-            <TabsTrigger value="month">Моҳ</TabsTrigger>
-            <TabsTrigger value="all">Ҳама</TabsTrigger>
+          <TabsList className="rounded-xl">
+            <TabsTrigger value="day" className="rounded-lg">Имрӯз</TabsTrigger>
+            <TabsTrigger value="week" className="rounded-lg">Ҳафта</TabsTrigger>
+            <TabsTrigger value="month" className="rounded-lg">Моҳ</TabsTrigger>
+            <TabsTrigger value="all" className="rounded-lg">Ҳама</TabsTrigger>
           </TabsList>
         </Tabs>
         <Select value={subjectFilter} onValueChange={setSubjectFilter}>
-          <SelectTrigger className="w-full sm:w-64"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="w-full sm:w-64 h-10 rounded-xl border-slate-200"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">Ҳамаи фанҳо</SelectItem>
             {subjects.map((s: any) => <SelectItem key={s.id} value={s.id}>{s.name_tg}</SelectItem>)}
@@ -136,49 +148,49 @@ export default function CuratorHomeworkPage() {
       </div>
 
       {isLoading ? (
-        <div className="p-8 text-center text-sm text-muted-foreground">Боркунӣ...</div>
+        <div className="p-16 text-center text-slate-400 font-bold">Боргузорӣ...</div>
       ) : homeworks.length === 0 ? (
-        <Card className="p-12 text-center">
-          <BookOpen className="h-10 w-10 mx-auto mb-3 text-muted-foreground/30" />
-          <p className="text-sm text-muted-foreground">Вазифа нест</p>
-        </Card>
+        <PremiumCard className="p-16 text-center border-none shadow-md">
+          <BookOpen className="h-12 w-12 mx-auto mb-4 text-slate-200" />
+          <p className="text-slate-400 font-bold">Вазифа нест</p>
+        </PremiumCard>
       ) : (
-        <div className="grid gap-3">
+        <div className="grid gap-4">
           {homeworks.map((hw: any) => {
             const expired = hw.due_date && new Date(hw.due_date) < new Date();
             const isYT = hw.file_url && isYoutubeUrl(hw.file_url);
             return (
-              <Card key={hw.id} className="p-4">
+              <PremiumCard key={hw.id} className="p-5 border-none shadow-md hover:shadow-xl transition-all">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <h3 className="font-semibold text-sm">{hw.title}</h3>
-                      <Badge variant="outline" className="text-[10px]">{hw.subject?.name_tg}</Badge>
-                      {expired && <Badge variant="destructive" className="text-[10px]">Гузашт</Badge>}
+                    <div className="flex items-center gap-2 flex-wrap mb-2">
+                      <h3 className="font-black text-slate-900">{hw.title}</h3>
+                      <Badge className="bg-primary/10 text-primary border-none font-bold rounded-lg text-[10px]">{hw.subject?.name_tg}</Badge>
+                      {expired && <Badge className="bg-rose-50 text-rose-700 border border-rose-200 font-bold rounded-lg text-[10px]">Мӯҳлат гузашт</Badge>}
                     </div>
-                    {hw.description && <p className="text-xs text-muted-foreground mt-1.5 line-clamp-2">{hw.description}</p>}
-                    <div className="flex items-center gap-3 mt-2 text-xs text-muted-foreground">
+                    {hw.description && <p className="text-xs font-bold text-slate-500 line-clamp-2">{hw.description}</p>}
+                    <div className="flex items-center gap-4 mt-3 text-xs font-bold text-slate-400">
                       <span className="flex items-center gap-1"><Clock className="h-3 w-3" />{new Date(hw.due_date).toLocaleDateString("ru-RU")}</span>
                       <span>Бал: {hw.max_score}</span>
                       <span>{hw.teacher?.last_name} {hw.teacher?.first_name?.[0]}.</span>
                     </div>
                     {hw.file_url && (
-                      <a href={hw.file_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 mt-2 text-xs text-primary hover:underline">
-                        {isYT ? <Youtube className="h-3 w-3" /> : <FileText className="h-3 w-3" />}
+                      <a href={hw.file_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 mt-3 text-xs font-black text-primary hover:underline">
+                        {isYT ? <Youtube className="h-3.5 w-3.5" /> : <FileText className="h-3.5 w-3.5" />}
                         {isYT ? "Видеои YouTube" : "Файл"}
                       </a>
                     )}
                   </div>
                 </div>
-              </Card>
+              </PremiumCard>
             );
           })}
         </div>
       )}
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="sm:max-w-[520px]">
-          <DialogHeader><DialogTitle>Вазифаи нав</DialogTitle></DialogHeader>
+        <DialogContent className="sm:max-w-[520px] rounded-2xl">
+          <DialogHeader><DialogTitle className="font-black text-lg">Вазифаи нав</DialogTitle></DialogHeader>
           <div className="space-y-4 py-2">
             <div className="space-y-1.5">
               <Label className="text-xs">Сарлавҳа *</Label>
@@ -221,9 +233,10 @@ export default function CuratorHomeworkPage() {
               )}
             </div>
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setOpen(false)}>Бекор</Button>
+          <DialogFooter className="gap-2">
+            <Button variant="outline" className="rounded-xl font-bold" onClick={() => setOpen(false)}>Бекор</Button>
             <Button
+              className="rounded-xl font-black"
               onClick={() => create.mutate()}
               disabled={create.isPending || uploading || (!!form.youtube_url && !isYoutubeUrl(form.youtube_url))}
             >

@@ -1,13 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { Card } from "@/components/ui/card";
+import { PremiumCard } from "@/components/ui/PremiumCard";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Users, Search, ArrowRight } from "lucide-react";
-import { initials } from "@/lib/utils";
+import { motion } from "framer-motion";
+import { cn, initials } from "@/lib/utils";
+import { Users, Search, ArrowRight, UserCheck, Wallet, ArrowUpRight } from "lucide-react";
 import { useState, useMemo } from "react";
 import { useCuratorGroup } from "./useCuratorGroup";
 
@@ -41,101 +41,147 @@ export default function CuratorStudentsPage() {
     });
   }, [students, q]);
 
-  if (loading) return <div className="p-8 text-sm text-muted-foreground">Боргузорӣ...</div>;
+  const activeCount = students.filter((s: any) => s.status === "active").length;
+  const budgetCount = students.filter((s: any) => s.funding_type === "budget").length;
+
+  const statusStyle = (status: string) => {
+    if (status === "active") return "bg-emerald-50 text-emerald-700 border border-emerald-200";
+    if (status === "expelled") return "bg-red-50 text-red-700 border border-red-200";
+    return "bg-slate-100 text-slate-600 border border-slate-200";
+  };
+  const statusLabel = (status: string) => {
+    if (status === "active") return "Фаъол";
+    if (status === "expelled") return "Хориҷ";
+    if (status === "academic_leave") return "Таъхир";
+    if (status === "graduated") return "Хатмкарда";
+    return status ?? "—";
+  };
+
+  if (loading) return <div className="p-8 text-sm text-slate-400 font-bold">Боргузорӣ...</div>;
   if (!groupId) {
     return (
-      <div className="max-w-md mx-auto py-16 text-center">
-        <Users className="h-12 w-12 mx-auto mb-3 text-muted-foreground/40" />
-        <p className="text-sm text-muted-foreground">Шумо ба ягон гурӯҳ куратор таъин нашудаед.</p>
+      <div className="py-24 text-center">
+        <Users className="h-16 w-16 mx-auto mb-4 text-slate-200" />
+        <p className="text-slate-400 font-bold">Шумо ба ягон гурӯҳ куратор таъин нашудаед.</p>
       </div>
     );
   }
 
   return (
-    <div className="space-y-5 animate-in fade-in duration-300">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2">
-            <Users className="h-6 w-6 text-primary" />
-            Донишҷӯёни {group?.name}
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Ҳамагӣ: {students.length} донишҷӯ · Курси {group?.course}
-          </p>
+    <div className="space-y-10 pb-20 animate-in fade-in duration-700">
+      {/* Header */}
+      <div className="space-y-3">
+        <div className="flex items-center gap-3">
+          <div className="h-1 w-10 bg-primary rounded-full" />
+          <span className="text-[10px] font-black text-primary uppercase tracking-[0.4em]">Куратор</span>
         </div>
-        <div className="relative w-full sm:w-72">
-          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input
-            placeholder="Ҷустуҷӯ..."
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            className="pl-9"
-          />
-        </div>
+        <h1 className="text-4xl lg:text-5xl font-black text-slate-900 tracking-tight leading-none">
+          Гурӯҳи {group?.name}
+        </h1>
+        <p className="text-slate-400 font-bold text-lg">Рӯйхати донишҷӯёни гурӯҳ</p>
       </div>
 
-      <Card className="overflow-hidden">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="w-12">#</TableHead>
-              <TableHead>Донишҷӯ</TableHead>
-              <TableHead>ID рақам</TableHead>
-              <TableHead>Тамос</TableHead>
-              <TableHead>Маблағгузорӣ</TableHead>
-              <TableHead>Ҳолат</TableHead>
-              <TableHead className="text-right">Амал</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading ? (
-              <TableRow><TableCell colSpan={7} className="text-center py-8 text-muted-foreground">Боркунӣ...</TableCell></TableRow>
-            ) : filtered.length === 0 ? (
-              <TableRow><TableCell colSpan={7} className="text-center py-8 text-muted-foreground">Маълумот нест</TableCell></TableRow>
-            ) : (
-              filtered.map((s, i) => (
-                <TableRow key={s.id} className="hover:bg-muted/40">
-                  <TableCell className="text-muted-foreground text-xs">{i + 1}</TableCell>
-                  <TableCell>
-                    <Link to={`/shared/students/${s.id}`} className="flex items-center gap-3 group">
-                      <Avatar className="h-8 w-8">
-                        <AvatarFallback className="bg-primary/10 text-primary text-xs font-bold">
-                          {initials(s.profile?.first_name, s.profile?.last_name)}
-                        </AvatarFallback>
-                      </Avatar>
-                      <span className="font-medium text-sm group-hover:text-primary transition-colors">
-                        {s.profile?.last_name} {s.profile?.first_name}
-                      </span>
+      {/* Stats */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
+        {[
+          { label: "ҲАМАИ ДОНИШҶӮЁН", value: students.length, icon: Users, color: "blue", sub: "Умумӣ" },
+          { label: "ФАЪОЛ", value: activeCount, icon: UserCheck, color: "emerald", sub: "Таҳсил" },
+          { label: "БУҶЕТӢ", value: budgetCount, icon: Wallet, color: "violet", sub: "Маблағгузорӣ" },
+          { label: "КУРС", value: group?.course ?? "—", icon: ArrowUpRight, color: "rose", sub: "Дараҷа" },
+        ].map((s, i) => (
+          <motion.div key={s.label} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.1 }}>
+            <PremiumCard className="p-6 h-40 flex flex-col justify-between group hover:shadow-2xl transition-all border-none">
+              <div className="flex justify-between items-start">
+                <div className={cn(
+                  "w-11 h-11 rounded-2xl flex items-center justify-center shadow-lg transition-transform group-hover:scale-110 duration-500",
+                  s.color === "blue" ? "bg-blue-50 text-blue-600 shadow-blue-100" :
+                  s.color === "violet" ? "bg-violet-50 text-violet-600 shadow-violet-100" :
+                  s.color === "emerald" ? "bg-emerald-50 text-emerald-600 shadow-emerald-100" :
+                  "bg-rose-50 text-rose-600 shadow-rose-100"
+                )}>
+                  <s.icon className="h-5 w-5" />
+                </div>
+                <ArrowUpRight className="h-4 w-4 text-slate-200 group-hover:text-slate-400 transition-colors" />
+              </div>
+              <div>
+                <h3 className="text-3xl font-black text-slate-900 leading-none">{s.value}</h3>
+                <div className="mt-2 flex items-center justify-between">
+                  <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{s.label}</span>
+                  <span className="text-[9px] font-bold text-slate-300 uppercase tracking-tighter">{s.sub}</span>
+                </div>
+              </div>
+            </PremiumCard>
+          </motion.div>
+        ))}
+      </div>
+
+      {/* Student List */}
+      <PremiumCard className="p-0 overflow-hidden border-none shadow-2xl">
+        <div className="p-6 border-b bg-white/50 backdrop-blur-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <h3 className="text-xl font-black tracking-tight flex items-center gap-3">
+            <Users className="h-5 w-5 text-primary" />
+            Донишҷӯён
+            <Badge className="bg-primary text-white rounded-lg font-black">{students.length}</Badge>
+          </h3>
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+            <Input
+              placeholder="Ном ё ID..."
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              className="pl-9 h-10 w-[220px] rounded-xl border-slate-200"
+            />
+          </div>
+        </div>
+
+        {isLoading ? (
+          <div className="p-16 text-center text-slate-400 font-bold">Боргузорӣ...</div>
+        ) : filtered.length === 0 ? (
+          <div className="p-16 text-center">
+            <Users className="h-12 w-12 text-slate-200 mx-auto mb-4" />
+            <p className="text-slate-400 font-bold">Донишҷӯ ёфт нашуд</p>
+          </div>
+        ) : (
+          <div className="divide-y divide-slate-100">
+            {filtered.map((s: any, i: number) => (
+              <div key={s.id} className="flex items-center justify-between px-6 py-4 hover:bg-slate-50/50 transition-colors group flex-wrap gap-3">
+                <div className="flex items-center gap-4">
+                  <span className="text-xs font-black text-slate-300 w-5 text-right">{i + 1}</span>
+                  <Avatar className="h-10 w-10 border-2 border-white shadow-sm">
+                    <AvatarFallback className="bg-primary/10 text-primary font-black text-xs">
+                      {initials(s.profile?.first_name, s.profile?.last_name)}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div>
+                    <Link to={`/shared/students/${s.id}`} className="font-bold text-slate-900 text-sm hover:text-primary transition-colors">
+                      {s.profile?.last_name} {s.profile?.first_name}
                     </Link>
-                  </TableCell>
-                  <TableCell className="font-mono text-xs text-muted-foreground">{s.student_id_number ?? "—"}</TableCell>
-                  <TableCell>
-                    <div className="text-xs">
-                      {s.profile?.email && <div className="truncate max-w-[180px]">{s.profile.email}</div>}
-                      {s.profile?.phone && <div className="text-muted-foreground">{s.profile.phone}</div>}
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <span className="text-xs">
-                      {s.funding_type === "budget" ? "Буҷетӣ" : s.funding_type === "contract" ? "Шартномавӣ" : "—"}
-                    </span>
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant={s.status === "active" ? "default" : s.status === "expelled" ? "destructive" : "secondary"} className="text-[10px]">
-                      {s.status === "active" ? "Фаъол" : s.status === "expelled" ? "Хориҷ" : s.status === "academic_leave" ? "Декрет" : s.status ?? "—"}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <Link to={`/shared/students/${s.id}`} className="inline-flex items-center text-primary text-xs font-medium hover:underline">
-                      Дидан <ArrowRight className="h-3 w-3 ml-1" />
-                    </Link>
-                  </TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </Card>
+                    <p className="text-[11px] font-black text-slate-400 font-mono">{s.student_id_number ?? "—"}</p>
+                  </div>
+                </div>
+
+                <div className="hidden md:block text-xs text-slate-500 font-bold">
+                  {s.profile?.email && <div className="truncate max-w-[180px]">{s.profile.email}</div>}
+                  {s.profile?.phone && <div className="text-slate-400">{s.profile.phone}</div>}
+                </div>
+
+                <div className="hidden sm:block text-xs font-bold text-slate-400">
+                  {s.funding_type === "budget" ? "Буҷетӣ" : s.funding_type === "contract" ? "Шартномавӣ" : "—"}
+                </div>
+
+                <div className="flex items-center gap-3">
+                  <Badge className={cn("font-bold rounded-lg text-[10px]", statusStyle(s.status))}>
+                    {statusLabel(s.status)}
+                  </Badge>
+                  <Link to={`/shared/students/${s.id}`} className="inline-flex items-center gap-1 text-primary text-xs font-black hover:underline">
+                    Дидан <ArrowRight className="h-3 w-3" />
+                  </Link>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </PremiumCard>
     </div>
   );
 }

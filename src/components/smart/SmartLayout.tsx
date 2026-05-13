@@ -114,7 +114,7 @@ const ROLE_CONFIG: Record<
     defaultSubtitle: "Идоракунии умумии система",
   },
   dean: {
-    brand: " Деканат",
+    brand: "SMART UMS",
     roleLabel: "Декани факултет",
     items: DEAN_NAV,
     defaultTitle: "Деканат",

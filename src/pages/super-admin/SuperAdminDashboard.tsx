@@ -352,13 +352,13 @@ export default function SuperAdminDashboard() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* User Management Table */}
         <PremiumCard
-          title="Recent Account Activity"
-          description="Last 5 registered or updated user profiles"
+          title="Фаъолияти охирини корбарон"
+          description="5 корбари охирин қайдшуда"
           icon={Users}
           className="lg:col-span-8 p-0 overflow-hidden"
           actions={
             <Button variant="ghost" size="sm" onClick={() => navigate("/super-admin/users")} className="text-xs font-bold text-primary">
-              Manage All <ChevronRight className="h-4 w-4 ml-1" />
+              Ҳама <ChevronRight className="h-4 w-4 ml-1" />
             </Button>
           }
         >
@@ -366,11 +366,11 @@ export default function SuperAdminDashboard() {
             <table className="smart-table">
               <thead>
                 <tr>
-                  <th>User Profile</th>
-                  <th>Email Address</th>
-                  <th>System Role</th>
-                  <th>Status</th>
-                  <th className="text-right">Action</th>
+                  <th>Корбар</th>
+                  <th>Почтаи электронӣ</th>
+                  <th>Нақши система</th>
+                  <th>Ҳолат</th>
+                  <th className="text-right">Амал</th>
                 </tr>
               </thead>
               <tbody>
@@ -398,7 +398,7 @@ export default function SuperAdminDashboard() {
                     <td>
                       <div className="flex items-center gap-1.5">
                         <div className={cn("h-1.5 w-1.5 rounded-full", r.status === "active" ? "bg-emerald-500" : "bg-slate-300")} />
-                        <span className="text-[11px] font-bold text-slate-500 capitalize">{r.status}</span>
+                        <span className="text-[11px] font-bold text-slate-500">{r.status === "active" ? "Фаъол" : r.status === "inactive" ? "Ғайрифаъол" : r.status}</span>
                       </div>
                     </td>
                     <td className="text-right">
@@ -415,8 +415,8 @@ export default function SuperAdminDashboard() {
 
         {/* Global News & Announcements */}
         <PremiumCard
-          title="Global Broadcasts"
-          description="System-wide announcements"
+          title="Огоҳиномаҳои умумӣ"
+          description="Огоҳиномаҳои системавӣ"
           icon={Bell}
           className="lg:col-span-4 p-0 overflow-hidden"
           actions={
@@ -434,13 +434,13 @@ export default function SuperAdminDashboard() {
                  </div>
                ))
             ) : announcements.length === 0 ? (
-              <div className="p-12 text-center text-muted-foreground text-sm font-medium">No broadcasts found</div>
+              <div className="p-12 text-center text-muted-foreground text-sm font-medium">Огоҳиномае нест</div>
             ) : announcements.map((a) => (
               <div key={a.id} className="p-4 hover:bg-slate-50/50 transition-colors group cursor-pointer">
                 <h4 className="text-sm font-bold text-slate-700 line-clamp-1 group-hover:text-primary transition-colors">{a.title}</h4>
                 <div className="flex items-center justify-between mt-2">
                    <Badge variant="secondary" className="text-[9px] font-black tracking-tighter uppercase px-1.5 bg-slate-100">
-                     {a.category || "General"}
+                     {a.category || "Умумӣ"}
                    </Badge>
                    <span className="text-[10px] font-bold text-slate-400">{new Date(a.created_at).toLocaleDateString()}</span>
                 </div>
@@ -452,45 +452,45 @@ export default function SuperAdminDashboard() {
 
       {/* Module Overview Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <OperationalTile title="Academic Loads" count={counts?.assignments} icon={BookOpen} color="blue" onClick={() => navigate("/super-admin/journal")} />
-        <PremiumCard title="Syllabi" icon={FileText} className="p-4 bg-violet-50/30 border-violet-100">
+        <OperationalTile title="Юкҳои таълимӣ" count={counts?.assignments} icon={BookOpen} color="blue" onClick={() => navigate("/super-admin/journal")} />
+        <PremiumCard title="Барномаҳо" icon={FileText} className="p-4 bg-violet-50/30 border-violet-100">
            <div className="flex items-center justify-between">
               <span className="text-3xl font-black">{counts?.syllabi}</span>
-              <Button size="sm" variant="ghost" onClick={() => navigate("/super-admin/syllabus")} className="text-violet-600 font-bold h-7 px-2">View</Button>
+              <Button size="sm" variant="ghost" onClick={() => navigate("/super-admin/syllabus")} className="text-violet-600 font-bold h-7 px-2">Кушодан</Button>
            </div>
         </PremiumCard>
-        <OperationalTile title="Homework" count={counts?.homework} icon={ClipboardList} color="emerald" onClick={() => navigate("/super-admin/homework")} />
-        <OperationalTile title="Sessions" count={counts?.schedules} icon={Zap} color="orange" onClick={() => navigate("/super-admin/schedule")} />
+        <OperationalTile title="Вазифаҳои хонагӣ" count={counts?.homework} icon={ClipboardList} color="emerald" onClick={() => navigate("/super-admin/homework")} />
+        <OperationalTile title="Сессияҳо" count={counts?.schedules} icon={Zap} color="orange" onClick={() => navigate("/super-admin/schedule")} />
       </div>
 
       {/* System Infrastructure Details */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-         <PremiumCard title="Organizational Structure" icon={Globe} className="p-4 space-y-4">
+         <PremiumCard title="Сохтори ташкилотӣ" icon={Globe} className="p-4 space-y-4">
             <div className="space-y-3">
                {facultyTree.slice(0, 4).map((f, i) => (
                  <div key={i} className="flex flex-col gap-1 p-2 rounded-lg bg-slate-50/50 border border-slate-100">
                     <div className="flex justify-between items-center">
                        <span className="text-xs font-bold text-slate-700">{f.faculty}</span>
-                       <Badge variant="outline" className="text-[10px] font-black">{f.departments} DEPS</Badge>
+                       <Badge variant="outline" className="text-[10px] font-black">{f.departments} КАФ</Badge>
                     </div>
-                    <div className="text-[10px] font-medium text-slate-400">{f.groups} Groups · {f.students} Students</div>
+                    <div className="text-[10px] font-medium text-slate-400">{f.groups} Гурӯҳ · {f.students} Донишҷӯ</div>
                  </div>
                ))}
             </div>
             <Button variant="ghost" size="sm" className="w-full text-[10px] font-black tracking-widest text-slate-400 uppercase hover:text-primary transition-colors">
-               Full Infrastructure Map <ChevronRight className="h-3 w-3 ml-1" />
+               Харитаи пурраи сохтор <ChevronRight className="h-3 w-3 ml-1" />
             </Button>
          </PremiumCard>
 
-         <PremiumCard title="Audit Stream" icon={Terminal} className="lg:col-span-2 p-0 overflow-hidden">
+         <PremiumCard title="Ҷараёни аудит" icon={Terminal} className="lg:col-span-2 p-0 overflow-hidden">
             <div className="overflow-x-auto">
                <table className="smart-table">
                   <thead>
                      <tr>
-                        <th>Operator</th>
-                        <th>Action</th>
-                        <th>Target Entity</th>
-                        <th className="text-right">Timestamp</th>
+                        <th>Корбар</th>
+                        <th>Амал</th>
+                        <th>Объект</th>
+                        <th className="text-right">Вақт</th>
                      </tr>
                   </thead>
                   <tbody>

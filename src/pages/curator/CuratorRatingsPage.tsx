@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { TrendingUp } from "lucide-react";
+import { TrendingUp, Users, BookOpen, AlertTriangle, ArrowUpRight } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
+import { PremiumCard } from "@/components/ui/PremiumCard";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { motion } from "framer-motion";
+import { cn } from "@/lib/utils";
 import { useCuratorGroup } from "./useCuratorGroup";
 import { studentName, useCurrentSemester, useCuratorStudents, useCuratorSubjects } from "./curatorData";
 
@@ -103,21 +104,40 @@ export default function CuratorRatingsPage() {
   const isLoading = loading || semesterQuery.isLoading || subjectsQuery.isLoading || studentsQuery.isLoading || ratingsQuery.isLoading || finalsQuery.isLoading;
   const error = semesterQuery.error || subjectsQuery.error || studentsQuery.error || ratingsQuery.error || finalsQuery.error;
 
-  if (loading) return <div className="p-8 text-sm text-muted-foreground">Боргузорӣ...</div>;
-  if (!groupId) return <div className="p-8 text-center text-muted-foreground">Гурӯҳ таъин нашудааст.</div>;
+  const statusBadge = (avg: number | null) => {
+    if (avg === null) return "bg-slate-100 text-slate-500 border border-slate-200";
+    if (avg >= 90) return "bg-emerald-50 text-emerald-700 border border-emerald-200";
+    if (avg >= 76) return "bg-blue-50 text-blue-700 border border-blue-200";
+    if (avg >= 70) return "bg-amber-50 text-amber-700 border border-amber-200";
+    return "bg-rose-50 text-rose-700 border border-rose-200";
+  };
+
+  if (loading) return <div className="p-8 text-sm text-slate-400 font-bold">Боргузорӣ...</div>;
+  if (!groupId) return (
+    <div className="py-24 text-center">
+      <TrendingUp className="h-16 w-16 mx-auto mb-4 text-slate-200" />
+      <p className="text-slate-400 font-bold">Гурӯҳ таъин нашудааст.</p>
+    </div>
+  );
 
   return (
-    <div className="space-y-5 animate-in fade-in duration-300">
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2">
-            <TrendingUp className="h-6 w-6 text-primary" />
-            Рейтингҳои гурӯҳи {group?.name}
+    <div className="space-y-10 pb-20 animate-in fade-in duration-700">
+      {/* Header */}
+      <div className="flex items-end justify-between gap-4 flex-wrap">
+        <div className="space-y-3">
+          <div className="flex items-center gap-3">
+            <div className="h-1 w-10 bg-primary rounded-full" />
+            <span className="text-[10px] font-black text-primary uppercase tracking-[0.4em]">Куратор · {group?.name}</span>
+          </div>
+          <h1 className="text-4xl lg:text-5xl font-black text-slate-900 tracking-tight leading-none">
+            Рейтингҳои гурӯҳ
           </h1>
-          <p className="text-sm text-muted-foreground mt-1">R1/R2 ва нишондиҳандаҳои фанҳои гурӯҳ</p>
+          <p className="text-slate-400 font-bold text-lg">R1/R2 ва нишондиҳандаҳои фанҳо</p>
         </div>
         <Select value={subjectId} onValueChange={setSubjectId} disabled={subjects.length === 0}>
-          <SelectTrigger className="w-full lg:w-80"><SelectValue placeholder="Фанро интихоб кунед" /></SelectTrigger>
+          <SelectTrigger className="w-full sm:w-80 h-10 rounded-xl border-slate-200">
+            <SelectValue placeholder="Фанро интихоб кунед" />
+          </SelectTrigger>
           <SelectContent>
             {subjects.map((s) => <SelectItem key={s.id} value={s.id}>{s.name_tg}</SelectItem>)}
           </SelectContent>
@@ -131,54 +151,100 @@ export default function CuratorRatingsPage() {
         </Alert>
       )}
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <Card className="p-4"><p className="text-xs text-muted-foreground">Донишҷӯён</p><p className="text-2xl font-bold mt-1">{students.length}</p></Card>
-        <Card className="p-4"><p className="text-xs text-muted-foreground">Фанҳо</p><p className="text-2xl font-bold mt-1">{subjects.length}</p></Card>
-        <Card className="p-4"><p className="text-xs text-muted-foreground">Миёнаи гурӯҳ</p><p className="text-2xl font-bold mt-1">{groupAvg === null ? "—" : groupAvg.toFixed(1)}</p></Card>
-        <Card className="p-4"><p className="text-xs text-muted-foreground">Дар хавф</p><p className="text-2xl font-bold mt-1 text-destructive">{lowCount}</p></Card>
+      {/* Stats */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
+        {[
+          { label: "ДОНИШҶӮЁН", value: students.length, icon: Users, color: "blue", sub: "Умумӣ" },
+          { label: "ФАНҲО", value: subjects.length, icon: BookOpen, color: "violet", sub: "Ин семестр" },
+          { label: "МИЁНАИ ГУРӮҲ", value: groupAvg === null ? "—" : groupAvg.toFixed(1), icon: TrendingUp, color: "emerald", sub: "Балл" },
+          { label: "ДАР ХАВФ", value: lowCount, icon: AlertTriangle, color: "rose", sub: "< 70 балл" },
+        ].map((s, i) => (
+          <motion.div key={s.label} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.1 }}>
+            <PremiumCard className="p-6 h-40 flex flex-col justify-between group hover:shadow-2xl transition-all border-none">
+              <div className="flex justify-between items-start">
+                <div className={cn(
+                  "w-11 h-11 rounded-2xl flex items-center justify-center shadow-lg transition-transform group-hover:scale-110 duration-500",
+                  s.color === "blue" ? "bg-blue-50 text-blue-600 shadow-blue-100" :
+                  s.color === "violet" ? "bg-violet-50 text-violet-600 shadow-violet-100" :
+                  s.color === "emerald" ? "bg-emerald-50 text-emerald-600 shadow-emerald-100" :
+                  "bg-rose-50 text-rose-600 shadow-rose-100"
+                )}>
+                  <s.icon className="h-5 w-5" />
+                </div>
+                <ArrowUpRight className="h-4 w-4 text-slate-200 group-hover:text-slate-400 transition-colors" />
+              </div>
+              <div>
+                <h3 className="text-3xl font-black text-slate-900 leading-none">{s.value}</h3>
+                <div className="mt-2 flex items-center justify-between">
+                  <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{s.label}</span>
+                  <span className="text-[9px] font-bold text-slate-300 uppercase tracking-tighter">{s.sub}</span>
+                </div>
+              </div>
+            </PremiumCard>
+          </motion.div>
+        ))}
       </div>
 
-      <Card className="overflow-hidden">
+      {/* Ratings Table */}
+      <PremiumCard className="p-0 overflow-hidden border-none shadow-2xl">
+        <div className="p-6 border-b bg-white/50 backdrop-blur-sm">
+          <h3 className="text-xl font-black tracking-tight flex items-center gap-3">
+            <TrendingUp className="h-5 w-5 text-primary" />
+            Ҷадвали рейтинг
+            <Badge className="bg-primary text-white rounded-lg font-black">{students.length}</Badge>
+          </h3>
+        </div>
+
         {isLoading ? (
-          <div className="p-12 text-center text-sm text-muted-foreground">Боркунӣ...</div>
+          <div className="p-16 text-center text-slate-400 font-bold">Боргузорӣ...</div>
         ) : subjects.length === 0 ? (
-          <div className="p-12 text-center text-sm text-muted-foreground">Барои ин гурӯҳ фан ё сарбории омӯзгорон ёфт нашуд</div>
+          <div className="p-16 text-center">
+            <BookOpen className="h-12 w-12 text-slate-200 mx-auto mb-4" />
+            <p className="text-slate-400 font-bold">Барои ин гурӯҳ фан ёфт нашуд</p>
+          </div>
         ) : students.length === 0 ? (
-          <div className="p-12 text-center text-sm text-muted-foreground">Донишҷӯ ёфт нашуд</div>
+          <div className="p-16 text-center">
+            <Users className="h-12 w-12 text-slate-200 mx-auto mb-4" />
+            <p className="text-slate-400 font-bold">Донишҷӯ ёфт нашуд</p>
+          </div>
         ) : (
           <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-10">#</TableHead>
-                  <TableHead>Донишҷӯ</TableHead>
-                  <TableHead className="text-center">R1</TableHead>
-                  <TableHead className="text-center">R2</TableHead>
-                  <TableHead className="text-center">Миёна</TableHead>
-                  <TableHead className="text-center">Финалӣ</TableHead>
-                  <TableHead className="text-center">Ҳолат</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-slate-100 bg-slate-50/50">
+                  <th className="text-left px-6 py-3 text-[10px] font-black text-slate-400 uppercase tracking-widest w-10">#</th>
+                  <th className="text-left px-6 py-3 text-[10px] font-black text-slate-400 uppercase tracking-widest">Донишҷӯ</th>
+                  <th className="text-center px-4 py-3 text-[10px] font-black text-slate-400 uppercase tracking-widest">R1</th>
+                  <th className="text-center px-4 py-3 text-[10px] font-black text-slate-400 uppercase tracking-widest">R2</th>
+                  <th className="text-center px-4 py-3 text-[10px] font-black text-slate-400 uppercase tracking-widest">Миёна</th>
+                  <th className="text-center px-4 py-3 text-[10px] font-black text-slate-400 uppercase tracking-widest">Финалӣ</th>
+                  <th className="text-center px-4 py-3 text-[10px] font-black text-slate-400 uppercase tracking-widest">Ҳолат</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
                 {rows.map((row, index) => (
-                  <TableRow key={row.student.id}>
-                    <TableCell className="text-xs text-muted-foreground">{index + 1}</TableCell>
-                    <TableCell>
-                      <div className="text-sm font-medium whitespace-nowrap">{studentName(row.student)}</div>
-                      <div className="text-xs text-muted-foreground font-mono">{row.student.student_id_number ?? "—"}</div>
-                    </TableCell>
-                    <TableCell className="text-center text-sm font-medium">{row.rating?.R1 === -1 ? "НБ" : row.rating?.R1 ?? "—"}</TableCell>
-                    <TableCell className="text-center text-sm font-medium">{row.rating?.R2 === -1 ? "НБ" : row.rating?.R2 ?? "—"}</TableCell>
-                    <TableCell className="text-center text-sm font-bold">{row.avg === null ? "—" : row.avg.toFixed(1)}</TableCell>
-                    <TableCell className="text-center text-sm font-bold">{row.rating?.final ?? row.rating?.letter ?? "—"}</TableCell>
-                    <TableCell className="text-center"><Badge variant={row.status.variant}>{row.status.label}</Badge></TableCell>
-                  </TableRow>
+                  <tr key={row.student.id} className="hover:bg-slate-50/50 transition-colors">
+                    <td className="px-6 py-4 text-xs font-black text-slate-300">{index + 1}</td>
+                    <td className="px-6 py-4">
+                      <div className="font-bold text-slate-900 whitespace-nowrap">{studentName(row.student)}</div>
+                      <div className="text-[11px] font-black text-slate-400 font-mono">{row.student.student_id_number ?? "—"}</div>
+                    </td>
+                    <td className="px-4 py-4 text-center font-black text-slate-700">{row.rating?.R1 === -1 ? "НБ" : (row.rating?.R1 ?? "—")}</td>
+                    <td className="px-4 py-4 text-center font-black text-slate-700">{row.rating?.R2 === -1 ? "НБ" : (row.rating?.R2 ?? "—")}</td>
+                    <td className="px-4 py-4 text-center font-black text-primary">{row.avg === null ? "—" : row.avg.toFixed(1)}</td>
+                    <td className="px-4 py-4 text-center font-black text-slate-700">{row.rating?.final ?? row.rating?.letter ?? "—"}</td>
+                    <td className="px-4 py-4 text-center">
+                      <Badge className={cn("font-bold rounded-lg text-[10px]", statusBadge(row.avg))}>
+                        {row.status.label}
+                      </Badge>
+                    </td>
+                  </tr>
                 ))}
-              </TableBody>
-            </Table>
+              </tbody>
+            </table>
           </div>
         )}
-      </Card>
+      </PremiumCard>
     </div>
   );
 }
