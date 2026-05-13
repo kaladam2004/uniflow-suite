@@ -273,7 +273,7 @@ export default function HodLoadsPage() {
                       </td>
                       <td className="px-6 py-4 text-center">
                         <div className="flex flex-col items-center gap-0.5">
-                          <SmartBadge tone={l.semester?.type === "autumn" ? "info" : "warn"} className="text-[8px] uppercase font-black px-2">
+                          <SmartBadge variant={l.semester?.type === "autumn" ? "info" : "warn"} className="text-[8px] uppercase font-black px-2">
                             {l.semester?.type === "autumn" ? "Тирамоҳ" : l.semester?.type === "spring" ? "Баҳор" : l.semester?.type ?? "—"}
                           </SmartBadge>
                           <span className="text-[9px] text-slate-400 font-bold">{(l.semester as any)?.academic_year?.name}</span>

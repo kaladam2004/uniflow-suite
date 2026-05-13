@@ -68,7 +68,7 @@ export default function ExamProctorsPage() {
         .from("exams")
         .select("id, title, exam_date, start_time, end_time, location, session, status, max_score, group:groups(name), subject:subjects(name_tg)")
         .gte("exam_date", today)
-        .in("status", ["scheduled", "in_progress"])
+        .in("status", ["scheduled", "active"])
         .order("exam_date", { ascending: true })
         .limit(30);
       return data ?? [];
@@ -237,7 +237,7 @@ export default function ExamProctorsPage() {
                     </div>
                     <div className="flex items-center gap-3">
                       <SmartBadge
-                        tone={t.tp?.is_full_time ? "success" : "neutral"}
+                        variant={t.tp?.is_full_time ? "success" : "neutral"}
                         label={t.tp?.is_full_time ? "Штат" : "Ширкатӣ"}
                         size="sm"
                       />
@@ -289,7 +289,7 @@ export default function ExamProctorsPage() {
                     <div className="flex items-start justify-between gap-2 mb-2">
                       <p className="font-bold text-slate-900 text-sm leading-tight">{exam.subject?.name_tg ?? exam.title}</p>
                       <SmartBadge
-                        tone={exam.session === "regular" ? "violet" : exam.session === "retake1" ? "info" : "warn"}
+                        variant={exam.session === "regular" ? "violet" : exam.session === "retake1" ? "info" : "warn"}
                         label={SESSION_LABELS[exam.session] ?? exam.session}
                         size="sm"
                       />

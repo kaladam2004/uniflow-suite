@@ -268,7 +268,7 @@ export default function HodSubjectsPage() {
                       </td>
                       <td className="px-6 py-4">
                         <SmartBadge
-                          tone={s.subject_type === "mandatory" ? "info" : "default"}
+                          variant={s.subject_type === "mandatory" ? "info" : "default"}
                           className="px-2 py-0.5 font-black text-[8px] uppercase tracking-wider"
                         >
                           {s.subject_type === "mandatory" ? "Ҳатмӣ" : "Интихобӣ"}
