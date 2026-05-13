@@ -1,52 +1,75 @@
-# Plan: Production-ready completion of all remaining modules
+# Journal Standardization & Curator Module Rebuild
 
-## Reality check
+## Goals
+1. Make `/teacher/journal` the canonical journal implementation; refactor all other journal-using pages to share the same components, data hooks, UI/UX, and behavior.
+2. Rebuild the Curator module end-to-end as a professional, production-grade surface comparable to Dean and Teacher modules — no placeholders, no mock data.
 
-Remaining modules (HoD, Teacher, Curator, Student, Parent, Registrar, Librarian, Dormitory, Exam Manager, Test Center, Academic Council, Rector polish) contain **80+ pages**. Each page needs: DB wiring, CRUD, RLS-aware queries, Smart UI, skeletons, empty states, exports, i18n, dialogs, validation.
+## Scope
 
-Doing **all of this in a single loop is impossible** — it would take 30–50+ sequential file edits, hit token limits, and produce shallow work. Lovable loops are bounded; "production-ready for 80 pages in one shot" is not achievable in one message regardless of effort.
+### In scope
+- Journal pages for: teacher (reference), curator, head_of_department, dean, vice_dean, registrar (read-only views).
+- Curator module: dashboard, group monitoring, students list, full student profile, attendance, performance analytics, parent/student activity, warnings/reports.
+- Shared design system components, loading/error/empty states, responsive layout, i18n via `t()`.
 
-To deliver real production quality (not placeholders, not mock data — exactly what you asked for), we must execute in **focused vertical slices**, one module fully complete per loop, then verify build + console + DB before moving on.
+### Out of scope
+- Dean/HOD non-journal pages (already shipped).
+- Auth/role changes.
+- AI chat module.
+- New global design tokens (reuse existing semantic tokens).
 
-## Execution plan (one module per loop, in priority order)
+## Architecture
 
-```text
-Loop 1 — Head of Department    [DB + 6 pages + CRUD + reports]
-Loop 2 — Teacher               [Journal, groups, quizzes, reports — wire to real DB]
-Loop 3 — Curator               [Group oversight, attendance, ratings, homework]
-Loop 4 — Student               [Schedule, grades, contracts, library, dorm view]
-Loop 5 — Parent                [Children, performance, attendance, contracts]
-Loop 6 — Registrar             [Admission, orders, archives — full CRUD]
-Loop 7 — Librarian             [Books, loans, readers, submissions, reports]
-Loop 8 — Dormitory             [Buildings, rooms, applications, residents, payments]
-Loop 9 — Exam Manager          [Sessions, schedule, oral entry, retakes, eligibility, exports]
-Loop 10 — Test Center          [Sessions, students, analytics — full wiring]
-Loop 11 — Academic Council     [Subjects, syllabi, schedule, exams oversight]
-Loop 12 — Final QA sweep       [build errors, console errors, RLS audit, i18n gaps]
-```
+### 1. Shared journal core (`src/components/journal/`)
+Extract from `TeacherJournalPage.tsx` into reusable units:
+- `JournalShell.tsx` — page chrome (header, group/subject/period selectors, legend, stats strip).
+- `JournalGrid.tsx` (already exists — stabilize and adopt) — students × dates matrix with attendance + grade cells, edit/view modes.
+- `AttendanceCell.tsx`, `GradeCell.tsx`, `AttendanceLegend.tsx` — atomic cells.
+- `useJournalView.ts` — React Query hook: load students, lessons, attendance, grades, topics for `(group, subject, semester, month)`.
+- `useJournalEdit.ts` — mutation hook for cycling attendance, setting grades, saving topics/comments (teacher only).
+- `journal.types.ts` — shared types.
 
-## Per-loop deliverables (the standard)
+### 2. Page refactors
+- `TeacherJournalPage` — consume the shared components in `edit` mode (behavior unchanged).
+- `CuratorJournalPage`, `HodJournalPage`, `DeanJournalPage`, `ViceDeanJournalPage`, `RegistrarJournalPage` — `view` mode of the shared shell.
+- All pages: skeletons during load, error card with retry, empty state when no lessons.
 
-For each module loop:
-1. **DB audit** — verify all required tables/RLS exist; create migration if missing
-2. **Wire every page to real DB** (no mock arrays, no placeholder pages)
-3. **CRUD** — Create / Read / Update / Delete dialogs where role permits
-4. **Smart UI** — `SmartCard`, `SmartStatCard`, `SmartTable`, `SmartEmptyState`, `Skeleton` loaders
-5. **Filters + search + pagination** on list pages
-6. **Exports** (CSV/PDF) where the reference modules have them
-7. **i18n** — all strings via `t()`, both `tg.json` and `ru.json` updated
-8. **Build + console verification** before closing the loop
+### 3. Curator module rebuild (`src/pages/curator/`)
+New/rewritten pages, all gated by `current_user_can_view_curator_group()` and `user_can_view_student()`:
+- `CuratorDashboardPage` — group KPIs (size, avg attendance, avg grade, at-risk count), recent warnings, upcoming exams.
+- `CuratorGroupPage` — group monitoring table with drill-down.
+- `CuratorStudentsPage` — sortable/filterable students list, status chips.
+- `CuratorStudentProfilePage` (`/curator/students/:id`) — header card, bio, contacts, parents, schedule, attendance history, grade timeline, exam results, warnings.
+- `CuratorAttendancePage` — group attendance heatmap by month + per-student %.
+- `CuratorPerformancePage` — analytics: subject averages, distribution, trend charts.
+- `CuratorParentsPage` — parent contacts and last activity.
+- `CuratorWarningsPage` — issue/list/resolve warnings.
+- `CuratorReportsPage` — exportable summary reports.
+- Shared: `useCuratorGroup.ts`, `useCuratorStudent.ts`, `StudentProfileDrawer.tsx`.
 
-## What I need from you
+### 4. Database
+- Existing tables sufficient for read paths.
+- One new table `curator_warnings` for warning/report management:
+  - fields: `student_id`, `group_id`, `curator_id`, `severity` (info/warning/critical), `category`, `title`, `body`, `status` (open/acknowledged/resolved), `resolved_at`, `resolved_by`, soft delete.
+  - RLS: curator of the group + student's hierarchy (HOD, dean, registrar, super_admin) can read; curator can insert/update on their group.
+- Use existing `current_user_can_view_curator_group()` helper in policies.
 
-Confirm the order above (or reorder), then reply **"Loop 1"** to start with **Head of Department**. I will then execute that loop fully — DB migration if needed, every HoD page rewritten to production standard, build verified, console clean — before asking you to greenlight Loop 2.
+## Quality bar
+- TypeScript strict, no `any` in shared components.
+- React Query with stable `queryKey`s, no waterfalls.
+- All UI uses existing semantic tokens (no raw colors).
+- Responsive 320px → 1440px+; tables get horizontal scroll on small screens.
+- Every async surface has skeleton + error + empty states.
+- No mock data anywhere.
 
-This is the only honest path to the result you described. Trying to fake "all modules in one message" will produce broken half-work, which you explicitly rejected.
+## Execution order (iterative — request approval before each batch)
+1. Build shared journal core + refactor `TeacherJournalPage` to consume it (verify parity).
+2. Migrate `CuratorJournalPage`, `HodJournalPage`, `DeanJournalPage`, `ViceDeanJournalPage`, `RegistrarJournalPage` to view mode.
+3. Add `curator_warnings` table + RLS migration.
+4. Build Curator dashboard, group, students list, student profile.
+5. Build Curator attendance, performance, parents, warnings, reports pages.
+6. Final QA pass: load each page as a curator/teacher test user, fix regressions.
 
-## Technical notes
-
-- Reference patterns live in `src/pages/dean/*`, `src/pages/vice-dean/*`, `src/pages/super-admin/*` — these are the canonical templates
-- All new code uses `@/components/smart/*`, semantic color tokens, HSL only
-- All RLS uses `has_role()` / `has_any_role()` SECURITY DEFINER functions — never inline subqueries on `user_roles`
-- Every list query respects `deleted_at IS NULL` soft-delete convention
-- Final grade math stays on the existing `recompute_final_result` trigger — never duplicated client-side
+## Risks / notes
+- Refactoring the working `/teacher/journal` is the highest-risk step — will keep behavior identical and verify before moving on.
+- Curator scope is large (9 pages); will deliver in 2 batches to keep PRs reviewable.
+- Existing pages may reference removed exports — will grep + fix in the same batch as each refactor.
