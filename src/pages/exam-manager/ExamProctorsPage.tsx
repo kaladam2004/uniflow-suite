@@ -238,9 +238,10 @@ export default function ExamProctorsPage() {
                     <div className="flex items-center gap-3">
                       <SmartBadge
                         variant={t.tp?.is_full_time ? "success" : "neutral"}
-                        label={t.tp?.is_full_time ? "Штат" : "Ширкатӣ"}
-                        size="sm"
-                      />
+                        className="text-[10px]"
+                      >
+                        {t.tp?.is_full_time ? "Штат" : "Ширкатӣ"}
+                      </SmartBadge>
                       <ChevronRight className="h-4 w-4 text-slate-200 group-hover:text-primary transition-colors" />
                     </div>
                   </div>
@@ -290,9 +291,10 @@ export default function ExamProctorsPage() {
                       <p className="font-bold text-slate-900 text-sm leading-tight">{exam.subject?.name_tg ?? exam.title}</p>
                       <SmartBadge
                         variant={exam.session === "regular" ? "violet" : exam.session === "retake1" ? "info" : "warn"}
-                        label={SESSION_LABELS[exam.session] ?? exam.session}
-                        size="sm"
-                      />
+                        className="text-[10px]"
+                      >
+                        {SESSION_LABELS[exam.session] ?? exam.session}
+                      </SmartBadge>
                     </div>
                     <div className="flex items-center gap-4 text-[11px] font-bold text-slate-400 uppercase">
                       <span className="flex items-center gap-1">

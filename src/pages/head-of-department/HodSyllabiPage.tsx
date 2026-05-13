@@ -100,7 +100,7 @@ export default function HodSyllabiPage() {
     if (s === "approved") return "success";
     if (s === "rejected") return "warn";
     if (s === "submitted") return "info";
-    return "default";
+    return "neutral";
   };
 
   const renderTable = (rows: any[], status: string) => (
