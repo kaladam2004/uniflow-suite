@@ -169,14 +169,14 @@ export default function HodSyllabiPage() {
                     <td className="px-6 py-4 text-center">
                       <div className="flex flex-col items-center gap-0.5">
                         <span className="text-[10px] font-bold text-slate-500">{s.semester?.academic_year?.name}</span>
-                        <SmartBadge tone="info" className="px-1.5 py-0 text-[8px] uppercase">
+                        <SmartBadge variant="info" className="px-1.5 py-0 text-[8px] uppercase">
                           {s.semester?.type === "autumn" ? "Тирамоҳ" : "Баҳор"}
                         </SmartBadge>
                       </div>
                     </td>
                     <td className="px-6 py-4 text-center">
                       <SmartBadge
-                        tone={statusTone(s.status)}
+                        variant={statusTone(s.status)}
                         className="px-2 py-0.5 font-black text-[8px] uppercase tracking-wider"
                       >
                         {statusLabel(s.status)}

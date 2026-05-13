@@ -351,7 +351,7 @@ export default function HodPerformancePage() {
                                         />
                                      </div>
                                      <SmartBadge 
-                                       tone={r.passRate >= 80 ? "success" : r.passRate >= 60 ? "info" : "warn"}
+                                       variant={r.passRate >= 80 ? "success" : r.passRate >= 60 ? "info" : "warn"}
                                        className="font-black text-[9px] w-10 text-center px-1"
                                      >
                                         {r.total ? `${r.passRate}%` : "—"}
