@@ -16,3 +16,5 @@ Helper enums + labels in src/lib/enums.ts. PageHeader component in src/component
 ## Memories
 - [Phase 0 status](mem://phases/phase-0) — Foundation: roles, profiles, audit, auth flow, app shell, super admin screens
 - [Phase 1 status](mem://phases/phase-1) — All DB for Phases 1–6 deployed; UI for Phase 1 done; UI for 2–6 pending
+- [AI Assistant RBAC](mem://features/ai-assistant) — ai-assistant edge fn with 16 role-gated tools, RLS via userClient, no data leak
+- [Access Matrix](src/lib/access/accessMatrix.ts) — canonical role × entity scope reference (frontend); DB RLS is enforcement
