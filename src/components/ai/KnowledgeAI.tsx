@@ -1,35 +1,98 @@
 import { useState, useRef, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { MessageCircle, X, Send, Bot, Loader2, Trash2 } from "lucide-react";
+import { Send, Trash2, Sparkles, GraduationCap, CalendarDays, ClipboardList, TrendingUp, BookOpen, Users, FileText, BarChart3 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { sendAIMessage, type ChatHistoryItem } from "@/lib/aiChat";
+import ReactMarkdown from "react-markdown";
+import { motion, AnimatePresence } from "framer-motion";
+import { cn } from "@/lib/utils";
 
 type Msg = { role: "user" | "bot"; text: string };
 
+// ── Role-aware greetings ──────────────────────────────────────────
 const ROLE_GREETINGS: Record<string, string> = {
-  student:            "Салом! Ман ёрдамчии SMART UMS ҳастам. Ҷадвал, баҳоҳо, имтиҳон, вазифаҳо ва шартнома — ҳама чизро пурсед.",
-  teacher:            "Салом! Дар бораи журнал, рейтинг, вазифаҳо, силлабус ва ҷадвал ёрдам карда метавонам.",
-  parent:             "Салом! Маълумоти фарзандтонро — баҳоҳо, иштирок, имтиҳонҳо ва НБ пурсед.",
-  curator:            "Салом! Маълумоти гурӯҳ, иштирок, шартномаҳо ва хавфҳои академиро пурсед.",
-  dean:               "Салом! Оморҳои факулта, гурӯҳҳо, шартномаҳо ва иштирокро пурсед.",
-  vice_dean:          "Салом! Ҷадвал, имтиҳонҳо, рейтингҳо ва шартномаҳоро идора кунед.",
-  head_of_department: "Салом! Юкламаҳои муаллимон, силлабусҳо ва ҷадвали кафедраро пурсед.",
-  registrar:          "Салом! Буйруқҳо, шартномаҳо ва сабти донишҷӯёнро пурсед.",
-  librarian:          "Салом! Китобхона, китобҳо ва PDF-файлҳоро пурсед.",
-  dormitory_manager:  "Салом! Дархостҳо, хонаҳо ва рӯйхати интизорро пурсед.",
-  exam_manager:       "Салом! Имтиҳонҳо, натиҷаҳо ва иҷозати имтиҳонро пурсед.",
-  test_center_admin:  "Салом! Тестҳои фаъол ва натиҷаҳоро пурсед.",
-  rector:             "Салом! КПИ-ҳои донишгоҳ, таҳлилҳо ва иҷрои банақша пурсед.",
-  academic_council:   "Салом! Нақшаҳои таҳсилотӣ, фанҳо ва кредитҳоро пурсед.",
-  super_admin:        "Салом! Ҳама бахши система дастраси шумо аст. Чӣ пурсед?",
+  student:            "Салом! Ман **AI Ёрдамчии** системаи SMART UMS ҳастам.\n\nДар бораи **ҷадвали дарсӣ**, **баҳоҳо**, **имтиҳонҳо**, **вазифаҳо** ва **шартнома** пурсед — ман аз пойгоҳи додаҳои донишгоҳ ҷавоб медиҳам.",
+  teacher:            "Салом! Ман **AI Ёрдамчии** омӯзгор ҳастам.\n\nДар бораи **журнали электронӣ**, **рейтингҳо**, **силлабусҳо**, **вазифаҳо** ва **ҷадвал** пурсед.",
+  parent:             "Салом! Ман **AI Ёрдамчии** волидайн ҳастам.\n\nДар бораи **натиҷаҳои фарзанд**, **иштирок**, **имтиҳонҳо** ва **шартнома** пурсед.",
+  curator:            "Салом! Ман **AI Ёрдамчии** куратор ҳастам.\n\nДар бораи **гурӯҳ**, **иштирок**, **хатарҳои академӣ** ва **шартномаҳо** пурсед.",
+  dean:               "Салом! Ман **AI Ёрдамчии** деканат ҳастам.\n\nДар бораи **оморҳои факулта**, **гурӯҳҳо**, **шартномаҳо** ва **иштирок** пурсед.",
+  vice_dean:          "Салом! Ман **AI Ёрдамчии** муовини декан ҳастам.\n\nДар бораи **ҷадвал**, **имтиҳонҳо**, **рейтингҳо** ва **шартномаҳо** пурсед.",
+  head_of_department: "Салом! Ман **AI Ёрдамчии** кафедра ҳастам.\n\nДар бораи **юкламаҳои муаллимон**, **силлабусҳо**, **ҷадвал** ва **кадрҳо** пурсед.",
+  registrar:          "Салом! Ман **AI Ёрдамчии** дафтари сабт ҳастам.\n\nДар бораи **буйруқҳо**, **шартномаҳо** ва **сабти донишҷӯён** пурсед.",
+  librarian:          "Салом! Ман **AI Ёрдамчии** китобхона ҳастам.\n\nДар бораи **китобҳо**, **қарзҳо** ва **PDF-файлҳо** пурсед.",
+  dormitory_manager:  "Салом! Ман **AI Ёрдамчии** хобгоҳ ҳастам.\n\nДар бораи **дархостҳо**, **хонаҳо** ва **рӯйхати интизор** пурсед.",
+  exam_manager:       "Салом! Ман **AI Ёрдамчии** имтиҳонот ҳастам.\n\nДар бораи **сессияҳо**, **натиҷаҳо** ва **иҷозати имтиҳон** пурсед.",
+  test_center_admin:  "Салом! Ман **AI Ёрдамчии** маркази тестҳо ҳастам.\n\nДар бораи **тестҳои фаъол** ва **натиҷаҳо** пурсед.",
+  rector:             "Салом! Ман **AI Ёрдамчии** ректорат ҳастам.\n\nДар бораи **КПИ-ҳои донишгоҳ**, **таҳлилҳо** ва **иҷрои банақша** пурсед.",
+  academic_council:   "Салом! Ман **AI Ёрдамчии** шӯрои илмӣ ҳастам.\n\nДар бораи **нақшаҳои таҳсилотӣ**, **фанҳо** ва **кредитҳо** пурсед.",
+  super_admin:        "Салом! Ман **AI Ёрдамчии** администратор ҳастам.\n\nҲама бахши система дастраси шумо аст. Чӣ пурсед?",
 };
 
-function greeting(role: string): string {
+// ── Role-aware suggestions ────────────────────────────────────────
+type Suggestion = { icon: typeof Sparkles; text: string };
+const ROLE_SUGGESTIONS: Record<string, Suggestion[]> = {
+  student: [
+    { icon: CalendarDays,  text: "Ҷадвали имрӯзаи ман" },
+    { icon: GraduationCap, text: "Баҳоҳои охирам" },
+    { icon: ClipboardList, text: "Вазифаҳои кунунӣ" },
+    { icon: FileText,      text: "Ҳолати шартнома" },
+  ],
+  teacher: [
+    { icon: BookOpen,      text: "Журнали гурӯҳам" },
+    { icon: CalendarDays,  text: "Ҷадвали ҳафтаам" },
+    { icon: TrendingUp,    text: "Рейтингҳои R1/R2" },
+    { icon: ClipboardList, text: "Вазифаҳои фаъол" },
+  ],
+  parent: [
+    { icon: GraduationCap, text: "Натиҷаҳои фарзандам" },
+    { icon: TrendingUp,    text: "Иштироки фарзандам" },
+    { icon: CalendarDays,  text: "Ҷадвали дарс" },
+    { icon: FileText,      text: "Ҳолати шартнома" },
+  ],
+  dean: [
+    { icon: BarChart3,     text: "Омори факулта" },
+    { icon: Users,         text: "Гурӯҳҳои фаъол" },
+    { icon: TrendingUp,    text: "Иштироки умумӣ" },
+    { icon: FileText,      text: "Шартномаҳои боқимонда" },
+  ],
+  rector: [
+    { icon: BarChart3,     text: "КПИ-ҳои донишгоҳ" },
+    { icon: GraduationCap, text: "GPA-и умумӣ" },
+    { icon: Users,         text: "Шумораи кадрҳо" },
+    { icon: TrendingUp,    text: "Сифати таълим" },
+  ],
+};
+
+const DEFAULT_SUGGESTIONS: Suggestion[] = [
+  { icon: Sparkles,      text: "Имкониятҳои система" },
+  { icon: CalendarDays,  text: "Ҷадвали ман" },
+  { icon: GraduationCap, text: "Натиҷаҳои охирин" },
+  { icon: BarChart3,     text: "Оморҳо" },
+];
+
+function greeting(role: string) {
   return ROLE_GREETINGS[role] ?? ROLE_GREETINGS.super_admin;
+}
+
+function getSuggestions(role: string): Suggestion[] {
+  return ROLE_SUGGESTIONS[role] ?? DEFAULT_SUGGESTIONS;
+}
+
+// ── Animated typing dots ─────────────────────────────────────────
+function TypingDots() {
+  return (
+    <div className="flex items-center gap-1 px-1 py-0.5">
+      {[0, 1, 2].map((i) => (
+        <motion.span
+          key={i}
+          className="h-2 w-2 rounded-full bg-amber-400"
+          animate={{ y: [0, -5, 0], opacity: [0.4, 1, 0.4] }}
+          transition={{ duration: 1, repeat: Infinity, delay: i * 0.18, ease: "easeInOut" }}
+        />
+      ))}
+    </div>
+  );
 }
 
 interface KnowledgeAIProps {
@@ -38,16 +101,19 @@ interface KnowledgeAIProps {
 
 export function KnowledgeAI({ embedded = false }: KnowledgeAIProps) {
   const { t } = useTranslation();
-  const { primaryRole } = useAuth();
-  const role = primaryRole ?? "default";
+  const { primaryRole, profile } = useAuth();
+  const role = primaryRole ?? "super_admin";
 
-  const [isOpen, setIsOpen] = useState(embedded);
+  const userInitials =
+    [profile?.first_name?.[0], profile?.last_name?.[0]].filter(Boolean).join("").toUpperCase() || "U";
+
   const [messages, setMessages] = useState<Msg[]>([
     { role: "bot", text: greeting(role) },
   ]);
   const [input, setInput] = useState("");
   const [isThinking, setIsThinking] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -55,40 +121,39 @@ export function KnowledgeAI({ embedded = false }: KnowledgeAIProps) {
     }
   }, [messages, isThinking]);
 
-  const historyForAPI = (): ChatHistoryItem[] =>
-    messages
-      .filter((m) => m.role !== "bot" || m !== messages[0])
+  // Auto-resize textarea
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = Math.min(el.scrollHeight, 120) + "px";
+  }, [input]);
+
+  const buildHistory = (msgs: Msg[]): ChatHistoryItem[] =>
+    msgs
+      .slice(1)
       .map((m): ChatHistoryItem => ({
         role: m.role === "user" ? "user" : "assistant",
         content: m.text,
       }))
       .slice(-10);
 
-  const handleSend = async () => {
-    const userMsg = input.trim();
+  const handleSend = async (text?: string) => {
+    const userMsg = (text ?? input).trim();
     if (!userMsg || isThinking) return;
 
-    const newMessages: Msg[] = [...messages, { role: "user", text: userMsg }];
-    setMessages(newMessages);
+    const updated: Msg[] = [...messages, { role: "user", text: userMsg }];
+    setMessages(updated);
     setInput("");
     setIsThinking(true);
 
     try {
-      const history: ChatHistoryItem[] = newMessages
-        .slice(0, -1)
-        .filter((m) => m !== messages[0])
-        .map((m): ChatHistoryItem => ({
-          role: m.role === "user" ? "user" : "assistant",
-          content: m.text,
-        }))
-        .slice(-10);
-
-      const reply = await sendAIMessage(supabase, userMsg, role, history);
+      const reply = await sendAIMessage(supabase, userMsg, role, buildHistory(updated));
       setMessages((prev) => [...prev, { role: "bot", text: reply }]);
     } catch (err: any) {
       setMessages((prev) => [
         ...prev,
-        { role: "bot", text: err.message ?? t("ai.error", "Хатогӣ рӯй дод. Дубора кӯшиш кунед.") },
+        { role: "bot", text: "❌ " + (err.message ?? t("ai.error", "Хатогӣ рӯй дод. Дубора кӯшиш кунед.")) },
       ]);
     } finally {
       setIsThinking(false);
@@ -100,127 +165,176 @@ export function KnowledgeAI({ embedded = false }: KnowledgeAIProps) {
     setInput("");
   };
 
-  const chatContent = (
-    <div className="grid h-full min-h-0 grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden bg-card">
-      <div className="flex shrink-0 items-center justify-between border-b border-border bg-muted/30 px-4 py-2">
-        <span className="text-xs font-medium uppercase tracking-widest text-muted-foreground">
-          AI Ёрдамчӣ · {role}
-        </span>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="h-7 w-7 text-muted-foreground hover:text-foreground"
+  const isEmpty = messages.length === 1;
+  const suggestions = getSuggestions(role);
+
+  const chatUI = (
+    <div className="flex h-full flex-col overflow-hidden bg-[hsl(220_25%_98%)]">
+
+      {/* ── Toolbar ── */}
+      <div className="flex flex-shrink-0 items-center justify-between border-b border-slate-200/70 bg-white/80 px-4 py-2 backdrop-blur-sm">
+        <div className="flex items-center gap-2">
+          <div className="h-1.5 w-1.5 rounded-full bg-amber-400 animate-pulse" />
+          <span className="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">
+            AI Ёрдамчӣ · {role}
+          </span>
+        </div>
+        <button
           onClick={handleReset}
+          className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 transition-all hover:bg-slate-100 hover:text-slate-600"
+          title="Тоза кардан"
         >
           <Trash2 className="h-3.5 w-3.5" />
-        </Button>
+        </button>
       </div>
 
+      {/* ── Messages ── */}
       <div
         ref={scrollRef}
-        className="min-h-0 space-y-3 overflow-y-auto overscroll-contain bg-gradient-subtle px-4 py-3"
-        style={{ scrollbarWidth: "thin" }}
+        className="flex-1 overflow-y-auto px-4 py-4 space-y-5"
+        style={{ scrollbarWidth: "thin", scrollbarColor: "hsl(220 15% 88%) transparent" }}
       >
+        <AnimatePresence initial={false}>
           {messages.map((m, i) => (
-            <div key={i} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
-              <div
-                className={`max-w-[82%] break-words rounded-2xl px-4 py-2.5 text-sm leading-relaxed whitespace-pre-wrap ${
-                  m.role === "user"
-                    ? "bg-secondary text-secondary-foreground rounded-tr-none shadow-md"
-                    : "bg-card text-card-foreground rounded-tl-none border border-border shadow-sm"
-                }`}
-              >
-                {m.text}
+            <motion.div
+              key={i}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.25, ease: "easeOut" }}
+              className={cn("flex gap-3", m.role === "user" ? "flex-row-reverse" : "flex-row")}
+            >
+              {/* Avatar */}
+              {m.role === "bot" ? (
+                <div
+                  className="mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-xl shadow-md"
+                  style={{ background: "linear-gradient(135deg, hsl(38 96% 50%), hsl(25 95% 55%))" }}
+                >
+                  <Sparkles className="h-4 w-4 text-white" />
+                </div>
+              ) : (
+                <div className="mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-[11px] font-black text-white shadow-md">
+                  {userInitials}
+                </div>
+              )}
+
+              {/* Bubble */}
+              <div className={cn("flex max-w-[78%] flex-col gap-1", m.role === "user" && "items-end")}>
+                <div
+                  className={cn(
+                    "rounded-2xl px-4 py-3 text-[13.5px] leading-relaxed break-words",
+                    m.role === "user"
+                      ? "rounded-tr-sm text-white shadow-lg"
+                      : "rounded-tl-sm bg-white text-slate-800 shadow-sm border border-slate-200/60",
+                  )}
+                  style={
+                    m.role === "user"
+                      ? { background: "linear-gradient(135deg, hsl(240 60% 20%), hsl(262 70% 28%))" }
+                      : {}
+                  }
+                >
+                  {m.role === "user" ? (
+                    <span className="whitespace-pre-wrap">{m.text}</span>
+                  ) : (
+                    <div className="prose prose-sm max-w-none prose-p:my-1 prose-p:leading-relaxed prose-ul:my-1.5 prose-li:my-0.5 prose-headings:font-bold prose-headings:text-slate-900 prose-a:text-amber-600 prose-code:bg-slate-100 prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-code:text-[12px] prose-code:font-mono prose-strong:text-slate-900 prose-blockquote:border-l-amber-300 prose-blockquote:text-slate-500">
+                      <ReactMarkdown>{m.text}</ReactMarkdown>
+                    </div>
+                  )}
+                </div>
               </div>
-            </div>
+            </motion.div>
           ))}
+        </AnimatePresence>
+
+        {/* Typing indicator */}
+        <AnimatePresence>
           {isThinking && (
-            <div className="flex justify-start">
-              <div className="flex items-center gap-2 rounded-2xl rounded-tl-none border border-border bg-card px-4 py-3 shadow-sm">
-                <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
-                <span className="text-xs text-muted-foreground">{t("ai.thinking", "Фикр мекунам...")}</span>
+            <motion.div
+              key="typing"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 8 }}
+              className="flex items-start gap-3"
+            >
+              <div
+                className="mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-xl shadow-md"
+                style={{ background: "linear-gradient(135deg, hsl(38 96% 50%), hsl(25 95% 55%))" }}
+              >
+                <Sparkles className="h-4 w-4 text-white" />
               </div>
-            </div>
+              <div className="rounded-2xl rounded-tl-sm bg-white border border-slate-200/60 px-4 py-3 shadow-sm">
+                <TypingDots />
+              </div>
+            </motion.div>
           )}
+        </AnimatePresence>
       </div>
 
-      <div className="shrink-0 border-t border-border bg-card px-4 py-3">
-        <div className="flex w-full items-center gap-2">
-          <Input
-            placeholder={t("ai.placeholder", "Паёмтонро нависед...")}
+      {/* ── Suggestions (empty state) ── */}
+      <AnimatePresence>
+        {isEmpty && !isThinking && (
+          <motion.div
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 8 }}
+            className="flex-shrink-0 grid grid-cols-2 gap-2 px-4 pb-3"
+          >
+            {suggestions.map((s) => (
+              <button
+                key={s.text}
+                onClick={() => handleSend(s.text)}
+                className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-left text-[12px] font-semibold text-slate-600 shadow-sm transition-all hover:border-amber-300 hover:bg-amber-50 hover:text-amber-700 hover:shadow-md"
+              >
+                <s.icon className="h-3.5 w-3.5 flex-shrink-0 text-amber-500" />
+                <span className="truncate leading-tight">{s.text}</span>
+              </button>
+            ))}
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* ── Input ── */}
+      <div className="flex-shrink-0 border-t border-slate-200/70 bg-white px-4 py-3">
+        <div className="flex items-end gap-2.5 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2.5 transition-all focus-within:border-amber-300 focus-within:bg-white focus-within:shadow-md">
+          <textarea
+            ref={textareaRef}
+            rows={1}
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSend(); }
             }}
+            placeholder={t("ai.placeholder", "Паёмтонро нависед…")}
             disabled={isThinking}
-            className="flex-1 rounded-xl border-input bg-background focus-visible:ring-primary"
+            className="flex-1 resize-none bg-transparent text-[13.5px] text-slate-800 placeholder:text-slate-400 outline-none leading-relaxed disabled:opacity-50"
+            style={{ minHeight: "22px", maxHeight: "120px" }}
           />
-          <Button
-            size="icon"
-            onClick={handleSend}
+          <button
+            onClick={() => handleSend()}
             disabled={isThinking || !input.trim()}
-            className="h-9 w-9 shrink-0 rounded-xl bg-secondary text-secondary-foreground hover:bg-secondary/90"
+            className={cn(
+              "mb-0.5 flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl transition-all duration-200",
+              input.trim() && !isThinking
+                ? "text-white shadow-lg shadow-amber-400/30 hover:opacity-90 active:scale-95"
+                : "bg-slate-200 text-slate-400 cursor-not-allowed",
+            )}
+            style={
+              input.trim() && !isThinking
+                ? { background: "linear-gradient(135deg, hsl(38 96% 50%), hsl(25 95% 55%))" }
+                : {}
+            }
           >
-            {isThinking ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-          </Button>
+            <Send className="h-4 w-4" style={{ transform: "translateX(1px)" }} />
+          </button>
         </div>
+        <p className="mt-1.5 text-center text-[10px] text-slate-400">
+          Enter — фиристодан · Shift+Enter — сатри нав
+        </p>
       </div>
     </div>
   );
 
-  if (embedded) return chatContent;
+  if (embedded) return chatUI;
 
-  return (
-    <div className="fixed bottom-6 right-6 z-50">
-      {isOpen && (
-        <div className="mb-4 w-80 sm:w-96 transition-all duration-200">
-          <Card className="h-[480px] overflow-hidden border-primary/20 shadow-2xl">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 bg-secondary p-4 text-secondary-foreground">
-              <div className="flex items-center gap-2">
-                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-secondary-foreground/20">
-                  <Bot className="h-5 w-5" />
-                </div>
-                <div>
-                  <CardTitle className="text-sm font-bold">{t("ai.title", "AI Ёрдамчӣ")}</CardTitle>
-                  <p className="text-[10px] opacity-80 uppercase tracking-widest">SMART UMS</p>
-                </div>
-              </div>
-              <div className="flex items-center gap-1">
-                <Button variant="ghost" size="icon" className="h-7 w-7 text-secondary-foreground hover:bg-secondary-foreground/10 hover:text-secondary-foreground" onClick={handleReset}>
-                  <Trash2 className="h-3.5 w-3.5" />
-                </Button>
-                <Button variant="ghost" size="icon" className="h-7 w-7 text-secondary-foreground hover:bg-secondary-foreground/10 hover:text-secondary-foreground" onClick={() => setIsOpen(false)}>
-                  <X className="h-4 w-4" />
-                </Button>
-              </div>
-            </CardHeader>
-            <CardContent className="p-0 flex-1 overflow-hidden" style={{ height: 'calc(100% - 68px)' }}>
-              {chatContent}
-            </CardContent>
-          </Card>
-        </div>
-      )}
-
-      <Button
-        size="lg"
-        className={`h-14 w-14 rounded-full shadow-lg transition-all duration-300 ${
-          isOpen ? "bg-destructive hover:bg-destructive/90" : "bg-secondary hover:scale-110 hover:bg-secondary/90"
-        }`}
-        onClick={() => setIsOpen(!isOpen)}
-      >
-        {isOpen ? (
-          <X className="h-6 w-6" />
-        ) : (
-          <>
-            <MessageCircle className="h-6 w-6" />
-            <span className="absolute -top-1 -right-1 flex h-4 w-4">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-accent opacity-75" />
-              <span className="relative inline-flex rounded-full h-4 w-4 bg-accent" />
-            </span>
-          </>
-        )}
-      </Button>
-    </div>
-  );
+  // ── Standalone floating mode (legacy fallback) ──
+  return chatUI;
 }

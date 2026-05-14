@@ -162,7 +162,7 @@ export function SmartTopbar({ onSearchClick }: { onSearchClick?: () => void } = 
       >
         <Bell className="h-4 w-4 group-hover:scale-110 transition-transform" strokeWidth={2} />
         {unread > 0 && (
-          <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[hsl(var(--nx-rose))] px-1 text-[9px] font-black text-white shadow-[0_0_10px_hsla(346,84%,61%,0.5)]">
+          <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[hsl(var(--ng-rose))] px-1 text-[9px] font-black text-white shadow-[0_0_10px_hsla(346,84%,61%,0.5)]">
             {unread > 9 ? "9+" : unread}
           </span>
         )}

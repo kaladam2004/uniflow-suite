@@ -1,10 +1,10 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { SupabaseClient } from '@supabase/supabase-js';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Send, Loader2, Trash2 } from 'lucide-react';
+import { Send, Trash2, BrainCircuit, Sparkles, Zap, BookOpen, Calendar, GraduationCap } from 'lucide-react';
 import { sendAIMessage, type ChatHistoryItem } from '@/lib/aiChat';
 import ReactMarkdown from 'react-markdown';
+import { motion, AnimatePresence } from 'framer-motion';
+import { cn } from '@/lib/utils';
 
 interface Msg {
   role: 'user' | 'bot';
@@ -16,7 +16,7 @@ interface MultilingualChatProps {
   supabase: SupabaseClient<any, 'public', any>;
   userId: string;
   userRole: string;
-  initialSessionId?: string;
+  userInitials?: string;
 }
 
 function detectLang(text: string): string {
@@ -27,22 +27,45 @@ function detectLang(text: string): string {
 }
 
 const LANG_LABELS: Record<string, string> = {
-  tg: '🇹🇯 Тоҷикӣ', ru: '🇷🇺 Русский', en: '🇬🇧 English', fa: '🇮🇷 فارسی',
+  tg: '🇹🇯 Тоҷикӣ',
+  ru: '🇷🇺 Русский',
+  en: '🇬🇧 English',
+  fa: '🇮🇷 فارسی',
 };
 
-const GENERAL_GREETING =
-  "Салом! Ман AI Чат — ёрдамчии умумии шумо ҳастам. Дар бораи ҳама гуна мавзӯъ — илм, барномасозӣ, тарҷума, формулаҳо, маслиҳат — пурсед.\n\nЭзоҳ: барои маълумоти системавӣ (ҷадвал, баҳо, гурӯҳ) ба варақаи **AI Ёрдамчӣ** гузаред.";
+const GREETING =
+  'Салом! Ман **Smart UMS AI** — ёрдамчии зеҳнии шумо ҳастам.\n\nДар бораи ҳама гуна мавзӯъ — илм, барномасозӣ, тарҷума, математика, маслиҳат — пурсед.\n\n> Барои маълумоти системавӣ (ҷадвал, баҳо, гурӯҳ) ба **AI Ёрдамчӣ** гузаред.';
 
-function getGreeting(_role: string) {
-  return GENERAL_GREETING;
-}
+const SUGGESTIONS = [
+  { icon: Zap, text: 'Чӣ тавр хондан самараноктар аст?' },
+  { icon: BookOpen, text: 'Математикаро фаҳмонед' },
+  { icon: Calendar, text: 'Барномаи ҳафта чист?' },
+  { icon: GraduationCap, text: 'Тавсия барои имтиҳон' },
+];
 
 const STORAGE_PREFIX = 'smart-ums-chat:';
+
+// Animated typing dots component
+function TypingDots() {
+  return (
+    <div className="flex items-center gap-1 px-1 py-0.5">
+      {[0, 1, 2].map((i) => (
+        <motion.span
+          key={i}
+          className="h-2 w-2 rounded-full bg-indigo-400"
+          animate={{ y: [0, -5, 0], opacity: [0.4, 1, 0.4] }}
+          transition={{ duration: 1, repeat: Infinity, delay: i * 0.18, ease: 'easeInOut' }}
+        />
+      ))}
+    </div>
+  );
+}
 
 export const MultilingualChat: React.FC<MultilingualChatProps> = ({
   supabase,
   userId,
   userRole,
+  userInitials = 'U',
 }) => {
   const storageKey = `${STORAGE_PREFIX}${userId}:${userRole}`;
 
@@ -54,132 +77,236 @@ export const MultilingualChat: React.FC<MultilingualChatProps> = ({
         if (Array.isArray(parsed) && parsed.length > 0) return parsed;
       }
     } catch {}
-    return [{ role: 'bot', text: getGreeting(userRole) }];
+    return [{ role: 'bot', text: GREETING }];
   });
+
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
-  const scrollContainerRef = useRef<HTMLDivElement>(null);
-  const bottomRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
 
-  // Persist to localStorage
+  // Persist
   useEffect(() => {
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(messages.slice(-50)));
-    } catch {}
+    try { localStorage.setItem(storageKey, JSON.stringify(messages.slice(-50))); } catch {}
   }, [messages, storageKey]);
 
-  // Auto-scroll to bottom
+  // Auto-scroll
   useEffect(() => {
-    if (scrollContainerRef.current) {
-      scrollContainerRef.current.scrollTop = scrollContainerRef.current.scrollHeight;
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
   }, [messages, loading]);
 
-  const buildHistory = (msgs: Msg[]): ChatHistoryItem[] =>
-    msgs
-      .slice(1)
-      .map((m): ChatHistoryItem => ({ role: m.role === 'user' ? 'user' : 'assistant', content: m.text }))
-      .slice(-12);
+  // Auto-resize textarea
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+  }, [input]);
 
-  const send = async () => {
-    const text = input.trim();
-    if (!text || loading) return;
-    const lang = detectLang(text);
-    const updated: Msg[] = [...messages, { role: 'user', text, lang }];
+  const buildHistory = (msgs: Msg[]): ChatHistoryItem[] =>
+    msgs.slice(1).map((m): ChatHistoryItem => ({
+      role: m.role === 'user' ? 'user' : 'assistant',
+      content: m.text,
+    })).slice(-12);
+
+  const send = async (text?: string) => {
+    const msg = (text ?? input).trim();
+    if (!msg || loading) return;
+    const lang = detectLang(msg);
+    const updated: Msg[] = [...messages, { role: 'user', text: msg, lang }];
     setMessages(updated);
     setInput('');
     setLoading(true);
     try {
-      const history = buildHistory(updated);
-      const reply = await sendAIMessage(supabase, text, userRole, history, "general");
+      const reply = await sendAIMessage(supabase, msg, userRole, buildHistory(updated), 'general');
       setMessages((prev) => [...prev, { role: 'bot', text: reply, lang: detectLang(reply) }]);
     } catch (err: any) {
-      setMessages((prev) => [...prev, { role: 'bot', text: err.message ?? 'Хатогӣ рӯй дод.' }]);
+      setMessages((prev) => [...prev, { role: 'bot', text: '❌ ' + (err.message ?? 'Хатогӣ рӯй дод. Дубора кӯшиш кунед.') }]);
     } finally {
       setLoading(false);
     }
   };
 
   const reset = () => {
-    const fresh = [{ role: 'bot' as const, text: getGreeting(userRole) }];
-    setMessages(fresh);
+    setMessages([{ role: 'bot', text: GREETING }]);
     setInput('');
     try { localStorage.removeItem(storageKey); } catch {}
   };
 
+  const isEmpty = messages.length === 1;
+
   return (
-    <div className="grid h-full min-h-0 grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden bg-card">
-      {/* Toolbar */}
-      <div className="flex shrink-0 items-center justify-between border-b border-border bg-muted/30 px-4 py-2">
-        <span className="text-xs font-medium uppercase tracking-widest text-muted-foreground">
-          AI Чат · умумӣ
-        </span>
-        <Button variant="ghost" size="icon" onClick={reset} className="h-7 w-7 text-muted-foreground hover:text-foreground">
+    <div className="flex h-full flex-col overflow-hidden bg-[hsl(220_25%_98%)]">
+
+      {/* ── Toolbar ── */}
+      <div className="flex flex-shrink-0 items-center justify-between border-b border-slate-200/70 bg-white/80 px-4 py-2 backdrop-blur-sm">
+        <div className="flex items-center gap-2">
+          <div className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+          <span className="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">
+            AI Чат · Умумӣ
+          </span>
+        </div>
+        <button
+          onClick={reset}
+          className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 transition-all hover:bg-slate-100 hover:text-slate-600"
+          title="Тоза кардан"
+        >
           <Trash2 className="h-3.5 w-3.5" />
-        </Button>
+        </button>
       </div>
 
-      {/* Messages — native scroll for reliability */}
+      {/* ── Messages ── */}
       <div
-        ref={scrollContainerRef}
-        className="min-h-0 space-y-3 overflow-y-auto overscroll-contain bg-gradient-subtle px-4 py-3"
-        style={{ scrollbarWidth: 'thin' }}
+        ref={scrollRef}
+        className="flex-1 overflow-y-auto px-4 py-4 space-y-5"
+        style={{ scrollbarWidth: 'thin', scrollbarColor: 'hsl(220 15% 88%) transparent' }}
       >
-        {messages.map((m, i) => (
-          <div key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-            <div
-              className={`max-w-[82%] rounded-2xl px-4 py-2.5 text-sm break-words leading-relaxed ${
-                m.role === 'user'
-                  ? 'bg-secondary text-secondary-foreground rounded-tr-none shadow-md whitespace-pre-wrap'
-                  : 'bg-card text-card-foreground rounded-tl-none border border-border shadow-sm'
-              }`}
+        <AnimatePresence initial={false}>
+          {messages.map((m, i) => (
+            <motion.div
+              key={i}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.25, ease: 'easeOut' }}
+              className={cn('flex gap-3', m.role === 'user' ? 'flex-row-reverse' : 'flex-row')}
             >
-              {m.role === 'user' ? (
-                m.text
+              {/* Avatar */}
+              {m.role === 'bot' ? (
+                <div
+                  className="mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-xl shadow-md"
+                  style={{ background: 'linear-gradient(135deg, hsl(262 83% 58%), hsl(240 80% 55%))' }}
+                >
+                  <BrainCircuit className="h-4 w-4 text-white" />
+                </div>
               ) : (
-                <div className="prose prose-sm max-w-none prose-p:my-1 prose-ul:my-1 prose-li:my-0.5 prose-headings:font-semibold prose-headings:text-foreground prose-a:text-primary prose-code:bg-muted prose-code:px-1 prose-code:rounded prose-code:text-xs">
-                  <ReactMarkdown>{m.text}</ReactMarkdown>
+                <div className="mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-[11px] font-black text-white shadow-md">
+                  {userInitials}
                 </div>
               )}
-              {m.lang && (
-                <div className={`mt-1 text-[10px] ${m.role === 'user' ? 'text-secondary-foreground/70' : 'text-muted-foreground'}`}>
-                  {LANG_LABELS[m.lang]}
+
+              {/* Bubble */}
+              <div className={cn('flex max-w-[78%] flex-col gap-1', m.role === 'user' && 'items-end')}>
+                <div
+                  className={cn(
+                    'rounded-2xl px-4 py-3 text-[13.5px] leading-relaxed break-words',
+                    m.role === 'user'
+                      ? 'rounded-tr-sm text-white shadow-lg'
+                      : 'rounded-tl-sm bg-white text-slate-800 shadow-sm border border-slate-200/60',
+                  )}
+                  style={
+                    m.role === 'user'
+                      ? { background: 'linear-gradient(135deg, hsl(240 60% 20%), hsl(262 70% 28%))' }
+                      : {}
+                  }
+                >
+                  {m.role === 'user' ? (
+                    <span className="whitespace-pre-wrap">{m.text}</span>
+                  ) : (
+                    <div className="prose prose-sm max-w-none prose-p:my-1 prose-p:leading-relaxed prose-ul:my-1.5 prose-li:my-0.5 prose-headings:font-bold prose-headings:text-slate-900 prose-a:text-indigo-600 prose-code:bg-slate-100 prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-code:text-[12px] prose-code:font-mono prose-strong:text-slate-900 prose-blockquote:border-l-indigo-300 prose-blockquote:text-slate-500">
+                      <ReactMarkdown>{m.text}</ReactMarkdown>
+                    </div>
+                  )}
                 </div>
-              )}
-            </div>
-          </div>
-        ))}
-        {loading && (
-          <div className="flex justify-start">
-            <div className="flex items-center gap-2 rounded-2xl rounded-tl-none border border-border bg-card px-4 py-3 shadow-sm">
-              <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
-              <span className="text-xs text-muted-foreground">Фикр мекунам...</span>
-            </div>
-          </div>
-        )}
-        <div ref={bottomRef} />
+
+                {/* Language badge */}
+                {m.lang && (
+                  <span className="text-[10px] font-medium text-slate-400 px-1">
+                    {LANG_LABELS[m.lang]}
+                  </span>
+                )}
+              </div>
+            </motion.div>
+          ))}
+        </AnimatePresence>
+
+        {/* Typing indicator */}
+        <AnimatePresence>
+          {loading && (
+            <motion.div
+              key="typing"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 8 }}
+              className="flex items-start gap-3"
+            >
+              <div
+                className="mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-xl shadow-md"
+                style={{ background: 'linear-gradient(135deg, hsl(262 83% 58%), hsl(240 80% 55%))' }}
+              >
+                <BrainCircuit className="h-4 w-4 text-white" />
+              </div>
+              <div className="rounded-2xl rounded-tl-sm bg-white border border-slate-200/60 px-4 py-3 shadow-sm">
+                <TypingDots />
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
 
-      {/* Input */}
-      <div className="shrink-0 border-t border-border bg-card px-4 py-3">
-        <div className="flex gap-2 items-center">
-          <Input
+      {/* ── Suggestions (empty state) ── */}
+      <AnimatePresence>
+        {isEmpty && !loading && (
+          <motion.div
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 8 }}
+            className="flex-shrink-0 grid grid-cols-2 gap-2 px-4 pb-3"
+          >
+            {SUGGESTIONS.map((s) => (
+              <button
+                key={s.text}
+                onClick={() => send(s.text)}
+                className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-left text-[12px] font-semibold text-slate-600 shadow-sm transition-all hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700 hover:shadow-md"
+              >
+                <s.icon className="h-3.5 w-3.5 flex-shrink-0 text-indigo-500" />
+                <span className="truncate leading-tight">{s.text}</span>
+              </button>
+            ))}
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* ── Input ── */}
+      <div className="flex-shrink-0 border-t border-slate-200/70 bg-white px-4 py-3">
+        <div
+          className="flex items-end gap-2.5 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2.5 transition-all focus-within:border-indigo-300 focus-within:bg-white focus-within:shadow-md"
+        >
+          <textarea
+            ref={textareaRef}
+            rows={1}
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }}
-            placeholder="Паёмтонро нависед..."
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
+            }}
+            placeholder="Паёмтонро нависед…"
             disabled={loading}
-            className="flex-1 rounded-xl border-input bg-background focus-visible:ring-primary"
+            className="flex-1 resize-none bg-transparent text-[13.5px] text-slate-800 placeholder:text-slate-400 outline-none leading-relaxed disabled:opacity-50"
+            style={{ minHeight: '22px', maxHeight: '120px' }}
           />
-          <Button
-            onClick={send}
+          <button
+            onClick={() => send()}
             disabled={loading || !input.trim()}
-            size="icon"
-            className="h-9 w-9 shrink-0 rounded-xl bg-secondary text-secondary-foreground hover:bg-secondary/90"
+            className={cn(
+              'mb-0.5 flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl transition-all duration-200',
+              input.trim() && !loading
+                ? 'text-white shadow-lg shadow-indigo-500/30 hover:opacity-90 active:scale-95'
+                : 'bg-slate-200 text-slate-400 cursor-not-allowed',
+            )}
+            style={
+              input.trim() && !loading
+                ? { background: 'linear-gradient(135deg, hsl(240 60% 22%), hsl(262 83% 52%))' }
+                : {}
+            }
           >
-            {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-          </Button>
+            <Send className="h-4 w-4" style={{ transform: 'translateX(1px)' }} />
+          </button>
         </div>
+        <p className="mt-1.5 text-center text-[10px] text-slate-400">
+          Enter — фиристодан · Shift+Enter — сатри нав
+        </p>
       </div>
     </div>
   );

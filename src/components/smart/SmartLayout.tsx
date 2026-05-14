@@ -232,7 +232,7 @@ export function SmartLayout({
         pageTitle={pageTitle ?? config.defaultTitle}
         pageSubtitle={pageSubtitle ?? config.defaultSubtitle}
       >
-        <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
+        <div>
           <Outlet />
         </div>
       </SmartShell>

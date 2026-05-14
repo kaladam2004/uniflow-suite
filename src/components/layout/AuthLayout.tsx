@@ -2,6 +2,8 @@ import { ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import i18n from "@/i18n";
 
+
+
 interface AuthLayoutProps {
   children: ReactNode;
   title: string;
@@ -9,7 +11,7 @@ interface AuthLayoutProps {
 }
 
 export function AuthLayout({ children, title, subtitle }: AuthLayoutProps) {
-  const { t } = useTranslation();
+  const { t } = useTranslation("translation");
   const [lang, setLang] = useState<string>(i18n.language);
 
   const switchLang = (lng: string) => {
@@ -78,15 +80,15 @@ export function AuthLayout({ children, title, subtitle }: AuthLayoutProps) {
             <div className="flex flex-col gap-3 text-sm" style={{ color: "hsl(0 0% 100% / 0.65)" }}>
               <div className="flex items-center gap-3">
                 <div className="h-1.5 w-1.5 rounded-full bg-[hsl(var(--accent))]" />
-                <span>Учебный план · Расписание · Журнал</span>
+                <span>{t("auth.feature1")}</span>
               </div>
               <div className="flex items-center gap-3">
                 <div className="h-1.5 w-1.5 rounded-full bg-[hsl(var(--accent))]" />
-                <span>Рейтинги · Экзамены · Транскрипт</span>
+                <span>{t("auth.feature2")}</span>
               </div>
               <div className="flex items-center gap-3">
                 <div className="h-1.5 w-1.5 rounded-full bg-[hsl(var(--accent))]" />
-                <span>AI-помощники · Аналитика · Отчёты</span>
+                <span>{t("auth.feature3")}</span>
               </div>
             </div>
           </div>

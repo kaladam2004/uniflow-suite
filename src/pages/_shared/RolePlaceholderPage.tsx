@@ -1,15 +1,59 @@
-import { Card, CardContent } from "@/components/ui/card";
-import { Sparkles } from "lucide-react";
+import { Construction, ArrowRight } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Button } from "@/components/ui/button";
 
-/** Generic placeholder for not-yet-built sub-pages within new role workspaces. */
-export default function RolePlaceholderPage({ title, hint }: { title: string; hint?: string }) {
+interface RolePlaceholderPageProps {
+  title: string;
+  hint?: string;
+  backHref?: string;
+}
+
+export default function RolePlaceholderPage({ title, hint, backHref }: RolePlaceholderPageProps) {
   return (
-    <Card className="border-dashed">
-      <CardContent className="py-12 text-center text-muted-foreground space-y-2">
-        <Sparkles className="h-8 w-8 mx-auto opacity-40" />
-        <h2 className="text-lg font-semibold text-foreground">{title}</h2>
-        <p className="text-sm">{hint ?? "Ин саҳифа дар марҳилаи навбатии рушд илова мешавад."}</p>
-      </CardContent>
-    </Card>
+    <div className="flex flex-col items-center justify-center min-h-[60vh] px-6 py-20 text-center animate-in fade-in zoom-in duration-500">
+
+      {/* Icon block */}
+      <div className="relative mb-8">
+        <div
+          className="absolute inset-0 rounded-full blur-3xl scale-150 opacity-30 pointer-events-none"
+          style={{ background: "var(--gradient-primary)" }}
+        />
+        <div
+          className="relative flex items-center justify-center w-24 h-24 rounded-3xl shadow-2xl"
+          style={{ background: "var(--gradient-primary)" }}
+        >
+          <Construction className="h-11 w-11 text-white" strokeWidth={1.5} />
+        </div>
+        {/* Pulse ring */}
+        <div
+          className="absolute inset-0 rounded-3xl animate-ping opacity-20"
+          style={{ background: "var(--gradient-primary)" }}
+        />
+      </div>
+
+      {/* Text */}
+      <div className="space-y-3 max-w-sm">
+        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-primary/20 bg-primary/5 mb-2">
+          <span className="h-1.5 w-1.5 rounded-full bg-amber-400 animate-pulse" />
+          <span className="text-[10px] font-black uppercase tracking-[0.25em] text-primary/60">
+            Дар коркард
+          </span>
+        </div>
+
+        <h2 className="text-2xl font-black tracking-tight text-foreground">{title}</h2>
+        <p className="text-sm text-muted-foreground leading-relaxed">
+          {hint ?? "Ин модул дар марҳилаи оянда фаъол мегардад. Таҳиягарон кор мекунанд."}
+        </p>
+      </div>
+
+      {/* Action */}
+      {backHref && (
+        <Button asChild variant="outline" className="mt-8 rounded-xl font-bold gap-2">
+          <Link to={backHref}>
+            Бозгашт <ArrowRight className="h-4 w-4" />
+          </Link>
+        </Button>
+      )}
+    </div>
   );
 }
