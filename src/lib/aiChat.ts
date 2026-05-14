@@ -5,7 +5,7 @@ export interface ChatHistoryItem {
   content: string;
 }
 
-/** Send a message to the ai-chat edge function and return the reply text. */
+/** Send a message to the production role-aware AI assistant and return the reply text. */
 export async function sendAIMessage(
   supabase: SupabaseClient,
   message: string,
@@ -13,12 +13,14 @@ export async function sendAIMessage(
   history: ChatHistoryItem[] = [],
   mode: "general" | "system" = "system"
 ): Promise<string> {
-  const { data, error } = await supabase.functions.invoke("ai-chat", {
-    body: { message, role: userRole, history, mode },
-  });
+  const functionName = mode === "general" ? "ai-chat" : "ai-assistant";
+  const body = mode === "general"
+    ? { message, role: userRole, history, mode }
+    : { question: message, role: userRole, history };
+  const { data, error } = await supabase.functions.invoke(functionName, { body });
 
   if (error) {
-    console.error("ai-chat error:", error);
+    console.error(`${functionName} error:`, error);
     throw new Error(error.message ?? "AI сервис дастрас нест");
   }
 
@@ -26,5 +28,5 @@ export async function sendAIMessage(
     throw new Error(data.error);
   }
 
-  return (data as { reply: string }).reply ?? "";
+  return (data as { reply?: string; answer?: string }).reply ?? (data as { answer?: string }).answer ?? "";
 }
