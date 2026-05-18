@@ -5,9 +5,9 @@ import { useQuery } from "@tanstack/react-query";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { 
-  BookOpen, Users, Award, TrendingUp, 
-  FileText, Calculator, BarChart3, 
+import {
+  BookOpen, Users, Award, TrendingUp,
+  FileText, Calculator, BarChart3,
   CheckCircle, ShieldCheck, Zap, Globe, Sparkles,
   ChevronRight, Calendar, ArrowUpRight, Plus, Settings,
   ClipboardList
@@ -50,10 +50,10 @@ export default function AcademicCouncilDashboard() {
   });
 
   const cards = [
-    { title: "Фанҳои таълимӣ", value: stats?.totalSubjects, icon: BookOpen, color: "from-indigo-600 to-violet-600", path: "/academic-council/subjects", subtitle: "Глобалӣ" },
-    { title: "Нақшаҳои таълим", value: stats?.totalCurriculum, icon: ClipboardList, color: "from-emerald-500 to-teal-600", path: "/academic-council/curriculum", subtitle: "Аз рӯи ихтисос" },
-    { title: "Силлабусҳо", value: stats?.pendingSyllabi, icon: ShieldCheck, color: "from-amber-500 to-orange-600", path: "/academic-council/syllabi", subtitle: "Интизори тасдиқ", badge: stats?.pendingSyllabi > 0 ? stats.pendingSyllabi : null },
-    { title: "Мониторинги сифат", value: "94.2%", icon: Zap, color: "from-rose-500 to-pink-600", path: "/academic-council/results", subtitle: "AI Таҳлил" },
+    { title: t('academicCouncil.statSubjects'), value: stats?.totalSubjects, icon: BookOpen, color: "from-indigo-600 to-violet-600", path: "/academic-council/subjects", subtitle: t('academicCouncil.statSubjectsSub') },
+    { title: t('academicCouncil.statCurriculum'), value: stats?.totalCurriculum, icon: ClipboardList, color: "from-emerald-500 to-teal-600", path: "/academic-council/curriculum", subtitle: t('academicCouncil.statCurriculumSub') },
+    { title: t('academicCouncil.statSyllabi'), value: stats?.pendingSyllabi, icon: ShieldCheck, color: "from-amber-500 to-orange-600", path: "/academic-council/syllabi", subtitle: t('academicCouncil.statSyllabiSub'), badge: stats?.pendingSyllabi > 0 ? stats.pendingSyllabi : null },
+    { title: t('academicCouncil.statQuality'), value: "94.2%", icon: Zap, color: "from-rose-500 to-pink-600", path: "/academic-council/results", subtitle: t('academicCouncil.statQualitySub') },
   ];
 
   return (
@@ -63,20 +63,20 @@ export default function AcademicCouncilDashboard() {
         <div className="space-y-2">
           <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.3em] text-indigo-500">
              <div className="w-8 h-[2px] bg-indigo-500" />
-             Strategic Oversight
+             {t('academicCouncil.portal')}
           </div>
           <h1 className="text-5xl font-black text-slate-900 tracking-tight leading-none">
-            Шӯрои Олимон
+            {t('academicCouncil.title')}
           </h1>
           <p className="text-slate-400 font-medium text-lg">
-            Мудирияти стратегӣ ва назорати сифати таълим
+            {t('academicCouncil.subtitle')}
           </p>
         </div>
 
         <div className="flex items-center gap-4 bg-white/40 backdrop-blur-xl p-3 rounded-[30px] border border-white shadow-2xl shadow-slate-200/50">
           <div className="text-right px-4 border-r border-slate-100">
-            <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Сессияи фаъол</p>
-            <p className="text-sm font-black text-slate-800">Тирамоҳ 2024</p>
+            <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{t('academicCouncil.activeSession')}</p>
+            <p className="text-sm font-black text-slate-800">{t('academicCouncil.currentSemester')}</p>
           </div>
           <Button onClick={() => navigate("/academic-council/calendar")} className="h-12 w-12 rounded-2xl bg-indigo-600 hover:bg-indigo-700 shadow-lg shadow-indigo-500/20 p-0">
             <Calendar className="h-5 w-5 text-white" />
@@ -95,19 +95,19 @@ export default function AcademicCouncilDashboard() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: i * 0.1, duration: 0.6 }}
             >
-              <PremiumCard 
+              <PremiumCard
                 className="group h-56 cursor-pointer overflow-hidden border-none shadow-2xl shadow-slate-200/40"
                 onClick={() => card.path && navigate(card.path)}
               >
                 <div className={`absolute top-0 right-0 w-32 h-32 bg-gradient-to-br ${card.color} opacity-0 group-hover:opacity-10 transition-all duration-700 rounded-full -mr-16 -mt-16 group-hover:scale-150`} />
-                
+
                 <div className="flex justify-between items-start mb-auto">
-                  <div className={`w-14 h-14 rounded-2xl bg-slate-50 flex items-center justify-center group-hover:scale-110 transition-transform duration-500`}>
+                  <div className="w-14 h-14 rounded-2xl bg-slate-50 flex items-center justify-center group-hover:scale-110 transition-transform duration-500">
                     <Icon className="h-6 w-6 text-slate-600 group-hover:text-indigo-600 transition-colors" />
                   </div>
                   {card.badge && (
                     <Badge className="bg-rose-500 text-white border-none rounded-full px-3 py-1 font-black animate-pulse">
-                      {card.badge} НАВ
+                      {card.badge} {t('academicCouncil.newBadge')}
                     </Badge>
                   )}
                 </div>
@@ -134,39 +134,39 @@ export default function AcademicCouncilDashboard() {
               <div className="w-12 h-12 rounded-2xl bg-indigo-50 flex items-center justify-center">
                 <Settings className="h-6 w-6 text-indigo-600" />
               </div>
-              <h3 className="text-2xl font-black text-slate-900">Идоракунии таълим</h3>
+              <h3 className="text-2xl font-black text-slate-900">{t('academicCouncil.educationMgmt')}</h3>
             </div>
             <Button variant="ghost" className="rounded-2xl font-bold text-indigo-600 hover:bg-indigo-50">
-              Ҳамаи амалҳо <ChevronRight className="ml-2 h-4 w-4" />
+              {t('academicCouncil.allActions')} <ChevronRight className="ml-2 h-4 w-4" />
             </Button>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-            <OperationItem 
-              title="Тасдиқи Силлабус" 
-              desc="Баррасии ниҳоӣ ва тасдиқи силлабусҳо барои семестри ҷорӣ" 
-              icon={CheckCircle} 
+            <OperationItem
+              title={t('academicCouncil.opSyllabus')}
+              desc={t('academicCouncil.opSyllabusDesc')}
+              icon={CheckCircle}
               color="indigo"
               onClick={() => navigate("/academic-council/syllabi")}
             />
-            <OperationItem 
-              title="Нақшаҳои таълимӣ" 
-              desc="Танзим ва тасдиқи нақшаҳои таълимии ихтисосҳо" 
-              icon={FileText} 
+            <OperationItem
+              title={t('academicCouncil.opCurriculum')}
+              desc={t('academicCouncil.opCurriculumDesc')}
+              icon={FileText}
               color="emerald"
               onClick={() => navigate("/academic-council/curriculum")}
             />
-            <OperationItem 
-              title="Рейтинги кафедраҳо" 
-              desc="Мониторинги фаъолияти таълимии кафедраҳо ва факултетҳо" 
-              icon={BarChart3} 
+            <OperationItem
+              title={t('academicCouncil.opDeptRating')}
+              desc={t('academicCouncil.opDeptRatingDesc')}
+              icon={BarChart3}
               color="amber"
               onClick={() => navigate("/academic-council/results")}
             />
-            <OperationItem 
-              title="AI Schedule Preview" 
-              desc="Назорат ва тасдиқи ҷадвали дарсҳои аз ҷониби AI сохташуда" 
-              icon={Sparkles} 
+            <OperationItem
+              title={t('academicCouncil.opAiSchedule')}
+              desc={t('academicCouncil.opAiScheduleDesc')}
+              icon={Sparkles}
               color="violet"
               onClick={() => navigate("/academic-council/calendar")}
             />
@@ -185,30 +185,30 @@ export default function AcademicCouncilDashboard() {
               <div className="w-10 h-10 rounded-xl bg-white/10 backdrop-blur-md flex items-center justify-center border border-white/10">
                 <Sparkles className="h-5 w-5 text-indigo-400" />
               </div>
-              <span className="text-[10px] font-black uppercase tracking-[0.3em] text-indigo-300">AI Analysis</span>
+              <span className="text-[10px] font-black uppercase tracking-[0.3em] text-indigo-300">{t('academicCouncil.aiAnalysisLabel')}</span>
             </div>
-            
-            <h3 className="text-3xl font-black mb-6 leading-tight">Гузориши Сифати Таълим</h3>
-            
+
+            <h3 className="text-3xl font-black mb-6 leading-tight">{t('academicCouncil.qualityReport')}</h3>
+
             <div className="space-y-6">
               <div className="space-y-2">
                 <div className="flex justify-between text-xs font-bold text-indigo-200">
-                  <span>Азхудкунии фанҳо</span>
+                  <span>{t('academicCouncil.subjectMastery')}</span>
                   <span>88%</span>
                 </div>
                 <div className="h-1.5 bg-white/10 rounded-full overflow-hidden">
                   <div className="h-full bg-indigo-500 w-[88%]" />
                 </div>
               </div>
-              
+
               <p className="text-indigo-100/60 text-sm leading-relaxed">
-                Системаи AI муайян кард, ки дар факултети иқтисод сифати дарсҳо нисбат ба моҳи гузашта 14.5% афзоиш ёфтааст.
+                {t('academicCouncil.aiInsightText')}
               </p>
             </div>
           </div>
 
           <Button className="w-full h-14 bg-white text-slate-900 hover:bg-slate-50 font-black rounded-[25px] shadow-xl relative z-10 mt-10">
-             ГУЗОРИШИ ПУРРА <ArrowUpRight className="ml-2 h-4 w-4" />
+             {t('academicCouncil.fullReport')} <ArrowUpRight className="ml-2 h-4 w-4" />
           </Button>
         </motion.div>
       </div>
@@ -225,7 +225,7 @@ function OperationItem({ title, desc, icon: Icon, color, onClick }: any) {
   };
 
   return (
-    <div 
+    <div
       onClick={onClick}
       className="group p-6 rounded-[35px] bg-slate-50 border border-slate-100 hover:border-white hover:bg-white hover:shadow-2xl hover:shadow-slate-200/50 transition-all cursor-pointer"
     >

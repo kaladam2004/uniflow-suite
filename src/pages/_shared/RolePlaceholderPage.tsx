@@ -1,6 +1,7 @@
 import { Construction, ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
+import { useTranslation } from "react-i18next";
 
 interface RolePlaceholderPageProps {
   title: string;
@@ -9,6 +10,7 @@ interface RolePlaceholderPageProps {
 }
 
 export default function RolePlaceholderPage({ title, hint, backHref }: RolePlaceholderPageProps) {
+  const { t } = useTranslation();
   return (
     <div className="flex flex-col items-center justify-center min-h-[60vh] px-6 py-20 text-center animate-in fade-in zoom-in duration-500">
 
@@ -36,13 +38,13 @@ export default function RolePlaceholderPage({ title, hint, backHref }: RolePlace
         <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-primary/20 bg-primary/5 mb-2">
           <span className="h-1.5 w-1.5 rounded-full bg-amber-400 animate-pulse" />
           <span className="text-[10px] font-black uppercase tracking-[0.25em] text-primary/60">
-            Дар коркард
+            {t('common.inDevelopment')}
           </span>
         </div>
 
         <h2 className="text-2xl font-black tracking-tight text-foreground">{title}</h2>
         <p className="text-sm text-muted-foreground leading-relaxed">
-          {hint ?? "Ин модул дар марҳилаи оянда фаъол мегардад. Таҳиягарон кор мекунанд."}
+          {hint ?? t('common.inDevelopmentHint')}
         </p>
       </div>
 
@@ -50,7 +52,7 @@ export default function RolePlaceholderPage({ title, hint, backHref }: RolePlace
       {backHref && (
         <Button asChild variant="outline" className="mt-8 rounded-xl font-bold gap-2">
           <Link to={backHref}>
-            Бозгашт <ArrowRight className="h-4 w-4" />
+            {t('common.back')} <ArrowRight className="h-4 w-4" />
           </Link>
         </Button>
       )}

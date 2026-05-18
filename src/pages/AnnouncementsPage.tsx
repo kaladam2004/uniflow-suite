@@ -9,24 +9,17 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
-import { 
-  Megaphone, Plus, Pin, Clock, Trash2, Pencil, 
-  Users, UserCheck, GraduationCap, Users2, 
-  Globe, LayoutGrid, Calendar, ShieldCheck, 
+import {
+  Megaphone, Plus, Pin, Clock, Trash2, Pencil,
+  Users, UserCheck, GraduationCap, Users2,
+  Globe, LayoutGrid, Calendar, ShieldCheck,
   Search, ArrowUpRight, Loader2, Zap, Star, Info, Filter
 } from "lucide-react";
 import { toast } from "sonner";
 import { SmartBadge, useConfirm } from "@/components/smart";
 import { cn, initials } from "@/lib/utils";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-
-const AUDIENCE_LABELS: Record<string, string> = {
-  all: "Ҳама", 
-  students: "Донишҷӯён", 
-  teachers: "Омӯзгорон",
-  parents: "Волидайн", 
-  staff: "Кормандон",
-};
+import { useTranslation } from "react-i18next";
 
 const AUDIENCE_ICONS: Record<string, any> = {
   all: Globe,
@@ -49,23 +42,31 @@ const EMPTY_FORM = { title: "", body: "", audience: "all", is_pinned: false, exp
 export default function AnnouncementsPage() {
   const { user, hasAnyRole } = useAuth();
   const qc = useQueryClient();
+  const { t } = useTranslation();
   const { confirm, dialog: confirmDialog } = useConfirm();
-  
+
+  const AUDIENCE_LABELS: Record<string, string> = {
+    all: t('announcements.audienceAll'),
+    students: t('announcements.audienceStudents'),
+    teachers: t('announcements.audienceTeachers'),
+    parents: t('announcements.audienceParents'),
+    staff: t('announcements.audienceStaff'),
+  };
+
   const canCreate = hasAnyRole(["super_admin", "rector", "dean", "vice_dean", "head_of_department", "registrar"]);
-  
+
   const [search, setSearch] = useState("");
   const [filterAudience, setFilterAudience] = useState("all_audiences");
   const [filterStatus, setFilterStatus] = useState("all_status");
   const [dialogOpen, setDialogOpen] = useState(false);
 
   const [editTarget, setEditTarget] = useState<any>(null);
-  const [viewTarget, setViewTarget] = useState<any>(null); // State for viewing full announcement
+  const [viewTarget, setViewTarget] = useState<any>(null);
   const [form, setForm] = useState({ ...EMPTY_FORM });
 
   const { data: announcements = [], isLoading } = useQuery({
     queryKey: ["announcements-premium"],
     queryFn: async () => {
-      // Try to fetch with author profiles first
       const { data, error } = await supabase
         .from("announcements")
         .select("*, author:profiles!announcements_author_id_fkey(first_name, last_name, avatar_url)")
@@ -74,13 +75,12 @@ export default function AnnouncementsPage() {
 
       if (!error && data) return data;
 
-      // Fallback: fetch without join if the foreign key relation fails
       const { data: fallbackData } = await supabase
         .from("announcements")
         .select("*")
         .order("is_pinned", { ascending: false })
         .order("created_at", { ascending: false });
-        
+
       return fallbackData ?? [];
     },
   });
@@ -88,7 +88,7 @@ export default function AnnouncementsPage() {
   const filteredAnnouncements = announcements.filter((a: any) => {
     const matchesSearch = a.title.toLowerCase().includes(search.toLowerCase()) || a.body.toLowerCase().includes(search.toLowerCase());
     const matchesAudience = filterAudience === "all_audiences" || a.audience === filterAudience;
-    
+
     let matchesStatus = true;
     if (filterStatus === "pinned") matchesStatus = a.is_pinned;
     if (filterStatus === "active") matchesStatus = !a.expires_at || new Date(a.expires_at) >= new Date();
@@ -106,8 +106,8 @@ export default function AnnouncementsPage() {
 
   const saveMutation = useMutation({
     mutationFn: async () => {
-      if (!form.title.trim() || !form.body.trim()) throw new Error("Маълумоти заруриро пур кунед");
-      
+      if (!form.title.trim() || !form.body.trim()) throw new Error(t('announcements.requiredFields'));
+
       const payload = {
         title: form.title,
         body: form.body,
@@ -128,7 +128,7 @@ export default function AnnouncementsPage() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["announcements-premium"] });
       setDialogOpen(false);
-      toast.success(editTarget ? "Эъломия нав карда шуд" : "Эъломия нашр шуд");
+      toast.success(editTarget ? t('announcements.updated') : t('announcements.published'));
     },
     onError: (e: any) => toast.error(e.message),
   });
@@ -138,15 +138,15 @@ export default function AnnouncementsPage() {
       const { error } = await supabase.from("announcements").delete().eq("id", id);
       if (error) throw error;
     },
-    onSuccess: () => { 
-      qc.invalidateQueries({ queryKey: ["announcements-premium"] }); 
-      toast.success("Эъломия ҳазф шуд"); 
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["announcements-premium"] });
+      toast.success(t('announcements.deleted'));
     },
-    onError: () => toast.error("Хатогӣ ҳангоми ҳазф"),
+    onError: () => toast.error(t('announcements.deleteError')),
   });
 
   const handleDelete = async (id: string) => {
-    if (await confirm({ title: "Шумо мутмаин ҳастед?", description: "Эъломия комилан нест карда мешавад.", destructive: true })) {
+    if (await confirm({ title: t('announcements.confirmDelete'), description: t('announcements.confirmDeleteDesc'), destructive: true })) {
       removeMutation.mutate(id);
     }
   };
@@ -161,9 +161,9 @@ export default function AnnouncementsPage() {
           <div className="flex items-center gap-4">
              <div className="w-12 h-12 rounded-2xl bg-amber-500/10 flex items-center justify-center text-amber-600 shadow-sm border border-amber-500/10"><Megaphone className="h-6 w-6" /></div>
              <div>
-                <h1 className="text-2xl font-black tracking-tight text-slate-900 leading-none">Ахборот ва эълонҳо</h1>
+                <h1 className="text-2xl font-black tracking-tight text-slate-900 leading-none">{t('announcements.title')}</h1>
                 <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-1.5 flex items-center gap-2">
-                   <ShieldCheck className="h-3 w-3" /> Панели иттилоотии донишгоҳ
+                   <ShieldCheck className="h-3 w-3" /> {t('announcements.subtitle')}
                 </p>
              </div>
           </div>
@@ -172,42 +172,42 @@ export default function AnnouncementsPage() {
             <div className="relative group hidden sm:block">
               <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
               <Input
-                placeholder="Ҷустуҷӯ..."
+                placeholder={t('announcements.searchPlaceholder')}
                 className="h-10 pl-10 w-[160px] rounded-xl bg-white border-none shadow-none font-bold text-xs"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
             </div>
-            
+
             <div className="flex items-center gap-2 bg-white rounded-xl p-1 shadow-sm">
               <Select value={filterAudience} onValueChange={setFilterAudience}>
                 <SelectTrigger className="h-8 border-none bg-transparent font-bold text-[10px] w-[130px] shadow-none focus:ring-0">
-                  <SelectValue placeholder="Мухотаб" />
+                  <SelectValue placeholder={t('announcements.filterAudiencePlaceholder')} />
                 </SelectTrigger>
                 <SelectContent className="rounded-xl border-slate-100 font-bold text-xs">
-                  <SelectItem value="all_audiences">Ҳамаи мухотабон</SelectItem>
+                  <SelectItem value="all_audiences">{t('announcements.filterAllAudiences')}</SelectItem>
                   {Object.entries(AUDIENCE_LABELS).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}
                 </SelectContent>
               </Select>
-              
+
               <div className="w-px h-4 bg-slate-100" />
-              
+
               <Select value={filterStatus} onValueChange={setFilterStatus}>
                 <SelectTrigger className="h-8 border-none bg-transparent font-bold text-[10px] w-[130px] shadow-none focus:ring-0">
-                  <SelectValue placeholder="Ҳолат" />
+                  <SelectValue placeholder={t('common.status')} />
                 </SelectTrigger>
                 <SelectContent className="rounded-xl border-slate-100 font-bold text-xs">
-                  <SelectItem value="all_status">Ҳамаи ҳолатҳо</SelectItem>
-                  <SelectItem value="active">Фаъол</SelectItem>
-                  <SelectItem value="pinned">Сабтшуда (Pinned)</SelectItem>
-                  <SelectItem value="expired">Мӯҳлат гузашта</SelectItem>
+                  <SelectItem value="all_status">{t('announcements.filterAllStatus')}</SelectItem>
+                  <SelectItem value="active">{t('announcements.filterActive')}</SelectItem>
+                  <SelectItem value="pinned">{t('announcements.filterPinned')}</SelectItem>
+                  <SelectItem value="expired">{t('announcements.filterExpired')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
 
             {canCreate && (
               <Button onClick={openCreate} className="h-10 px-6 rounded-xl premium-shadow gap-2 font-black text-[10px] uppercase tracking-widest bg-slate-900 text-white ml-2">
-                <Plus className="h-4 w-4" /> Нав
+                <Plus className="h-4 w-4" /> {t('announcements.new')}
               </Button>
             )}
           </div>
@@ -216,15 +216,15 @@ export default function AnnouncementsPage() {
         {/* Stats Grid */}
         <div className="grid grid-cols-4 gap-4">
            {[
-             { label: "Умумӣ", value: announcements.length, icon: Megaphone, tone: "blue" },
-             { label: "Сабтшуда", value: announcements.filter(a=>a.is_pinned).length, icon: Pin, tone: "amber" },
-             { label: "Барои ҳама", value: announcements.filter(a=>a.audience === 'all').length, icon: Globe, tone: "emerald" },
-             { label: "Барои донишҷӯён", value: announcements.filter(a=>a.audience === 'students').length, icon: GraduationCap, tone: "violet" },
+             { label: t('announcements.statTotal'), value: announcements.length, icon: Megaphone, tone: "blue" },
+             { label: t('announcements.statPinned'), value: announcements.filter((a: any) => a.is_pinned).length, icon: Pin, tone: "amber" },
+             { label: t('announcements.statForAll'), value: announcements.filter((a: any) => a.audience === 'all').length, icon: Globe, tone: "emerald" },
+             { label: t('announcements.statForStudents'), value: announcements.filter((a: any) => a.audience === 'students').length, icon: GraduationCap, tone: "violet" },
            ].map((s, i) => (
              <div key={i} className="p-5 rounded-[2rem] bg-white border border-slate-100 shadow-xl shadow-slate-200/20 flex items-center gap-5 group cursor-default">
-                <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center text-white shadow-lg", 
-                  s.tone === "blue" ? "bg-blue-500 shadow-blue-500/20" : 
-                  s.tone === "amber" ? "bg-amber-500 shadow-amber-500/20" : 
+                <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center text-white shadow-lg",
+                  s.tone === "blue" ? "bg-blue-500 shadow-blue-500/20" :
+                  s.tone === "amber" ? "bg-amber-500 shadow-amber-500/20" :
                   s.tone === "emerald" ? "bg-emerald-500 shadow-emerald-500/20" : "bg-violet-500 shadow-violet-500/20")}>
                    <s.icon className="h-5 w-5" />
                 </div>
@@ -244,17 +244,19 @@ export default function AnnouncementsPage() {
         ) : filteredAnnouncements.length === 0 ? (
           <div className="bg-white/50 backdrop-blur-xl rounded-[3rem] border border-dashed border-slate-200 py-32 text-center">
              <Megaphone className="h-16 w-16 mx-auto mb-4 text-slate-200" />
-             <p className="text-slate-400 font-black uppercase tracking-widest text-xs">Эъломия ёфт нашуд</p>
+             <p className="text-slate-400 font-black uppercase tracking-widest text-xs">{t('announcements.notFound')}</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             {filteredAnnouncements.map((a: any) => (
-              <AnnouncementCard 
-                key={a.id} 
-                a={a} 
-                canManage={canCreate} 
-                onEdit={() => openEdit(a)} 
-                onDelete={() => handleDelete(a.id)} 
+              <AnnouncementCard
+                key={a.id}
+                a={a}
+                canManage={canCreate}
+                audienceLabels={AUDIENCE_LABELS}
+                t={t}
+                onEdit={() => openEdit(a)}
+                onDelete={() => handleDelete(a.id)}
                 onView={() => setViewTarget(a)}
               />
             ))}
@@ -268,23 +270,23 @@ export default function AnnouncementsPage() {
           <div className="p-10 bg-slate-900 border-b border-white/10 flex flex-col items-center text-center gap-4 text-white">
             <div className="w-16 h-16 rounded-[24px] bg-amber-500 text-white flex items-center justify-center shadow-2xl shadow-amber-500/40 transform rotate-3"><Megaphone className="h-8 w-8" /></div>
             <div>
-              <DialogTitle className="text-lg font-black">{editTarget ? "Таҳрири Эъломия" : "Нашри Эъломияи Нав"}</DialogTitle>
-              <p className="text-[9px] font-black text-white/40 uppercase tracking-[0.2em] mt-1.5">Системаи Ахборотии Донишгоҳ</p>
+              <DialogTitle className="text-lg font-black">{editTarget ? t('announcements.editTitle') : t('announcements.createTitle')}</DialogTitle>
+              <p className="text-[9px] font-black text-white/40 uppercase tracking-[0.2em] mt-1.5">{t('announcements.systemLabel')}</p>
             </div>
           </div>
           <div className="p-8 space-y-6 bg-white">
             <div className="space-y-2.5">
-               <Label className="text-[9px] font-black uppercase text-slate-400 ml-1.5 flex items-center gap-2"><Zap className="h-3 w-3" /> Сарлавҳа *</Label>
-               <Input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} className="h-12 rounded-xl bg-slate-50 border-none font-black text-xs" placeholder="Масалан: Оғози имтиҳонҳо" />
+               <Label className="text-[9px] font-black uppercase text-slate-400 ml-1.5 flex items-center gap-2"><Zap className="h-3 w-3" /> {t('announcements.titleLabel')} *</Label>
+               <Input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} className="h-12 rounded-xl bg-slate-50 border-none font-black text-xs" placeholder={t('announcements.titlePlaceholder')} />
             </div>
             <div className="space-y-2.5">
-               <Label className="text-[9px] font-black uppercase text-slate-400 ml-1.5 flex items-center gap-2"><Star className="h-3 w-3" /> Матн *</Label>
-               <Textarea value={form.body} onChange={(e) => setForm({ ...form, body: e.target.value })} className="rounded-xl bg-slate-50 border-none font-medium text-[12px] h-32 resize-none p-4" placeholder="Мазмуни эълон..." />
+               <Label className="text-[9px] font-black uppercase text-slate-400 ml-1.5 flex items-center gap-2"><Star className="h-3 w-3" /> {t('announcements.bodyLabel')} *</Label>
+               <Textarea value={form.body} onChange={(e) => setForm({ ...form, body: e.target.value })} className="rounded-xl bg-slate-50 border-none font-medium text-[12px] h-32 resize-none p-4" placeholder={t('announcements.bodyPlaceholder')} />
             </div>
-            
+
             <div className="grid grid-cols-2 gap-6">
               <div className="space-y-2.5">
-                 <Label className="text-[9px] font-black uppercase text-slate-400 ml-1.5 flex items-center gap-2"><Users className="h-3 w-3" /> Мухотаб (Audience)</Label>
+                 <Label className="text-[9px] font-black uppercase text-slate-400 ml-1.5 flex items-center gap-2"><Users className="h-3 w-3" /> {t('announcements.audienceLabel')}</Label>
                  <Select value={form.audience} onValueChange={(v) => setForm({ ...form, audience: v })}>
                    <SelectTrigger className="h-12 rounded-xl bg-slate-50 border-none font-black text-[10px]">
                      <SelectValue />
@@ -295,17 +297,17 @@ export default function AnnouncementsPage() {
                  </Select>
               </div>
               <div className="space-y-2.5">
-                 <Label className="text-[9px] font-black uppercase text-slate-400 ml-1.5 flex items-center gap-2"><Calendar className="h-3 w-3" /> Мӯҳлат (То санаи)</Label>
+                 <Label className="text-[9px] font-black uppercase text-slate-400 ml-1.5 flex items-center gap-2"><Calendar className="h-3 w-3" /> {t('announcements.expiresLabel')}</Label>
                  <Input type="date" value={form.expires_at} onChange={(e) => setForm({ ...form, expires_at: e.target.value })} className="h-12 rounded-xl bg-slate-50 border-none font-black text-[10px]" />
               </div>
             </div>
 
             <div className="flex items-center gap-4 p-4 rounded-2xl bg-slate-50 border border-slate-100">
                <div className="flex-1">
-                  <p className="text-[11px] font-black text-slate-800">Сабт дар боло (Pin)</p>
-                  <p className="text-[9px] font-medium text-slate-400">Ин эълон дар болои рӯйхат нишон дода мешавад</p>
+                  <p className="text-[11px] font-black text-slate-800">{t('announcements.pinLabel')}</p>
+                  <p className="text-[9px] font-medium text-slate-400">{t('announcements.pinDesc')}</p>
                </div>
-               <button 
+               <button
                   onClick={() => setForm({ ...form, is_pinned: !form.is_pinned })}
                   className={cn("w-12 h-6 rounded-full transition-all flex items-center p-1", form.is_pinned ? "bg-amber-500" : "bg-slate-300")}
                >
@@ -314,13 +316,14 @@ export default function AnnouncementsPage() {
             </div>
           </div>
           <DialogFooter className="p-8 bg-slate-50 border-t border-slate-100 gap-3">
-            <Button variant="ghost" onClick={() => setDialogOpen(false)} className="h-12 px-7 rounded-xl font-black text-[9px] uppercase tracking-widest text-slate-400">Бекор кардан</Button>
+            <Button variant="ghost" onClick={() => setDialogOpen(false)} className="h-12 px-7 rounded-xl font-black text-[9px] uppercase tracking-widest text-slate-400">{t('announcements.cancelBtn')}</Button>
             <Button onClick={() => saveMutation.mutate()} disabled={saveMutation.isPending} className="h-12 px-10 rounded-xl premium-shadow font-black text-[9px] uppercase tracking-widest bg-slate-900 text-white flex-1">
-              {saveMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : (editTarget ? "Захираи тағйирот" : "Нашр ва сабт")}
+              {saveMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : (editTarget ? t('announcements.saveChanges') : t('announcements.publish'))}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
       {/* View Dialog */}
       <Dialog open={!!viewTarget} onOpenChange={(open) => !open && setViewTarget(null)}>
         <DialogContent className="max-w-2xl p-0 overflow-hidden rounded-[2.5rem] border-none shadow-2xl">
@@ -351,11 +354,11 @@ export default function AnnouncementsPage() {
                   </Avatar>
                   <div>
                     <p className="text-[10px] font-black text-slate-900 leading-none">{viewTarget.author?.last_name} {viewTarget.author?.first_name}</p>
-                    <p className="text-[8px] font-bold text-slate-400 uppercase tracking-tight mt-1">Муаллиф</p>
+                    <p className="text-[8px] font-bold text-slate-400 uppercase tracking-tight mt-1">{t('announcements.author')}</p>
                   </div>
                 </div>
                 <Button variant="ghost" onClick={() => setViewTarget(null)} className="h-10 px-6 rounded-xl font-black text-[10px] uppercase tracking-widest text-slate-500">
-                  Пӯшидан
+                  {t('common.close')}
                 </Button>
               </div>
             </>
@@ -366,32 +369,40 @@ export default function AnnouncementsPage() {
   );
 }
 
-function AnnouncementCard({ a, canManage, onEdit, onDelete, onView }: { a: any, canManage: boolean, onEdit: () => void, onDelete: () => void, onView: () => void }) {
+function AnnouncementCard({ a, canManage, audienceLabels, t, onEdit, onDelete, onView }: {
+  a: any;
+  canManage: boolean;
+  audienceLabels: Record<string, string>;
+  t: (key: string, opts?: any) => string;
+  onEdit: () => void;
+  onDelete: () => void;
+  onView: () => void;
+}) {
   const isExpired = a.expires_at && new Date(a.expires_at) < new Date();
   const AudienceIcon = AUDIENCE_ICONS[a.audience] || Globe;
   const tone = AUDIENCE_COLORS[a.audience] || "slate";
   const authorInitials = initials(a.author?.last_name, a.author?.first_name);
 
   return (
-    <div 
+    <div
       onClick={onView}
       className={cn(
       "group relative flex flex-col rounded-[2.5rem] bg-white border border-slate-100 shadow-xl shadow-slate-200/20 transition-all duration-500 hover:shadow-2xl hover:shadow-primary/5 hover:border-primary/20 cursor-pointer",
       a.is_pinned && "border-amber-200 bg-amber-50/10",
       isExpired && "opacity-60 grayscale-[0.5]"
     )}>
-      
+
       {/* Pinned Accent */}
       {a.is_pinned && (
         <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-4 py-1 rounded-full bg-amber-500 text-white text-[8px] font-black uppercase tracking-[0.2em] shadow-lg flex items-center gap-2">
-          <Pin className="h-3 w-3" /> Сабтшуда
+          <Pin className="h-3 w-3" /> {t('announcements.pinned')}
         </div>
       )}
 
       <div className="p-8 flex-1">
          <div className="flex items-center justify-between mb-6">
             <SmartBadge variant={tone as any} className="text-[8px] font-black tracking-widest px-3 py-1 uppercase gap-1.5 border-none">
-               <AudienceIcon className="h-3 w-3" /> {AUDIENCE_LABELS[a.audience]}
+               <AudienceIcon className="h-3 w-3" /> {audienceLabels[a.audience]}
             </SmartBadge>
             <span className="text-[10px] font-black text-slate-300 flex items-center gap-1.5 uppercase">
                <Clock className="h-3 w-3" /> {new Date(a.created_at).toLocaleDateString()}
@@ -410,7 +421,7 @@ function AnnouncementCard({ a, canManage, onEdit, onDelete, onView }: { a: any, 
                </Avatar>
                <div>
                   <p className="text-[10px] font-black text-slate-900 leading-none">{a.author?.last_name} {a.author?.first_name}</p>
-                  <p className="text-[8px] font-bold text-slate-400 uppercase tracking-tight mt-1">Маъмурият</p>
+                  <p className="text-[8px] font-bold text-slate-400 uppercase tracking-tight mt-1">{t('announcements.administration')}</p>
                </div>
             </div>
 

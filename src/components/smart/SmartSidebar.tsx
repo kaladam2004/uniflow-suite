@@ -2,13 +2,16 @@ import { LucideIcon } from "lucide-react";
 import { NavLink, useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import i18n from "@/i18n";
 
 export interface SmartSidebarItem {
   to: string;
   label: string;
+  labelRu?: string;
   icon: LucideIcon;
   end?: boolean;
   group?: string;
+  groupRu?: string;
 }
 
 interface SmartSidebarProps {
@@ -37,12 +40,17 @@ export function SmartSidebar({
     .slice(0, 2)
     .toUpperCase();
 
-  const groups: { name: string | null; items: SmartSidebarItem[] }[] = [];
+  const isRu = i18n.language === "ru";
+
+  const groups: { name: string | null; displayName: string | null; items: SmartSidebarItem[] }[] = [];
   for (const item of items) {
     const key = item.group ?? null;
     const existing = groups.find((g) => g.name === key);
     if (existing) existing.items.push(item);
-    else groups.push({ name: key, items: [item] });
+    else {
+      const displayName = key ? (isRu ? (item.groupRu ?? key) : key) : null;
+      groups.push({ name: key, displayName, items: [item] });
+    }
   }
 
   return (
@@ -128,12 +136,12 @@ export function SmartSidebar({
         <nav className="flex-1 overflow-y-auto px-3 pt-2 pb-4 space-y-0.5 custom-scrollbar">
           {groups.map((g, idx) => (
             <div key={idx} className={cn("mb-1", idx > 0 && "mt-4")}>
-              {g.name && !isCollapsed && (
+              {g.displayName && !isCollapsed && (
                 <p
                   className="px-3 pb-1.5 pt-2 text-[9.5px] font-black uppercase tracking-[0.25em]"
                   style={{ color: "hsl(220 20% 60%)" }}
                 >
-                  {g.name}
+                  {g.displayName}
                 </p>
               )}
               <div className="space-y-0.5">
@@ -179,7 +187,7 @@ export function SmartSidebar({
                             color: active ? "white" : "hsl(220 30% 30%)",
                           }}
                         >
-                          {item.label}
+                          {isRu ? (item.labelRu ?? item.label) : item.label}
                         </span>
                       )}
                     </NavLink>
@@ -190,7 +198,7 @@ export function SmartSidebar({
                       <Tooltip key={item.to}>
                         <TooltipTrigger asChild>{link}</TooltipTrigger>
                         <TooltipContent side="right" className="text-[11px] font-semibold">
-                          {item.label}
+                          {isRu ? (item.labelRu ?? item.label) : item.label}
                         </TooltipContent>
                       </Tooltip>
                     );

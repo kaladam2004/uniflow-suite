@@ -1,5 +1,6 @@
 import { confirmDialog } from "@/lib/confirmDialog";
 import { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -28,6 +29,7 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 
 export default function StudentQuizPlayPage() {
+  const { t } = useTranslation();
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -77,7 +79,7 @@ export default function StudentQuizPlayPage() {
         .eq("user_id", user.id)
         .maybeSingle();
       if (!student) {
-        toast.error("Профили донишҷӯ ёфт нашуд");
+        toast.error(t('studentQuiz.profileNotFound'));
         return;
       }
       const { data: existing } = await supabase
@@ -162,7 +164,7 @@ export default function StudentQuizPlayPage() {
       if (data?.error) throw new Error(data.error);
 
       setResult(data);
-      toast.success("Натиҷа санҷида шуд");
+      toast.success(t('studentQuiz.resultChecked'));
     } catch (e: any) {
       toast.error(e.message);
     } finally {
@@ -318,8 +320,8 @@ function QuestionInput({
     return (
       <div className="grid grid-cols-2 gap-3">
         {[
-          { val: true, label: "Дуруст", icon: "✓" },
-          { val: false, label: "Нодуруст", icon: "✗" },
+          { val: true, label: t('studentQuiz.correct'), icon: "✓" },
+          { val: false, label: t('studentQuiz.incorrect'), icon: "✗" },
         ].map((o) => (
           <label
             key={String(o.val)}

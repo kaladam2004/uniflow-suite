@@ -14,10 +14,12 @@ import { PremiumCard } from "@/components/ui/PremiumCard";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useTranslation } from "react-i18next";
 
 export default function RectorDashboard() {
   const { profile, user } = useAuth();
   const navigate = useNavigate();
+  const { t } = useTranslation();
 
   const { data: semester } = useQuery({
     queryKey: ["rector-semester"],
@@ -43,7 +45,7 @@ export default function RectorDashboard() {
         supabase.from("student_contracts").select("id", { count: "exact", head: true }).neq("status", "paid"),
         supabase.from("student_contracts").select("balance_amount"),
       ]);
-      
+
       const totalBalance = (balanceData.data ?? []).reduce((acc, curr) => acc + (Number(curr.balance_amount) || 0), 0);
 
       return {
@@ -130,17 +132,17 @@ export default function RectorDashboard() {
           <div className="space-y-4">
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-indigo-500/30 bg-indigo-500/10">
               <Activity className="h-3.5 w-3.5 text-emerald-400 animate-pulse" />
-              <span className="text-[11px] font-black text-indigo-300 uppercase tracking-[0.25em]">Rectorate Control Center</span>
+              <span className="text-[11px] font-black text-indigo-300 uppercase tracking-[0.25em]">{t('rector.portal')}</span>
             </div>
             <h1 className="text-4xl font-black tracking-tight leading-none">
-              {profile?.first_name ? `Хуш омадед, ${profile.first_name}` : "Ректорат"}
+              {profile?.first_name ? t('common.greeting', { name: profile.first_name }) : t('dashboard.welcome')}
             </h1>
-            <p className="text-slate-400 text-sm max-w-md">Мудирияти стратегии донишгоҳ — назорат, таҳлил ва идоракунии комил.</p>
+            <p className="text-slate-400 text-sm max-w-md">{t('rector.subtitle')}</p>
             <div className="flex flex-wrap gap-3 pt-1">
               {[
-                { l: "GPA", v: totalAvgGpa || "0.0", c: "#818cf8" },
-                { l: "МУВАФФАҚИЯТ", v: `${overallPassRate}%`, c: "#34d399" },
-                { l: "ХАТАРҲО", v: counts?.riskAlerts ?? 0, c: "#f87171" },
+                { l: t('rector.gpaLabel'), v: totalAvgGpa || "0.0", c: "#818cf8" },
+                { l: t('rector.qualityLabel'), v: `${overallPassRate}%`, c: "#34d399" },
+                { l: t('rector.riskLabel'), v: counts?.riskAlerts ?? 0, c: "#f87171" },
               ].map((m, i) => (
                 <div key={i} className="flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-white/5 border border-white/10">
                   <div className="w-2 h-2 rounded-full animate-pulse" style={{ backgroundColor: m.c }} />
@@ -156,12 +158,12 @@ export default function RectorDashboard() {
             <Button asChild className="h-12 px-8 rounded-2xl font-black gap-2"
               style={{ background: "linear-gradient(135deg, #6366f1, #8b5cf6)" }}>
               <Link to="/rector/performance">
-                <BarChart3 className="h-4 w-4" /> ГУЗОРИШҲО
+                <BarChart3 className="h-4 w-4" /> {t('rector.reportsBtn')}
               </Link>
             </Button>
             <Button asChild variant="outline" className="h-12 px-8 rounded-2xl font-black bg-white/5 border-white/20 text-white hover:bg-white/10">
               <Link to="/rector/faculties">
-                <Building2 className="h-4 w-4 mr-2" /> ФАКУЛТЕТҲО
+                <Building2 className="h-4 w-4 mr-2" /> {t('rector.facultiesBtn')}
               </Link>
             </Button>
           </div>
@@ -177,20 +179,20 @@ export default function RectorDashboard() {
                    <div className="w-10 h-10 rounded-xl bg-primary text-white flex items-center justify-center shadow-lg shadow-primary/20">
                       <Building2 className="h-5 w-5" />
                    </div>
-                   <h3 className="text-xl font-black tracking-tight">Нишондиҳандаҳои факултетҳо</h3>
+                   <h3 className="text-xl font-black tracking-tight">{t('rector.facultyPerf')}</h3>
                 </div>
                 <Button variant="ghost" asChild className="font-black text-xs uppercase tracking-widest text-primary hover:bg-primary/5 px-6 rounded-xl">
-                 <Link to="/rector/results">Тафсилот <ChevronRight className="ml-2 h-4 w-4" /></Link>
+                 <Link to="/rector/results">{t('rector.details')} <ChevronRight className="ml-2 h-4 w-4" /></Link>
               </Button>
              </div>
              <div className="overflow-x-auto">
                 <table className="w-full">
                    <thead>
                       <tr className="bg-slate-50/50">
-                         <th className="py-5 px-8 text-left text-[10px] font-black uppercase tracking-widest text-slate-400">Факултет</th>
-                         <th className="py-5 text-center text-[10px] font-black uppercase tracking-widest text-slate-400">GPA</th>
-                         <th className="py-5 text-center text-[10px] font-black uppercase tracking-widest text-slate-400">Сифат</th>
-                         <th className="py-5 px-8 text-right text-[10px] font-black uppercase tracking-widest text-slate-400">Хатар</th>
+                         <th className="py-5 px-8 text-left text-[10px] font-black uppercase tracking-widest text-slate-400">{t('rector.tableFaculty')}</th>
+                         <th className="py-5 text-center text-[10px] font-black uppercase tracking-widest text-slate-400">{t('rector.tableGpa')}</th>
+                         <th className="py-5 text-center text-[10px] font-black uppercase tracking-widest text-slate-400">{t('rector.tableQuality')}</th>
+                         <th className="py-5 px-8 text-right text-[10px] font-black uppercase tracking-widest text-slate-400">{t('rector.tableRisk')}</th>
                       </tr>
                    </thead>
                    <tbody className="divide-y divide-slate-50">
@@ -199,7 +201,7 @@ export default function RectorDashboard() {
                             <td className="py-5 px-8">
                                <div className="flex flex-col">
                                   <span className="font-bold text-slate-800 text-sm group-hover:text-primary transition-colors">{f.name}</span>
-                                  <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{f.students} донишҷӯ</span>
+                                  <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{f.students} {t('rector.studentsCount')}</span>
                                </div>
                             </td>
                             <td className="py-5 text-center font-black text-indigo-600">{f.avgGpa || "—"}</td>
@@ -232,12 +234,12 @@ export default function RectorDashboard() {
                       <div className="p-3 bg-white/10 rounded-2xl">
                          <Target className="h-6 w-6 text-primary" />
                       </div>
-                      <h4 className="text-xl font-black">Стратегия 2026</h4>
+                      <h4 className="text-xl font-black">{t('rector.strategy2026Title')}</h4>
                    </div>
                    <p className="text-white/60 text-sm leading-relaxed">
-                      Мониторинги нақшаҳои таълимӣ ва рушди кадрӣ дар соли ҷорӣ.
+                      {t('rector.strategy2026Desc')}
                    </p>
-                   <Button variant="outline" className="w-full border-white/10 hover:bg-white/10 text-white font-black rounded-xl">БИНЕД</Button>
+                   <Button variant="outline" className="w-full border-white/10 hover:bg-white/10 text-white font-black rounded-xl">{t('rector.viewBtn')}</Button>
                 </div>
              </PremiumCard>
 
@@ -248,12 +250,12 @@ export default function RectorDashboard() {
                       <div className="p-3 bg-white/10 rounded-2xl">
                          <Sparkles className="h-6 w-6 text-white" />
                       </div>
-                      <h4 className="text-xl font-black">AI Insights</h4>
+                      <h4 className="text-xl font-black">{t('rector.aiInsightsTitle')}</h4>
                    </div>
                    <p className="text-white/80 text-sm leading-relaxed">
-                      AI тавсияҳои стратегиро барои беҳтар кардани сифати таълим омода кард.
+                      {t('rector.aiInsightsDesc')}
                    </p>
-                   <Button className="w-full bg-white text-primary hover:bg-white/90 font-black rounded-xl">ТАҲЛИЛ</Button>
+                   <Button className="w-full bg-white text-primary hover:bg-white/90 font-black rounded-xl">{t('rector.analysisBtn')}</Button>
                 </div>
              </PremiumCard>
           </div>
@@ -266,21 +268,21 @@ export default function RectorDashboard() {
                  <div className="w-10 h-10 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center">
                     <Zap className="h-5 w-5" />
                  </div>
-                 <h3 className="text-xl font-black tracking-tight">Амалҳо</h3>
+                 <h3 className="text-xl font-black tracking-tight">{t('dashboard.quickActions')}</h3>
               </div>
               <div className="space-y-3">
-                 <QuickLink label="Сохтори донишгоҳ" icon={Building2} href="/rector/faculties" color="blue" />
-                 <QuickLink label="Гузоришҳо ва экспорт" icon={BarChart3} href="/rector/performance" color="violet" />
-                 <QuickLink label="Кадрҳо ва штат" icon={Users} href="/rector/staff" color="emerald" />
-                 <QuickLink label="Фармонҳо" icon={FileText} href="/rector/orders" color="rose" />
-                 <QuickLink label="Нақшаи таълим" icon={GraduationCap} href="/rector/curriculum" color="amber" />
-                 <QuickLink label="Танзимот" icon={History} href="/rector/settings" color="slate" />
+                 <QuickLink label={t('rector.orgStructure')} icon={Building2} href="/rector/faculties" color="blue" />
+                 <QuickLink label={t('rector.reportsExport')} icon={BarChart3} href="/rector/performance" color="violet" />
+                 <QuickLink label={t('rector.staff')} icon={Users} href="/rector/staff" color="emerald" />
+                 <QuickLink label={t('rector.ordersLink')} icon={FileText} href="/rector/orders" color="rose" />
+                 <QuickLink label={t('rector.curriculum')} icon={GraduationCap} href="/rector/curriculum" color="amber" />
+                 <QuickLink label={t('rector.settings')} icon={History} href="/rector/settings" color="slate" />
               </div>
            </PremiumCard>
 
            <PremiumCard className="p-8 border-none shadow-2xl bg-gradient-to-br from-indigo-50 to-white">
               <div className="flex items-center justify-between mb-6">
-                 <h4 className="font-black text-slate-900">Фармонҳо</h4>
+                 <h4 className="font-black text-slate-900">{t('rector.orders')}</h4>
                  <Badge className="bg-primary text-white rounded-lg font-black">{decrees.length}</Badge>
               </div>
               <div className="space-y-4">
@@ -304,7 +306,7 @@ export default function RectorDashboard() {
                  )}
               </div>
               <Button variant="ghost" className="w-full mt-6 font-black text-xs uppercase tracking-widest text-slate-400 hover:text-primary" onClick={() => navigate("/rector/orders")}>
-                 ҲАМАИ ФАРМОНҲО
+                 {t('rector.allOrders')}
               </Button>
            </PremiumCard>
         </div>
@@ -315,7 +317,7 @@ export default function RectorDashboard() {
 
 function QuickLink({ label, icon: Icon, href, color }: any) {
   return (
-    <Link 
+    <Link
       to={href}
       className="w-full flex items-center justify-between p-4 rounded-2xl bg-slate-50 hover:bg-white hover:shadow-xl hover:shadow-slate-200/50 transition-all group border border-transparent hover:border-slate-100"
     >

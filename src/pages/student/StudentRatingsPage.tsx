@@ -3,14 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 import { TrendingUp, Lock, Info } from "lucide-react";
 import { cn } from "@/lib/utils";
-
-const scoreAccent = (s: number | null) => {
-  if (s === null) return "nx-accent-indigo";
-  if (s === -1) return "nx-accent-rose";
-  if (s >= 76) return "nx-accent-emerald";
-  if (s >= 50) return "nx-accent-amber";
-  return "nx-accent-rose";
-};
+import { useTranslation } from "react-i18next";
 
 const scoreColor = (s: number | null) => {
   if (s === null || s === undefined) return "hsl(var(--nx-t4))";
@@ -21,6 +14,7 @@ const scoreColor = (s: number | null) => {
 };
 
 export default function StudentRatingsPage() {
+  const { t } = useTranslation();
   const { user } = useAuth();
 
   const { data: student } = useQuery({
@@ -62,10 +56,10 @@ export default function StudentRatingsPage() {
         </div>
         <div>
           <p className="text-fluid-lg font-black tracking-tight" style={{ color: "hsl(var(--foreground))" }}>
-            Рейтинги ман
+            {t('studentRatings.title')}
           </p>
           <p className="text-[12px]" style={{ color: "hsl(var(--muted-foreground))" }}>
-            Баҳоҳои R1 ва R2 аз омӯзгорон
+            {t('studentRatings.subtitle')}
           </p>
         </div>
       </div>
@@ -79,11 +73,9 @@ export default function StudentRatingsPage() {
           <Info className="h-3.5 w-3.5" style={{ color: "hsl(var(--nx-indigo))" }} />
         </div>
         <div>
-          <p className="text-[12px] font-bold mb-1" style={{ color: "hsl(var(--nx-t2))" }}>Чӣ тавр ҳисоб мешавад?</p>
+          <p className="text-[12px] font-bold mb-1" style={{ color: "hsl(var(--nx-t2))" }}>{t('studentRatings.howCalc')}</p>
           <p className="text-[11px] leading-relaxed" style={{ color: "hsl(var(--nx-t3))" }}>
-            Баҳои нихоӣ = (R1 + R2) / 4 − 1 + Имтиҳон / 2 + 1.
-            Барои гузаштан баҳои нихоӣ бояд ≥ 50 бошад.{" "}
-            <span className="font-bold" style={{ color: "hsl(var(--nx-rose))" }}>NB</span> — набудани иҷозат ба имтиҳон.
+            {t('studentRatings.formula')}
           </p>
         </div>
       </div>
@@ -98,9 +90,9 @@ export default function StudentRatingsPage() {
       ) : items.length === 0 ? (
         <div className="nx-card p-14 flex flex-col items-center justify-center gap-3">
           <TrendingUp className="h-10 w-10 opacity-20" style={{ color: "hsl(var(--nx-t3))" }} />
-          <p className="text-sm font-semibold" style={{ color: "hsl(var(--nx-t2))" }}>Рейтинг нест</p>
+          <p className="text-sm font-semibold" style={{ color: "hsl(var(--nx-t2))" }}>{t('studentRatings.empty')}</p>
           <p className="text-xs text-center" style={{ color: "hsl(var(--nx-t4))" }}>
-            Рейтингҳои шумо пас аз баҳогузории омӯзгор нишон дода мешаванд.
+            {t('studentRatings.emptyDesc')}
           </p>
         </div>
       ) : (
@@ -151,7 +143,7 @@ export default function StudentRatingsPage() {
                 <div>
                   <div className="flex justify-between items-center mb-1.5">
                     <span className="text-[10px] font-semibold uppercase tracking-widest" style={{ color: "hsl(var(--nx-t4))" }}>
-                      Маҷмӯъ
+                      {t('studentRatings.total')}
                     </span>
                     <span className="text-[11px] font-bold" style={{ color: "hsl(var(--nx-t2))" }}>
                       {isNB ? "—" : `${sum} / 200`}

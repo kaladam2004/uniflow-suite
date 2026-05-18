@@ -13,10 +13,12 @@ import {
   Clock, ArrowUpRight, ShieldAlert, Zap, BookOpen, Activity
 } from "lucide-react";
 import { motion } from "framer-motion";
+import { useTranslation } from "react-i18next";
 
 export default function ViceDeanDashboardPage() {
   const { roles, profile } = useAuth();
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const facultyId = roles.find((r) => r.role === "vice_dean" || r.role === "dean")?.faculty_id;
 
   const { data: faculty, isLoading: facLoading } = useQuery({
@@ -70,21 +72,21 @@ export default function ViceDeanDashboardPage() {
   if (!facultyId && !facLoading) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
-        <PremiumCard title="Дастрасӣ маҳдуд аст" icon={ShieldAlert} className="max-w-md text-center p-12 border-none shadow-2xl">
+        <PremiumCard title={t('viceDean.noFaculty')} icon={ShieldAlert} className="max-w-md text-center p-12 border-none shadow-2xl">
           <p className="text-slate-500 font-medium mb-8 leading-relaxed">
-            Шумо ҳамчун муовини декан ворид шудед, вале ягон факултет ба профили шумо вобаста нашудааст.
+            {t('viceDean.noFacultyDesc')}
           </p>
-          <Button onClick={() => navigate("/")} variant="outline" className="h-12 w-full rounded-2xl font-black border-2">БА САҲИФАИ АСОСӢ</Button>
+          <Button onClick={() => navigate("/")} variant="outline" className="h-12 w-full rounded-2xl font-black border-2">{t('viceDean.homeBtn')}</Button>
         </PremiumCard>
       </div>
     );
   }
 
   const tacticalStats = [
-    { label: "Интизорӣ", value: stats?.pendingContracts, icon: Clock, color: "amber", sub: "Шартномаҳо" },
-    { label: "Қарзи умумӣ", value: stats?.totalDebt != null ? `${(stats.totalDebt / 1000).toFixed(1)}k` : "—", icon: Wallet, color: "indigo", sub: "Бақия (TJS)" },
-    { label: "Донишҷӯён", value: stats?.totalStudents, icon: Users2, color: "blue", sub: "Контингент" },
-    { label: "Иштирок", value: stats?.attendanceRate, icon: Activity, color: "emerald", sub: "Давомот" },
+    { label: t('viceDean.statPending'), value: stats?.pendingContracts, icon: Clock, color: "amber", sub: t('viceDean.statPendingSub') },
+    { label: t('viceDean.statDebt'), value: stats?.totalDebt != null ? `${(stats.totalDebt / 1000).toFixed(1)}k` : "—", icon: Wallet, color: "indigo", sub: t('viceDean.statDebtSub') },
+    { label: t('viceDean.statStudents'), value: stats?.totalStudents, icon: Users2, color: "blue", sub: t('viceDean.statStudentsSub') },
+    { label: t('viceDean.statAttendance'), value: stats?.attendanceRate, icon: Activity, color: "emerald", sub: t('viceDean.statAttendanceSub') },
   ];
 
   return (
@@ -94,21 +96,21 @@ export default function ViceDeanDashboardPage() {
         <div className="space-y-3">
           <div className="flex items-center gap-3">
              <div className="h-1 w-10 bg-indigo-600 rounded-full" />
-             <span className="text-[10px] font-black text-indigo-600 uppercase tracking-[0.4em]">Tactical Operations Command</span>
+             <span className="text-[10px] font-black text-indigo-600 uppercase tracking-[0.4em]">{t('viceDean.portal')}</span>
           </div>
           <h1 className="text-4xl lg:text-5xl font-black text-slate-900 tracking-tight leading-none">
-            {faculty?.name_tg || "Панели муовин"}
+            {faculty?.name_tg || t('viceDean.defaultTitle')}
           </h1>
           <div className="flex items-center gap-3 text-slate-400 font-bold text-lg">
              <span className="px-3 py-1 bg-indigo-50 text-indigo-600 rounded-lg text-xs font-black uppercase tracking-widest">{faculty?.code}</span>
-             <span className="truncate max-w-[400px]">Муовини декан</span>
+             <span className="truncate max-w-[400px]">{t('viceDean.viceDeanLabel')}</span>
           </div>
         </div>
 
         <div className="flex items-center gap-4 bg-white/60 backdrop-blur-xl p-3 rounded-[30px] border border-white/40 shadow-2xl shadow-slate-200/50">
            <div className="px-5 border-r border-slate-100 hidden sm:block">
-              <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1">Назорат</p>
-              <p className="text-xs font-black text-slate-800 uppercase tracking-tight">Оперативӣ</p>
+              <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1">{t('viceDean.controlLabel')}</p>
+              <p className="text-xs font-black text-slate-800 uppercase tracking-tight">{t('viceDean.operativeLabel')}</p>
            </div>
            <div className="flex gap-3">
               <Button size="icon" onClick={() => navigate("/vice-dean/approvals")} className="h-12 w-12 rounded-2xl bg-indigo-600 hover:bg-indigo-700 shadow-lg shadow-indigo-600/20 relative group transition-all">
@@ -169,10 +171,10 @@ export default function ViceDeanDashboardPage() {
                  <div className="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-lg shadow-indigo-600/20">
                     <Inbox className="h-5 w-5" />
                  </div>
-                 Тасдиқҳои фаврӣ
+                 {t('viceDean.urgentApprovals')}
               </h2>
               <Button variant="ghost" onClick={() => navigate("/vice-dean/approvals")} className="font-black text-[10px] uppercase tracking-[0.2em] text-indigo-600 hover:bg-indigo-50 px-6 rounded-xl">
-                 ҲАМААШ <ChevronRight className="ml-2 h-4 w-4" />
+                 {t('viceDean.viewAll')} <ChevronRight className="ml-2 h-4 w-4" />
               </Button>
            </div>
 
@@ -181,17 +183,17 @@ export default function ViceDeanDashboardPage() {
                  <table className="w-full">
                     <thead>
                        <tr className="bg-slate-50/50">
-                          <th className="py-5 px-8 text-left text-[10px] font-black uppercase tracking-widest text-slate-400">Донишҷӯ</th>
-                          <th className="py-5 text-left text-[10px] font-black uppercase tracking-widest text-slate-400">Гурӯҳ</th>
-                          <th className="py-5 text-right text-[10px] font-black uppercase tracking-widest text-slate-400">Маблағ</th>
-                          <th className="py-5 px-8 text-right text-[10px] font-black uppercase tracking-widest text-slate-400">Ҳолат</th>
+                          <th className="py-5 px-8 text-left text-[10px] font-black uppercase tracking-widest text-slate-400">{t('viceDean.tableStudent')}</th>
+                          <th className="py-5 text-left text-[10px] font-black uppercase tracking-widest text-slate-400">{t('viceDean.tableGroup')}</th>
+                          <th className="py-5 text-right text-[10px] font-black uppercase tracking-widest text-slate-400">{t('viceDean.tableAmount')}</th>
+                          <th className="py-5 px-8 text-right text-[10px] font-black uppercase tracking-widest text-slate-400">{t('viceDean.tableStatus')}</th>
                        </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-50">
                        {statsLoading ? (
                           Array.from({ length: 5 }).map((_, i) => <tr key={i}><td colSpan={4} className="p-6"><Skeleton className="h-6 w-full" /></td></tr>)
                        ) : stats?.recentPending.length === 0 ? (
-                          <tr><td colSpan={4} className="py-20 text-center text-slate-400 italic text-sm">Тасдиқи интизорӣ нест</td></tr>
+                          <tr><td colSpan={4} className="py-20 text-center text-slate-400 italic text-sm">{t('viceDean.noPending')}</td></tr>
                        ) : (
                           stats?.recentPending.map((r: any) => (
                              <tr key={r.id} className="group hover:bg-slate-50/80 transition-all cursor-pointer" onClick={() => navigate("/vice-dean/approvals")}>
@@ -204,7 +206,7 @@ export default function ViceDeanDashboardPage() {
                                          <p className="font-bold text-slate-900 text-sm group-hover:text-indigo-600 transition-colors">
                                             {r.student?.profile?.last_name} {r.student?.profile?.first_name}
                                          </p>
-                                         <p className="text-[10px] font-bold text-slate-400 uppercase tracking-tight mt-0.5">{r.contract_number || "Бидуни рақам"}</p>
+                                         <p className="text-[10px] font-bold text-slate-400 uppercase tracking-tight mt-0.5">{r.contract_number || t('viceDean.noNumber')}</p>
                                       </div>
                                    </div>
                                 </td>
@@ -215,7 +217,7 @@ export default function ViceDeanDashboardPage() {
                                    {Number(r.amount).toLocaleString()}
                                 </td>
                                 <td className="py-5 px-8 text-right">
-                                   <Badge className="bg-amber-50 text-amber-600 border-none font-black text-[9px] uppercase tracking-widest px-3 py-1">Интизорӣ</Badge>
+                                   <Badge className="bg-amber-50 text-amber-600 border-none font-black text-[9px] uppercase tracking-widest px-3 py-1">{t('viceDean.statusPending')}</Badge>
                                 </td>
                              </tr>
                           ))
@@ -230,9 +232,9 @@ export default function ViceDeanDashboardPage() {
         <div className="space-y-6">
            <div className="flex items-center gap-3 px-2">
               <ShieldAlert className="h-6 w-6 text-rose-500" />
-              <h2 className="text-2xl font-black text-slate-800">Мониторинг</h2>
+              <h2 className="text-2xl font-black text-slate-800">{t('viceDean.monitoring')}</h2>
            </div>
-           
+
            <div className="space-y-4">
               <PremiumCard className="bg-slate-900 text-white border-none shadow-2xl p-8 relative overflow-hidden group cursor-pointer" onClick={() => navigate("/vice-dean/at-risk")}>
                  <div className="absolute top-0 right-0 w-32 h-32 bg-rose-500/20 rounded-full blur-2xl transition-transform group-hover:scale-150 duration-700" />
@@ -243,7 +245,7 @@ export default function ViceDeanDashboardPage() {
                        </div>
                        <ArrowUpRight className="h-5 w-5 text-white/20 group-hover:text-white transition-colors" />
                     </div>
-                    <p className="text-[10px] font-black text-white/40 uppercase tracking-widest">Донишҷӯёни дар хатар</p>
+                    <p className="text-[10px] font-black text-white/40 uppercase tracking-widest">{t('viceDean.atRiskStudents')}</p>
                     <h3 className="text-5xl font-black mt-2 tabular-nums">{stats?.riskAlerts ?? 0}</h3>
                     <div className="mt-6 h-1.5 w-full bg-white/10 rounded-full overflow-hidden">
                        <motion.div initial={{ width: 0 }} animate={{ width: `${Math.min((stats?.riskAlerts || 0) * 10, 100)}%` }} className="h-full bg-rose-500" />
@@ -252,9 +254,9 @@ export default function ViceDeanDashboardPage() {
               </PremiumCard>
 
               <div className="grid grid-cols-1 gap-4">
-                 <QuickCard label="Нишондиҳандаи миёна" value="92.8%" icon={TrendingUp} color="indigo" onClick={() => navigate("/vice-dean/performance")} />
-                 <QuickCard label="Гурӯҳҳои фаъол" value={stats?.totalGroups} icon={Users2} color="slate" onClick={() => navigate("/vice-dean/groups")} />
-                 <QuickCard label="Давомоти умумӣ" value={stats?.attendanceRate} icon={Activity} color="emerald" onClick={() => navigate("/vice-dean/attendance")} />
+                 <QuickCard label={t('viceDean.avgIndicator')} value="92.8%" icon={TrendingUp} color="indigo" onClick={() => navigate("/vice-dean/performance")} />
+                 <QuickCard label={t('viceDean.activeGroups')} value={stats?.totalGroups} icon={Users2} color="slate" onClick={() => navigate("/vice-dean/groups")} />
+                 <QuickCard label={t('viceDean.totalAttendance')} value={stats?.attendanceRate} icon={Activity} color="emerald" onClick={() => navigate("/vice-dean/attendance")} />
               </div>
 
               <PremiumCard className="bg-indigo-600 text-white border-none shadow-2xl p-8 text-center relative overflow-hidden group">
@@ -263,10 +265,10 @@ export default function ViceDeanDashboardPage() {
                     <div className="w-16 h-16 rounded-[25px] bg-white/20 backdrop-blur-md flex items-center justify-center mb-6 border border-white/20 shadow-xl group-hover:scale-110 transition-all">
                        <Sparkles className="h-8 w-8 text-white" />
                     </div>
-                    <h4 className="text-xl font-black mb-1">AI Tactical Hub</h4>
-                    <p className="text-white/60 text-[10px] font-bold uppercase tracking-widest mb-8">Data-Driven Insights</p>
+                    <h4 className="text-xl font-black mb-1">{t('viceDean.aiTacticalHub')}</h4>
+                    <p className="text-white/60 text-[10px] font-bold uppercase tracking-widest mb-8">{t('viceDean.aiTacticalSub')}</p>
                     <Button asChild className="w-full h-12 bg-white text-indigo-600 hover:bg-white/90 rounded-2xl font-black text-xs tracking-widest uppercase">
-                       <Link to="/vice-dean/ai-assistant">ТАҲЛИЛИ AI</Link>
+                       <Link to="/vice-dean/ai-assistant">{t('viceDean.aiAnalysisBtn')}</Link>
                     </Button>
                  </div>
               </PremiumCard>
@@ -279,7 +281,7 @@ export default function ViceDeanDashboardPage() {
 
 function QuickCard({ label, value, icon: Icon, color, onClick }: any) {
   return (
-    <PremiumCard 
+    <PremiumCard
       onClick={onClick}
       className={cn(
         "p-5 border-none shadow-xl transition-all cursor-pointer hover:shadow-2xl hover:-translate-y-1 group flex items-center justify-between",

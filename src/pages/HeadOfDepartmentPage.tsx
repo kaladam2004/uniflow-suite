@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -27,6 +28,7 @@ import { initials, cn } from "@/lib/utils";
 import { useNavigate } from "react-router-dom";
 
 export default function HeadOfDepartmentPage() {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const navigate = useNavigate();
   const qc = useQueryClient();
@@ -73,7 +75,7 @@ export default function HeadOfDepartmentPage() {
       ]);
 
       const profilesMap = new Map((profilesRes.data ?? []).map((p: any) => [p.user_id, p]));
-      const tpMap = new Map((tpRes.data ?? []).map((t: any) => [t.user_id, t]));
+      const tpMap = new Map((tpRes.data ?? []).map((tp: any) => [tp.user_id, tp]));
       return userIds.map(uid => ({
         user_id: uid,
         ...(tpMap.get(uid) ?? {}),
@@ -85,7 +87,7 @@ export default function HeadOfDepartmentPage() {
 
   // Stable teacher IDs — included in dependent query keys to avoid stale closures
   const teacherIds = useMemo(
-    () => teachers.map((t: any) => t.user_id).filter(Boolean) as string[],
+    () => teachers.map((tr: any) => tr.user_id).filter(Boolean) as string[],
     [teachers]
   );
   const teacherIdsKey = teacherIds.join(",");
@@ -228,7 +230,7 @@ export default function HeadOfDepartmentPage() {
       qc.invalidateQueries({ queryKey: ["head-loads"] });
       setAssignDialog(false);
       setForm({ teacher_id: "", subject_id: "", group_id: "", semester_id: "", hours_per_week: "2" });
-      toast.success("Юклама таъин шуд");
+      toast.success(t('hodPortal.toastAssigned'));
     },
     onError: (e: any) => toast.error(e.message),
   });
@@ -238,8 +240,8 @@ export default function HeadOfDepartmentPage() {
       const { error } = await supabase.from("teacher_loads").update({ deleted_at: new Date().toISOString() }).eq("id", id);
       if (error) throw error;
     },
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["head-loads"] }); toast.success("Юклама бардошта шуд"); },
-    onError: () => toast.error("Хато"),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["head-loads"] }); toast.success(t('hodPortal.toastRemoved')); },
+    onError: () => toast.error(t('hodPortal.toastError')),
   });
 
   const reviewSyllabus = useMutation({
@@ -250,8 +252,8 @@ export default function HeadOfDepartmentPage() {
       const { error } = await supabase.from("syllabi").update(update).eq("id", id);
       if (error) throw error;
     },
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["head-syllabi"] }); toast.success("Ҳолат навсозӣ шуд"); },
-    onError: () => toast.error("Хато"),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["head-syllabi"] }); toast.success(t('hodPortal.toastStatusUpdated')); },
+    onError: () => toast.error(t('hodPortal.toastError')),
   });
 
   return (
@@ -265,17 +267,17 @@ export default function HeadOfDepartmentPage() {
              Department Command Center
           </div>
           <h1 className="premium-h1">
-            {department?.name_tg ?? "Кафедраи ман"}
+            {department?.name_tg ?? t('hodPortal.defaultDept')}
           </h1>
           <p className="premium-subtitle">
-            {department?.faculty?.name_tg || "Факултети донишгоҳ"}
+            {department?.faculty?.name_tg || t('hodPortal.defaultFaculty')}
           </p>
         </div>
 
         <div className="flex items-center gap-3">
           <Button onClick={() => setAssignDialog(true)} className="h-11 px-6 rounded-2xl bg-indigo-600 hover:bg-indigo-700 shadow-lg shadow-indigo-500/20 gap-2 font-bold text-xs uppercase tracking-wider">
             <Plus className="h-4 w-4" />
-            Таъини юклама
+            {t('hodPortal.assignLoadBtn')}
           </Button>
         </div>
       </div>
@@ -283,10 +285,10 @@ export default function HeadOfDepartmentPage() {
       {/* ── Strategic Stats Grid ── */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         {[
-          { label: "Ҳайат", value: teachers.length, icon: Users, color: "indigo", sub: "Ҳамаи омӯзгорон", delay: 0 },
-          { label: "Штатӣ", value: teachers.filter((t: any) => t.is_full_time).length, icon: UserCheck, color: "emerald", sub: "Кормандони доимӣ", delay: 0.1 },
-          { label: "Ҳамкор", value: teachers.filter((t: any) => !t.is_full_time).length, icon: Activity, color: "violet", sub: "Кормандони беруна", delay: 0.2 },
-          { label: "Илмӣ", value: teachers.filter((t: any) => t.academic_degree === "phd" || t.academic_degree === "professor").length, icon: GraduationCap, color: "rose", sub: "PhD ва Профессорон", delay: 0.3 },
+          { label: t('hodPortal.statStaff'), value: teachers.length, icon: Users, color: "indigo", sub: t('hodPortal.statStaffSub'), delay: 0 },
+          { label: t('hodPortal.statFullTime'), value: teachers.filter((tr: any) => tr.is_full_time).length, icon: UserCheck, color: "emerald", sub: t('hodPortal.statFullTimeSub'), delay: 0.1 },
+          { label: t('hodPortal.statPartTime'), value: teachers.filter((tr: any) => !tr.is_full_time).length, icon: Activity, color: "violet", sub: t('hodPortal.statPartTimeSub'), delay: 0.2 },
+          { label: t('hodPortal.statScientific'), value: teachers.filter((tr: any) => tr.academic_degree === "phd" || tr.academic_degree === "professor").length, icon: GraduationCap, color: "rose", sub: t('hodPortal.statScientificSub'), delay: 0.3 },
         ].map((s) => (
           <motion.div
             key={s.label}
@@ -355,16 +357,16 @@ export default function HeadOfDepartmentPage() {
             <div className="flex items-center justify-between mb-6">
               <TabsList className="bg-slate-100/50 p-1 rounded-2xl border border-slate-200/50 h-12">
                 <TabsTrigger value="teachers" className="rounded-xl px-6 font-bold text-xs data-[state=active]:bg-white data-[state=active]:shadow-md">
-                  Омӯзгорон
+                  {t('hodPortal.tabTeachers')}
                 </TabsTrigger>
                 <TabsTrigger value="groups" className="rounded-xl px-6 font-bold text-xs data-[state=active]:bg-white data-[state=active]:shadow-md">
-                  Гурӯҳҳо
+                  {t('hodPortal.tabGroups')}
                 </TabsTrigger>
                 <TabsTrigger value="loads" className="rounded-xl px-6 font-bold text-xs data-[state=active]:bg-white data-[state=active]:shadow-md">
-                  Юкламаҳо
+                  {t('hodPortal.tabLoads')}
                 </TabsTrigger>
                 <TabsTrigger value="syllabi" className="rounded-xl px-6 font-bold text-xs data-[state=active]:bg-white data-[state=active]:shadow-md gap-2">
-                  Силлабусҳо
+                  {t('hodPortal.tabSyllabi')}
                   {pendingSyllabi.length > 0 && (
                     <div className="w-5 h-5 rounded-full bg-rose-500 text-[10px] text-white flex items-center justify-center">
                       {pendingSyllabi.length}
@@ -379,43 +381,43 @@ export default function HeadOfDepartmentPage() {
                 <Table>
                   <TableHeader className="bg-slate-50/50">
                     <TableRow className="hover:bg-transparent border-slate-100">
-                      <TableHead className="font-black text-[10px] uppercase tracking-widest py-5 px-6">Омӯзгор</TableHead>
-                      <TableHead className="font-black text-[10px] uppercase tracking-widest py-5">Унвон</TableHead>
-                      <TableHead className="font-black text-[10px] uppercase tracking-widest py-5">Юклама</TableHead>
-                      <TableHead className="font-black text-[10px] uppercase tracking-widest py-5 text-right px-6">Амал</TableHead>
+                      <TableHead className="font-black text-[10px] uppercase tracking-widest py-5 px-6">{t('hodPortal.colTeacher')}</TableHead>
+                      <TableHead className="font-black text-[10px] uppercase tracking-widest py-5">{t('hodPortal.colPosition')}</TableHead>
+                      <TableHead className="font-black text-[10px] uppercase tracking-widest py-5">{t('hodPortal.colLoad')}</TableHead>
+                      <TableHead className="font-black text-[10px] uppercase tracking-widest py-5 text-right px-6">{t('hodPortal.colActions')}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {teachers.map((t: any) => {
-                      const tLoads = loads.filter((l: any) => l.teacher_id === t.user_id);
+                    {teachers.map((tr: any) => {
+                      const tLoads = loads.filter((l: any) => l.teacher_id === tr.user_id);
                       return (
-                        <TableRow 
-                          key={t.id} 
+                        <TableRow
+                          key={tr.id}
                           className="border-slate-50 hover:bg-slate-50/50 transition-colors cursor-pointer group"
-                          onClick={() => navigate(`/hod/teachers/${t.user_id}`)}
+                          onClick={() => navigate(`/hod/teachers/${tr.user_id}`)}
                         >
                           <TableCell className="py-4 px-6">
                             <div className="flex items-center gap-4">
                               <Avatar className="h-12 w-12 rounded-[14px] border border-slate-200 shrink-0 shadow-sm group-hover:shadow-md group-hover:border-indigo-600/20 transition-all">
-                                {t.profile?.avatar_url && <AvatarImage src={t.profile.avatar_url} className="object-cover" />}
+                                {tr.profile?.avatar_url && <AvatarImage src={tr.profile.avatar_url} className="object-cover" />}
                                 <AvatarFallback className="bg-indigo-600/5 text-indigo-600 text-[10px] font-black uppercase">
-                                  {initials(t.profile?.last_name, t.profile?.first_name)}
+                                  {initials(tr.profile?.last_name, tr.profile?.first_name)}
                                 </AvatarFallback>
                               </Avatar>
                               <div>
-                                <p className="font-black text-slate-900 text-sm group-hover:text-indigo-600 transition-colors">{t.profile?.last_name} {t.profile?.first_name}</p>
-                                <p className="text-[10px] text-slate-400 font-bold mt-0.5">{t.profile?.email}</p>
+                                <p className="font-black text-slate-900 text-sm group-hover:text-indigo-600 transition-colors">{tr.profile?.last_name} {tr.profile?.first_name}</p>
+                                <p className="text-[10px] text-slate-400 font-bold mt-0.5">{tr.profile?.email}</p>
                               </div>
                             </div>
                           </TableCell>
                           <TableCell className="py-4">
                              <SmartBadge variant="success" className="text-[9px] px-2.5 py-0.5 font-black uppercase tracking-widest">
-                                {t.position || "Омӯзгор"}
+                                {tr.position || t('hodPortal.defaultPosition')}
                              </SmartBadge>
                           </TableCell>
                           <TableCell className="py-4">
                             <div className="inline-flex items-center justify-center h-6 px-3 rounded-lg font-black text-[10px] bg-slate-50 border border-slate-100 text-slate-600 uppercase tracking-widest">
-                              {tLoads.length} фан
+                              {t('hodPortal.subjectsCount', { n: tLoads.length })}
                             </div>
                           </TableCell>
                           <TableCell className="py-4 text-right px-6">
@@ -438,10 +440,10 @@ export default function HeadOfDepartmentPage() {
                   <Table>
                      <TableHeader className="bg-slate-50/50">
                         <TableRow className="hover:bg-transparent border-slate-100">
-                           <TableHead className="font-black text-[10px] uppercase tracking-widest py-5 px-6">Гурӯҳ</TableHead>
-                           <TableHead className="font-black text-[10px] uppercase tracking-widest py-5">Курс</TableHead>
-                           <TableHead className="font-black text-[10px] uppercase tracking-widest py-5">Фанҳои кафедра</TableHead>
-                           <TableHead className="font-black text-[10px] uppercase tracking-widest py-5 text-right px-6">Амал</TableHead>
+                           <TableHead className="font-black text-[10px] uppercase tracking-widest py-5 px-6">{t('hodPortal.colGroup')}</TableHead>
+                           <TableHead className="font-black text-[10px] uppercase tracking-widest py-5">{t('hodPortal.colCourse')}</TableHead>
+                           <TableHead className="font-black text-[10px] uppercase tracking-widest py-5">{t('hodPortal.colDeptSubjects')}</TableHead>
+                           <TableHead className="font-black text-[10px] uppercase tracking-widest py-5 text-right px-6">{t('hodPortal.colActions')}</TableHead>
                         </TableRow>
                      </TableHeader>
                      <TableBody>
@@ -461,7 +463,7 @@ export default function HeadOfDepartmentPage() {
                                        <p className="font-bold text-slate-900 text-sm group-hover:text-violet-600 transition-colors">{g.name}</p>
                                     </div>
                                  </TableCell>
-                                 <TableCell className="py-4 font-bold text-slate-600 text-xs">{g.course}-ум курс</TableCell>
+                                 <TableCell className="py-4 font-bold text-slate-600 text-xs">{t('hodPortal.courseLabel', { n: g.course })}</TableCell>
                                  <TableCell className="py-4">
                                     <div className="flex flex-wrap gap-1">
                                        {groupLoads.map((l: any) => (
@@ -469,7 +471,7 @@ export default function HeadOfDepartmentPage() {
                                              {l.subject?.name_tg}
                                           </Badge>
                                        ))}
-                                       {groupLoads.length === 0 && <span className="text-[10px] text-slate-300 italic font-medium">Юклама нест</span>}
+                                       {groupLoads.length === 0 && <span className="text-[10px] text-slate-300 italic font-medium">{t('hodPortal.noLoads')}</span>}
                                     </div>
                                  </TableCell>
                                  <TableCell className="py-4 text-right px-6">
@@ -492,10 +494,10 @@ export default function HeadOfDepartmentPage() {
                   <Table>
                     <TableHeader className="bg-slate-50/50">
                       <TableRow className="hover:bg-transparent border-slate-100">
-                        <TableHead className="font-black text-[10px] uppercase tracking-widest py-5 px-6">Фан / Гурӯҳ</TableHead>
-                        <TableHead className="font-black text-[10px] uppercase tracking-widest py-5">Омӯзгор</TableHead>
-                        <TableHead className="font-black text-[10px] uppercase tracking-widest py-5">Соат</TableHead>
-                        <TableHead className="font-black text-[10px] uppercase tracking-widest py-5 text-right px-6">Амал</TableHead>
+                        <TableHead className="font-black text-[10px] uppercase tracking-widest py-5 px-6">{t('hodPortal.colSubjectGroup')}</TableHead>
+                        <TableHead className="font-black text-[10px] uppercase tracking-widest py-5">{t('hodPortal.colTeacher')}</TableHead>
+                        <TableHead className="font-black text-[10px] uppercase tracking-widest py-5">{t('hodPortal.colHours')}</TableHead>
+                        <TableHead className="font-black text-[10px] uppercase tracking-widest py-5 text-right px-6">{t('hodPortal.colActions')}</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -531,9 +533,9 @@ export default function HeadOfDepartmentPage() {
                   <Table>
                     <TableHeader className="bg-slate-50/50">
                       <TableRow className="hover:bg-transparent border-slate-100">
-                        <TableHead className="font-black text-[10px] uppercase tracking-widest py-5 px-6">Силлабус</TableHead>
-                        <TableHead className="font-black text-[10px] uppercase tracking-widest py-5">Омӯзгор</TableHead>
-                        <TableHead className="font-black text-[10px] uppercase tracking-widest py-5 text-right px-6">Амал</TableHead>
+                        <TableHead className="font-black text-[10px] uppercase tracking-widest py-5 px-6">{t('hodPortal.colSyllabus')}</TableHead>
+                        <TableHead className="font-black text-[10px] uppercase tracking-widest py-5">{t('hodPortal.colTeacher')}</TableHead>
+                        <TableHead className="font-black text-[10px] uppercase tracking-widest py-5 text-right px-6">{t('hodPortal.colActions')}</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -549,10 +551,10 @@ export default function HeadOfDepartmentPage() {
                           <TableCell className="py-4 text-right px-6">
                             <div className="flex justify-end gap-2">
                               <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 rounded-xl font-bold gap-2 text-[10px] h-8 px-4" onClick={() => reviewSyllabus.mutate({ id: s.id, status: "approved" })}>
-                                <CheckCircle className="h-3.5 w-3.5" /> Тасдиқ
+                                <CheckCircle className="h-3.5 w-3.5" /> {t('hodPortal.approveBtn')}
                               </Button>
                               <Button size="sm" variant="outline" className="text-rose-500 border-rose-100 hover:bg-rose-50 rounded-xl font-bold text-[10px] h-8 px-4" onClick={() => reviewSyllabus.mutate({ id: s.id, status: "rejected" })}>
-                                <XCircle className="h-3.5 w-3.5" /> Рад
+                                <XCircle className="h-3.5 w-3.5" /> {t('hodPortal.rejectBtn')}
                               </Button>
                             </div>
                           </TableCell>
@@ -572,28 +574,28 @@ export default function HeadOfDepartmentPage() {
              <div className="relative z-10">
                <h3 className="text-lg font-black mb-6 flex items-center gap-2">
                  <Zap className="h-5 w-5 text-indigo-400" />
-                 Назорати кафедра
+                 {t('hodPortal.sideTitle')}
                </h3>
                <div className="space-y-3">
-                 <QuickAction 
-                   label="Ҷадвали кафедра" 
-                   icon={Calendar} 
-                   onClick={() => navigate("/hod/schedule")} 
+                 <QuickAction
+                   label={t('hodPortal.quickSchedule')}
+                   icon={Calendar}
+                   onClick={() => navigate("/hod/schedule")}
                  />
-                 <QuickAction 
-                   label="Навбатдории омӯзгорон" 
-                   icon={Clock} 
-                   onClick={() => navigate("/hod/teachers")} 
+                 <QuickAction
+                   label={t('hodPortal.quickTeachers')}
+                   icon={Clock}
+                   onClick={() => navigate("/hod/teachers")}
                  />
-                 <QuickAction 
-                   label="Журналҳои дарсӣ" 
-                   icon={BookOpen} 
-                   onClick={() => navigate("/hod/journals")} 
+                 <QuickAction
+                   label={t('hodPortal.quickJournals')}
+                   icon={BookOpen}
+                   onClick={() => navigate("/hod/journals")}
                  />
-                 <QuickAction 
-                   label="AI Таҳлилгари борҳо" 
-                   icon={ArrowUpRight} 
-                   onClick={() => navigate("/hod/loads")} 
+                 <QuickAction
+                   label={t('hodPortal.quickLoads')}
+                   icon={ArrowUpRight}
+                   onClick={() => navigate("/hod/loads")}
                  />
                </div>
              </div>
@@ -603,23 +605,23 @@ export default function HeadOfDepartmentPage() {
             <PremiumCard className="border-rose-100 bg-rose-50/30 shadow-none">
               <div className="flex items-center gap-3 text-rose-600 mb-4">
                 <AlertCircle className="h-5 w-5" />
-                <h3 className="font-black uppercase tracking-[0.2em] text-[10px]">Диққат</h3>
+                <h3 className="font-black uppercase tracking-[0.2em] text-[10px]">{t('hodPortal.alertTitle')}</h3>
               </div>
               <p className="text-xs font-bold text-slate-600 leading-relaxed">
-                <span className="text-rose-600 font-black">{missingCount}</span> омӯзгор то ҳол силлабуси худро барои семестри ҷорӣ пешниҳод накардааст.
+                {t('hodPortal.alertText', { n: missingCount })}
               </p>
               <Button variant="link" onClick={() => navigate("/hod/syllabi")} className="text-rose-600 font-black p-0 h-auto mt-4 text-[10px] uppercase tracking-widest hover:no-underline flex items-center gap-1 group">
-                Силлабусҳоро бинед <ChevronRight className="h-3 w-3 group-hover:translate-x-1 transition-transform" />
+                {t('hodPortal.viewSyllabiBtn')} <ChevronRight className="h-3 w-3 group-hover:translate-x-1 transition-transform" />
               </Button>
             </PremiumCard>
           )}
 
           <PremiumCard className="bg-gradient-to-br from-indigo-600 to-violet-700 text-white border-none p-6 shadow-xl relative overflow-hidden">
              <div className="absolute -top-10 -left-10 w-40 h-40 bg-white/10 rounded-full blur-3xl" />
-             <h4 className="text-sm font-black uppercase tracking-widest opacity-60 mb-2">Нақшаи таълимӣ</h4>
-             <p className="text-xl font-bold mb-6 leading-tight">Тайёр кардани нақшаи семестри оянда</p>
+             <h4 className="text-sm font-black uppercase tracking-widest opacity-60 mb-2">{t('hodPortal.planLabel')}</h4>
+             <p className="text-xl font-bold mb-6 leading-tight">{t('hodPortal.planText')}</p>
              <Button className="w-full bg-white text-indigo-600 hover:bg-white/90 rounded-xl font-bold text-xs h-10 shadow-lg shadow-black/10">
-               Шурӯъ кунед
+               {t('hodPortal.planStartBtn')}
              </Button>
           </PremiumCard>
         </div>
@@ -630,27 +632,27 @@ export default function HeadOfDepartmentPage() {
         <DialogContent className="max-w-lg rounded-[30px] border-none shadow-2xl p-0 overflow-hidden">
           <div className="p-8 bg-slate-50/50 border-b border-slate-100">
             <DialogHeader>
-              <DialogTitle className="text-2xl font-black text-slate-900">Юклама таъин кардан</DialogTitle>
-              <p className="text-sm font-medium text-slate-500">Маълумоти борро барои омӯзгор ворид кунед</p>
+              <DialogTitle className="text-2xl font-black text-slate-900">{t('hodPortal.dialogTitle')}</DialogTitle>
+              <p className="text-sm font-medium text-slate-500">{t('hodPortal.dialogSubtitle')}</p>
             </DialogHeader>
           </div>
           <div className="p-8 space-y-5">
             <div className="space-y-2">
-              <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Омӯзгор</Label>
+              <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">{t('hodPortal.labelTeacher')}</Label>
               <Select value={form.teacher_id} onValueChange={v => setForm(p => ({ ...p, teacher_id: v }))}>
                 <SelectTrigger className="h-12 rounded-xl border-slate-200 bg-white font-bold text-sm">
-                  <SelectValue placeholder="Интихоб кунед…" />
+                  <SelectValue placeholder={t('hodPortal.selectPlaceholder')} />
                 </SelectTrigger>
                 <SelectContent className="rounded-xl shadow-2xl">
-                  {(teachers as any[]).map(t => <SelectItem key={t.user_id} value={t.user_id}>{t.profile?.last_name} {t.profile?.first_name}</SelectItem>)}
+                  {(teachers as any[]).map(tr => <SelectItem key={tr.user_id} value={tr.user_id}>{tr.profile?.last_name} {tr.profile?.first_name}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-2">
-              <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Фан</Label>
+              <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">{t('hodPortal.labelSubject')}</Label>
               <Select value={form.subject_id} onValueChange={v => setForm(p => ({ ...p, subject_id: v }))}>
                 <SelectTrigger className="h-12 rounded-xl border-slate-200 bg-white font-bold text-sm">
-                  <SelectValue placeholder="Интихоб кунед…" />
+                  <SelectValue placeholder={t('hodPortal.selectPlaceholder')} />
                 </SelectTrigger>
                 <SelectContent className="rounded-xl shadow-2xl">
                   {(subjects as any[]).map(s => <SelectItem key={s.id} value={s.id}>{s.name_tg}</SelectItem>)}
@@ -659,10 +661,10 @@ export default function HeadOfDepartmentPage() {
             </div>
             <div className="grid grid-cols-2 gap-4">
                <div className="space-y-2">
-                 <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Гурӯҳ</Label>
+                 <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">{t('hodPortal.labelGroup')}</Label>
                  <Select value={form.group_id} onValueChange={v => setForm(p => ({ ...p, group_id: v }))}>
                    <SelectTrigger className="h-12 rounded-xl border-slate-200 bg-white font-bold text-sm">
-                     <SelectValue placeholder="Интихоб…" />
+                     <SelectValue placeholder={t('hodPortal.selectShort')} />
                    </SelectTrigger>
                    <SelectContent className="rounded-xl shadow-2xl">
                      {(groups as any[]).map(g => <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>)}
@@ -670,15 +672,15 @@ export default function HeadOfDepartmentPage() {
                  </Select>
                </div>
                <div className="space-y-2">
-                 <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Соат / ҳафта</Label>
+                 <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">{t('hodPortal.labelHoursPerWeek')}</Label>
                  <Input type="number" className="h-12 rounded-xl border-slate-200 bg-white font-bold text-sm" value={form.hours_per_week} onChange={e => setForm(p => ({ ...p, hours_per_week: e.target.value }))} />
                </div>
             </div>
             <div className="space-y-2">
-              <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Семестр</Label>
+              <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">{t('hodPortal.labelSemester')}</Label>
               <Select value={form.semester_id} onValueChange={v => setForm(p => ({ ...p, semester_id: v }))}>
                 <SelectTrigger className="h-12 rounded-xl border-slate-200 bg-white font-bold text-sm">
-                  <SelectValue placeholder="Семестрро интихоб кунед…" />
+                  <SelectValue placeholder={t('hodPortal.selectSemester')} />
                 </SelectTrigger>
                 <SelectContent className="rounded-xl shadow-2xl">
                   {(semesters as any[]).map(s => <SelectItem key={s.id} value={s.id}>{s.academic_year?.name} — {s.type}</SelectItem>)}
@@ -687,11 +689,11 @@ export default function HeadOfDepartmentPage() {
             </div>
           </div>
           <div className="p-8 bg-slate-50/50 border-t border-slate-100 flex items-center justify-end gap-3">
-            <Button variant="ghost" className="rounded-xl font-bold text-xs px-6" onClick={() => setAssignDialog(false)}>Бекор</Button>
+            <Button variant="ghost" className="rounded-xl font-bold text-xs px-6" onClick={() => setAssignDialog(false)}>{t('hodPortal.cancelBtn')}</Button>
             <Button onClick={() => {
               if (!form.teacher_id || !form.subject_id || !form.group_id || !form.semester_id) return;
               assignLoad.mutate();
-            }} disabled={assignLoad.isPending} className="bg-indigo-600 hover:bg-indigo-700 rounded-xl px-8 font-black text-xs h-11 border-none shadow-lg shadow-indigo-500/20">Таъин кардан</Button>
+            }} disabled={assignLoad.isPending} className="bg-indigo-600 hover:bg-indigo-700 rounded-xl px-8 font-black text-xs h-11 border-none shadow-lg shadow-indigo-500/20">{t('hodPortal.assignBtn')}</Button>
           </div>
         </DialogContent>
       </Dialog>
@@ -712,7 +714,7 @@ export default function HeadOfDepartmentPage() {
                            {groups.find(g => g.id === selectedGroupId)?.name}
                         </SheetTitle>
                         <SheetDescription className="text-slate-400 font-bold mt-1 uppercase tracking-widest text-[10px]">
-                           Рӯйхати донишҷӯёни гурӯҳ
+                           {t('hodPortal.sheetStudentsTitle')}
                         </SheetDescription>
                      </div>
                   </div>
@@ -734,7 +736,7 @@ export default function HeadOfDepartmentPage() {
                   ) : groupStudents.length === 0 ? (
                      <div className="text-center py-20 bg-white rounded-[40px] border-2 border-dashed border-slate-100">
                         <Users className="h-12 w-12 text-slate-200 mx-auto mb-4" />
-                        <p className="text-slate-400 font-bold">Дар ин гурӯҳ донишҷӯён ёфт нашуданд</p>
+                        <p className="text-slate-400 font-bold">{t('hodPortal.noStudents')}</p>
                      </div>
                   ) : (
                      groupStudents.map((s: any) => (

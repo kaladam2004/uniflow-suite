@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -22,6 +23,7 @@ import { cn } from "@/lib/utils";
 import { AttendanceExportDialog } from "@/components/smart/AttendanceExportDialog";
 
 export default function HodReportsPage() {
+  const { t } = useTranslation();
   const { user, roles } = useAuth();
   const [activeExport, setActiveExport] = useState<string | null>(null);
 
@@ -134,8 +136,8 @@ export default function HodReportsPage() {
   }, [teachers, loads, syllabi, teacherIds]);
 
   const semLabel = currentSemester
-    ? `${(currentSemester as any).academic_year?.name} · ${currentSemester.type === "autumn" ? "Тирамоҳ" : "Баҳор"}`
-    : "Семестр муайян нест";
+    ? `${(currentSemester as any).academic_year?.name} · ${currentSemester.type === "autumn" ? t("semesterType.autumn") : t("semesterType.spring")}`
+    : t("hodReports.noSemester");
 
 
   return (
@@ -147,13 +149,13 @@ export default function HodReportsPage() {
           <div className="space-y-3">
             <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.4em] text-indigo-500">
               <div className="w-10 h-[2px] bg-indigo-500" />
-              Таҳлилоти кафедра
+              {t("hodReports.eyebrow")}
             </div>
             <h1 className="text-5xl font-black text-slate-900 tracking-tight leading-none">
-              Маркази гузоришдиҳӣ
+              {t("hodReports.title")}
             </h1>
             <p className="text-slate-400 font-medium text-lg max-w-xl">
-              Омори таълимии кафедра, назорати юклама, силлабусҳо ва содироти маълумот ба Excel.
+              {t("hodReports.desc")}
             </p>
           </div>
           <div className="flex items-center gap-3 bg-white/60 backdrop-blur-xl p-2 rounded-2xl border border-white/40 shadow-sm shrink-0">
@@ -172,17 +174,17 @@ export default function HodReportsPage() {
               <div className="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-lg shadow-indigo-500/20">
                 <GraduationCap className="h-5 w-5" />
               </div>
-              <h3 className="text-xl font-black tracking-tight text-slate-800">Ҳайати кафедра</h3>
+              <h3 className="text-xl font-black tracking-tight text-slate-800">{t("hodReports.staffSection")}</h3>
             </div>
             <div className="p-8 space-y-6">
-              <ReportItem label="Омӯзгорони штатӣ" value={stats.fullTime} total={stats.teachers} color="emerald" />
-              <ReportItem label="Ҳамкорон (part-time)" value={stats.partTime} total={stats.teachers} color="amber" />
-              <ReportItem label="Бо дараҷаи илмӣ" value={stats.withDegree} total={stats.teachers} color="indigo" />
+              <ReportItem label={t("hodReports.fullTime")} value={stats.fullTime} total={stats.teachers} color="emerald" />
+              <ReportItem label={t("hodReports.partTime")} value={stats.partTime} total={stats.teachers} color="amber" />
+              <ReportItem label={t("hodReports.withDegree")} value={stats.withDegree} total={stats.teachers} color="indigo" />
               <div className="pt-4 border-t border-slate-100 grid grid-cols-3 gap-4">
                 {[
-                  { label: "Умумӣ", value: stats.teachers, color: "text-slate-900" },
-                  { label: "Фаннӣ", value: stats.subjects, color: "text-indigo-600" },
-                  { label: "Соат/ҳ", value: stats.totalHours, color: "text-emerald-600" },
+                  { label: t("hodReports.totalStat"), value: stats.teachers, color: "text-slate-900" },
+                  { label: t("hodReports.subjectsStat"), value: stats.subjects, color: "text-indigo-600" },
+                  { label: t("hodReports.hoursStat"), value: stats.totalHours, color: "text-emerald-600" },
                 ].map(m => (
                   <div key={m.label} className="text-center bg-slate-50 rounded-2xl p-3">
                     <p className={cn("text-2xl font-black", m.color)}>{m.value}</p>
@@ -199,18 +201,18 @@ export default function HodReportsPage() {
               <div className="w-10 h-10 rounded-xl bg-violet-600 text-white flex items-center justify-center shadow-lg shadow-violet-500/20">
                 <ScrollText className="h-5 w-5" />
               </div>
-              <h3 className="text-xl font-black tracking-tight text-slate-800">Ҳолати силлабусҳо</h3>
+              <h3 className="text-xl font-black tracking-tight text-slate-800">{t("hodReports.syllabiSection")}</h3>
             </div>
             <div className="p-8 space-y-6">
-              <ReportItem label="Тасдиқшуда" value={stats.syllabiApproved} total={syllabi.length || 1} color="emerald" hideTotal={syllabi.length === 0} />
-              <ReportItem label="Интизори тасдиқ" value={stats.syllabiSubmitted} total={syllabi.length || 1} color="amber" hideTotal={syllabi.length === 0} />
-              <ReportItem label="Ҳанӯз нафиристодаанд" value={stats.syllabiMissing} total={stats.teachers || 1} color="rose" />
+              <ReportItem label={t("hodReports.approved")} value={stats.syllabiApproved} total={syllabi.length || 1} color="emerald" hideTotal={syllabi.length === 0} />
+              <ReportItem label={t("hodReports.pending")} value={stats.syllabiSubmitted} total={syllabi.length || 1} color="amber" hideTotal={syllabi.length === 0} />
+              <ReportItem label={t("hodReports.missing")} value={stats.syllabiMissing} total={stats.teachers || 1} color="rose" />
               <div className="pt-4 border-t border-slate-100 space-y-3">
                 {stats.syllabiMissing > 0 && (
                   <div className="flex items-center gap-3 p-3 bg-rose-50 rounded-2xl border border-rose-100">
                     <AlertCircle className="h-4 w-4 text-rose-500 shrink-0" />
                     <p className="text-xs font-bold text-rose-700">
-                      {stats.syllabiMissing} омӯзгор силлабусро ҳанӯз пешниҳод накардааст
+                      {t("hodReports.missingAlert", { count: stats.syllabiMissing })}
                     </p>
                   </div>
                 )}
@@ -218,7 +220,7 @@ export default function HodReportsPage() {
                   <div className="flex items-center gap-3 p-3 bg-emerald-50 rounded-2xl border border-emerald-100">
                     <CheckCircle className="h-4 w-4 text-emerald-500 shrink-0" />
                     <p className="text-xs font-bold text-emerald-700">
-                      Ҳамаи омӯзгорон силлабусро пешниҳод кардаанд
+                      {t("hodReports.allSubmitted")}
                     </p>
                   </div>
                 )}
@@ -237,16 +239,16 @@ export default function HodReportsPage() {
                   <FileSpreadsheet className="h-7 w-7" />
                 </div>
                 <div>
-                  <h3 className="text-2xl font-black tracking-tight">Экспорт ба Excel</h3>
+                  <h3 className="text-2xl font-black tracking-tight">{t("hodReports.exportTitle")}</h3>
                   <p className="text-indigo-400/70 text-xs font-black uppercase tracking-widest mt-1">Department Reporting Suite</p>
                 </div>
               </div>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              <ExportButton label="Рӯйхати омӯзгорон" icon={Users} onClick={() => setActiveExport("teachers")} />
-              <ExportButton label="Юкламаи таълимӣ" icon={BookOpen} onClick={() => setActiveExport("loads")} />
-              <ExportButton label="Ҳолати силлабусҳо" icon={ScrollText} onClick={() => setActiveExport("syllabi")} />
-              <ExportButton label="Давомоти кафедра" icon={TrendingUp} onClick={() => setActiveExport("attendance")} />
+              <ExportButton label={t("hodReports.exportTeachers")} icon={Users} onClick={() => setActiveExport("teachers")} />
+              <ExportButton label={t("hodReports.exportLoads")} icon={BookOpen} onClick={() => setActiveExport("loads")} />
+              <ExportButton label={t("hodReports.exportSyllabi")} icon={ScrollText} onClick={() => setActiveExport("syllabi")} />
+              <ExportButton label={t("hodReports.exportAttendance")} icon={TrendingUp} onClick={() => setActiveExport("attendance")} />
             </div>
           </div>
         </PremiumCard>
@@ -355,69 +357,77 @@ function ColChip({ col, selected, onToggle }: { col: { key: string; label: strin
 
 // ── Teachers Export Dialog ───────────────────────────────────────────────────
 
-const TEACHER_COLS = [
-  { key: "last_name",       label: "Насаб" },
-  { key: "first_name",      label: "Ном" },
-  { key: "email",           label: "Email" },
-  { key: "phone",           label: "Телефон" },
-  { key: "position",        label: "Вазифа" },
-  { key: "academic_degree", label: "Дараҷаи илмӣ" },
-  { key: "is_full_time",    label: "Реҷаи кор" },
-  { key: "weekly_hours",    label: "Соат/ҳафта" },
-];
-
 function TeachersExportDialog({ isOpen, onClose, teachers }: any) {
+  const { t } = useTranslation();
+
+  const TEACHER_COLS = [
+    { key: "last_name",       label: t("hodReports.colLastName") },
+    { key: "first_name",      label: t("hodReports.colFirstName") },
+    { key: "email",           label: t("hodReports.colEmail") },
+    { key: "phone",           label: t("hodReports.colPhone") },
+    { key: "position",        label: t("hodReports.colPosition") },
+    { key: "academic_degree", label: t("hodReports.colDegree") },
+    { key: "is_full_time",    label: t("hodReports.colWorkMode") },
+    { key: "weekly_hours",    label: t("hodReports.colHoursWeek") },
+  ];
+
+  const DEGREE_LABEL: Record<string, string> = {
+    none:      t("hodReports.degreeNone"),
+    bachelor:  t("hodReports.degreeBachelor"),
+    specialist: t("hodReports.degreeSpecialist"),
+    master:    t("hodReports.degreeMaster"),
+    phd:       t("hodReports.degreePhd"),
+    professor: t("hodReports.degreeProfessor"),
+  };
+
   const [selected, setSelected] = useState<string[]>(TEACHER_COLS.map(c => c.key));
   const [exporting, setExporting] = useState(false);
 
   const toggle = (key: string) =>
     setSelected(p => p.includes(key) ? p.filter(k => k !== key) : [...p, key]);
 
-  const DEGREE_LABEL: Record<string, string> = {
-    none: "—", bachelor: "Бакалавр", specialist: "Специалист",
-    master: "Магистр", phd: "PhD / Номзади илм", professor: "Профессор / Доктори илм",
-  };
-
   const handleExport = async () => {
-    if (!teachers.length) { toast.error("Омӯзгор ёфт нашуд"); return; }
-    if (!selected.length) { toast.error("Ҳадаллан як сутунро интихоб кунед"); return; }
+    if (!teachers.length) { toast.error(t("hodReports.noTeachersFound")); return; }
+    if (!selected.length) { toast.error(t("hodReports.selectAtLeastOne")); return; }
     setExporting(true);
     try {
-      const rows = teachers.map((t: any) => {
+      const rows = teachers.map((teacher: any) => {
         const row: Record<string, any> = {};
-        if (selected.includes("last_name"))       row["Насаб"]          = t.profile?.last_name ?? "—";
-        if (selected.includes("first_name"))      row["Ном"]            = t.profile?.first_name ?? "—";
-        if (selected.includes("email"))           row["Email"]          = t.profile?.email ?? "—";
-        if (selected.includes("phone"))           row["Телефон"]        = t.profile?.phone ?? "—";
-        if (selected.includes("position"))        row["Вазифа"]         = t.position ?? "—";
-        if (selected.includes("academic_degree")) row["Дараҷаи илмӣ"]   = DEGREE_LABEL[t.academic_degree ?? "none"] ?? "—";
-        if (selected.includes("is_full_time"))    row["Реҷаи кор"]      = t.is_full_time ? "Штатӣ" : "Ҳамкор";
-        if (selected.includes("weekly_hours"))    row["Соат/ҳафта"]     = t.weekly_hours_limit ?? "—";
+        if (selected.includes("last_name"))       row[t("hodReports.colLastName")]  = teacher.profile?.last_name ?? "—";
+        if (selected.includes("first_name"))      row[t("hodReports.colFirstName")] = teacher.profile?.first_name ?? "—";
+        if (selected.includes("email"))           row[t("hodReports.colEmail")]     = teacher.profile?.email ?? "—";
+        if (selected.includes("phone"))           row[t("hodReports.colPhone")]     = teacher.profile?.phone ?? "—";
+        if (selected.includes("position"))        row[t("hodReports.colPosition")]  = teacher.position ?? "—";
+        if (selected.includes("academic_degree")) row[t("hodReports.colDegree")]    = DEGREE_LABEL[teacher.academic_degree ?? "none"] ?? "—";
+        if (selected.includes("is_full_time"))    row[t("hodReports.colWorkMode")]  = teacher.is_full_time ? t("hodReports.workModeFull") : t("hodReports.workModePart");
+        if (selected.includes("weekly_hours"))    row[t("hodReports.colHoursWeek")] = teacher.weekly_hours_limit ?? "—";
         return row;
       });
       const ws = XLSX.utils.json_to_sheet(rows);
       const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, "Омӯзгорон");
+      XLSX.utils.book_append_sheet(wb, ws, t("hodReports.exportTeachers"));
       XLSX.writeFile(wb, `kafedra_omuzgoron_${Date.now()}.xlsx`);
-      toast.success("Рӯйхат омода шуд");
+      toast.success(t("hodReports.teachersReady"));
       onClose();
-    } catch { toast.error("Хатогӣ ҳангоми экспорт"); }
+    } catch { toast.error(t("hodReports.exportError")); }
     finally { setExporting(false); }
   };
 
   return (
-    <ExportDialogShell isOpen={isOpen} onClose={onClose} title="Рӯйхати омӯзгорон" icon={Users} color="bg-indigo-600">
+    <ExportDialogShell isOpen={isOpen} onClose={onClose} title={t("hodReports.exportTeachers")} icon={Users} color="bg-indigo-600">
       <div className="p-8 space-y-6 max-h-[55vh] overflow-y-auto">
         <div className="flex items-center gap-2">
           <FileSpreadsheet className="h-4 w-4 text-indigo-600" />
-          <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Сутунҳои содирот</p>
+          <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">{t("hodReports.columnsLabel")}</p>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
           {TEACHER_COLS.map(col => (
             <ColChip key={col.key} col={col} selected={selected.includes(col.key)} onToggle={() => toggle(col.key)} />
           ))}
         </div>
-        <p className="text-[11px] font-bold text-slate-400">{teachers.length} омӯзгор · {selected.length} сутун интихоб шуд</p>
+        <p className="text-[11px] font-bold text-slate-400">
+          {t("hodReports.teacherCount", { count: teachers.length, cols: selected.length })}
+        </p>
       </div>
       <ExportFooter onClose={onClose} onExport={handleExport} exporting={exporting} disabled={selected.length === 0} />
     </ExportDialogShell>
@@ -426,18 +436,20 @@ function TeachersExportDialog({ isOpen, onClose, teachers }: any) {
 
 // ── Loads Export Dialog ──────────────────────────────────────────────────────
 
-const LOADS_COLS = [
-  { key: "teacher",   label: "Омӯзгор" },
-  { key: "subject",   label: "Фан" },
-  { key: "code",      label: "Коди фан" },
-  { key: "group",     label: "Гурӯҳ" },
-  { key: "hours",     label: "Соат/ҳафта" },
-  { key: "lecture",   label: "Маъруза" },
-  { key: "seminar",   label: "Семинар" },
-  { key: "lab",       label: "Лаборатория" },
-];
-
 function LoadsExportDialog({ isOpen, onClose, teacherIds, semesters }: any) {
+  const { t } = useTranslation();
+
+  const LOADS_COLS = [
+    { key: "teacher",   label: t("hodReports.colTeacher") },
+    { key: "subject",   label: t("hodReports.colSubject") },
+    { key: "code",      label: t("hodReports.colSubjectCode") },
+    { key: "group",     label: t("hodReports.colGroup") },
+    { key: "hours",     label: t("hodReports.colHoursWeek") },
+    { key: "lecture",   label: t("hodReports.colLecture") },
+    { key: "seminar",   label: t("hodReports.colSeminar") },
+    { key: "lab",       label: t("hodReports.colLab") },
+  ];
+
   const [semesterId, setSemesterId] = useState<string>("");
   const [selected, setSelected] = useState<string[]>(LOADS_COLS.map(c => c.key));
   const [exporting, setExporting] = useState(false);
@@ -447,9 +459,9 @@ function LoadsExportDialog({ isOpen, onClose, teacherIds, semesters }: any) {
     setSelected(p => p.includes(key) ? p.filter(k => k !== key) : [...p, key]);
 
   const handleExport = async () => {
-    if (!teacherIds.length) { toast.error("Омӯзгор ёфт нашуд"); return; }
-    if (!effectiveSem) { toast.error("Семестрро интихоб кунед"); return; }
-    if (!selected.length) { toast.error("Ҳадаллан як сутунро интихоб кунед"); return; }
+    if (!teacherIds.length) { toast.error(t("hodReports.noTeachersFound")); return; }
+    if (!effectiveSem) { toast.error(t("hodReports.selectSemester")); return; }
+    if (!selected.length) { toast.error(t("hodReports.selectAtLeastOne")); return; }
     setExporting(true);
     try {
       const { data, error } = await supabase.from("teacher_loads")
@@ -458,44 +470,44 @@ function LoadsExportDialog({ isOpen, onClose, teacherIds, semesters }: any) {
         .in("teacher_id", teacherIds)
         .is("deleted_at", null);
       if (error) throw error;
-      if (!data?.length) { toast.error("Маълумот барои ин семестр мавҷуд нест"); return; }
+      if (!data?.length) { toast.error(t("hodReports.noDataForSemester")); return; }
 
       const rows = data.map((l: any) => {
         const row: Record<string, any> = {};
-        if (selected.includes("teacher"))  row["Омӯзгор"]    = `${l.teacher?.last_name ?? ""} ${l.teacher?.first_name ?? ""}`.trim() || "—";
-        if (selected.includes("subject"))  row["Фан"]        = l.subject?.name_tg ?? "—";
-        if (selected.includes("code"))     row["Коди фан"]   = l.subject?.code ?? "—";
-        if (selected.includes("group"))    row["Гурӯҳ"]      = l.group?.name ?? "—";
-        if (selected.includes("hours"))    row["Соат/ҳафта"] = l.hours_per_week ?? 0;
-        if (selected.includes("lecture"))  row["Маъруза"]    = l.lecture_hours ?? 0;
-        if (selected.includes("seminar"))  row["Семинар"]    = l.seminar_hours ?? 0;
-        if (selected.includes("lab"))      row["Лаборатория"]= l.lab_hours ?? 0;
+        if (selected.includes("teacher"))  row[t("hodReports.colTeacher")]     = `${l.teacher?.last_name ?? ""} ${l.teacher?.first_name ?? ""}`.trim() || "—";
+        if (selected.includes("subject"))  row[t("hodReports.colSubject")]     = l.subject?.name_tg ?? "—";
+        if (selected.includes("code"))     row[t("hodReports.colSubjectCode")] = l.subject?.code ?? "—";
+        if (selected.includes("group"))    row[t("hodReports.colGroup")]       = l.group?.name ?? "—";
+        if (selected.includes("hours"))    row[t("hodReports.colHoursWeek")]   = l.hours_per_week ?? 0;
+        if (selected.includes("lecture"))  row[t("hodReports.colLecture")]     = l.lecture_hours ?? 0;
+        if (selected.includes("seminar"))  row[t("hodReports.colSeminar")]     = l.seminar_hours ?? 0;
+        if (selected.includes("lab"))      row[t("hodReports.colLab")]         = l.lab_hours ?? 0;
         return row;
       });
 
       const ws = XLSX.utils.json_to_sheet(rows);
       const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, "Юклама");
+      XLSX.utils.book_append_sheet(wb, ws, t("hodReports.exportLoads"));
       XLSX.writeFile(wb, `kafedra_yuklama_${Date.now()}.xlsx`);
-      toast.success("Рӯйхати юклама омода шуд");
+      toast.success(t("hodReports.loadsReady"));
       onClose();
-    } catch { toast.error("Хатогӣ ҳангоми экспорт"); }
+    } catch { toast.error(t("hodReports.exportError")); }
     finally { setExporting(false); }
   };
 
   return (
-    <ExportDialogShell isOpen={isOpen} onClose={onClose} title="Юкламаи таълимӣ" icon={BookOpen} color="bg-violet-600">
+    <ExportDialogShell isOpen={isOpen} onClose={onClose} title={t("hodReports.exportLoads")} icon={BookOpen} color="bg-violet-600">
       <div className="p-8 space-y-6 max-h-[55vh] overflow-y-auto">
         <div className="space-y-3">
-          <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Семестр</Label>
+          <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">{t("hodReports.semesterLabel")}</Label>
           <Select value={effectiveSem} onValueChange={setSemesterId}>
             <SelectTrigger className="h-12 rounded-2xl bg-slate-50 border-none font-bold text-sm">
-              <SelectValue placeholder="Семестрро интихоб кунед..." />
+              <SelectValue placeholder={t("hodReports.selectSemester")} />
             </SelectTrigger>
             <SelectContent className="rounded-2xl shadow-2xl border-none">
               {semesters.map((s: any) => (
                 <SelectItem key={s.id} value={s.id} className="font-bold rounded-xl py-3">
-                  {s.academic_year?.name} — {s.type === "autumn" ? "Тирамоҳ" : "Баҳор"}
+                  {s.academic_year?.name} — {s.type === "autumn" ? t("semesterType.autumn") : t("semesterType.spring")}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -504,7 +516,7 @@ function LoadsExportDialog({ isOpen, onClose, teacherIds, semesters }: any) {
         <div>
           <div className="flex items-center gap-2 mb-3">
             <FileSpreadsheet className="h-4 w-4 text-violet-600" />
-            <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Сутунҳои содирот</p>
+            <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">{t("hodReports.columnsLabel")}</p>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
             {LOADS_COLS.map(col => (
@@ -512,7 +524,9 @@ function LoadsExportDialog({ isOpen, onClose, teacherIds, semesters }: any) {
             ))}
           </div>
         </div>
-        <p className="text-[11px] font-bold text-slate-400">{selected.length} сутун интихоб шуд</p>
+        <p className="text-[11px] font-bold text-slate-400">
+          {t("hodReports.selectedCount", { count: selected.length })}
+        </p>
       </div>
       <ExportFooter onClose={onClose} onExport={handleExport} exporting={exporting} disabled={selected.length === 0 || !effectiveSem} />
     </ExportDialogShell>
@@ -521,56 +535,60 @@ function LoadsExportDialog({ isOpen, onClose, teacherIds, semesters }: any) {
 
 // ── Syllabi Export Dialog ────────────────────────────────────────────────────
 
-const SYLLABI_COLS = [
-  { key: "teacher",   label: "Омӯзгор" },
-  { key: "subject",   label: "Фан" },
-  { key: "year",      label: "Соли таҳсил" },
-  { key: "semester",  label: "Баст" },
-  { key: "status",    label: "Ҳолат" },
-  { key: "date",      label: "Санаи пешниҳод" },
-];
-
 function SyllabiExportDialog({ isOpen, onClose, syllabi, teachers }: any) {
+  const { t } = useTranslation();
+
+  const SYLLABI_COLS = [
+    { key: "teacher",   label: t("hodReports.colTeacher") },
+    { key: "subject",   label: t("hodReports.colSubject") },
+    { key: "year",      label: t("hodReports.colYear") },
+    { key: "semester",  label: t("hodReports.colSemester") },
+    { key: "status",    label: t("hodReports.colStatus") },
+    { key: "date",      label: t("hodReports.colDate") },
+  ];
+
+  const STATUS_LABEL: Record<string, string> = {
+    draft:     t("hodReports.statusDraft"),
+    submitted: t("hodReports.statusSubmitted"),
+    approved:  t("hodReports.statusApproved"),
+    rejected:  t("hodReports.statusRejected"),
+  };
+
   const [selected, setSelected] = useState<string[]>(SYLLABI_COLS.map(c => c.key));
   const [exporting, setExporting] = useState(false);
 
   const toggle = (key: string) =>
     setSelected(p => p.includes(key) ? p.filter(k => k !== key) : [...p, key]);
 
-  const STATUS_LABEL: Record<string, string> = {
-    draft: "Лоиҳа", submitted: "Пешниҳодшуда",
-    approved: "Тасдиқшуда", rejected: "Рад шуда",
-  };
-
   const handleExport = async () => {
-    if (!selected.length) { toast.error("Ҳадаллан як сутунро интихоб кунед"); return; }
+    if (!selected.length) { toast.error(t("hodReports.selectAtLeastOne")); return; }
     setExporting(true);
     try {
-      const teacherMap = new Map(teachers.map((t: any) => [
-        t.user_id,
-        `${t.profile?.last_name ?? ""} ${t.profile?.first_name ?? ""}`.trim() || "—"
+      const teacherMap = new Map(teachers.map((teacher: any) => [
+        teacher.user_id,
+        `${teacher.profile?.last_name ?? ""} ${teacher.profile?.first_name ?? ""}`.trim() || "—"
       ]));
 
       const rows = syllabi.map((s: any) => {
         const row: Record<string, any> = {};
-        if (selected.includes("teacher"))  row["Омӯзгор"]         = teacherMap.get(s.teacher_id) ?? "—";
-        if (selected.includes("subject"))  row["Фан"]             = s.subject?.name_tg ?? s.title ?? "—";
-        if (selected.includes("year"))     row["Соли таҳсил"]     = s.semester?.academic_year?.name ?? "—";
-        if (selected.includes("semester")) row["Баст"]            = s.semester?.type === "autumn" ? "Тирамоҳ" : "Баҳор";
-        if (selected.includes("status"))   row["Ҳолат"]           = STATUS_LABEL[s.status] ?? s.status;
-        if (selected.includes("date"))     row["Санаи пешниҳод"]  = s.created_at ? new Date(s.created_at).toLocaleDateString("ru-RU") : "—";
+        if (selected.includes("teacher"))  row[t("hodReports.colTeacher")]  = teacherMap.get(s.teacher_id) ?? "—";
+        if (selected.includes("subject"))  row[t("hodReports.colSubject")]  = s.subject?.name_tg ?? s.title ?? "—";
+        if (selected.includes("year"))     row[t("hodReports.colYear")]     = s.semester?.academic_year?.name ?? "—";
+        if (selected.includes("semester")) row[t("hodReports.colSemester")] = s.semester?.type === "autumn" ? t("semesterType.autumn") : t("semesterType.spring");
+        if (selected.includes("status"))   row[t("hodReports.colStatus")]   = STATUS_LABEL[s.status] ?? s.status;
+        if (selected.includes("date"))     row[t("hodReports.colDate")]     = s.created_at ? new Date(s.created_at).toLocaleDateString("ru-RU") : "—";
         return row;
       });
 
-      if (!rows.length) { toast.error("Силлабус ёфт нашуд"); return; }
+      if (!rows.length) { toast.error(t("hodReports.noSyllabiFound")); return; }
 
       const ws = XLSX.utils.json_to_sheet(rows);
       const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, "Силлабусҳо");
+      XLSX.utils.book_append_sheet(wb, ws, t("hodReports.exportSyllabi"));
       XLSX.writeFile(wb, `kafedra_syllabi_${Date.now()}.xlsx`);
-      toast.success("Рӯйхати силлабусҳо омода шуд");
+      toast.success(t("hodReports.syllabiReady"));
       onClose();
-    } catch { toast.error("Хатогӣ ҳангоми экспорт"); }
+    } catch { toast.error(t("hodReports.exportError")); }
     finally { setExporting(false); }
   };
 
@@ -581,13 +599,13 @@ function SyllabiExportDialog({ isOpen, onClose, syllabi, teachers }: any) {
   ).size;
 
   return (
-    <ExportDialogShell isOpen={isOpen} onClose={onClose} title="Ҳолати силлабусҳо" icon={ScrollText} color="bg-emerald-600">
+    <ExportDialogShell isOpen={isOpen} onClose={onClose} title={t("hodReports.exportSyllabi")} icon={ScrollText} color="bg-emerald-600">
       <div className="p-8 space-y-6 max-h-[55vh] overflow-y-auto">
         <div className="grid grid-cols-3 gap-3">
           {[
-            { label: "Тасдиқ", value: approved, color: "bg-emerald-50 text-emerald-700 border-emerald-100" },
-            { label: "Интизор", value: submitted, color: "bg-amber-50 text-amber-700 border-amber-100" },
-            { label: "Нафиристода", value: missing, color: "bg-rose-50 text-rose-700 border-rose-100" },
+            { label: t("hodReports.syllabiApproveLabel"), value: approved, color: "bg-emerald-50 text-emerald-700 border-emerald-100" },
+            { label: t("hodReports.syllabiPendingLabel"), value: submitted, color: "bg-amber-50 text-amber-700 border-amber-100" },
+            { label: t("hodReports.syllabiMissingLabel"), value: missing, color: "bg-rose-50 text-rose-700 border-rose-100" },
           ].map(m => (
             <div key={m.label} className={cn("text-center p-4 rounded-2xl border", m.color)}>
               <p className="text-2xl font-black">{m.value}</p>
@@ -598,7 +616,7 @@ function SyllabiExportDialog({ isOpen, onClose, syllabi, teachers }: any) {
         <div>
           <div className="flex items-center gap-2 mb-3">
             <FileSpreadsheet className="h-4 w-4 text-emerald-600" />
-            <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Сутунҳои содирот</p>
+            <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">{t("hodReports.columnsLabel")}</p>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
             {SYLLABI_COLS.map(col => (
@@ -606,7 +624,9 @@ function SyllabiExportDialog({ isOpen, onClose, syllabi, teachers }: any) {
             ))}
           </div>
         </div>
-        <p className="text-[11px] font-bold text-slate-400">{syllabi.length} силлабус · {selected.length} сутун интихоб шуд</p>
+        <p className="text-[11px] font-bold text-slate-400">
+          {t("hodReports.syllabiCount", { count: syllabi.length, cols: selected.length })}
+        </p>
       </div>
       <ExportFooter onClose={onClose} onExport={handleExport} exporting={exporting} disabled={selected.length === 0} />
     </ExportDialogShell>
@@ -635,10 +655,11 @@ function ExportDialogShell({ isOpen, onClose, title, icon: Icon, color, children
 }
 
 function ExportFooter({ onClose, onExport, exporting, disabled }: any) {
+  const { t } = useTranslation();
   return (
     <div className="p-8 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-4">
       <Button variant="ghost" onClick={onClose} className="h-12 px-8 rounded-[20px] font-bold text-slate-500">
-        Бекор кардан
+        {t("hodReports.cancelBtn")}
       </Button>
       <Button
         onClick={onExport}
@@ -646,7 +667,7 @@ function ExportFooter({ onClose, onExport, exporting, disabled }: any) {
         className="h-12 px-10 rounded-[20px] bg-slate-900 hover:bg-black text-white font-black text-sm border-none gap-3 shadow-xl shadow-black/10 disabled:opacity-40"
       >
         {exporting ? <Loader2 className="h-5 w-5 animate-spin" /> : <Download className="h-5 w-5" />}
-        Зеркашӣ Excel
+        {t("hodReports.downloadBtn")}
       </Button>
     </div>
   );

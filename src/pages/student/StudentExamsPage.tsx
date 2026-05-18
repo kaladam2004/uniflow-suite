@@ -4,16 +4,18 @@ import { useQuery } from "@tanstack/react-query";
 import { GraduationCap, CalendarDays, MapPin, Clock, AlertCircle, CheckCircle2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
-
-const SESSION_LABELS: Record<string, string> = {
-  regular: "Сессияи асосӣ",
-  retake: "Бозсупорӣ",
-  commission: "Комиссия",
-};
+import { useTranslation } from "react-i18next";
 
 export default function StudentExamsPage() {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const [tab, setTab] = useState<"upcoming" | "past">("upcoming");
+
+  const SESSION_LABELS: Record<string, string> = {
+    regular: t('studentExams.sessionRegular'),
+    retake: t('studentExams.sessionRetake'),
+    commission: t('studentExams.sessionCommission'),
+  };
 
   const { data: student } = useQuery({
     queryKey: ["student-self-mini", user?.id],
@@ -67,10 +69,10 @@ export default function StudentExamsPage() {
         </div>
         <div>
           <p className="text-fluid-lg font-black tracking-tight" style={{ color: "hsl(var(--foreground))" }}>
-            Имтиҳонҳои ман
+            {t('studentExams.title')}
           </p>
           <p className="text-[12px]" style={{ color: "hsl(var(--muted-foreground))" }}>
-            Ҷадвал ва натиҷаҳои сессия
+            {t('studentExams.subtitle')}
           </p>
         </div>
       </div>
@@ -80,24 +82,24 @@ export default function StudentExamsPage() {
         className="flex gap-1 p-1 rounded-xl nx-fade-up w-fit"
         style={{ background: "hsl(var(--nx-overlay) / 0.6)", border: "1px solid hsl(var(--nx-line))" }}
       >
-        {(["upcoming", "past"] as const).map((t) => (
+        {(["upcoming", "past"] as const).map((tabKey) => (
           <button
-            key={t}
-            onClick={() => setTab(t)}
+            key={tabKey}
+            onClick={() => setTab(tabKey)}
             className={cn(
               "flex items-center gap-2 px-4 py-2 rounded-lg text-[12px] font-bold transition-all duration-200",
-              tab === t
+              tab === tabKey
                 ? "text-white"
                 : "text-[hsl(var(--nx-t3))] hover:text-[hsl(var(--nx-t2))]"
             )}
-            style={tab === t ? { background: "var(--gradient-primary)", boxShadow: "0 2px 10px hsl(262 83% 58% / 0.3)" } : {}}
+            style={tab === tabKey ? { background: "var(--gradient-primary)", boxShadow: "0 2px 10px hsl(262 83% 58% / 0.3)" } : {}}
           >
-            {t === "upcoming" ? <Clock className="h-3.5 w-3.5" /> : <CheckCircle2 className="h-3.5 w-3.5" />}
-            {t === "upcoming" ? "Оянда" : "Гузашта"}
-            {t === "upcoming" && upcoming.length > 0 && (
+            {tabKey === "upcoming" ? <Clock className="h-3.5 w-3.5" /> : <CheckCircle2 className="h-3.5 w-3.5" />}
+            {tabKey === "upcoming" ? t('studentExams.upcomingTab') : t('studentExams.pastTab')}
+            {tabKey === "upcoming" && upcoming.length > 0 && (
               <span className="nx-badge nx-badge-rose text-[9px] px-1.5 py-0">{upcoming.length}</span>
             )}
-            {t === "past" && past.length > 0 && (
+            {tabKey === "past" && past.length > 0 && (
               <span className="nx-badge nx-badge-indigo text-[9px] px-1.5 py-0">{past.length}</span>
             )}
           </button>
@@ -118,7 +120,7 @@ export default function StudentExamsPage() {
             : <CheckCircle2 className="h-10 w-10 opacity-20" style={{ color: "hsl(var(--nx-t3))" }} />
           }
           <p className="text-sm font-semibold" style={{ color: "hsl(var(--nx-t2))" }}>
-            {tab === "upcoming" ? "Имтиҳони оянда нест" : "Имтиҳони гузашта нест"}
+            {tab === "upcoming" ? t('studentExams.noUpcoming') : t('studentExams.noPast')}
           </p>
         </div>
       ) : tab === "upcoming" ? (
@@ -127,6 +129,7 @@ export default function StudentExamsPage() {
             const date = new Date(e.exam_date);
             const daysLeft = Math.ceil((date.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
             const isUrgent = daysLeft <= 3;
+            const dayLabel = daysLeft === 0 ? t('studentExams.today') : daysLeft === 1 ? t('studentExams.tomorrow') : t('studentExams.daysLeft', { count: daysLeft });
             return (
               <div
                 key={e.id}
@@ -137,7 +140,6 @@ export default function StudentExamsPage() {
                 }}
               >
                 <div className="flex items-start gap-4 min-w-0 flex-1">
-                  {/* Date block */}
                   <div
                     className="h-14 w-14 rounded-xl flex flex-col items-center justify-center flex-shrink-0"
                     style={{ background: isUrgent ? "hsl(var(--nx-amber) / 0.12)" : "hsl(var(--nx-indigo) / 0.12)" }}
@@ -161,13 +163,13 @@ export default function StudentExamsPage() {
                       {e.subject?.name_tg}
                     </p>
                     <p className="text-[11px] mt-0.5" style={{ color: "hsl(var(--nx-t4))" }}>
-                      {e.subject?.code} · {e.subject?.credits} кредит
+                      {e.subject?.code} · {e.subject?.credits} {t('studentExams.credits')}
                     </p>
                     <div className="flex flex-wrap items-center gap-3 mt-2">
                       <span className="flex items-center gap-1 text-[11px]" style={{ color: "hsl(var(--nx-t3))" }}>
                         <Clock className="h-3 w-3" />
                         {date.toLocaleTimeString("tg-TJ", { hour: "2-digit", minute: "2-digit" })}
-                        <span className="opacity-60">({e.duration_minutes} дақ.)</span>
+                        <span className="opacity-60">({e.duration_minutes} {t('studentExams.minutes')})</span>
                       </span>
                       {e.classroom && (
                         <span className="flex items-center gap-1 text-[11px]" style={{ color: "hsl(var(--nx-t3))" }}>
@@ -192,7 +194,7 @@ export default function StudentExamsPage() {
                     className="text-[11px] font-bold"
                     style={{ color: isUrgent ? "hsl(var(--nx-amber))" : "hsl(var(--nx-t4))" }}
                   >
-                    {daysLeft === 0 ? "ИМРӮЗ" : daysLeft === 1 ? "ПАГОҲ" : `${daysLeft} РӮЗ МОНД`}
+                    {dayLabel}
                   </span>
                 </div>
               </div>
@@ -236,7 +238,7 @@ export default function StudentExamsPage() {
 
                 <div className="text-right flex-shrink-0">
                   {r?.is_absent ? (
-                    <span className="nx-badge nx-badge-rose">ҒОИБ</span>
+                    <span className="nx-badge nx-badge-rose">{t('studentExams.absent')}</span>
                   ) : r?.score !== null && r?.score !== undefined ? (
                     <div className="flex items-center gap-2">
                       <span
@@ -246,11 +248,11 @@ export default function StudentExamsPage() {
                         {Number(r.score).toFixed(1)}
                       </span>
                       <span className={cn("nx-badge", passed ? "nx-badge-emerald" : "nx-badge-rose")}>
-                        {passed ? "ГУЗАШТ" : "АФТИД"}
+                        {passed ? t('studentExams.passed') : t('studentExams.failed')}
                       </span>
                     </div>
                   ) : (
-                    <span className="nx-badge nx-badge-indigo">ДАР ИНТИЗОРӢ</span>
+                    <span className="nx-badge nx-badge-indigo">{t('studentExams.waiting')}</span>
                   )}
                 </div>
               </div>

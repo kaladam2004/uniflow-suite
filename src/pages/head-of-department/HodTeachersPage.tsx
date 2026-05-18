@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -22,12 +23,13 @@ import { initials } from "@/lib/utils";
 import { cn } from "@/lib/utils";
 import { useNavigate } from "react-router-dom";
 
-const ROLE_LABEL: Record<string, { label: string; tone: "success" | "info" | "warn" | "violet" | "neutral" }> = {
-  head_of_department: { label: "Мудири кафедра", tone: "warn" },
-  teacher: { label: "Омӯзгор", tone: "success" },
+const ROLE_LABEL_TONES: Record<string, "success" | "info" | "warn" | "violet" | "neutral"> = {
+  head_of_department: "warn",
+  teacher: "success",
 };
 
 export default function HodTeachersPage() {
+  const { t } = useTranslation();
   const { user, roles } = useAuth();
   const qc = useQueryClient();
   const navigate = useNavigate();
@@ -165,7 +167,7 @@ export default function HodTeachersPage() {
   };
 
   const deleteTeacher = async (id: string, userId: string) => {
-    if (!confirm("Оё шумо мутмаинед, ки ин омӯзгорро аз кафедра хориҷ кардан мехоҳед?")) return;
+    if (!confirm(t('hodTeachersPage.confirmDelete'))) return;
     try {
        if (typeof id === "string" && !id.startsWith("pending-")) {
          await supabase.from("teacher_profiles").update({ deleted_at: new Date().toISOString() } as any).eq("id", id);
@@ -173,7 +175,7 @@ export default function HodTeachersPage() {
        if (userId && departmentId) {
          await supabase.from("user_roles").update({ revoked_at: new Date().toISOString() } as any).eq("user_id", userId).eq("role", "teacher").eq("department_id", departmentId).is("revoked_at", null);
        }
-       toast.success("Омӯзгор хориҷ карда шуд");
+       toast.success(t('hodTeachersPage.toastDeleted'));
        qc.invalidateQueries({ queryKey: ["hod-teachers-premium-full"] });
     } catch (e: any) {
        toast.error(e.message);
@@ -197,15 +199,15 @@ export default function HodTeachersPage() {
               <ShieldCheck className="h-3 w-3 mr-1" />
               Personnel Management
             </div>
-            <h1 className="premium-h1">Ҳайати таълимӣ</h1>
-            <p className="premium-subtitle">Идоракунии омӯзгорон ва мониторинги фаъолияти кафедра.</p>
+            <h1 className="premium-h1">{t('hodTeachersPage.title')}</h1>
+            <p className="premium-subtitle">{t('hodTeachersPage.subtitle')}</p>
           </div>
 
           <div className="flex flex-wrap items-center gap-3 bg-white/60 backdrop-blur-xl p-2 rounded-2xl border border-white/40 shadow-sm">
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input 
-                placeholder="Ҷустуҷӯи омӯзгор..."
+                placeholder={t('hodTeachersPage.searchPlaceholder')}
                 className="h-10 pl-10 w-[240px] bg-white/80 border-none focus-visible:ring-1 focus-visible:ring-primary/20 transition-all rounded-xl font-bold"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
@@ -214,7 +216,7 @@ export default function HodTeachersPage() {
             <div className="h-6 w-px bg-slate-200 mx-1" />
             <Button onClick={() => setAddOpen(true)} className="h-10 px-6 rounded-xl bg-indigo-600 hover:bg-indigo-700 shadow-lg shadow-indigo-500/20 gap-2 font-black text-[10px] uppercase tracking-widest text-white border-none">
                 <UserPlus className="h-4 w-4" />
-                Илова кардан
+                {t('hodTeachersPage.addBtn')}
             </Button>
           </div>
         </div>
@@ -232,11 +234,12 @@ export default function HodTeachersPage() {
            ) : filtered.length === 0 ? (
               <div className="col-span-full py-24 text-center bg-slate-50/50 rounded-[40px] border-2 border-dashed border-slate-100">
                  <Users className="h-12 w-12 text-slate-100 mx-auto mb-4" />
-                 <p className="text-muted-foreground italic text-sm">Омӯзгорон ёфт нашуданд</p>
+                 <p className="text-muted-foreground italic text-sm">{t('hodTeachersPage.emptyState')}</p>
               </div>
            ) : (
               filtered.map((t: any) => {
-                 const role = ROLE_LABEL[t.role] ?? { label: t.role, tone: "neutral" };
+                 const roleLabel = t.role === "head_of_department" ? t('hodTeachersPage.roleHod') : t.role === "teacher" ? t('hodTeachersPage.roleTeacher') : t.role;
+              const roleTone = ROLE_LABEL_TONES[t.role] ?? "neutral";
                  return (
                     <div 
                       key={t.id} 
@@ -259,8 +262,8 @@ export default function HodTeachersPage() {
                                 <h4 className="font-black text-slate-900 text-[15px] leading-tight group-hover:text-indigo-600 transition-colors truncate mb-2">
                                    {t.profile?.last_name} {t.profile?.first_name}
                                 </h4>
-                                <SmartBadge variant={role.tone} className="text-[9px] px-2.5 py-0.5 font-black uppercase tracking-widest">
-                                   {t.position || "Омӯзгор"}
+                                <SmartBadge variant={roleTone} className="text-[9px] px-2.5 py-0.5 font-black uppercase tracking-widest">
+                                   {t.position || t('hodTeachersPage.roleTeacher')}
                                 </SmartBadge>
                              </div>
                           </div>
@@ -281,19 +284,19 @@ export default function HodTeachersPage() {
                              <div className="w-8 h-8 rounded-xl bg-slate-50 flex items-center justify-center border border-slate-100 group-hover:bg-indigo-600/5 transition-colors">
                                 <BookOpen className="h-3.5 w-3.5 text-slate-400 group-hover:text-indigo-600 transition-colors" />
                              </div>
-                             <span className="truncate italic">{t.specialization || "Ихтисос таъин нашудааст"}</span>
+                             <span className="truncate italic">{t.specialization || t('hodTeachersPage.noSpecialization')}</span>
                           </div>
                           <div className="flex items-center gap-3 text-[11px] text-slate-600 font-bold">
                              <div className="w-8 h-8 rounded-xl bg-slate-50 flex items-center justify-center border border-slate-100 group-hover:bg-indigo-600/5 transition-colors">
                                 <Mail className="h-3.5 w-3.5 text-slate-400 group-hover:text-indigo-600 transition-colors" />
                              </div>
-                             <span className="truncate">{t.profile?.email || "Email мавҷуд нест"}</span>
+                             <span className="truncate">{t.profile?.email || t('hodTeachersPage.noEmail')}</span>
                           </div>
                           <div className="flex items-center gap-3 text-[11px] text-slate-600 font-bold">
                              <div className="w-8 h-8 rounded-xl bg-slate-50 flex items-center justify-center border border-slate-100 group-hover:bg-indigo-600/5 transition-colors">
                                 <Users className="h-3.5 w-3.5 text-slate-400 group-hover:text-indigo-600 transition-colors" />
                              </div>
-                             <span className="truncate">{(loadsCount as any)[t.user_id] || 0} фанни вобасташуда</span>
+                             <span className="truncate">{t('hodTeachersPage.loadCount', { n: (loadsCount as any)[t.user_id] || 0 })}</span>
                           </div>
                        </div>
 
@@ -306,16 +309,16 @@ export default function HodTeachersPage() {
                                 className="h-8 px-3 rounded-lg text-rose-500 hover:bg-rose-50 hover:text-rose-600 font-black text-[9px] uppercase tracking-widest border border-transparent hover:border-rose-100"
                              >
                                 <Trash2 className="h-3.5 w-3.5 mr-1.5" />
-                                Хориҷ
+                                {t('hodTeachersPage.deleteBtn')}
                              </Button>
-                             <Button 
-                                variant="ghost" 
-                                size="sm" 
+                             <Button
+                                variant="ghost"
+                                size="sm"
                                 onClick={(e) => { e.stopPropagation(); handleAssignClick(t); }}
                                 className="h-8 px-3 rounded-lg text-indigo-600 hover:bg-indigo-50 font-black text-[9px] uppercase tracking-widest border border-transparent hover:border-indigo-100"
                              >
                                 <Zap className="h-3.5 w-3.5 mr-1.5" />
-                                Юклама
+                                {t('hodTeachersPage.assignBtn')}
                              </Button>
                           </div>
                           <div className="w-10 h-10 rounded-[14px] bg-slate-50 flex items-center justify-center group-hover:bg-indigo-600 text-slate-400 group-hover:text-white transition-all shadow-sm">
@@ -340,7 +343,7 @@ export default function HodTeachersPage() {
                       <ShieldCheck className="h-8 w-8 text-white" />
                    </div>
                    <div>
-                      <DialogTitle className="text-3xl font-black tracking-tight leading-none">Таҳрири маълумот</DialogTitle>
+                      <DialogTitle className="text-3xl font-black tracking-tight leading-none">{t('hodTeachersPage.dialogTitle')}</DialogTitle>
                       <p className="text-slate-400 font-bold mt-2">{editingTeacher?.profile?.last_name} {editingTeacher?.profile?.first_name}</p>
                    </div>
                 </div>
@@ -353,34 +356,34 @@ export default function HodTeachersPage() {
           <div className="p-10 space-y-8">
              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div className="space-y-3">
-                   <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 ml-1">Вазифа</Label>
+                   <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 ml-1">{t('hodTeachersPage.labelPosition')}</Label>
                    <Input value={form.position} onChange={(e) => setForm({ ...form, position: e.target.value })} className="h-14 rounded-2xl bg-slate-50 border-none font-bold text-sm" />
                 </div>
                 <div className="space-y-3">
-                   <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 ml-1">Дараҷаи илмӣ</Label>
+                   <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 ml-1">{t('hodTeachersPage.labelDegree')}</Label>
                    <Select value={form.academic_degree} onValueChange={(v) => setForm({ ...form, academic_degree: v })}>
                       <SelectTrigger className="h-14 rounded-2xl bg-slate-50 border-none font-bold text-sm"><SelectValue /></SelectTrigger>
                       <SelectContent className="rounded-2xl shadow-2xl border-none">
-                         <SelectItem value="none" className="rounded-xl font-bold py-3">Мавҷуд нест</SelectItem>
-                         <SelectItem value="phd" className="rounded-xl font-bold py-3">PhD / Номзади илм</SelectItem>
-                         <SelectItem value="professor" className="rounded-xl font-bold py-3">Профессор / Доктори илм</SelectItem>
+                         <SelectItem value="none" className="rounded-xl font-bold py-3">{t('hodTeachersPage.degreeNone')}</SelectItem>
+                         <SelectItem value="phd" className="rounded-xl font-bold py-3">{t('hodTeachersPage.degreePhd')}</SelectItem>
+                         <SelectItem value="professor" className="rounded-xl font-bold py-3">{t('hodTeachersPage.degreeProfessor')}</SelectItem>
                       </SelectContent>
                    </Select>
                 </div>
              </div>
              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div className="space-y-3">
-                   <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 ml-1">Ихтисос</Label>
+                   <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 ml-1">{t('hodTeachersPage.labelSpecialization')}</Label>
                    <Input value={form.specialization} onChange={(e) => setForm({ ...form, specialization: e.target.value })} className="h-14 rounded-2xl bg-slate-50 border-none font-medium" />
                 </div>
                 <div className="space-y-3">
-                   <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 ml-1">Санаи шурӯи кор</Label>
+                   <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 ml-1">{t('hodTeachersPage.labelWorkStart')}</Label>
                    <Input type="date" value={form.work_start_date} onChange={(e) => setForm({ ...form, work_start_date: e.target.value })} className="h-14 rounded-2xl bg-slate-50 border-none font-medium" />
                 </div>
              </div>
           </div>
           <div className="p-10 bg-slate-50 flex items-center justify-end gap-4 border-t border-slate-100">
-            <Button variant="ghost" onClick={() => setOpen(false)} className="h-14 px-10 rounded-[20px] font-bold text-slate-500">Бекор кардан</Button>
+            <Button variant="ghost" onClick={() => setOpen(false)} className="h-14 px-10 rounded-[20px] font-bold text-slate-500">{t('hodTeachersPage.cancelBtn')}</Button>
             <Button onClick={async () => {
               setSaving(true);
               try {
@@ -392,13 +395,13 @@ export default function HodTeachersPage() {
                   weekly_hours_limit: parseInt(form.weekly_hours_limit, 10) || 18,
                   work_start_date: form.work_start_date || null,
                 }).eq("id", editingTeacher.id);
-                toast.success("Навсозӣ шуд");
+                toast.success(t('hodTeachersPage.toastUpdated'));
                 setOpen(false);
                 qc.invalidateQueries({ queryKey: ["hod-teachers-premium-full"] });
               } catch (e: any) { toast.error(e.message); }
               finally { setSaving(false); }
             }} disabled={saving} className="h-14 px-12 rounded-[20px] bg-indigo-600 text-white font-black text-sm border-none gap-3 shadow-xl shadow-indigo-500/20">
-              {saving ? <Loader2 className="h-5 w-5 animate-spin" /> : <Check className="h-5 w-5" />} Захира кардан
+              {saving ? <Loader2 className="h-5 w-5 animate-spin" /> : <Check className="h-5 w-5" />} {t('hodTeachersPage.saveBtn')}
             </Button>
           </div>
         </DialogContent>

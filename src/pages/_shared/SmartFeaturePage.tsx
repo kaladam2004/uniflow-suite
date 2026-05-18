@@ -2,6 +2,7 @@ import { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { LucideIcon, ChevronRight, Sparkles } from "lucide-react";
 import { SmartCard, SmartStatCard, SmartTable, SmartBadge } from "@/components/smart";
+import { useTranslation } from "react-i18next";
 
 export type Tone = "blue" | "green" | "amber" | "violet" | "rose" | "cyan" | "orange" | "slate";
 
@@ -58,6 +59,7 @@ export interface SmartFeaturePageProps {
  * Prompt.md so nothing from the legacy app is silently dropped.
  */
 export function SmartFeaturePage({ hero, stats, sections, children }: SmartFeaturePageProps) {
+  const { t } = useTranslation();
   return (
     <div className="space-y-5">
       {/* Hero */}
@@ -152,7 +154,7 @@ export function SmartFeaturePage({ hero, stats, sections, children }: SmartFeatu
                   <SmartTable
                     rows={sec.table.rows}
                     rowKey={(_, idx) => String(idx)}
-                    emptyMessage={sec.table.emptyMessage ?? "Маълумот ҳоло нест"}
+                    emptyMessage={sec.table.emptyMessage ?? t('common.noData')}
                     columns={sec.table.columns.map((c) => ({
                       key: c.key,
                       header: c.header,

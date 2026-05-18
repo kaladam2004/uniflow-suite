@@ -1,4 +1,5 @@
 import { useState, useRef, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -19,6 +20,7 @@ import { SmartBadge } from "@/components/smart";
 import { confirmDialog } from "@/lib/confirmDialog";
 
 export default function LibraryPage() {
+  const { t } = useTranslation();
   const { user, hasAnyRole } = useAuth();
   const qc = useQueryClient();
   const isLibrarian = hasAnyRole(["super_admin", "librarian", "vice_dean"]);
@@ -75,7 +77,7 @@ export default function LibraryPage() {
   };
 
   const handleSave = async () => {
-    if (!bookForm.title.trim()) return toast.error("Унвони китобро ворид кунед");
+    if (!bookForm.title.trim()) return toast.error(t('libraryPage.errTitleRequired'));
     setUploading(true);
     try {
       let fileUrl = editBook?.file_url;
@@ -86,7 +88,7 @@ export default function LibraryPage() {
       qc.invalidateQueries({ queryKey: ["books-v5"] });
       setBookDialog(false);
       resetForm();
-      toast.success("Захира шуд");
+      toast.success(t('libraryPage.savedSuccess'));
     } catch (e: any) { toast.error(e.message); } finally { setUploading(false); }
   };
 
@@ -96,11 +98,11 @@ export default function LibraryPage() {
   };
 
   const deleteBook = async (book: any) => {
-    const ok = await confirmDialog({ title: "Нест кардан", description: `Оё шумо боварӣ доред, ки "${book.title}"-ро нест кардан мехоҳед?`, confirmText: "Нест кардан" });
+    const ok = await confirmDialog({ title: t('libraryPage.confirmDeleteTitle'), description: t('libraryPage.confirmDeleteDesc', { title: book.title }), confirmText: t('libraryPage.confirmDeleteBtn') });
     if (!ok) return;
     await supabase.from("books").update({ deleted_at: new Date().toISOString() }).eq("id", book.id);
     qc.invalidateQueries({ queryKey: ["books-v5"] });
-    toast.success("Китоб нест карда шуд");
+    toast.success(t('libraryPage.deletedSuccess'));
   };
 
   return (
@@ -112,15 +114,15 @@ export default function LibraryPage() {
             <Library className="h-8 w-8" />
           </div>
           <div>
-            <h1 className="text-3xl font-black tracking-tight text-slate-900 leading-none">Китобхона</h1>
+            <h1 className="text-3xl font-black tracking-tight text-slate-900 leading-none">{t('libraryPage.title')}</h1>
             <p className="text-[11px] font-black text-slate-400 uppercase tracking-widest mt-2 flex items-center gap-2">
-              <BookMarked className="h-4 w-4 text-indigo-500" /> ФОНДИ РАҚАМИИ АДАБИЁТҲО
+              <BookMarked className="h-4 w-4 text-indigo-500" /> {t('libraryPage.subtitle')}
             </p>
           </div>
         </div>
         {isLibrarian && (
           <Button onClick={() => { resetForm(); setBookDialog(true); }} className="h-12 px-8 rounded-2xl bg-indigo-600 text-white font-black text-xs uppercase tracking-widest shadow-xl shadow-indigo-100 hover:bg-indigo-700 transition-all active:scale-95">
-            <Plus className="h-5 w-5 mr-2" /> Китоби нав
+            <Plus className="h-5 w-5 mr-2" /> {t('libraryPage.newBook')}
           </Button>
         )}
       </div>
@@ -129,12 +131,12 @@ export default function LibraryPage() {
       <div className="bg-white/60 backdrop-blur-xl p-6 rounded-[2.5rem] border border-white shadow-sm grid grid-cols-1 md:grid-cols-3 gap-6 items-end animate-in slide-in-from-top-4 duration-500">
         <div className="space-y-2.5">
           <Label className="text-[10px] font-black uppercase text-slate-400 ml-2 flex items-center gap-2">
-            <Search className="h-3.5 w-3.5" /> Ҷустуҷӯ
+            <Search className="h-3.5 w-3.5" /> {t('libraryPage.searchLabel')}
           </Label>
           <div className="relative">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-300" />
-            <Input 
-              placeholder="Номи китоб ё муаллиф..." 
+            <Input
+              placeholder={t('libraryPage.searchPlaceholder')}
               value={search} 
               onChange={e => setSearch(e.target.value)} 
               className="h-12 pl-12 rounded-xl bg-white border-slate-100 font-bold text-xs shadow-none"
@@ -143,21 +145,21 @@ export default function LibraryPage() {
         </div>
         <div className="space-y-2.5">
           <Label className="text-[10px] font-black uppercase text-slate-400 ml-2 flex items-center gap-2">
-            <Tag className="h-3.5 w-3.5" /> Категория
+            <Tag className="h-3.5 w-3.5" /> {t('libraryPage.categoryLabel')}
           </Label>
           <Select value={catFilter} onValueChange={setCatFilter}>
             <SelectTrigger className="h-12 rounded-xl bg-white border-slate-100 shadow-none text-xs font-bold">
               <SelectValue />
             </SelectTrigger>
             <SelectContent className="rounded-xl border-none shadow-2xl p-1">
-              <SelectItem value="all" className="rounded-lg font-bold">Ҳама категорияҳо</SelectItem>
+              <SelectItem value="all" className="rounded-lg font-bold">{t('libraryPage.allCategories')}</SelectItem>
               {categories.map((c: any) => <SelectItem key={c.id} value={c.id} className="rounded-lg font-bold">{c.name_tg}</SelectItem>)}
             </SelectContent>
           </Select>
         </div>
         <div className="flex gap-2">
            <Button variant="ghost" onClick={() => { setCatFilter("all"); setSearch(""); }} className="h-12 px-6 rounded-xl gap-2 font-black text-[10px] uppercase tracking-widest text-slate-400 hover:text-indigo-600 flex-1">
-             <X className="h-4 w-4" /> Тоза кардан
+             <X className="h-4 w-4" /> {t('libraryPage.clearBtn')}
            </Button>
            <div className="bg-indigo-50 px-6 h-12 rounded-xl flex items-center justify-center min-w-[80px]">
               <span className="text-xs font-black text-indigo-600">{filteredBooks.length}</span>
@@ -175,7 +177,7 @@ export default function LibraryPage() {
            <div className="w-20 h-20 rounded-3xl bg-slate-50 flex items-center justify-center text-slate-200 mx-auto">
              <BookOpen className="h-10 w-10" />
            </div>
-           <p className="text-slate-400 font-bold italic text-sm">Мувофиқи филтрҳо китоб ёфт нашуд.</p>
+           <p className="text-slate-400 font-bold italic text-sm">{t('libraryPage.noBooksFound')}</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
@@ -199,7 +201,7 @@ export default function LibraryPage() {
                       {book.title}
                     </h3>
                     <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-2">
-                      {book.category?.name_tg || "Умумӣ"}
+                      {book.category?.name_tg || t('libraryPage.generalCategory')}
                     </p>
                   </div>
 
@@ -208,7 +210,7 @@ export default function LibraryPage() {
                        <div className="w-7 h-7 rounded-full bg-indigo-50 flex items-center justify-center text-indigo-600 shrink-0">
                          <Users className="h-3.5 w-3.5" />
                        </div>
-                       <span className="text-[9px] font-black text-slate-500 truncate">{book.author || "Муаллифи номаълум"}</span>
+                       <span className="text-[9px] font-black text-slate-500 truncate">{book.author || t('libraryPage.unknownAuthor')}</span>
                     </div>
                     <div className="flex items-center gap-1">
                        {isLibrarian && (
@@ -234,26 +236,26 @@ export default function LibraryPage() {
             <div className="w-16 h-16 rounded-[24px] bg-indigo-600 text-white flex items-center justify-center shadow-2xl shadow-indigo-500/20 transform rotate-3">
               <CloudUpload className="h-8 w-8" />
             </div>
-            <DialogTitle className="text-lg font-black text-slate-900">{editBook ? "Таҳрири мавод" : "Боргузории мавод"}</DialogTitle>
+            <DialogTitle className="text-lg font-black text-slate-900">{editBook ? t('libraryPage.editDialog') : t('libraryPage.addDialog')}</DialogTitle>
           </div>
           <div className="p-8 space-y-5">
              <div className="space-y-2">
-                <Label className="text-[9px] font-black uppercase text-slate-400 ml-1.5">Унвони китоб *</Label>
+                <Label className="text-[9px] font-black uppercase text-slate-400 ml-1.5">{t('libraryPage.labelTitle')}</Label>
                 <Input value={bookForm.title} onChange={e => setBookForm({...bookForm, title: e.target.value})} className="h-12 rounded-xl bg-slate-50 border-none font-black text-xs px-4" />
              </div>
              <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                   <Label className="text-[9px] font-black uppercase text-slate-400 ml-1.5">Муаллиф</Label>
+                   <Label className="text-[9px] font-black uppercase text-slate-400 ml-1.5">{t('libraryPage.labelAuthor')}</Label>
                    <Input value={bookForm.author} onChange={e => setBookForm({...bookForm, author: e.target.value})} className="h-12 rounded-xl bg-slate-50 border-none font-black text-xs px-4" />
                 </div>
                 <div className="space-y-2">
-                   <Label className="text-[9px] font-black uppercase text-slate-400 ml-1.5">Соли нашр</Label>
+                   <Label className="text-[9px] font-black uppercase text-slate-400 ml-1.5">{t('libraryPage.labelYear')}</Label>
                    <Input type="number" value={bookForm.publish_year} onChange={e => setBookForm({...bookForm, publish_year: e.target.value})} className="h-12 rounded-xl bg-slate-50 border-none font-black text-xs px-4" />
                 </div>
              </div>
              <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                   <Label className="text-[9px] font-black uppercase text-slate-400 ml-1.5">Категория</Label>
+                   <Label className="text-[9px] font-black uppercase text-slate-400 ml-1.5">{t('libraryPage.labelCategory')}</Label>
                    <Select value={bookForm.category_id} onValueChange={v => setBookForm({...bookForm, category_id: v})}>
                      <SelectTrigger className="h-12 rounded-xl bg-slate-50 border-none font-black text-xs px-4"><SelectValue /></SelectTrigger>
                      <SelectContent className="rounded-xl border-none shadow-2xl p-1">
@@ -262,19 +264,19 @@ export default function LibraryPage() {
                    </Select>
                 </div>
                 <div className="space-y-2">
-                   <Label className="text-[9px] font-black uppercase text-slate-400 ml-1.5">Забон</Label>
+                   <Label className="text-[9px] font-black uppercase text-slate-400 ml-1.5">{t('libraryPage.labelLanguage')}</Label>
                    <Select value={bookForm.language} onValueChange={v => setBookForm({...bookForm, language: v})}>
                      <SelectTrigger className="h-12 rounded-xl bg-slate-50 border-none font-black text-xs px-4"><SelectValue /></SelectTrigger>
                      <SelectContent className="rounded-xl border-none shadow-2xl p-1">
-                       <SelectItem value="tg" className="font-bold">Тоҷикӣ</SelectItem>
-                       <SelectItem value="ru" className="font-bold">Русӣ</SelectItem>
-                       <SelectItem value="en" className="font-bold">Англисӣ</SelectItem>
+                       <SelectItem value="tg" className="font-bold">{t('libraryPage.langTg')}</SelectItem>
+                       <SelectItem value="ru" className="font-bold">{t('libraryPage.langRu')}</SelectItem>
+                       <SelectItem value="en" className="font-bold">{t('libraryPage.langEn')}</SelectItem>
                      </SelectContent>
                    </Select>
                 </div>
              </div>
              <div className="space-y-2">
-                <Label className="text-[9px] font-black uppercase text-slate-400 ml-1.5">Файли PDF *</Label>
+                <Label className="text-[9px] font-black uppercase text-slate-400 ml-1.5">{t('libraryPage.labelFile')}</Label>
                 <div 
                   onClick={() => fileInputRef.current?.click()}
                   className={cn(
@@ -290,7 +292,7 @@ export default function LibraryPage() {
                   ) : (
                     <div className="space-y-2">
                       <FileUp className="h-8 w-8 text-slate-200 mx-auto" />
-                      <p className="font-black text-slate-400 text-[10px] uppercase tracking-widest">PDF-ро интихоб кунед</p>
+                      <p className="font-black text-slate-400 text-[10px] uppercase tracking-widest">{t('libraryPage.uploadHint')}</p>
                     </div>
                   )}
                   <input ref={fileInputRef} type="file" accept=".pdf" className="hidden" onChange={e => setBookFile(e.target.files?.[0] || null)} />
@@ -298,9 +300,9 @@ export default function LibraryPage() {
              </div>
           </div>
           <DialogFooter className="p-8 bg-slate-50 border-t border-slate-100 gap-3">
-            <Button variant="ghost" onClick={() => setBookDialog(false)} className="h-12 px-7 rounded-xl font-black text-[9px] uppercase tracking-widest text-slate-400">Бекор</Button>
+            <Button variant="ghost" onClick={() => setBookDialog(false)} className="h-12 px-7 rounded-xl font-black text-[9px] uppercase tracking-widest text-slate-400">{t('libraryPage.cancelBtn')}</Button>
             <Button onClick={handleSave} disabled={uploading} className="h-12 px-10 rounded-xl premium-shadow font-black text-[9px] uppercase tracking-widest bg-indigo-600 text-white flex-1">
-              {uploading ? <Loader2 className="h-5 w-5 animate-spin" /> : "Сабт ва Боргузорӣ"}
+              {uploading ? <Loader2 className="h-5 w-5 animate-spin" /> : t('libraryPage.saveBtn')}
             </Button>
           </DialogFooter>
         </DialogContent>

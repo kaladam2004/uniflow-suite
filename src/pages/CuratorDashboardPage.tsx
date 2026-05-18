@@ -16,10 +16,12 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { initials } from "@/lib/utils";
 import { cn } from "@/lib/utils";
 import { useCuratorGroup } from "./curator/useCuratorGroup";
+import { useTranslation } from "react-i18next";
 
 export default function CuratorDashboardPage() {
   const { profile } = useAuth();
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const { groupId, group, loading } = useCuratorGroup();
 
   const { data: students = [], isLoading: loadingStudents } = useQuery({
@@ -63,7 +65,6 @@ export default function CuratorDashboardPage() {
     },
   });
 
-  // Stats per student
   const stats = students.map((s) => {
     const att = attendance.filter((a: any) => a.student_id === s.id);
     const present = att.filter((a: any) => a.status === "present" || a.status === "late").length;
@@ -88,14 +89,14 @@ export default function CuratorDashboardPage() {
   );
 
   const mainStats = [
-    { label: "ДОНИШҶӮЁН", value: students.length, icon: Users, color: "blue", sub: "Гурӯҳ" },
-    { label: "ИШТИРОК", value: `${avgAttendance}%`, icon: ClipboardCheck, color: "emerald", sub: "Миёна" },
-    { label: "GPA МИЁНА", value: avgGpaVal > 0 ? avgGpaVal.toFixed(1) : "0.0", icon: GraduationCap, color: "violet", sub: "Натиҷа" },
-    { label: "ДАР ХАВФ", value: atRisk.length, icon: AlertTriangle, color: "rose", sub: "Диққат" },
+    { label: t('curator.statStudents'), value: students.length, icon: Users, color: "blue", sub: t('curator.statStudentsSub') },
+    { label: t('curator.statAttendance'), value: `${avgAttendance}%`, icon: ClipboardCheck, color: "emerald", sub: t('curator.statAttendanceSub') },
+    { label: t('curator.statGpa'), value: avgGpaVal > 0 ? avgGpaVal.toFixed(1) : "0.0", icon: GraduationCap, color: "violet", sub: t('curator.statGpaSub') },
+    { label: t('curator.statAtRisk'), value: atRisk.length, icon: AlertTriangle, color: "rose", sub: t('curator.statAtRiskSub') },
   ];
 
   if (loading) {
-    return <div className="p-20 text-center text-slate-400 font-bold uppercase tracking-widest text-xs">Боргузорӣ...</div>;
+    return <div className="p-20 text-center text-slate-400 font-bold uppercase tracking-widest text-xs">{t('curator.loading')}</div>;
   }
 
   if (!groupId) {
@@ -105,8 +106,8 @@ export default function CuratorDashboardPage() {
            <ShieldCheck className="h-10 w-10" />
         </div>
         <div className="space-y-2">
-           <h2 className="text-2xl font-black text-slate-900">Куратор таъин нашудааст</h2>
-           <p className="text-slate-400 font-medium">Шумо ба ягон гурӯҳ куратор таъин нашудаед. Лутфан бо маъмурият тамос гиред.</p>
+           <h2 className="text-2xl font-black text-slate-900">{t('curator.noGroup')}</h2>
+           <p className="text-slate-400 font-medium">{t('curator.noGroupDesc')}</p>
         </div>
       </div>
     );
@@ -119,13 +120,13 @@ export default function CuratorDashboardPage() {
         <div className="space-y-3">
           <div className="flex items-center gap-3">
              <div className="h-1 w-10 bg-primary rounded-full" />
-             <span className="text-[10px] font-black text-primary uppercase tracking-[0.4em]">Маркази роҳнамоии гурӯҳ</span>
+             <span className="text-[10px] font-black text-primary uppercase tracking-[0.4em]">{t('curator.portal')}</span>
           </div>
           <h1 className="text-4xl lg:text-5xl font-black text-slate-900 tracking-tight leading-none">
             {group?.name}
           </h1>
           <div className="flex items-center gap-3 text-slate-400 font-bold text-lg">
-             <span className="px-3 py-1 bg-slate-100 rounded-lg text-slate-600 text-xs font-black uppercase tracking-widest">Курси {group?.course}</span>
+             <span className="px-3 py-1 bg-slate-100 rounded-lg text-slate-600 text-xs font-black uppercase tracking-widest">{t('curator.course', { num: group?.course })}</span>
              <span className="truncate max-w-[400px]">{group?.faculty?.name_tg}</span>
           </div>
         </div>
@@ -134,7 +135,7 @@ export default function CuratorDashboardPage() {
            <Button asChild className="h-14 px-8 rounded-2xl premium-shadow font-black gap-3 text-sm">
              <Link to="/curator/students">
                 <Users className="h-5 w-5" />
-                РӮЙХАТИ ГУРӮҲ
+                {t('curator.groupListBtn')}
              </Link>
            </Button>
         </div>
@@ -180,16 +181,16 @@ export default function CuratorDashboardPage() {
                    <div className="w-10 h-10 rounded-xl bg-rose-500 text-white flex items-center justify-center shadow-lg shadow-rose-500/20">
                       <AlertTriangle className="h-5 w-5" />
                    </div>
-                   <h3 className="text-xl font-black tracking-tight">Донишҷӯён дар хавф</h3>
+                   <h3 className="text-xl font-black tracking-tight">{t('curator.atRiskSection')}</h3>
                 </div>
                 <Badge variant={atRisk.length > 0 ? "destructive" : "secondary"} className="rounded-lg font-black text-[10px] px-3 py-1">
-                   {atRisk.length} НАФАР
+                   {t('curator.atRiskCount', { count: atRisk.length })}
                 </Badge>
              </div>
              <div className="p-4 space-y-3">
                 {atRisk.length === 0 ? (
                   <div className="p-12 text-center text-slate-400 italic text-sm font-bold">
-                     Ҳамаи донишҷӯён дар ҳолати хуб қарор доранд ✓
+                     {t('curator.allGoodMsg')}
                   </div>
                 ) : (
                   atRisk.slice(0, 5).map((s: any) => (
@@ -207,7 +208,7 @@ export default function CuratorDashboardPage() {
                        </div>
                        <div className="flex items-center gap-8">
                           <div className="text-right">
-                             <p className="text-[9px] font-black text-slate-400 uppercase">Иштирок</p>
+                             <p className="text-[9px] font-black text-slate-400 uppercase">{t('curator.statAttendance')}</p>
                              <p className={cn("text-sm font-black", s.pct < 70 ? "text-rose-500" : "text-slate-900")}>{s.pct}%</p>
                           </div>
                           <div className="text-right min-w-[50px]">
@@ -223,7 +224,7 @@ export default function CuratorDashboardPage() {
              {atRisk.length > 5 && (
                <div className="p-4 pt-0">
                   <Button variant="ghost" className="w-full font-black text-xs uppercase tracking-widest text-slate-400 hover:text-primary" onClick={() => navigate("/curator/students")}>
-                     ҲАМАИ РӮЙХАТИ ХАВФ
+                     {t('curator.allRiskList')}
                   </Button>
                </div>
              )}
@@ -238,12 +239,12 @@ export default function CuratorDashboardPage() {
                       <div className="p-3 bg-white/10 rounded-2xl">
                          <Target className="h-6 w-6 text-primary" />
                       </div>
-                      <h4 className="text-xl font-black">AI Mentor</h4>
+                      <h4 className="text-xl font-black">{t('curator.aiMentorTitle')}</h4>
                    </div>
                    <p className="text-white/60 text-sm leading-relaxed">
-                      AI пешниҳод мекунад, ки бо 3 донишҷӯи дар хавфбуда сӯҳбати инфиродӣ гузаронед.
+                      {t('curator.aiMentorDesc')}
                    </p>
-                   <Button variant="outline" className="w-full border-white/10 hover:bg-white/10 text-white font-black rounded-xl">БИНЕД</Button>
+                   <Button variant="outline" className="w-full border-white/10 hover:bg-white/10 text-white font-black rounded-xl">{t('curator.viewBtn')}</Button>
                 </div>
              </PremiumCard>
 
@@ -254,12 +255,12 @@ export default function CuratorDashboardPage() {
                       <div className="p-3 bg-white/10 rounded-2xl">
                          <Sparkles className="h-6 w-6 text-white" />
                       </div>
-                      <h4 className="text-xl font-black">Дастовардҳо</h4>
+                      <h4 className="text-xl font-black">{t('curator.achievementsTitle')}</h4>
                    </div>
                    <p className="text-white/80 text-sm leading-relaxed">
-                      Иштироки гурӯҳ дар ин ҳафта нисбат ба ҳафтаи гузашта 8% беҳтар шуд.
+                      {t('curator.achievementsDesc')}
                    </p>
-                   <Button className="w-full bg-white text-primary hover:bg-white/90 font-black rounded-xl">ТАҲЛИЛ</Button>
+                   <Button className="w-full bg-white text-primary hover:bg-white/90 font-black rounded-xl">{t('curator.analysisBtn')}</Button>
                 </div>
              </PremiumCard>
           </div>
@@ -272,27 +273,27 @@ export default function CuratorDashboardPage() {
                  <div className="w-10 h-10 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center">
                     <Zap className="h-5 w-5" />
                  </div>
-                 <h3 className="text-xl font-black tracking-tight">Амалҳо</h3>
+                 <h3 className="text-xl font-black tracking-tight">{t('dashboard.quickActions')}</h3>
               </div>
               <div className="space-y-3">
-                 <QuickLink label="Иштироки гурӯҳ" icon={ClipboardCheck} href="/curator/attendance" color="emerald" />
-                 <QuickLink label="Журнали дарсҳо" icon={GraduationCap} href="/curator/journal" color="violet" />
-                 <QuickLink label="Ҷадвали дарсҳо" icon={CalendarDays} href="/curator/schedule" color="blue" />
-                 <QuickLink label="Вазифаҳои хонагӣ" icon={BookOpen} href="/curator/homework" color="rose" />
-                 <QuickLink label="Рейтинги гурӯҳ" icon={Star} href="/curator/performance" color="amber" />
-                 <QuickLink label="Профили ман" icon={User} href="/curator/profile" color="slate" />
+                 <QuickLink label={t('curator.attendanceLink')} icon={ClipboardCheck} href="/curator/attendance" color="emerald" />
+                 <QuickLink label={t('curator.journalLink')} icon={GraduationCap} href="/curator/journal" color="violet" />
+                 <QuickLink label={t('curator.scheduleLink')} icon={CalendarDays} href="/curator/schedule" color="blue" />
+                 <QuickLink label={t('curator.homeworkLink')} icon={BookOpen} href="/curator/homework" color="rose" />
+                 <QuickLink label={t('curator.performanceLink')} icon={Star} href="/curator/performance" color="amber" />
+                 <QuickLink label={t('curator.profileLink')} icon={User} href="/curator/profile" color="slate" />
               </div>
            </PremiumCard>
 
            <PremiumCard className="p-8 border-none shadow-2xl bg-gradient-to-br from-indigo-50 to-white">
               <div className="flex items-center justify-between mb-6">
-                 <h4 className="font-black text-slate-900">Мониторинг</h4>
+                 <h4 className="font-black text-slate-900">{t('curator.monitoring')}</h4>
                  <Badge className="bg-primary text-white rounded-lg font-black">LIVE</Badge>
               </div>
               <div className="space-y-4">
                  <div className="flex flex-col gap-2">
                     <div className="flex justify-between text-[10px] font-black uppercase text-slate-400">
-                       <span>Иштироки умумӣ</span>
+                       <span>{t('curator.totalAttendance')}</span>
                        <span>{avgAttendance}%</span>
                     </div>
                     <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
@@ -300,7 +301,7 @@ export default function CuratorDashboardPage() {
                     </div>
                  </div>
                  <p className="text-[11px] font-bold text-slate-500 leading-relaxed italic text-center">
-                    "Тарбияи ҷавонон вазифаи муқаддаси мост."
+                    {t('curator.motto')}
                  </p>
               </div>
            </PremiumCard>
@@ -312,7 +313,7 @@ export default function CuratorDashboardPage() {
 
 function QuickLink({ label, icon: Icon, href, color }: any) {
   return (
-    <Link 
+    <Link
       to={href}
       className="w-full flex items-center justify-between p-4 rounded-2xl bg-slate-50 hover:bg-white hover:shadow-xl hover:shadow-slate-200/50 transition-all group border border-transparent hover:border-slate-100"
     >

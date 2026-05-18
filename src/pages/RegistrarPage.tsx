@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -16,6 +17,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
 export default function RegistrarPage() {
+  const { t } = useTranslation();
   const { profile } = useAuth();
   const navigate = useNavigate();
 
@@ -53,24 +55,28 @@ export default function RegistrarPage() {
   });
 
   const STATUS_LABEL: Record<string, string> = {
-    active: "Фаъол", graduated: "Хатм", expelled: "Ихроҷ", applicant: "Довталаб",
-    academic_leave: "Таътил", transferred: "Кӯчонда",
+    active: t('studentStatus.active'),
+    graduated: t('studentStatus.graduated'),
+    expelled: t('studentStatus.expelled'),
+    applicant: t('studentStatus.applicant'),
+    academic_leave: t('studentStatus.academic_leave'),
+    transferred: t('studentStatus.transferred'),
   };
 
   const mainStats = [
-    { label: "ДОНИШҶӮЁН", value: stats?.totalStudents ?? 0, icon: Users, color: "blue", sub: "Ҳамагӣ" },
-    { label: "ФАЪОЛ", value: stats?.activeStudents ?? 0, icon: TrendingUp, color: "emerald", sub: "Таҳсил" },
-    { label: "ФАРМОНҲО", value: stats?.pendingOrders ?? 0, icon: ClipboardList, color: "violet", sub: "Интизор" },
-    { label: "ГУРӮҲҲО", value: stats?.totalGroups ?? 0, icon: Building2, color: "rose", sub: "Шумора" },
+    { label: t('registrarPage.statStudents'), value: stats?.totalStudents ?? 0, icon: Users, color: "blue", sub: t('registrarPage.statStudentsSub') },
+    { label: t('registrarPage.statActive'), value: stats?.activeStudents ?? 0, icon: TrendingUp, color: "emerald", sub: t('registrarPage.statActiveSub') },
+    { label: t('registrarPage.statOrders'), value: stats?.pendingOrders ?? 0, icon: ClipboardList, color: "violet", sub: t('registrarPage.statOrdersSub') },
+    { label: t('registrarPage.statGroups'), value: stats?.totalGroups ?? 0, icon: Building2, color: "rose", sub: t('registrarPage.statGroupsSub') },
   ];
 
   const quickLinks = [
-    { title: "Қабули донишҷӯ", icon: UserPlus, path: "/registrar/admission", color: "blue" },
-    { title: "Фармонҳои нав", icon: ClipboardList, path: "/registrar/orders", color: "violet" },
-    { title: "Транскриптҳо", icon: ScrollText, path: "/registrar/transcripts", color: "emerald" },
-    { title: "Шартномаҳо", icon: FileCheck, path: "/registrar/contracts", color: "rose" },
-    { title: "Бойгонӣ", icon: Archive, path: "/registrar/archives", color: "amber" },
-    { title: "Гурӯҳҳо", icon: GraduationCap, path: "/registrar/groups", color: "slate" },
+    { title: t('registrarPage.linkAdmission'), icon: UserPlus, path: "/registrar/admission", color: "blue" },
+    { title: t('registrarPage.linkOrders'), icon: ClipboardList, path: "/registrar/orders", color: "violet" },
+    { title: t('registrarPage.linkTranscripts'), icon: ScrollText, path: "/registrar/transcripts", color: "emerald" },
+    { title: t('registrarPage.linkContracts'), icon: FileCheck, path: "/registrar/contracts", color: "rose" },
+    { title: t('registrarPage.linkArchives'), icon: Archive, path: "/registrar/archives", color: "amber" },
+    { title: t('registrarPage.linkGroups'), icon: GraduationCap, path: "/registrar/groups", color: "slate" },
   ];
 
   return (
@@ -83,11 +89,11 @@ export default function RegistrarPage() {
              <span className="text-[10px] font-black text-primary uppercase tracking-[0.4em]">Registrar Office</span>
           </div>
           <h1 className="text-4xl lg:text-5xl font-black text-slate-900 tracking-tight leading-none">
-            {profile?.first_name ? `Салом, ${profile.first_name}` : "Регистратор"}
+            {profile?.first_name ? t('registrarPage.greeting', { name: profile.first_name }) : t('registrarPage.defaultTitle')}
           </h1>
           <div className="flex items-center gap-3 text-slate-400 font-bold text-lg">
-             <span className="px-3 py-1 bg-slate-100 rounded-lg text-slate-600 text-xs font-black uppercase tracking-widest">Дафтари сабт</span>
-             <span className="truncate max-w-[400px]">Мудирияти донишҷӯён ва фармонҳо</span>
+             <span className="px-3 py-1 bg-slate-100 rounded-lg text-slate-600 text-xs font-black uppercase tracking-widest">{t('registrarPage.officeBadge')}</span>
+             <span className="truncate max-w-[400px]">{t('registrarPage.subtitle')}</span>
           </div>
         </div>
 
@@ -95,7 +101,7 @@ export default function RegistrarPage() {
            <Button asChild className="h-14 px-8 rounded-2xl premium-shadow font-black gap-3 text-sm">
              <Link to="/registrar/admission">
                 <UserPlus className="h-5 w-5" />
-                ҚАБУЛИ НАВ
+                {t('registrarPage.newAdmissionBtn')}
              </Link>
            </Button>
         </div>
@@ -141,10 +147,10 @@ export default function RegistrarPage() {
                    <div className="w-10 h-10 rounded-xl bg-primary text-white flex items-center justify-center shadow-lg shadow-primary/20">
                       <Users className="h-5 w-5" />
                    </div>
-                   <h3 className="text-xl font-black tracking-tight">Охирин қайдшудагон</h3>
+                   <h3 className="text-xl font-black tracking-tight">{t('registrarPage.recentTitle')}</h3>
                 </div>
                 <Button variant="ghost" asChild className="font-black text-xs uppercase tracking-widest text-primary hover:bg-primary/5 px-6 rounded-xl">
-                   <Link to="/registrar/students">Ҳамааш <ChevronRight className="ml-2 h-4 w-4" /></Link>
+                   <Link to="/registrar/students">{t('registrarPage.viewAll')} <ChevronRight className="ml-2 h-4 w-4" /></Link>
                 </Button>
              </div>
              <div className="overflow-x-auto">
@@ -158,16 +164,16 @@ export default function RegistrarPage() {
                     <div className="w-16 h-16 bg-slate-50 rounded-2xl flex items-center justify-center mx-auto text-slate-300">
                       <Users className="h-8 w-8" />
                     </div>
-                    <p className="text-slate-400 font-bold uppercase tracking-widest text-xs">Маълумот нест</p>
+                    <p className="text-slate-400 font-bold uppercase tracking-widest text-xs">{t('registrarPage.noData')}</p>
                   </div>
                 ) : (
                   <table className="w-full">
                     <thead>
                         <tr className="bg-slate-50/50">
-                          <th className="py-5 px-8 text-left text-[10px] font-black uppercase tracking-widest text-slate-400">Донишҷӯ</th>
-                          <th className="py-5 text-left text-[10px] font-black uppercase tracking-widest text-slate-400">Гурӯҳ / Рақам</th>
-                          <th className="py-5 text-center text-[10px] font-black uppercase tracking-widest text-slate-400">Ҳолат</th>
-                          <th className="py-5 px-8 text-right text-[10px] font-black uppercase tracking-widest text-slate-400">Сана</th>
+                          <th className="py-5 px-8 text-left text-[10px] font-black uppercase tracking-widest text-slate-400">{t('registrarPage.colStudent')}</th>
+                          <th className="py-5 text-left text-[10px] font-black uppercase tracking-widest text-slate-400">{t('registrarPage.colGroup')}</th>
+                          <th className="py-5 text-center text-[10px] font-black uppercase tracking-widest text-slate-400">{t('registrarPage.colStatus')}</th>
+                          <th className="py-5 px-8 text-right text-[10px] font-black uppercase tracking-widest text-slate-400">{t('registrarPage.colDate')}</th>
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-50">
@@ -213,9 +219,9 @@ export default function RegistrarPage() {
                       <h4 className="text-xl font-black">AI Admission</h4>
                    </div>
                    <p className="text-white/60 text-sm leading-relaxed">
-                      Таҳлили худкори ҳуҷҷатҳои довталабон ва пешгӯии муваффақият.
+                      {t('registrarPage.aiCardDesc')}
                    </p>
-                   <Button variant="outline" className="w-full border-white/10 hover:bg-white/10 text-white font-black rounded-xl">ОҒОЗ</Button>
+                   <Button variant="outline" className="w-full border-white/10 hover:bg-white/10 text-white font-black rounded-xl">{t('registrarPage.aiStartBtn')}</Button>
                 </div>
              </PremiumCard>
 
@@ -226,12 +232,12 @@ export default function RegistrarPage() {
                       <div className="p-3 bg-white/10 rounded-2xl">
                          <Sparkles className="h-6 w-6 text-white" />
                       </div>
-                      <h4 className="text-xl font-black">Инсайтҳо</h4>
+                      <h4 className="text-xl font-black">{t('registrarPage.insightsTitle')}</h4>
                    </div>
                    <p className="text-white/80 text-sm leading-relaxed">
-                      Шумораи донишҷӯёни фаъол нисбат ба соли гузашта 12% афзоиш ёфт.
+                      {t('registrarPage.insightsDesc')}
                    </p>
-                   <Button className="w-full bg-white text-primary hover:bg-white/90 font-black rounded-xl">ТАҲЛИЛ</Button>
+                   <Button className="w-full bg-white text-primary hover:bg-white/90 font-black rounded-xl">{t('registrarPage.analyzeBtn')}</Button>
                 </div>
              </PremiumCard>
           </div>
@@ -244,7 +250,7 @@ export default function RegistrarPage() {
                  <div className="w-10 h-10 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center">
                     <Zap className="h-5 w-5" />
                  </div>
-                 <h3 className="text-xl font-black tracking-tight">Амалҳо</h3>
+                 <h3 className="text-xl font-black tracking-tight">{t('registrarPage.actionsTitle')}</h3>
               </div>
               <div className="space-y-3">
                  {quickLinks.map((a) => (
@@ -255,23 +261,23 @@ export default function RegistrarPage() {
 
            <PremiumCard className="p-8 border-none shadow-2xl bg-gradient-to-br from-indigo-50 to-white">
               <div className="flex items-center justify-between mb-6">
-                 <h4 className="font-black text-slate-900">Огоҳиҳо</h4>
+                 <h4 className="font-black text-slate-900">{t('registrarPage.alertsTitle')}</h4>
                  <Badge className="bg-primary text-white rounded-lg font-black">{stats?.pendingOrders || 0}</Badge>
               </div>
               <div className="space-y-4">
                  {isLoading ? (
                    Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-12 w-full rounded-xl" />)
                  ) : !stats?.pendingOrders ? (
-                   <p className="text-center py-4 text-xs font-bold text-slate-400 italic">Фармони интизор нест</p>
+                   <p className="text-center py-4 text-xs font-bold text-slate-400 italic">{t('registrarPage.noPendingOrders')}</p>
                  ) : (
                    <div className="flex items-center gap-3 p-3 rounded-xl bg-amber-50 border border-amber-100">
                       <AlertCircle className="h-4 w-4 text-amber-600" />
-                      <span className="text-xs font-bold text-amber-700">{stats.pendingOrders} фармон дар интизори тасдиқ</span>
+                      <span className="text-xs font-bold text-amber-700">{t('registrarPage.pendingOrdersAlert', { n: stats.pendingOrders })}</span>
                    </div>
                  )}
               </div>
               <Button variant="ghost" className="w-full mt-6 font-black text-xs uppercase tracking-widest text-slate-400 hover:text-primary" onClick={() => navigate("/registrar/orders")}>
-                 ҲАМАИ ФАРМОНҲО
+                 {t('registrarPage.allOrdersBtn')}
               </Button>
            </PremiumCard>
         </div>

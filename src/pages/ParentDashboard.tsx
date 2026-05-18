@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import {
-  User, BookOpen, DollarSign, Calendar, MessageSquare, Award, AlertTriangle, 
+  User, BookOpen, DollarSign, Calendar, MessageSquare, Award, AlertTriangle,
   TrendingUp, ArrowUpRight, Zap, Target, History, Star, Activity, LayoutDashboard,
   ChevronRight, MapPin, Clock, ShieldCheck, Heart, Users
 } from "lucide-react";
@@ -13,10 +13,12 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "react-i18next";
 
 export default function ParentDashboard() {
   const { profile } = useAuth();
   const navigate = useNavigate();
+  const { t } = useTranslation();
 
   const { data: stats, isLoading } = useQuery({
     queryKey: ["parent-stats-premium"],
@@ -54,19 +56,19 @@ export default function ParentDashboard() {
   });
 
   const mainStats = [
-    { label: "ФАРЗАНДОН", value: stats?.childrenCount ?? 0, icon: Heart, color: "blue", sub: "Шумора" },
-    { label: "ИМТИҲОНҲО", value: stats?.upcomingExams ?? 0, icon: Calendar, color: "emerald", sub: "Наздик" },
-    { label: "ОГОҲИҲО", value: stats?.announcements ?? 0, icon: MessageSquare, color: "violet", sub: "Нав" },
-    { label: "ФАЪОЛИЯТ", value: stats?.recentGrades ?? 0, icon: Activity, color: "rose", sub: "Охирин" },
+    { label: t('parent.statChildren'), value: stats?.childrenCount ?? 0, icon: Heart, color: "blue", sub: t('parent.statChildrenSub') },
+    { label: t('parent.statExams'), value: stats?.upcomingExams ?? 0, icon: Calendar, color: "emerald", sub: t('parent.statExamsSub') },
+    { label: t('parent.statAnnouncements'), value: stats?.announcements ?? 0, icon: MessageSquare, color: "violet", sub: t('parent.statAnnouncementsSub') },
+    { label: t('parent.statActivity'), value: stats?.recentGrades ?? 0, icon: Activity, color: "rose", sub: t('parent.statActivitySub') },
   ];
 
   const quickLinks = [
-    { title: "Фарзандони ман", icon: User, path: "/parent/children", color: "blue" },
-    { title: "Ҷадвали дарсҳо", icon: Calendar, path: "/parent/schedule", color: "violet" },
-    { title: "Иштироки дарс", icon: Activity, path: "/parent/attendance", color: "emerald" },
-    { title: "Муваффақият", icon: Award, path: "/parent/performance", color: "rose" },
-    { title: "Шартномаҳо", icon: DollarSign, path: "/parent/contracts", color: "amber" },
-    { title: "Эълонҳо", icon: MessageSquare, path: "/announcements", color: "slate" },
+    { title: t('parent.childrenLink'), icon: User, path: "/parent/children", color: "blue" },
+    { title: t('parent.scheduleLink'), icon: Calendar, path: "/parent/schedule", color: "violet" },
+    { title: t('parent.attendanceLink'), icon: Activity, path: "/parent/attendance", color: "emerald" },
+    { title: t('parent.performanceLink'), icon: Award, path: "/parent/performance", color: "rose" },
+    { title: t('parent.contractsLink'), icon: DollarSign, path: "/parent/contracts", color: "amber" },
+    { title: t('parent.announcementsLink'), icon: MessageSquare, path: "/announcements", color: "slate" },
   ];
 
   return (
@@ -76,14 +78,14 @@ export default function ParentDashboard() {
         <div className="space-y-3">
           <div className="flex items-center gap-3">
              <div className="h-1 w-10 bg-primary rounded-full" />
-             <span className="text-[10px] font-black text-primary uppercase tracking-[0.4em]">Parent Portal</span>
+             <span className="text-[10px] font-black text-primary uppercase tracking-[0.4em]">{t('parent.portal')}</span>
           </div>
           <h1 className="text-4xl lg:text-5xl font-black text-slate-900 tracking-tight leading-none">
-            {profile?.first_name ? `Салом, ${profile.first_name}` : "Волидайн"}
+            {profile?.first_name ? t('common.greeting', { name: profile.first_name }) : t('dashboard.welcome')}
           </h1>
           <div className="flex items-center gap-3 text-slate-400 font-bold text-lg">
-             <span className="px-3 py-1 bg-slate-100 rounded-lg text-slate-600 text-xs font-black uppercase tracking-widest">Кабинети волидайн</span>
-             <span className="truncate max-w-[400px]">Назорати таҳсили фарзандон</span>
+             <span className="px-3 py-1 bg-slate-100 rounded-lg text-slate-600 text-xs font-black uppercase tracking-widest">{t('parent.cabinet')}</span>
+             <span className="truncate max-w-[400px]">{t('parent.cabinetSub')}</span>
           </div>
         </div>
 
@@ -91,7 +93,7 @@ export default function ParentDashboard() {
            <Button asChild className="h-14 px-8 rounded-2xl premium-shadow font-black gap-3 text-sm">
              <Link to="/parent/performance">
                 <TrendingUp className="h-5 w-5" />
-                МУВАФФАҚИЯТ
+                {t('parent.performanceBtn')}
              </Link>
            </Button>
         </div>
@@ -137,10 +139,10 @@ export default function ParentDashboard() {
                    <div className="w-10 h-10 rounded-xl bg-primary text-white flex items-center justify-center shadow-lg shadow-primary/20">
                       <Users className="h-5 w-5" />
                    </div>
-                   <h3 className="text-xl font-black tracking-tight">Фарзандони ман</h3>
+                   <h3 className="text-xl font-black tracking-tight">{t('parent.myChildren')}</h3>
                 </div>
                 <Button variant="ghost" asChild className="font-black text-xs uppercase tracking-widest text-primary hover:bg-primary/5 px-6 rounded-xl">
-                   <Link to="/parent/children">Ҳамааш <ChevronRight className="ml-2 h-4 w-4" /></Link>
+                   <Link to="/parent/children">{t('dashboard.viewAll')} <ChevronRight className="ml-2 h-4 w-4" /></Link>
                 </Button>
              </div>
              <div className="p-4 space-y-3">
@@ -152,7 +154,7 @@ export default function ParentDashboard() {
                 ) : !stats?.children?.length ? (
                   <div className="p-20 text-center space-y-4 text-slate-300">
                     <User className="h-12 w-12 mx-auto opacity-20" />
-                    <p className="font-bold uppercase text-xs tracking-widest">Маълумот нест</p>
+                    <p className="font-bold uppercase text-xs tracking-widest">{t('parent.noData')}</p>
                   </div>
                 ) : (
                   stats.children.map((c: any) => (
@@ -163,7 +165,7 @@ export default function ParentDashboard() {
                           </div>
                           <div>
                              <p className="font-bold text-slate-900 text-sm group-hover:text-primary transition-colors">{c.student?.profile?.last_name} {c.student?.profile?.first_name}</p>
-                             <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Донишҷӯ</p>
+                             <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{t('roles.student')}</p>
                           </div>
                        </div>
                        <ArrowUpRight className="h-4 w-4 text-slate-300 group-hover:text-primary transition-all" />
@@ -182,12 +184,12 @@ export default function ParentDashboard() {
                       <div className="p-3 bg-white/10 rounded-2xl">
                          <Target className="h-6 w-6 text-primary" />
                       </div>
-                      <h4 className="text-xl font-black">AI Таҳлил</h4>
+                      <h4 className="text-xl font-black">{t('parent.aiAnalysisTitle')}</h4>
                    </div>
                    <p className="text-white/60 text-sm leading-relaxed">
-                      AI муайян кард, ки диққати фарзанди шумо ба фанни математика беҳтар шудааст.
+                      {t('parent.aiAnalysisDesc')}
                    </p>
-                   <Button variant="outline" className="w-full border-white/10 hover:bg-white/10 text-white font-black rounded-xl">ТАФСИЛОТ</Button>
+                   <Button variant="outline" className="w-full border-white/10 hover:bg-white/10 text-white font-black rounded-xl">{t('parent.detailsBtn')}</Button>
                 </div>
              </PremiumCard>
 
@@ -198,12 +200,12 @@ export default function ParentDashboard() {
                       <div className="p-3 bg-white/10 rounded-2xl">
                          <Star className="h-6 w-6 text-white" />
                       </div>
-                      <h4 className="text-xl font-black">Дастовардҳо</h4>
+                      <h4 className="text-xl font-black">{t('parent.achievementsTitle')}</h4>
                    </div>
                    <p className="text-white/80 text-sm leading-relaxed">
-                      Фарзанди шумо дар ин ҳафта барои фаъолнокии баланд соҳиби "Ситора"-и таълимӣ шуд.
+                      {t('parent.achievementsDesc')}
                    </p>
-                   <Button className="w-full bg-white text-primary hover:bg-white/90 font-black rounded-xl">БИНЕД</Button>
+                   <Button className="w-full bg-white text-primary hover:bg-white/90 font-black rounded-xl">{t('parent.viewBtn')}</Button>
                 </div>
              </PremiumCard>
           </div>
@@ -216,7 +218,7 @@ export default function ParentDashboard() {
                  <div className="w-10 h-10 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center">
                     <Zap className="h-5 w-5" />
                  </div>
-                 <h3 className="text-xl font-black tracking-tight">Амалҳо</h3>
+                 <h3 className="text-xl font-black tracking-tight">{t('dashboard.quickActions')}</h3>
               </div>
               <div className="space-y-3">
                  {quickLinks.map((a) => (
@@ -227,17 +229,17 @@ export default function ParentDashboard() {
 
            <PremiumCard className="p-8 border-none shadow-2xl bg-gradient-to-br from-indigo-50 to-white">
               <div className="flex items-center justify-between mb-6">
-                 <h4 className="font-black text-slate-900">Эълонҳои мактаб</h4>
+                 <h4 className="font-black text-slate-900">{t('parent.schoolAnnouncements')}</h4>
                  <Badge className="bg-primary text-white rounded-lg font-black">{stats?.announcements || 0}</Badge>
               </div>
               <div className="space-y-4">
                  <div className="flex items-center gap-3 p-3 rounded-xl bg-blue-50 border border-blue-100">
                     <MessageSquare className="h-4 w-4 text-blue-600" />
-                    <span className="text-xs font-bold text-blue-700">Огоҳиномаҳои нав барои волидайн</span>
+                    <span className="text-xs font-bold text-blue-700">{t('parent.newAnnouncementsNotice')}</span>
                  </div>
               </div>
               <Button variant="ghost" className="w-full mt-6 font-black text-xs uppercase tracking-widest text-slate-400 hover:text-primary" onClick={() => navigate("/announcements")}>
-                 ҲАМАИ ЭЪЛОНҲО
+                 {t('parent.allAnnouncements')}
               </Button>
            </PremiumCard>
         </div>
@@ -248,7 +250,7 @@ export default function ParentDashboard() {
 
 function QuickLink({ label, icon: Icon, href, color }: any) {
   return (
-    <Link 
+    <Link
       to={href}
       className="w-full flex items-center justify-between p-4 rounded-2xl bg-slate-50 hover:bg-white hover:shadow-xl hover:shadow-slate-200/50 transition-all group border border-transparent hover:border-slate-100"
     >

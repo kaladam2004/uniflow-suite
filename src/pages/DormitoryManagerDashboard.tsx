@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import {
-  Building2, Users, AlertTriangle, DollarSign, Wrench, FileText, Calendar, BedDouble, 
+  Building2, Users, AlertTriangle, DollarSign, Wrench, FileText, Calendar, BedDouble,
   ClipboardList, ArrowUpRight, Zap, Target, History, Star, Activity, LayoutDashboard,
   ChevronRight, MapPin, Clock, ShieldCheck, AlertCircle
 } from "lucide-react";
@@ -13,10 +13,12 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "react-i18next";
 
 export default function DormitoryManagerDashboard() {
   const { profile } = useAuth();
   const navigate = useNavigate();
+  const { t } = useTranslation();
 
   const { data: stats, isLoading } = useQuery({
     queryKey: ["dormitory-manager-stats-premium"],
@@ -52,19 +54,19 @@ export default function DormitoryManagerDashboard() {
   });
 
   const mainStats = [
-    { label: "ҲУҶРАҲО", value: stats?.totalRooms ?? 0, icon: Building2, color: "blue", sub: "Ҳамагӣ" },
-    { label: "ҶОЙҲОИ ОЗОД", value: stats?.freeBeds ?? 0, icon: BedDouble, color: "emerald", sub: "Мавҷуд" },
-    { label: "ДАРХОСТҲО", value: stats?.pendingApplications ?? 0, icon: ClipboardList, color: "violet", sub: "Нав" },
-    { label: "СОКИНОН", value: stats?.activeResidents ?? 0, icon: Users, color: "rose", sub: "Фаъол" },
+    { label: t('dormitoryManager.statRooms'), value: stats?.totalRooms ?? 0, icon: Building2, color: "blue", sub: t('dormitoryManager.statRoomsSub') },
+    { label: t('dormitoryManager.statFree'), value: stats?.freeBeds ?? 0, icon: BedDouble, color: "emerald", sub: t('dormitoryManager.statFreeSub') },
+    { label: t('dormitoryManager.statApplications'), value: stats?.pendingApplications ?? 0, icon: ClipboardList, color: "violet", sub: t('dormitoryManager.statApplicationsSub') },
+    { label: t('dormitoryManager.statResidents'), value: stats?.activeResidents ?? 0, icon: Users, color: "rose", sub: t('dormitoryManager.statResidentsSub') },
   ];
 
   const quickLinks = [
-    { title: "Идораи ҳуҷраҳо", icon: Building2, path: "/dormitory-manager/rooms", color: "blue" },
-    { title: "Сокинони хобгоҳ", icon: Users, path: "/dormitory-manager/residents", color: "violet" },
-    { title: "Дархостҳои нав", icon: ClipboardList, path: "/dormitory-manager/applications", color: "emerald" },
-    { title: "Пардохтҳо", icon: DollarSign, path: "/dormitory-manager/payments", color: "rose" },
-    { title: "Биноҳои хобгоҳ", icon: Calendar, path: "/dormitory-manager/buildings", color: "amber" },
-    { title: "Гузоришҳо", icon: FileText, path: "/dormitory-manager/waiting-list", color: "slate" },
+    { title: t('dormitoryManager.roomsLink'), icon: Building2, path: "/dormitory-manager/rooms", color: "blue" },
+    { title: t('dormitoryManager.residentsLink'), icon: Users, path: "/dormitory-manager/residents", color: "violet" },
+    { title: t('dormitoryManager.applicationsLink'), icon: ClipboardList, path: "/dormitory-manager/applications", color: "emerald" },
+    { title: t('dormitoryManager.paymentsLink'), icon: DollarSign, path: "/dormitory-manager/payments", color: "rose" },
+    { title: t('dormitoryManager.buildingsLink'), icon: Calendar, path: "/dormitory-manager/buildings", color: "amber" },
+    { title: t('dormitoryManager.reportsLink'), icon: FileText, path: "/dormitory-manager/waiting-list", color: "slate" },
   ];
 
   return (
@@ -74,14 +76,14 @@ export default function DormitoryManagerDashboard() {
         <div className="space-y-3">
           <div className="flex items-center gap-3">
              <div className="h-1 w-10 bg-primary rounded-full" />
-             <span className="text-[10px] font-black text-primary uppercase tracking-[0.4em]">Системаи идоракунии хобгоҳ</span>
+             <span className="text-[10px] font-black text-primary uppercase tracking-[0.4em]">{t('dormitoryManager.portal')}</span>
           </div>
           <h1 className="text-4xl lg:text-5xl font-black text-slate-900 tracking-tight leading-none">
-            {profile?.first_name ? `Салом, ${profile.first_name}` : "Мудири хобгоҳ"}
+            {profile?.first_name ? t('common.greeting', { name: profile.first_name }) : t('dormitoryManager.fallbackTitle')}
           </h1>
           <div className="flex items-center gap-3 text-slate-400 font-bold text-lg">
-             <span className="px-3 py-1 bg-slate-100 rounded-lg text-slate-600 text-xs font-black uppercase tracking-widest">Хобгоҳ</span>
-             <span className="truncate max-w-[400px]">Системаи идоракунии сокинон</span>
+             <span className="px-3 py-1 bg-slate-100 rounded-lg text-slate-600 text-xs font-black uppercase tracking-widest">{t('dormitoryManager.badgeLabel')}</span>
+             <span className="truncate max-w-[400px]">{t('dormitoryManager.subtitle')}</span>
           </div>
         </div>
 
@@ -89,7 +91,7 @@ export default function DormitoryManagerDashboard() {
            <Button asChild className="h-14 px-8 rounded-2xl premium-shadow font-black gap-3 text-sm">
              <Link to="/dormitory-manager/applications">
                 <ClipboardList className="h-5 w-5" />
-                ДАРХОСТҲОИ НАВ
+                {t('dormitoryManager.newApplicationsBtn')}
              </Link>
            </Button>
         </div>
@@ -137,12 +139,12 @@ export default function DormitoryManagerDashboard() {
                       <div className="p-3 bg-white/10 rounded-2xl">
                          <Activity className="h-6 w-6 text-primary" />
                       </div>
-                      <h4 className="text-xl font-black">Ҳолати умумӣ</h4>
+                      <h4 className="text-xl font-black">{t('dormitoryManager.statusTitle')}</h4>
                    </div>
                    <div className="space-y-4">
                      <div className="space-y-1">
                         <div className="flex justify-between text-[10px] font-black uppercase text-white/40">
-                           <span>Ишғолшуда</span>
+                           <span>{t('dormitoryManager.occupied')}</span>
                            <span>{stats ? Math.round((stats.occupiedBeds / (stats.occupiedBeds + stats.freeBeds + stats.maintenanceBeds)) * 100) : 0}%</span>
                         </div>
                         <div className="h-1 bg-white/10 rounded-full overflow-hidden">
@@ -150,10 +152,10 @@ export default function DormitoryManagerDashboard() {
                         </div>
                      </div>
                      <p className="text-white/60 text-xs leading-relaxed">
-                        Дар айни замон {stats?.freeBeds} ҷойи холӣ дар хобгоҳ мавҷуд аст.
+                        {t('dormitoryManager.freeBedsDesc', { count: stats?.freeBeds ?? 0 })}
                      </p>
                    </div>
-                   <Button variant="outline" className="w-full border-white/10 hover:bg-white/10 text-white font-black rounded-xl">ТАФСИЛОТ</Button>
+                   <Button variant="outline" className="w-full border-white/10 hover:bg-white/10 text-white font-black rounded-xl">{t('dormitoryManager.detailsBtn')}</Button>
                 </div>
              </PremiumCard>
 
@@ -164,12 +166,12 @@ export default function DormitoryManagerDashboard() {
                       <div className="p-3 bg-white/10 rounded-2xl">
                          <ShieldCheck className="h-6 w-6 text-white" />
                       </div>
-                      <h4 className="text-xl font-black">Назорати амният</h4>
+                      <h4 className="text-xl font-black">{t('dormitoryManager.securityTitle')}</h4>
                    </div>
                    <p className="text-white/80 text-sm leading-relaxed">
-                      Ҳамаи сокинон бояд то соати 22:00 дар хобгоҳ бошанд. Системаи назорат фаъол аст.
+                      {t('dormitoryManager.securityDesc')}
                    </p>
-                   <Button className="w-full bg-white text-primary hover:bg-white/90 font-black rounded-xl">ГУЗОРИШ</Button>
+                   <Button className="w-full bg-white text-primary hover:bg-white/90 font-black rounded-xl">{t('dormitoryManager.reportBtn')}</Button>
                 </div>
              </PremiumCard>
           </div>
@@ -181,10 +183,10 @@ export default function DormitoryManagerDashboard() {
                    <div className="w-10 h-10 rounded-xl bg-primary text-white flex items-center justify-center shadow-lg shadow-primary/20">
                       <Wrench className="h-5 w-5" />
                    </div>
-                   <h3 className="text-xl font-black tracking-tight">Нигоҳубин ва таъмир</h3>
+                   <h3 className="text-xl font-black tracking-tight">{t('dormitoryManager.maintenanceTitle')}</h3>
                 </div>
                 <Button variant="ghost" asChild className="font-black text-xs uppercase tracking-widest text-primary hover:bg-primary/5 px-6 rounded-xl">
-                   <Link to="/dormitory-manager/rooms">Идоракунӣ <ChevronRight className="ml-2 h-4 w-4" /></Link>
+                   <Link to="/dormitory-manager/rooms">{t('dormitoryManager.maintenanceMgmt')} <ChevronRight className="ml-2 h-4 w-4" /></Link>
                 </Button>
              </div>
              <div className="p-8">
@@ -194,11 +196,11 @@ export default function DormitoryManagerDashboard() {
                          <AlertTriangle className="h-5 w-5" />
                       </div>
                       <div>
-                         <p className="font-bold text-slate-900 text-sm">{stats?.maintenanceBeds} ҷой дар ҳолати таъмир</p>
-                         <p className="text-[10px] font-black text-slate-400 uppercase">Ниёз ба таъмири фаврӣ</p>
+                         <p className="font-bold text-slate-900 text-sm">{t('dormitoryManager.maintenanceCount', { count: stats?.maintenanceBeds ?? 0 })}</p>
+                         <p className="text-[10px] font-black text-slate-400 uppercase">{t('dormitoryManager.maintenanceNote')}</p>
                       </div>
                    </div>
-                   <Button variant="secondary" className="font-black text-[10px] uppercase rounded-xl">БИНЕД</Button>
+                   <Button variant="secondary" className="font-black text-[10px] uppercase rounded-xl">{t('dormitoryManager.viewBtn')}</Button>
                 </div>
              </div>
           </PremiumCard>
@@ -211,7 +213,7 @@ export default function DormitoryManagerDashboard() {
                  <div className="w-10 h-10 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center">
                     <Zap className="h-5 w-5" />
                  </div>
-                 <h3 className="text-xl font-black tracking-tight">Амалҳо</h3>
+                 <h3 className="text-xl font-black tracking-tight">{t('dormitoryManager.quickActions')}</h3>
               </div>
               <div className="space-y-3">
                  {quickLinks.map((a) => (
@@ -222,23 +224,23 @@ export default function DormitoryManagerDashboard() {
 
            <PremiumCard className="p-8 border-none shadow-2xl bg-gradient-to-br from-indigo-50 to-white">
               <div className="flex items-center justify-between mb-6">
-                 <h4 className="font-black text-slate-900">Дархостҳо</h4>
+                 <h4 className="font-black text-slate-900">{t('dormitoryManager.applications')}</h4>
                  <Badge className="bg-primary text-white rounded-lg font-black">{stats?.pendingApplications || 0}</Badge>
               </div>
               <div className="space-y-4">
                  {isLoading ? (
                    Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-12 w-full rounded-xl" />)
                  ) : !stats?.pendingApplications ? (
-                   <p className="text-center py-4 text-xs font-bold text-slate-400 italic">Дархости нав нест</p>
+                   <p className="text-center py-4 text-xs font-bold text-slate-400 italic">{t('dormitoryManager.noApplications')}</p>
                  ) : (
                    <div className="flex items-center gap-3 p-3 rounded-xl bg-amber-50 border border-amber-100">
                       <AlertCircle className="h-4 w-4 text-amber-600" />
-                      <span className="text-xs font-bold text-amber-700">{stats.pendingApplications} ариза дар интизорӣ</span>
+                      <span className="text-xs font-bold text-amber-700">{t('dormitoryManager.pendingApplications', { count: stats.pendingApplications })}</span>
                    </div>
                  )}
               </div>
               <Button variant="ghost" className="w-full mt-6 font-black text-xs uppercase tracking-widest text-slate-400 hover:text-primary" onClick={() => navigate("/dormitory-manager/applications")}>
-                 ҲАМАИ ДАРХОСТҲО
+                 {t('dormitoryManager.allApplicationsBtn')}
               </Button>
            </PremiumCard>
         </div>
@@ -249,7 +251,7 @@ export default function DormitoryManagerDashboard() {
 
 function QuickLink({ label, icon: Icon, href, color }: any) {
   return (
-    <Link 
+    <Link
       to={href}
       className="w-full flex items-center justify-between p-4 rounded-2xl bg-slate-50 hover:bg-white hover:shadow-xl hover:shadow-slate-200/50 transition-all group border border-transparent hover:border-slate-100"
     >

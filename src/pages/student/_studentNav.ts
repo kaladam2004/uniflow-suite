@@ -6,27 +6,27 @@ import {
 import type { SmartSidebarItem } from "@/components/smart";
 
 export const STUDENT_NAV: SmartSidebarItem[] = [
-  { to: "/student", label: "Кабинет", icon: LayoutDashboard, end: true, group: "Асосӣ" },
+  { to: "/student", label: "Кабинет", labelRu: "Кабинет", icon: LayoutDashboard, end: true, group: "Асосӣ", groupRu: "Главное" },
 
-  { to: "/student/courses", label: "Курсҳои ман", icon: BookOpen, group: "Таҳсил" },
-  { to: "/student/schedule", label: "Ҷадвали дарсҳо", icon: CalendarDays, group: "Таҳсил" },
-  { to: "/student/journal", label: "Журнал", icon: ScrollText, group: "Таҳсил" },
-  { to: "/student/homework", label: "Вазифаҳо", icon: FileText, group: "Таҳсил" },
+  { to: "/student/courses", label: "Курсҳои ман", labelRu: "Мои курсы", icon: BookOpen, group: "Таҳсил", groupRu: "Учёба" },
+  { to: "/student/schedule", label: "Ҷадвали дарсҳо", labelRu: "Расписание", icon: CalendarDays, group: "Таҳсил", groupRu: "Учёба" },
+  { to: "/student/journal", label: "Журнал", labelRu: "Журнал", icon: ScrollText, group: "Таҳсил", groupRu: "Учёба" },
+  { to: "/student/homework", label: "Вазифаҳо", labelRu: "Задания", icon: FileText, group: "Таҳсил", groupRu: "Учёба" },
 
-  { to: "/student/exams", label: "Имтиҳонҳо", icon: GanttChartSquare, group: "Натиҷаҳо" },
-  { to: "/student/results", label: "Натиҷаҳо", icon: Award, group: "Натиҷаҳо" },
-  { to: "/student/ratings", label: "Рейтинг", icon: TrendingUp, group: "Натиҷаҳо" },
-  { to: "/student/quizzes", label: "AI Тестҳо", icon: Sparkles, group: "Натиҷаҳо" },
-  { to: "/student/transcript", label: "Транскрипт", icon: ScrollText, group: "Натиҷаҳо" },
+  { to: "/student/exams", label: "Имтиҳонҳо", labelRu: "Экзамены", icon: GanttChartSquare, group: "Натиҷаҳо", groupRu: "Результаты" },
+  { to: "/student/results", label: "Натиҷаҳо", labelRu: "Результаты", icon: Award, group: "Натиҷаҳо", groupRu: "Результаты" },
+  { to: "/student/ratings", label: "Рейтинг", labelRu: "Рейтинг", icon: TrendingUp, group: "Натиҷаҳо", groupRu: "Результаты" },
+  { to: "/student/quizzes", label: "AI Тестҳо", labelRu: "AI Тесты", icon: Sparkles, group: "Натиҷаҳо", groupRu: "Результаты" },
+  { to: "/student/transcript", label: "Транскрипт", labelRu: "Транскрипт", icon: ScrollText, group: "Натиҷаҳо", groupRu: "Результаты" },
 
-  { to: "/student/contracts", label: "Шартнома", icon: FileCheck, group: "Хидматҳо" },
-  { to: "/student/library", label: "Китобхона", icon: BookMarked, group: "Хидматҳо" },
-  { to: "/student/dormitory", label: "Хобгоҳ", icon: Home, group: "Хидматҳо" },
+  { to: "/student/contracts", label: "Шартнома", labelRu: "Договор", icon: FileCheck, group: "Хидматҳо", groupRu: "Сервисы" },
+  { to: "/student/library", label: "Китобхона", labelRu: "Библиотека", icon: BookMarked, group: "Хидматҳо", groupRu: "Сервисы" },
+  { to: "/student/dormitory", label: "Хобгоҳ", labelRu: "Общежитие", icon: Home, group: "Хидматҳо", groupRu: "Сервисы" },
 
-  { to: "/student/forum", label: "Форум", icon: MessageSquare, group: "Иҷтимоӣ" },
-  { to: "/student/badges", label: "Бадҷҳо", icon: Trophy, group: "Иҷтимоӣ" },
-  { to: "/student/announcements", label: "Эълонҳо", icon: Megaphone, group: "Иҷтимоӣ" },
+  { to: "/student/forum", label: "Форум", labelRu: "Форум", icon: MessageSquare, group: "Иҷтимоӣ", groupRu: "Социальное" },
+  { to: "/student/badges", label: "Бадҷҳо", labelRu: "Бейджи", icon: Trophy, group: "Иҷтимоӣ", groupRu: "Социальное" },
+  { to: "/student/announcements", label: "Эълонҳо", labelRu: "Объявления", icon: Megaphone, group: "Иҷтимоӣ", groupRu: "Социальное" },
 
-  { to: "/student/notifications", label: "Огоҳиҳо", icon: Bell, group: "Шахсӣ" },
-  { to: "/student/profile", label: "Профили ман", icon: User, group: "Шахсӣ" },
+  { to: "/student/notifications", label: "Огоҳиҳо", labelRu: "Уведомления", icon: Bell, group: "Шахсӣ", groupRu: "Личное" },
+  { to: "/student/profile", label: "Профили ман", labelRu: "Мой профиль", icon: User, group: "Шахсӣ", groupRu: "Личное" },
 ];

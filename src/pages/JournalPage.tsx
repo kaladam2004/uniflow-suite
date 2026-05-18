@@ -5,11 +5,13 @@ import { BookOpen } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { JournalGrid, AttStatus, JournalStudent } from "@/components/journal/JournalGrid";
+import { useTranslation } from "react-i18next";
 
 const WEEKDAY_KEYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const;
 
 export default function JournalPage() {
   const { user, primaryRole } = useAuth();
+  const { t } = useTranslation();
   const isStudent = primaryRole === "student";
 
   const [monthDate, setMonthDate] = useState(new Date());
@@ -161,8 +163,8 @@ export default function JournalPage() {
           <BookOpen className="h-5 w-5" />
         </div>
         <div>
-          <h1 className="text-2xl font-black text-foreground tracking-tight">Журнали электронӣ</h1>
-          <p className="text-xs text-muted-foreground font-medium">Давомот ва мавзӯъҳо</p>
+          <h1 className="text-2xl font-black text-foreground tracking-tight">{t('journal.title')}</h1>
+          <p className="text-xs text-muted-foreground font-medium">{t('journal.subtitle')}</p>
         </div>
       </div>
 
@@ -177,14 +179,14 @@ export default function JournalPage() {
             : {
                 value: groupId,
                 onChange: (v) => { setGroupId(v); setSubjectId(""); },
-                placeholder: "Гурӯҳро интихоб кунед",
+                placeholder: t('journal.selectGroup'),
                 options: (groups as any[]).map((g) => ({ value: g.id, label: g.name })),
               }
         }
         secondarySelect={{
           value: subjectId,
           onChange: setSubjectId,
-          placeholder: "Фанро интихоб кунед",
+          placeholder: t('journal.selectSubject'),
           options: (subjects as any[]).map((s) => ({ value: s.id, label: s.name_tg })),
           disabled: !subjects.length,
         }}
@@ -195,12 +197,12 @@ export default function JournalPage() {
         loading={isLoading}
         emptyHint={
           !groupId
-            ? "Гурӯҳро интихоб кунед"
+            ? t('journal.selectGroup')
             : !subjectId
-            ? "Фанро интихоб кунед"
-            : "Дар ин моҳ ягон дарс нест"
+            ? t('journal.selectSubject')
+            : t('journal.noLessons')
         }
-        badgeLabel="Танҳо тамошо"
+        badgeLabel={t('journal.viewOnly')}
       />
     </div>
   );

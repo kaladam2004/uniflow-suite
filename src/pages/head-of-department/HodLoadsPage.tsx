@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -19,6 +20,7 @@ import { initials, cn } from "@/lib/utils";
 const PAGE_SIZE = 20;
 
 export default function HodLoadsPage() {
+  const { t } = useTranslation();
   const { user, roles } = useAuth();
   const qc = useQueryClient();
   const { confirm, dialog: confirmDialog } = useConfirm();
@@ -116,7 +118,7 @@ export default function HodLoadsPage() {
       qc.invalidateQueries({ queryKey: ["hod-loads-page-v2"] });
       setOpen(false);
       setForm({ teacher_id: "", subject_id: "", group_id: "", semester_id: "", hours_per_week: "2" });
-      toast.success("Юклама таъин шуд");
+      toast.success(t('hodLoadsPage.toastAssigned'));
     },
     onError: (e: any) => toast.error(e.message),
   });
@@ -126,14 +128,14 @@ export default function HodLoadsPage() {
       const { error } = await supabase.from("teacher_loads").update({ deleted_at: new Date().toISOString() }).eq("id", id);
       if (error) throw error;
     },
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["hod-loads-page-v2"] }); toast.success("Юклама ҳазф шуд"); },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["hod-loads-page-v2"] }); toast.success(t('hodLoadsPage.toastDeleted')); },
   });
 
   if (!departmentId) {
     return (
       <div className="premium-page"><div className="premium-page-narrow py-20 text-center">
         <Briefcase className="h-12 w-12 text-slate-200 mx-auto mb-4" />
-        <p className="text-slate-400 font-bold">Шумо ба кафедра таъин нашудаед</p>
+        <p className="text-slate-400 font-bold">{t('hodLoadsPage.noDept')}</p>
       </div></div>
     );
   }
@@ -147,24 +149,24 @@ export default function HodLoadsPage() {
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-2">
             <div className="premium-eyebrow"><Briefcase className="h-3 w-3 mr-1" />Teaching Loads</div>
-            <h1 className="premium-h1">Юкламаҳои омӯзгорон</h1>
-            <p className="premium-subtitle">Таъин ва идоракунии юкламаҳои таълимии омӯзгорони кафедра</p>
+            <h1 className="premium-h1">{t('hodLoadsPage.title')}</h1>
+            <p className="premium-subtitle">{t('hodLoadsPage.subtitle')}</p>
           </div>
           <Button
             onClick={() => setOpen(true)}
             className="h-11 px-6 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white shadow-xl shadow-indigo-500/20 gap-2 font-black text-[10px] uppercase tracking-wider shrink-0"
           >
-            <Plus className="h-4 w-4" /> Юклама таъин кардан
+            <Plus className="h-4 w-4" /> {t('hodLoadsPage.addBtn')}
           </Button>
         </div>
 
         {/* Stats */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {[
-            { label: "Ҳамагӣ юклама", value: stats.total, icon: Layers, color: "indigo", delay: 0 },
-            { label: "Омӯзгорон", value: stats.teachers, icon: Users2, color: "violet", delay: 0.08 },
-            { label: "Соат тирамоҳ", value: stats.hourA, icon: Clock, color: "emerald", delay: 0.16 },
-            { label: "Соат баҳор", value: stats.hourS, icon: Clock, color: "amber", delay: 0.24 },
+            { label: t('hodLoadsPage.statTotal'), value: stats.total, icon: Layers, color: "indigo", delay: 0 },
+            { label: t('hodLoadsPage.statTeachers'), value: stats.teachers, icon: Users2, color: "violet", delay: 0.08 },
+            { label: t('hodLoadsPage.statHoursAutumn'), value: stats.hourA, icon: Clock, color: "emerald", delay: 0.16 },
+            { label: t('hodLoadsPage.statHoursSpring'), value: stats.hourS, icon: Clock, color: "amber", delay: 0.24 },
           ].map(s => (
             <motion.div key={s.label} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: s.delay, duration: 0.5 }}>
               <PremiumCard className="p-5 border-none shadow-xl shadow-slate-200/30 bg-white/70 backdrop-blur-xl flex items-center gap-4">
@@ -194,8 +196,8 @@ export default function HodLoadsPage() {
                 <Briefcase className="h-4 w-4" />
               </div>
               <div>
-                <h3 className="text-base font-black text-slate-900 leading-none">Рӯйхати юкламаҳо</h3>
-                <p className="text-[10px] font-bold text-slate-400 mt-0.5 uppercase tracking-widest">{loads.length} юклама</p>
+                <h3 className="text-base font-black text-slate-900 leading-none">{t('hodLoadsPage.tableTitle')}</h3>
+                <p className="text-[10px] font-bold text-slate-400 mt-0.5 uppercase tracking-widest">{t('hodLoadsPage.tableCount', { n: loads.length })}</p>
               </div>
             </div>
             <div className="flex gap-1 bg-white/60 p-1 rounded-xl border border-slate-100 shadow-sm">
@@ -208,7 +210,7 @@ export default function HodLoadsPage() {
                     semFilter === v ? "bg-indigo-600 text-white shadow-lg" : "text-slate-500 hover:bg-slate-50"
                   )}
                 >
-                  {v === "all" ? "Ҳама" : v === "autumn" ? "Тирамоҳ" : "Баҳор"}
+                  {v === "all" ? t('hodLoadsPage.filterAll') : v === "autumn" ? t('hodLoadsPage.filterAutumn') : t('hodLoadsPage.filterSpring')}
                 </button>
               ))}
             </div>
@@ -218,12 +220,12 @@ export default function HodLoadsPage() {
             <table className="w-full text-left border-collapse">
               <thead className="bg-slate-50/50">
                 <tr>
-                  <th className="px-6 py-4 font-black text-[9px] uppercase tracking-widest text-slate-400">Омӯзгор</th>
-                  <th className="px-6 py-4 font-black text-[9px] uppercase tracking-widest text-slate-400">Фан</th>
-                  <th className="px-6 py-4 font-black text-[9px] uppercase tracking-widest text-slate-400">Гурӯҳ</th>
-                  <th className="px-6 py-4 font-black text-[9px] uppercase tracking-widest text-slate-400 text-center">Семестр</th>
-                  <th className="px-6 py-4 font-black text-[9px] uppercase tracking-widest text-slate-400 text-center">Соат/ҳ</th>
-                  <th className="px-6 py-4 font-black text-[9px] uppercase tracking-widest text-slate-400 text-right">Амал</th>
+                  <th className="px-6 py-4 font-black text-[9px] uppercase tracking-widest text-slate-400">{t('hodLoadsPage.colTeacher')}</th>
+                  <th className="px-6 py-4 font-black text-[9px] uppercase tracking-widest text-slate-400">{t('hodLoadsPage.colSubject')}</th>
+                  <th className="px-6 py-4 font-black text-[9px] uppercase tracking-widest text-slate-400">{t('hodLoadsPage.colGroup')}</th>
+                  <th className="px-6 py-4 font-black text-[9px] uppercase tracking-widest text-slate-400 text-center">{t('hodLoadsPage.colSemester')}</th>
+                  <th className="px-6 py-4 font-black text-[9px] uppercase tracking-widest text-slate-400 text-center">{t('hodLoadsPage.colHoursPerWeek')}</th>
+                  <th className="px-6 py-4 font-black text-[9px] uppercase tracking-widest text-slate-400 text-right">{t('hodLoadsPage.colActions')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-50">
@@ -244,7 +246,7 @@ export default function HodLoadsPage() {
                       <div className="flex flex-col items-center gap-4 opacity-40">
                         <Briefcase className="h-12 w-12 text-slate-300" />
                         <p className="text-slate-400 font-bold text-sm">
-                          {semFilter !== "all" ? `Барои ${semFilter === "autumn" ? "Тирамоҳ" : "Баҳор"} юклама нест` : "Юклама таъин нашудааст"}
+                          {semFilter !== "all" ? t('hodLoadsPage.emptyForSeason', { season: semFilter === "autumn" ? t('hodLoadsPage.seasonAutumn') : t('hodLoadsPage.seasonSpring') }) : t('hodLoadsPage.emptyDefault')}
                         </p>
                       </div>
                     </td>
@@ -274,7 +276,7 @@ export default function HodLoadsPage() {
                       <td className="px-6 py-4 text-center">
                         <div className="flex flex-col items-center gap-0.5">
                           <SmartBadge variant={l.semester?.type === "autumn" ? "info" : "warn"} className="text-[8px] uppercase font-black px-2">
-                            {l.semester?.type === "autumn" ? "Тирамоҳ" : l.semester?.type === "spring" ? "Баҳор" : l.semester?.type ?? "—"}
+                            {l.semester?.type === "autumn" ? t('hodLoadsPage.seasonAutumn') : l.semester?.type === "spring" ? t('hodLoadsPage.seasonSpring') : l.semester?.type ?? "—"}
                           </SmartBadge>
                           <span className="text-[9px] text-slate-400 font-bold">{(l.semester as any)?.academic_year?.name}</span>
                         </div>
@@ -287,7 +289,7 @@ export default function HodLoadsPage() {
                       <td className="px-6 py-4 text-right">
                         <button
                           onClick={async () => {
-                            if (await confirm({ title: "Юклама ҳазф карда шавад?", destructive: true }))
+                            if (await confirm({ title: t('hodLoadsPage.confirmDelete'), destructive: true }))
                               remove.mutate(l.id);
                           }}
                           className="h-8 w-8 rounded-lg flex items-center justify-center text-slate-400 hover:bg-rose-500 hover:text-white transition-all border border-slate-100 bg-slate-50 ml-auto"
@@ -316,7 +318,7 @@ export default function HodLoadsPage() {
                 <Briefcase className="h-5 w-5" />
               </div>
               <div>
-                <DialogTitle className="text-base font-black text-white">Юклама таъин кардан</DialogTitle>
+                <DialogTitle className="text-base font-black text-white">{t('hodLoadsPage.dialogTitle')}</DialogTitle>
                 <p className="text-[10px] text-indigo-200 font-bold uppercase tracking-widest mt-0.5">Teaching Load Assignment</p>
               </div>
             </div>
@@ -326,10 +328,10 @@ export default function HodLoadsPage() {
           </div>
           <div className="p-6 space-y-4">
             {[
-              { label: "Омӯзгор *", key: "teacher_id", placeholder: "Омӯзгорро интихоб кунед…", options: teacherRows.map(t => ({ value: t.user_id, label: `${t.last_name ?? ""} ${t.first_name ?? ""}`.trim() || t.user_id })) },
-              { label: "Фан *", key: "subject_id", placeholder: "Фанро интихоб кунед…", options: (subjects as any[]).map(s => ({ value: s.id, label: s.code ? `[${s.code}] ${s.name_tg}` : s.name_tg })) },
-              { label: "Гурӯҳ *", key: "group_id", placeholder: "Гурӯҳро интихоб кунед…", options: (groups as any[]).map(g => ({ value: g.id, label: `${g.name} (курс ${g.course})` })) },
-              { label: "Семестр *", key: "semester_id", placeholder: "Семестрро интихоб кунед…", options: (semesters as any[]).map(s => ({ value: s.id, label: `${(s.academic_year as any)?.name} — ${s.type === "autumn" ? "Тирамоҳ" : "Баҳор"}` })) },
+              { label: t('hodLoadsPage.labelTeacher'), key: "teacher_id", placeholder: t('hodLoadsPage.selectTeacher'), options: teacherRows.map(tr => ({ value: tr.user_id, label: `${tr.last_name ?? ""} ${tr.first_name ?? ""}`.trim() || tr.user_id })) },
+              { label: t('hodLoadsPage.labelSubject'), key: "subject_id", placeholder: t('hodLoadsPage.selectSubject'), options: (subjects as any[]).map(s => ({ value: s.id, label: s.code ? `[${s.code}] ${s.name_tg}` : s.name_tg })) },
+              { label: t('hodLoadsPage.labelGroup'), key: "group_id", placeholder: t('hodLoadsPage.selectGroup'), options: (groups as any[]).map(g => ({ value: g.id, label: `${g.name} (${t('hodLoadsPage.courseLabel', { n: g.course })})` })) },
+              { label: t('hodLoadsPage.labelSemester'), key: "semester_id", placeholder: t('hodLoadsPage.selectSemester'), options: (semesters as any[]).map(s => ({ value: s.id, label: `${(s.academic_year as any)?.name} — ${s.type === "autumn" ? t('hodLoadsPage.seasonAutumn') : t('hodLoadsPage.seasonSpring')}` })) },
             ].map(field => (
               <div key={field.key} className="space-y-1.5">
                 <Label className="text-[10px] font-black uppercase tracking-widest text-slate-500">{field.label}</Label>
@@ -344,18 +346,18 @@ export default function HodLoadsPage() {
               </div>
             ))}
             <div className="space-y-1.5">
-              <Label className="text-[10px] font-black uppercase tracking-widest text-slate-500">Соат / ҳафта *</Label>
+              <Label className="text-[10px] font-black uppercase tracking-widest text-slate-500">{t('hodLoadsPage.labelHoursPerWeek')}</Label>
               <Input type="number" min={1} max={20} value={form.hours_per_week} onChange={e => setForm(p => ({ ...p, hours_per_week: e.target.value }))} className="h-11 rounded-xl bg-slate-50 border-slate-200 font-black" />
             </div>
           </div>
           <DialogFooter className="px-6 py-4 bg-slate-50 border-t border-slate-100 gap-2 sm:justify-end">
-            <Button variant="outline" onClick={() => setOpen(false)} className="h-10 px-5 rounded-xl font-black text-xs">Бекор</Button>
+            <Button variant="outline" onClick={() => setOpen(false)} className="h-10 px-5 rounded-xl font-black text-xs">{t('hodLoadsPage.cancelBtn')}</Button>
             <Button
               onClick={() => assign.mutate()}
               disabled={assign.isPending || !form.teacher_id || !form.subject_id || !form.group_id || !form.semester_id}
               className="h-10 px-6 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white shadow-lg shadow-indigo-500/20 font-black text-xs gap-2"
             >
-              {assign.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Сабт кардан"}
+              {assign.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : t('hodLoadsPage.saveBtn')}
             </Button>
           </DialogFooter>
         </DialogContent>

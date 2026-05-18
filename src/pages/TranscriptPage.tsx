@@ -6,20 +6,16 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ScrollText, Plus, Download, Search, Printer } from "lucide-react";
 import { toast } from "sonner";
 import { PremiumCard } from "@/components/ui/PremiumCard";
-
+import { useTranslation } from "react-i18next";
 
 const STATUS_VARIANTS: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
   draft: "secondary", issued: "default", revoked: "destructive",
-};
-const STATUS_LABELS: Record<string, string> = {
-  draft: "Пешнавис", issued: "Дода шуд", revoked: "Бекор шуд",
 };
 const GRADE_COLORS: Record<string, string> = {
   A: "bg-green-100 text-green-800", B: "bg-blue-100 text-blue-800",
@@ -29,6 +25,7 @@ const GRADE_COLORS: Record<string, string> = {
 export default function TranscriptPage() {
   const { user, profile, hasAnyRole } = useAuth();
   const qc = useQueryClient();
+  const { t } = useTranslation();
   const isStudent = hasAnyRole(["student"]);
   const canIssue = hasAnyRole(["super_admin", "registrar", "dean", "vice_dean", "rector"]);
   const [search, setSearch] = useState("");
@@ -36,7 +33,12 @@ export default function TranscriptPage() {
   const [selectedStudentId, setSelectedStudentId] = useState("");
   const [selectedTranscript, setSelectedTranscript] = useState<any>(null);
 
-  // Student: own transcript items via final_results
+  const STATUS_LABELS: Record<string, string> = {
+    draft: t('transcript.statusDraft'),
+    issued: t('transcript.statusIssued'),
+    revoked: t('transcript.statusRevoked'),
+  };
+
   const { data: myStudent } = useQuery({
     queryKey: ["transcript-my-student", profile?.user_id],
     queryFn: async () => {
@@ -54,7 +56,6 @@ export default function TranscriptPage() {
     queryKey: ["transcript-my-results", myStudent?.id],
     queryFn: async () => {
       const { data } = await supabase.from("final_results").select("*, subject:subjects(name_tg)").eq("student_id", myStudent!.id).order("created_at");
-
       return data ?? [];
     },
     enabled: !!myStudent?.id,
@@ -69,7 +70,6 @@ export default function TranscriptPage() {
     enabled: !!myStudent?.id,
   });
 
-  // Admin/registrar: search students and manage transcripts
   const { data: students = [] } = useQuery({
     queryKey: ["transcript-students", search],
     queryFn: async () => {
@@ -85,7 +85,6 @@ export default function TranscriptPage() {
     queryKey: ["all-transcripts"],
     queryFn: async () => {
       const { data } = await supabase.from("transcripts").select("*, student:students(student_id_number, profile:profiles!students_profile_fkey(first_name, last_name))").order("created_at", { ascending: false }).limit(100);
-
       return data ?? [];
     },
     enabled: canIssue,
@@ -95,7 +94,6 @@ export default function TranscriptPage() {
     queryKey: ["transcript-items", selectedTranscript?.id],
     queryFn: async () => {
       const { data } = await supabase.from("transcript_items").select("*, subject:subjects(name_tg)").eq("transcript_id", selectedTranscript!.id).order("created_at");
-
       return data ?? [];
     },
     enabled: !!selectedTranscript?.id,
@@ -105,7 +103,6 @@ export default function TranscriptPage() {
     queryKey: ["transcript-student-results", selectedStudentId],
     queryFn: async () => {
       const { data } = await supabase.from("final_results").select("*, subject:subjects(id, name_tg)").eq("student_id", selectedStudentId);
-
       return data ?? [];
     },
     enabled: !!selectedStudentId,
@@ -127,8 +124,7 @@ export default function TranscriptPage() {
           transcript_id: (tr as any).id,
           subject_id: r.subject_id,
           semester_id: r.semester_id,
-          credits: 0, // Credits should be handled via curriculum or transcript_items specifically
-
+          credits: 0,
           r1_score: r.r1_score,
           r2_score: r.r2_score,
           exam_score: r.exam_score,
@@ -144,7 +140,7 @@ export default function TranscriptPage() {
       qc.invalidateQueries({ queryKey: ["all-transcripts"] });
       setCreateDialog(false);
       setSelectedStudentId("");
-      toast.success("Транскрипт сохта шуд");
+      toast.success(t('transcript.created'));
     },
     onError: (e: any) => toast.error(e.message),
   });
@@ -157,7 +153,6 @@ export default function TranscriptPage() {
   if (isStudent) {
     const passed = myResults.filter((r: any) => r.is_passed).length;
     const totalCredits = myStudent?.total_credits_earned ?? 0;
-
     const avg = myResults.length > 0 ? (myResults.reduce((s: number, r: any) => s + (r.final_score ?? 0), 0) / myResults.filter((r: any) => r.final_score).length).toFixed(2) : "—";
 
     return (
@@ -172,7 +167,7 @@ export default function TranscriptPage() {
               </div>
               <div>
                 <h1 className="text-3xl font-black tracking-tight text-foreground">
-                  Транскрипти таълимӣ
+                  {t('transcript.myTitle')}
                 </h1>
                 <div className="flex flex-wrap items-center gap-2 mt-1">
                   <Badge variant="outline" className="bg-primary/5 border-primary/10 text-primary font-bold">
@@ -182,15 +177,15 @@ export default function TranscriptPage() {
                      {myStudent?.faculty?.name_tg}
                   </Badge>
                   <span className="text-[10px] font-black text-muted-foreground uppercase tracking-widest ml-2">
-                     Гурӯҳ: {myStudent?.group?.name}
+                     {t('transcript.groupLabel')}: {myStudent?.group?.name}
                   </span>
                 </div>
               </div>
             </div>
-            
+
             <div className="flex gap-3">
               <Button variant="outline" size="lg" className="h-14 px-6 rounded-2xl border-primary/10 bg-background/50 font-black text-xs uppercase tracking-widest hover:bg-background transition-all" onClick={() => window.print()}>
-                <Printer className="h-4 w-4 mr-2 text-primary" /> Чоп кардан
+                <Printer className="h-4 w-4 mr-2 text-primary" /> {t('transcript.print')}
               </Button>
               <Button variant="outline" size="lg" className="h-14 px-6 rounded-2xl border-primary/10 bg-background/50 font-black text-xs uppercase tracking-widest hover:bg-background transition-all">
                 <Download className="h-4 w-4 mr-2 text-primary" /> PDF
@@ -201,45 +196,44 @@ export default function TranscriptPage() {
 
         <div className="grid md:grid-cols-3 gap-6">
            <PremiumCard className="p-6 text-center border-emerald-500/10 bg-emerald-500/5 group">
-              <p className="text-[10px] font-black text-emerald-600 uppercase tracking-widest mb-2">Фанҳои гузашта</p>
+              <p className="text-[10px] font-black text-emerald-600 uppercase tracking-widest mb-2">{t('transcript.passedSubjects')}</p>
               <p className="text-4xl font-black text-emerald-700 group-hover:scale-110 transition-transform duration-500">{passed}</p>
            </PremiumCard>
            <PremiumCard className="p-6 text-center border-primary/10 bg-primary/5 group">
-              <p className="text-[10px] font-black text-primary uppercase tracking-widest mb-2">Кредитҳои ҷамъшуда</p>
+              <p className="text-[10px] font-black text-primary uppercase tracking-widest mb-2">{t('transcript.creditsEarned')}</p>
               <p className="text-4xl font-black text-primary group-hover:scale-110 transition-transform duration-500">{totalCredits}</p>
            </PremiumCard>
            <PremiumCard className="p-6 text-center border-violet-500/10 bg-violet-500/5 group">
-              <p className="text-[10px] font-black text-violet-600 uppercase tracking-widest mb-2">Миёнаи умумӣ (GPA)</p>
+              <p className="text-[10px] font-black text-violet-600 uppercase tracking-widest mb-2">{t('transcript.gpa')}</p>
               <p className="text-4xl font-black text-violet-700 group-hover:scale-110 transition-transform duration-500">{avg}</p>
            </PremiumCard>
         </div>
 
         <PremiumCard className="p-0 overflow-hidden border-primary/5 rounded-[32px] shadow-2xl shadow-primary/5">
           <div className="px-8 py-6 border-b border-primary/10 bg-muted/30">
-             <h3 className="text-lg font-black text-foreground">Натиҷаҳои таълимӣ</h3>
-             <p className="text-xs font-medium text-muted-foreground mt-1">Таърихи пурраи баҳоҳо аз рӯи фанҳо</p>
+             <h3 className="text-lg font-black text-foreground">{t('transcript.results')}</h3>
+             <p className="text-xs font-medium text-muted-foreground mt-1">{t('transcript.resultsDesc')}</p>
           </div>
           <div className="p-0 overflow-x-auto">
             <Table>
               <TableHeader className="bg-muted/20">
                 <TableRow className="hover:bg-transparent border-primary/5">
-                  <TableHead className="pl-8 font-black text-[10px] uppercase tracking-widest text-muted-foreground">Фан</TableHead>
-                  <TableHead className="text-center font-black text-[10px] uppercase tracking-widest text-muted-foreground">Кредит</TableHead>
+                  <TableHead className="pl-8 font-black text-[10px] uppercase tracking-widest text-muted-foreground">{t('transcript.subjectCol')}</TableHead>
+                  <TableHead className="text-center font-black text-[10px] uppercase tracking-widest text-muted-foreground">{t('transcript.creditCol')}</TableHead>
                   <TableHead className="text-center font-black text-[10px] uppercase tracking-widest text-muted-foreground">R1</TableHead>
                   <TableHead className="text-center font-black text-[10px] uppercase tracking-widest text-muted-foreground">R2</TableHead>
-                  <TableHead className="text-center font-black text-[10px] uppercase tracking-widest text-muted-foreground">Имтиҳон</TableHead>
-                  <TableHead className="text-center font-black text-[10px] uppercase tracking-widest text-muted-foreground">Итого</TableHead>
-                  <TableHead className="pr-8 text-center font-black text-[10px] uppercase tracking-widest text-muted-foreground">Баҳо</TableHead>
+                  <TableHead className="text-center font-black text-[10px] uppercase tracking-widest text-muted-foreground">{t('transcript.examCol')}</TableHead>
+                  <TableHead className="text-center font-black text-[10px] uppercase tracking-widest text-muted-foreground">{t('transcript.totalCol')}</TableHead>
+                  <TableHead className="pr-8 text-center font-black text-[10px] uppercase tracking-widest text-muted-foreground">{t('transcript.gradeCol')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {myResults.length === 0 ? (
-                  <TableRow><TableCell colSpan={7} className="text-center py-20 text-muted-foreground italic font-medium">Натиҷаҳо ҳанӯз ворид нашудаанд</TableCell></TableRow>
+                  <TableRow><TableCell colSpan={7} className="text-center py-20 text-muted-foreground italic font-medium">{t('transcript.noResults')}</TableCell></TableRow>
                 ) : (myResults as any[]).map(r => (
                   <TableRow key={r.id} className="hover:bg-primary/5 border-primary/5 transition-colors group">
                     <TableCell className="pl-8 font-black text-sm text-foreground group-hover:text-primary transition-colors">{r.subject?.name_tg}</TableCell>
                     <TableCell className="text-center text-xs font-bold text-muted-foreground">—</TableCell>
-
                     <TableCell className="text-center text-xs font-black text-foreground">{r.r1_score ?? "—"}</TableCell>
                     <TableCell className="text-center text-xs font-black text-foreground">{r.r2_score ?? "—"}</TableCell>
                     <TableCell className="text-center text-xs font-black text-foreground">{r.exam_score ?? "—"}</TableCell>
@@ -260,28 +254,28 @@ export default function TranscriptPage() {
 
         {myTranscripts.length > 0 && (
           <div className="space-y-4">
-             <h3 className="text-lg font-black text-foreground px-2">Транскриптҳои расмӣ</h3>
+             <h3 className="text-lg font-black text-foreground px-2">{t('transcript.officialTranscripts')}</h3>
              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                 {(myTranscripts as any[]).map(t => (
-                   <PremiumCard key={t.id} 
-                     className={`p-6 hover:border-primary/20 transition-all cursor-pointer ${t.id === selectedTranscript?.id ? "border-primary bg-primary/5" : "border-primary/5"}`}
-                     onClick={() => setSelectedTranscript(t.id === selectedTranscript?.id ? null : t)}
+                 {(myTranscripts as any[]).map(tr => (
+                   <PremiumCard key={tr.id}
+                     className={`p-6 hover:border-primary/20 transition-all cursor-pointer ${tr.id === selectedTranscript?.id ? "border-primary bg-primary/5" : "border-primary/5"}`}
+                     onClick={() => setSelectedTranscript(tr.id === selectedTranscript?.id ? null : tr)}
                    >
                     <div className="flex items-start justify-between mb-4">
                       <div className="h-10 w-10 rounded-xl bg-primary/5 flex items-center justify-center border border-primary/10">
                          <ScrollText className="h-5 w-5 text-primary" />
                       </div>
-                      <Badge variant={STATUS_VARIANTS[t.status] ?? "secondary"} className="rounded-lg px-2 py-0.5 text-[9px] font-black border uppercase tracking-widest">
-                         {STATUS_LABELS[t.status]}
+                      <Badge variant={STATUS_VARIANTS[tr.status] ?? "secondary"} className="rounded-lg px-2 py-0.5 text-[9px] font-black border uppercase tracking-widest">
+                         {STATUS_LABELS[tr.status]}
                       </Badge>
                     </div>
-                    <p className="text-xs font-black text-foreground font-mono truncate">{t.document_number}</p>
+                    <p className="text-xs font-black text-foreground font-mono truncate">{tr.document_number}</p>
                     <div className="flex items-center justify-between mt-4">
                        <span className="text-[10px] font-bold text-muted-foreground">
-                          {new Date(t.issued_at || t.created_at).toLocaleDateString("ru-RU")}
+                          {new Date(tr.issued_at || tr.created_at).toLocaleDateString("ru-RU")}
                        </span>
                        <Button variant="ghost" size="sm" className="h-7 px-2 text-primary hover:bg-primary/5 font-black text-[9px] uppercase tracking-widest">
-                          Гирифтан
+                          {t('transcript.get')}
                        </Button>
                     </div>
                   </PremiumCard>
@@ -295,7 +289,7 @@ export default function TranscriptPage() {
              <PremiumCard className="p-0 overflow-hidden border-primary/10 rounded-[32px] shadow-2xl shadow-primary/5">
                 <div className="px-8 py-6 border-b border-primary/10 bg-primary/5 flex items-center justify-between">
                    <div>
-                      <h3 className="text-lg font-black text-foreground">Тафсилоти транскрипт</h3>
+                      <h3 className="text-lg font-black text-foreground">{t('transcript.details')}</h3>
                       <p className="text-xs font-medium text-muted-foreground mt-1">{selectedTranscript.document_number} • {new Date(selectedTranscript.issued_at || selectedTranscript.created_at).toLocaleDateString("ru-RU")}</p>
                    </div>
                    <Button variant="ghost" size="sm" onClick={() => setSelectedTranscript(null)} className="h-8 w-8 p-0 rounded-full hover:bg-primary/10">
@@ -306,15 +300,15 @@ export default function TranscriptPage() {
                    <Table>
                       <TableHeader className="bg-muted/20">
                          <TableRow className="hover:bg-transparent border-primary/5">
-                            <TableHead className="pl-8 font-black text-[10px] uppercase tracking-widest text-muted-foreground">Фан</TableHead>
-                            <TableHead className="text-center font-black text-[10px] uppercase tracking-widest text-muted-foreground">Кредит</TableHead>
-                            <TableHead className="text-center font-black text-[10px] uppercase tracking-widest text-muted-foreground">Итог</TableHead>
-                            <TableHead className="pr-8 text-center font-black text-[10px] uppercase tracking-widest text-muted-foreground">Баҳо</TableHead>
+                            <TableHead className="pl-8 font-black text-[10px] uppercase tracking-widest text-muted-foreground">{t('transcript.subjectCol')}</TableHead>
+                            <TableHead className="text-center font-black text-[10px] uppercase tracking-widest text-muted-foreground">{t('transcript.creditCol')}</TableHead>
+                            <TableHead className="text-center font-black text-[10px] uppercase tracking-widest text-muted-foreground">{t('transcript.totalCol')}</TableHead>
+                            <TableHead className="pr-8 text-center font-black text-[10px] uppercase tracking-widest text-muted-foreground">{t('transcript.gradeCol')}</TableHead>
                          </TableRow>
                       </TableHeader>
                       <TableBody>
                          {transcriptItems.length === 0 ? (
-                            <TableRow><TableCell colSpan={4} className="text-center py-10 text-muted-foreground italic">Маълумот нест</TableCell></TableRow>
+                            <TableRow><TableCell colSpan={4} className="text-center py-10 text-muted-foreground italic">{t('transcript.noInfo')}</TableCell></TableRow>
                          ) : (transcriptItems as any[]).map(item => (
                             <TableRow key={item.id} className="hover:bg-primary/5 border-primary/5 transition-colors group">
                                <TableCell className="pl-8 font-black text-sm text-foreground group-hover:text-primary transition-colors">{item.subject?.name_tg}</TableCell>
@@ -345,30 +339,30 @@ export default function TranscriptPage() {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <ScrollText className="h-6 w-6 text-primary" />
-          <h1 className="text-2xl font-bold">Транскриптҳо</h1>
+          <h1 className="text-2xl font-bold">{t('transcript.title')}</h1>
         </div>
-        <Button onClick={() => setCreateDialog(true)}><Plus className="h-4 w-4 mr-1" />Транскрипт сохтан</Button>
+        <Button onClick={() => setCreateDialog(true)}><Plus className="h-4 w-4 mr-1" />{t('transcript.createBtn')}</Button>
       </div>
 
       <div className="grid lg:grid-cols-5 gap-6">
         <div className="lg:col-span-2 space-y-4">
           <div className="relative">
             <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-            <Input placeholder="Ҷустуҷӯи транскрипт…" value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
+            <Input placeholder={t('transcript.searchPlaceholder')} value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
           </div>
           <div className="space-y-1">
-            {(transcripts as any[]).filter(t => {
+            {(transcripts as any[]).filter(tr => {
               const q = search.toLowerCase();
-              const name = `${t.student?.profile?.last_name ?? ""} ${t.student?.profile?.first_name ?? ""} ${t.student?.student_id_number ?? ""}`.toLowerCase();
-              return !search || name.includes(q) || (t.document_number ?? "").toLowerCase().includes(q);
-            }).map(t => (
-              <button key={t.id} onClick={() => setSelectedTranscript(t.id === selectedTranscript?.id ? null : t)}
-                className={`w-full text-left p-3 rounded-lg border transition-colors ${t.id === selectedTranscript?.id ? "border-primary bg-primary/5" : "hover:bg-muted/50"}`}>
+              const name = `${tr.student?.profile?.last_name ?? ""} ${tr.student?.profile?.first_name ?? ""} ${tr.student?.student_id_number ?? ""}`.toLowerCase();
+              return !search || name.includes(q) || (tr.document_number ?? "").toLowerCase().includes(q);
+            }).map(tr => (
+              <button key={tr.id} onClick={() => setSelectedTranscript(tr.id === selectedTranscript?.id ? null : tr)}
+                className={`w-full text-left p-3 rounded-lg border transition-colors ${tr.id === selectedTranscript?.id ? "border-primary bg-primary/5" : "hover:bg-muted/50"}`}>
                 <div className="flex items-center justify-between">
-                  <p className="font-medium text-sm">{t.student?.profile?.last_name} {t.student?.profile?.first_name}</p>
-                  <Badge variant={STATUS_VARIANTS[t.status] ?? "secondary"} className="text-xs">{STATUS_LABELS[t.status]}</Badge>
+                  <p className="font-medium text-sm">{tr.student?.profile?.last_name} {tr.student?.profile?.first_name}</p>
+                  <Badge variant={STATUS_VARIANTS[tr.status] ?? "secondary"} className="text-xs">{STATUS_LABELS[tr.status]}</Badge>
                 </div>
-                <p className="text-xs text-muted-foreground">{t.student?.student_id_number} • {t.document_number}</p>
+                <p className="text-xs text-muted-foreground">{tr.student?.student_id_number} • {tr.document_number}</p>
               </button>
             ))}
           </div>
@@ -378,7 +372,7 @@ export default function TranscriptPage() {
           {!selectedTranscript ? (
             <div className="text-center py-16 text-muted-foreground">
               <ScrollText className="h-10 w-10 mx-auto mb-3 opacity-30" />
-              <p>Транскриптро интихоб кунед</p>
+              <p>{t('transcript.selectTranscript')}</p>
             </div>
           ) : (
             <Card>
@@ -395,15 +389,15 @@ export default function TranscriptPage() {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Фан</TableHead>
-                      <TableHead className="text-center">Кредит</TableHead>
-                      <TableHead className="text-center">Итог</TableHead>
-                      <TableHead className="text-center">Баҳо</TableHead>
+                      <TableHead>{t('transcript.subjectCol')}</TableHead>
+                      <TableHead className="text-center">{t('transcript.creditCol')}</TableHead>
+                      <TableHead className="text-center">{t('transcript.totalCol')}</TableHead>
+                      <TableHead className="text-center">{t('transcript.gradeCol')}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {transcriptItems.length === 0 ? (
-                      <TableRow><TableCell colSpan={4} className="text-center py-6 text-muted-foreground">Маълумот нест</TableCell></TableRow>
+                      <TableRow><TableCell colSpan={4} className="text-center py-6 text-muted-foreground">{t('transcript.noInfo')}</TableCell></TableRow>
                     ) : (transcriptItems as any[]).map(item => (
                       <TableRow key={item.id}>
                         <TableCell className="font-medium text-sm">{item.subject?.name_tg}</TableCell>
@@ -424,11 +418,11 @@ export default function TranscriptPage() {
 
       <Dialog open={createDialog} onOpenChange={setCreateDialog}>
         <DialogContent className="max-w-lg">
-          <DialogHeader><DialogTitle>Транскрипт сохтан</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>{t('transcript.createTitle')}</DialogTitle></DialogHeader>
           <div className="space-y-3">
             <div className="relative">
               <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-              <Input placeholder="Ҷустуҷӯи донишҷӯ…" value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
+              <Input placeholder={t('transcript.searchStudent')} value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
             </div>
             <div className="max-h-48 overflow-y-auto space-y-1">
               {filteredStudents.map(s => (
@@ -439,12 +433,12 @@ export default function TranscriptPage() {
               ))}
             </div>
             {selectedStudentId && studentResults.length > 0 && (
-              <p className="text-sm text-muted-foreground">{studentResults.length} натиҷа ёфт шуд</p>
+              <p className="text-sm text-muted-foreground">{t('transcript.resultsFound', { count: studentResults.length })}</p>
             )}
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => { setCreateDialog(false); setSelectedStudentId(""); }}>Бекор</Button>
-            <Button onClick={() => { if (!selectedStudentId) return; createTranscript.mutate(); }} disabled={createTranscript.isPending || !selectedStudentId}>Сохтан</Button>
+            <Button variant="outline" onClick={() => { setCreateDialog(false); setSelectedStudentId(""); }}>{t('common.cancel')}</Button>
+            <Button onClick={() => { if (!selectedStudentId) return; createTranscript.mutate(); }} disabled={createTranscript.isPending || !selectedStudentId}>{t('common.create')}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

@@ -17,13 +17,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
 import { confirmDialog } from "@/lib/confirmDialog";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "react-i18next";
 
-const SESSION_LABEL: Record<string, string> = {
-  regular: "Асосӣ", retake1: "Барқарорӣ 1", retake2: "Барқарорӣ 2", commission: "Комиссия",
-};
-const STATUS_LABEL: Record<string, string> = {
-  draft: "Лоиҳа", scheduled: "Тарҳрезишуда", in_progress: "Дар ҷараён", finished: "Анҷомёфта", cancelled: "Бекор",
-};
 const STATUS_VARIANT: Record<string, "info" | "warn" | "success" | "rose" | "neutral"> = {
   draft: "neutral", scheduled: "info", in_progress: "warn", finished: "success", cancelled: "rose",
 };
@@ -35,8 +30,23 @@ const EMPTY_FORM = {
 };
 
 export default function HodExamsPage() {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const qc = useQueryClient();
+
+  const SESSION_LABEL: Record<string, string> = {
+    regular: t('hodExams.sessionRegular'),
+    retake1: t('hodExams.sessionRetake1'),
+    retake2: t('hodExams.sessionRetake2'),
+    commission: t('hodExams.sessionCommission'),
+  };
+  const STATUS_LABEL: Record<string, string> = {
+    draft: t('hodExams.statusDraft'),
+    scheduled: t('hodExams.statusScheduled'),
+    in_progress: t('hodExams.statusInProgress'),
+    finished: t('hodExams.statusFinished'),
+    cancelled: t('hodExams.statusCancelled'),
+  };
   const [search, setSearch] = useState("");
   const [sessionFilter, setSessionFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -173,12 +183,12 @@ export default function HodExamsPage() {
   };
 
   const handleDelete = async (id: string) => {
-    if (!(await confirmDialog("Имтиҳонро хариҷ кардан мехоҳед?"))) return;
+    if (!(await confirmDialog(t('hodExams.confirmDelete')))) return;
     try {
       const { error } = await supabase.from("exams")
         .update({ deleted_at: new Date().toISOString() } as any).eq("id", id);
       if (error) throw error;
-      toast.success("Имтиҳон хариҷ карда шуд");
+      toast.success(t('hodExams.deleted'));
       qc.invalidateQueries({ queryKey: ["hod-exams-list"] });
     } catch (e: any) { toast.error(e.message); }
   };
@@ -188,14 +198,14 @@ export default function HodExamsPage() {
       const { error } = await supabase.from("exams")
         .update({ is_published: !exam.is_published } as any).eq("id", exam.id);
       if (error) throw error;
-      toast.success(exam.is_published ? "Нашр бекор шуд" : "Нашр шуд");
+      toast.success(exam.is_published ? t('hodExams.unpublished') : t('hodExams.publishedToast'));
       qc.invalidateQueries({ queryKey: ["hod-exams-list"] });
     } catch (e: any) { toast.error(e.message); }
   };
 
   const saveExam = async () => {
     if (!form.subject_id || !form.group_id || !form.exam_date) {
-      toast.error("Фан, гурӯҳ ва санаи имтиҳонро пур кунед");
+      toast.error(t('hodExams.errRequired'));
       return;
     }
     setSaving(true);
@@ -215,11 +225,11 @@ export default function HodExamsPage() {
       if (editingExam) {
         const { error } = await supabase.from("exams").update(payload).eq("id", editingExam.id);
         if (error) throw error;
-        toast.success("Имтиҳон навсозӣ шуд");
+        toast.success(t('hodExams.updated'));
       } else {
         const { error } = await supabase.from("exams").insert([payload]);
         if (error) throw error;
-        toast.success("Имтиҳони нав илова шуд");
+        toast.success(t('hodExams.created'));
       }
       setOpen(false);
       qc.invalidateQueries({ queryKey: ["hod-exams-list"] });
@@ -236,17 +246,17 @@ export default function HodExamsPage() {
           <div>
             <div className="premium-eyebrow">
               <Award className="h-3 w-3 mr-1" />
-              Сессияи имтиҳон
+              {t('hodExams.eyebrow')}
             </div>
-            <h1 className="premium-h1">Имтиҳонҳои кафедра</h1>
-            <p className="premium-subtitle">Идоракунии имтиҳонҳо аз рӯи фанҳои кафедра дар ҳамаи гурӯҳҳо.</p>
+            <h1 className="premium-h1">{t('hodExams.title')}</h1>
+            <p className="premium-subtitle">{t('hodExams.subtitle')}</p>
           </div>
 
           <div className="flex flex-wrap items-center gap-3 bg-white/40 backdrop-blur-md p-2 rounded-2xl border border-white/40 shadow-sm">
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder="Ҷустуҷӯи имтиҳон..."
+                placeholder={t('hodExams.searchPlaceholder')}
                 className="h-10 pl-10 w-[220px] bg-white/60 border-none focus-visible:ring-1 focus-visible:ring-primary/20"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
@@ -255,7 +265,7 @@ export default function HodExamsPage() {
             <div className="h-6 w-px bg-slate-200" />
             <Button onClick={handleAdd} className="h-10 px-6 rounded-xl premium-shadow gap-2 font-bold text-xs">
               <Plus className="h-4 w-4" />
-              Имтиҳони нав
+              {t('hodExams.newBtn')}
             </Button>
           </div>
         </div>
@@ -263,10 +273,10 @@ export default function HodExamsPage() {
         {/* ── Stats ──────────────────────────────────────────── */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
           {[
-            { label: "Ҳамагӣ", value: stats.total, color: "blue" },
-            { label: "Пеши рӯ", value: stats.upcoming, color: "amber" },
-            { label: "Нашршуда", value: stats.published, color: "green" },
-            { label: "Анҷомёфта", value: stats.finished, color: "violet" },
+            { label: t('hodExams.statTotal'), value: stats.total, color: "blue" },
+            { label: t('hodExams.statUpcoming'), value: stats.upcoming, color: "amber" },
+            { label: t('hodExams.statPublished'), value: stats.published, color: "green" },
+            { label: t('hodExams.statFinished'), value: stats.finished, color: "violet" },
           ].map((s) => (
             <div key={s.label} className="premium-card p-5">
               <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{s.label}</p>
@@ -283,18 +293,18 @@ export default function HodExamsPage() {
         {/* ── Filters + Table ─────────────────────────────────── */}
         <div className="premium-card overflow-hidden">
           <div className="p-5 border-b bg-white/50 flex flex-wrap items-center gap-3 justify-between">
-            <h3 className="font-bold text-sm">Рӯйхати имтиҳонҳо ({filtered.length})</h3>
+            <h3 className="font-bold text-sm">{t('hodExams.listTitle', { count: filtered.length })}</h3>
             <div className="flex items-center gap-2">
               <Select value={sessionFilter} onValueChange={setSessionFilter}>
                 <SelectTrigger className="h-9 w-[160px] text-xs border-slate-200">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">Ҳама сессияҳо</SelectItem>
-                  <SelectItem value="regular">Асосӣ</SelectItem>
-                  <SelectItem value="retake1">Барқарорӣ 1</SelectItem>
-                  <SelectItem value="retake2">Барқарорӣ 2</SelectItem>
-                  <SelectItem value="commission">Комиссия</SelectItem>
+                  <SelectItem value="all">{t('hodExams.allSessions')}</SelectItem>
+                  <SelectItem value="regular">{t('hodExams.sessionRegular')}</SelectItem>
+                  <SelectItem value="retake1">{t('hodExams.sessionRetake1')}</SelectItem>
+                  <SelectItem value="retake2">{t('hodExams.sessionRetake2')}</SelectItem>
+                  <SelectItem value="commission">{t('hodExams.sessionCommission')}</SelectItem>
                 </SelectContent>
               </Select>
               <Select value={statusFilter} onValueChange={setStatusFilter}>
@@ -302,12 +312,12 @@ export default function HodExamsPage() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">Ҳама ҳолатҳо</SelectItem>
-                  <SelectItem value="draft">Лоиҳа</SelectItem>
-                  <SelectItem value="scheduled">Тарҳрезишуда</SelectItem>
-                  <SelectItem value="in_progress">Дар ҷараён</SelectItem>
-                  <SelectItem value="finished">Анҷомёфта</SelectItem>
-                  <SelectItem value="cancelled">Бекор</SelectItem>
+                  <SelectItem value="all">{t('hodExams.allStatuses')}</SelectItem>
+                  <SelectItem value="draft">{t('hodExams.statusDraft')}</SelectItem>
+                  <SelectItem value="scheduled">{t('hodExams.statusScheduled')}</SelectItem>
+                  <SelectItem value="in_progress">{t('hodExams.statusInProgress')}</SelectItem>
+                  <SelectItem value="finished">{t('hodExams.statusFinished')}</SelectItem>
+                  <SelectItem value="cancelled">{t('hodExams.statusCancelled')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -317,13 +327,13 @@ export default function HodExamsPage() {
             <table className="smart-table w-full">
               <thead>
                 <tr>
-                  <th>Сана ва вақт</th>
-                  <th>Фан</th>
-                  <th>Гурӯҳ</th>
-                  <th>Имтиҳонгир</th>
-                  <th>Сессия</th>
-                  <th>Ҳолат</th>
-                  <th className="text-right">Амалҳо</th>
+                  <th>{t('hodExams.colDateTime')}</th>
+                  <th>{t('hodExams.colSubject')}</th>
+                  <th>{t('hodExams.colGroup')}</th>
+                  <th>{t('hodExams.colExaminer')}</th>
+                  <th>{t('hodExams.colSession')}</th>
+                  <th>{t('hodExams.colStatus')}</th>
+                  <th className="text-right">{t('hodExams.colActions')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -334,7 +344,7 @@ export default function HodExamsPage() {
                 ) : filtered.length === 0 ? (
                   <tr>
                     <td colSpan={7} className="py-20 text-center text-muted-foreground italic">
-                      Имтиҳон ёфт нашуд
+                      {t('hodExams.noExams')}
                     </td>
                   </tr>
                 ) : (
@@ -350,7 +360,7 @@ export default function HodExamsPage() {
                             <p className="text-[10px] text-muted-foreground flex items-center gap-1">
                               <Clock className="h-2.5 w-2.5" />
                               {e.exam_date ? format(new Date(e.exam_date), "HH:mm") : "—"}
-                              {e.duration_minutes ? ` · ${e.duration_minutes} дақ.` : ""}
+                              {e.duration_minutes ? ` · ${e.duration_minutes} ${t('hodExams.mins')}` : ""}
                             </p>
                           </div>
                         </div>
@@ -376,7 +386,7 @@ export default function HodExamsPage() {
                             {STATUS_LABEL[e.status] ?? e.status}
                           </SmartBadge>
                           {e.is_published && (
-                            <SmartBadge variant="success" className="text-[9px]">Нашршуда</SmartBadge>
+                            <SmartBadge variant="success" className="text-[9px]">{t('hodExams.publishedBadge')}</SmartBadge>
                           )}
                         </div>
                       </td>
@@ -388,7 +398,7 @@ export default function HodExamsPage() {
                             className={cn("h-8 w-8 p-0 rounded-lg",
                               e.is_published ? "hover:bg-amber-50 hover:text-amber-600" : "hover:bg-emerald-50 hover:text-emerald-600"
                             )}
-                            title={e.is_published ? "Нашрро бекор кун" : "Нашр кун"}
+                            title={e.is_published ? t('hodExams.unpublishTooltip') : t('hodExams.publishTooltip')}
                           >
                             {e.is_published ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
                           </Button>
@@ -428,9 +438,9 @@ export default function HodExamsPage() {
               </div>
               <div>
                 <DialogTitle className="text-lg font-black tracking-tight">
-                  {editingExam ? "Таҳрири имтиҳон" : "Имтиҳони нав"}
+                  {editingExam ? t('hodExams.editTitle') : t('hodExams.newTitle')}
                 </DialogTitle>
-                <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest mt-0.5">Сессияи имтиҳон</p>
+                <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest mt-0.5">{t('hodExams.eyebrow')}</p>
               </div>
             </div>
             <Button variant="ghost" size="icon" onClick={() => setOpen(false)} className="rounded-full h-8 w-8">
@@ -441,10 +451,10 @@ export default function HodExamsPage() {
           <div className="p-6 space-y-4 max-h-[70vh] overflow-y-auto">
             <div className="grid grid-cols-2 gap-4">
               <div className="col-span-2 space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Фан *</Label>
+                <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">{t('hodExams.labelSubject')}</Label>
                 <Select value={form.subject_id} onValueChange={(v) => setForm({ ...form, subject_id: v })}>
                   <SelectTrigger className="h-11 rounded-xl bg-white/80 border-slate-200">
-                    <SelectValue placeholder="Фанро интихоб кунед" />
+                    <SelectValue placeholder={t('hodExams.selectSubject')} />
                   </SelectTrigger>
                   <SelectContent>
                     {(subjects as any[]).map((s) => (
@@ -455,21 +465,21 @@ export default function HodExamsPage() {
               </div>
 
               <div className="col-span-2 space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Гурӯҳ *</Label>
+                <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">{t('hodExams.labelGroup')}</Label>
                 <Select value={form.group_id} onValueChange={(v) => setForm({ ...form, group_id: v })}>
                   <SelectTrigger className="h-11 rounded-xl bg-white/80 border-slate-200">
-                    <SelectValue placeholder="Гурӯҳро интихоб кунед" />
+                    <SelectValue placeholder={t('hodExams.selectGroup')} />
                   </SelectTrigger>
                   <SelectContent>
                     {(groups as any[]).map((g) => (
-                      <SelectItem key={g.id} value={g.id}>{g.name} (курс {g.course})</SelectItem>
+                      <SelectItem key={g.id} value={g.id}>{g.name} ({t('hodExams.courseLabel', { n: g.course })})</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               </div>
 
               <div className="col-span-2 space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Сана ва вақти имтиҳон *</Label>
+                <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">{t('hodExams.labelDateTime')}</Label>
                 <Input
                   type="datetime-local"
                   value={form.exam_date}
@@ -479,38 +489,38 @@ export default function HodExamsPage() {
               </div>
 
               <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Намуди сессия</Label>
+                <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">{t('hodExams.labelSession')}</Label>
                 <Select value={form.session} onValueChange={(v) => setForm({ ...form, session: v })}>
                   <SelectTrigger className="h-11 rounded-xl bg-white/80 border-slate-200">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="regular">Асосӣ</SelectItem>
-                    <SelectItem value="retake1">Барқарорӣ 1</SelectItem>
-                    <SelectItem value="retake2">Барқарорӣ 2</SelectItem>
-                    <SelectItem value="commission">Комиссия</SelectItem>
+                    <SelectItem value="regular">{t('hodExams.sessionRegular')}</SelectItem>
+                    <SelectItem value="retake1">{t('hodExams.sessionRetake1')}</SelectItem>
+                    <SelectItem value="retake2">{t('hodExams.sessionRetake2')}</SelectItem>
+                    <SelectItem value="commission">{t('hodExams.sessionCommission')}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
 
               <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Ҳолат</Label>
+                <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">{t('hodExams.labelStatus')}</Label>
                 <Select value={form.status} onValueChange={(v) => setForm({ ...form, status: v })}>
                   <SelectTrigger className="h-11 rounded-xl bg-white/80 border-slate-200">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="draft">Лоиҳа</SelectItem>
-                    <SelectItem value="scheduled">Тарҳрезишуда</SelectItem>
-                    <SelectItem value="in_progress">Дар ҷараён</SelectItem>
-                    <SelectItem value="finished">Анҷомёфта</SelectItem>
-                    <SelectItem value="cancelled">Бекор</SelectItem>
+                    <SelectItem value="draft">{t('hodExams.statusDraft')}</SelectItem>
+                    <SelectItem value="scheduled">{t('hodExams.statusScheduled')}</SelectItem>
+                    <SelectItem value="in_progress">{t('hodExams.statusInProgress')}</SelectItem>
+                    <SelectItem value="finished">{t('hodExams.statusFinished')}</SelectItem>
+                    <SelectItem value="cancelled">{t('hodExams.statusCancelled')}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
 
               <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Муддат (дақ.)</Label>
+                <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">{t('hodExams.labelDuration')}</Label>
                 <Input
                   type="number"
                   value={form.duration_minutes}
@@ -522,13 +532,13 @@ export default function HodExamsPage() {
               </div>
 
               <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Аудитория</Label>
+                <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">{t('hodExams.labelClassroom')}</Label>
                 <Select value={form.classroom_id || "__none"} onValueChange={(v) => setForm({ ...form, classroom_id: v === "__none" ? "" : v })}>
                   <SelectTrigger className="h-11 rounded-xl bg-white/80 border-slate-200">
-                    <SelectValue placeholder="— нест —" />
+                    <SelectValue placeholder={t('hodExams.noneOption')} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="__none">— нест —</SelectItem>
+                    <SelectItem value="__none">{t('hodExams.noneOption')}</SelectItem>
                     {(classrooms as any[]).map((c) => (
                       <SelectItem key={c.id} value={c.id}>{c.name ?? `${c.building}-${c.number}`}</SelectItem>
                     ))}
@@ -537,13 +547,13 @@ export default function HodExamsPage() {
               </div>
 
               <div className="col-span-2 space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Имтиҳонгир</Label>
+                <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">{t('hodExams.labelExaminer')}</Label>
                 <Select value={form.examiner_id || "__none"} onValueChange={(v) => setForm({ ...form, examiner_id: v === "__none" ? "" : v })}>
                   <SelectTrigger className="h-11 rounded-xl bg-white/80 border-slate-200">
-                    <SelectValue placeholder="— нест —" />
+                    <SelectValue placeholder={t('hodExams.noneOption')} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="__none">— нест —</SelectItem>
+                    <SelectItem value="__none">{t('hodExams.noneOption')}</SelectItem>
                     {(teachers as any[]).map((t) => (
                       <SelectItem key={t.user_id} value={t.user_id}>
                         {t.last_name} {t.first_name}
@@ -554,12 +564,12 @@ export default function HodExamsPage() {
               </div>
 
               <div className="col-span-2 space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Эзоҳ</Label>
+                <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">{t('hodExams.labelNotes')}</Label>
                 <Input
                   value={form.notes}
                   onChange={(e) => setForm({ ...form, notes: e.target.value })}
                   className="h-11 rounded-xl bg-white/80 border-slate-200"
-                  placeholder="Иловагӣ эзоҳҳо..."
+                  placeholder={t('hodExams.notesPlaceholder')}
                 />
               </div>
 
@@ -578,7 +588,7 @@ export default function HodExamsPage() {
                     )} />
                   </div>
                   <span className="text-xs font-bold text-slate-700">
-                    {form.is_published ? "Нашршуда (донишҷӯён мебинанд)" : "Лоиҳа (пинҳон)"}
+                    {form.is_published ? t('hodExams.publishedHint') : t('hodExams.draftHint')}
                   </span>
                 </label>
               </div>
@@ -587,11 +597,11 @@ export default function HodExamsPage() {
 
           <DialogFooter className="p-6 bg-slate-50/50 border-t border-slate-100 flex items-center gap-3 sm:justify-end">
             <Button variant="outline" onClick={() => setOpen(false)} className="h-11 px-6 rounded-xl font-black text-xs">
-              Бекор
+              {t('hodExams.cancelBtn')}
             </Button>
             <Button onClick={saveExam} disabled={saving} className="h-11 px-8 rounded-xl premium-shadow font-black text-xs gap-2">
               {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle className="h-4 w-4" />}
-              Сабт ва захира
+              {t('hodExams.saveBtn')}
             </Button>
           </DialogFooter>
         </DialogContent>

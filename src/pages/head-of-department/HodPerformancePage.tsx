@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -17,6 +18,7 @@ import { Input } from "@/components/ui/input";
 import { useNavigate } from "react-router-dom";
 
 export default function HodPerformancePage() {
+  const { t } = useTranslation();
   const { user, roles } = useAuth();
   const navigate = useNavigate();
   const hodRole = roles.find((r) => r.role === "head_of_department");
@@ -144,10 +146,10 @@ export default function HodPerformancePage() {
     const totalGrades = rows.reduce((a, r) => a + r.total, 0);
 
     return [
-      { label: "Сифати таҳсил", value: `${Math.round(overallAvg)}%`, icon: Award, color: "indigo", sub: "Миёнаи кафедра", delay: 0 },
-      { label: "Муваффақият", value: `${Math.round(overallPass)}%`, icon: Target, color: "emerald", sub: "Нишондиҳандаи гузариш", delay: 0.1 },
-      { label: "Шумораи баҳо", value: totalGrades, icon: BarChart3, color: "violet", sub: "Ҷамъи баҳоҳо", delay: 0.2 },
-      { label: "Омӯзгорон", value: rows.length, icon: Users, color: "rose", sub: "Ҳайати арзёбӣ", delay: 0.3 },
+      { label: t('hodPerformancePage.statQuality'), value: `${Math.round(overallAvg)}%`, icon: Award, color: "indigo", sub: t('hodPerformancePage.statQualitySub'), delay: 0 },
+      { label: t('hodPerformancePage.statSuccess'), value: `${Math.round(overallPass)}%`, icon: Target, color: "emerald", sub: t('hodPerformancePage.statSuccessSub'), delay: 0.1 },
+      { label: t('hodPerformancePage.statGrades'), value: totalGrades, icon: BarChart3, color: "violet", sub: t('hodPerformancePage.statGradesSub'), delay: 0.2 },
+      { label: t('hodPerformancePage.statTeachers'), value: rows.length, icon: Users, color: "rose", sub: t('hodPerformancePage.statTeachersSub'), delay: 0.3 },
     ];
   }, [rows]);
 
@@ -161,8 +163,8 @@ export default function HodPerformancePage() {
                <ShieldCheck className="h-3 w-3 mr-1" />
                Academic Intelligence
             </div>
-            <h1 className="premium-h1">Таҳлили натиҷаҳо</h1>
-            <p className="premium-subtitle">Мониторинги сифати таҳсил ва муваффақияти омӯзгорон</p>
+            <h1 className="premium-h1">{t('hodPerformancePage.title')}</h1>
+            <p className="premium-subtitle">{t('hodPerformancePage.subtitle')}</p>
           </div>
 
           <div className="flex flex-wrap items-center gap-3 bg-white/60 backdrop-blur-xl p-2 rounded-2xl border border-white/40 shadow-sm">
@@ -171,10 +173,10 @@ export default function HodPerformancePage() {
                 <SelectValue placeholder="Семестр" />
               </SelectTrigger>
               <SelectContent className="rounded-xl border-none shadow-2xl">
-                <SelectItem value="all">Ҳамаи семестрҳо</SelectItem>
+                <SelectItem value="all">{t('hodPerformancePage.semesterAll')}</SelectItem>
                 {semesters.map((s: any) => (
                   <SelectItem key={s.id} value={s.id}>
-                    {s.academic_year?.name} · {s.type === 'autumn' ? 'Тирамоҳ' : 'Баҳор'}
+                    {s.academic_year?.name} · {s.type === 'autumn' ? t('hodPerformancePage.semAutumn') : t('hodPerformancePage.semSpring')}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -183,7 +185,7 @@ export default function HodPerformancePage() {
             <div className="relative">
                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-300" />
                <Input 
-                 placeholder="Ҷустуҷӯ..."
+                 placeholder={t('hodPerformancePage.searchPlaceholder')}
                  value={search}
                  onChange={(e) => setSearch(e.target.value)}
                  className="h-10 w-[220px] pl-10 bg-white/80 border-none focus-visible:ring-1 focus-visible:ring-primary/20 transition-all rounded-xl font-bold text-[10px]"
@@ -263,8 +265,8 @@ export default function HodPerformancePage() {
                       <TrendingUp className="h-5 w-5" />
                    </div>
                    <div>
-                      <h3 className="text-lg font-black text-slate-900 leading-none">Нишондиҳандаҳои сифат</h3>
-                      <p className="text-[10px] font-bold text-slate-400 mt-1 uppercase tracking-widest">Рӯйхати муфассали омӯзгорон</p>
+                      <h3 className="text-lg font-black text-slate-900 leading-none">{t('hodPerformancePage.tableTitle')}</h3>
+                      <p className="text-[10px] font-bold text-slate-400 mt-1 uppercase tracking-widest">{t('hodPerformancePage.tableSubtitle')}</p>
                    </div>
                 </div>
                 <SmartBadge variant="indigo" className="px-3 py-1 font-black text-[9px] uppercase tracking-wider">Department Analytics</SmartBadge>
@@ -274,11 +276,11 @@ export default function HodPerformancePage() {
                 <table className="w-full text-left border-collapse">
                    <thead className="bg-slate-50/50">
                       <tr className="border-slate-100">
-                         <th className="px-6 py-4 font-black text-[9px] uppercase tracking-widest text-slate-400">Омӯзгор</th>
-                         <th className="px-6 py-4 font-black text-[9px] uppercase tracking-widest text-slate-400 text-center">Шумораи баҳо</th>
-                         <th className="px-6 py-4 font-black text-[9px] uppercase tracking-widest text-slate-400 text-center">Миёна</th>
-                         <th className="px-6 py-4 font-black text-[9px] uppercase tracking-widest text-slate-400 text-center">% Муваффақият</th>
-                         <th className="px-6 py-4 font-black text-[9px] uppercase tracking-widest text-slate-400 text-right">Амал</th>
+                         <th className="px-6 py-4 font-black text-[9px] uppercase tracking-widest text-slate-400">{t('hodPerformancePage.colTeacher')}</th>
+                         <th className="px-6 py-4 font-black text-[9px] uppercase tracking-widest text-slate-400 text-center">{t('hodPerformancePage.colGrades')}</th>
+                         <th className="px-6 py-4 font-black text-[9px] uppercase tracking-widest text-slate-400 text-center">{t('hodPerformancePage.colAvg')}</th>
+                         <th className="px-6 py-4 font-black text-[9px] uppercase tracking-widest text-slate-400 text-center">{t('hodPerformancePage.colPassRate')}</th>
+                         <th className="px-6 py-4 font-black text-[9px] uppercase tracking-widest text-slate-400 text-right">{t('hodPerformancePage.colActions')}</th>
                       </tr>
                    </thead>
                    <tbody className="divide-y divide-slate-50">
@@ -297,7 +299,7 @@ export default function HodPerformancePage() {
                             <td colSpan={5} className="px-6 py-20 text-center">
                                <div className="flex flex-col items-center gap-4">
                                   <Users className="h-12 w-12 text-slate-100" />
-                                  <p className="text-slate-400 font-bold text-sm">Маълумот ёфт нашуд</p>
+                                  <p className="text-slate-400 font-bold text-sm">{t('hodPerformancePage.emptyState')}</p>
                                </div>
                             </td>
                          </tr>

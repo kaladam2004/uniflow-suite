@@ -14,10 +14,12 @@ import {
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { PremiumCard } from "@/components/ui/PremiumCard";
+import { useTranslation } from "react-i18next";
 
 export default function DeanDashboard() {
   const { roles, profile } = useAuth();
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const facultyId = roles.find((r) => r.role === "dean" || r.role === "vice_dean")?.faculty_id;
 
   const { data: faculty, isLoading: facLoading } = useQuery({
@@ -77,21 +79,21 @@ export default function DeanDashboard() {
           <div className="w-20 h-20 bg-rose-50 text-rose-500 rounded-3xl flex items-center justify-center mx-auto shadow-inner">
             <AlertTriangle className="h-10 w-10" />
           </div>
-          <h2 className="text-3xl font-black text-slate-900 tracking-tight leading-tight">Система Маҳдуд аст</h2>
+          <h2 className="text-3xl font-black text-slate-900 tracking-tight leading-tight">{t('dean.noFaculty')}</h2>
           <p className="text-slate-500 font-medium leading-relaxed">
-            Шумо ҳамчун роҳбари факултет ворид шудед, вале ягон факултет ба шумо вобаста нашудааст.
+            {t('dean.noFacultyDesc')}
           </p>
-          <Button variant="outline" onClick={() => navigate("/")} className="w-full h-12 rounded-2xl font-black border-2">БОЗГАШТ</Button>
+          <Button variant="outline" onClick={() => navigate("/")} className="w-full h-12 rounded-2xl font-black border-2">{t('dean.backBtn')}</Button>
         </PremiumCard>
       </div>
     );
   }
 
   const mainStats = [
-    { label: "Донишҷӯён", value: dashboardData?.counts.students, icon: GraduationCap, color: "blue", sub: "Глобалӣ" },
-    { label: "Гурӯҳҳо", value: dashboardData?.counts.groups, icon: Users2, color: "violet", sub: "Фаъол" },
-    { label: "Кафедраҳо", value: dashboardData?.counts.departments, icon: Building2, color: "emerald", sub: "Кадрӣ" },
-    { label: "Давомот", value: dashboardData?.counts.attendance, icon: Activity, color: "rose", sub: "Миёна" },
+    { label: t('dean.statStudents'), value: dashboardData?.counts.students, icon: GraduationCap, color: "blue", sub: t('dean.statStudentsSub') },
+    { label: t('dean.statGroups'), value: dashboardData?.counts.groups, icon: Users2, color: "violet", sub: t('dean.statGroupsSub') },
+    { label: t('dean.statDepts'), value: dashboardData?.counts.departments, icon: Building2, color: "emerald", sub: t('dean.statDeptsSub') },
+    { label: t('dean.statAttendance'), value: dashboardData?.counts.attendance, icon: Activity, color: "rose", sub: t('dean.statAttendanceSub') },
   ];
 
   return (
@@ -101,14 +103,14 @@ export default function DeanDashboard() {
         <div className="space-y-3">
           <div className="flex items-center gap-3">
              <div className="h-1 w-10 bg-primary rounded-full" />
-             <span className="text-[10px] font-black text-primary uppercase tracking-[0.4em]">Strategic Control Center</span>
+             <span className="text-[10px] font-black text-primary uppercase tracking-[0.4em]">{t('dean.portal')}</span>
           </div>
           <h1 className="text-4xl lg:text-5xl font-black text-slate-900 tracking-tight leading-none">
-            {profile?.first_name ? `Хуш омадед, ${profile.first_name}` : "Деканат"}
+            {profile?.first_name ? t('common.greeting', { name: profile.first_name }) : t('dashboard.welcome')}
           </h1>
           <div className="flex items-center gap-3 text-slate-400 font-bold text-lg">
              <span className="px-3 py-1 bg-slate-100 rounded-lg text-slate-600 text-xs font-black uppercase tracking-widest">{faculty?.code}</span>
-             <span className="truncate max-w-[400px]">{faculty?.name_tg || "Мудирияти факултет"}</span>
+             <span className="truncate max-w-[400px]">{faculty?.name_tg || t('dean.facultyDefault')}</span>
           </div>
         </div>
 
@@ -116,7 +118,7 @@ export default function DeanDashboard() {
            <Button asChild className="h-14 px-8 rounded-2xl premium-shadow font-black gap-3 text-sm">
              <Link to="/dean/approvals">
                 <ClipboardCheck className="h-5 w-5" />
-                Тасдиқҳо {dashboardData?.counts.pendingContracts ? <Badge className="bg-white text-primary ml-2 rounded-lg font-black">{dashboardData.counts.pendingContracts}</Badge> : ""}
+                {t('dean.approvalsBtn')} {dashboardData?.counts.pendingContracts ? <Badge className="bg-white text-primary ml-2 rounded-lg font-black">{dashboardData.counts.pendingContracts}</Badge> : ""}
              </Link>
            </Button>
         </div>
@@ -155,10 +157,10 @@ export default function DeanDashboard() {
 
       {/* ── Secondary Alerts ───────────────────────────────── */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          <AlertCard label="Шартномаҳо" value={dashboardData?.counts.pendingContracts} icon={Receipt} color="amber" sub="Тасдиқҳои нав" onClick={() => navigate("/dean/approvals")} />
-          <AlertCard label="Хатарҳо" value={dashboardData?.counts.riskAlerts} icon={AlertTriangle} color="rose" sub="Диққати фаврӣ" onClick={() => navigate("/dean/blocked")} />
-          <AlertCard label="Нақшаи таълим" value={dashboardData?.counts.curriculum} icon={FileText} color="blue" sub="Нақшаҳои фаъол" onClick={() => navigate("/dean/curriculum")} />
-          <AlertCard label="Имтиҳонҳо" value={dashboardData?.counts.exams} icon={Calendar} color="violet" sub="Ҷадвали фаъол" onClick={() => navigate("/dean/exams")} />
+          <AlertCard label={t('dean.alertContracts')} value={dashboardData?.counts.pendingContracts} icon={Receipt} color="amber" sub={t('dean.alertContractsSub')} onClick={() => navigate("/dean/approvals")} />
+          <AlertCard label={t('dean.alertRisks')} value={dashboardData?.counts.riskAlerts} icon={AlertTriangle} color="rose" sub={t('dean.alertRisksSub')} onClick={() => navigate("/dean/blocked")} />
+          <AlertCard label={t('dean.alertCurriculum')} value={dashboardData?.counts.curriculum} icon={FileText} color="blue" sub={t('dean.alertCurriculumSub')} onClick={() => navigate("/dean/curriculum")} />
+          <AlertCard label={t('dean.alertExams')} value={dashboardData?.counts.exams} icon={Calendar} color="violet" sub={t('dean.alertExamsSub')} onClick={() => navigate("/dean/exams")} />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -170,19 +172,19 @@ export default function DeanDashboard() {
                    <div className="w-10 h-10 rounded-xl bg-primary text-white flex items-center justify-center shadow-lg shadow-primary/20">
                       <Building2 className="h-5 w-5" />
                    </div>
-                   <h3 className="text-xl font-black tracking-tight">Кафедраҳо</h3>
+                   <h3 className="text-xl font-black tracking-tight">{t('dean.departments')}</h3>
                 </div>
                 <Button variant="ghost" asChild className="font-black text-xs uppercase tracking-widest text-primary hover:bg-primary/5 px-6 rounded-xl">
-                   <Link to="/dean/departments">Ҳамааш <ChevronRight className="ml-2 h-4 w-4" /></Link>
+                   <Link to="/dean/departments">{t('dashboard.viewAll')} <ChevronRight className="ml-2 h-4 w-4" /></Link>
                 </Button>
              </div>
              <div className="overflow-x-auto">
                 <table className="w-full">
                    <thead>
                       <tr className="bg-slate-50/50">
-                         <th className="py-5 px-8 text-left text-[10px] font-black uppercase tracking-widest text-slate-400">Рамз</th>
-                         <th className="py-5 text-left text-[10px] font-black uppercase tracking-widest text-slate-400">Ном</th>
-                         <th className="py-5 text-center text-[10px] font-black uppercase tracking-widest text-slate-400">Ҳолат</th>
+                         <th className="py-5 px-8 text-left text-[10px] font-black uppercase tracking-widest text-slate-400">{t('dean.tableCode')}</th>
+                         <th className="py-5 text-left text-[10px] font-black uppercase tracking-widest text-slate-400">{t('dean.tableName')}</th>
+                         <th className="py-5 text-center text-[10px] font-black uppercase tracking-widest text-slate-400">{t('dean.tableStatus')}</th>
                          <th className="py-5 px-8 text-right text-[10px] font-black uppercase tracking-widest text-slate-400"></th>
                       </tr>
                    </thead>
@@ -195,7 +197,7 @@ export default function DeanDashboard() {
                               <td className="py-5 px-8 font-black text-xs text-slate-400 tabular-nums">{d.code}</td>
                               <td className="py-5 font-bold text-slate-800 text-sm group-hover:text-primary transition-colors">{d.name_tg}</td>
                               <td className="py-5 text-center">
-                                 <Badge variant="secondary" className="bg-emerald-50 text-emerald-600 border-none font-black text-[10px] px-3 py-1 uppercase tracking-widest">Фаъол</Badge>
+                                 <Badge variant="secondary" className="bg-emerald-50 text-emerald-600 border-none font-black text-[10px] px-3 py-1 uppercase tracking-widest">{t('dean.activeStatus')}</Badge>
                               </td>
                               <td className="py-5 px-8 text-right">
                                  <div className="w-8 h-8 rounded-lg bg-slate-50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
@@ -220,14 +222,14 @@ export default function DeanDashboard() {
                     <div className="p-3 bg-white/10 rounded-2xl">
                        <Zap className="h-6 w-6 text-primary" />
                     </div>
-                    <h3 className="text-2xl font-black tracking-tight">Амалҳо</h3>
+                    <h3 className="text-2xl font-black tracking-tight">{t('dashboard.quickActions')}</h3>
                  </div>
                  <div className="space-y-3">
-                    <QuickLink label="Донишҷӯён" icon={GraduationCap} href="/dean/students" />
-                    <QuickLink label="Омӯзгорон" icon={BookOpen} href="/dean/teachers" />
-                    <QuickLink label="Ҷадвали дарсӣ" icon={Calendar} href="/dean/schedule" />
-                    <QuickLink label="Фармонҳо" icon={ScrollText} href="/dean/orders" />
-                    <QuickLink label="Танзимот" icon={Clock} href="/dean/settings" />
+                    <QuickLink label={t('dean.studentsLink')} icon={GraduationCap} href="/dean/students" />
+                    <QuickLink label={t('dean.teachersLink')} icon={BookOpen} href="/dean/teachers" />
+                    <QuickLink label={t('dean.scheduleLink')} icon={Calendar} href="/dean/schedule" />
+                    <QuickLink label={t('dean.ordersLink')} icon={ScrollText} href="/dean/orders" />
+                    <QuickLink label={t('dean.settingsLink')} icon={Clock} href="/dean/settings" />
                  </div>
               </div>
            </PremiumCard>
@@ -241,7 +243,7 @@ export default function DeanDashboard() {
                  <h4 className="text-2xl font-black mb-2 leading-none">AI Assistant</h4>
                  <p className="text-white/60 text-xs font-bold uppercase tracking-widest mb-8">Strategic Analysis</p>
                  <Button asChild className="w-full h-14 bg-white text-primary hover:bg-white/90 rounded-[20px] font-black shadow-xl text-xs uppercase tracking-[0.2em]">
-                    <Link to="/dean/ai-assistant">ТАҲЛИЛИ AI</Link>
+                    <Link to="/dean/ai-assistant">{t('dean.aiAnalysis')}</Link>
                  </Button>
               </div>
            </PremiumCard>
@@ -253,7 +255,7 @@ export default function DeanDashboard() {
 
 function AlertCard({ label, value, icon: Icon, color, sub, onClick }: any) {
   return (
-    <PremiumCard 
+    <PremiumCard
       onClick={onClick}
       className={cn(
         "p-6 h-40 border-none shadow-xl transition-all cursor-pointer hover:shadow-2xl hover:-translate-y-1 group",
@@ -280,7 +282,7 @@ function AlertCard({ label, value, icon: Icon, color, sub, onClick }: any) {
 
 function QuickLink({ label, icon: Icon, href }: any) {
   return (
-    <Link 
+    <Link
       to={href}
       className="w-full flex items-center justify-between p-4 rounded-2xl bg-white/5 hover:bg-white/10 transition-all border border-white/5 group/link"
     >

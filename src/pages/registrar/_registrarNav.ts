@@ -5,19 +5,19 @@ import {
 import type { SmartSidebarItem } from "@/components/smart";
 
 export const REGISTRAR_NAV: SmartSidebarItem[] = [
-  { to: "/registrar", label: "Панели асосӣ", icon: LayoutDashboard, end: true, group: "Асосӣ" },
+  { to: "/registrar", label: "Панели асосӣ", labelRu: "Главная панель", icon: LayoutDashboard, end: true, group: "Асосӣ", groupRu: "Главное" },
 
-  { to: "/registrar/admission", label: "Қабули донишҷӯ", icon: UserPlus, group: "Донишҷӯён" },
-  { to: "/registrar/students", label: "Рӯйхати донишҷӯён", icon: Users, group: "Донишҷӯён" },
-  { to: "/registrar/groups", label: "Гурӯҳҳо", icon: GraduationCap, group: "Донишҷӯён" },
+  { to: "/registrar/admission", label: "Қабули донишҷӯ", labelRu: "Приём студентов", icon: UserPlus, group: "Донишҷӯён", groupRu: "Студенты" },
+  { to: "/registrar/students", label: "Рӯйхати донишҷӯён", labelRu: "Список студентов", icon: Users, group: "Донишҷӯён", groupRu: "Студенты" },
+  { to: "/registrar/groups", label: "Гурӯҳҳо", labelRu: "Группы", icon: GraduationCap, group: "Донишҷӯён", groupRu: "Студенты" },
 
-  { to: "/registrar/orders", label: "Фармонҳо", icon: ClipboardList, group: "Ҳуҷҷатҳо" },
-  { to: "/registrar/transcripts", label: "Транскриптҳо", icon: ScrollText, group: "Ҳуҷҷатҳо" },
-  { to: "/registrar/contracts", label: "Шартномаҳо", icon: FileCheck, group: "Ҳуҷҷатҳо" },
-  { to: "/registrar/archives", label: "Бойгонӣ", icon: Archive, group: "Ҳуҷҷатҳо" },
+  { to: "/registrar/orders", label: "Фармонҳо", labelRu: "Приказы", icon: ClipboardList, group: "Ҳуҷҷатҳо", groupRu: "Документы" },
+  { to: "/registrar/transcripts", label: "Транскриптҳо", labelRu: "Транскрипты", icon: ScrollText, group: "Ҳуҷҷатҳо", groupRu: "Документы" },
+  { to: "/registrar/contracts", label: "Шартномаҳо", labelRu: "Договоры", icon: FileCheck, group: "Ҳуҷҷатҳо", groupRu: "Документы" },
+  { to: "/registrar/archives", label: "Бойгонӣ", labelRu: "Архив", icon: Archive, group: "Ҳуҷҷатҳо", groupRu: "Документы" },
 
-  { to: "/registrar/faculties", label: "Факултетҳо", icon: Building2, group: "Сохтор" },
+  { to: "/registrar/faculties", label: "Факултетҳо", labelRu: "Факультеты", icon: Building2, group: "Сохтор", groupRu: "Структура" },
 
-  { to: "/registrar/announcements", label: "Эълонҳо", icon: Megaphone, group: "Иртибот" },
-  { to: "/registrar/profile", label: "Профил", icon: User, group: "Иртибот" },
+  { to: "/registrar/announcements", label: "Эълонҳо", labelRu: "Объявления", icon: Megaphone, group: "Иртибот", groupRu: "Связь" },
+  { to: "/registrar/profile", label: "Профил", labelRu: "Профиль", icon: User, group: "Иртибот", groupRu: "Связь" },
 ];

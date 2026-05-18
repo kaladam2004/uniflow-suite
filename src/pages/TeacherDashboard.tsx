@@ -15,16 +15,14 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { motion } from "framer-motion";
 import { PremiumCard } from "@/components/ui/PremiumCard";
+import { useTranslation } from "react-i18next";
 
 const WEEKDAY_KEYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
-const WEEKDAY_LABELS: Record<string, string> = {
-  sun: "Якшанбе", mon: "Душанбе", tue: "Сешанбе", wed: "Чоршанбе",
-  thu: "Панҷшанбе", fri: "Ҷумъа", sat: "Шанбе",
-};
 
 export default function TeacherDashboard() {
   const { user, profile } = useAuth();
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const teacherId = user?.id;
 
   const { data: semester } = useQuery({
@@ -82,10 +80,10 @@ export default function TeacherDashboard() {
   }, [loads]);
 
   const mainStats = [
-    { label: "Дарсҳои имрӯз", value: stats.today, icon: CalendarDays, color: "blue", sub: WEEKDAY_LABELS[todayKey] },
-    { label: "Гурӯҳҳои фаъол", value: stats.groups, icon: Users, color: "violet", sub: "Таълимӣ" },
-    { label: "Фанҳои ман", value: stats.subjects, icon: BookOpen, color: "emerald", sub: "Академикӣ" },
-    { label: "Соат / ҳафта", value: stats.hours, icon: Clock, color: "rose", sub: "Сарборӣ" },
+    { label: t('teacher.statTodayLessons'), value: stats.today, icon: CalendarDays, color: "blue", sub: t(`weekday.${todayKey}`) },
+    { label: t('teacher.statActiveGroups'), value: stats.groups, icon: Users, color: "violet", sub: t('teacher.statSubTeach') },
+    { label: t('teacher.statMySubjects'), value: stats.subjects, icon: BookOpen, color: "emerald", sub: t('teacher.statSubAcad') },
+    { label: t('teacher.statHoursWeek'), value: stats.hours, icon: Clock, color: "rose", sub: t('teacher.statSubLoad') },
   ];
 
   return (
@@ -95,10 +93,10 @@ export default function TeacherDashboard() {
         <div className="space-y-3">
           <div className="flex items-center gap-3">
              <div className="h-1 w-10 bg-primary rounded-full" />
-             <span className="text-[10px] font-black text-primary uppercase tracking-[0.4em]">Teacher Portal</span>
+             <span className="text-[10px] font-black text-primary uppercase tracking-[0.4em]">{t('teacher.portal')}</span>
           </div>
           <h1 className="text-4xl lg:text-5xl font-black text-slate-900 tracking-tight leading-none">
-            {profile?.first_name ? `Салом, ${profile.first_name}` : "Хуш омадед"}
+            {profile?.first_name ? t('common.greeting', { name: profile.first_name }) : t('dashboard.welcome')}
           </h1>
           <div className="flex items-center gap-3 text-slate-400 font-bold text-lg">
              <span className="px-3 py-1 bg-slate-100 rounded-lg text-slate-600 text-xs font-black uppercase tracking-widest">{format(new Date(), "yyyy")}</span>
@@ -110,7 +108,7 @@ export default function TeacherDashboard() {
            <Button asChild className="h-14 px-8 rounded-2xl premium-shadow font-black gap-3 text-sm">
              <Link to="/teacher/journal">
                 <ClipboardList className="h-5 w-5" />
-                ЖУРНАЛИ ДАРСӢ
+                {t('dashboard.journalButton')}
              </Link>
            </Button>
         </div>
@@ -156,10 +154,10 @@ export default function TeacherDashboard() {
                    <div className="w-10 h-10 rounded-xl bg-primary text-white flex items-center justify-center shadow-lg shadow-primary/20">
                       <CalendarDays className="h-5 w-5" />
                    </div>
-                   <h3 className="text-xl font-black tracking-tight">Ҷадвали имрӯз</h3>
+                   <h3 className="text-xl font-black tracking-tight">{t('dashboard.todaySchedule')}</h3>
                 </div>
                 <Button variant="ghost" asChild className="font-black text-xs uppercase tracking-widest text-primary hover:bg-primary/5 px-6 rounded-xl">
-                   <Link to="/teacher/schedule">Ҳамааш <ChevronRight className="ml-2 h-4 w-4" /></Link>
+                   <Link to="/teacher/schedule">{t('dashboard.viewAll')} <ChevronRight className="ml-2 h-4 w-4" /></Link>
                 </Button>
              </div>
              <div className="overflow-x-auto">
@@ -173,16 +171,16 @@ export default function TeacherDashboard() {
                     <div className="w-16 h-16 bg-slate-50 rounded-2xl flex items-center justify-center mx-auto text-slate-300">
                       <Clock className="h-8 w-8" />
                     </div>
-                    <p className="text-slate-400 font-bold uppercase tracking-widest text-xs">Имрӯз дарс нест</p>
+                    <p className="text-slate-400 font-bold uppercase tracking-widest text-xs">{t('dashboard.noLessonsToday')}</p>
                   </div>
                 ) : (
                   <table className="w-full">
                     <thead>
                         <tr className="bg-slate-50/50">
-                          <th className="py-5 px-8 text-left text-[10px] font-black uppercase tracking-widest text-slate-400">Вақт</th>
-                          <th className="py-5 text-left text-[10px] font-black uppercase tracking-widest text-slate-400">Фан / Гурӯҳ</th>
-                          <th className="py-5 text-center text-[10px] font-black uppercase tracking-widest text-slate-400">Намуд</th>
-                          <th className="py-5 px-8 text-right text-[10px] font-black uppercase tracking-widest text-slate-400">Аудитория</th>
+                          <th className="py-5 px-8 text-left text-[10px] font-black uppercase tracking-widest text-slate-400">{t('dashboard.tableTime')}</th>
+                          <th className="py-5 text-left text-[10px] font-black uppercase tracking-widest text-slate-400">{t('dashboard.tableSubjectGroup')}</th>
+                          <th className="py-5 text-center text-[10px] font-black uppercase tracking-widest text-slate-400">{t('dashboard.tableType')}</th>
+                          <th className="py-5 px-8 text-right text-[10px] font-black uppercase tracking-widest text-slate-400">{t('dashboard.tableClassroom')}</th>
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-50">
@@ -207,7 +205,7 @@ export default function TeacherDashboard() {
                                     lesson.lesson_kind === "seminar" ? "bg-emerald-50 text-emerald-600" :
                                     "bg-blue-50 text-blue-600"
                                   )}>
-                                    {lesson.lesson_kind === "lab" ? "Лаб" : lesson.lesson_kind === "seminar" ? "Сем" : "Лек"}
+                                    {lesson.lesson_kind === "lab" ? t('dashboard.lessonLab') : lesson.lesson_kind === "seminar" ? t('dashboard.lessonSeminar') : t('dashboard.lessonLecture')}
                                   </Badge>
                               </td>
                               <td className="py-5 px-8 text-right">
@@ -233,12 +231,12 @@ export default function TeacherDashboard() {
                       <div className="p-3 bg-white/10 rounded-2xl">
                          <Target className="h-6 w-6 text-primary" />
                       </div>
-                      <h4 className="text-xl font-black">Натиҷаҳо</h4>
+                      <h4 className="text-xl font-black">{t('dashboard.teacherResults')}</h4>
                    </div>
                    <p className="text-white/60 text-sm leading-relaxed">
-                      Пешрафти донишҷӯён дар ин ҳафта 12% афзоиш ёфтааст.
+                      {t('dashboard.teacherResultsDesc')}
                    </p>
-                   <Button variant="outline" className="w-full border-white/10 hover:bg-white/10 text-white font-black rounded-xl">БИНЕД</Button>
+                   <Button variant="outline" className="w-full border-white/10 hover:bg-white/10 text-white font-black rounded-xl">{t('dashboard.viewResults')}</Button>
                 </div>
              </PremiumCard>
 
@@ -252,9 +250,9 @@ export default function TeacherDashboard() {
                       <h4 className="text-xl font-black">AI Quiz</h4>
                    </div>
                    <p className="text-white/80 text-sm leading-relaxed">
-                      AI метавонад барои дарси навбатии шумо тестҳо омода кунад.
+                      {t('dashboard.aiQuizDesc')}
                    </p>
-                   <Button className="w-full bg-white text-primary hover:bg-white/90 font-black rounded-xl">ОҒОЗ</Button>
+                   <Button className="w-full bg-white text-primary hover:bg-white/90 font-black rounded-xl">{t('dashboard.startQuiz')}</Button>
                 </div>
              </PremiumCard>
           </div>
@@ -267,21 +265,21 @@ export default function TeacherDashboard() {
                  <div className="w-10 h-10 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center">
                     <Zap className="h-5 w-5" />
                  </div>
-                 <h3 className="text-xl font-black tracking-tight">Амалҳо</h3>
+                 <h3 className="text-xl font-black tracking-tight">{t('dashboard.quickActions')}</h3>
               </div>
               <div className="space-y-3">
-                 <QuickLink label="Журнали дарсӣ" icon={ClipboardList} href="/teacher/journal" color="blue" />
-                 <QuickLink label="Ҷадвали ман" icon={CalendarDays} href="/teacher/schedule" color="violet" />
-                 <QuickLink label="Имтиҳонҳо" icon={GraduationCap} href="/teacher/exams" color="emerald" />
-                 <QuickLink label="Вазифаҳо" icon={ClipboardList} href="/teacher/homework" color="rose" />
-                 <QuickLink label="Силлабусҳо" icon={FileText} href="/teacher/syllabi" color="amber" />
-                 <QuickLink label="Гузоришҳо" icon={History} href="/teacher/reports" color="slate" />
+                 <QuickLink label={t('teacher.journalLink')} icon={ClipboardList} href="/teacher/journal" color="blue" />
+                 <QuickLink label={t('teacher.scheduleLink')} icon={CalendarDays} href="/teacher/schedule" color="violet" />
+                 <QuickLink label={t('teacher.examsLink')} icon={GraduationCap} href="/teacher/exams" color="emerald" />
+                 <QuickLink label={t('teacher.homeworkLink')} icon={ClipboardList} href="/teacher/homework" color="rose" />
+                 <QuickLink label={t('teacher.syllabiLink')} icon={FileText} href="/teacher/syllabi" color="amber" />
+                 <QuickLink label={t('teacher.reportsLink')} icon={History} href="/teacher/reports" color="slate" />
               </div>
            </PremiumCard>
 
            <PremiumCard className="p-8 border-none shadow-2xl bg-gradient-to-br from-indigo-50 to-white">
               <div className="flex items-center justify-between mb-6">
-                 <h4 className="font-black text-slate-900">Гурӯҳҳо</h4>
+                 <h4 className="font-black text-slate-900">{t('dashboard.groups')}</h4>
                  <Badge className="bg-primary text-white rounded-lg font-black">{groupRows.length}</Badge>
               </div>
               <div className="space-y-4">
@@ -302,7 +300,7 @@ export default function TeacherDashboard() {
                  )}
               </div>
               <Button variant="ghost" className="w-full mt-6 font-black text-xs uppercase tracking-widest text-slate-400 hover:text-primary" onClick={() => navigate("/teacher/groups")}>
-                 ҲАМАИ ГУРӮҲҲО
+                 {t('dashboard.allGroups')}
               </Button>
            </PremiumCard>
         </div>
@@ -313,7 +311,7 @@ export default function TeacherDashboard() {
 
 function QuickLink({ label, icon: Icon, href, color }: any) {
   return (
-    <Link 
+    <Link
       to={href}
       className="w-full flex items-center justify-between p-4 rounded-2xl bg-slate-50 hover:bg-white hover:shadow-xl hover:shadow-slate-200/50 transition-all group border border-transparent hover:border-slate-100"
     >

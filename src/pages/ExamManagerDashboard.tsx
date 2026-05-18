@@ -2,7 +2,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router-dom";
-import { 
+import {
   TestTube, Users, FileText, AlertCircle, CheckCircle,
   BarChart3, Calendar, Award, ChevronRight, RotateCcw,
   ClipboardCheck, Download, Sparkles, Clock, ArrowUpRight,
@@ -13,10 +13,12 @@ import { cn } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SmartBadge } from "@/components/smart";
 import { Button } from "@/components/ui/button";
+import { useTranslation } from "react-i18next";
 
 export default function ExamManagerDashboard() {
   const { profile } = useAuth();
   const navigate = useNavigate();
+  const { t } = useTranslation();
 
   const { data: stats, isLoading } = useQuery({
     queryKey: ["exam-manager-stats"],
@@ -58,44 +60,47 @@ export default function ExamManagerDashboard() {
   });
 
   const statCards = [
-    { label: "Ҷамъи имтиҳонҳо", value: stats?.totalExams ?? 0, icon: TestTube, tone: "blue", desc: "Дар ин семестр" },
-    { label: "Наздикшаванда", value: stats?.upcomingExams?.length ?? 0, icon: Calendar, tone: "amber", desc: "Дар 7 рӯзи оянда" },
-    { label: "Натиҷаҳо сабт", value: stats?.totalResults ?? 0, icon: CheckCircle, tone: "green", desc: "Протоколҳои тасдиқшуда" },
-    { label: "НБ-донишҷӯён", value: stats?.nbStudents ?? 0, icon: AlertCircle, tone: "rose", desc: "Бе иҷозат ба имтиҳон" },
+    { label: t('examManager.statTotal'), value: stats?.totalExams ?? 0, icon: TestTube, tone: "blue", desc: t('examManager.statTotalDesc') },
+    { label: t('examManager.statUpcoming'), value: stats?.upcomingExams?.length ?? 0, icon: Calendar, tone: "amber", desc: t('examManager.statUpcomingDesc') },
+    { label: t('examManager.statRecorded'), value: stats?.totalResults ?? 0, icon: CheckCircle, tone: "green", desc: t('examManager.statRecordedDesc') },
+    { label: t('examManager.statNb'), value: stats?.nbStudents ?? 0, icon: AlertCircle, tone: "rose", desc: t('examManager.statNbDesc') },
   ];
 
   const SESSION_LABEL: Record<string, string> = {
-    regular: "Асосӣ", retake1: "Такрорӣ-1", retake2: "Такрорӣ-2", commission: "Комиссия",
+    regular: t('examManager.sessionRegular'),
+    retake1: t('examManager.sessionRetake1'),
+    retake2: t('examManager.sessionRetake2'),
+    commission: t('examManager.sessionCommission'),
   };
-  
+
   const navCards = [
-    { title: "Сесияҳои имтиҳон", desc: "Ҷадвал ва идоракунии имтиҳонҳо", path: "/exam-manager/sessions", icon: TestTube, tone: "blue" },
-    { title: "Санҷиши иҷозат", desc: "Донишҷӯёни иҷозатдор", path: "/exam-manager/eligibility", icon: ClipboardCheck, tone: "green" },
-    { title: "Воридкунии бал", desc: "Натиҷаҳои имтиҳони шифоҳӣ", path: "/exam-manager/oral-entry", icon: FileText, tone: "violet" },
-    { title: "Имтиҳонҳои қайта", desc: "Такрорӣ ва Комиссия", path: "/exam-manager/retakes", icon: RotateCcw, tone: "amber" },
-    { title: "Гузоришот", desc: "Содироти натиҷаҳо ва омор", path: "/exam-manager/exports", icon: Download, tone: "indigo" },
-    { title: "Ҷадвали умумӣ", desc: "Нақшаи имтиҳонҳои факултет", path: "/exam-manager/schedule", icon: BarChart3, tone: "slate" },
+    { title: t('examManager.navSessions'), desc: t('examManager.navSessionsDesc'), path: "/exam-manager/sessions", icon: TestTube, tone: "blue" },
+    { title: t('examManager.navEligibility'), desc: t('examManager.navEligibilityDesc'), path: "/exam-manager/eligibility", icon: ClipboardCheck, tone: "green" },
+    { title: t('examManager.navOralEntry'), desc: t('examManager.navOralEntryDesc'), path: "/exam-manager/oral-entry", icon: FileText, tone: "violet" },
+    { title: t('examManager.navRetakes'), desc: t('examManager.navRetakesDesc'), path: "/exam-manager/retakes", icon: RotateCcw, tone: "amber" },
+    { title: t('examManager.navExports'), desc: t('examManager.navExportsDesc'), path: "/exam-manager/exports", icon: Download, tone: "indigo" },
+    { title: t('examManager.navSchedule'), desc: t('examManager.navScheduleDesc'), path: "/exam-manager/schedule", icon: BarChart3, tone: "slate" },
   ];
 
   return (
     <div className="premium-page animate-in fade-in slide-in-from-bottom-4 duration-700">
       <div className="premium-page-narrow space-y-10">
-        
+
         {/* ── Welcome Header ─────────────────────────────────── */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
            <div className="space-y-2">
               <div className="premium-eyebrow">
                  <ShieldCheck className="h-3 w-3 mr-1 text-primary" />
-                 Системаи назорати имтиҳонҳо
+                 {t('examManager.portal')}
               </div>
-              <h1 className="premium-h1">Хуш омадед, {profile?.first_name}!</h1>
-              <p className="premium-subtitle">Панели мудири имтиҳон. Назорат ва воридкунии натиҷаҳои сессия.</p>
+              <h1 className="premium-h1">{profile?.first_name ? t('examManager.welcome', { name: profile.first_name }) : t('dashboard.welcome')}</h1>
+              <p className="premium-subtitle">{t('examManager.subtitle')}</p>
            </div>
 
            <div className="flex items-center gap-2 p-1.5 bg-white/40 backdrop-blur-md rounded-2xl border border-white/40 shadow-sm shrink-0">
               <div className="flex items-center gap-2 px-4 py-2 bg-white/60 rounded-xl text-xs font-black text-slate-600">
                  <Clock className="h-3.5 w-3.5 text-primary" />
-                 Сессияи зимистона 2024
+                 {t('examManager.currentSession')}
               </div>
            </div>
         </div>
@@ -107,7 +112,7 @@ export default function ExamManagerDashboard() {
                  <div className="absolute top-0 right-0 p-4 opacity-5 group-hover:opacity-10 transition-opacity">
                     <stat.icon className="h-16 w-16 text-primary" />
                  </div>
-                 
+
                  <div className={cn(
                     "w-12 h-12 rounded-2xl flex items-center justify-center mb-5 shadow-lg",
                     stat.tone === "blue" ? "bg-blue-500 text-white shadow-blue-500/20" :
@@ -132,16 +137,16 @@ export default function ExamManagerDashboard() {
 
         {/* ── Main Layout Grid ───────────────────────────────── */}
         <div className="grid lg:grid-cols-3 gap-8">
-           
+
            {/* Upcoming Exams Section */}
            <div className="lg:col-span-2 space-y-6">
               <div className="flex items-center justify-between px-2">
                  <h3 className="font-black text-sm uppercase tracking-widest text-slate-700 flex items-center gap-2">
                     <Calendar className="h-4 w-4 text-primary" />
-                    Имтиҳонҳои наздикшаванда
+                    {t('examManager.upcomingExams')}
                  </h3>
                  <Button variant="ghost" size="sm" onClick={() => navigate("/exam-manager/sessions")} className="text-[10px] font-black uppercase tracking-tighter text-primary">
-                    Ҳама <ChevronRight className="h-3 w-3 ml-1" />
+                    {t('examManager.viewAll')} <ChevronRight className="h-3 w-3 ml-1" />
                  </Button>
               </div>
 
@@ -152,7 +157,7 @@ export default function ExamManagerDashboard() {
                     </div>
                  ) : stats?.upcomingExams?.length === 0 ? (
                     <div className="py-20 text-center">
-                       <p className="text-sm text-muted-foreground italic">Имтиҳони наздикшаванда нест</p>
+                       <p className="text-sm text-muted-foreground italic">{t('examManager.noUpcomingExams')}</p>
                     </div>
                  ) : (
                     <div className="divide-y divide-slate-50">
@@ -175,7 +180,7 @@ export default function ExamManagerDashboard() {
                                    <p className="text-xs font-black text-slate-700 tabular-nums">
                                       {e.exam_date ? format(new Date(e.exam_date), "dd.MM.yyyy") : "—"}
                                    </p>
-                                   <p className="text-[9px] font-black uppercase tracking-tighter text-slate-400">Санаи баргузорӣ</p>
+                                   <p className="text-[9px] font-black uppercase tracking-tighter text-slate-400">{t('examManager.examDate')}</p>
                                 </div>
                              </div>
                           </div>
@@ -189,7 +194,7 @@ export default function ExamManagerDashboard() {
                  <div className="space-y-6 pt-4">
                     <h3 className="font-black text-sm uppercase tracking-widest text-slate-700 flex items-center gap-2 px-2">
                        <TrendingUp className="h-4 w-4 text-primary" />
-                       Охирин натиҷаҳои сабтшуда
+                       {t('examManager.recentResults')}
                     </h3>
                     <div className="premium-card p-2">
                        <div className="space-y-1">
@@ -211,7 +216,7 @@ export default function ExamManagerDashboard() {
                                    </div>
                                    <div className="flex items-center gap-3">
                                       <SmartBadge variant={r.passed ? "success" : "rose"} className="text-[8px] uppercase px-2">
-                                         {r.passed ? "Гузашт" : "Нагузашт"}
+                                         {r.passed ? t('examManager.passed') : t('examManager.failed')}
                                       </SmartBadge>
                                       <span className="text-[10px] font-medium text-slate-400 tabular-nums">
                                          {format(new Date(r.created_at), "HH:mm")}
@@ -230,12 +235,12 @@ export default function ExamManagerDashboard() {
            <div className="space-y-6">
               <h3 className="font-black text-sm uppercase tracking-widest text-slate-700 flex items-center gap-2 px-2">
                  <Sparkles className="h-4 w-4 text-primary" />
-                 Дастрасии фаврӣ
+                 {t('examManager.quickAccess')}
               </h3>
-              
+
               <div className="grid grid-cols-1 gap-4">
                  {navCards.map((nav) => (
-                    <button 
+                    <button
                        key={nav.path}
                        onClick={() => navigate(nav.path)}
                        className="premium-card p-5 text-left group hover:border-primary/40 hover:shadow-xl transition-all active:scale-[0.98] flex items-center gap-4"

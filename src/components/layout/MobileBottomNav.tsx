@@ -5,39 +5,40 @@ import {
 import { NavLink } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { cn } from "@/lib/utils";
+import i18n from "@/i18n";
 
-type NavItem = { to: string; icon: React.ComponentType<{ style?: React.CSSProperties; className?: string }>; label: string; end?: boolean };
+type NavItem = { to: string; icon: React.ComponentType<{ style?: React.CSSProperties; className?: string }>; label: string; labelRu: string; end?: boolean };
 
 const STUDENT_ITEMS: NavItem[] = [
-  { to: "/student",          icon: LayoutDashboard, label: "Хона",    end: true },
-  { to: "/student/schedule", icon: CalendarDays,    label: "Ҷадвал"        },
-  { to: "/student/homework", icon: BookOpen,        label: "Вазифа"        },
-  { to: "/student/results",  icon: GraduationCap,   label: "Баҳоҳо"        },
-  { to: "/student/profile",  icon: User,            label: "Профил"        },
+  { to: "/student",          icon: LayoutDashboard, label: "Хона",    labelRu: "Главная", end: true },
+  { to: "/student/schedule", icon: CalendarDays,    label: "Ҷадвал",  labelRu: "Расписание" },
+  { to: "/student/homework", icon: BookOpen,        label: "Вазифа",  labelRu: "Задания" },
+  { to: "/student/results",  icon: GraduationCap,   label: "Баҳоҳо",  labelRu: "Оценки" },
+  { to: "/student/profile",  icon: User,            label: "Профил",  labelRu: "Профиль" },
 ];
 
 const TEACHER_ITEMS: NavItem[] = [
-  { to: "/teacher",           icon: LayoutDashboard, label: "Хона",    end: true },
-  { to: "/teacher/schedule",  icon: CalendarDays,    label: "Ҷадвал"        },
-  { to: "/teacher/journal",   icon: ScrollText,      label: "Журнал"        },
-  { to: "/teacher/homework",  icon: BookOpen,        label: "Вазифа"        },
-  { to: "/teacher/profile",   icon: User,            label: "Профил"        },
+  { to: "/teacher",           icon: LayoutDashboard, label: "Хона",    labelRu: "Главная", end: true },
+  { to: "/teacher/schedule",  icon: CalendarDays,    label: "Ҷадвал",  labelRu: "Расписание" },
+  { to: "/teacher/journal",   icon: ScrollText,      label: "Журнал",  labelRu: "Журнал" },
+  { to: "/teacher/homework",  icon: BookOpen,        label: "Вазифа",  labelRu: "Задания" },
+  { to: "/teacher/profile",   icon: User,            label: "Профил",  labelRu: "Профиль" },
 ];
 
 const PARENT_ITEMS: NavItem[] = [
-  { to: "/parent",              icon: LayoutDashboard, label: "Хона",    end: true },
-  { to: "/parent/children",     icon: Users,           label: "Фарзанд"       },
-  { to: "/parent/performance",  icon: TrendingUp,      label: "Натиҷа"        },
-  { to: "/parent/schedule",     icon: CalendarDays,    label: "Ҷадвал"        },
-  { to: "/parent/profile",      icon: User,            label: "Профил"        },
+  { to: "/parent",              icon: LayoutDashboard, label: "Хона",    labelRu: "Главная", end: true },
+  { to: "/parent/children",     icon: Users,           label: "Фарзанд", labelRu: "Дети" },
+  { to: "/parent/performance",  icon: TrendingUp,      label: "Натиҷа",  labelRu: "Результаты" },
+  { to: "/parent/schedule",     icon: CalendarDays,    label: "Ҷадвал",  labelRu: "Расписание" },
+  { to: "/parent/profile",      icon: User,            label: "Профил",  labelRu: "Профиль" },
 ];
 
 const CURATOR_ITEMS: NavItem[] = [
-  { to: "/curator",             icon: LayoutDashboard, label: "Хона",    end: true },
-  { to: "/curator/students",    icon: Users,           label: "Гурӯҳ"         },
-  { to: "/curator/attendance",  icon: ClipboardCheck,  label: "Иштирок"       },
-  { to: "/curator/schedule",    icon: CalendarDays,    label: "Ҷадвал"        },
-  { to: "/curator/profile",     icon: User,            label: "Профил"        },
+  { to: "/curator",             icon: LayoutDashboard, label: "Хона",    labelRu: "Главная", end: true },
+  { to: "/curator/students",    icon: Users,           label: "Гурӯҳ",   labelRu: "Группа" },
+  { to: "/curator/attendance",  icon: ClipboardCheck,  label: "Иштирок", labelRu: "Посещаемость" },
+  { to: "/curator/schedule",    icon: CalendarDays,    label: "Ҷадвал",  labelRu: "Расписание" },
+  { to: "/curator/profile",     icon: User,            label: "Профил",  labelRu: "Профиль" },
 ];
 
 const NAV_MAP: Record<string, NavItem[]> = {
@@ -50,6 +51,7 @@ const NAV_MAP: Record<string, NavItem[]> = {
 export function MobileBottomNav() {
   const { primaryRole } = useAuth();
   const items = primaryRole ? NAV_MAP[primaryRole] : null;
+  const isRu = i18n.language === "ru";
   if (!items) return null;
 
   return (
@@ -85,7 +87,7 @@ export function MobileBottomNav() {
                     />
                   </div>
                   <span className="text-[9px] font-black uppercase tracking-widest leading-none">
-                    {item.label}
+                    {isRu ? item.labelRu : item.label}
                   </span>
                 </>
               )}

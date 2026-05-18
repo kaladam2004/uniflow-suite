@@ -99,17 +99,28 @@ interface KnowledgeAIProps {
   embedded?: boolean;
 }
 
+const STORAGE_PREFIX = "smart-ums-ai:";
+
 export function KnowledgeAI({ embedded = false }: KnowledgeAIProps) {
   const { t } = useTranslation();
-  const { primaryRole, profile } = useAuth();
+  const { primaryRole, profile, user } = useAuth();
   const role = primaryRole ?? "super_admin";
 
   const userInitials =
     [profile?.first_name?.[0], profile?.last_name?.[0]].filter(Boolean).join("").toUpperCase() || "U";
 
-  const [messages, setMessages] = useState<Msg[]>([
-    { role: "bot", text: greeting(role) },
-  ]);
+  const storageKey = `${STORAGE_PREFIX}${user?.id ?? "guest"}:${role}`;
+
+  const [messages, setMessages] = useState<Msg[]>(() => {
+    try {
+      const raw = localStorage.getItem(storageKey);
+      if (raw) {
+        const parsed = JSON.parse(raw) as Msg[];
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch {}
+    return [{ role: "bot", text: greeting(role) }];
+  });
   const [input, setInput] = useState("");
   const [isThinking, setIsThinking] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -120,6 +131,10 @@ export function KnowledgeAI({ embedded = false }: KnowledgeAIProps) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
   }, [messages, isThinking]);
+
+  useEffect(() => {
+    try { localStorage.setItem(storageKey, JSON.stringify(messages.slice(-50))); } catch {}
+  }, [messages, storageKey]);
 
   // Auto-resize textarea
   useEffect(() => {
@@ -161,8 +176,10 @@ export function KnowledgeAI({ embedded = false }: KnowledgeAIProps) {
   };
 
   const handleReset = () => {
-    setMessages([{ role: "bot", text: greeting(role) }]);
+    const initial = [{ role: "bot" as const, text: greeting(role) }];
+    setMessages(initial);
     setInput("");
+    try { localStorage.removeItem(storageKey); } catch {}
   };
 
   const isEmpty = messages.length === 1;

@@ -1,7 +1,7 @@
 import { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { 
-  Award, Download, FileText, Search, Filter, 
+import {
+  Award, Download, FileText, Search, Filter,
   ChevronRight, ArrowRight, User, BookOpen,
   TrendingUp, Star, Target, Info, Printer
 } from "lucide-react";
@@ -16,6 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import { SmartBadge } from "@/components/smart";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "react-i18next";
 
 interface StudentResult {
   student: any;
@@ -24,6 +25,7 @@ interface StudentResult {
 }
 
 export default function ResultsPage() {
+  const { t } = useTranslation();
   const labels = useEnumLabels();
   const { hasAnyRole } = useAuth();
   const isStaff = hasAnyRole(["super_admin", "rector", "dean", "vice_dean", "curator", "teacher", "registrar", "exam_manager"]);
@@ -151,7 +153,7 @@ export default function ResultsPage() {
     a.download = `Натиҷаҳо_${groups.find(g => g.id === groupId)?.name || ""}.csv`;
     a.click();
     URL.revokeObjectURL(url);
-    toast.success("CSV бомуваффақият содирот шуд");
+    toast.success(t('results.csvSuccess'));
   };
 
   const gradeColor = (grade: string | null) => {
@@ -173,10 +175,10 @@ export default function ResultsPage() {
           <div>
             <div className="premium-eyebrow">
               <Award className="h-3 w-3 mr-1 text-primary" />
-              Назорати таълим
+              {t('results.eyebrow')}
             </div>
-            <h1 className="premium-h1">Протоколи натиҷаҳо</h1>
-            <p className="premium-subtitle">Ҷадвали ҷамъбастии баҳоҳо ва нишондиҳандаҳои сифати таҳсил.</p>
+            <h1 className="premium-h1">{t('results.pageTitle')}</h1>
+            <p className="premium-subtitle">{t('results.subtitle')}</p>
           </div>
 
           <div className="flex items-center gap-2">
@@ -189,13 +191,13 @@ export default function ResultsPage() {
                 <Download className="h-4 w-4" />
                 CSV
              </Button>
-             <Button 
-                onClick={() => window.print()} 
+             <Button
+                onClick={() => window.print()}
                 disabled={!groupId || isLoading}
                 className="h-11 px-6 rounded-xl premium-shadow font-black text-[10px] uppercase tracking-widest gap-2"
              >
                 <Printer className="h-4 w-4" />
-                Чоп кардан
+                {t('common.print')}
              </Button>
           </div>
         </div>
@@ -204,8 +206,8 @@ export default function ResultsPage() {
         <div className="flex flex-col lg:flex-row items-center gap-4 bg-white/40 backdrop-blur-md p-2 rounded-2xl border border-white/40 shadow-sm">
            <div className="relative flex-1 w-full">
               <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-              <Input 
-                 placeholder="Ҷустуҷӯ бо ном ё ID..."
+              <Input
+                 placeholder={t('results.searchPlaceholder')}
                  className="h-12 pl-11 bg-white/60 border-none focus-visible:ring-1 focus-visible:ring-primary/20 transition-all rounded-xl font-medium"
                  value={search}
                  onChange={(e) => setSearch(e.target.value)}
@@ -217,19 +219,19 @@ export default function ResultsPage() {
            <div className="flex items-center gap-3 w-full lg:w-auto">
               <Select value={semesterFilter} onValueChange={setSemesterFilter}>
                  <SelectTrigger className="h-12 w-full lg:w-48 bg-white/60 border-none rounded-xl font-bold text-xs">
-                    <SelectValue placeholder="Семестр" />
+                    <SelectValue placeholder={t('results.semesterLabel')} />
                  </SelectTrigger>
                  <SelectContent className="rounded-xl shadow-2xl">
-                    <SelectItem value="current" className="font-bold">Семестри ҷорӣ</SelectItem>
+                    <SelectItem value="current" className="font-bold">{t('results.currentSemester')}</SelectItem>
                     {semesters.map((s) => (
-                       <SelectItem key={s.id} value={s.id}>{s.type === 'autumn' ? 'Тирамоҳ' : 'Баҳор'}</SelectItem>
+                       <SelectItem key={s.id} value={s.id}>{s.type === 'autumn' ? t('semesterType.autumn') : t('semesterType.spring')}</SelectItem>
                     ))}
                  </SelectContent>
               </Select>
 
               <Select value={groupId} onValueChange={setGroupId}>
                  <SelectTrigger className="h-12 w-full lg:w-56 bg-white/60 border-none rounded-xl font-bold text-xs">
-                    <SelectValue placeholder="Интихоби гурӯҳ" />
+                    <SelectValue placeholder={t('results.selectGroup')} />
                  </SelectTrigger>
                  <SelectContent className="rounded-xl shadow-2xl max-h-[300px]">
                     {groups.map((g) => (
@@ -249,8 +251,8 @@ export default function ResultsPage() {
            <div className="premium-card py-32 text-center space-y-4 bg-white/30 border-dashed border-2">
               <BookOpen className="h-16 w-16 mx-auto text-slate-200" />
               <div>
-                 <p className="text-lg font-bold text-slate-700">Гурӯҳ интихоб нашудааст</p>
-                 <p className="text-sm text-slate-400">Лутфан гурӯҳро аз рӯйхат интихоб кунед то натиҷаҳоро бинед.</p>
+                 <p className="text-lg font-bold text-slate-700">{t('results.noGroupSelected')}</p>
+                 <p className="text-sm text-slate-400">{t('results.noGroupDesc')}</p>
               </div>
            </div>
         ) : isLoading ? (
@@ -263,9 +265,9 @@ export default function ResultsPage() {
         ) : (
            <div className="premium-card overflow-hidden">
               <div className="p-5 border-b bg-white/50 flex items-center justify-between">
-                 <h3 className="font-bold text-sm">Матритсаи баҳоҳо ({filteredMatrix.length})</h3>
+                 <h3 className="font-bold text-sm">{t('results.gradeMatrix')} ({filteredMatrix.length})</h3>
                  <div className="flex items-center gap-2">
-                    <SmartBadge variant="info" className="text-[9px]">Ҷамъбастӣ</SmartBadge>
+                    <SmartBadge variant="info" className="text-[9px]">{t('results.summary')}</SmartBadge>
                  </div>
               </div>
 
@@ -274,7 +276,7 @@ export default function ResultsPage() {
                     <thead>
                        <tr>
                           <th className="w-12 text-center sticky left-0 z-20 bg-slate-50">№</th>
-                          <th className="sticky left-12 z-20 bg-slate-50 min-w-[220px]">Донишҷӯ</th>
+                          <th className="sticky left-12 z-20 bg-slate-50 min-w-[220px]">{t('results.studentCol')}</th>
                           {resultsData?.subjects.map((sub: any) => (
                              <th key={sub.id} className="text-center min-w-[120px] bg-slate-50/50">
                                 <div className="flex flex-col items-center">
@@ -284,13 +286,13 @@ export default function ResultsPage() {
                              </th>
                           ))}
                           <th className="text-center min-w-[100px] bg-primary/5">
-                             <span className="text-[10px] font-black uppercase tracking-widest text-primary">GPA / Миёна</span>
+                             <span className="text-[10px] font-black uppercase tracking-widest text-primary">{t('results.gpaAverage')}</span>
                           </th>
                        </tr>
                     </thead>
                     <tbody>
                        {filteredMatrix.length === 0 ? (
-                          <tr><td colSpan={resultsData!.subjects.length + 3} className="py-20 text-center text-muted-foreground italic">Маълумот ёфт нашуд</td></tr>
+                          <tr><td colSpan={resultsData!.subjects.length + 3} className="py-20 text-center text-muted-foreground italic">{t('results.noDataFound')}</td></tr>
                        ) : (
                           filteredMatrix.map((m: any, i: number) => {
                              const p = m.student.profile as any;
@@ -364,7 +366,7 @@ export default function ResultsPage() {
                  <Info className="h-5 w-5" />
               </div>
               <div className="space-y-1">
-                 <p className="text-[10px] font-black uppercase tracking-widest text-slate-500">Системаи баҳодиҳӣ</p>
+                 <p className="text-[10px] font-black uppercase tracking-widest text-slate-500">{t('results.gradingSystem')}</p>
                  <div className="flex flex-wrap gap-x-4 gap-y-1 pt-1">
                     {[
                        { g: "A", r: "90-100", c: "blue" },
@@ -387,9 +389,9 @@ export default function ResultsPage() {
                  <TrendingUp className="h-5 w-5" />
               </div>
               <div className="space-y-1">
-                 <p className="text-[10px] font-black uppercase tracking-widest text-primary">Ҳисоби GPA</p>
+                 <p className="text-[10px] font-black uppercase tracking-widest text-primary">{t('results.gpaCalc')}</p>
                  <p className="text-[10px] text-slate-500 leading-relaxed font-medium">
-                    GPA ба таври автоматӣ дар асоси баҳоҳои ниҳоии ҳамаи фанҳо дар семестри ҷорӣ ҳисоб карда мешавад. Барои баҳодиҳии сифати таҳсилот ва муайян кардани стипендия истифода мешавад.
+                    {t('results.gpaDesc')}
                  </p>
               </div>
            </div>

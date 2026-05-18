@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import {
   CommandDialog,
   CommandEmpty,
@@ -9,6 +10,7 @@ import {
   CommandList,
   CommandSeparator,
 } from "@/components/ui/command";
+import i18n from "@/i18n";
 import type { SmartSidebarItem } from "./SmartSidebar";
 
 interface SmartCommandPaletteProps {
@@ -23,14 +25,27 @@ interface SmartCommandPaletteProps {
  */
 export function SmartCommandPalette({ items, open, onOpenChange }: SmartCommandPaletteProps) {
   const navigate = useNavigate();
+  const { t } = useTranslation();
+  const isRu = i18n.language === "ru";
+
+  const defaultGroup = isRu ? "Навигация" : "Навигатсия";
 
   // Group items preserving original order
-  const groups: { name: string; items: SmartSidebarItem[] }[] = [];
+  const groups: { key: string; name: string; items: SmartSidebarItem[] }[] = [];
   for (const item of items) {
-    const key = item.group ?? "Навигатсия";
-    const existing = groups.find((g) => g.name === key);
-    if (existing) existing.items.push(item);
-    else groups.push({ name: key, items: [item] });
+    const key = item.group ?? "__default__";
+    const existing = groups.find((g) => g.key === key);
+    if (existing) {
+      existing.items.push(item);
+    } else {
+      const name =
+        key === "__default__"
+          ? defaultGroup
+          : isRu
+          ? (item.groupRu ?? key)
+          : key;
+      groups.push({ key, name, items: [item] });
+    }
   }
 
   const go = (to: string) => {
@@ -40,23 +55,24 @@ export function SmartCommandPalette({ items, open, onOpenChange }: SmartCommandP
 
   return (
     <CommandDialog open={open} onOpenChange={onOpenChange}>
-      <CommandInput placeholder="Ҷустуҷӯи саҳифа... (Cmd+K)" />
+      <CommandInput placeholder={isRu ? "Поиск страниц... (Cmd+K)" : "Ҷустуҷӯи саҳифа... (Cmd+K)"} />
       <CommandList>
-        <CommandEmpty>Ҳеҷ чиз ёфт нашуд.</CommandEmpty>
+        <CommandEmpty>{isRu ? "Ничего не найдено." : "Ҳеҷ чиз ёфт нашуд."}</CommandEmpty>
         {groups.map((g, idx) => (
-          <div key={g.name}>
+          <div key={g.key}>
             {idx > 0 && <CommandSeparator />}
             <CommandGroup heading={g.name}>
               {g.items.map((item) => {
                 const Icon = item.icon;
+                const label = isRu ? (item.labelRu ?? item.label) : item.label;
                 return (
                   <CommandItem
                     key={item.to}
-                    value={`${g.name} ${item.label} ${item.to}`}
+                    value={`${g.name} ${label} ${item.to}`}
                     onSelect={() => go(item.to)}
                   >
                     <Icon className="mr-2 h-4 w-4" strokeWidth={1.75} />
-                    <span>{item.label}</span>
+                    <span>{label}</span>
                     <span className="ml-auto text-[11px] text-muted-foreground">
                       {item.to}
                     </span>

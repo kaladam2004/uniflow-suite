@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, addMonths, subMonths } from "date-fns";
 import { supabase } from "@/integrations/supabase/client";
@@ -8,6 +9,7 @@ import { JournalGrid, AttStatus, JournalStudent } from "@/components/journal/Jou
 const WEEKDAY_KEYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const;
 
 export default function HodJournalsPage() {
+  const { t } = useTranslation();
   const { roles } = useAuth();
   const departmentId = roles.find((r) => r.role === "head_of_department")?.department_id;
 
@@ -171,7 +173,7 @@ export default function HodJournalsPage() {
   if (!departmentId) {
     return (
       <div className="p-12 text-center text-sm font-bold text-muted-foreground">
-        Кафедра таъин нашудааст
+        {t('hodJournalsPage.noDept')}
       </div>
     );
   }
@@ -185,9 +187,9 @@ export default function HodJournalsPage() {
             Read-only Monitor
           </span>
         </div>
-        <h1 className="text-3xl font-black text-foreground tracking-tight">Журналҳои кафедра</h1>
+        <h1 className="text-3xl font-black text-foreground tracking-tight">{t('hodJournalsPage.title')}</h1>
         <p className="text-muted-foreground font-medium mt-1 text-sm">
-          Мониторинги ҳузурдошти омӯзгорони кафедра
+          {t('hodJournalsPage.subtitle')}
         </p>
       </div>
 
@@ -199,13 +201,13 @@ export default function HodJournalsPage() {
         primarySelect={{
           value: teacherId,
           onChange: (v) => { setTeacherId(v); setLoadId(""); },
-          placeholder: "Омӯзгорро интихоб кунед",
-          options: (teachers as any[]).map((t) => ({ value: t.user_id, label: t.name })),
+          placeholder: t('hodJournalsPage.selectTeacher'),
+          options: (teachers as any[]).map((tc) => ({ value: tc.user_id, label: tc.name })),
         }}
         secondarySelect={{
           value: loadId,
           onChange: setLoadId,
-          placeholder: "Гурӯҳ ва фан",
+          placeholder: t('hodJournalsPage.selectLoad'),
           options: (loads as any[]).map((l) => ({ value: l.id, label: `${l.group?.name} · ${l.subject?.name_tg}` })),
           disabled: !(loads as any[]).length,
         }}
@@ -216,12 +218,12 @@ export default function HodJournalsPage() {
         loading={isLoading}
         emptyHint={
           !teacherId
-            ? "Омӯзгорро интихоб кунед"
+            ? t('hodJournalsPage.emptySelectTeacher')
             : !loadId
-            ? "Гурӯҳ ва фанро интихоб кунед"
-            : "Дар ин моҳ ягон дарс нест"
+            ? t('hodJournalsPage.emptySelectLoad')
+            : t('hodJournalsPage.emptyNoLessons')
         }
-        badgeLabel="Танҳо тамошо"
+        badgeLabel={t('hodJournalsPage.badgeViewOnly')}
       />
     </div>
   );

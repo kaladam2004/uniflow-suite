@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -20,22 +21,32 @@ import { toast } from "sonner";
 import { format } from "date-fns";
 
 // ── Status config ──────────────────────────────────────────────
-const APP_STATUS: Record<string, { label: string; variant: "default" | "secondary" | "destructive" | "outline" }> = {
-  submitted:    { label: "Дархост қабул шуд",  variant: "secondary" },
-  under_review: { label: "Дар баррасӣ",         variant: "outline" },
-  approved:     { label: "Тасдиқшуда",           variant: "default" },
-  rejected:     { label: "Рад шуд",              variant: "destructive" },
-  waitlisted:   { label: "Дар навбати интизорӣ", variant: "outline" },
-  allocated:    { label: "Ҷой таъин шуд",        variant: "default" },
+const APP_STATUS_VARIANTS: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
+  submitted:    "secondary",
+  under_review: "outline",
+  approved:     "default",
+  rejected:     "destructive",
+  waitlisted:   "outline",
+  allocated:    "default",
 };
 
 // ── Phone validator ──────────────────────────────────────────
 const PHONE_RE = /^\+?[0-9\s\-()]{7,18}$/;
 
 export default function DormitoryPage() {
+  const { t } = useTranslation();
   const { user, hasAnyRole } = useAuth();
   const qc = useQueryClient();
   const isStudent = hasAnyRole(["student"]);
+
+  const APP_STATUS: Record<string, { label: string; variant: "default" | "secondary" | "destructive" | "outline" }> = {
+    submitted:    { label: t('dormitoryPage.statusSubmitted'),    variant: APP_STATUS_VARIANTS.submitted },
+    under_review: { label: t('dormitoryPage.statusUnderReview'),  variant: APP_STATUS_VARIANTS.under_review },
+    approved:     { label: t('dormitoryPage.statusApproved'),     variant: APP_STATUS_VARIANTS.approved },
+    rejected:     { label: t('dormitoryPage.statusRejected'),     variant: APP_STATUS_VARIANTS.rejected },
+    waitlisted:   { label: t('dormitoryPage.statusWaitlisted'),   variant: APP_STATUS_VARIANTS.waitlisted },
+    allocated:    { label: t('dormitoryPage.statusAllocated'),    variant: APP_STATUS_VARIANTS.allocated },
+  };
 
   // ── form state ────────────────────────────────────────────
   const [formOpen, setFormOpen] = useState(false);
@@ -109,10 +120,10 @@ export default function DormitoryPage() {
     mutationFn: async () => {
       const errs: Record<string, string> = {};
       if (!reason.trim() || reason.trim().length < 20)
-        errs.reason = "Сабабро муфассалтар баён кунед (камаш 20 аломат)";
-      if (!phone.trim()) errs.phone = "Рақами телефон ҳатмист";
-      else if (!PHONE_RE.test(phone.trim())) errs.phone = "Рақами телефон нодуруст аст";
-      if (!desiredStartDate) errs.desiredStartDate = "Санаи воридшавӣ ҳатмист";
+        errs.reason = t('dormitoryPage.errReasonShort');
+      if (!phone.trim()) errs.phone = t('dormitoryPage.errPhoneRequired');
+      else if (!PHONE_RE.test(phone.trim())) errs.phone = t('dormitoryPage.errPhoneInvalid');
+      if (!desiredStartDate) errs.desiredStartDate = t('dormitoryPage.errDateRequired');
 
       if (Object.keys(errs).length > 0) { setErrors(errs); throw new Error("validation"); }
       setErrors({});
@@ -139,7 +150,7 @@ export default function DormitoryPage() {
       setFormOpen(false);
       setReason(""); setPhone(""); setPreferredRoomType("2");
       setDesiredStartDate(""); setExtraNotes(""); setErrors({});
-      toast.success("Ариза бомуваффақият фиристода шуд");
+      toast.success(t('dormitoryPage.successSubmit'));
     },
     onError: (e: any) => {
       if (e.message !== "validation") toast.error(e.message);
@@ -168,8 +179,8 @@ export default function DormitoryPage() {
             <Home className="h-6 w-6" />
           </div>
           <div>
-            <h1 className="text-2xl font-extrabold tracking-tight">Хобгоҳ</h1>
-            <p className="text-sm text-muted-foreground">Ҷойгиршавии ҷории шумо</p>
+            <h1 className="text-2xl font-extrabold tracking-tight">{t('dormitoryPage.title')}</h1>
+            <p className="text-sm text-muted-foreground">{t('dormitoryPage.currentAllocationSubtitle')}</p>
           </div>
         </div>
 
@@ -177,7 +188,7 @@ export default function DormitoryPage() {
           <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-indigo-500 rounded-l" />
           <CardHeader className="pb-2 pl-6">
             <div className="flex items-center gap-2 text-indigo-600 font-bold uppercase tracking-wider text-xs">
-              <BadgeCheck className="h-4 w-4" /> Ҷойи тасдиқшудаи шумо
+              <BadgeCheck className="h-4 w-4" /> {t('dormitoryPage.confirmedBadge')}
             </div>
           </CardHeader>
           <CardContent className="pl-6">
@@ -188,13 +199,13 @@ export default function DormitoryPage() {
                     <BedDouble className="h-5 w-5" />
                   </div>
                   <div>
-                    <p className="text-xs text-muted-foreground uppercase font-bold tracking-tight">Хобгоҳ ва ҳуҷра</p>
+                    <p className="text-xs text-muted-foreground uppercase font-bold tracking-tight">{t('dormitoryPage.dormAndRoom')}</p>
                     <p className="font-extrabold text-lg leading-tight">{myAllocation.bed?.room?.dormitory?.name}</p>
                     <p className="text-sm text-indigo-600 font-medium">
-                      Ҳуҷраи {myAllocation.bed?.room?.room_number}
-                      {myAllocation.bed?.room?.floor ? ` (${myAllocation.bed.room.floor}-қават)` : ""}
+                      {t('dormitoryPage.roomLabel', { n: myAllocation.bed?.room?.room_number })}
+                      {myAllocation.bed?.room?.floor ? ` (${t('dormitoryPage.floorLabel', { n: myAllocation.bed.room.floor })})` : ""}
                       {" · "}
-                      Ҷойи {myAllocation.bed?.bed_number}
+                      {t('dormitoryPage.bedLabel', { n: myAllocation.bed?.bed_number })}
                     </p>
                     {myAllocation.bed?.room?.dormitory?.address && (
                       <p className="text-xs text-muted-foreground mt-0.5">{myAllocation.bed.room.dormitory.address}</p>
@@ -207,19 +218,19 @@ export default function DormitoryPage() {
                     <CalendarDays className="h-5 w-5" />
                   </div>
                   <div>
-                    <p className="text-xs text-muted-foreground uppercase font-bold tracking-tight">Санаи ҷойгиршавӣ</p>
+                    <p className="text-xs text-muted-foreground uppercase font-bold tracking-tight">{t('dormitoryPage.allocationDate')}</p>
                     <p className="font-bold">{format(new Date(myAllocation.start_date), "dd MMMM yyyy")}</p>
                   </div>
                 </div>
               </div>
 
               <div className="bg-white/70 rounded-xl p-4 border border-indigo-100 space-y-2.5">
-                <p className="text-xs font-bold text-gray-700 uppercase tracking-wide">Қоидаҳои хобгоҳ:</p>
+                <p className="text-xs font-bold text-gray-700 uppercase tracking-wide">{t('dormitoryPage.rulesTitle')}</p>
                 {[
-                  "Риояи тартибот ва низоми хобгоҳ",
-                  "Пардохти саривақтии ҳаққи хобгоҳ",
-                  "Нигоҳ доштани тозагии ҳуҷра",
-                  "Иҷозати воридшавии шабона то соати 23:00",
+                  t('dormitoryPage.rule1'),
+                  t('dormitoryPage.rule2'),
+                  t('dormitoryPage.rule3'),
+                  t('dormitoryPage.rule4'),
                 ].map((rule) => (
                   <div key={rule} className="flex items-start gap-2 text-sm text-muted-foreground">
                     <CheckCircle className="h-4 w-4 text-green-500 mt-0.5 shrink-0" />
@@ -238,10 +249,10 @@ export default function DormitoryPage() {
   if (myApp && !formOpen) {
     const st = APP_STATUS[myApp.status];
     const steps = [
-      { label: "Фиристода шуд",  done: true },
-      { label: "Дар баррасӣ",   done: ["under_review","approved","waitlisted","allocated"].includes(myApp.status) },
-      { label: "Тасдиқ",         done: ["approved","waitlisted","allocated"].includes(myApp.status) },
-      { label: "Ҷой таъин шуд", done: myApp.status === "allocated" },
+      { label: t('dormitoryPage.stepSubmitted'),    done: true },
+      { label: t('dormitoryPage.stepUnderReview'),  done: ["under_review","approved","waitlisted","allocated"].includes(myApp.status) },
+      { label: t('dormitoryPage.stepApproved'),     done: ["approved","waitlisted","allocated"].includes(myApp.status) },
+      { label: t('dormitoryPage.stepAllocated'),    done: myApp.status === "allocated" },
     ];
 
     return (
@@ -252,7 +263,7 @@ export default function DormitoryPage() {
               <FileText className="h-6 w-6" />
             </div>
             <div>
-              <h1 className="text-2xl font-extrabold">Ариза барои хобгоҳ</h1>
+              <h1 className="text-2xl font-extrabold">{t('dormitoryPage.applicationTitle')}</h1>
               <p className="text-sm text-muted-foreground">
                 №{myApp.id.slice(0, 8).toUpperCase()} аз{" "}
                 {format(new Date(myApp.created_at), "dd.MM.yyyy")}
@@ -292,16 +303,16 @@ export default function DormitoryPage() {
         {/* Application summary */}
         <Card className="border-none shadow-sm">
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-bold text-muted-foreground uppercase tracking-wide">Маълумоти ариза</CardTitle>
+            <CardTitle className="text-sm font-bold text-muted-foreground uppercase tracking-wide">{t('dormitoryPage.appInfoTitle')}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2 text-sm">
             <div className="grid grid-cols-2 gap-x-4 gap-y-2">
               <div>
-                <p className="text-xs text-muted-foreground">Навъи ҳуҷра</p>
-                <p className="font-medium">{myApp.preferred_room_type ? `${myApp.preferred_room_type}-нафара` : "—"}</p>
+                <p className="text-xs text-muted-foreground">{t('dormitoryPage.labelRoomType')}</p>
+                <p className="font-medium">{myApp.preferred_room_type ? t('dormitoryPage.roomTypeN', { n: myApp.preferred_room_type }) : "—"}</p>
               </div>
               <div>
-                <p className="text-xs text-muted-foreground">Санаи воридшавӣ</p>
+                <p className="text-xs text-muted-foreground">{t('dormitoryPage.labelStartDate')}</p>
                 <p className="font-medium">
                   {myApp.desired_start_date
                     ? format(new Date(myApp.desired_start_date), "dd.MM.yyyy")
@@ -311,7 +322,7 @@ export default function DormitoryPage() {
             </div>
             {myApp.reason && (
               <div>
-                <p className="text-xs text-muted-foreground">Сабаби дархост</p>
+                <p className="text-xs text-muted-foreground">{t('dormitoryPage.labelReason')}</p>
                 <p className="text-sm mt-0.5 text-muted-foreground italic">"{myApp.reason}"</p>
               </div>
             )}
@@ -324,7 +335,7 @@ export default function DormitoryPage() {
             <CardContent className="pt-4 flex gap-3">
               <AlertTriangle className="h-5 w-5 text-amber-500 shrink-0 mt-0.5" />
               <div>
-                <p className="text-sm font-bold text-amber-900">Изоҳи мудири хобгоҳ:</p>
+                <p className="text-sm font-bold text-amber-900">{t('dormitoryPage.adminNotesLabel')}</p>
                 <p className="text-sm text-amber-800 italic mt-0.5">"{myApp.review_notes}"</p>
               </div>
             </CardContent>
@@ -333,8 +344,8 @@ export default function DormitoryPage() {
 
         {myApp.status === "rejected" && (
           <div className="text-center">
-            <p className="text-sm text-muted-foreground mb-3">Шумо метавонед ариза дубора пешниҳод кунед</p>
-            <Button onClick={openForm} variant="outline">Ариза дубора додан</Button>
+            <p className="text-sm text-muted-foreground mb-3">{t('dormitoryPage.reapplyText')}</p>
+            <Button onClick={openForm} variant="outline">{t('dormitoryPage.reapplyBtn')}</Button>
           </div>
         )}
       </div>
@@ -354,8 +365,8 @@ export default function DormitoryPage() {
           <Home className="h-6 w-6" />
         </div>
         <div>
-          <h1 className="text-2xl font-extrabold tracking-tight">Хобгоҳ</h1>
-          <p className="text-sm text-muted-foreground">Ариза барои гирифтани ҷой дар хобгоҳ</p>
+          <h1 className="text-2xl font-extrabold tracking-tight">{t('dormitoryPage.title')}</h1>
+          <p className="text-sm text-muted-foreground">{t('dormitoryPage.newApplicationSubtitle')}</p>
         </div>
       </div>
 
@@ -364,12 +375,12 @@ export default function DormitoryPage() {
         <Card className="border-none shadow-sm text-center py-10">
           <CardContent>
             <BedDouble className="h-14 w-14 mx-auto text-muted-foreground/30 mb-4" />
-            <h3 className="text-lg font-bold mb-1">Ариза пешниҳод кунед</h3>
+            <h3 className="text-lg font-bold mb-1">{t('dormitoryPage.noAppTitle')}</h3>
             <p className="text-sm text-muted-foreground max-w-xs mx-auto mb-6">
-              Шумо то ҳол ба хобгоҳ ариза надодаед. Барои гирифтани ҷой формаро пур кунед.
+              {t('dormitoryPage.noAppDesc')}
             </p>
             <Button onClick={openForm} className="bg-indigo-600 hover:bg-indigo-700 px-8">
-              Ариза додан
+              {t('dormitoryPage.applyBtn')}
             </Button>
           </CardContent>
         </Card>
@@ -384,8 +395,8 @@ export default function DormitoryPage() {
             <div className="flex items-center gap-3">
               <FileText className="h-6 w-6 opacity-80" />
               <div>
-                <p className="text-xs uppercase tracking-widest opacity-70 font-medium">Тоҷикистон, Донишгоҳ</p>
-                <h2 className="text-lg font-extrabold tracking-tight">Ариза барои ҷойи хобгоҳ</h2>
+                <p className="text-xs uppercase tracking-widest opacity-70 font-medium">{t('dormitoryPage.formUniversity')}</p>
+                <h2 className="text-lg font-extrabold tracking-tight">{t('dormitoryPage.formTitle')}</h2>
               </div>
             </div>
           </div>
@@ -395,31 +406,31 @@ export default function DormitoryPage() {
             {/* Section 1: Student info (read-only) */}
             <div className="p-5 space-y-4">
               <div className="flex items-center gap-2 text-xs uppercase tracking-widest text-muted-foreground font-bold">
-                <GraduationCap className="h-4 w-4" /> Маълумоти донишҷӯ
+                <GraduationCap className="h-4 w-4" /> {t('dormitoryPage.sectionStudent')}
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <Label className="text-xs text-muted-foreground">Насаб, ном, номи падар</Label>
+                  <Label className="text-xs text-muted-foreground">{t('dormitoryPage.labelFullName')}</Label>
                   <p className="mt-1 text-sm font-semibold border rounded-md px-3 py-2 bg-muted/40 text-muted-foreground">
                     {fullName}
                   </p>
                 </div>
                 <div>
-                  <Label className="text-xs text-muted-foreground">Рақами донишҷӯӣ</Label>
+                  <Label className="text-xs text-muted-foreground">{t('dormitoryPage.labelStudentId')}</Label>
                   <p className="mt-1 text-sm font-mono border rounded-md px-3 py-2 bg-muted/40 text-muted-foreground">
                     {studentFull?.profile ? (studentFull as any)?.student_id_number ?? "—" : "—"}
                   </p>
                 </div>
                 <div>
-                  <Label className="text-xs text-muted-foreground">Факултет</Label>
+                  <Label className="text-xs text-muted-foreground">{t('dormitoryPage.labelFaculty')}</Label>
                   <p className="mt-1 text-sm border rounded-md px-3 py-2 bg-muted/40 text-muted-foreground">
                     {studentFull?.faculty?.name_tg ?? "—"}
                   </p>
                 </div>
                 <div>
-                  <Label className="text-xs text-muted-foreground">Гурӯҳ / Курс</Label>
+                  <Label className="text-xs text-muted-foreground">{t('dormitoryPage.labelGroupCourse')}</Label>
                   <p className="mt-1 text-sm border rounded-md px-3 py-2 bg-muted/40 text-muted-foreground">
-                    {studentFull?.group?.name ?? "—"} · {studentFull?.course ?? "—"}-курс
+                    {studentFull?.group?.name ?? "—"} · {studentFull?.course ? t('dormitoryPage.courseLabel', { n: studentFull.course }) : "—"}
                   </p>
                 </div>
               </div>
@@ -428,11 +439,11 @@ export default function DormitoryPage() {
             {/* Section 2: Contact */}
             <div className="p-5 space-y-4">
               <div className="flex items-center gap-2 text-xs uppercase tracking-widest text-muted-foreground font-bold">
-                <Phone className="h-4 w-4" /> Маълумоти тамос
+                <Phone className="h-4 w-4" /> {t('dormitoryPage.sectionContact')}
               </div>
               <div className="max-w-xs">
                 <Label htmlFor="phone">
-                  Рақами телефон <span className="text-destructive">*</span>
+                  {t('dormitoryPage.labelPhone')} <span className="text-destructive">*</span>
                 </Label>
                 <Input
                   id="phone"
@@ -448,27 +459,27 @@ export default function DormitoryPage() {
             {/* Section 3: Application details */}
             <div className="p-5 space-y-4">
               <div className="flex items-center gap-2 text-xs uppercase tracking-widest text-muted-foreground font-bold">
-                <Users className="h-4 w-4" /> Тафсилоти ариза
+                <Users className="h-4 w-4" /> {t('dormitoryPage.sectionDetails')}
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <Label>
-                    Навъи ҳуҷраи дилхоҳ <span className="text-destructive">*</span>
+                    {t('dormitoryPage.labelPreferredRoom')} <span className="text-destructive">*</span>
                   </Label>
                   <Select value={preferredRoomType} onValueChange={(v) => setPreferredRoomType(v as "2" | "4")}>
                     <SelectTrigger className="mt-1">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="2">2-нафара (дублика)</SelectItem>
-                      <SelectItem value="4">4-нафара (блок)</SelectItem>
+                      <SelectItem value="2">{t('dormitoryPage.room2Person')}</SelectItem>
+                      <SelectItem value="4">{t('dormitoryPage.room4Person')}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
                 <div>
                   <Label htmlFor="startDate">
-                    Санаи воридшавӣ <span className="text-destructive">*</span>
+                    {t('dormitoryPage.labelEntryDate')} <span className="text-destructive">*</span>
                   </Label>
                   <Input
                     id="startDate"
@@ -484,8 +495,8 @@ export default function DormitoryPage() {
 
               <div>
                 <Label htmlFor="reason">
-                  Сабаби дархост <span className="text-destructive">*</span>
-                  <span className="text-xs text-muted-foreground ml-1 font-normal">(камаш 20 аломат)</span>
+                  {t('dormitoryPage.labelReasonFull')} <span className="text-destructive">*</span>
+                  <span className="text-xs text-muted-foreground ml-1 font-normal">{t('dormitoryPage.reasonHint')}</span>
                 </Label>
                 <Textarea
                   id="reason"
@@ -493,11 +504,11 @@ export default function DormitoryPage() {
                   rows={4}
                   value={reason}
                   onChange={(e) => { setReason(e.target.value); setErrors((p) => ({ ...p, reason: "" })); }}
-                  placeholder="Масалан: Ман аз вилояти дурдаст ҳастам ва дар шаҳр ҷойи зисти муносиб надорам. Хобгоҳ ба ман барои таҳсил муҳит фароҳам меовард…"
+                  placeholder={t('dormitoryPage.reasonPlaceholder')}
                 />
                 {errors.reason && <p className="text-xs text-destructive mt-1">{errors.reason}</p>}
                 <p className="text-xs text-muted-foreground mt-1 text-right">
-                  {reason.length} / 20 мин аломат
+                  {t('dormitoryPage.charCount', { n: reason.length })}
                 </p>
               </div>
             </div>
@@ -505,23 +516,22 @@ export default function DormitoryPage() {
             {/* Section 4: Extra notes (optional) */}
             <div className="p-5 space-y-3">
               <div className="flex items-center gap-2 text-xs uppercase tracking-widest text-muted-foreground font-bold">
-                <FileText className="h-4 w-4" /> Иловагӣ
-                <span className="normal-case font-normal text-muted-foreground">(ихтиёрӣ)</span>
+                <FileText className="h-4 w-4" /> {t('dormitoryPage.sectionExtra')}
+                <span className="normal-case font-normal text-muted-foreground">{t('dormitoryPage.optionalLabel')}</span>
               </div>
               <Textarea
                 className="resize-none"
                 rows={2}
                 value={extraNotes}
                 onChange={(e) => setExtraNotes(e.target.value)}
-                placeholder="Маълумоти иловагӣ ё хоҳишҳои махсус..."
+                placeholder={t('dormitoryPage.extraPlaceholder')}
               />
             </div>
 
             {/* Disclaimer */}
             <div className="px-5 py-3 bg-muted/30">
               <p className="text-[11px] text-muted-foreground leading-relaxed">
-                Бо пешниҳоди ин ариза, шумо тасдиқ мекунед, ки маълумоти дарҷшуда дуруст аст ва
-                бо қоидаҳои хобгоҳи донишгоҳ шинос мебошед.
+                {t('dormitoryPage.disclaimer')}
               </p>
             </div>
 
@@ -532,7 +542,7 @@ export default function DormitoryPage() {
                   variant="outline"
                   onClick={() => { setFormOpen(false); setErrors({}); }}
                 >
-                  Бекор
+                  {t('dormitoryPage.cancelBtn')}
                 </Button>
               )}
               <Button
@@ -540,7 +550,7 @@ export default function DormitoryPage() {
                 onClick={() => submitApp.mutate()}
                 disabled={submitApp.isPending}
               >
-                {submitApp.isPending ? "Фиристонда мешавад…" : "Ариза фиристодан"}
+                {submitApp.isPending ? t('dormitoryPage.submittingBtn') : t('dormitoryPage.submitBtn')}
               </Button>
             </div>
           </div>

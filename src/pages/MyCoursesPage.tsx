@@ -10,8 +10,10 @@ import { BookOpen, Search, User, ChevronRight, GraduationCap } from "lucide-reac
 import { useNavigate } from "react-router-dom";
 import { useState } from "react";
 import { PremiumCard } from "@/components/ui/PremiumCard";
+import { useTranslation } from "react-i18next";
 
 export default function MyCoursesPage() {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const navigate = useNavigate();
   const [searchTerm, setSearchTerm] = useState("");
@@ -54,7 +56,6 @@ export default function MyCoursesPage() {
         supabase.from("ratings").select("score, subject_id").eq("student_id", student.id),
       ]);
 
-      // Deduplicate subjects (one card per subject)
       const seen = new Set<string>();
       const result: any[] = [];
 
@@ -82,7 +83,7 @@ export default function MyCoursesPage() {
           name: subject?.name_tg,
           code: subject?.code,
           credits: subject?.credits,
-          teacher: teacher ? `${teacher.last_name ?? ""} ${teacher.first_name ?? ""}`.trim() : "Номаълум",
+          teacher: teacher ? `${teacher.last_name ?? ""} ${teacher.first_name ?? ""}`.trim() : t('common.unknown'),
           avatar: teacher?.avatar_url,
           progress: Math.min(progress, 100),
         });
@@ -111,26 +112,26 @@ export default function MyCoursesPage() {
             </div>
             <div>
               <h1 className="text-3xl font-black tracking-tight text-foreground">
-                Курсҳои ман
+                {t('myCourses.title')}
               </h1>
               <div className="flex flex-wrap items-center gap-2 mt-1">
                 <Badge variant="outline" className="bg-primary/5 border-primary/10 text-primary font-bold">
-                   Гурӯҳ: {student?.group?.name || "..."}
+                  {t('myCourses.group')}: {(student?.group as any)?.name || "..."}
                 </Badge>
                 <Badge variant="outline" className="bg-muted/50 border-primary/5 text-muted-foreground font-bold">
-                   Курс: {student?.course || "—"}
+                  {t('myCourses.course')}: {student?.course || "—"}
                 </Badge>
                 <span className="text-[10px] font-black text-muted-foreground uppercase tracking-widest ml-2">
-                   Ҳамагӣ: {courses.length} фан
+                  {t('myCourses.total', { count: courses.length })}
                 </span>
               </div>
             </div>
           </div>
-          
+
           <div className="relative w-full lg:max-w-md">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-primary opacity-50" />
             <Input
-              placeholder="Ҷустуҷӯ аз рӯи номи фан ё код…"
+              placeholder={t('myCourses.searchPlaceholder')}
               className="pl-12 h-14 bg-background/50 border-primary/10 rounded-2xl font-bold focus:ring-primary/20 shadow-inner"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
@@ -150,11 +151,9 @@ export default function MyCoursesPage() {
           <div className="h-24 w-24 bg-muted/50 rounded-full flex items-center justify-center mb-6">
             <BookOpen className="h-12 w-12 text-muted-foreground/30" />
           </div>
-          <h3 className="text-2xl font-black text-foreground">Фанҳо ёфт нашуданд</h3>
+          <h3 className="text-2xl font-black text-foreground">{t('myCourses.notFound')}</h3>
           <p className="text-muted-foreground mt-4 max-w-sm leading-relaxed font-medium">
-            {searchTerm
-              ? "Мутаассифона, бо ин калима ягон фан пайдо нашуд. Кӯшиш кунед бо калимаи дигар ҷустуҷӯ кунед."
-              : "Дар ҳоли ҳозир барои шумо ягон курси фаъол таъин нашудааст."}
+            {searchTerm ? t('myCourses.notFoundSearch') : t('myCourses.notFoundEmpty')}
           </p>
         </PremiumCard>
       ) : (
@@ -172,16 +171,16 @@ export default function MyCoursesPage() {
                   </Badge>
                   {course.credits != null && (
                     <div className="flex items-center gap-1 text-[10px] font-black text-muted-foreground">
-                       <GraduationCap className="h-3 w-3 text-primary" />
-                       {course.credits} кредит
+                      <GraduationCap className="h-3 w-3 text-primary" />
+                      {course.credits} {t('myCourses.credits')}
                     </div>
                   )}
                 </div>
-                
+
                 <h3 className="text-xl font-black text-foreground group-hover:text-primary transition-colors leading-tight mb-6 line-clamp-2 min-h-[3.5rem]">
                   {course.name}
                 </h3>
-                
+
                 <div className="flex items-center gap-3 p-3 rounded-2xl bg-muted/30 border border-primary/5">
                   <div className="h-10 w-10 rounded-xl bg-background border border-primary/5 flex items-center justify-center overflow-hidden">
                     {course.avatar ? (
@@ -191,7 +190,7 @@ export default function MyCoursesPage() {
                     )}
                   </div>
                   <div className="min-w-0">
-                    <p className="text-[9px] font-black text-muted-foreground uppercase tracking-widest leading-none mb-1">Омӯзгор</p>
+                    <p className="text-[9px] font-black text-muted-foreground uppercase tracking-widest leading-none mb-1">{t('myCourses.teacher')}</p>
                     <p className="text-xs font-black text-foreground truncate">{course.teacher}</p>
                   </div>
                 </div>
@@ -200,19 +199,19 @@ export default function MyCoursesPage() {
               <div className="px-8 py-6 bg-muted/20 border-t border-primary/5 space-y-4">
                 <div className="space-y-2">
                   <div className="flex justify-between items-end">
-                    <span className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">Пешравии таълим</span>
+                    <span className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">{t('myCourses.progress')}</span>
                     <span className="text-sm font-black text-primary">{course.progress}%</span>
                   </div>
                   <Progress value={course.progress} className="h-1.5 bg-primary/10 shadow-inner" />
                 </div>
-                
+
                 <div className="flex justify-end pt-2">
                   <Button
                     variant="ghost"
                     size="sm"
                     className="h-9 px-4 rounded-xl text-primary hover:text-primary hover:bg-primary/5 font-black text-[10px] uppercase tracking-widest"
                   >
-                    Дидан <ChevronRight className="h-4 w-4 ml-1.5 group-hover:translate-x-1 transition-transform" />
+                    {t('myCourses.view')} <ChevronRight className="h-4 w-4 ml-1.5 group-hover:translate-x-1 transition-transform" />
                   </Button>
                 </div>
               </div>

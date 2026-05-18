@@ -3,14 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 import { FileSpreadsheet, TrendingUp, Award, BookOpen, XCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
-
-const LETTER_ACCENT: Record<string, string> = {
-  A: "nx-accent-emerald",
-  B: "nx-accent-cyan",
-  C: "nx-accent-amber",
-  D: "nx-accent-amber",
-  F: "nx-accent-rose",
-};
+import { useTranslation } from "react-i18next";
 
 const LETTER_BADGE: Record<string, string> = {
   A: "nx-badge-emerald",
@@ -21,6 +14,7 @@ const LETTER_BADGE: Record<string, string> = {
 };
 
 export default function StudentResultsPage() {
+  const { t } = useTranslation();
   const { user } = useAuth();
 
   const { data: student } = useQuery({
@@ -55,16 +49,28 @@ export default function StudentResultsPage() {
 
   const bySemester: Record<string, any[]> = {};
   results.forEach((r: any) => {
-    const key = `${r.semester?.academic_year?.name ?? "—"} · ${r.semester?.type === "fall" ? "Тирамоҳ" : "Баҳор"}`;
+    const type = r.semester?.type;
+    const semLabel = type === "autumn" ? t('semesterType.autumn') : t('semesterType.spring');
+    const key = `${r.semester?.academic_year?.name ?? "—"} · ${semLabel}`;
     if (!bySemester[key]) bySemester[key] = [];
     bySemester[key].push(r);
   });
 
   const stats = [
-    { icon: <TrendingUp className="h-5 w-5" />, label: "GPA МИЁНА", value: gpa, accent: parseFloat(gpa) >= 4.5 ? "nx-accent-emerald" : parseFloat(gpa) >= 3.5 ? "nx-accent-cyan" : "nx-accent-amber" },
-    { icon: <Award className="h-5 w-5" />, label: "КРЕДИТҲО", value: totalCredits, accent: "nx-accent-violet" },
-    { icon: <BookOpen className="h-5 w-5" />, label: "ГУЗАШТ", value: passed, accent: "nx-accent-emerald" },
-    { icon: <XCircle className="h-5 w-5" />, label: "АФТИД", value: failed, accent: failed > 0 ? "nx-accent-rose" : "nx-accent-indigo" },
+    { icon: <TrendingUp className="h-5 w-5" />, label: t('studentResults.gpaLabel'), value: gpa, accent: parseFloat(gpa) >= 4.5 ? "nx-accent-emerald" : parseFloat(gpa) >= 3.5 ? "nx-accent-cyan" : "nx-accent-amber" },
+    { icon: <Award className="h-5 w-5" />, label: t('studentResults.creditsLabel'), value: totalCredits, accent: "nx-accent-violet" },
+    { icon: <BookOpen className="h-5 w-5" />, label: t('studentResults.passedLabel'), value: passed, accent: "nx-accent-emerald" },
+    { icon: <XCircle className="h-5 w-5" />, label: t('studentResults.failedLabel'), value: failed, accent: failed > 0 ? "nx-accent-rose" : "nx-accent-indigo" },
+  ];
+
+  const tableHeaders = [
+    t('studentResults.subjectCol'),
+    t('studentResults.creditCol'),
+    t('studentResults.r1Col'),
+    t('studentResults.r2Col'),
+    t('studentResults.examCol'),
+    t('studentResults.finalCol'),
+    t('studentResults.gradeCol'),
   ];
 
   return (
@@ -76,10 +82,10 @@ export default function StudentResultsPage() {
         </div>
         <div>
           <p className="text-fluid-lg font-black tracking-tight" style={{ color: "hsl(var(--foreground))" }}>
-            Натиҷаҳои ман
+            {t('studentResults.title')}
           </p>
           <p className="text-[12px]" style={{ color: "hsl(var(--muted-foreground))" }}>
-            Баҳои нихоии ҳамаи фанҳо
+            {t('studentResults.subtitle')}
           </p>
         </div>
       </div>
@@ -105,30 +111,28 @@ export default function StudentResultsPage() {
       ) : results.length === 0 ? (
         <div className="nx-card p-14 flex flex-col items-center justify-center gap-3">
           <FileSpreadsheet className="h-10 w-10 opacity-20" style={{ color: "hsl(var(--nx-t3))" }} />
-          <p className="text-sm font-semibold" style={{ color: "hsl(var(--nx-t2))" }}>Натиҷа нест</p>
+          <p className="text-sm font-semibold" style={{ color: "hsl(var(--nx-t2))" }}>{t('studentResults.empty')}</p>
           <p className="text-xs text-center" style={{ color: "hsl(var(--nx-t4))" }}>
-            Натиҷаҳои нихоии шумо пас аз сессия дар ин ҷо нишон дода мешаванд.
+            {t('studentResults.emptyDesc')}
           </p>
         </div>
       ) : (
         Object.entries(bySemester).map(([sem, items], idx) => (
           <div key={sem} className="nx-card overflow-hidden nx-fade-up" style={{ animationDelay: `${240 + idx * 80}ms` }}>
-            {/* Semester header */}
             <div
               className="px-5 py-3 flex items-center gap-2"
               style={{ borderBottom: "1px solid hsl(var(--nx-line))", background: "hsl(var(--nx-overlay) / 0.4)" }}
             >
               <span className="w-2 h-2 rounded-full" style={{ background: "hsl(var(--nx-indigo))" }} />
               <p className="text-[12px] font-bold" style={{ color: "hsl(var(--nx-t2))" }}>{sem}</p>
-              <span className="ml-auto nx-badge nx-badge-indigo">{items.length} ФАН</span>
+              <span className="ml-auto nx-badge nx-badge-indigo">{t('studentResults.subjectCount', { count: items.length })}</span>
             </div>
 
-            {/* Table */}
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
                   <tr style={{ borderBottom: "1px solid hsl(var(--nx-line))" }}>
-                    {["Фан", "Кредит", "R1", "R2", "Имтиҳон", "Итоғӣ", "Баҳо"].map((h) => (
+                    {tableHeaders.map((h) => (
                       <th
                         key={h}
                         className="px-4 py-3 text-left text-[10px] font-black uppercase tracking-widest"

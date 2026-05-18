@@ -8,8 +8,10 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { MessageSquare, Plus, Pin } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "react-i18next";
 
 export default function StudentForumPage() {
+  const { t } = useTranslation();
   const { user, roles } = useAuth();
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
@@ -54,9 +56,9 @@ export default function StudentForumPage() {
       qc.invalidateQueries({ queryKey: ["forum-posts"] });
       setOpen(false);
       setForm({ title: "", body: "" });
-      toast.success("Паём нашр шуд");
+      toast.success(t('studentForum.msgPublished'));
     },
-    onError: () => toast.error("Хато ҳангоми нашр"),
+    onError: () => toast.error(t('studentForum.msgError')),
   });
 
   const canPost = ["teacher", "curator", "vice_dean", "dean", "head_of_department", "student"]
@@ -72,10 +74,7 @@ export default function StudentForumPage() {
           </div>
           <div>
             <p className="text-fluid-lg font-black tracking-tight" style={{ color: "hsl(var(--foreground))" }}>
-              Форум
-            </p>
-            <p className="text-[12px]" style={{ color: "hsl(var(--muted-foreground))" }}>
-              Мубодилаи маълумот ва эълонҳои гурӯҳ
+              {t('studentForum.title')}
             </p>
           </div>
         </div>
@@ -86,7 +85,7 @@ export default function StudentForumPage() {
             style={{ background: "var(--gradient-primary)", boxShadow: "0 4px 14px hsl(262 83% 58% / 0.3)" }}
           >
             <Plus className="h-3.5 w-3.5" />
-            Нашр кардан
+            {t('studentForum.newPost')}
           </button>
         )}
       </div>
@@ -99,23 +98,20 @@ export default function StudentForumPage() {
         >
           <span className="w-2 h-2 rounded-full" style={{ background: "hsl(var(--nx-cyan))" }} />
           <p className="text-[12px] font-bold" style={{ color: "hsl(var(--nx-t2))" }}>
-            Паёмҳо
+            {t('announcements.title')}
           </p>
           <span className="ml-auto nx-badge nx-badge-indigo">{posts.length}</span>
         </div>
 
         {isLoading ? (
           <div className="py-10 text-center text-sm" style={{ color: "hsl(var(--nx-t4))" }}>
-            Боргузорӣ...
+            {t('common.loading')}
           </div>
         ) : posts.length === 0 ? (
           <div className="py-14 flex flex-col items-center gap-3">
             <MessageSquare className="h-10 w-10 opacity-20" style={{ color: "hsl(var(--nx-t3))" }} />
             <p className="text-sm font-semibold" style={{ color: "hsl(var(--nx-t2))" }}>
-              Ҳанӯз паёме нест
-            </p>
-            <p className="text-xs" style={{ color: "hsl(var(--nx-t4))" }}>
-              Аввалин бошед!
+              {t('studentForum.noPosts')}
             </p>
           </div>
         ) : (
@@ -137,7 +133,7 @@ export default function StudentForumPage() {
                     {p.is_pinned && (
                       <span className="nx-badge nx-badge-amber flex items-center gap-1">
                         <Pin className="h-2.5 w-2.5" />
-                        САБТ
+                        {t('announcements.pinned')}
                       </span>
                     )}
                   </div>
@@ -157,21 +153,21 @@ export default function StudentForumPage() {
         )}
       </div>
 
-      {/* New post dialog — keeps shadcn Dialog for a11y */}
+      {/* New post dialog */}
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="bg-[hsl(var(--card))] border-[hsl(var(--border))]">
           <DialogHeader>
-            <DialogTitle className="font-black tracking-tight">Паёми нав нашр кардан</DialogTitle>
+            <DialogTitle className="font-black tracking-tight">{t('studentForum.newPost')}</DialogTitle>
           </DialogHeader>
           <div className="space-y-3 py-2">
             <Input
-              placeholder="Сарлавҳа..."
+              placeholder={t('studentForum.titlePlaceholder')}
               value={form.title}
               onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
               className="border-[hsl(var(--border))] bg-[hsl(var(--background))]"
             />
             <Textarea
-              placeholder="Матни паём..."
+              placeholder={t('studentForum.bodyPlaceholder')}
               rows={5}
               value={form.body}
               onChange={(e) => setForm((f) => ({ ...f, body: e.target.value }))}
@@ -184,7 +180,7 @@ export default function StudentForumPage() {
               className="px-4 py-2 rounded-xl text-[12px] font-bold transition-colors"
               style={{ background: "hsl(var(--nx-overlay))", color: "hsl(var(--nx-t2))", border: "1px solid hsl(var(--nx-line))" }}
             >
-              Бекор
+              {t('common.cancel')}
             </button>
             <button
               disabled={!form.title.trim() || !form.body.trim() || createPost.isPending}
@@ -195,7 +191,7 @@ export default function StudentForumPage() {
               )}
               style={{ background: "var(--gradient-primary)" }}
             >
-              {createPost.isPending ? "Нашр мешавад..." : "Нашр кардан"}
+              {createPost.isPending ? t('studentForum.publishing') : t('studentForum.publish')}
             </button>
           </DialogFooter>
         </DialogContent>

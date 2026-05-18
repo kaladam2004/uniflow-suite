@@ -1,5 +1,6 @@
 import { confirmDialog } from "@/lib/confirmDialog";
 import { useState, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -21,9 +22,9 @@ import { toast } from "sonner";
 
 const WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat"] as const;
 type WeekdayKey = typeof WEEKDAYS[number];
-const DAY_NAMES: Record<WeekdayKey, string> = {
-  mon: "Душанбе", tue: "Сешанбе", wed: "Чоршанбе",
-  thu: "Панҷшанбе", fri: "Ҷумъа", sat: "Шанбе",
+const DAY_KEYS: Record<WeekdayKey, string> = {
+  mon: "hodSchedulePage.monDay", tue: "hodSchedulePage.tueDay", wed: "hodSchedulePage.wedDay",
+  thu: "hodSchedulePage.thuDay", fri: "hodSchedulePage.friDay", sat: "hodSchedulePage.satDay",
 };
 
 const KIND_STYLE: Record<string, string> = {
@@ -32,11 +33,13 @@ const KIND_STYLE: Record<string, string> = {
   lab: "bg-secondary/10 text-secondary border-secondary/20",
   consultation: "bg-muted text-foreground border-border",
 };
-const KIND_LABEL: Record<string, string> = {
-  lecture: "Маъруза", seminar: "Семинар", lab: "Лаборатория", consultation: "Консультация",
+const KIND_KEYS: Record<string, string> = {
+  lecture: "hodSchedulePage.kindLecture", seminar: "hodSchedulePage.kindSeminar",
+  lab: "hodSchedulePage.kindLab", consultation: "hodSchedulePage.kindConsultation",
 };
 
 export default function HodSchedulePage() {
+  const { t } = useTranslation();
   const { roles } = useAuth();
   const hodRole = roles.find((r) => r.role === "head_of_department");
   const departmentId = hodRole?.department_id;
@@ -204,10 +207,10 @@ export default function HodSchedulePage() {
   }, [groups, groupFilter, lessons]);
 
   const handleDelete = async (id: string) => {
-    if (!(await confirmDialog("Дарсро ҳазф мекунед?"))) return;
+    if (!(await confirmDialog(t('hodSchedulePage.confirmDelete')))) return;
     const { error } = await supabase.from("schedule_lessons").delete().eq("id", id);
     if (error) toast.error(error.message);
-    else { toast.success("Дарс ҳазф шуд"); refetchLessons(); }
+    else { toast.success(t('hodSchedulePage.toastDeleted')); refetchLessons(); }
   };
 
   const openEdit = (group_id: string, weekday: WeekdayKey, time_slot_id: string, lesson?: any) => {
@@ -231,10 +234,10 @@ export default function HodSchedulePage() {
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight text-foreground">
             <CalendarDays className="h-6 w-6 text-primary" />
-            Ҷадвали кафедра
+            {t('hodSchedulePage.title')}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Ҷадвали дарсии омӯзгорони кафедра ба тафкик аз гурӯҳ.
+            {t('hodSchedulePage.subtitle')}
           </p>
         </div>
       </div>
@@ -242,14 +245,14 @@ export default function HodSchedulePage() {
       <Card className="flex flex-wrap items-end gap-4 p-4">
         <div className="flex-1 min-w-[220px] space-y-1.5">
           <Label className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            <Filter className="h-3 w-3" /> Гурӯҳ
+            <Filter className="h-3 w-3" /> {t('hodSchedulePage.filterGroupLabel')}
           </Label>
           <Select value={groupFilter || "__all"} onValueChange={(v) => setGroupFilter(v === "__all" ? "" : v)}>
             <SelectTrigger>
-              <SelectValue placeholder="Ҳама гурӯҳҳо (бо дарси кафедра)" />
+              <SelectValue placeholder={t('hodSchedulePage.filterAllHint')} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="__all">Ҳама гурӯҳҳо</SelectItem>
+              <SelectItem value="__all">{t('hodSchedulePage.filterAll')}</SelectItem>
               {(groups as any[]).map((g) => (
                 <SelectItem key={g.id} value={g.id}>{g.name} ({g.code})</SelectItem>
               ))}
@@ -258,21 +261,21 @@ export default function HodSchedulePage() {
         </div>
 
         <div className="ml-auto flex items-center gap-2 text-xs text-muted-foreground">
-          <Badge variant="outline" className="gap-1"><CalendarDays className="h-3 w-3" /> {(lessons as any[]).length} дарс</Badge>
-          <Badge variant="outline">{visibleGroups.length} гурӯҳ</Badge>
-          <Badge variant="outline">{deptTeacherIds.length} омӯзгор</Badge>
+          <Badge variant="outline" className="gap-1"><CalendarDays className="h-3 w-3" /> {t('hodSchedulePage.badgeLessons', { n: (lessons as any[]).length })}</Badge>
+          <Badge variant="outline">{t('hodSchedulePage.badgeGroups', { n: visibleGroups.length })}</Badge>
+          <Badge variant="outline">{t('hodSchedulePage.badgeTeachers', { n: deptTeacherIds.length })}</Badge>
         </div>
       </Card>
 
       {visibleGroups.length === 0 ? (
         <Card className="flex min-h-[300px] flex-col items-center justify-center p-10 text-center">
           <CalendarDays className="mb-3 h-10 w-10 text-muted-foreground/40" />
-          <p className="text-sm font-medium text-foreground">Ҷадвал нест</p>
-          <p className="text-xs text-muted-foreground">Барои кафедра ягон дарс тарҳрезӣ нашудааст. Гурӯҳро интихоб кунед ва дарс илова кунед.</p>
+          <p className="text-sm font-medium text-foreground">{t('hodSchedulePage.emptyTitle')}</p>
+          <p className="text-xs text-muted-foreground">{t('hodSchedulePage.emptySubtitle')}</p>
           {groups.length > 0 && (
             <Select onValueChange={(v) => setGroupFilter(v)}>
               <SelectTrigger className="mt-4 w-60">
-                <SelectValue placeholder="Гурӯҳро интихоб кунед" />
+                <SelectValue placeholder={t('hodSchedulePage.groupSelectPlaceholder')} />
               </SelectTrigger>
               <SelectContent>
                 {(groups as any[]).map((g) => (
@@ -289,7 +292,7 @@ export default function HodSchedulePage() {
               <div className="flex items-center justify-between gap-3 border-b border-border bg-muted/30 px-4 py-3">
                 <div>
                   <h3 className="text-sm font-bold text-foreground">{g.name}</h3>
-                  <p className="text-[11px] text-muted-foreground">Курс {g.course} · {g.code}</p>
+                  <p className="text-[11px] text-muted-foreground">{t('hodSchedulePage.courseLabel', { n: g.course })} · {g.code}</p>
                 </div>
               </div>
 
@@ -298,11 +301,11 @@ export default function HodSchedulePage() {
                   <thead>
                     <tr className="border-b border-border bg-muted/20">
                       <th className="sticky left-0 z-10 w-28 border-r border-border bg-muted/20 px-3 py-2 text-left font-semibold text-muted-foreground">
-                        Вақт
+                        {t('hodSchedulePage.colTime')}
                       </th>
                       {WEEKDAYS.map((d) => (
                         <th key={d} className="border-r border-border px-3 py-2 text-center font-semibold uppercase tracking-wider text-muted-foreground">
-                          {DAY_NAMES[d]}
+                          {t(DAY_KEYS[d])}
                         </th>
                       ))}
                     </tr>
@@ -330,7 +333,7 @@ export default function HodSchedulePage() {
                                 >
                                   <div className="mb-1 flex items-center justify-between">
                                     <span className="text-[9px] font-bold uppercase tracking-wider opacity-80">
-                                      {KIND_LABEL[lesson.lesson_kind] ?? lesson.lesson_kind}
+                                      {KIND_KEYS[lesson.lesson_kind] ? t(KIND_KEYS[lesson.lesson_kind]) : lesson.lesson_kind}
                                     </span>
                                     <button
                                       onClick={(e) => { e.stopPropagation(); handleDelete(lesson.id); }}
@@ -360,7 +363,7 @@ export default function HodSchedulePage() {
                                   onClick={() => openEdit(g.id, d, ts.id)}
                                   className="flex h-full min-h-[68px] w-full items-center justify-center rounded-md border border-dashed border-border text-[10px] text-muted-foreground/50 transition-colors hover:border-primary/40 hover:bg-primary/5 hover:text-primary"
                                 >
-                                  <Plus className="mr-1 h-3 w-3" /> Илова
+                                  <Plus className="mr-1 h-3 w-3" /> {t('hodSchedulePage.addLesson')}
                                 </button>
                               )}
                             </td>
@@ -395,6 +398,7 @@ export default function HodSchedulePage() {
 function EditLessonDialog({
   editing, onClose, deptSubjects, allDeptTeachers, allRooms, timeSlots, semesterId, onSaved,
 }: any) {
+  const { t } = useTranslation();
   const [form, setForm] = useState({ ...editing });
   const [validating, setValidating] = useState(false);
   const [validation, setValidation] = useState<any | null>(null);
@@ -423,10 +427,10 @@ function EditLessonDialog({
       });
       if (error) throw error;
       setValidation(data);
-      if (data?.ok) toast.success("Санҷиш бомуваффақият");
-      else toast.warning(`${data?.conflicts?.length ?? 0} конфликт`);
+      if (data?.ok) toast.success(t('hodSchedulePage.toastValidOk'));
+      else toast.warning(t('hodSchedulePage.toastConflicts', { n: data?.conflicts?.length ?? 0 }));
     } catch (e: any) {
-      toast.error(e.message ?? "Хатои санҷиш");
+      toast.error(e.message ?? t('hodSchedulePage.toastSaveErr'));
     } finally {
       setValidating(false);
     }
@@ -434,7 +438,7 @@ function EditLessonDialog({
 
   const save = async () => {
     if (!form.subject_id || !form.teacher_id) {
-      toast.error("Фан ва омӯзгорро интихоб кунед");
+      toast.error(t('hodSchedulePage.errSelectSubjTeach'));
       return;
     }
     setSaving(true);
@@ -455,10 +459,10 @@ function EditLessonDialog({
         ? await supabase.from("schedule_lessons").update(payload).eq("id", form.id)
         : await supabase.from("schedule_lessons").insert(payload);
       if (error) throw error;
-      toast.success(form.id ? "Дарс навсозӣ шуд" : "Дарси нав илова шуд");
+      toast.success(form.id ? t('hodSchedulePage.toastUpdated') : t('hodSchedulePage.toastAdded'));
       onSaved();
     } catch (e: any) {
-      toast.error(e.message ?? "Хатои сабт");
+      toast.error(e.message ?? t('hodSchedulePage.toastSaveErrMsg'));
     } finally {
       setSaving(false);
     }
@@ -470,18 +474,18 @@ function EditLessonDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Pencil className="h-4 w-4 text-primary" />
-            {form.id ? "Таҳрири дарс" : "Илова кардани дарс"}
+            {form.id ? t('hodSchedulePage.dialogEditTitle') : t('hodSchedulePage.dialogAddTitle')}
           </DialogTitle>
           <p className="text-xs text-muted-foreground">
-            {DAY_NAMES[form.weekday as WeekdayKey]} · {slot ? `${String(slot.start_time).slice(0, 5)}–${String(slot.end_time).slice(0, 5)}` : "—"}
+            {t(DAY_KEYS[form.weekday as WeekdayKey])} · {slot ? `${String(slot.start_time).slice(0, 5)}–${String(slot.end_time).slice(0, 5)}` : "—"}
           </p>
         </DialogHeader>
 
         <div className="grid grid-cols-2 gap-3 py-2">
           <div className="col-span-2 space-y-1.5">
-            <Label className="text-xs">Фан (кафедра) *</Label>
+            <Label className="text-xs">{t('hodSchedulePage.labelSubject')}</Label>
             <Select value={form.subject_id} onValueChange={(v) => set("subject_id", v)}>
-              <SelectTrigger><SelectValue placeholder="Фанро интихоб кунед" /></SelectTrigger>
+              <SelectTrigger><SelectValue placeholder={t('hodSchedulePage.selectSubject')} /></SelectTrigger>
               <SelectContent>
                 {deptSubjects.map((s: any) => (
                   <SelectItem key={s.id} value={s.id}>{s.code} — {s.name_tg}</SelectItem>
@@ -491,9 +495,9 @@ function EditLessonDialog({
           </div>
 
           <div className="space-y-1.5">
-            <Label className="text-xs">Омӯзгор (кафедра) *</Label>
+            <Label className="text-xs">{t('hodSchedulePage.labelTeacher')}</Label>
             <Select value={form.teacher_id} onValueChange={(v) => set("teacher_id", v)}>
-              <SelectTrigger><SelectValue placeholder="Омӯзгор" /></SelectTrigger>
+              <SelectTrigger><SelectValue placeholder={t('hodSchedulePage.selectTeacher')} /></SelectTrigger>
               <SelectContent>
                 {allDeptTeachers.map((t: any) => (
                   <SelectItem key={t.user_id} value={t.user_id}>
@@ -505,11 +509,11 @@ function EditLessonDialog({
           </div>
 
           <div className="space-y-1.5">
-            <Label className="text-xs">Синфхона</Label>
+            <Label className="text-xs">{t('hodSchedulePage.labelRoom')}</Label>
             <Select value={form.classroom_id || "__none"} onValueChange={(v) => set("classroom_id", v === "__none" ? "" : v)}>
-              <SelectTrigger><SelectValue placeholder="Синфхона" /></SelectTrigger>
+              <SelectTrigger><SelectValue placeholder={t('hodSchedulePage.selectRoom')} /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="__none">— нест —</SelectItem>
+                <SelectItem value="__none">{t('hodSchedulePage.roomNone')}</SelectItem>
                 {allRooms.map((r: any) => (
                   <SelectItem key={r.id} value={r.id}>{r.building}-{r.number}</SelectItem>
                 ))}
@@ -518,26 +522,26 @@ function EditLessonDialog({
           </div>
 
           <div className="space-y-1.5">
-            <Label className="text-xs">Намуди дарс</Label>
+            <Label className="text-xs">{t('hodSchedulePage.labelKind')}</Label>
             <Select value={form.lesson_kind} onValueChange={(v) => set("lesson_kind", v)}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="lecture">Маъруза</SelectItem>
-                <SelectItem value="seminar">Семинар</SelectItem>
-                <SelectItem value="lab">Лаборатория</SelectItem>
-                <SelectItem value="consultation">Консультация</SelectItem>
+                <SelectItem value="lecture">{t('hodSchedulePage.kindLecture')}</SelectItem>
+                <SelectItem value="seminar">{t('hodSchedulePage.kindSeminar')}</SelectItem>
+                <SelectItem value="lab">{t('hodSchedulePage.kindLab')}</SelectItem>
+                <SelectItem value="consultation">{t('hodSchedulePage.kindConsultation')}</SelectItem>
               </SelectContent>
             </Select>
           </div>
 
           <div className="space-y-1.5">
-            <Label className="text-xs">Намуди ҳафта</Label>
+            <Label className="text-xs">{t('hodSchedulePage.labelWeekType')}</Label>
             <Select value={form.week_type} onValueChange={(v) => set("week_type", v)}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="weekly">Ҳар ҳафта</SelectItem>
-                <SelectItem value="odd">Ҳафтаи тоқ</SelectItem>
-                <SelectItem value="even">Ҳафтаи ҷуфт</SelectItem>
+                <SelectItem value="weekly">{t('hodSchedulePage.weekWeekly')}</SelectItem>
+                <SelectItem value="odd">{t('hodSchedulePage.weekOdd')}</SelectItem>
+                <SelectItem value="even">{t('hodSchedulePage.weekEven')}</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -547,9 +551,9 @@ function EditLessonDialog({
           <div className={`rounded-lg border p-3 text-sm ${validation.ok ? "border-primary/30 bg-primary/5" : "border-destructive/30 bg-destructive/5"}`}>
             <div className="mb-1 flex items-center gap-2 font-semibold">
               {validation.ok ? (
-                <><CheckCircle2 className="h-4 w-4 text-primary" /> <span className="text-foreground">Ячейка дуруст аст</span></>
+                <><CheckCircle2 className="h-4 w-4 text-primary" /> <span className="text-foreground">{t('hodSchedulePage.validOk')}</span></>
               ) : (
-                <><AlertTriangle className="h-4 w-4 text-destructive" /> <span className="text-destructive">Конфликт ёфт шуд</span></>
+                <><AlertTriangle className="h-4 w-4 text-destructive" /> <span className="text-destructive">{t('hodSchedulePage.validConflict')}</span></>
               )}
             </div>
             {validation.conflicts?.length > 0 && (
@@ -567,14 +571,14 @@ function EditLessonDialog({
         )}
 
         <DialogFooter className="gap-2 sm:gap-2">
-          <Button variant="outline" onClick={onClose}>Бекор</Button>
+          <Button variant="outline" onClick={onClose}>{t('hodSchedulePage.cancelBtn')}</Button>
           <Button variant="secondary" onClick={runValidate} disabled={validating || !form.subject_id || !form.teacher_id}>
             {validating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}
-            AI санҷиш
+            {t('hodSchedulePage.validateBtn')}
           </Button>
           <Button onClick={save} disabled={saving}>
             {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <CheckCircle2 className="mr-2 h-4 w-4" />}
-            Сабт
+            {t('hodSchedulePage.saveBtn')}
           </Button>
         </DialogFooter>
       </DialogContent>

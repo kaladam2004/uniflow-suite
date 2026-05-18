@@ -34,10 +34,12 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "react-i18next";
 
 export default function StudentDashboardPage() {
   const { profile, user } = useAuth();
   const navigate = useNavigate();
+  const { t } = useTranslation();
 
   const { data: d, isLoading } = useQuery({
     queryKey: ["student-dashboard-premium", profile?.id],
@@ -49,7 +51,7 @@ export default function StudentDashboardPage() {
         .select("id, group_id, course, total_credits_earned, group:groups(id, name, faculty:faculties(name_tg))")
         .eq("user_id", profile.user_id)
         .maybeSingle();
-      
+
       if (!student) return null;
 
       const [
@@ -91,19 +93,19 @@ export default function StudentDashboardPage() {
   });
 
   const mainStats = [
-    { label: "GPA МИЁНА", value: d?.gpa || "0.0", icon: TrendingUp, color: "blue", sub: "Академикӣ" },
-    { label: "ДАВОМОТ", value: `${d?.attRate ?? 100}%`, icon: UserCheck, color: "violet", sub: "Иштирок" },
-    { label: "КРЕДИТҲО", value: d?.student?.total_credits_earned ?? 0, icon: GraduationCap, color: "emerald", sub: "Ҷамъшуда" },
-    { label: "ОГОҲИҲО", value: d?.notifications.length ?? 0, icon: Bell, color: "rose", sub: "Нав" },
+    { label: t('student.statGpa'), value: d?.gpa || "0.0", icon: TrendingUp, color: "blue", sub: t('student.statGpaSub') },
+    { label: t('student.statAttendance'), value: `${d?.attRate ?? 100}%`, icon: UserCheck, color: "violet", sub: t('student.statAttendanceSub') },
+    { label: t('student.statCredits'), value: d?.student?.total_credits_earned ?? 0, icon: GraduationCap, color: "emerald", sub: t('student.statCreditsSub') },
+    { label: t('student.statNotifs'), value: d?.notifications.length ?? 0, icon: Bell, color: "rose", sub: t('student.statNotifsSub') },
   ];
 
   const quickActions = [
-    { label: "Ҷадвали дарсӣ", icon: CalendarDays, href: "/student/schedule", color: "blue" },
-    { label: "Вазифаҳо", icon: BookOpen, href: "/student/homework", color: "violet" },
-    { label: "Баҳоҳо", icon: FileSpreadsheet, href: "/student/results", color: "emerald" },
-    { label: "Шартнома", icon: CreditCard, href: "/student/contracts", color: "rose" },
-    { label: "Транскрипт", icon: ScrollText, href: "/student/transcript", color: "amber" },
-    { label: "Маҷалла", icon: CheckCircle2, href: "/student/journal", color: "slate" },
+    { label: t('student.scheduleLink'), icon: CalendarDays, href: "/student/schedule", color: "blue" },
+    { label: t('student.homeworkLink'), icon: BookOpen, href: "/student/homework", color: "violet" },
+    { label: t('student.gradesLink'), icon: FileSpreadsheet, href: "/student/results", color: "emerald" },
+    { label: t('student.contractLink'), icon: CreditCard, href: "/student/contracts", color: "rose" },
+    { label: t('student.transcriptLink'), icon: ScrollText, href: "/student/transcript", color: "amber" },
+    { label: t('student.journalLink'), icon: CheckCircle2, href: "/student/journal", color: "slate" },
   ];
 
   const paidPct = d?.contract?.amount > 0 ? Math.min(100, Math.round((d.contract.paid_amount / d.contract.amount) * 100)) : 0;
@@ -115,14 +117,14 @@ export default function StudentDashboardPage() {
         <div className="space-y-3">
           <div className="flex items-center gap-3">
              <div className="h-1 w-10 bg-primary rounded-full" />
-             <span className="text-[10px] font-black text-primary uppercase tracking-[0.4em]">Student Portal</span>
+             <span className="text-[10px] font-black text-primary uppercase tracking-[0.4em]">{t('student.portal')}</span>
           </div>
           <h1 className="text-4xl lg:text-5xl font-black text-slate-900 tracking-tight leading-none">
-            {profile?.first_name ? `Салом, ${profile.first_name}` : "Хуш омадед"}
+            {profile?.first_name ? t('common.greeting', { name: profile.first_name }) : t('dashboard.welcome')}
           </h1>
           <div className="flex items-center gap-3 text-slate-400 font-bold text-lg">
-             <span className="px-3 py-1 bg-slate-100 rounded-lg text-slate-600 text-xs font-black uppercase tracking-widest">{d?.student?.group?.name || "Гурӯҳ"}</span>
-             <span className="truncate max-w-[400px]">{d?.student?.group?.faculty?.name_tg || "Донишҷӯ"}</span>
+             <span className="px-3 py-1 bg-slate-100 rounded-lg text-slate-600 text-xs font-black uppercase tracking-widest">{d?.student?.group?.name || t('students.group')}</span>
+             <span className="truncate max-w-[400px]">{d?.student?.group?.faculty?.name_tg || t('roles.student')}</span>
           </div>
         </div>
 
@@ -130,13 +132,13 @@ export default function StudentDashboardPage() {
            {d?.risks && d.risks.length > 0 && (
              <Badge variant="destructive" className="h-10 px-4 rounded-xl font-black gap-2 animate-pulse">
                <AlertTriangle className="h-4 w-4" />
-               {d.risks.length} ОГОҲӢ
+               {t('student.riskAlert', { count: d.risks.length })}
              </Badge>
            )}
            <Button asChild className="h-14 px-8 rounded-2xl premium-shadow font-black gap-3 text-sm">
              <Link to="/student/schedule">
                 <CalendarDays className="h-5 w-5" />
-                ҶАДВАЛИ ДАРСӢ
+                {t('dashboard.scheduleButton')}
              </Link>
            </Button>
         </div>
@@ -182,10 +184,10 @@ export default function StudentDashboardPage() {
                    <div className="w-10 h-10 rounded-xl bg-primary text-white flex items-center justify-center shadow-lg shadow-primary/20">
                       <Clock className="h-5 w-5" />
                    </div>
-                   <h3 className="text-xl font-black tracking-tight">Ҷадвали имрӯз</h3>
+                   <h3 className="text-xl font-black tracking-tight">{t('dashboard.todaySchedule')}</h3>
                 </div>
                 <Button variant="ghost" asChild className="font-black text-xs uppercase tracking-widest text-primary hover:bg-primary/5 px-6 rounded-xl">
-                   <Link to="/student/schedule">Ҳамааш <ChevronRight className="ml-2 h-4 w-4" /></Link>
+                   <Link to="/student/schedule">{t('dashboard.viewAll')} <ChevronRight className="ml-2 h-4 w-4" /></Link>
                 </Button>
              </div>
              <div className="overflow-x-auto">
@@ -199,16 +201,16 @@ export default function StudentDashboardPage() {
                     <div className="w-16 h-16 bg-slate-50 rounded-2xl flex items-center justify-center mx-auto text-slate-300">
                       <CalendarDays className="h-8 w-8" />
                     </div>
-                    <p className="text-slate-400 font-bold uppercase tracking-widest text-xs">Имрӯз дарс нест</p>
+                    <p className="text-slate-400 font-bold uppercase tracking-widest text-xs">{t('dashboard.noLessonsToday')}</p>
                   </div>
                 ) : (
                   <table className="w-full">
                     <thead>
                         <tr className="bg-slate-50/50">
-                          <th className="py-5 px-8 text-left text-[10px] font-black uppercase tracking-widest text-slate-400">Вақт</th>
-                          <th className="py-5 text-left text-[10px] font-black uppercase tracking-widest text-slate-400">Фан / Омӯзгор</th>
-                          <th className="py-5 text-center text-[10px] font-black uppercase tracking-widest text-slate-400">Намуд</th>
-                          <th className="py-5 px-8 text-right text-[10px] font-black uppercase tracking-widest text-slate-400">Аудитория</th>
+                          <th className="py-5 px-8 text-left text-[10px] font-black uppercase tracking-widest text-slate-400">{t('dashboard.tableTime')}</th>
+                          <th className="py-5 text-left text-[10px] font-black uppercase tracking-widest text-slate-400">{t('dashboard.tableSubjectTeacher')}</th>
+                          <th className="py-5 text-center text-[10px] font-black uppercase tracking-widest text-slate-400">{t('dashboard.tableType')}</th>
+                          <th className="py-5 px-8 text-right text-[10px] font-black uppercase tracking-widest text-slate-400">{t('dashboard.tableClassroom')}</th>
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-50">
@@ -233,7 +235,7 @@ export default function StudentDashboardPage() {
                                     lesson.lesson_kind === "seminar" ? "bg-emerald-50 text-emerald-600" :
                                     "bg-blue-50 text-blue-600"
                                   )}>
-                                    {lesson.lesson_kind === "lab" ? "Лаб" : lesson.lesson_kind === "seminar" ? "Сем" : "Лек"}
+                                    {lesson.lesson_kind === "lab" ? t('dashboard.lessonLab') : lesson.lesson_kind === "seminar" ? t('dashboard.lessonSeminar') : t('dashboard.lessonLecture')}
                                   </Badge>
                               </td>
                               <td className="py-5 px-8 text-right">
@@ -262,9 +264,9 @@ export default function StudentDashboardPage() {
                       <h4 className="text-xl font-black">AI Coach</h4>
                    </div>
                    <p className="text-white/60 text-sm leading-relaxed">
-                      GPA-и шумо {d?.gpa} аст. Барои баланд бардоштани он, ба дарсҳои ин ҳафта диққати бештар диҳед.
+                      {t('student.aiCoachDesc', { gpa: d?.gpa ?? "0.0" })}
                    </p>
-                   <Button variant="outline" className="w-full border-white/10 hover:bg-white/10 text-white font-black rounded-xl">ТАҲЛИЛИ ПУРРА</Button>
+                   <Button variant="outline" className="w-full border-white/10 hover:bg-white/10 text-white font-black rounded-xl">{t('dashboard.fullAnalysis')}</Button>
                 </div>
              </PremiumCard>
 
@@ -275,18 +277,18 @@ export default function StudentDashboardPage() {
                       <div className="p-3 bg-white/10 rounded-2xl">
                          <CreditCard className="h-6 w-6 text-white" />
                       </div>
-                      <h4 className="text-xl font-black">Шартнома</h4>
+                      <h4 className="text-xl font-black">{t('student.contractLink')}</h4>
                    </div>
                    <div className="space-y-2">
                      <div className="flex justify-between text-xs font-black uppercase tracking-widest text-white/60">
-                       <span>Пардохт</span>
+                       <span>{t('dashboard.payment')}</span>
                        <span>{paidPct}%</span>
                      </div>
                      <div className="h-2 bg-white/10 rounded-full overflow-hidden">
                        <div className="h-full bg-white transition-all duration-1000" style={{ width: `${paidPct}%` }} />
                      </div>
                    </div>
-                   <Button className="w-full bg-white text-primary hover:bg-white/90 font-black rounded-xl">ПАРДОХТ КАРДАН</Button>
+                   <Button className="w-full bg-white text-primary hover:bg-white/90 font-black rounded-xl">{t('dashboard.makePayment')}</Button>
                 </div>
              </PremiumCard>
           </div>
@@ -299,7 +301,7 @@ export default function StudentDashboardPage() {
                  <div className="w-10 h-10 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center">
                     <Zap className="h-5 w-5" />
                  </div>
-                 <h3 className="text-xl font-black tracking-tight">Амалҳо</h3>
+                 <h3 className="text-xl font-black tracking-tight">{t('dashboard.quickActions')}</h3>
               </div>
               <div className="space-y-3">
                  {quickActions.map((a) => (
@@ -310,14 +312,14 @@ export default function StudentDashboardPage() {
 
            <PremiumCard className="p-8 border-none shadow-2xl bg-gradient-to-br from-indigo-50 to-white">
               <div className="flex items-center justify-between mb-6">
-                 <h4 className="font-black text-slate-900">Вазифаҳо</h4>
+                 <h4 className="font-black text-slate-900">{t('student.homeworkLink')}</h4>
                  <Badge className="bg-primary text-white rounded-lg font-black">{d?.homework?.length || 0}</Badge>
               </div>
               <div className="space-y-4">
                  {isLoading ? (
                    Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-12 w-full rounded-xl" />)
                  ) : !d?.homework?.length ? (
-                   <p className="text-center py-4 text-xs font-bold text-slate-400 italic">Вазифаи фаъол нест</p>
+                   <p className="text-center py-4 text-xs font-bold text-slate-400 italic">{t('dashboard.noActiveHomework')}</p>
                  ) : (
                    d.homework.map((hw: any) => (
                      <div key={hw.id} className="flex items-center justify-between p-3 rounded-xl hover:bg-white transition-all group cursor-pointer border border-transparent hover:border-slate-100 hover:shadow-sm" onClick={() => navigate("/student/homework")}>
@@ -336,7 +338,7 @@ export default function StudentDashboardPage() {
                  )}
               </div>
               <Button variant="ghost" className="w-full mt-6 font-black text-xs uppercase tracking-widest text-slate-400 hover:text-primary" onClick={() => navigate("/student/homework")}>
-                 ҲАМАИ ВАЗИФАҲО
+                 {t('dashboard.allHomework')}
               </Button>
            </PremiumCard>
         </div>
@@ -347,7 +349,7 @@ export default function StudentDashboardPage() {
 
 function QuickLink({ label, icon: Icon, href, color }: any) {
   return (
-    <Link 
+    <Link
       to={href}
       className="w-full flex items-center justify-between p-4 rounded-2xl bg-slate-50 hover:bg-white hover:shadow-xl hover:shadow-slate-200/50 transition-all group border border-transparent hover:border-slate-100"
     >

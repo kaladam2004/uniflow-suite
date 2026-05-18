@@ -4,8 +4,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Sparkles, Clock, FileText, Play, RotateCcw } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "react-i18next";
 
 export default function StudentQuizListPage() {
+  const { t } = useTranslation();
   const { user } = useAuth();
 
   const { data, isLoading } = useQuery({
@@ -52,10 +54,10 @@ export default function StudentQuizListPage() {
         </div>
         <div>
           <p className="text-fluid-lg font-black tracking-tight" style={{ color: "hsl(var(--foreground))" }}>
-            AI Тестҳо
+            {t('studentQuiz.aiTitle')}
           </p>
           <p className="text-[12px]" style={{ color: "hsl(var(--muted-foreground))" }}>
-            Тестҳои фаъол барои гурӯҳи шумо
+            {t('studentQuiz.aiSubtitle')}
           </p>
         </div>
       </div>
@@ -70,10 +72,10 @@ export default function StudentQuizListPage() {
         <div className="nx-card p-14 flex flex-col items-center justify-center gap-3">
           <Sparkles className="h-10 w-10 opacity-20" style={{ color: "hsl(var(--nx-t3))" }} />
           <p className="text-sm font-semibold" style={{ color: "hsl(var(--nx-t2))" }}>
-            Ҳанӯз тести фаъол нест
+            {t('studentQuiz.noActiveQuiz')}
           </p>
           <p className="text-xs" style={{ color: "hsl(var(--nx-t4))" }}>
-            Омӯзгор тест эълон кунад, дар ин ҷо нишон дода мешавад
+            {t('studentQuiz.noActiveQuizDesc')}
           </p>
         </div>
       ) : (
@@ -102,7 +104,7 @@ export default function StudentQuizListPage() {
                       <span className="nx-badge nx-badge-indigo">{q.subjects.code}</span>
                     )}
                     {inProg && (
-                      <span className="nx-badge nx-badge-amber">ДАВОМ ДОРАД</span>
+                      <span className="nx-badge nx-badge-amber">{t('studentQuiz.inProgress')}</span>
                     )}
                   </div>
                   {q.description && (
@@ -112,10 +114,10 @@ export default function StudentQuizListPage() {
                   )}
                   <div className="flex items-center gap-3">
                     <span className="flex items-center gap-1 text-[11px]" style={{ color: "hsl(var(--nx-t4))" }}>
-                      <FileText className="h-3 w-3" />{q.total_questions} савол
+                      <FileText className="h-3 w-3" />{q.total_questions} {t('studentQuiz.questions')}
                     </span>
                     <span className="flex items-center gap-1 text-[11px]" style={{ color: "hsl(var(--nx-t4))" }}>
-                      <Clock className="h-3 w-3" />{q.time_limit_min} дақ
+                      <Clock className="h-3 w-3" />{q.time_limit_min} {t('studentQuiz.minutes')}
                     </span>
                     <span className="text-[11px] uppercase font-mono" style={{ color: "hsl(var(--nx-t4))" }}>
                       {q.language}
@@ -123,7 +125,7 @@ export default function StudentQuizListPage() {
                   </div>
                   {best && (
                     <div className="mt-2 flex items-center gap-2">
-                      <span className="text-[11px]" style={{ color: "hsl(var(--nx-t4))" }}>Беҳтарин:</span>
+                      <span className="text-[11px]" style={{ color: "hsl(var(--nx-t4))" }}>{t('studentQuiz.best')}:</span>
                       <span
                         className="text-[12px] font-bold"
                         style={{ color: best.is_passed ? "hsl(var(--nx-emerald))" : "hsl(var(--nx-rose))" }}
@@ -131,7 +133,7 @@ export default function StudentQuizListPage() {
                         {best.percent}%
                       </span>
                       <span className="text-[11px]" style={{ color: "hsl(var(--nx-t4))" }}>
-                        · {used}/{q.max_attempts} кӯшиш
+                        · {used}/{q.max_attempts} {t('studentQuiz.attempts')}
                       </span>
                     </div>
                   )}
@@ -149,8 +151,8 @@ export default function StudentQuizListPage() {
                   onClick={!canStart ? (e) => e.preventDefault() : undefined}
                 >
                   {inProg
-                    ? <><RotateCcw className="h-3.5 w-3.5" /> Идома</>
-                    : <><Play className="h-3.5 w-3.5" /> Сар кун</>
+                    ? <><RotateCcw className="h-3.5 w-3.5" /> {t('studentQuiz.continueBtn')}</>
+                    : <><Play className="h-3.5 w-3.5" /> {t('studentQuiz.startBtn')}</>
                   }
                 </Link>
               </div>

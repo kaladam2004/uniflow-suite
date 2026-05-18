@@ -16,20 +16,20 @@ import {
 import type { SmartSidebarItem } from "@/components/smart";
 
 export const TEACHER_NAV: SmartSidebarItem[] = [
-  { to: "/teacher", label: "Панели омӯзгор", icon: LayoutDashboard, end: true, group: "Асосӣ" },
+  { to: "/teacher", label: "Панели омӯзгор", labelRu: "Панель преподавателя", icon: LayoutDashboard, end: true, group: "Асосӣ", groupRu: "Главное" },
 
-  { to: "/teacher/schedule", label: "Ҷадвали ман", icon: CalendarDays, group: "Дарсҳо" },
-  { to: "/teacher/groups", label: "Гурӯҳҳои ман", icon: Users, group: "Дарсҳо" },
-  { to: "/teacher/journal", label: "Журнали электронӣ", icon: BookOpen, group: "Дарсҳо" },
-  { to: "/teacher/syllabus", label: "Силлабусҳои ман", icon: ScrollText, group: "Дарсҳо" },
-  { to: "/teacher/homework", label: "Вазифаҳои хонагӣ", icon: ClipboardList, group: "Дарсҳо" },
+  { to: "/teacher/schedule", label: "Ҷадвали ман", labelRu: "Моё расписание", icon: CalendarDays, group: "Дарсҳо", groupRu: "Занятия" },
+  { to: "/teacher/groups", label: "Гурӯҳҳои ман", labelRu: "Мои группы", icon: Users, group: "Дарсҳо", groupRu: "Занятия" },
+  { to: "/teacher/journal", label: "Журнали электронӣ", labelRu: "Электронный журнал", icon: BookOpen, group: "Дарсҳо", groupRu: "Занятия" },
+  { to: "/teacher/syllabus", label: "Силлабусҳои ман", labelRu: "Мои силлабусы", icon: ScrollText, group: "Дарсҳо", groupRu: "Занятия" },
+  { to: "/teacher/homework", label: "Вазифаҳои хонагӣ", labelRu: "Домашние задания", icon: ClipboardList, group: "Дарсҳо", groupRu: "Занятия" },
 
-  { to: "/teacher/ratings", label: "Рейтингҳо (R1/R2)", icon: Star, group: "Баҳогузорӣ" },
-  { to: "/teacher/exams", label: "Имтиҳонҳо", icon: Award, group: "Баҳогузорӣ" },
-  { to: "/teacher/results", label: "Натиҷаҳо", icon: GraduationCap, group: "Баҳогузорӣ" },
-  { to: "/teacher/quizzes", label: "AI Тестсоз", icon: Sparkles, group: "Баҳогузорӣ" },
+  { to: "/teacher/ratings", label: "Рейтингҳо (R1/R2)", labelRu: "Рейтинги (R1/R2)", icon: Star, group: "Баҳогузорӣ", groupRu: "Оценивание" },
+  { to: "/teacher/exams", label: "Имтиҳонҳо", labelRu: "Экзамены", icon: Award, group: "Баҳогузорӣ", groupRu: "Оценивание" },
+  { to: "/teacher/results", label: "Натиҷаҳо", labelRu: "Результаты", icon: GraduationCap, group: "Баҳогузорӣ", groupRu: "Оценивание" },
+  { to: "/teacher/quizzes", label: "AI Тестсоз", labelRu: "AI Тест-конструктор", icon: Sparkles, group: "Баҳогузорӣ", groupRu: "Оценивание" },
 
-  { to: "/teacher/reports", label: "Гузоришҳо", icon: FileText, group: "Иловагӣ" },
-  { to: "/teacher/library", label: "Ирсоли китоб", icon: Library, group: "Иловагӣ" },
-  { to: "/teacher/announcements", label: "Эълонҳо", icon: Megaphone, group: "Иловагӣ" },
+  { to: "/teacher/reports", label: "Гузоришҳо", labelRu: "Отчёты", icon: FileText, group: "Иловагӣ", groupRu: "Дополнительно" },
+  { to: "/teacher/library", label: "Ирсоли китоб", labelRu: "Загрузить книгу", icon: Library, group: "Иловагӣ", groupRu: "Дополнительно" },
+  { to: "/teacher/announcements", label: "Эълонҳо", labelRu: "Объявления", icon: Megaphone, group: "Иловагӣ", groupRu: "Дополнительно" },
 ];

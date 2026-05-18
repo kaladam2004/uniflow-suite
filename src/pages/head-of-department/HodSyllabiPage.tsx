@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -14,6 +15,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useNavigate } from "react-router-dom";
 
 export default function HodSyllabiPage() {
+  const { t } = useTranslation();
   const { user, roles } = useAuth();
   const qc = useQueryClient();
   const navigate = useNavigate();
@@ -76,24 +78,24 @@ export default function HodSyllabiPage() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["hod-syllabi-v2"] });
-      toast.success("Сабт шуд");
+      toast.success(t('hodSyllabiPage.toastSaved'));
     },
-    onError: (e: any) => toast.error(e?.message ?? "Хатогӣ"),
+    onError: (e: any) => toast.error(e?.message ?? t('hodSyllabiPage.toastError')),
   });
 
   const handleReject = (id: string) => {
-    const notes = window.prompt("Сабаби рад кардан:");
+    const notes = window.prompt(t('hodSyllabiPage.rejectPrompt'));
     if (notes === null) return;
-    review.mutate({ id, status: "rejected", notes: notes.trim() || "Бе сабаб" });
+    review.mutate({ id, status: "rejected", notes: notes.trim() || t('hodSyllabiPage.rejectDefault') });
   };
 
   const filterBy = (status: string) => syllabi.filter((s) => s.status === status);
 
   const statusLabel = (s: string) => {
-    if (s === "submitted") return "Дар интизор";
-    if (s === "approved") return "Тасдиқ";
-    if (s === "rejected") return "Радшуда";
-    return "Лоиҳа";
+    if (s === "submitted") return t('hodSyllabiPage.statusPending');
+    if (s === "approved") return t('hodSyllabiPage.statusApproved');
+    if (s === "rejected") return t('hodSyllabiPage.statusRejected');
+    return t('hodSyllabiPage.statusDraft');
   };
 
   const statusTone = (s: string): "success" | "info" | "warn" | "neutral" => {
@@ -114,11 +116,11 @@ export default function HodSyllabiPage() {
           <table className="w-full text-left border-collapse">
             <thead className="bg-slate-50/50">
               <tr>
-                <th className="px-6 py-4 font-black text-[9px] uppercase tracking-widest text-slate-400">Силлабус / Фан</th>
-                <th className="px-6 py-4 font-black text-[9px] uppercase tracking-widest text-slate-400">Омӯзгор</th>
-                <th className="px-6 py-4 font-black text-[9px] uppercase tracking-widest text-slate-400 text-center">Семестр</th>
-                <th className="px-6 py-4 font-black text-[9px] uppercase tracking-widest text-slate-400 text-center">Статус</th>
-                <th className="px-6 py-4 font-black text-[9px] uppercase tracking-widest text-slate-400 text-right">Амал</th>
+                <th className="px-6 py-4 font-black text-[9px] uppercase tracking-widest text-slate-400">{t('hodSyllabiPage.colSyllabus')}</th>
+                <th className="px-6 py-4 font-black text-[9px] uppercase tracking-widest text-slate-400">{t('hodSyllabiPage.colTeacher')}</th>
+                <th className="px-6 py-4 font-black text-[9px] uppercase tracking-widest text-slate-400 text-center">{t('hodSyllabiPage.colSemester')}</th>
+                <th className="px-6 py-4 font-black text-[9px] uppercase tracking-widest text-slate-400 text-center">{t('hodSyllabiPage.colStatus')}</th>
+                <th className="px-6 py-4 font-black text-[9px] uppercase tracking-widest text-slate-400 text-right">{t('hodSyllabiPage.colActions')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-50">
@@ -137,7 +139,7 @@ export default function HodSyllabiPage() {
                   <td colSpan={5} className="px-6 py-20 text-center">
                     <div className="flex flex-col items-center gap-4 opacity-40">
                       <FileText className="h-12 w-12 text-slate-300" />
-                      <p className="text-slate-400 font-bold text-sm">Дар ин бахш маълумот нест</p>
+                      <p className="text-slate-400 font-bold text-sm">{t('hodSyllabiPage.emptySection')}</p>
                     </div>
                   </td>
                 </tr>
@@ -170,7 +172,7 @@ export default function HodSyllabiPage() {
                       <div className="flex flex-col items-center gap-0.5">
                         <span className="text-[10px] font-bold text-slate-500">{s.semester?.academic_year?.name}</span>
                         <SmartBadge variant="info" className="px-1.5 py-0 text-[8px] uppercase">
-                          {s.semester?.type === "autumn" ? "Тирамоҳ" : "Баҳор"}
+                          {s.semester?.type === "autumn" ? t('hodSyllabiPage.semAutumn') : t('hodSyllabiPage.semSpring')}
                         </SmartBadge>
                       </div>
                     </td>
@@ -232,8 +234,8 @@ export default function HodSyllabiPage() {
               <ScrollText className="h-3 w-3 mr-1" />
               Curriculum Review
             </div>
-            <h1 className="premium-h1">Силлабусҳои кафедра</h1>
-            <p className="premium-subtitle">Баррасӣ ва тасдиқи нақшаҳои таълимии омӯзгорони кафедра</p>
+            <h1 className="premium-h1">{t('hodSyllabiPage.title')}</h1>
+            <p className="premium-subtitle">{t('hodSyllabiPage.subtitle')}</p>
           </div>
           <div className="h-10 w-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-xl shadow-indigo-500/20 shrink-0">
             <Zap className="h-5 w-5" />
@@ -243,17 +245,17 @@ export default function HodSyllabiPage() {
         {!departmentId ? (
           <PremiumCard className="py-20 text-center border-none bg-white/60">
             <FileText className="h-12 w-12 text-slate-200 mx-auto mb-4" />
-            <p className="text-slate-400 font-bold">Шумо ба кафедра вобаста нестед</p>
+            <p className="text-slate-400 font-bold">{t('hodSyllabiPage.noDept')}</p>
           </PremiumCard>
         ) : (
           <Tabs defaultValue="submitted" className="w-full">
             <div className="mb-6 bg-white/40 backdrop-blur-md p-1.5 rounded-2xl border border-white/40 shadow-sm w-fit">
               <TabsList className="bg-transparent h-10 p-0 gap-1">
                 {[
-                  { id: "submitted", label: "Дар интизор", count: filterBy("submitted").length },
-                  { id: "approved", label: "Тасдиқшуда", count: filterBy("approved").length },
-                  { id: "rejected", label: "Радшуда", count: filterBy("rejected").length },
-                  { id: "draft", label: "Лоиҳа", count: filterBy("draft").length },
+                  { id: "submitted", label: t('hodSyllabiPage.tabPending'), count: filterBy("submitted").length },
+                  { id: "approved", label: t('hodSyllabiPage.tabApproved'), count: filterBy("approved").length },
+                  { id: "rejected", label: t('hodSyllabiPage.tabRejected'), count: filterBy("rejected").length },
+                  { id: "draft", label: t('hodSyllabiPage.tabDraft'), count: filterBy("draft").length },
                 ].map((tab) => (
                   <TabsTrigger
                     key={tab.id}

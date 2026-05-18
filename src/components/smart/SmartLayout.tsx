@@ -1,6 +1,7 @@
 import { Outlet } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { SmartShell, type SmartSidebarItem } from "@/components/smart";
+import i18n from "@/i18n";
 import { RECTOR_NAV } from "@/pages/rector/_rectorNav";
 import { DEAN_NAV } from "@/pages/dean/_deanNav";
 import { VICE_DEAN_NAV } from "@/pages/vice-dean/_viceDeanNav";
@@ -43,34 +44,34 @@ import {
 } from "lucide-react";
 
 const SUPER_ADMIN_NAV: SmartSidebarItem[] = [
-  { to: "/super-admin", label: "Панели асосӣ", icon: LayoutDashboard, end: true, group: "Асосӣ" },
+  { to: "/super-admin", label: "Панели асосӣ", labelRu: "Главная панель", icon: LayoutDashboard, end: true, group: "Асосӣ", groupRu: "Главное" },
 
-  { to: "/super-admin/users", label: "Корбарон", icon: Users, group: "Идоракунӣ" },
-  { to: "/super-admin/faculties", label: "Факултетҳо", icon: Building2, group: "Идоракунӣ" },
-  { to: "/super-admin/departments", label: "Кафедраҳо", icon: GraduationCap, group: "Идоракунӣ" },
-  { to: "/super-admin/groups", label: "Гурӯҳҳо", icon: Users2, group: "Идоракунӣ" },
-  { to: "/super-admin/classrooms", label: "Аудиторияҳо", icon: Presentation, group: "Идоракунӣ" },
+  { to: "/super-admin/users", label: "Корбарон", labelRu: "Пользователи", icon: Users, group: "Идоракунӣ", groupRu: "Управление" },
+  { to: "/super-admin/faculties", label: "Факултетҳо", labelRu: "Факультеты", icon: Building2, group: "Идоракунӣ", groupRu: "Управление" },
+  { to: "/super-admin/departments", label: "Кафедраҳо", labelRu: "Кафедры", icon: GraduationCap, group: "Идоракунӣ", groupRu: "Управление" },
+  { to: "/super-admin/groups", label: "Гурӯҳҳо", labelRu: "Группы", icon: Users2, group: "Идоракунӣ", groupRu: "Управление" },
+  { to: "/super-admin/classrooms", label: "Аудиторияҳо", labelRu: "Аудитории", icon: Presentation, group: "Идоракунӣ", groupRu: "Управление" },
 
-  { to: "/super-admin/subjects", label: "Фанҳо", icon: BookOpen, group: "Таълим" },
-  { to: "/super-admin/curriculum", label: "Нақшаи таълим", icon: ClipboardList, group: "Таълим" },
-  { to: "/super-admin/syllabus", label: "Силлабусҳо", icon: FileText, group: "Таълим" },
-  { to: "/super-admin/schedule", label: "Ҷадвал", icon: CalendarDays, group: "Таълим" },
-  { to: "/super-admin/journal", label: "Журнал", icon: ScrollText, group: "Таълим" },
-  { to: "/super-admin/ratings", label: "Рейтингҳо", icon: Star, group: "Таълим" },
-  { to: "/super-admin/exams", label: "Имтиҳонҳо", icon: GanttChartSquare, group: "Таълим" },
-  { to: "/super-admin/results", label: "Натиҷаҳо", icon: Award, group: "Таълим" },
+  { to: "/super-admin/subjects", label: "Фанҳо", labelRu: "Дисциплины", icon: BookOpen, group: "Таълим", groupRu: "Учёба" },
+  { to: "/super-admin/curriculum", label: "Нақшаи таълим", labelRu: "Учебный план", icon: ClipboardList, group: "Таълим", groupRu: "Учёба" },
+  { to: "/super-admin/syllabus", label: "Силлабусҳо", labelRu: "Силлабусы", icon: FileText, group: "Таълим", groupRu: "Учёба" },
+  { to: "/super-admin/schedule", label: "Ҷадвал", labelRu: "Расписание", icon: CalendarDays, group: "Таълим", groupRu: "Учёба" },
+  { to: "/super-admin/journal", label: "Журнал", labelRu: "Журнал", icon: ScrollText, group: "Таълим", groupRu: "Учёба" },
+  { to: "/super-admin/ratings", label: "Рейтингҳо", labelRu: "Рейтинги", icon: Star, group: "Таълим", groupRu: "Учёба" },
+  { to: "/super-admin/exams", label: "Имтиҳонҳо", labelRu: "Экзамены", icon: GanttChartSquare, group: "Таълим", groupRu: "Учёба" },
+  { to: "/super-admin/results", label: "Натиҷаҳо", labelRu: "Результаты", icon: Award, group: "Таълим", groupRu: "Учёба" },
 
-  { to: "/super-admin/contracts", label: "Шартномаҳо", icon: Receipt, group: "Модулҳо" },
-  { to: "/super-admin/library", label: "Китобхона", icon: BookMarked, group: "Модулҳо" },
-  { to: "/super-admin/dormitory", label: "Хобгоҳ", icon: HomeIcon, group: "Модулҳо" },
-  { to: "/super-admin/announcements", label: "Эълонҳо", icon: Megaphone, group: "Модулҳо" },
+  { to: "/super-admin/contracts", label: "Шартномаҳо", labelRu: "Договоры", icon: Receipt, group: "Модулҳо", groupRu: "Модули" },
+  { to: "/super-admin/library", label: "Китобхона", labelRu: "Библиотека", icon: BookMarked, group: "Модулҳо", groupRu: "Модули" },
+  { to: "/super-admin/dormitory", label: "Хобгоҳ", labelRu: "Общежитие", icon: HomeIcon, group: "Модулҳо", groupRu: "Модули" },
+  { to: "/super-admin/announcements", label: "Эълонҳо", labelRu: "Объявления", icon: Megaphone, group: "Модулҳо", groupRu: "Модули" },
 
-  { to: "/super-admin/audit-logs", label: "Audit Logs", icon: History, group: "Система" },
-  { to: "/super-admin/calendar", label: "Тақвими таълим", icon: CalendarDays, group: "Система" },
-  { to: "/super-admin/approvals", label: "Тасдиқҳо", icon: ClipboardList, group: "Система" },
-  { to: "/super-admin/import-export", label: "Содирот/Воридот", icon: Download, group: "Система" },
-  { to: "/super-admin/ai-settings", label: "Танзими AI", icon: Sparkles, group: "Система" },
-  { to: "/super-admin/settings", label: "Танзимоти система", icon: SettingsIcon, group: "Система" },
+  { to: "/super-admin/audit-logs", label: "Audit Logs", labelRu: "Журнал аудита", icon: History, group: "Система", groupRu: "Система" },
+  { to: "/super-admin/calendar", label: "Тақвими таълим", labelRu: "Учебный календарь", icon: CalendarDays, group: "Система", groupRu: "Система" },
+  { to: "/super-admin/approvals", label: "Тасдиқҳо", labelRu: "Утверждения", icon: ClipboardList, group: "Система", groupRu: "Система" },
+  { to: "/super-admin/import-export", label: "Содирот/Воридот", labelRu: "Экспорт/Импорт", icon: Download, group: "Система", groupRu: "Система" },
+  { to: "/super-admin/ai-settings", label: "Танзими AI", labelRu: "Настройка AI", icon: Sparkles, group: "Система", groupRu: "Система" },
+  { to: "/super-admin/settings", label: "Танзимоти система", labelRu: "Системные настройки", icon: SettingsIcon, group: "Система", groupRu: "Система" },
 ];
 
 /**
@@ -97,112 +98,118 @@ type SmartRole =
 
 const ROLE_CONFIG: Record<
   SmartRole,
-  { brand: string; roleLabel: string; items: SmartSidebarItem[]; defaultTitle: string; defaultSubtitle: string }
+  {
+    brand: string;
+    roleLabel: string; roleLabelRu: string;
+    items: SmartSidebarItem[];
+    defaultTitle: string; defaultTitleRu: string;
+    defaultSubtitle: string; defaultSubtitleRu: string;
+  }
 > = {
   rector: {
     brand: "SMART UMS",
-    roleLabel: "Ректори донишгоҳ",
+    roleLabel: "Ректори донишгоҳ", roleLabelRu: "Ректор",
     items: RECTOR_NAV,
-    defaultTitle: "Ректорат",
-    defaultSubtitle: "Идоракунии стратегии донишгоҳ",
+    defaultTitle: "Ректорат", defaultTitleRu: "Ректорат",
+    defaultSubtitle: "Идоракунии стратегии донишгоҳ", defaultSubtitleRu: "Стратегическое управление вузом",
   },
   super_admin: {
     brand: "SMART UMS",
-    roleLabel: "Супер Администратор",
+    roleLabel: "Супер Администратор", roleLabelRu: "Суперадмин",
     items: SUPER_ADMIN_NAV,
-    defaultTitle: "Супер Администратор",
-    defaultSubtitle: "Идоракунии умумии система",
+    defaultTitle: "Супер Администратор", defaultTitleRu: "Суперадмин",
+    defaultSubtitle: "Идоракунии умумии система", defaultSubtitleRu: "Общее управление системой",
   },
   dean: {
     brand: "SMART UMS",
-    roleLabel: "Декани факултет",
+    roleLabel: "Декани факултет", roleLabelRu: "Декан",
     items: DEAN_NAV,
-    defaultTitle: "Деканат",
-    defaultSubtitle: "Идоракунии факултет",
+    defaultTitle: "Деканат", defaultTitleRu: "Деканат",
+    defaultSubtitle: "Идоракунии факултет", defaultSubtitleRu: "Управление факультетом",
   },
   vice_dean: {
     brand: "SMART UMS",
-    roleLabel: "Муовини декан",
+    roleLabel: "Муовини декан", roleLabelRu: "Зам. декана",
     items: VICE_DEAN_NAV,
-    defaultTitle: "Муовини декан",
-    defaultSubtitle: "Назорат ва тасдиқҳои факултет",
+    defaultTitle: "Муовини декан", defaultTitleRu: "Зам. декана",
+    defaultSubtitle: "Назорат ва тасдиқҳои факултет", defaultSubtitleRu: "Контроль и утверждения факультета",
   },
   head_of_department: {
     brand: "SMART UMS",
-    roleLabel: "Мудири кафедра",
+    roleLabel: "Мудири кафедра", roleLabelRu: "Зав. кафедрой",
     items: HOD_NAV,
-    defaultTitle: "Кафедра",
-    defaultSubtitle: "Идоракунии кадрҳо ва силлабусҳо",
+    defaultTitle: "Кафедра", defaultTitleRu: "Кафедра",
+    defaultSubtitle: "Идоракунии кадрҳо ва силлабусҳо", defaultSubtitleRu: "Управление кадрами и силлабусами",
   },
   teacher: {
     brand: "SMART UMS",
-    roleLabel: "Омӯзгор",
+    roleLabel: "Омӯзгор", roleLabelRu: "Преподаватель",
     items: TEACHER_NAV,
-    defaultTitle: "Кабинети омӯзгор",
-    defaultSubtitle: "Дарсҳо, журнал ва натиҷаҳо",
+    defaultTitle: "Кабинети омӯзгор", defaultTitleRu: "Кабинет преподавателя",
+    defaultSubtitle: "Дарсҳо, журнал ва натиҷаҳо", defaultSubtitleRu: "Занятия, журнал и результаты",
   },
   curator: {
     brand: "SMART UMS",
-    roleLabel: "Куратори гурӯҳ",
+    roleLabel: "Куратори гурӯҳ", roleLabelRu: "Куратор",
     items: CURATOR_NAV,
-    defaultTitle: "Панели куратор",
-    defaultSubtitle: "Назорати гурӯҳ ва донишҷӯён",
+    defaultTitle: "Панели куратор", defaultTitleRu: "Панель куратора",
+    defaultSubtitle: "Назорати гурӯҳ ва донишҷӯён", defaultSubtitleRu: "Наблюдение за группой и студентами",
   },
   student: {
     brand: "SMART UMS",
-    roleLabel: "Донишҷӯ",
+    roleLabel: "Донишҷӯ", roleLabelRu: "Студент",
     items: STUDENT_NAV,
-    defaultTitle: "Кабинети донишҷӯ",
-    defaultSubtitle: "Дарсҳо, баҳоҳо ва шартнома",
+    defaultTitle: "Кабинети донишҷӯ", defaultTitleRu: "Кабинет студента",
+    defaultSubtitle: "Дарсҳо, баҳоҳо ва шартнома", defaultSubtitleRu: "Занятия, оценки и договор",
   },
   parent: {
     brand: "SMART UMS",
-    roleLabel: "Волидайн",
+    roleLabel: "Волидайн", roleLabelRu: "Родитель",
     items: PARENT_NAV,
-    defaultTitle: "Кабинети волидайн",
-    defaultSubtitle: "Назорати таҳсили фарзанд",
+    defaultTitle: "Кабинети волидайн", defaultTitleRu: "Кабинет родителя",
+    defaultSubtitle: "Назорати таҳсили фарзанд", defaultSubtitleRu: "Контроль успеваемости ребёнка",
   },
   registrar: {
     brand: "SMART UMS",
-    roleLabel: "Корманди дафтари сабт",
+    roleLabel: "Корманди дафтари сабт", roleLabelRu: "Регистратор",
     items: REGISTRAR_NAV,
-    defaultTitle: "Дафтари сабт",
-    defaultSubtitle: "Идораи донишҷӯён ва фармонҳо",
+    defaultTitle: "Дафтари сабт", defaultTitleRu: "Регистратура",
+    defaultSubtitle: "Идораи донишҷӯён ва фармонҳо", defaultSubtitleRu: "Управление студентами и приказами",
   },
   librarian: {
     brand: "SMART UMS",
-    roleLabel: "Китобдор",
+    roleLabel: "Китобдор", roleLabelRu: "Библиотекарь",
     items: LIBRARIAN_NAV,
-    defaultTitle: "Китобхона",
-    defaultSubtitle: "Идораи китобхона ва қарзҳо",
+    defaultTitle: "Китобхона", defaultTitleRu: "Библиотека",
+    defaultSubtitle: "Идораи китобхона ва қарзҳо", defaultSubtitleRu: "Управление библиотекой",
   },
   dormitory_manager: {
     brand: "SMART UMS",
-    roleLabel: "Мудири хобгоҳ",
+    roleLabel: "Мудири хобгоҳ", roleLabelRu: "Комендант",
     items: DORMITORY_NAV,
-    defaultTitle: "Хобгоҳ",
-    defaultSubtitle: "Идораи хобгоҳ ва сокинон",
+    defaultTitle: "Хобгоҳ", defaultTitleRu: "Общежитие",
+    defaultSubtitle: "Идораи хобгоҳ ва сокинон", defaultSubtitleRu: "Управление общежитием",
   },
   exam_manager: {
     brand: "SMART UMS",
-    roleLabel: "Мудири имтиҳонот",
+    roleLabel: "Мудири имтиҳонот", roleLabelRu: "Менеджер экзаменов",
     items: EXAM_MANAGER_NAV,
-    defaultTitle: "Идораи имтиҳонот",
-    defaultSubtitle: "Сесияҳо, ҷадвал, натиҷаҳо",
+    defaultTitle: "Идораи имтиҳонот", defaultTitleRu: "Управление экзаменами",
+    defaultSubtitle: "Сесияҳо, ҷадвал, натиҷаҳо", defaultSubtitleRu: "Сессии, расписание, результаты",
   },
   test_center_admin: {
     brand: "SMART UMS",
-    roleLabel: "Маъмури маркази тестҳо",
+    roleLabel: "Маъмури маркази тестҳо", roleLabelRu: "Тест-центр",
     items: TEST_CENTER_NAV,
-    defaultTitle: "Маркази тестҳо",
-    defaultSubtitle: "AI Quiz ва базаи тестҳо",
+    defaultTitle: "Маркази тестҳо", defaultTitleRu: "Тест-центр",
+    defaultSubtitle: "AI Quiz ва базаи тестҳо", defaultSubtitleRu: "AI Quiz и база тестов",
   },
   academic_council: {
     brand: "SMART UMS",
-    roleLabel: "Шӯрои илмӣ",
+    roleLabel: "Шӯрои илмӣ", roleLabelRu: "Учёный совет",
     items: ACADEMIC_COUNCIL_NAV,
-    defaultTitle: "Шӯрои илмӣ",
-    defaultSubtitle: "Назорати таълим ва силлабусҳо",
+    defaultTitle: "Шӯрои илмӣ", defaultTitleRu: "Учёный совет",
+    defaultSubtitle: "Назорати таълим ва силлабусҳо", defaultSubtitleRu: "Контроль образования и силлабусов",
   },
 };
 
@@ -222,15 +229,20 @@ export function SmartLayout({
     "—";
 
   const config = ROLE_CONFIG[role];
+  const isRu = i18n.language === "ru";
 
   return (
     <div data-role-theme={role} className="min-h-screen bg-background">
       <SmartShell
         brand={config.brand}
-        user={{ name: userName, role: config.roleLabel, avatarUrl: profile?.avatar_url }}
+        user={{
+          name: userName,
+          role: isRu ? config.roleLabelRu : config.roleLabel,
+          avatarUrl: profile?.avatar_url,
+        }}
         items={config.items}
-        pageTitle={pageTitle ?? config.defaultTitle}
-        pageSubtitle={pageSubtitle ?? config.defaultSubtitle}
+        pageTitle={pageTitle ?? (isRu ? config.defaultTitleRu : config.defaultTitle)}
+        pageSubtitle={pageSubtitle ?? (isRu ? config.defaultSubtitleRu : config.defaultSubtitle)}
       >
         <div>
           <Outlet />

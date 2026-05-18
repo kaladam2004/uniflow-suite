@@ -8,20 +8,18 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { TrendingUp, Plus, Play, Square, AlertCircle, Pencil, Trash2, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { confirmDialog } from "@/lib/confirmDialog";
+import { useTranslation } from "react-i18next";
 
 const STATUS_VARIANTS: Record<string, "default"|"secondary"|"destructive"|"outline"> = {
   draft: "secondary", active: "default", closed: "outline", archived: "secondary",
 };
-const STATUS_LABELS: Record<string, string> = {
-  draft: "Пешнавис", active: "Фаъол", closed: "Бастагӣ", archived: "Бойгонӣ",
-};
 
 export default function RatingPeriodsPage() {
+  const { t } = useTranslation();
   const { user, hasAnyRole } = useAuth();
   const qc = useQueryClient();
   const canManage = hasAnyRole(["super_admin", "dean", "vice_dean"]);
@@ -30,13 +28,12 @@ export default function RatingPeriodsPage() {
   const [editTarget, setEditTarget] = useState<any>(null);
   const [editForm, setEditForm] = useState({ start_date: "", end_date: "" });
 
-  const { data: currentSemester } = useQuery({
-    queryKey: ["current-semester"],
-    queryFn: async () => {
-      const { data } = await supabase.from("semesters").select("*, academic_year:academic_years(name)").eq("is_current", true).maybeSingle();
-      return data;
-    },
-  });
+  const STATUS_LABELS: Record<string, string> = {
+    draft: t('ratingPeriods.statusDraft'),
+    active: t('ratingPeriods.statusActive'),
+    closed: t('ratingPeriods.statusClosed'),
+    archived: t('ratingPeriods.statusArchived'),
+  };
 
   const { data: semesters = [] } = useQuery({
     queryKey: ["semesters-list"],
@@ -59,13 +56,18 @@ export default function RatingPeriodsPage() {
       const { error } = await supabase.from("rating_periods").insert({ semester_id: form.semester_id, kind: form.kind as "R1"|"R2", start_date: form.start_date, end_date: form.end_date });
       if (error) throw error;
     },
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["rating-periods"] }); setCreateDialog(false); toast.success("Давра сохта шуд"); setForm({ semester_id: "", kind: "R1", start_date: "", end_date: "" }); },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["rating-periods"] });
+      setCreateDialog(false);
+      toast.success(t('ratingPeriods.created'));
+      setForm({ semester_id: "", kind: "R1", start_date: "", end_date: "" });
+    },
     onError: (e: any) => toast.error(e.message),
   });
 
   const updatePeriod = useMutation({
     mutationFn: async () => {
-      if (!editForm.start_date || !editForm.end_date) throw new Error("Санаҳоро пур кунед");
+      if (!editForm.start_date || !editForm.end_date) throw new Error(t('ratingPeriods.fillDates'));
       const { error } = await supabase.from("rating_periods").update({
         start_date: editForm.start_date,
         end_date: editForm.end_date,
@@ -75,16 +77,16 @@ export default function RatingPeriodsPage() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["rating-periods"] });
       setEditTarget(null);
-      toast.success("Давра навсозӣ шуд");
+      toast.success(t('ratingPeriods.updated'));
     },
     onError: (e: any) => toast.error(e.message),
   });
 
   const deletePeriod = async (id: string) => {
-    if (!await confirmDialog("Давраро ҳазф кунем? Ин амал барнагардонидашаванда аст.")) return;
+    if (!await confirmDialog(t('ratingPeriods.confirmDelete'))) return;
     const { error } = await supabase.from("rating_periods").delete().eq("id", id);
     if (error) toast.error(error.message);
-    else { qc.invalidateQueries({ queryKey: ["rating-periods"] }); toast.success("Ҳазф шуд"); }
+    else { qc.invalidateQueries({ queryKey: ["rating-periods"] }); toast.success(t('ratingPeriods.deleted')); }
   };
 
   const updateStatus = useMutation({
@@ -95,8 +97,8 @@ export default function RatingPeriodsPage() {
       const { error } = await supabase.from("rating_periods").update(update).eq("id", id);
       if (error) throw error;
     },
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["rating-periods"] }); toast.success("Ҳолат навсозӣ шуд"); },
-    onError: () => toast.error("Хато"),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["rating-periods"] }); toast.success(t('ratingPeriods.statusUpdated')); },
+    onError: () => toast.error(t('common.error')),
   });
 
   const activeCount = periods.filter(p => p.status === "active").length;
@@ -106,18 +108,18 @@ export default function RatingPeriodsPage() {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <TrendingUp className="h-6 w-6 text-primary" />
-          <h1 className="smart-page-h1">Давраҳои рейтинг</h1>
-          {activeCount > 0 && <Badge className="bg-emerald-600 text-emerald-50 tracking-widest">{activeCount} фаъол</Badge>}
+          <h1 className="smart-page-h1">{t('ratingPeriods.title')}</h1>
+          {activeCount > 0 && <Badge className="bg-emerald-600 text-emerald-50 tracking-widest">{t('ratingPeriods.activePeriods', { count: activeCount })}</Badge>}
         </div>
-        {canManage && <Button className="shadow-sm" onClick={() => setCreateDialog(true)}><Plus className="h-4 w-4 mr-1" />Давра сохтан</Button>}
+        {canManage && <Button className="shadow-sm" onClick={() => setCreateDialog(true)}><Plus className="h-4 w-4 mr-1" />{t('ratingPeriods.create')}</Button>}
       </div>
 
       {activeCount > 0 && (
         <div className="p-4 rounded-xl border border-emerald-200 bg-emerald-50 dark:bg-emerald-950/20 flex items-center gap-3 shadow-sm">
           <AlertCircle className="h-5 w-5 text-emerald-600 shrink-0" />
-          <p className="text-sm font-medium text-emerald-800 dark:text-emerald-200">
-            Ҳозир <strong className="font-black text-emerald-900">{activeCount}</strong> давраи рейтинг фаъол аст. Омӯзгорон метавонанд рейтинг ворид кунанд.
-          </p>
+          <p className="text-sm font-medium text-emerald-800 dark:text-emerald-200"
+            dangerouslySetInnerHTML={{ __html: t('ratingPeriods.activeDesc', { count: activeCount }) }}
+          />
         </div>
       )}
 
@@ -126,20 +128,20 @@ export default function RatingPeriodsPage() {
           <table className="smart-table w-full">
             <thead>
               <tr>
-                <th>Семестр</th>
-                <th>Намуд</th>
-                <th>Оғоз</th>
-                <th>Анҷом</th>
-                <th>Ҳолат</th>
-                <th>Фаъолсозанда</th>
-                {canManage && <th className="text-right">Амал</th>}
+                <th>{t('ratingPeriods.semesterCol')}</th>
+                <th>{t('ratingPeriods.kindCol')}</th>
+                <th>{t('ratingPeriods.startCol')}</th>
+                <th>{t('ratingPeriods.endCol')}</th>
+                <th>{t('ratingPeriods.statusCol')}</th>
+                <th>{t('ratingPeriods.activatorCol')}</th>
+                {canManage && <th className="text-right">{t('ratingPeriods.actionsCol')}</th>}
               </tr>
             </thead>
             <tbody>
               {isLoading ? (
-                <tr><td colSpan={7} className="text-center py-6 text-muted-foreground font-medium">Боркунӣ…</td></tr>
+                <tr><td colSpan={7} className="text-center py-6 text-muted-foreground font-medium">{t('common.loading')}</td></tr>
               ) : periods.length === 0 ? (
-                <tr><td colSpan={7} className="text-center py-6 text-muted-foreground font-medium">Давра нест</td></tr>
+                <tr><td colSpan={7} className="text-center py-6 text-muted-foreground font-medium">{t('ratingPeriods.noPeriods')}</td></tr>
               ) : periods.map((p: any) => (
                 <tr key={p.id} className="hover:bg-muted/30 transition-colors">
                   <td className="font-bold text-foreground">{p.semester?.academic_year?.name} — {p.semester?.type}</td>
@@ -154,19 +156,19 @@ export default function RatingPeriodsPage() {
                         {p.status === "draft" && (
                           <>
                             <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 h-8 text-xs font-bold shadow-sm" onClick={() => updateStatus.mutate({ id: p.id, status: "active" })}>
-                              <Play className="h-3 w-3 mr-1" />Фаъол кардан
+                              <Play className="h-3 w-3 mr-1" />{t('ratingPeriods.activate')}
                             </Button>
-                            <Button size="sm" variant="outline" className="h-8 w-8 p-0" title="Таҳрир" onClick={() => { setEditTarget(p); setEditForm({ start_date: p.start_date ?? "", end_date: p.end_date ?? "" }); }}>
+                            <Button size="sm" variant="outline" className="h-8 w-8 p-0" title={t('ratingPeriods.editTooltip')} onClick={() => { setEditTarget(p); setEditForm({ start_date: p.start_date ?? "", end_date: p.end_date ?? "" }); }}>
                               <Pencil className="h-3.5 w-3.5" />
                             </Button>
-                            <Button size="sm" variant="outline" className="h-8 w-8 p-0 text-red-500 hover:text-red-700 hover:border-red-300" title="Ҳазф" onClick={() => deletePeriod(p.id)}>
+                            <Button size="sm" variant="outline" className="h-8 w-8 p-0 text-red-500 hover:text-red-700 hover:border-red-300" title={t('ratingPeriods.deleteTooltip')} onClick={() => deletePeriod(p.id)}>
                               <Trash2 className="h-3.5 w-3.5" />
                             </Button>
                           </>
                         )}
                         {p.status === "active" && (
                           <Button size="sm" variant="outline" className="h-8 text-xs font-bold" onClick={() => updateStatus.mutate({ id: p.id, status: "closed" })}>
-                            <Square className="h-3 w-3 mr-1" />Бастан
+                            <Square className="h-3 w-3 mr-1" />{t('ratingPeriods.close')}
                           </Button>
                         )}
                       </div>
@@ -182,17 +184,17 @@ export default function RatingPeriodsPage() {
       {/* Edit Dialog */}
       <Dialog open={!!editTarget} onOpenChange={o => { if (!o) setEditTarget(null); }}>
         <DialogContent>
-          <DialogHeader><DialogTitle>Давраро таҳрир кардан</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>{t('ratingPeriods.editTitle')}</DialogTitle></DialogHeader>
           <div className="space-y-3">
             <div className="grid grid-cols-2 gap-2">
-              <div><Label>Санаи оғоз *</Label><Input type="date" value={editForm.start_date} onChange={e => setEditForm(p => ({ ...p, start_date: e.target.value }))} /></div>
-              <div><Label>Санаи анҷом *</Label><Input type="date" value={editForm.end_date} onChange={e => setEditForm(p => ({ ...p, end_date: e.target.value }))} /></div>
+              <div><Label>{t('ratingPeriods.startDate')} *</Label><Input type="date" value={editForm.start_date} onChange={e => setEditForm(p => ({ ...p, start_date: e.target.value }))} /></div>
+              <div><Label>{t('ratingPeriods.endDate')} *</Label><Input type="date" value={editForm.end_date} onChange={e => setEditForm(p => ({ ...p, end_date: e.target.value }))} /></div>
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setEditTarget(null)}>Бекор</Button>
+            <Button variant="outline" onClick={() => setEditTarget(null)}>{t('common.cancel')}</Button>
             <Button disabled={updatePeriod.isPending} onClick={() => updatePeriod.mutate()}>
-              {updatePeriod.isPending ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Сабт...</> : "Сабт кардан"}
+              {updatePeriod.isPending ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />{t('common.saving')}</> : t('common.save')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -200,35 +202,35 @@ export default function RatingPeriodsPage() {
 
       <Dialog open={createDialog} onOpenChange={setCreateDialog}>
         <DialogContent>
-          <DialogHeader><DialogTitle>Давраи нав сохтан</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>{t('ratingPeriods.createTitle')}</DialogTitle></DialogHeader>
           <div className="space-y-3">
             <div>
-              <Label>Семестр *</Label>
+              <Label>{t('ratingPeriods.semesterCol')} *</Label>
               <Select value={form.semester_id} onValueChange={v => setForm(p => ({ ...p, semester_id: v }))}>
-                <SelectTrigger><SelectValue placeholder="Семестр…" /></SelectTrigger>
+                <SelectTrigger><SelectValue placeholder={t('ratingPeriods.semesterPlaceholder')} /></SelectTrigger>
                 <SelectContent>
-                  {semesters.map(s => <SelectItem key={s.id} value={s.id}>{s.academic_year?.name} — {s.type}</SelectItem>)}
+                  {semesters.map(s => <SelectItem key={s.id} value={s.id}>{(s as any).academic_year?.name} — {(s as any).type}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
             <div>
-              <Label>Намуд *</Label>
+              <Label>{t('ratingPeriods.kindLabel')} *</Label>
               <Select value={form.kind} onValueChange={v => setForm(p => ({ ...p, kind: v }))}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="R1">R1 — Рейтинги якум</SelectItem>
-                  <SelectItem value="R2">R2 — Рейтинги дуввум</SelectItem>
+                  <SelectItem value="R1">{t('ratingPeriods.r1')}</SelectItem>
+                  <SelectItem value="R2">{t('ratingPeriods.r2')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div className="grid grid-cols-2 gap-2">
-              <div><Label>Санаи оғоз *</Label><Input type="date" value={form.start_date} onChange={e => setForm(p => ({ ...p, start_date: e.target.value }))} /></div>
-              <div><Label>Санаи анҷом *</Label><Input type="date" value={form.end_date} onChange={e => setForm(p => ({ ...p, end_date: e.target.value }))} /></div>
+              <div><Label>{t('ratingPeriods.startDate')} *</Label><Input type="date" value={form.start_date} onChange={e => setForm(p => ({ ...p, start_date: e.target.value }))} /></div>
+              <div><Label>{t('ratingPeriods.endDate')} *</Label><Input type="date" value={form.end_date} onChange={e => setForm(p => ({ ...p, end_date: e.target.value }))} /></div>
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setCreateDialog(false)}>Бекор</Button>
-            <Button onClick={() => { if (!form.semester_id || !form.start_date || !form.end_date) return; createPeriod.mutate(); }}>Сохтан</Button>
+            <Button variant="outline" onClick={() => setCreateDialog(false)}>{t('common.cancel')}</Button>
+            <Button onClick={() => { if (!form.semester_id || !form.start_date || !form.end_date) return; createPeriod.mutate(); }}>{t('ratingPeriods.create_action')}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -14,11 +15,11 @@ import {
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
 
-const EXAM_LABEL: Record<string, string> = {
-  exam: "Имтиҳон",
-  diff_credit: "Диф. зачёт",
-  credit: "Зачёт",
-  coursework: "Курсӣ",
+const EXAM_KEYS: Record<string, string> = {
+  exam: "hodCurriculumPage.examExam",
+  diff_credit: "hodCurriculumPage.examDiffCredit",
+  credit: "hodCurriculumPage.examCredit",
+  coursework: "hodCurriculumPage.examCoursework",
 };
 
 const SEM_COLORS = [
@@ -33,6 +34,7 @@ const SEM_COLORS = [
 ];
 
 export default function HodCurriculumPage() {
+  const { t } = useTranslation();
   const { roles } = useAuth();
   const [planId, setPlanId] = useState<string>("");
   const [openSems, setOpenSems] = useState<Set<number>>(new Set([1, 2]));
@@ -112,11 +114,11 @@ export default function HodCurriculumPage() {
   };
 
   const statCards = [
-    { label: "Кредитҳо", value: totals.credits.toFixed(1), icon: GraduationCap, color: "bg-indigo-50 text-indigo-600" },
-    { label: "Маъруза", value: totals.lec, icon: BookOpen, color: "bg-violet-50 text-violet-600" },
-    { label: "Семинар", value: totals.sem, icon: Clock, color: "bg-emerald-50 text-emerald-600" },
-    { label: "Лаборатория", value: totals.lab, icon: FlaskConical, color: "bg-amber-50 text-amber-600" },
-    { label: "МДМ", value: totals.srs, icon: Brain, color: "bg-rose-50 text-rose-600" },
+    { label: t('hodCurriculumPage.statCredits'), value: totals.credits.toFixed(1), icon: GraduationCap, color: "bg-indigo-50 text-indigo-600" },
+    { label: t('hodCurriculumPage.statLecture'), value: totals.lec, icon: BookOpen, color: "bg-violet-50 text-violet-600" },
+    { label: t('hodCurriculumPage.statSeminar'), value: totals.sem, icon: Clock, color: "bg-emerald-50 text-emerald-600" },
+    { label: t('hodCurriculumPage.statLab'), value: totals.lab, icon: FlaskConical, color: "bg-amber-50 text-amber-600" },
+    { label: t('hodCurriculumPage.statSrs'), value: totals.srs, icon: Brain, color: "bg-rose-50 text-rose-600" },
   ];
 
   return (
@@ -131,10 +133,10 @@ export default function HodCurriculumPage() {
               Academic Curriculum
             </div>
             <h1 className="text-5xl font-black text-slate-900 tracking-tight leading-none">
-              Нақшаи таълимӣ
+              {t('hodCurriculumPage.title')}
             </h1>
             <p className="text-slate-400 font-medium text-lg max-w-xl">
-              Фанҳои кафедра дар нақшаҳои таълимии факултет бо тафсилоти соатҳо ва кредитҳо.
+              {t('hodCurriculumPage.subtitle')}
             </p>
           </div>
 
@@ -142,12 +144,12 @@ export default function HodCurriculumPage() {
           <div className="shrink-0">
             <Select value={effectivePlanId} onValueChange={setPlanId} disabled={plansLoading || plans.length === 0}>
               <SelectTrigger className="h-14 w-[300px] rounded-2xl bg-white/80 backdrop-blur-sm border-slate-100 shadow-xl shadow-slate-200/30 font-bold text-sm hover:bg-white transition-colors">
-                <SelectValue placeholder={plansLoading ? "Боргузорӣ..." : "Нақшаро интихоб кунед"} />
+                <SelectValue placeholder={plansLoading ? t('hodCurriculumPage.planSelectLoading') : t('hodCurriculumPage.planSelectPlaceholder')} />
               </SelectTrigger>
               <SelectContent className="rounded-2xl shadow-2xl border-none">
                 {(plans as any[]).map(p => (
                   <SelectItem key={p.id} value={p.id} className="font-bold text-sm rounded-xl py-3">
-                    {p.name} · Курс {p.course} · {p.admission_year}
+                    {p.name} · {t('hodCurriculumPage.courseLabel', { n: p.course })} · {p.admission_year}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -188,7 +190,7 @@ export default function HodCurriculumPage() {
             <div className="flex-1 min-w-0">
               <p className="font-black text-slate-900 text-sm">{selectedPlan.name}</p>
               <p className="text-[11px] font-bold text-slate-400 mt-0.5 uppercase tracking-widest">
-                Курс {selectedPlan.course} · {selectedPlan.admission_year} · {selectedPlan.study_form}
+                {t('hodCurriculumPage.courseLabel', { n: selectedPlan.course })} · {selectedPlan.admission_year} · {selectedPlan.study_form}
               </p>
             </div>
             <Badge className={cn(
@@ -197,16 +199,16 @@ export default function HodCurriculumPage() {
               selectedPlan.status === "draft" ? "bg-amber-100 text-amber-700" :
               "bg-slate-100 text-slate-600"
             )}>
-              {selectedPlan.status === "approved" ? "Тасдиқшуда" :
-               selectedPlan.status === "draft" ? "Лоиҳа" : selectedPlan.status}
+              {selectedPlan.status === "approved" ? t('hodCurriculumPage.statusApproved') :
+               selectedPlan.status === "draft" ? t('hodCurriculumPage.statusDraft') : selectedPlan.status}
             </Badge>
             <div className="flex items-center gap-4 text-right shrink-0">
               <div>
-                <p className="text-[9px] font-black uppercase tracking-widest text-slate-400">Фанҳо</p>
+                <p className="text-[9px] font-black uppercase tracking-widest text-slate-400">{t('hodCurriculumPage.planInfoSubjects')}</p>
                 <p className="text-lg font-black text-slate-900">{(rows as any[]).length}</p>
               </div>
               <div>
-                <p className="text-[9px] font-black uppercase tracking-widest text-slate-400">Семестрҳо</p>
+                <p className="text-[9px] font-black uppercase tracking-widest text-slate-400">{t('hodCurriculumPage.planInfoSemesters')}</p>
                 <p className="text-lg font-black text-slate-900">{bySemester.length}</p>
               </div>
             </div>
@@ -233,12 +235,12 @@ export default function HodCurriculumPage() {
               <BookMarked className="h-10 w-10 text-slate-200" />
             </div>
             <h3 className="text-2xl font-black text-slate-700">
-              {!effectivePlanId ? "Нақшаи таълимиро интихоб кунед" : "Маълумот мавҷуд нест"}
+              {!effectivePlanId ? t('hodCurriculumPage.emptySelectPlan') : t('hodCurriculumPage.emptyNoData')}
             </h3>
             <p className="text-slate-400 font-bold mt-2">
               {!effectivePlanId
-                ? "Аз рӯйхати болоӣ нақшаи таълимиро интихоб намоед"
-                : "Барои ин нақша фанҳои кафедра ёфт нашуданд"}
+                ? t('hodCurriculumPage.emptySelectPlanHint')
+                : t('hodCurriculumPage.emptyNoDataHint')}
             </p>
           </div>
         ) : (
@@ -271,10 +273,10 @@ export default function HodCurriculumPage() {
                         </div>
                         <div className="text-left">
                           <p className="font-black text-slate-900 text-lg leading-none">
-                            {semNum}-чӣ семестр
+                            {t('hodCurriculumPage.semesterLabel', { n: semNum })}
                           </p>
                           <p className="text-[11px] font-bold text-slate-400 mt-1 uppercase tracking-widest">
-                            {semRows.length} фан · {semCredits.toFixed(1)} кредит
+                            {t('hodCurriculumPage.semSubjectCount', { n: semRows.length })} · {t('hodCurriculumPage.semCreditsCount', { c: semCredits.toFixed(1) })}
                           </p>
                         </div>
                       </div>
@@ -282,7 +284,7 @@ export default function HodCurriculumPage() {
                         <div className="flex gap-2">
                           {semRows.filter((r: any) => r.is_elective).length > 0 && (
                             <Badge className="bg-indigo-50 text-indigo-600 border-none rounded-xl font-black text-[9px] uppercase tracking-widest px-2.5">
-                              {semRows.filter((r: any) => r.is_elective).length} интихобӣ
+                              {t('hodCurriculumPage.electiveCount', { n: semRows.filter((r: any) => r.is_elective).length })}
                             </Badge>
                           )}
                         </div>
@@ -311,15 +313,15 @@ export default function HodCurriculumPage() {
                             <table className="w-full text-left">
                               <thead>
                                 <tr className="bg-slate-50/70">
-                                  <th className="px-8 py-3 font-black text-[9px] uppercase tracking-widest text-slate-400">Код</th>
-                                  <th className="px-4 py-3 font-black text-[9px] uppercase tracking-widest text-slate-400">Фани таълимӣ</th>
-                                  <th className="px-4 py-3 font-black text-[9px] uppercase tracking-widest text-slate-400 text-center">Кред.</th>
-                                  <th className="px-4 py-3 font-black text-[9px] uppercase tracking-widest text-slate-400 text-center">Лек.</th>
-                                  <th className="px-4 py-3 font-black text-[9px] uppercase tracking-widest text-slate-400 text-center">Сем.</th>
-                                  <th className="px-4 py-3 font-black text-[9px] uppercase tracking-widest text-slate-400 text-center">Лаб.</th>
-                                  <th className="px-4 py-3 font-black text-[9px] uppercase tracking-widest text-slate-400 text-center">МДМ</th>
-                                  <th className="px-4 py-3 font-black text-[9px] uppercase tracking-widest text-slate-400 text-center">Назорат</th>
-                                  <th className="px-8 py-3 font-black text-[9px] uppercase tracking-widest text-slate-400">Намуд</th>
+                                  <th className="px-8 py-3 font-black text-[9px] uppercase tracking-widest text-slate-400">{t('hodCurriculumPage.colCode')}</th>
+                                  <th className="px-4 py-3 font-black text-[9px] uppercase tracking-widest text-slate-400">{t('hodCurriculumPage.colSubject')}</th>
+                                  <th className="px-4 py-3 font-black text-[9px] uppercase tracking-widest text-slate-400 text-center">{t('hodCurriculumPage.colCredits')}</th>
+                                  <th className="px-4 py-3 font-black text-[9px] uppercase tracking-widest text-slate-400 text-center">{t('hodCurriculumPage.colLecture')}</th>
+                                  <th className="px-4 py-3 font-black text-[9px] uppercase tracking-widest text-slate-400 text-center">{t('hodCurriculumPage.colSeminar')}</th>
+                                  <th className="px-4 py-3 font-black text-[9px] uppercase tracking-widest text-slate-400 text-center">{t('hodCurriculumPage.colLab')}</th>
+                                  <th className="px-4 py-3 font-black text-[9px] uppercase tracking-widest text-slate-400 text-center">{t('hodCurriculumPage.colSrs')}</th>
+                                  <th className="px-4 py-3 font-black text-[9px] uppercase tracking-widest text-slate-400 text-center">{t('hodCurriculumPage.colControl')}</th>
+                                  <th className="px-8 py-3 font-black text-[9px] uppercase tracking-widest text-slate-400">{t('hodCurriculumPage.colType')}</th>
                                 </tr>
                               </thead>
                               <tbody className="divide-y divide-slate-50">
@@ -364,13 +366,13 @@ export default function HodCurriculumPage() {
                                         r.exam_type === "credit" ? "bg-emerald-50 text-emerald-600" :
                                         "bg-indigo-50 text-indigo-600"
                                       )}>
-                                        {EXAM_LABEL[r.exam_type] ?? r.exam_type}
+                                        {EXAM_KEYS[r.exam_type] ? t(EXAM_KEYS[r.exam_type]) : r.exam_type}
                                       </Badge>
                                     </td>
                                     <td className="px-8 py-4">
                                       {r.is_elective
-                                        ? <Badge className="bg-violet-50 text-violet-600 border-none rounded-xl font-black text-[9px] uppercase tracking-wide px-2.5 py-1">Интихобӣ</Badge>
-                                        : <span className="text-[9px] text-slate-300 font-black uppercase tracking-wider">Ҳатмӣ</span>
+                                        ? <Badge className="bg-violet-50 text-violet-600 border-none rounded-xl font-black text-[9px] uppercase tracking-wide px-2.5 py-1">{t('hodCurriculumPage.typeElective')}</Badge>
+                                        : <span className="text-[9px] text-slate-300 font-black uppercase tracking-wider">{t('hodCurriculumPage.typeMandatory')}</span>
                                       }
                                     </td>
                                   </motion.tr>

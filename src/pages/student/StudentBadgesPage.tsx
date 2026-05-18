@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 import { Award, Trophy, Star, Flame, BookOpen, Shield } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "react-i18next";
 
 interface BadgeDef {
   id: string;
@@ -15,6 +16,7 @@ interface BadgeDef {
 }
 
 export default function StudentBadgesPage() {
+  const { t } = useTranslation();
   const { user } = useAuth();
 
   const { data: student } = useQuery({
@@ -75,21 +77,21 @@ export default function StudentBadgesPage() {
   const hasAGrade  = (results as any[]).some((r) => r.letter_grade === "A");
 
   const badges: BadgeDef[] = [
-    { id: "attendant", icon: Flame,    title: "Давомдор",        description: `Иштирок ≥ 90% (ҳозир: ${attPct}%)`,            earned: attPct >= 90,     accent: "nx-accent-amber",   badge: "nx-badge-amber"   },
-    { id: "perfect",   icon: Shield,   title: "Беайб",           description: "Ягон ғоибии бесабаб нест",                      earned: zeroAbsent,       accent: "nx-accent-cyan",    badge: "nx-badge-indigo"  },
-    { id: "excellent", icon: Star,     title: "Аъло",            description: `Миёнаи баҳо ≥ 85 (ҳозир: ${avgRating.toFixed(1)})`, earned: avgRating >= 85, accent: "nx-accent-amber",  badge: "nx-badge-amber"   },
-    { id: "rated",     icon: BookOpen, title: "Рейтингӣ",        description: "R1 ва R2 ҳарду дода шудаанд",                   earned: hasR1andR2,       accent: "nx-accent-emerald", badge: "nx-badge-emerald" },
-    { id: "quiz",      icon: Trophy,   title: "Тест-чемпион",    description: `3 ва зиёда тест гузашт (ҳозир: ${passedQuiz})`, earned: passedQuiz >= 3,  accent: "nx-accent-violet",  badge: "nx-badge-indigo"  },
-    { id: "exampass",  icon: Award,    title: "Имтиҳонгузар",    description: "Ҳадди аққал 1 имтиҳони ниҳоӣ гузашта",          earned: passedExams >= 1, accent: "nx-accent-cyan",    badge: "nx-badge-indigo"  },
-    { id: "agrade",    icon: Trophy,   title: "Донишҷӯи аъло",   description: "Баҳои A дар натиҷаи ниҳоӣ",                    earned: hasAGrade,        accent: "nx-accent-amber",   badge: "nx-badge-amber"   },
+    { id: "attendant", icon: Flame,    title: t('studentBadges.attendant'),   description: t('studentBadges.attendantDesc', { pct: attPct }),           earned: attPct >= 90,     accent: "nx-accent-amber",   badge: "nx-badge-amber"   },
+    { id: "perfect",   icon: Shield,   title: t('studentBadges.perfect'),     description: t('studentBadges.perfectDesc'),                              earned: zeroAbsent,       accent: "nx-accent-cyan",    badge: "nx-badge-indigo"  },
+    { id: "excellent", icon: Star,     title: t('studentBadges.excellent'),   description: t('studentBadges.excellentDesc', { avg: avgRating.toFixed(1) }), earned: avgRating >= 85, accent: "nx-accent-amber",  badge: "nx-badge-amber"   },
+    { id: "rated",     icon: BookOpen, title: t('studentBadges.rated'),       description: t('studentBadges.ratedDesc'),                                earned: hasR1andR2,       accent: "nx-accent-emerald", badge: "nx-badge-emerald" },
+    { id: "quiz",      icon: Trophy,   title: t('studentBadges.quizChamp'),   description: t('studentBadges.quizChampDesc', { count: passedQuiz }),     earned: passedQuiz >= 3,  accent: "nx-accent-violet",  badge: "nx-badge-indigo"  },
+    { id: "exampass",  icon: Award,    title: t('studentBadges.examPass'),    description: t('studentBadges.examPassDesc'),                             earned: passedExams >= 1, accent: "nx-accent-cyan",    badge: "nx-badge-indigo"  },
+    { id: "agrade",    icon: Trophy,   title: t('studentBadges.topStudent'),  description: t('studentBadges.topStudentDesc'),                           earned: hasAGrade,        accent: "nx-accent-amber",   badge: "nx-badge-amber"   },
   ];
   const earnedCount = badges.filter((b) => b.earned).length;
 
   const stats = [
-    { label: "ҲАМААШ",     value: badges.length,                  accent: "nx-accent-violet" },
-    { label: "ГИРИФТЕД",   value: earnedCount,                    accent: "nx-accent-amber"  },
-    { label: "БОҚИМОНДА",  value: badges.length - earnedCount,    accent: "nx-accent-rose"   },
-    { label: "ИШТИРОК",    value: `${attPct}%`,                   accent: attPct >= 90 ? "nx-accent-emerald" : "nx-accent-amber" },
+    { label: t('studentBadges.totalLabel'),     value: badges.length,               accent: "nx-accent-violet" },
+    { label: t('studentBadges.earnedLabel'),    value: earnedCount,                 accent: "nx-accent-amber"  },
+    { label: t('studentBadges.remainingLabel'), value: badges.length - earnedCount, accent: "nx-accent-rose"   },
+    { label: t('studentBadges.attendanceLabel'), value: `${attPct}%`,               accent: attPct >= 90 ? "nx-accent-emerald" : "nx-accent-amber" },
   ];
 
   return (
@@ -101,10 +103,10 @@ export default function StudentBadgesPage() {
         </div>
         <div>
           <p className="text-fluid-lg font-black tracking-tight" style={{ color: "hsl(var(--foreground))" }}>
-            Бадҷҳо ва Дастовардҳо
+            {t('studentBadges.title')}
           </p>
           <p className="text-[12px]" style={{ color: "hsl(var(--muted-foreground))" }}>
-            Дастовардҳо дар асоси омори воқеӣ
+            {t('studentBadges.subtitle')}
           </p>
         </div>
       </div>
@@ -125,7 +127,7 @@ export default function StudentBadgesPage() {
       {/* Badge grid */}
       <div className="nx-card p-5 nx-fade-up nx-fade-up-2">
         <div className="flex items-center justify-between mb-5">
-          <p className="nx-section-title">Бадҷҳои шумо</p>
+          <p className="nx-section-title">{t('studentBadges.sectionTitle')}</p>
           <span className="nx-badge nx-badge-amber">{earnedCount} / {badges.length}</span>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -153,7 +155,7 @@ export default function StudentBadgesPage() {
                       {b.title}
                     </p>
                     {b.earned && (
-                      <span className={cn("nx-badge text-[9px]", b.badge)}>ГИРИФТА</span>
+                      <span className={cn("nx-badge text-[9px]", b.badge)}>{t('studentBadges.earnedBadge')}</span>
                     )}
                   </div>
                   <p className="text-[11px] mt-0.5 leading-relaxed" style={{ color: "hsl(var(--nx-t3))" }}>

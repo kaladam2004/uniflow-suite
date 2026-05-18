@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
+import { useTranslation } from "react-i18next";
 import { SmartBadge } from "@/components/smart";
 import { BookOpen, Edit, Plus, Trash2, Search, Loader2, X, Info, GraduationCap, Layers } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -16,6 +17,7 @@ import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 
 export default function HodSubjectsPage() {
+  const { t } = useTranslation();
   const { roles } = useAuth();
   const qc = useQueryClient();
 
@@ -73,7 +75,7 @@ export default function HodSubjectsPage() {
   const getCredits = (s: any) => creditMap.get(s.id) ?? Number(s.credits) ?? 0;
 
   const saveSubject = async () => {
-    if (!form.name_tg) { toast.error("Номи фанро дохил кунед"); return; }
+    if (!form.name_tg) { toast.error(t('hodSubjectsPage.errNameRequired')); return; }
     try {
       setSaving(true);
       const creditsNum = parseInt(form.credits, 10);
@@ -88,11 +90,11 @@ export default function HodSubjectsPage() {
       if (editingSubject) {
         const { error } = await supabase.from("subjects").update(payload as any).eq("id", editingSubject.id);
         if (error) throw error;
-        toast.success("Фан навсозӣ шуд");
+        toast.success(t('hodSubjectsPage.toastUpdated'));
       } else {
         const { error } = await supabase.from("subjects").insert([payload] as any);
         if (error) throw error;
-        toast.success("Фан илова шуд");
+        toast.success(t('hodSubjectsPage.toastAdded'));
       }
       setOpen(false);
       qc.invalidateQueries({ queryKey: ["hod-subjects-page"] });
@@ -104,11 +106,11 @@ export default function HodSubjectsPage() {
   };
 
   const deleteSubject = async (id: string) => {
-    if (!confirm("Оё шумо мутмаинед, ки ин фанро хориҷ кардан мехоҳед?")) return;
+    if (!confirm(t('hodSubjectsPage.confirmDelete'))) return;
     try {
       const { error } = await supabase.from("subjects").update({ deleted_at: new Date().toISOString() } as any).eq("id", id);
       if (error) throw error;
-      toast.success("Фан хориҷ карда шуд");
+      toast.success(t('hodSubjectsPage.toastDeleted'));
       qc.invalidateQueries({ queryKey: ["hod-subjects-page"] });
     } catch (e: any) { toast.error(e.message); }
   };
@@ -143,17 +145,17 @@ export default function HodSubjectsPage() {
           <div className="space-y-2">
             <div className="premium-eyebrow">
               <BookOpen className="h-3 w-3 mr-1" />
-              Барномаи таълимӣ
+              {t('hodSubjectsPage.eyebrow')}
             </div>
-            <h1 className="premium-h1">Фанҳои кафедра</h1>
-            <p className="premium-subtitle">Идоракунии каталог ва мундариҷаи фанҳои таълимии кафедра.</p>
+            <h1 className="premium-h1">{t('hodSubjectsPage.title')}</h1>
+            <p className="premium-subtitle">{t('hodSubjectsPage.subtitle')}</p>
           </div>
 
           <div className="flex flex-wrap items-center gap-3 bg-white/50 backdrop-blur-md p-2 rounded-2xl border border-white/40 shadow-sm">
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-300" />
               <Input
-                placeholder="Ҷустуҷӯ..."
+                placeholder={t('hodSubjectsPage.searchPlaceholder')}
                 className="h-10 pl-10 w-[200px] bg-white/80 border-none focus-visible:ring-1 focus-visible:ring-indigo-300 transition-all rounded-xl font-bold text-xs"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
@@ -165,7 +167,7 @@ export default function HodSubjectsPage() {
               className="h-10 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white shadow-lg shadow-indigo-500/20 gap-2 font-black text-[10px] uppercase tracking-wider"
             >
               <Plus className="h-4 w-4" />
-              Фанни нав
+              {t('hodSubjectsPage.addBtn')}
             </Button>
           </div>
         </div>
@@ -173,9 +175,9 @@ export default function HodSubjectsPage() {
         {/* ── Summary Cards ── */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {[
-            { label: "Ҳамаи фанҳо", value: subjects.length, icon: Layers, color: "indigo" },
-            { label: "Ҷамъи кредит", value: totalCredits, icon: GraduationCap, color: "violet" },
-            { label: "Ҳатмӣ / Интихобӣ", value: `${mandatory.length} / ${elective.length}`, icon: BookOpen, color: "emerald" },
+            { label: t('hodSubjectsPage.statAll'), value: subjects.length, icon: Layers, color: "indigo" },
+            { label: t('hodSubjectsPage.statCredits'), value: totalCredits, icon: GraduationCap, color: "violet" },
+            { label: t('hodSubjectsPage.statTypes'), value: `${mandatory.length} / ${elective.length}`, icon: BookOpen, color: "emerald" },
           ].map((stat, i) => (
             <motion.div
               key={stat.label}
@@ -209,8 +211,8 @@ export default function HodSubjectsPage() {
                 <BookOpen className="h-4 w-4" />
               </div>
               <div>
-                <h3 className="text-base font-black text-slate-900 leading-none">Каталоги фанҳо</h3>
-                <p className="text-[10px] font-bold text-slate-400 mt-0.5 uppercase tracking-widest">{filtered.length} фан</p>
+                <h3 className="text-base font-black text-slate-900 leading-none">{t('hodSubjectsPage.catalogTitle')}</h3>
+                <p className="text-[10px] font-bold text-slate-400 mt-0.5 uppercase tracking-widest">{t('hodSubjectsPage.catalogCount', { n: filtered.length })}</p>
               </div>
             </div>
             <SmartBadge variant="indigo" className="px-3 py-1 font-black text-[9px] uppercase tracking-wider">Department Catalog</SmartBadge>
@@ -220,11 +222,11 @@ export default function HodSubjectsPage() {
             <table className="w-full text-left border-collapse">
               <thead className="bg-slate-50/50">
                 <tr>
-                  <th className="px-6 py-4 font-black text-[9px] uppercase tracking-widest text-slate-400">Фан</th>
-                  <th className="px-6 py-4 font-black text-[9px] uppercase tracking-widest text-slate-400">Код</th>
-                  <th className="px-6 py-4 font-black text-[9px] uppercase tracking-widest text-slate-400 text-center">Кредит</th>
-                  <th className="px-6 py-4 font-black text-[9px] uppercase tracking-widest text-slate-400">Намуд</th>
-                  <th className="px-6 py-4 font-black text-[9px] uppercase tracking-widest text-slate-400 text-right">Амал</th>
+                  <th className="px-6 py-4 font-black text-[9px] uppercase tracking-widest text-slate-400">{t('hodSubjectsPage.colSubject')}</th>
+                  <th className="px-6 py-4 font-black text-[9px] uppercase tracking-widest text-slate-400">{t('hodSubjectsPage.colCode')}</th>
+                  <th className="px-6 py-4 font-black text-[9px] uppercase tracking-widest text-slate-400 text-center">{t('hodSubjectsPage.colCredits')}</th>
+                  <th className="px-6 py-4 font-black text-[9px] uppercase tracking-widest text-slate-400">{t('hodSubjectsPage.colType')}</th>
+                  <th className="px-6 py-4 font-black text-[9px] uppercase tracking-widest text-slate-400 text-right">{t('hodSubjectsPage.colActions')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-50">
@@ -243,7 +245,7 @@ export default function HodSubjectsPage() {
                     <td colSpan={5} className="px-6 py-20 text-center">
                       <div className="flex flex-col items-center gap-4 opacity-40">
                         <BookOpen className="h-12 w-12 text-slate-300" />
-                        <p className="text-slate-400 font-bold text-sm">Фанҳо ёфт нашуданд</p>
+                        <p className="text-slate-400 font-bold text-sm">{t('hodSubjectsPage.emptyState')}</p>
                       </div>
                     </td>
                   </tr>
@@ -271,7 +273,7 @@ export default function HodSubjectsPage() {
                           variant={s.subject_type === "mandatory" ? "info" : "neutral"}
                           className="px-2 py-0.5 font-black text-[8px] uppercase tracking-wider"
                         >
-                          {s.subject_type === "mandatory" ? "Ҳатмӣ" : "Интихобӣ"}
+                          {s.subject_type === "mandatory" ? t('hodSubjectsPage.typeMandatory') : t('hodSubjectsPage.typeElective')}
                         </SmartBadge>
                       </td>
                       <td className="px-6 py-4 text-right">
@@ -309,9 +311,9 @@ export default function HodSubjectsPage() {
               </div>
               <div>
                 <DialogTitle className="text-base font-black text-white tracking-tight">
-                  {editingSubject ? "Таҳрири фан" : "Фанни нав"}
+                  {editingSubject ? t('hodSubjectsPage.dialogEditTitle') : t('hodSubjectsPage.dialogAddTitle')}
                 </DialogTitle>
-                <p className="text-[10px] text-indigo-200 font-bold uppercase tracking-widest mt-0.5">Каталоги таълимӣ</p>
+                <p className="text-[10px] text-indigo-200 font-bold uppercase tracking-widest mt-0.5">{t('hodSubjectsPage.dialogSubtitle')}</p>
               </div>
             </div>
             <Button variant="ghost" size="icon" onClick={() => setOpen(false)} className="rounded-full h-8 w-8 text-white hover:bg-white/10">
@@ -322,7 +324,7 @@ export default function HodSubjectsPage() {
           <div className="p-6 space-y-5">
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-slate-500">Код</Label>
+                <Label className="text-[10px] font-black uppercase tracking-widest text-slate-500">{t('hodSubjectsPage.labelCode')}</Label>
                 <Input
                   value={form.code}
                   onChange={(e) => setForm({ ...form, code: e.target.value })}
@@ -331,7 +333,7 @@ export default function HodSubjectsPage() {
                 />
               </div>
               <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-slate-500">Кредит</Label>
+                <Label className="text-[10px] font-black uppercase tracking-widest text-slate-500">{t('hodSubjectsPage.labelCredits')}</Label>
                 <Input
                   type="number"
                   value={form.credits}
@@ -342,7 +344,7 @@ export default function HodSubjectsPage() {
             </div>
 
             <div className="space-y-2">
-              <Label className="text-[10px] font-black uppercase tracking-widest text-slate-500">Номи фан (Тоҷикӣ) *</Label>
+              <Label className="text-[10px] font-black uppercase tracking-widest text-slate-500">{t('hodSubjectsPage.labelNameTg')}</Label>
               <Input
                 value={form.name_tg}
                 onChange={(e) => setForm({ ...form, name_tg: e.target.value })}
@@ -352,7 +354,7 @@ export default function HodSubjectsPage() {
             </div>
 
             <div className="space-y-2">
-              <Label className="text-[10px] font-black uppercase tracking-widest text-slate-500">Номи фан (Русӣ)</Label>
+              <Label className="text-[10px] font-black uppercase tracking-widest text-slate-500">{t('hodSubjectsPage.labelNameRu')}</Label>
               <Input
                 value={form.name_ru}
                 onChange={(e) => setForm({ ...form, name_ru: e.target.value })}
@@ -362,14 +364,14 @@ export default function HodSubjectsPage() {
             </div>
 
             <div className="space-y-2">
-              <Label className="text-[10px] font-black uppercase tracking-widest text-slate-500">Намуди фан</Label>
+              <Label className="text-[10px] font-black uppercase tracking-widest text-slate-500">{t('hodSubjectsPage.labelType')}</Label>
               <Select value={form.subject_type} onValueChange={(v) => setForm({ ...form, subject_type: v })}>
                 <SelectTrigger className="h-11 rounded-xl bg-slate-50 border-slate-200 font-bold text-xs">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent className="rounded-xl shadow-2xl">
-                  <SelectItem value="mandatory">Ҳатмӣ (Mandatory)</SelectItem>
-                  <SelectItem value="elective">Интихобӣ (Elective)</SelectItem>
+                  <SelectItem value="mandatory">{t('hodSubjectsPage.optMandatory')}</SelectItem>
+                  <SelectItem value="elective">{t('hodSubjectsPage.optElective')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -377,21 +379,21 @@ export default function HodSubjectsPage() {
             <div className="p-3 bg-indigo-50 rounded-xl border border-indigo-100 flex gap-2">
               <Info className="h-4 w-4 text-indigo-400 shrink-0 mt-0.5" />
               <p className="text-[10px] text-indigo-700 leading-relaxed font-medium">
-                Тағйир додани маълумоти фан метавонад ба ҷадвал ва нақшаҳои таълимӣ таъсир расонад.
+                {t('hodSubjectsPage.infoHint')}
               </p>
             </div>
           </div>
 
           <DialogFooter className="px-6 py-4 bg-slate-50 border-t border-slate-100 flex items-center gap-3 sm:justify-end">
             <Button variant="outline" onClick={() => setOpen(false)} className="h-10 px-5 rounded-xl font-black text-xs">
-              Бекор
+              {t('hodSubjectsPage.cancelBtn')}
             </Button>
             <Button
               onClick={saveSubject}
               disabled={saving}
               className="h-10 px-6 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white shadow-lg shadow-indigo-500/20 font-black text-xs gap-2"
             >
-              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : "Сабт кардан"}
+              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : t('hodSubjectsPage.saveBtn')}
             </Button>
           </DialogFooter>
         </DialogContent>

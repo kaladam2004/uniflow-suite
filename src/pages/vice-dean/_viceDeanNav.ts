@@ -20,23 +20,23 @@ import {
 import type { SmartSidebarItem } from "@/components/smart";
 
 export const VICE_DEAN_NAV: SmartSidebarItem[] = [
-  { to: "/vice-dean", label: "Панели муовин", icon: LayoutDashboard, end: true, group: "Асосӣ" },
+  { to: "/vice-dean", label: "Панели муовин", labelRu: "Панель зам. декана", icon: LayoutDashboard, end: true, group: "Асосӣ", groupRu: "Главное" },
 
-  { to: "/vice-dean/departments", label: "Кафедраҳо", icon: Building2, group: "Ҷадвал" },
-  { to: "/vice-dean/schedule", label: "Ҷадвали дарсӣ", icon: CalendarDays, group: "Ҷадвал" },
-  { to: "/vice-dean/ai-schedule", label: "AI Генератори ҷадвал", icon: Wand2, group: "Ҷадвал" },
-  { to: "/vice-dean/calendar", label: "Тақвими таълим", icon: CalendarDays, group: "Ҷадвал" },
-  { to: "/vice-dean/curriculum", label: "Нақшаи таълимӣ", icon: ClipboardList, group: "Ҷадвал" },
-  { to: "/vice-dean/exams", label: "Ҷадвали имтиҳонҳо", icon: GraduationCap, group: "Ҷадвал" },
+  { to: "/vice-dean/departments", label: "Кафедраҳо", labelRu: "Кафедры", icon: Building2, group: "Ҷадвал", groupRu: "Расписание" },
+  { to: "/vice-dean/schedule", label: "Ҷадвали дарсӣ", labelRu: "Расписание", icon: CalendarDays, group: "Ҷадвал", groupRu: "Расписание" },
+  { to: "/vice-dean/ai-schedule", label: "AI Генератори ҷадвал", labelRu: "AI Генератор расписания", icon: Wand2, group: "Ҷадвал", groupRu: "Расписание" },
+  { to: "/vice-dean/calendar", label: "Тақвими таълим", labelRu: "Учебный календарь", icon: CalendarDays, group: "Ҷадвал", groupRu: "Расписание" },
+  { to: "/vice-dean/curriculum", label: "Нақшаи таълимӣ", labelRu: "Учебный план", icon: ClipboardList, group: "Ҷадвал", groupRu: "Расписание" },
+  { to: "/vice-dean/exams", label: "Ҷадвали имтиҳонҳо", labelRu: "Расписание экзаменов", icon: GraduationCap, group: "Ҷадвал", groupRu: "Расписание" },
 
-  { to: "/vice-dean/groups", label: "Гурӯҳҳо", icon: Users2, group: "Донишҷӯён" },
-  { to: "/vice-dean/students", label: "Донишҷӯён", icon: GraduationCap, group: "Донишҷӯён" },
-  { to: "/vice-dean/attendance", label: "Иштирок", icon: CalendarCheck, group: "Донишҷӯён" },
-  { to: "/vice-dean/blocked", label: "Донишҷӯёни дар хатар", icon: ShieldAlert, group: "Донишҷӯён" },
-  { to: "/vice-dean/performance", label: "Натиҷаҳои таҳсил", icon: TrendingUp, group: "Донишҷӯён" },
+  { to: "/vice-dean/groups", label: "Гурӯҳҳо", labelRu: "Группы", icon: Users2, group: "Донишҷӯён", groupRu: "Студенты" },
+  { to: "/vice-dean/students", label: "Донишҷӯён", labelRu: "Студенты", icon: GraduationCap, group: "Донишҷӯён", groupRu: "Студенты" },
+  { to: "/vice-dean/attendance", label: "Иштирок", labelRu: "Посещаемость", icon: CalendarCheck, group: "Донишҷӯён", groupRu: "Студенты" },
+  { to: "/vice-dean/blocked", label: "Донишҷӯёни дар хатар", labelRu: "Студенты в риске", icon: ShieldAlert, group: "Донишҷӯён", groupRu: "Студенты" },
+  { to: "/vice-dean/performance", label: "Натиҷаҳои таҳсил", labelRu: "Успеваемость", icon: TrendingUp, group: "Донишҷӯён", groupRu: "Студенты" },
 
-  { to: "/vice-dean/contracts", label: "Шартномаҳо", icon: Receipt, group: "Тасдиқҳо" },
+  { to: "/vice-dean/contracts", label: "Шартномаҳо", labelRu: "Договоры", icon: Receipt, group: "Тасдиқҳо", groupRu: "Утверждения" },
 
-  { to: "/vice-dean/teachers", label: "Кадрҳои факултет", icon: BookOpen, group: "Иловагӣ" },
-  { to: "/vice-dean/reports", label: "Гузоришҳо", icon: FileText, group: "Иловагӣ" },
+  { to: "/vice-dean/teachers", label: "Кадрҳои факултет", labelRu: "Кадры факультета", icon: BookOpen, group: "Иловагӣ", groupRu: "Дополнительно" },
+  { to: "/vice-dean/reports", label: "Гузоришҳо", labelRu: "Отчёты", icon: FileText, group: "Иловагӣ", groupRu: "Дополнительно" },
 ];

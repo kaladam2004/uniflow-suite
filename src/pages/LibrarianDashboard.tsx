@@ -12,9 +12,11 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "react-i18next";
 
 export default function LibrarianDashboard() {
   const navigate = useNavigate();
+  const { t } = useTranslation();
 
   const { data: stats, isLoading } = useQuery({
     queryKey: ["librarian-overview-premium"],
@@ -73,10 +75,10 @@ export default function LibrarianDashboard() {
   });
 
   const mainStats = [
-    { label: "ҲАМАИ КИТОБҲО", value: stats?.totalBooks ?? 0, icon: BookMarked, color: "blue", sub: "Каталог" },
-    { label: "ЗЕРКАШӢ (30р)", value: stats?.downloads30 ?? 0, icon: Download, color: "violet", sub: "Зеркашӣ" },
-    { label: "ХОНАНДАГОН", value: stats?.uniqueReaders ?? 0, icon: Users, color: "emerald", sub: "Фаъол" },
-    { label: "ФИРИСТОДАҲО", value: stats?.pendingSubs ?? 0, icon: Inbox, color: "rose", sub: "Интизор" },
+    { label: t('librarian.statBooks'), value: stats?.totalBooks ?? 0, icon: BookMarked, color: "blue", sub: t('librarian.statBooksSub') },
+    { label: t('librarian.statDownloads'), value: stats?.downloads30 ?? 0, icon: Download, color: "violet", sub: t('librarian.statDownloadsSub') },
+    { label: t('librarian.statReaders'), value: stats?.uniqueReaders ?? 0, icon: Users, color: "emerald", sub: t('librarian.statReadersSub') },
+    { label: t('librarian.statSubmissions'), value: stats?.pendingSubs ?? 0, icon: Inbox, color: "rose", sub: t('librarian.statSubmissionsSub') },
   ];
 
   return (
@@ -86,14 +88,14 @@ export default function LibrarianDashboard() {
         <div className="space-y-3">
           <div className="flex items-center gap-3">
              <div className="h-1 w-10 bg-primary rounded-full" />
-             <span className="text-[10px] font-black text-primary uppercase tracking-[0.4em]">Digital Library Control</span>
+             <span className="text-[10px] font-black text-primary uppercase tracking-[0.4em]">{t('librarian.portal')}</span>
           </div>
           <h1 className="text-4xl lg:text-5xl font-black text-slate-900 tracking-tight leading-none">
-            Китобхонаи рақамӣ
+            {t('librarian.title')}
           </h1>
           <div className="flex items-center gap-3 text-slate-400 font-bold text-lg">
-             <span className="px-3 py-1 bg-slate-100 rounded-lg text-slate-600 text-xs font-black uppercase tracking-widest">Аналитика</span>
-             <span className="truncate max-w-[400px]">Идоракунии фонди адабиёт</span>
+             <span className="px-3 py-1 bg-slate-100 rounded-lg text-slate-600 text-xs font-black uppercase tracking-widest">{t('librarian.analytics')}</span>
+             <span className="truncate max-w-[400px]">{t('librarian.subtitle')}</span>
           </div>
         </div>
 
@@ -101,7 +103,7 @@ export default function LibrarianDashboard() {
            <Button asChild className="h-14 px-8 rounded-2xl premium-shadow font-black gap-3 text-sm">
              <Link to="/librarian/catalog">
                 <BookMarked className="h-5 w-5" />
-                КАТАЛОГИ КИТОБҲО
+                {t('librarian.catalogBtn')}
              </Link>
            </Button>
         </div>
@@ -147,19 +149,19 @@ export default function LibrarianDashboard() {
                    <div className="w-10 h-10 rounded-xl bg-primary text-white flex items-center justify-center shadow-lg shadow-primary/20">
                       <TrendingUp className="h-5 w-5" />
                    </div>
-                   <h3 className="text-xl font-black tracking-tight">Топ-5 китоби сербоздид</h3>
+                   <h3 className="text-xl font-black tracking-tight">{t('librarian.topBooks')}</h3>
                 </div>
                 <Button variant="ghost" asChild className="font-black text-xs uppercase tracking-widest text-primary hover:bg-primary/5 px-6 rounded-xl">
-                   <Link to="/librarian/reports">Гузоришҳо <ChevronRight className="ml-2 h-4 w-4" /></Link>
+                   <Link to="/librarian/reports">{t('librarian.reports')} <ChevronRight className="ml-2 h-4 w-4" /></Link>
                 </Button>
              </div>
              <div className="overflow-x-auto">
                 <table className="w-full">
                    <thead>
                       <tr className="bg-slate-50/50">
-                         <th className="py-5 px-8 text-left text-[10px] font-black uppercase tracking-widest text-slate-400">Китоб / Муаллиф</th>
-                         <th className="py-5 text-center text-[10px] font-black uppercase tracking-widest text-slate-400">Забон</th>
-                         <th className="py-5 px-8 text-right text-[10px] font-black uppercase tracking-widest text-slate-400">Зеркашӣ</th>
+                         <th className="py-5 px-8 text-left text-[10px] font-black uppercase tracking-widest text-slate-400">{t('librarian.tableBook')}</th>
+                         <th className="py-5 text-center text-[10px] font-black uppercase tracking-widest text-slate-400">{t('librarian.tableLanguage')}</th>
+                         <th className="py-5 px-8 text-right text-[10px] font-black uppercase tracking-widest text-slate-400">{t('librarian.tableDownloads')}</th>
                       </tr>
                    </thead>
                    <tbody className="divide-y divide-slate-50">
@@ -195,12 +197,12 @@ export default function LibrarianDashboard() {
                       <div className="p-3 bg-white/10 rounded-2xl">
                          <Target className="h-6 w-6 text-primary" />
                       </div>
-                      <h4 className="text-xl font-black">AI Catalog AI</h4>
+                      <h4 className="text-xl font-black">{t('librarian.aiCatalogTitle')}</h4>
                    </div>
                    <p className="text-white/60 text-sm leading-relaxed">
-                      AI метавонад китобҳои навро ба таври худкор категориябандӣ кунад.
+                      {t('librarian.aiCatalogDesc')}
                    </p>
-                   <Button variant="outline" className="w-full border-white/10 hover:bg-white/10 text-white font-black rounded-xl">БИНЕД</Button>
+                   <Button variant="outline" className="w-full border-white/10 hover:bg-white/10 text-white font-black rounded-xl">{t('librarian.viewBtn')}</Button>
                 </div>
              </PremiumCard>
 
@@ -211,12 +213,12 @@ export default function LibrarianDashboard() {
                       <div className="p-3 bg-white/10 rounded-2xl">
                          <Sparkles className="h-6 w-6 text-white" />
                       </div>
-                      <h4 className="text-xl font-black">Инсайҳо</h4>
+                      <h4 className="text-xl font-black">{t('librarian.insightsTitle')}</h4>
                    </div>
                    <p className="text-white/80 text-sm leading-relaxed">
-                      Дар 30 рӯзи охир талабот ба адабиёти техникӣ 24% афзоиш ёфт.
+                      {t('librarian.insightsDesc')}
                    </p>
-                   <Button className="w-full bg-white text-primary hover:bg-white/90 font-black rounded-xl">ТАҲЛИЛ</Button>
+                   <Button className="w-full bg-white text-primary hover:bg-white/90 font-black rounded-xl">{t('librarian.analysisBtn')}</Button>
                 </div>
              </PremiumCard>
           </div>
@@ -229,21 +231,21 @@ export default function LibrarianDashboard() {
                  <div className="w-10 h-10 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center">
                     <Zap className="h-5 w-5" />
                  </div>
-                 <h3 className="text-xl font-black tracking-tight">Амалҳо</h3>
+                 <h3 className="text-xl font-black tracking-tight">{t('librarian.quickActions')}</h3>
               </div>
               <div className="space-y-3">
-                 <QuickLink label="Каталоги китобҳо" icon={BookMarked} href="/librarian/catalog" color="blue" />
-                 <QuickLink label="Фиристодаҳои нав" icon={Inbox} href="/librarian/submissions" color="violet" />
-                 <QuickLink label="Зеркашиҳо" icon={Download} href="/librarian/loans" color="emerald" />
-                 <QuickLink label="Хонандагон" icon={Users} href="/librarian/readers" color="rose" />
-                 <QuickLink label="Гузоришҳо" icon={TrendingUp} href="/librarian/reports" color="amber" />
-                 <QuickLink label="Танзимот" icon={History} href="/librarian/settings" color="slate" />
+                 <QuickLink label={t('librarian.catalogLink')} icon={BookMarked} href="/librarian/catalog" color="blue" />
+                 <QuickLink label={t('librarian.submissionsLink')} icon={Inbox} href="/librarian/submissions" color="violet" />
+                 <QuickLink label={t('librarian.downloadsLink')} icon={Download} href="/librarian/loans" color="emerald" />
+                 <QuickLink label={t('librarian.readersLink')} icon={Users} href="/librarian/readers" color="rose" />
+                 <QuickLink label={t('librarian.reportsLink')} icon={TrendingUp} href="/librarian/reports" color="amber" />
+                 <QuickLink label={t('librarian.settingsLink')} icon={History} href="/librarian/settings" color="slate" />
               </div>
            </PremiumCard>
 
            <PremiumCard className="p-8 border-none shadow-2xl bg-gradient-to-br from-indigo-50 to-white">
               <div className="flex items-center justify-between mb-6">
-                 <h4 className="font-black text-slate-900">Зеркашиҳо</h4>
+                 <h4 className="font-black text-slate-900">{t('librarian.recentDownloads')}</h4>
                  <Badge className="bg-primary text-white rounded-lg font-black">{recentDownloads.length}</Badge>
               </div>
               <div className="space-y-4">
@@ -267,7 +269,7 @@ export default function LibrarianDashboard() {
                  )}
               </div>
               <Button variant="ghost" className="w-full mt-6 font-black text-xs uppercase tracking-widest text-slate-400 hover:text-primary" onClick={() => navigate("/librarian/readers")}>
-                 ҲАМАИ ЗЕРКАШИҲО
+                 {t('librarian.allDownloads')}
               </Button>
            </PremiumCard>
         </div>
@@ -278,7 +280,7 @@ export default function LibrarianDashboard() {
 
 function QuickLink({ label, icon: Icon, href, color }: any) {
   return (
-    <Link 
+    <Link
       to={href}
       className="w-full flex items-center justify-between p-4 rounded-2xl bg-slate-50 hover:bg-white hover:shadow-xl hover:shadow-slate-200/50 transition-all group border border-transparent hover:border-slate-100"
     >
