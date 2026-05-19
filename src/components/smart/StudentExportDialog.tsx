@@ -96,8 +96,9 @@ export function StudentExportDialog({ isOpen, onClose, facultyId }: StudentExpor
           profile:profiles(first_name, last_name, middle_name, phone, email, gender, birth_date),
           group:groups(id, name)
         `)
-        .eq("faculty_id", facultyId)
         .is("deleted_at", null);
+
+      if (facultyId) query = query.eq("faculty_id", facultyId);
 
       if (courseFilter !== "all") query = query.eq("course", parseInt(courseFilter));
       if (groupId !== "all") query = query.eq("group_id", groupId);
