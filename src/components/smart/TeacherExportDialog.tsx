@@ -50,14 +50,15 @@ export function TeacherExportDialog({ isOpen, onClose, facultyId }: TeacherExpor
   // Fetch departments for filters
   const { data: departments = [] } = useQuery({
     queryKey: ["faculty-departments-for-export", facultyId],
-    enabled: !!facultyId && isOpen,
+    enabled: isOpen,
     queryFn: async () => {
-      const { data } = await supabase
+      let query = supabase
         .from("departments")
         .select("id, name_tg")
-        .eq("faculty_id", facultyId)
         .is("deleted_at", null)
         .order("name_tg");
+      if (facultyId) query = query.eq("faculty_id", facultyId);
+      const { data } = await query;
       return data || [];
     }
   });
