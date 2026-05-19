@@ -57,15 +57,15 @@ export function StudentExportDialog({ isOpen, onClose, facultyId }: StudentExpor
   // Fetch groups for filters
   const { data: groups = [] } = useQuery({
     queryKey: ["faculty-groups-for-student-export", facultyId, courseFilter],
-    enabled: !!facultyId && isOpen,
+    enabled: isOpen,
     queryFn: async () => {
       let query = supabase
         .from("groups")
         .select("id, name, course")
-        .eq("faculty_id", facultyId)
         .is("deleted_at", null)
         .order("name");
-      
+
+      if (facultyId) query = query.eq("faculty_id", facultyId);
       if (courseFilter !== "all") {
         query = query.eq("course", parseInt(courseFilter));
       }
