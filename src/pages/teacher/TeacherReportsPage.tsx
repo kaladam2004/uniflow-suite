@@ -100,18 +100,31 @@ export default function TeacherReportsPage() {
       toast.error("Хатогӣ ҳангоми содирот");
     }
   };
+
+  return (
+    <div className="space-y-10 pb-20 animate-in fade-in duration-700">
       {/* Header */}
-      <div className="space-y-3">
-        <div className="flex items-center gap-3">
-          <div className="h-1 w-10 bg-primary rounded-full" />
-          <span className="text-[10px] font-black text-primary uppercase tracking-[0.4em]">
-            Омӯзгор {semester ? `· ${semesterLabel}` : ""}
-          </span>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="space-y-3">
+          <div className="flex items-center gap-3">
+            <div className="h-1 w-10 bg-primary rounded-full" />
+            <span className="text-[10px] font-black text-primary uppercase tracking-[0.4em]">
+              Омӯзгор {semester ? `· ${semesterLabel}` : ""}
+            </span>
+          </div>
+          <h1 className="text-4xl lg:text-5xl font-black text-slate-900 tracking-tight leading-none">
+            Гузоришҳои таълимӣ
+          </h1>
+          <p className="text-slate-400 font-bold text-lg">Фанҳо ва гурӯҳҳои ҷорӣ</p>
         </div>
-        <h1 className="text-4xl lg:text-5xl font-black text-slate-900 tracking-tight leading-none">
-          Гузоришҳои таълимӣ
-        </h1>
-        <p className="text-slate-400 font-bold text-lg">Фанҳо ва гурӯҳҳои ҷорӣ</p>
+        <Button
+          onClick={handleExport}
+          disabled={isLoading || loads.length === 0}
+          className="h-11 px-6 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs uppercase tracking-widest gap-2 shadow-lg shadow-emerald-100"
+        >
+          <FileSpreadsheet className="h-4 w-4" />
+          Содирот ба Excel
+        </Button>
       </div>
 
       {/* Stats */}
