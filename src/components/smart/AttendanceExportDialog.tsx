@@ -20,7 +20,8 @@ import { cn } from "@/lib/utils";
 interface AttendanceExportDialogProps {
   isOpen: boolean;
   onClose: () => void;
-  facultyId: string;
+  /** Pass null for university-wide (Rector) export */
+  facultyId: string | null;
 }
 
 export function AttendanceExportDialog({ isOpen, onClose, facultyId }: AttendanceExportDialogProps) {
