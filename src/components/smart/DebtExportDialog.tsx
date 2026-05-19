@@ -68,7 +68,7 @@ export function DebtExportDialog({ isOpen, onClose, facultyId }: DebtExportDialo
           amount, paid_amount, balance_amount,
           student:students!inner(
             course, faculty_id,
-            profile:profiles(first_name, last_name, phone),
+            profile:profiles!students_profile_fkey(first_name, last_name, phone),
             group:groups(name)
           )
         `)
@@ -77,16 +77,27 @@ export function DebtExportDialog({ isOpen, onClose, facultyId }: DebtExportDialo
       if (facultyId) query = query.eq("student.faculty_id", facultyId);
 
       if (courseFilter !== "all") query = query.eq("student.course", parseInt(courseFilter));
-      
-      if (search) {
-        query = query.or(`student.profile.last_name.ilike.%${search}%, student.profile.first_name.ilike.%${search}%`);
-      }
 
       const { data: rawData, error } = await query;
       if (error) throw error;
 
+      // Apply search filter client-side (doubly-nested PostgREST .or() is unreliable)
+      const filtered = search
+        ? (rawData ?? []).filter((item: any) => {
+            const q = search.toLowerCase();
+            const last = (item.student?.profile?.last_name ?? "").toLowerCase();
+            const first = (item.student?.profile?.first_name ?? "").toLowerCase();
+            return last.includes(q) || first.includes(q);
+          })
+        : (rawData ?? []);
+
+      if (!filtered.length) {
+        toast.error("Маълумот барои содирот ёфт нашуд");
+        return;
+      }
+
       // Transform data
-      const exportData = (rawData ?? []).map(item => {
+      const exportData = filtered.map((item: any) => {
         const row: any = {};
         DEFAULT_COLUMNS.forEach(col => {
           if (selectedKeys.includes(col.key)) {
@@ -98,9 +109,9 @@ export function DebtExportDialog({ isOpen, onClose, facultyId }: DebtExportDialo
       });
 
       const ws = XLSX.utils.json_to_sheet(exportData);
+      ws["!cols"] = [{ wch: 18 }, { wch: 16 }, { wch: 14 }, { wch: 8 }, { wch: 16 }, { wch: 16 }, { wch: 14 }, { wch: 16 }];
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, "Қарздорон");
-      
       XLSX.writeFile(wb, `ruyxati_qarzdoron_${new Date().getTime()}.xlsx`);
       toast.success("Рӯйхати қарздорон омода шуд");
       onClose();

@@ -17,7 +17,7 @@ import {
   SelectTrigger, 
   SelectValue 
 } from "@/components/ui/select";
-import { FileSpreadsheet, Download, Loader2, Users, Filter, BookOpen, Search, Building2 } from "lucide-react";
+import { FileSpreadsheet, Download, Loader2, Filter, BookOpen, Search } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -29,13 +29,12 @@ interface TeacherExportDialogProps {
 }
 
 const DEFAULT_COLUMNS = [
-  { key: "profile.last_name", label: "Фамилия" },
-  { key: "profile.first_name", label: "Ном" },
+  { key: "profile.last_name",   label: "Фамилия" },
+  { key: "profile.first_name",  label: "Ном" },
   { key: "profile.middle_name", label: "Номи падар" },
-  { key: "department.name_tg", label: "Кафедра" },
-  { key: "profile.phone", label: "Телефон" },
-  { key: "profile.email", label: "Email" },
-  { key: "profile.gender", label: "Ҷинс" },
+  { key: "department.name_tg",  label: "Кафедра" },
+  { key: "profile.phone",       label: "Телефон" },
+  { key: "profile.email",       label: "Email" },
 ];
 
 export function TeacherExportDialog({ isOpen, onClose, facultyId }: TeacherExportDialogProps) {
@@ -44,7 +43,6 @@ export function TeacherExportDialog({ isOpen, onClose, facultyId }: TeacherExpor
 
   // Filters state
   const [departmentId, setDepartmentId] = useState<string>("all");
-  const [genderFilter, setGenderFilter] = useState<string>("all");
   const [search, setSearch] = useState("");
 
   // Fetch departments for filters
@@ -81,7 +79,7 @@ export function TeacherExportDialog({ isOpen, onClose, facultyId }: TeacherExpor
         .from("user_roles")
         .select(`
           id,
-          profile:profiles(first_name, last_name, middle_name, phone, email, gender),
+          profile:profiles!user_roles_user_id_fkey(first_name, last_name, middle_name, phone, email),
           department:departments(id, name_tg)
         `)
         .eq("role", "teacher")
@@ -90,17 +88,27 @@ export function TeacherExportDialog({ isOpen, onClose, facultyId }: TeacherExpor
       if (facultyId) query = query.eq("faculty_id", facultyId);
 
       if (departmentId !== "all") query = query.eq("department_id", departmentId);
-      if (genderFilter !== "all") query = query.eq("profile.gender", genderFilter);
-      
-      if (search) {
-        query = query.or(`profile.last_name.ilike.%${search}%, profile.first_name.ilike.%${search}%`);
-      }
 
       const { data: rawData, error } = await query;
       if (error) throw error;
 
+      // Apply search filter client-side
+      const filtered = search
+        ? (rawData ?? []).filter((item: any) => {
+            const q = search.toLowerCase();
+            const last = (item.profile?.last_name ?? "").toLowerCase();
+            const first = (item.profile?.first_name ?? "").toLowerCase();
+            return last.includes(q) || first.includes(q);
+          })
+        : (rawData ?? []);
+
+      if (!filtered.length) {
+        toast.error("Маълумот барои содирот ёфт нашуд");
+        return;
+      }
+
       // Transform data based on selected columns
-      const exportData = (rawData ?? []).map(item => {
+      const exportData = filtered.map((item: any) => {
         const row: any = {};
         DEFAULT_COLUMNS.forEach(col => {
           if (selectedKeys.includes(col.key)) {
@@ -117,9 +125,9 @@ export function TeacherExportDialog({ isOpen, onClose, facultyId }: TeacherExpor
       });
 
       const ws = XLSX.utils.json_to_sheet(exportData);
+      ws["!cols"] = [{ wch: 18 }, { wch: 16 }, { wch: 18 }, { wch: 28 }, { wch: 16 }, { wch: 24 }, { wch: 8 }];
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, "Омӯзгорон");
-      
       XLSX.writeFile(wb, `ruyxati_omuzgoron_${new Date().getTime()}.xlsx`);
       toast.success("Рӯйхати омӯзгорон омода шуд");
       onClose();
@@ -166,20 +174,6 @@ export function TeacherExportDialog({ isOpen, onClose, facultyId }: TeacherExpor
                       <SelectContent className="rounded-xl shadow-2xl max-h-[250px]">
                          <SelectItem value="all">Ҳама кафедраҳо</SelectItem>
                          {departments.map(d => <SelectItem key={d.id} value={d.id}>{d.name_tg}</SelectItem>)}
-                      </SelectContent>
-                   </Select>
-                </div>
-
-                <div className="space-y-1.5">
-                   <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Ҷинс</Label>
-                   <Select value={genderFilter} onValueChange={setGenderFilter}>
-                      <SelectTrigger className="h-11 rounded-xl bg-white border-slate-100 shadow-sm focus:ring-indigo-500/20">
-                         <SelectValue placeholder="Ҳама" />
-                      </SelectTrigger>
-                      <SelectContent className="rounded-xl shadow-2xl">
-                         <SelectItem value="all">Ҳама</SelectItem>
-                         <SelectItem value="male">Мард</SelectItem>
-                         <SelectItem value="female">Зан</SelectItem>
                       </SelectContent>
                    </Select>
                 </div>

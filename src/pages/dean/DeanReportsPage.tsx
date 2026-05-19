@@ -11,7 +11,6 @@ import {
   ChevronRight, BarChart3, PieChart,
   ArrowUpRight, Target, Activity, ShieldCheck, CalendarDays
 } from "lucide-react";
-import { ExcelExportDialog } from "@/components/smart/ExcelExportDialog";
 import { StudentExportDialog } from "@/components/smart/StudentExportDialog";
 import { TeacherExportDialog } from "@/components/smart/TeacherExportDialog";
 import { DebtExportDialog } from "@/components/smart/DebtExportDialog";

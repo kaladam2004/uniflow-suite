@@ -29,18 +29,18 @@ interface StudentExportDialogProps {
 }
 
 const DEFAULT_COLUMNS = [
-  { key: "id_number", label: "ID Донишҷӯ" },
-  { key: "profile.last_name", label: "Фамилия" },
-  { key: "profile.first_name", label: "Ном" },
+  { key: "id_number",           label: "ID Донишҷӯ" },
+  { key: "profile.last_name",   label: "Фамилия" },
+  { key: "profile.first_name",  label: "Ном" },
   { key: "profile.middle_name", label: "Номи падар" },
-  { key: "group.name", label: "Гурӯҳ" },
-  { key: "course", label: "Курс" },
-  { key: "status", label: "Ҳолат" },
-  { key: "funding_type", label: "Шакли таҳсил" },
-  { key: "profile.phone", label: "Телефон" },
-  { key: "profile.email", label: "Email" },
-  { key: "profile.gender", label: "Ҷинс" },
-  { key: "profile.birth_date", label: "Санаи таваллуд" },
+  { key: "group.name",          label: "Гурӯҳ" },
+  { key: "course",              label: "Курс" },
+  { key: "status",              label: "Ҳолат" },
+  { key: "funding_type",        label: "Шакли таҳсил" },
+  { key: "study_form",          label: "Шакли таҳсил (форма)" },
+  { key: "profile.phone",       label: "Телефон" },
+  { key: "profile.email",       label: "Email" },
+  { key: "birth_date",          label: "Санаи таваллуд" },
 ];
 
 export function StudentExportDialog({ isOpen, onClose, facultyId }: StudentExportDialogProps) {
@@ -92,8 +92,8 @@ export function StudentExportDialog({ isOpen, onClose, facultyId }: StudentExpor
       let query = supabase
         .from("students")
         .select(`
-          id, student_id_number, status, funding_type, course,
-          profile:profiles(first_name, last_name, middle_name, phone, email, gender, birth_date),
+          id, student_id_number, status, funding_type, course, birth_date, study_form,
+          profile:profiles!students_profile_fkey(first_name, last_name, middle_name, phone, email),
           group:groups(id, name)
         `)
         .is("deleted_at", null);
@@ -105,21 +105,36 @@ export function StudentExportDialog({ isOpen, onClose, facultyId }: StudentExpor
       if (statusFilter !== "all") query = query.eq("status", statusFilter as any);
       if (fundingFilter !== "all") query = query.eq("funding_type", fundingFilter as any);
       
-      if (search) {
-        query = query.or(`student_id_number.ilike.%${search}%, profile.last_name.ilike.%${search}%, profile.first_name.ilike.%${search}%`);
-      }
-
       const { data: rawData, error } = await query;
       if (error) throw error;
 
+      // Apply search filter client-side (PostgREST doesn't support .or() on nested profile columns)
+      const filtered = search
+        ? (rawData ?? []).filter((item: any) => {
+            const q = search.toLowerCase();
+            return (
+              (item.student_id_number ?? "").toLowerCase().includes(q) ||
+              (item.profile?.last_name ?? "").toLowerCase().includes(q) ||
+              (item.profile?.first_name ?? "").toLowerCase().includes(q)
+            );
+          })
+        : (rawData ?? []);
+
+      if (!filtered.length) {
+        toast.error("Маълумот барои содирот ёфт нашуд");
+        return;
+      }
+
       // Transform data based on selected columns
-      const exportData = (rawData ?? []).map(item => {
+      const exportData = filtered.map((item: any) => {
         const row: any = {};
         DEFAULT_COLUMNS.forEach(col => {
           if (selectedKeys.includes(col.key)) {
-            let value;
+            let value: any;
             if (col.key === "id_number") value = item.student_id_number;
-            else value = col.key.split('.').reduce((obj, key) => obj?.[key], item);
+            else if (col.key === "birth_date") value = item.birth_date;
+            else if (col.key === "study_form") value = item.study_form;
+            else value = col.key.split('.').reduce((obj: any, k: string) => obj?.[k], item);
             
             // Localization/Formatting
             if (col.key === "status") {
@@ -128,8 +143,11 @@ export function StudentExportDialog({ isOpen, onClose, facultyId }: StudentExpor
             if (col.key === "funding_type") {
               value = value === "budget" ? "Буҷавӣ" : value === "contract" ? "Шартномавӣ" : value;
             }
-            if (col.key === "profile.gender") {
-              value = value === "male" ? "Мард" : value === "female" ? "Зан" : value;
+            if (col.key === "study_form") {
+              value = value === "full_time" ? "Рӯзона" : value === "part_time" ? "Ғоибона" : value === "evening" ? "Бегоҳона" : value;
+            }
+            if (col.key === "birth_date" && value && value !== "—") {
+              value = new Date(value).toLocaleDateString("ru-RU");
             }
 
             row[col.label] = value ?? "—";
@@ -139,9 +157,13 @@ export function StudentExportDialog({ isOpen, onClose, facultyId }: StudentExpor
       });
 
       const ws = XLSX.utils.json_to_sheet(exportData);
+      ws["!cols"] = [
+        { wch: 12 }, { wch: 18 }, { wch: 16 }, { wch: 18 },
+        { wch: 14 }, { wch: 8 }, { wch: 14 }, { wch: 14 },
+        { wch: 16 }, { wch: 24 }, { wch: 8 }, { wch: 14 },
+      ];
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, "Донишҷӯён");
-      
       XLSX.writeFile(wb, `ruyxati_donishjuyon_${new Date().getTime()}.xlsx`);
       toast.success("Рӯйхати донишҷӯён омода шуд");
       onClose();

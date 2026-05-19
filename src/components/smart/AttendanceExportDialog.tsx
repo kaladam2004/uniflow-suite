@@ -75,7 +75,7 @@ export function AttendanceExportDialog({ isOpen, onClose, facultyId }: Attendanc
           notes,
           student:students!inner(
             id, faculty_id,
-            profile:profiles(first_name, last_name),
+            profile:profiles!students_profile_fkey(first_name, last_name),
             group:groups!inner(id, name)
           ),
           instance:lesson_instances!inner(
@@ -103,16 +103,19 @@ export function AttendanceExportDialog({ isOpen, onClose, facultyId }: Attendanc
       }
 
       const exportData = data.map((item: any) => ({
-        "Сана": format(new Date(item.instance.lesson_date), "dd.MM.yyyy"),
-        "Гурӯҳ": item.student.group.name,
-        "Донишҷӯ": `${item.student.profile.last_name} ${item.student.profile.first_name}`,
-        "Фан": item.instance.lesson.subject.name_tg,
-        "Омӯзгор": `${item.instance.lesson.teacher.last_name} ${item.instance.lesson.teacher.first_name}`,
+        "Сана": item.instance?.lesson_date
+          ? format(new Date(item.instance.lesson_date), "dd.MM.yyyy")
+          : "—",
+        "Гурӯҳ": item.student?.group?.name ?? "—",
+        "Донишҷӯ": `${item.student?.profile?.last_name ?? ""} ${item.student?.profile?.first_name ?? ""}`.trim() || "—",
+        "Фан": item.instance?.lesson?.subject?.name_tg ?? "—",
+        "Омӯзгор": `${item.instance?.lesson?.teacher?.last_name ?? ""} ${item.instance?.lesson?.teacher?.first_name ?? ""}`.trim() || "—",
         "Ҳолат": item.status === "present" ? "Иштирок" : item.status === "absent" ? "Ғоиб" : "Сабабнок",
-        "Қайдҳо": item.notes || "—"
+        "Қайдҳо": item.notes || "—",
       }));
 
       const ws = XLSX.utils.json_to_sheet(exportData);
+      ws["!cols"] = [{ wch: 12 }, { wch: 14 }, { wch: 28 }, { wch: 30 }, { wch: 28 }, { wch: 12 }, { wch: 24 }];
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, "Давомот");
 
@@ -229,6 +232,3 @@ export function AttendanceExportDialog({ isOpen, onClose, facultyId }: Attendanc
   );
 }
 
-function _cnLocal(...inputs: any[]) {
-  return inputs.filter(Boolean).join(" ");
-}

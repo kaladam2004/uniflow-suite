@@ -4,12 +4,14 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import * as XLSX from "xlsx";
+import { toast } from "sonner";
 import {
   BarChart3, TrendingUp, Award, Users, GraduationCap,
   AlertTriangle, FileText, Target, ArrowUpRight,
   Activity, Globe, DollarSign, Building2, Network,
   Users2, BookOpen, ClipboardList, Zap, RefreshCw,
-  CheckCircle, XCircle, ShieldCheck, Star,
+  CheckCircle, XCircle, ShieldCheck, Star, FileSpreadsheet,
 } from "lucide-react";
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid,
@@ -78,6 +80,55 @@ export default function RectorStrategicReportsPage() {
 
   useEffect(() => { load(); }, []);
 
+  const handleExportExcel = () => {
+    if (loading) return;
+    try {
+      const wb = XLSX.utils.book_new();
+
+      const infraRows = [
+        { "Нишондиҳанда": "Факултетҳо", "Миқдор": infra.faculties },
+        { "Нишондиҳанда": "Кафедраҳо", "Миқдор": infra.departments },
+        { "Нишондиҳанда": "Гурӯҳҳо", "Миқдор": infra.groups },
+        { "Нишондиҳанда": "Донишҷӯён", "Миқдор": infra.students },
+        { "Нишондиҳанда": "Омӯзгорон", "Миқдор": infra.teachers },
+        { "Нишондиҳанда": "Нақшаҳои таълимӣ", "Миқдор": infra.curriculum },
+        { "Нишондиҳанда": "Силлабусҳо", "Миқдор": infra.syllabi },
+        { "Нишондиҳанда": "Имтиҳонҳо", "Миқдор": infra.exams },
+      ];
+      const ws1 = XLSX.utils.json_to_sheet(infraRows);
+      ws1["!cols"] = [{ wch: 30 }, { wch: 15 }];
+      XLSX.utils.book_append_sheet(wb, ws1, "Сохтор");
+
+      const qualityRows = [
+        { "Нишондиҳанда": "GPA Миёна", "Қиймат": grades.avgGpa.toFixed(2) },
+        { "Нишондиҳанда": "Муваффақшудагон", "Қиймат": grades.passed },
+        { "Нишондиҳанда": "Нагузаштагон", "Қиймат": grades.failed },
+        { "Нишондиҳанда": "Ҷамъи натиҷаҳо", "Қиймат": grades.total },
+        { "Нишондиҳанда": "Нисбати Д/О", "Қиймат": `${ratio}:1` },
+        { "Нишондиҳанда": "Хатарҳои академӣ", "Қиймат": risks },
+      ];
+      const ws2 = XLSX.utils.json_to_sheet(qualityRows);
+      ws2["!cols"] = [{ wch: 30 }, { wch: 15 }];
+      XLSX.utils.book_append_sheet(wb, ws2, "Сифати таълим");
+
+      const financeRows = [
+        { "Нишондиҳанда": "Ҷамъи шартномаҳо", "Қиймат": finance.contracts },
+        { "Нишондиҳанда": "Пардохтшуда", "Қиймат": finance.paid },
+        { "Нишондиҳанда": "Фоизи пардохт (%)", "Қиймат": payRate },
+        { "Нишондиҳанда": "Бақияи умумӣ (TJS)", "Қиймат": finance.balance.toFixed(2) },
+      ];
+      const ws3 = XLSX.utils.json_to_sheet(financeRows);
+      ws3["!cols"] = [{ wch: 30 }, { wch: 20 }];
+      XLSX.utils.book_append_sheet(wb, ws3, "Молия");
+
+      XLSX.writeFile(wb, `rector_strategic_${new Date().toISOString().slice(0, 10)}.xlsx`);
+      toast.success("Гузориши стратегӣ омода шуд");
+    } catch (e) {
+      console.error(e);
+      toast.error("Хатогӣ ҳангоми содирот");
+    }
+  };
+
   const passRate = grades.total > 0 ? Math.round((grades.passed / grades.total) * 100) : 0;
   const payRate = finance.contracts > 0 ? Math.round((finance.paid / finance.contracts) * 100) : 0;
   const ratio = infra.teachers > 0 ? Math.round(infra.students / infra.teachers) : 0;
@@ -132,9 +183,10 @@ export default function RectorStrategicReportsPage() {
               className="h-12 px-6 rounded-2xl font-black bg-white/5 border-white/20 text-white hover:bg-white/10">
               <RefreshCw className={cn("h-4 w-4 mr-2", loading && "animate-spin")} /> Навсозӣ
             </Button>
-            <Button className="h-12 px-8 rounded-2xl font-black shadow-lg shadow-purple-900/50"
+            <Button onClick={handleExportExcel} disabled={loading}
+              className="h-12 px-8 rounded-2xl font-black shadow-lg shadow-purple-900/50 gap-2"
               style={{ background: "linear-gradient(135deg, #7c3aed, #6366f1)" }}>
-              EXPORT PDF
+              <FileSpreadsheet className="h-4 w-4" /> Excel
             </Button>
           </div>
         </div>
@@ -294,9 +346,9 @@ export default function RectorStrategicReportsPage() {
               <p className="text-white/60 text-sm leading-relaxed">
                 {loading ? "Таҳлил дар ҳоли оростан..." : `Дар асоси маълумот, ${passRate}% донишҷӯён муваффақ шуданд. Нисбати донишҷӯ ба омӯзгор ${ratio}:1 мебошад.`}
               </p>
-              <Button className="w-full rounded-2xl font-black text-sm"
+              <Button onClick={handleExportExcel} disabled={loading} className="w-full rounded-2xl font-black text-sm gap-2"
                 style={{ background: "linear-gradient(135deg, #6366f1, #8b5cf6)" }}>
-                <Star className="h-4 w-4 mr-2" /> GENERATE AI REPORT
+                <FileSpreadsheet className="h-4 w-4" /> Зеркашии Excel
               </Button>
             </div>
           </div>

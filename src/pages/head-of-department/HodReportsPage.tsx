@@ -404,6 +404,7 @@ function TeachersExportDialog({ isOpen, onClose, teachers }: any) {
         return row;
       });
       const ws = XLSX.utils.json_to_sheet(rows);
+      ws["!cols"] = [{ wch: 18 }, { wch: 16 }, { wch: 24 }, { wch: 16 }, { wch: 22 }, { wch: 20 }, { wch: 12 }, { wch: 14 }];
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, t("hodReports.exportTeachers"));
       XLSX.writeFile(wb, `kafedra_omuzgoron_${Date.now()}.xlsx`);
@@ -486,6 +487,7 @@ function LoadsExportDialog({ isOpen, onClose, teacherIds, semesters }: any) {
       });
 
       const ws = XLSX.utils.json_to_sheet(rows);
+      ws["!cols"] = [{ wch: 26 }, { wch: 30 }, { wch: 12 }, { wch: 14 }, { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 10 }];
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, t("hodReports.exportLoads"));
       XLSX.writeFile(wb, `kafedra_yuklama_${Date.now()}.xlsx`);
@@ -583,6 +585,7 @@ function SyllabiExportDialog({ isOpen, onClose, syllabi, teachers }: any) {
       if (!rows.length) { toast.error(t("hodReports.noSyllabiFound")); return; }
 
       const ws = XLSX.utils.json_to_sheet(rows);
+      ws["!cols"] = [{ wch: 26 }, { wch: 32 }, { wch: 12 }, { wch: 16 }, { wch: 16 }, { wch: 14 }];
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, t("hodReports.exportSyllabi"));
       XLSX.writeFile(wb, `kafedra_syllabi_${Date.now()}.xlsx`);
