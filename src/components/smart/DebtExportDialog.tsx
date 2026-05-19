@@ -24,7 +24,8 @@ import { cn } from "@/lib/utils";
 interface DebtExportDialogProps {
   isOpen: boolean;
   onClose: () => void;
-  facultyId: string;
+  /** Pass null for university-wide (Rector) export */
+  facultyId: string | null;
 }
 
 const DEFAULT_COLUMNS = [
