@@ -67,13 +67,14 @@ export function DebtExportDialog({ isOpen, onClose, facultyId }: DebtExportDialo
         .select(`
           amount, paid_amount, balance_amount,
           student:students!inner(
-            course,
+            course, faculty_id,
             profile:profiles(first_name, last_name, phone),
             group:groups(name)
           )
         `)
-        .eq("student.faculty_id", facultyId)
         .gt("balance_amount", parseFloat(minDebt) || 0);
+
+      if (facultyId) query = query.eq("student.faculty_id", facultyId);
 
       if (courseFilter !== "all") query = query.eq("student.course", parseInt(courseFilter));
       
