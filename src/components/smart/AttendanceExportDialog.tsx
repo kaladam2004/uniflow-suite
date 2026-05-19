@@ -74,7 +74,7 @@ export function AttendanceExportDialog({ isOpen, onClose, facultyId }: Attendanc
           status,
           notes,
           student:students!inner(
-            id,
+            id, faculty_id,
             profile:profiles(first_name, last_name),
             group:groups!inner(id, name)
           ),
@@ -86,10 +86,10 @@ export function AttendanceExportDialog({ isOpen, onClose, facultyId }: Attendanc
             )
           )
         `)
-        .eq("student.faculty_id", facultyId)
-        .gte("instance.lesson_date", startDate.toISOString())
-        .lte("instance.lesson_date", endDate.toISOString());
+        .gte("instance.lesson_date", format(startDate, "yyyy-MM-dd"))
+        .lte("instance.lesson_date", format(endDate, "yyyy-MM-dd"));
 
+      if (facultyId) query = query.eq("student.faculty_id", facultyId);
       if (groupId !== "all") {
         query = query.eq("student.group.id", groupId);
       }
