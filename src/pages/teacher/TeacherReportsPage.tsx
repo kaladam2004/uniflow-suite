@@ -72,8 +72,34 @@ export default function TeacherReportsPage() {
     new Map((loads as any[]).map((l) => [l.group?.id, l.group])).values()
   ).filter(Boolean);
 
-  return (
-    <div className="space-y-10 pb-20 animate-in fade-in duration-700">
+  const handleExport = () => {
+    if (!loads.length) {
+      toast.error("Маълумот барои содирот нест");
+      return;
+    }
+    try {
+      const rows = (loads as any[]).map((l, i) => ({
+        "№": i + 1,
+        "Фан": l.subject?.name_tg ?? l.subject?.name_ru ?? "—",
+        "Рамз": l.subject?.code ?? "—",
+        "Гурӯҳ": l.group?.name ?? "—",
+        "Соат/ҳафта": l.hours_per_week ?? 0,
+        "Маъруза": l.lecture_hours ?? 0,
+        "Семинар": l.seminar_hours ?? 0,
+        "Амалӣ": l.lab_hours ?? 0,
+        "Ҳолат": statusLabel(l.status),
+      }));
+      const ws = XLSX.utils.json_to_sheet(rows);
+      ws["!cols"] = [{ wch: 5 }, { wch: 32 }, { wch: 10 }, { wch: 14 }, { wch: 12 }, { wch: 10 }, { wch: 10 }, { wch: 10 }, { wch: 12 }];
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Юкламаи омӯзгор");
+      XLSX.writeFile(wb, `omuzgor_hisobot_${Date.now()}.xlsx`);
+      toast.success("Файли Excel омода шуд");
+    } catch (e) {
+      console.error(e);
+      toast.error("Хатогӣ ҳангоми содирот");
+    }
+  };
       {/* Header */}
       <div className="space-y-3">
         <div className="flex items-center gap-3">
