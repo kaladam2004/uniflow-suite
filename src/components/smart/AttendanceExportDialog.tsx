@@ -20,7 +20,8 @@ import { cn } from "@/lib/utils";
 interface AttendanceExportDialogProps {
   isOpen: boolean;
   onClose: () => void;
-  facultyId: string;
+  /** Pass null for university-wide (Rector) export */
+  facultyId: string | null;
 }
 
 export function AttendanceExportDialog({ isOpen, onClose, facultyId }: AttendanceExportDialogProps) {
@@ -33,22 +34,17 @@ export function AttendanceExportDialog({ isOpen, onClose, facultyId }: Attendanc
   // Fetch groups for filters
   const { data: groups = [] } = useQuery({
     queryKey: ["faculty-groups-for-export", facultyId, course, search],
-    enabled: !!facultyId && isOpen,
+    enabled: isOpen,
     queryFn: async () => {
       let query = supabase
         .from("groups")
         .select("id, name, course")
-        .eq("faculty_id", facultyId)
         .is("deleted_at", null)
         .order("name");
-      
-      if (course !== "all") {
-        query = query.eq("course", parseInt(course));
-      }
-      
-      if (search) {
-        query = query.ilike("name", `%${search}%`);
-      }
+
+      if (facultyId) query = query.eq("faculty_id", facultyId);
+      if (course !== "all") query = query.eq("course", parseInt(course));
+      if (search) query = query.ilike("name", `%${search}%`);
 
       const { data } = await query;
       return data || [];
@@ -78,7 +74,7 @@ export function AttendanceExportDialog({ isOpen, onClose, facultyId }: Attendanc
           status,
           notes,
           student:students!inner(
-            id,
+            id, faculty_id,
             profile:profiles(first_name, last_name),
             group:groups!inner(id, name)
           ),
@@ -90,10 +86,10 @@ export function AttendanceExportDialog({ isOpen, onClose, facultyId }: Attendanc
             )
           )
         `)
-        .eq("student.faculty_id", facultyId)
-        .gte("instance.lesson_date", startDate.toISOString())
-        .lte("instance.lesson_date", endDate.toISOString());
+        .gte("instance.lesson_date", format(startDate, "yyyy-MM-dd"))
+        .lte("instance.lesson_date", format(endDate, "yyyy-MM-dd"));
 
+      if (facultyId) query = query.eq("student.faculty_id", facultyId);
       if (groupId !== "all") {
         query = query.eq("student.group.id", groupId);
       }

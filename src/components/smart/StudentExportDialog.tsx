@@ -24,7 +24,8 @@ import { cn } from "@/lib/utils";
 interface StudentExportDialogProps {
   isOpen: boolean;
   onClose: () => void;
-  facultyId: string;
+  /** Pass null for university-wide (Rector) export */
+  facultyId: string | null;
 }
 
 const DEFAULT_COLUMNS = [
@@ -56,15 +57,15 @@ export function StudentExportDialog({ isOpen, onClose, facultyId }: StudentExpor
   // Fetch groups for filters
   const { data: groups = [] } = useQuery({
     queryKey: ["faculty-groups-for-student-export", facultyId, courseFilter],
-    enabled: !!facultyId && isOpen,
+    enabled: isOpen,
     queryFn: async () => {
       let query = supabase
         .from("groups")
         .select("id, name, course")
-        .eq("faculty_id", facultyId)
         .is("deleted_at", null)
         .order("name");
-      
+
+      if (facultyId) query = query.eq("faculty_id", facultyId);
       if (courseFilter !== "all") {
         query = query.eq("course", parseInt(courseFilter));
       }
@@ -95,8 +96,9 @@ export function StudentExportDialog({ isOpen, onClose, facultyId }: StudentExpor
           profile:profiles(first_name, last_name, middle_name, phone, email, gender, birth_date),
           group:groups(id, name)
         `)
-        .eq("faculty_id", facultyId)
         .is("deleted_at", null);
+
+      if (facultyId) query = query.eq("faculty_id", facultyId);
 
       if (courseFilter !== "all") query = query.eq("course", parseInt(courseFilter));
       if (groupId !== "all") query = query.eq("group_id", groupId);

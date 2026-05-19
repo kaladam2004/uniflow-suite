@@ -1,10 +1,13 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { BookOpen, Users, Clock, BarChart3, CalendarDays, ArrowUpRight } from "lucide-react";
+import { BookOpen, Users, Clock, BarChart3, CalendarDays, ArrowUpRight, FileSpreadsheet } from "lucide-react";
+import * as XLSX from "xlsx";
+import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { PremiumCard } from "@/components/ui/PremiumCard";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 
@@ -69,20 +72,59 @@ export default function TeacherReportsPage() {
     new Map((loads as any[]).map((l) => [l.group?.id, l.group])).values()
   ).filter(Boolean);
 
+  const handleExport = () => {
+    if (!loads.length) {
+      toast.error("Маълумот барои содирот нест");
+      return;
+    }
+    try {
+      const rows = (loads as any[]).map((l, i) => ({
+        "№": i + 1,
+        "Фан": l.subject?.name_tg ?? l.subject?.name_ru ?? "—",
+        "Рамз": l.subject?.code ?? "—",
+        "Гурӯҳ": l.group?.name ?? "—",
+        "Соат/ҳафта": l.hours_per_week ?? 0,
+        "Маъруза": l.lecture_hours ?? 0,
+        "Семинар": l.seminar_hours ?? 0,
+        "Амалӣ": l.lab_hours ?? 0,
+        "Ҳолат": statusLabel(l.status),
+      }));
+      const ws = XLSX.utils.json_to_sheet(rows);
+      ws["!cols"] = [{ wch: 5 }, { wch: 32 }, { wch: 10 }, { wch: 14 }, { wch: 12 }, { wch: 10 }, { wch: 10 }, { wch: 10 }, { wch: 12 }];
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Юкламаи омӯзгор");
+      XLSX.writeFile(wb, `omuzgor_hisobot_${Date.now()}.xlsx`);
+      toast.success("Файли Excel омода шуд");
+    } catch (e) {
+      console.error(e);
+      toast.error("Хатогӣ ҳангоми содирот");
+    }
+  };
+
   return (
     <div className="space-y-10 pb-20 animate-in fade-in duration-700">
       {/* Header */}
-      <div className="space-y-3">
-        <div className="flex items-center gap-3">
-          <div className="h-1 w-10 bg-primary rounded-full" />
-          <span className="text-[10px] font-black text-primary uppercase tracking-[0.4em]">
-            Омӯзгор {semester ? `· ${semesterLabel}` : ""}
-          </span>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="space-y-3">
+          <div className="flex items-center gap-3">
+            <div className="h-1 w-10 bg-primary rounded-full" />
+            <span className="text-[10px] font-black text-primary uppercase tracking-[0.4em]">
+              Омӯзгор {semester ? `· ${semesterLabel}` : ""}
+            </span>
+          </div>
+          <h1 className="text-4xl lg:text-5xl font-black text-slate-900 tracking-tight leading-none">
+            Гузоришҳои таълимӣ
+          </h1>
+          <p className="text-slate-400 font-bold text-lg">Фанҳо ва гурӯҳҳои ҷорӣ</p>
         </div>
-        <h1 className="text-4xl lg:text-5xl font-black text-slate-900 tracking-tight leading-none">
-          Гузоришҳои таълимӣ
-        </h1>
-        <p className="text-slate-400 font-bold text-lg">Фанҳо ва гурӯҳҳои ҷорӣ</p>
+        <Button
+          onClick={handleExport}
+          disabled={isLoading || loads.length === 0}
+          className="h-11 px-6 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs uppercase tracking-widest gap-2 shadow-lg shadow-emerald-100"
+        >
+          <FileSpreadsheet className="h-4 w-4" />
+          Содирот ба Excel
+        </Button>
       </div>
 
       {/* Stats */}
