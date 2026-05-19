@@ -85,8 +85,9 @@ export function TeacherExportDialog({ isOpen, onClose, facultyId }: TeacherExpor
           department:departments(id, name_tg)
         `)
         .eq("role", "teacher")
-        .eq("faculty_id", facultyId)
         .is("revoked_at", null);
+
+      if (facultyId) query = query.eq("faculty_id", facultyId);
 
       if (departmentId !== "all") query = query.eq("department_id", departmentId);
       if (genderFilter !== "all") query = query.eq("profile.gender", genderFilter);
