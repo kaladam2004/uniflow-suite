@@ -34,22 +34,17 @@ export function AttendanceExportDialog({ isOpen, onClose, facultyId }: Attendanc
   // Fetch groups for filters
   const { data: groups = [] } = useQuery({
     queryKey: ["faculty-groups-for-export", facultyId, course, search],
-    enabled: !!facultyId && isOpen,
+    enabled: isOpen,
     queryFn: async () => {
       let query = supabase
         .from("groups")
         .select("id, name, course")
-        .eq("faculty_id", facultyId)
         .is("deleted_at", null)
         .order("name");
-      
-      if (course !== "all") {
-        query = query.eq("course", parseInt(course));
-      }
-      
-      if (search) {
-        query = query.ilike("name", `%${search}%`);
-      }
+
+      if (facultyId) query = query.eq("faculty_id", facultyId);
+      if (course !== "all") query = query.eq("course", parseInt(course));
+      if (search) query = query.ilike("name", `%${search}%`);
 
       const { data } = await query;
       return data || [];
