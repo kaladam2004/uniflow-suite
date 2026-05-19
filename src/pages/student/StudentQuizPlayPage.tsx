@@ -289,6 +289,7 @@ function QuestionInput({
   value: any;
   onChange: (v: any) => void;
 }) {
+  const { t } = useTranslation();
   if (question.question_type === "mcq") {
     const opts: string[] = question.payload?.options ?? [];
     const sel = value?.selected_index;
