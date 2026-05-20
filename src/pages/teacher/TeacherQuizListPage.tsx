@@ -48,9 +48,11 @@ export default function TeacherQuizListPage() {
 
   const deleteMut = useMutation({
     mutationFn: async (id: string) => {
+      // Hard delete — FK cascade removes quiz_set_questions, quiz_attempts, quiz_attempt_answers.
+      // RLS quiz_sets_delete policy permits creator + super_admin/test_center_admin.
       const { error } = await supabase
         .from("quiz_sets")
-        .update({ deleted_at: new Date().toISOString() })
+        .delete()
         .eq("id", id);
       if (error) throw error;
     },
@@ -58,7 +60,7 @@ export default function TeacherQuizListPage() {
       toast.success("Тест бо муваффақият ҳазф шуд");
       qc.invalidateQueries({ queryKey: ["my-quiz-sets-premium"] });
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(e.message || "Хатогӣ ҳангоми ҳазф"),
   });
 
   const handleDelete = async (id: string, e: React.MouseEvent) => {
