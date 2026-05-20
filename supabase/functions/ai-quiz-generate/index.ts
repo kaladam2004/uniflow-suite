@@ -330,7 +330,7 @@ ${sourceText}
         question_type: t,
         question_text: q.question_text,
         explanation:   (q.explanation as string) ?? null,
-        difficulty:    (q.difficulty as string)  ?? "medium",
+        difficulty:    (["easy","medium","hard"].includes(String(q.difficulty)) ? (q.difficulty as string) : "medium"),
         points:        typeof q.points === "number" ? q.points : 1,
         payload:       {} as Record<string, unknown>,
       };
