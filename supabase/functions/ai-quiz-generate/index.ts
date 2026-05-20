@@ -313,8 +313,17 @@ ${sourceText}
       .delete()
       .eq("quiz_set_id", quizSet.id);
 
+    const normalizeType = (raw: unknown): "mcq" | "true_false" | "short_answer" | "drag_drop" => {
+      const s = String(raw ?? "").toLowerCase().replace(/[\s-]+/g, "_");
+      if (s.includes("true") || s.includes("false") || s === "tf" || s === "boolean") return "true_false";
+      if (s.includes("short") || s.includes("fill") || s.includes("text_answer")) return "short_answer";
+      if (s.includes("drag") || s.includes("match") || s.includes("order") || s.includes("sort") || s.includes("pair")) return "drag_drop";
+      return "mcq";
+    };
+
     const rows = questions.map((q, idx) => {
-      const t = (q.question_type as string) ?? "mcq";
+      const t = normalizeType((q as any).question_type);
+      const rawT = String((q as any).question_type ?? "").toLowerCase();
       const base: Record<string, unknown> = {
         quiz_set_id:   quizSet.id,
         position:      idx + 1,
@@ -327,9 +336,12 @@ ${sourceText}
       };
 
       if (t === "mcq") {
+        const opts = Array.isArray(q.options) ? (q.options as unknown[]).slice(0, 6) : [];
         base.payload = {
-          options:       Array.isArray(q.options) ? (q.options as unknown[]).slice(0, 6) : [],
-          correct_index: typeof q.correct_index === "number" ? q.correct_index : 0,
+          options:       opts,
+          correct_index: typeof q.correct_index === "number"
+            ? Math.max(0, Math.min(opts.length - 1, q.correct_index))
+            : 0,
         };
       } else if (t === "true_false") {
         base.payload = {
@@ -341,7 +353,10 @@ ${sourceText}
           case_sensitive:   !!q.case_sensitive,
         };
       } else if (t === "drag_drop") {
-        if ((q as any).mode === "ordering" || Array.isArray((q as any).correct_order)) {
+        const isOrdering = (q as any).mode === "ordering"
+          || rawT.includes("order") || rawT.includes("sort")
+          || Array.isArray((q as any).correct_order);
+        if (isOrdering) {
           base.payload = {
             mode:          "ordering",
             correct_order: Array.isArray(q.correct_order)
