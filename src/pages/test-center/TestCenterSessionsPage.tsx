@@ -107,14 +107,14 @@ export default function TestCenterSessionsPage() {
 
   const archive = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase.from("quiz_sets").update({ deleted_at: new Date().toISOString() } as any).eq("id", id);
+      const { error } = await supabase.from("quiz_sets").delete().eq("id", id);
       if (error) throw error;
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["tc-sessions"] });
-      toast.success("Тест архив шуд");
+      toast.success("Тест ҳазф шуд");
     },
-    onError: (e: any) => toast.error(e.message),
+    onError: (e: any) => toast.error(e.message || "Хатогӣ"),
   });
 
   const attemptCountMap: Record<string, number> = {};
