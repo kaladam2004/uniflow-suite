@@ -161,11 +161,12 @@ Difficulty distribution target: 30% easy, 50% medium, 20% hard (adjust to overal
 
 STRICT RULES:
 - Base every question STRICTLY on the SOURCE MATERIAL. Do NOT invent facts.
+- question_type MUST be EXACTLY one of these four literal strings: "mcq", "true_false", "short_answer", "drag_drop". Do NOT use any other value (no "drag_drop_ordering", no "drag_drop_matching", no "multiple_choice").
 - mcq: exactly 4 options array, one correct_index (0-3). No "all/none of the above".
 - true_false: a clear factual statement, set correct_bool (true or false).
 - short_answer: 1-3 expected_answers array (≤8 words each), case_sensitive=false.
-- drag_drop matching: pairs array with 4-6 {left, right} objects.
-- drag_drop ordering: correct_order array of 4-6 strings.
+- drag_drop (matching): set "mode":"matching" and pairs array with 4-6 {left, right} objects.
+- drag_drop (ordering): set "mode":"ordering" and correct_order array of 4-6 strings.
 - Every question MUST have: question_type, question_text, difficulty (easy|medium|hard), explanation (1-2 sentences), points (integer ≥1).
 - DO NOT include any markdown, code fences, or extra commentary. Return ONLY the JSON.
 
@@ -312,23 +313,35 @@ ${sourceText}
       .delete()
       .eq("quiz_set_id", quizSet.id);
 
+    const normalizeType = (raw: unknown): "mcq" | "true_false" | "short_answer" | "drag_drop" => {
+      const s = String(raw ?? "").toLowerCase().replace(/[\s-]+/g, "_");
+      if (s.includes("true") || s.includes("false") || s === "tf" || s === "boolean") return "true_false";
+      if (s.includes("short") || s.includes("fill") || s.includes("text_answer")) return "short_answer";
+      if (s.includes("drag") || s.includes("match") || s.includes("order") || s.includes("sort") || s.includes("pair")) return "drag_drop";
+      return "mcq";
+    };
+
     const rows = questions.map((q, idx) => {
-      const t = (q.question_type as string) ?? "mcq";
+      const t = normalizeType((q as any).question_type);
+      const rawT = String((q as any).question_type ?? "").toLowerCase();
       const base: Record<string, unknown> = {
         quiz_set_id:   quizSet.id,
         position:      idx + 1,
         question_type: t,
         question_text: q.question_text,
         explanation:   (q.explanation as string) ?? null,
-        difficulty:    (q.difficulty as string)  ?? "medium",
+        difficulty:    (["easy","medium","hard"].includes(String(q.difficulty)) ? (q.difficulty as string) : "medium"),
         points:        typeof q.points === "number" ? q.points : 1,
         payload:       {} as Record<string, unknown>,
       };
 
       if (t === "mcq") {
+        const opts = Array.isArray(q.options) ? (q.options as unknown[]).slice(0, 6) : [];
         base.payload = {
-          options:       Array.isArray(q.options) ? (q.options as unknown[]).slice(0, 6) : [],
-          correct_index: typeof q.correct_index === "number" ? q.correct_index : 0,
+          options:       opts,
+          correct_index: typeof q.correct_index === "number"
+            ? Math.max(0, Math.min(opts.length - 1, q.correct_index))
+            : 0,
         };
       } else if (t === "true_false") {
         base.payload = {
@@ -340,7 +353,10 @@ ${sourceText}
           case_sensitive:   !!q.case_sensitive,
         };
       } else if (t === "drag_drop") {
-        if ((q as any).mode === "ordering" || Array.isArray((q as any).correct_order)) {
+        const isOrdering = (q as any).mode === "ordering"
+          || rawT.includes("order") || rawT.includes("sort")
+          || Array.isArray((q as any).correct_order);
+        if (isOrdering) {
           base.payload = {
             mode:          "ordering",
             correct_order: Array.isArray(q.correct_order)
