@@ -161,11 +161,12 @@ Difficulty distribution target: 30% easy, 50% medium, 20% hard (adjust to overal
 
 STRICT RULES:
 - Base every question STRICTLY on the SOURCE MATERIAL. Do NOT invent facts.
+- question_type MUST be EXACTLY one of these four literal strings: "mcq", "true_false", "short_answer", "drag_drop". Do NOT use any other value (no "drag_drop_ordering", no "drag_drop_matching", no "multiple_choice").
 - mcq: exactly 4 options array, one correct_index (0-3). No "all/none of the above".
 - true_false: a clear factual statement, set correct_bool (true or false).
 - short_answer: 1-3 expected_answers array (≤8 words each), case_sensitive=false.
-- drag_drop matching: pairs array with 4-6 {left, right} objects.
-- drag_drop ordering: correct_order array of 4-6 strings.
+- drag_drop (matching): set "mode":"matching" and pairs array with 4-6 {left, right} objects.
+- drag_drop (ordering): set "mode":"ordering" and correct_order array of 4-6 strings.
 - Every question MUST have: question_type, question_text, difficulty (easy|medium|hard), explanation (1-2 sentences), points (integer ≥1).
 - DO NOT include any markdown, code fences, or extra commentary. Return ONLY the JSON.
 
