@@ -472,12 +472,13 @@ async function exec_get_student_profile(sb: SB, args: any) {
 async function listStudentsRaw(sb: SB, args: any) {
   const limit = limitArg(args?.limit, 50, 200);
   let q = sb.from("students")
-    .select("id, student_id_number, status, course, gpa, profile:profiles!students_profile_fkey(first_name,last_name), group:groups(id,name,code), faculty:faculties(name_tg), department:departments(name_tg)")
+    .select("id, student_id_number, status, course, gpa, social_category, profile:profiles!students_profile_fkey(first_name,last_name), group:groups(id,name,code), faculty:faculties(name_tg), department:departments(name_tg)")
     .is("deleted_at", null)
     .order("student_id_number")
     .limit(limit);
   if (args?.group_id) q = q.eq("group_id", args.group_id);
   if (args?.status) q = q.eq("status", args.status);
+  if (args?.social_category) q = q.eq("social_category", args.social_category);
   const { data, error } = await q;
   if (error) return { count: 0, rows: [], error: error.message };
   return { count: (data ?? []).length, rows: data ?? [] };
