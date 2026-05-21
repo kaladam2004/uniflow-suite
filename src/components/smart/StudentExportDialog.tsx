@@ -113,6 +113,7 @@ export function StudentExportDialog({ isOpen, onClose, facultyId }: StudentExpor
       if (groupId !== "all") query = query.eq("group_id", groupId);
       if (statusFilter !== "all") query = query.eq("status", statusFilter as any);
       if (fundingFilter !== "all") query = query.eq("funding_type", fundingFilter as any);
+      if (socialFilter !== "all") query = query.eq("social_category", socialFilter as any);
       
       const { data: rawData, error } = await query;
       if (error) throw error;
