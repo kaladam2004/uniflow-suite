@@ -97,14 +97,17 @@ const TOOLS = [
   T("get_student_profile", "Student profile, attendance, ratings, final results, homework, and risk data for a visible student.", {
     student_id: { type: "string" }, student_number: { type: "string" },
   }),
-  T("list_students", "List visible students with group, faculty, department, and status.", {
-    group_id: { type: "string" }, status: { type: "string" }, limit: { type: "integer", default: 50 },
+  T("list_students", "List visible students with group, faculty, department, status, and social category.", {
+    group_id: { type: "string" }, status: { type: "string" },
+    social_category: { type: "string", enum: ["none", "half_orphan", "orphan", "disabled"], description: "Filter by social category (нимятим/ятим/маюб/ягон)." },
+    limit: { type: "integer", default: 50 },
   }),
   T("list_failing_students", "Visible students with failing final results.", { limit: { type: "integer", default: 50 } }),
   T("faculty_performance_summary", "Performance summary grouped by faculty, department, or group within the visible scope.", {
     group_by: { type: "string", enum: ["faculty", "department", "group"], default: "faculty" },
   }),
   T("count_students_by_status", "Counts of visible students by academic status.", {}),
+  T("count_students_by_social_category", "Counts of visible students by social category (none/half_orphan/orphan/disabled).", {}),
   T("list_student_debtors", "Visible students with positive contract balance.", {
     min_balance: { type: "number", default: 1 }, limit: { type: "integer", default: 50 },
   }),
