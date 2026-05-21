@@ -38,10 +38,18 @@ const DEFAULT_COLUMNS = [
   { key: "status",              label: "Ҳолат" },
   { key: "funding_type",        label: "Шакли таҳсил" },
   { key: "study_form",          label: "Шакли таҳсил (форма)" },
+  { key: "social_category",     label: "Категорияи иҷтимоӣ" },
   { key: "profile.phone",       label: "Телефон" },
   { key: "profile.email",       label: "Email" },
   { key: "birth_date",          label: "Санаи таваллуд" },
 ];
+
+const SOCIAL_LABELS: Record<string, string> = {
+  none: "Ягон",
+  half_orphan: "Нимятим",
+  orphan: "Ятим",
+  disabled: "Маюб",
+};
 
 export function StudentExportDialog({ isOpen, onClose, facultyId }: StudentExportDialogProps) {
   const [selectedKeys, setSelectedKeys] = useState<string[]>(DEFAULT_COLUMNS.map(c => c.key));
@@ -52,6 +60,7 @@ export function StudentExportDialog({ isOpen, onClose, facultyId }: StudentExpor
   const [groupId, setGroupId] = useState<string>("all");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [fundingFilter, setFundingFilter] = useState<string>("all");
+  const [socialFilter, setSocialFilter] = useState<string>("all");
   const [search, setSearch] = useState("");
 
   // Fetch groups for filters
@@ -92,7 +101,7 @@ export function StudentExportDialog({ isOpen, onClose, facultyId }: StudentExpor
       let query = supabase
         .from("students")
         .select(`
-          id, student_id_number, status, funding_type, course, birth_date, study_form,
+          id, student_id_number, status, funding_type, course, birth_date, study_form, social_category,
           profile:profiles!students_profile_fkey(first_name, last_name, middle_name, phone, email),
           group:groups(id, name)
         `)
@@ -104,6 +113,7 @@ export function StudentExportDialog({ isOpen, onClose, facultyId }: StudentExpor
       if (groupId !== "all") query = query.eq("group_id", groupId);
       if (statusFilter !== "all") query = query.eq("status", statusFilter as any);
       if (fundingFilter !== "all") query = query.eq("funding_type", fundingFilter as any);
+      if (socialFilter !== "all") query = query.eq("social_category", socialFilter as any);
       
       const { data: rawData, error } = await query;
       if (error) throw error;
@@ -134,6 +144,7 @@ export function StudentExportDialog({ isOpen, onClose, facultyId }: StudentExpor
             if (col.key === "id_number") value = item.student_id_number;
             else if (col.key === "birth_date") value = item.birth_date;
             else if (col.key === "study_form") value = item.study_form;
+            else if (col.key === "social_category") value = SOCIAL_LABELS[item.social_category] ?? item.social_category;
             else value = col.key.split('.').reduce((obj: any, k: string) => obj?.[k], item);
             
             // Localization/Formatting
@@ -255,6 +266,23 @@ export function StudentExportDialog({ isOpen, onClose, facultyId }: StudentExpor
                       </SelectContent>
                    </Select>
                 </div>
+
+                <div className="space-y-1.5">
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Категорияи иҷтимоӣ</Label>
+                   <Select value={socialFilter} onValueChange={setSocialFilter}>
+                      <SelectTrigger className="h-11 rounded-xl bg-white border-slate-100 shadow-sm focus:ring-emerald-500/20">
+                         <SelectValue placeholder="Ҳама" />
+                      </SelectTrigger>
+                      <SelectContent className="rounded-xl shadow-2xl">
+                         <SelectItem value="all">Ҳама категорияҳо</SelectItem>
+                         <SelectItem value="none">Ягон</SelectItem>
+                         <SelectItem value="half_orphan">Нимятим</SelectItem>
+                         <SelectItem value="orphan">Ятим</SelectItem>
+                         <SelectItem value="disabled">Маюб</SelectItem>
+                      </SelectContent>
+                   </Select>
+                </div>
+
 
                 <div className="space-y-1.5 col-span-2 md:col-span-2">
                    <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Ҷустуҷӯ</Label>

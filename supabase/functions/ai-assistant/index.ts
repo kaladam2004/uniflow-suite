@@ -97,14 +97,17 @@ const TOOLS = [
   T("get_student_profile", "Student profile, attendance, ratings, final results, homework, and risk data for a visible student.", {
     student_id: { type: "string" }, student_number: { type: "string" },
   }),
-  T("list_students", "List visible students with group, faculty, department, and status.", {
-    group_id: { type: "string" }, status: { type: "string" }, limit: { type: "integer", default: 50 },
+  T("list_students", "List visible students with group, faculty, department, status, and social category.", {
+    group_id: { type: "string" }, status: { type: "string" },
+    social_category: { type: "string", enum: ["none", "half_orphan", "orphan", "disabled"], description: "Filter by social category (нимятим/ятим/маюб/ягон)." },
+    limit: { type: "integer", default: 50 },
   }),
   T("list_failing_students", "Visible students with failing final results.", { limit: { type: "integer", default: 50 } }),
   T("faculty_performance_summary", "Performance summary grouped by faculty, department, or group within the visible scope.", {
     group_by: { type: "string", enum: ["faculty", "department", "group"], default: "faculty" },
   }),
   T("count_students_by_status", "Counts of visible students by academic status.", {}),
+  T("count_students_by_social_category", "Counts of visible students by social category (none/half_orphan/orphan/disabled).", {}),
   T("list_student_debtors", "Visible students with positive contract balance.", {
     min_balance: { type: "number", default: 1 }, limit: { type: "integer", default: 50 },
   }),
@@ -122,7 +125,7 @@ const ACADEMIC_TOOLS = [
   "get_my_scope", "get_my_schedule", "get_my_homework", "get_my_exams", "get_my_grades",
   "get_attendance_summary", "get_group_journal", "get_group_analytics", "get_risk_students",
   "get_student_profile", "list_students", "list_failing_students", "faculty_performance_summary",
-  "count_students_by_status", "get_exam_schedule",
+  "count_students_by_status", "count_students_by_social_category", "get_exam_schedule",
 ];
 
 const ROLE_TOOLS: Record<AppRole, string[]> = {
@@ -445,7 +448,7 @@ async function exec_get_student_profile(sb: SB, args: any) {
   const studentId = await resolveStudent(sb, args);
   if (!studentId) return empty("донишҷӯ");
   const { data: student, error } = await sb.from("students")
-    .select("id, student_id_number, status, course, study_form, funding_type, education_level, gpa, total_credits, total_credits_earned, specialty, profile:profiles!students_profile_fkey(first_name,last_name,middle_name,email,phone), group:groups(id,name,code), faculty:faculties(name_tg,code), department:departments(name_tg,code)")
+    .select("id, student_id_number, status, course, study_form, funding_type, education_level, social_category, gpa, total_credits, total_credits_earned, specialty, profile:profiles!students_profile_fkey(first_name,last_name,middle_name,email,phone), group:groups(id,name,code), faculty:faculties(name_tg,code), department:departments(name_tg,code)")
     .eq("id", studentId)
     .maybeSingle();
   if (error) return { error: error.message };
@@ -472,12 +475,13 @@ async function exec_get_student_profile(sb: SB, args: any) {
 async function listStudentsRaw(sb: SB, args: any) {
   const limit = limitArg(args?.limit, 50, 200);
   let q = sb.from("students")
-    .select("id, student_id_number, status, course, gpa, profile:profiles!students_profile_fkey(first_name,last_name), group:groups(id,name,code), faculty:faculties(name_tg), department:departments(name_tg)")
+    .select("id, student_id_number, status, course, gpa, social_category, profile:profiles!students_profile_fkey(first_name,last_name), group:groups(id,name,code), faculty:faculties(name_tg), department:departments(name_tg)")
     .is("deleted_at", null)
     .order("student_id_number")
     .limit(limit);
   if (args?.group_id) q = q.eq("group_id", args.group_id);
   if (args?.status) q = q.eq("status", args.status);
+  if (args?.social_category) q = q.eq("social_category", args.social_category);
   const { data, error } = await q;
   if (error) return { count: 0, rows: [], error: error.message };
   return { count: (data ?? []).length, rows: data ?? [] };
@@ -536,6 +540,23 @@ async function exec_count_students_by_status(sb: SB) {
   for (const r of (data ?? []) as any[]) counts[r.status ?? "unknown"] = (counts[r.status ?? "unknown"] ?? 0) + 1;
   return { count: Object.keys(counts).length, rows: Object.entries(counts).map(([status, count]) => ({ status, count })) };
 }
+
+async function exec_count_students_by_social_category(sb: SB) {
+  const { data, error } = await sb.from("students").select("social_category").is("deleted_at", null).limit(10000);
+  if (error) return { error: error.message };
+  const counts: Record<string, number> = {};
+  for (const r of (data ?? []) as any[]) {
+    const k = r.social_category ?? "none";
+    counts[k] = (counts[k] ?? 0) + 1;
+  }
+  const labels: Record<string, string> = { none: "Ягон", half_orphan: "Нимятим", orphan: "Ятим", disabled: "Маюб" };
+  return {
+    count: Object.keys(counts).length,
+    rows: Object.entries(counts).map(([category, count]) => ({ category, label_tg: labels[category] ?? category, count })),
+  };
+}
+
+
 
 async function exec_list_student_debtors(sb: SB, args: any) {
   const limit = limitArg(args?.limit, 50, 200);
@@ -603,6 +624,7 @@ const EXECUTORS: Record<string, (sb: SB, args: any, ctx: ToolContext) => Promise
   list_failing_students: exec_list_failing_students,
   faculty_performance_summary: exec_faculty_performance_summary,
   count_students_by_status: exec_count_students_by_status,
+  count_students_by_social_category: exec_count_students_by_social_category,
   list_student_debtors: exec_list_student_debtors,
   get_library_loans: exec_get_library_loans,
   get_dorm_status: exec_get_dorm_status,

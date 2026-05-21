@@ -3225,6 +3225,7 @@ export type Database = {
           notes: string | null
           passport_number: string | null
           pin: string | null
+          social_category: Database["public"]["Enums"]["social_category"]
           specialty: string | null
           status: Database["public"]["Enums"]["student_status"]
           student_id_number: string
@@ -3253,6 +3254,7 @@ export type Database = {
           notes?: string | null
           passport_number?: string | null
           pin?: string | null
+          social_category?: Database["public"]["Enums"]["social_category"]
           specialty?: string | null
           status?: Database["public"]["Enums"]["student_status"]
           student_id_number: string
@@ -3281,6 +3283,7 @@ export type Database = {
           notes?: string | null
           passport_number?: string | null
           pin?: string | null
+          social_category?: Database["public"]["Enums"]["social_category"]
           specialty?: string | null
           status?: Database["public"]["Enums"]["student_status"]
           student_id_number?: string
@@ -4799,6 +4802,7 @@ export type Database = {
       rating_period_status: "draft" | "active" | "closed" | "archived"
       risk_level: "low" | "medium" | "high" | "critical"
       semester_type: "autumn" | "spring" | "summer"
+      social_category: "none" | "half_orphan" | "orphan" | "disabled"
       student_status:
         | "applicant"
         | "active"
@@ -5065,6 +5069,7 @@ export const Constants = {
       rating_period_status: ["draft", "active", "closed", "archived"],
       risk_level: ["low", "medium", "high", "critical"],
       semester_type: ["autumn", "spring", "summer"],
+      social_category: ["none", "half_orphan", "orphan", "disabled"],
       student_status: [
         "applicant",
         "active",
