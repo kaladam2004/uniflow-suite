@@ -624,6 +624,7 @@ const EXECUTORS: Record<string, (sb: SB, args: any, ctx: ToolContext) => Promise
   list_failing_students: exec_list_failing_students,
   faculty_performance_summary: exec_faculty_performance_summary,
   count_students_by_status: exec_count_students_by_status,
+  count_students_by_social_category: exec_count_students_by_social_category,
   list_student_debtors: exec_list_student_debtors,
   get_library_loans: exec_get_library_loans,
   get_dorm_status: exec_get_dorm_status,
