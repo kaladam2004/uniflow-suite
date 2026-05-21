@@ -541,6 +541,20 @@ async function exec_count_students_by_status(sb: SB) {
   return { count: Object.keys(counts).length, rows: Object.entries(counts).map(([status, count]) => ({ status, count })) };
 }
 
+async function exec_count_students_by_social_category(sb: SB) {
+  const { data, error } = await sb.from("students").select("social_category").is("deleted_at", null).limit(10000);
+  if (error) return { error: error.message };
+  const counts: Record<string, number> = {};
+  for (const r of (data ?? []) as any[]) {
+    const k = r.social_category ?? "none";
+    counts[k] = (counts[k] ?? 0) + 1;
+  }
+  const labels: Record<string, string> = { none: "Ягон", half_orphan: "Нимятим", orphan: "Ятим", disabled: "Маюб" };
+  return {
+    count: Object.keys(counts).length,
+    rows: Object.entries(counts).map(([category, count]) => ({ category, label_tg: labels[category] ?? category, count })),
+  };
+
 async function exec_list_student_debtors(sb: SB, args: any) {
   const limit = limitArg(args?.limit, 50, 200);
   const min = Math.max(0, Number(args?.min_balance ?? 1) || 1);
