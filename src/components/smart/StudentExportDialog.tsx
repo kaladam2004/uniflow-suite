@@ -267,6 +267,23 @@ export function StudentExportDialog({ isOpen, onClose, facultyId }: StudentExpor
                    </Select>
                 </div>
 
+                <div className="space-y-1.5">
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Категорияи иҷтимоӣ</Label>
+                   <Select value={socialFilter} onValueChange={setSocialFilter}>
+                      <SelectTrigger className="h-11 rounded-xl bg-white border-slate-100 shadow-sm focus:ring-emerald-500/20">
+                         <SelectValue placeholder="Ҳама" />
+                      </SelectTrigger>
+                      <SelectContent className="rounded-xl shadow-2xl">
+                         <SelectItem value="all">Ҳама категорияҳо</SelectItem>
+                         <SelectItem value="none">Ягон</SelectItem>
+                         <SelectItem value="half_orphan">Нимятим</SelectItem>
+                         <SelectItem value="orphan">Ятим</SelectItem>
+                         <SelectItem value="disabled">Маюб</SelectItem>
+                      </SelectContent>
+                   </Select>
+                </div>
+
+
                 <div className="space-y-1.5 col-span-2 md:col-span-2">
                    <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Ҷустуҷӯ</Label>
                    <div className="relative">
