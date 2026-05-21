@@ -144,6 +144,7 @@ export function StudentExportDialog({ isOpen, onClose, facultyId }: StudentExpor
             if (col.key === "id_number") value = item.student_id_number;
             else if (col.key === "birth_date") value = item.birth_date;
             else if (col.key === "study_form") value = item.study_form;
+            else if (col.key === "social_category") value = SOCIAL_LABELS[item.social_category] ?? item.social_category;
             else value = col.key.split('.').reduce((obj: any, k: string) => obj?.[k], item);
             
             // Localization/Formatting
