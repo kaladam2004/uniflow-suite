@@ -554,6 +554,9 @@ async function exec_count_students_by_social_category(sb: SB) {
     count: Object.keys(counts).length,
     rows: Object.entries(counts).map(([category, count]) => ({ category, label_tg: labels[category] ?? category, count })),
   };
+}
+
+
 
 async function exec_list_student_debtors(sb: SB, args: any) {
   const limit = limitArg(args?.limit, 50, 200);
