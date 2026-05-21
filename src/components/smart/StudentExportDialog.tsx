@@ -101,7 +101,7 @@ export function StudentExportDialog({ isOpen, onClose, facultyId }: StudentExpor
       let query = supabase
         .from("students")
         .select(`
-          id, student_id_number, status, funding_type, course, birth_date, study_form,
+          id, student_id_number, status, funding_type, course, birth_date, study_form, social_category,
           profile:profiles!students_profile_fkey(first_name, last_name, middle_name, phone, email),
           group:groups(id, name)
         `)
