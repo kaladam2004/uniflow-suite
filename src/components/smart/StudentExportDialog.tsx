@@ -60,6 +60,7 @@ export function StudentExportDialog({ isOpen, onClose, facultyId }: StudentExpor
   const [groupId, setGroupId] = useState<string>("all");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [fundingFilter, setFundingFilter] = useState<string>("all");
+  const [socialFilter, setSocialFilter] = useState<string>("all");
   const [search, setSearch] = useState("");
 
   // Fetch groups for filters
