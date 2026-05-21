@@ -445,7 +445,7 @@ async function exec_get_student_profile(sb: SB, args: any) {
   const studentId = await resolveStudent(sb, args);
   if (!studentId) return empty("донишҷӯ");
   const { data: student, error } = await sb.from("students")
-    .select("id, student_id_number, status, course, study_form, funding_type, education_level, gpa, total_credits, total_credits_earned, specialty, profile:profiles!students_profile_fkey(first_name,last_name,middle_name,email,phone), group:groups(id,name,code), faculty:faculties(name_tg,code), department:departments(name_tg,code)")
+    .select("id, student_id_number, status, course, study_form, funding_type, education_level, social_category, gpa, total_credits, total_credits_earned, specialty, profile:profiles!students_profile_fkey(first_name,last_name,middle_name,email,phone), group:groups(id,name,code), faculty:faculties(name_tg,code), department:departments(name_tg,code)")
     .eq("id", studentId)
     .maybeSingle();
   if (error) return { error: error.message };
