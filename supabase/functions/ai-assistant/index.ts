@@ -125,7 +125,7 @@ const ACADEMIC_TOOLS = [
   "get_my_scope", "get_my_schedule", "get_my_homework", "get_my_exams", "get_my_grades",
   "get_attendance_summary", "get_group_journal", "get_group_analytics", "get_risk_students",
   "get_student_profile", "list_students", "list_failing_students", "faculty_performance_summary",
-  "count_students_by_status", "get_exam_schedule",
+  "count_students_by_status", "count_students_by_social_category", "get_exam_schedule",
 ];
 
 const ROLE_TOOLS: Record<AppRole, string[]> = {
