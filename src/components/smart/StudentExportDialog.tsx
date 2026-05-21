@@ -38,10 +38,18 @@ const DEFAULT_COLUMNS = [
   { key: "status",              label: "Ҳолат" },
   { key: "funding_type",        label: "Шакли таҳсил" },
   { key: "study_form",          label: "Шакли таҳсил (форма)" },
+  { key: "social_category",     label: "Категорияи иҷтимоӣ" },
   { key: "profile.phone",       label: "Телефон" },
   { key: "profile.email",       label: "Email" },
   { key: "birth_date",          label: "Санаи таваллуд" },
 ];
+
+const SOCIAL_LABELS: Record<string, string> = {
+  none: "Ягон",
+  half_orphan: "Нимятим",
+  orphan: "Ятим",
+  disabled: "Маюб",
+};
 
 export function StudentExportDialog({ isOpen, onClose, facultyId }: StudentExportDialogProps) {
   const [selectedKeys, setSelectedKeys] = useState<string[]>(DEFAULT_COLUMNS.map(c => c.key));
