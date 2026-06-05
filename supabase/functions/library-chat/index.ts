@@ -188,7 +188,7 @@ ${context}`;
       answer = j.choices?.[0]?.message?.content ?? "";
     }
 
-    return json({ answer, citations });
+    return json({ answer, citations, search_mode: searchMode });
   } catch (e: any) {
     console.error("library-chat error:", e);
     return json({ error: e?.message ?? "Unknown error" }, 500);
