@@ -197,10 +197,28 @@ Deno.serve(async (req) => {
       };
     });
 
-    // Insert in batches of 100
+    // Insert in batches of 100, with embeddings (batch size 32 for embedding API)
     let inserted = 0;
+    let embedded = 0;
+    const EMBED_BATCH = 32;
+
+    // Pre-compute embeddings in batches
+    const embeddings: (number[] | null)[] = new Array(rows.length).fill(null);
+    for (let i = 0; i < rows.length; i += EMBED_BATCH) {
+      const slice = rows.slice(i, i + EMBED_BATCH);
+      const inputs = slice.map((r) => r.content.slice(0, 6000));
+      const vecs = await embedBatch(inputs);
+      for (let k = 0; k < vecs.length; k++) {
+        embeddings[i + k] = vecs[k];
+        if (vecs[k]) embedded++;
+      }
+    }
+
     for (let i = 0; i < rows.length; i += 100) {
-      const batch = rows.slice(i, i + 100);
+      const batch = rows.slice(i, i + 100).map((r, k) => {
+        const emb = embeddings[i + k];
+        return emb ? { ...r, embedding: JSON.stringify(emb) } : r;
+      });
       const { error: insErr } = await admin.from("book_chunks").insert(batch);
       if (insErr) {
         await admin.from("book_ingestion_jobs").update({ status: "failed", error: insErr.message, chunks_processed: inserted }).eq("id", job.id);
@@ -208,6 +226,7 @@ Deno.serve(async (req) => {
       }
       inserted += batch.length;
     }
+    console.log(`[library-ingest] book ${book_id}: ${inserted} chunks, ${embedded} with embeddings`);
 
     await admin.from("books").update({
       full_text: text.slice(0, 500000),
