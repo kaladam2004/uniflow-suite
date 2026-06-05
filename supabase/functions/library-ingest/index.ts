@@ -242,7 +242,7 @@ Deno.serve(async (req) => {
       completed_at: new Date().toISOString(),
     }).eq("id", job.id);
 
-    return json({ ok: true, chunks: rows.length, job_id: job.id });
+    return json({ ok: true, chunks: rows.length, embedded, job_id: job.id });
   } catch (e: any) {
     console.error("library-ingest error:", e);
     return json({ error: e?.message ?? "Unknown error" }, 500);
