@@ -69,21 +69,44 @@ Deno.serve(async (req) => {
 
     if (!question?.trim()) return json({ error: "question required" }, 400);
 
-    // 1. Search chunks via tsvector (uses RLS via userClient)
-    const { data: chunks, error: searchErr } = await userClient.rpc("search_book_chunks_text", {
-      query_text: question,
-      match_count: 8,
-      filter_book_ids: book_ids && book_ids.length > 0 ? book_ids : null,
-    });
+    // 1. Try semantic search first (pgvector), fallback to keyword tsvector
+    let chunks: any[] | null = null;
+    let searchMode: "semantic" | "keyword" = "keyword";
 
-    if (searchErr) return json({ error: searchErr.message }, 500);
+    const qEmbedding = await embedQuery(question);
+    if (qEmbedding) {
+      const { data: semChunks, error: semErr } = await userClient.rpc("match_book_chunks", {
+        query_embedding: qEmbedding as unknown as string,
+        match_count: 8,
+        filter_book_ids: book_ids && book_ids.length > 0 ? book_ids : null,
+        similarity_threshold: 0.3,
+      });
+      if (!semErr && semChunks && semChunks.length > 0) {
+        chunks = semChunks;
+        searchMode = "semantic";
+      } else if (semErr) {
+        console.warn("[library-chat] semantic search failed, falling back:", semErr.message);
+      }
+    }
+
+    if (!chunks || chunks.length === 0) {
+      const { data: kwChunks, error: kwErr } = await userClient.rpc("search_book_chunks_text", {
+        query_text: question,
+        match_count: 8,
+        filter_book_ids: book_ids && book_ids.length > 0 ? book_ids : null,
+      });
+      if (kwErr) return json({ error: kwErr.message }, 500);
+      chunks = kwChunks ?? [];
+    }
 
     if (!chunks || chunks.length === 0) {
       return json({
         answer: "Дар китобҳои интихобшуда ҷавоб ёфт нашуд. Лутфан саволро бо калимаҳои дигар бипурсед ё китобҳои бештар интихоб кунед.",
         citations: [],
+        search_mode: searchMode,
       });
     }
+    console.log(`[library-chat] search_mode=${searchMode} chunks=${chunks.length}`);
 
     // 2. Build context
     const context = chunks
