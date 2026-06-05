@@ -10,8 +10,33 @@ const json = (b: unknown, s = 200) =>
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
-const GROQ_API_KEY = Deno.env.get("GROQ_API_KEY")!;
-const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY")!;
+const GROQ_API_KEY = Deno.env.get("GROQ_API_KEY") ?? "";
+const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY") ?? "";
+const EMBEDDING_MODEL = "google/gemini-embedding-001";
+const EMBEDDING_DIMS = 768;
+
+async function embedQuery(text: string): Promise<number[] | null> {
+  if (!LOVABLE_API_KEY) return null;
+  try {
+    const res = await fetch("https://ai.gateway.lovable.dev/v1/embeddings", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${LOVABLE_API_KEY}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ model: EMBEDDING_MODEL, input: text, dimensions: EMBEDDING_DIMS }),
+    });
+    if (!res.ok) {
+      console.warn(`[library-chat] embed query ${res.status}:`, (await res.text()).slice(0, 200));
+      return null;
+    }
+    const j = await res.json();
+    return j.data?.[0]?.embedding ?? null;
+  } catch (e) {
+    console.warn("[library-chat] embed query error:", e);
+    return null;
+  }
+}
 
 interface Citation {
   book_id: string;
