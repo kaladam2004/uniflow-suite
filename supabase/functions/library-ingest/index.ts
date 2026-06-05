@@ -12,6 +12,43 @@ const json = (b: unknown, s = 200) =>
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY") ?? "";
+const EMBEDDING_MODEL = "google/gemini-embedding-001";
+const EMBEDDING_DIMS = 768;
+
+async function embedBatch(texts: string[]): Promise<(number[] | null)[]> {
+  if (!LOVABLE_API_KEY || texts.length === 0) return texts.map(() => null);
+  try {
+    const res = await fetch("https://ai.gateway.lovable.dev/v1/embeddings", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${LOVABLE_API_KEY}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model: EMBEDDING_MODEL,
+        input: texts,
+        dimensions: EMBEDDING_DIMS,
+      }),
+    });
+    if (!res.ok) {
+      const txt = await res.text();
+      console.warn(`[library-ingest] embedding API ${res.status}: ${txt.slice(0, 200)}`);
+      return texts.map(() => null);
+    }
+    const j = await res.json();
+    const out: (number[] | null)[] = texts.map(() => null);
+    for (const item of j.data ?? []) {
+      if (typeof item.index === "number" && Array.isArray(item.embedding)) {
+        out[item.index] = item.embedding;
+      }
+    }
+    return out;
+  } catch (e) {
+    console.warn("[library-ingest] embedding fetch failed:", e);
+    return texts.map(() => null);
+  }
+}
 
 // Simple chunker: split by ~800 chars, prefer paragraph boundaries
 function chunkText(text: string, target = 800, overlap = 100): { content: string; index: number }[] {
@@ -160,10 +197,28 @@ Deno.serve(async (req) => {
       };
     });
 
-    // Insert in batches of 100
+    // Insert in batches of 100, with embeddings (batch size 32 for embedding API)
     let inserted = 0;
+    let embedded = 0;
+    const EMBED_BATCH = 32;
+
+    // Pre-compute embeddings in batches
+    const embeddings: (number[] | null)[] = new Array(rows.length).fill(null);
+    for (let i = 0; i < rows.length; i += EMBED_BATCH) {
+      const slice = rows.slice(i, i + EMBED_BATCH);
+      const inputs = slice.map((r) => r.content.slice(0, 6000));
+      const vecs = await embedBatch(inputs);
+      for (let k = 0; k < vecs.length; k++) {
+        embeddings[i + k] = vecs[k];
+        if (vecs[k]) embedded++;
+      }
+    }
+
     for (let i = 0; i < rows.length; i += 100) {
-      const batch = rows.slice(i, i + 100);
+      const batch = rows.slice(i, i + 100).map((r, k) => {
+        const emb = embeddings[i + k];
+        return emb ? { ...r, embedding: JSON.stringify(emb) } : r;
+      });
       const { error: insErr } = await admin.from("book_chunks").insert(batch);
       if (insErr) {
         await admin.from("book_ingestion_jobs").update({ status: "failed", error: insErr.message, chunks_processed: inserted }).eq("id", job.id);
@@ -171,6 +226,7 @@ Deno.serve(async (req) => {
       }
       inserted += batch.length;
     }
+    console.log(`[library-ingest] book ${book_id}: ${inserted} chunks, ${embedded} with embeddings`);
 
     await admin.from("books").update({
       full_text: text.slice(0, 500000),
@@ -186,7 +242,7 @@ Deno.serve(async (req) => {
       completed_at: new Date().toISOString(),
     }).eq("id", job.id);
 
-    return json({ ok: true, chunks: rows.length, job_id: job.id });
+    return json({ ok: true, chunks: rows.length, embedded, job_id: job.id });
   } catch (e: any) {
     console.error("library-ingest error:", e);
     return json({ error: e?.message ?? "Unknown error" }, 500);

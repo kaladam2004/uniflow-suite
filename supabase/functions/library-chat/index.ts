@@ -10,8 +10,33 @@ const json = (b: unknown, s = 200) =>
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
-const GROQ_API_KEY = Deno.env.get("GROQ_API_KEY")!;
-const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY")!;
+const GROQ_API_KEY = Deno.env.get("GROQ_API_KEY") ?? "";
+const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY") ?? "";
+const EMBEDDING_MODEL = "google/gemini-embedding-001";
+const EMBEDDING_DIMS = 768;
+
+async function embedQuery(text: string): Promise<number[] | null> {
+  if (!LOVABLE_API_KEY) return null;
+  try {
+    const res = await fetch("https://ai.gateway.lovable.dev/v1/embeddings", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${LOVABLE_API_KEY}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ model: EMBEDDING_MODEL, input: text, dimensions: EMBEDDING_DIMS }),
+    });
+    if (!res.ok) {
+      console.warn(`[library-chat] embed query ${res.status}:`, (await res.text()).slice(0, 200));
+      return null;
+    }
+    const j = await res.json();
+    return j.data?.[0]?.embedding ?? null;
+  } catch (e) {
+    console.warn("[library-chat] embed query error:", e);
+    return null;
+  }
+}
 
 interface Citation {
   book_id: string;
@@ -44,21 +69,44 @@ Deno.serve(async (req) => {
 
     if (!question?.trim()) return json({ error: "question required" }, 400);
 
-    // 1. Search chunks via tsvector (uses RLS via userClient)
-    const { data: chunks, error: searchErr } = await userClient.rpc("search_book_chunks_text", {
-      query_text: question,
-      match_count: 8,
-      filter_book_ids: book_ids && book_ids.length > 0 ? book_ids : null,
-    });
+    // 1. Try semantic search first (pgvector), fallback to keyword tsvector
+    let chunks: any[] | null = null;
+    let searchMode: "semantic" | "keyword" = "keyword";
 
-    if (searchErr) return json({ error: searchErr.message }, 500);
+    const qEmbedding = await embedQuery(question);
+    if (qEmbedding) {
+      const { data: semChunks, error: semErr } = await userClient.rpc("match_book_chunks", {
+        query_embedding: qEmbedding as unknown as string,
+        match_count: 8,
+        filter_book_ids: book_ids && book_ids.length > 0 ? book_ids : null,
+        similarity_threshold: 0.3,
+      });
+      if (!semErr && semChunks && semChunks.length > 0) {
+        chunks = semChunks;
+        searchMode = "semantic";
+      } else if (semErr) {
+        console.warn("[library-chat] semantic search failed, falling back:", semErr.message);
+      }
+    }
+
+    if (!chunks || chunks.length === 0) {
+      const { data: kwChunks, error: kwErr } = await userClient.rpc("search_book_chunks_text", {
+        query_text: question,
+        match_count: 8,
+        filter_book_ids: book_ids && book_ids.length > 0 ? book_ids : null,
+      });
+      if (kwErr) return json({ error: kwErr.message }, 500);
+      chunks = kwChunks ?? [];
+    }
 
     if (!chunks || chunks.length === 0) {
       return json({
         answer: "Дар китобҳои интихобшуда ҷавоб ёфт нашуд. Лутфан саволро бо калимаҳои дигар бипурсед ё китобҳои бештар интихоб кунед.",
         citations: [],
+        search_mode: searchMode,
       });
     }
+    console.log(`[library-chat] search_mode=${searchMode} chunks=${chunks.length}`);
 
     // 2. Build context
     const context = chunks
@@ -140,7 +188,7 @@ ${context}`;
       answer = j.choices?.[0]?.message?.content ?? "";
     }
 
-    return json({ answer, citations });
+    return json({ answer, citations, search_mode: searchMode });
   } catch (e: any) {
     console.error("library-chat error:", e);
     return json({ error: e?.message ?? "Unknown error" }, 500);
