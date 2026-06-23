@@ -48,6 +48,25 @@
     --ring: 220 65% 35%;
     --radius: 1rem;
 
+    /* ── Material Design 3 motion tokens (additive, safe to use anywhere) ── */
+    --md-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+    --md-ease-emphasized: cubic-bezier(0.3, 0, 0, 1);
+    --md-ease-decelerate: cubic-bezier(0, 0, 0, 1);
+    --md-ease-accelerate: cubic-bezier(0.3, 0, 1, 1);
+    --md-duration-short: 150ms;
+    --md-duration-medium: 250ms;
+    --md-duration-long: 400ms;
+
+    /* MD3 elevation (semantic) */
+    --md-elev-1: 0 1px 2px hsl(220 40% 12% / 0.06), 0 1px 3px hsl(220 40% 12% / 0.04);
+    --md-elev-2: 0 2px 4px hsl(220 40% 12% / 0.06), 0 4px 8px hsl(220 40% 12% / 0.06);
+    --md-elev-3: 0 4px 8px hsl(220 40% 12% / 0.08), 0 8px 16px hsl(220 40% 12% / 0.08);
+    --md-elev-4: 0 8px 16px hsl(220 40% 12% / 0.10), 0 16px 32px hsl(220 40% 12% / 0.08);
+    --md-elev-5: 0 16px 32px hsl(220 40% 12% / 0.12), 0 24px 48px hsl(220 40% 12% / 0.10);
+
+    /* Focus ring (WCAG AA) */
+    --focus-ring: 0 0 0 2px hsl(var(--background)), 0 0 0 4px hsl(var(--ring) / 0.6);
+
     /* Premium Gradients */
     --gradient-primary:   linear-gradient(135deg, hsl(262 83% 58%) 0%, hsl(230 80% 62%) 100%);
     --gradient-secondary: linear-gradient(135deg, hsl(25 95% 55%) 0%, hsl(10 95% 60%) 100%);
