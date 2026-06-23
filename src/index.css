@@ -48,6 +48,25 @@
     --ring: 220 65% 35%;
     --radius: 1rem;
 
+    /* ── Material Design 3 motion tokens (additive, safe to use anywhere) ── */
+    --md-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+    --md-ease-emphasized: cubic-bezier(0.3, 0, 0, 1);
+    --md-ease-decelerate: cubic-bezier(0, 0, 0, 1);
+    --md-ease-accelerate: cubic-bezier(0.3, 0, 1, 1);
+    --md-duration-short: 150ms;
+    --md-duration-medium: 250ms;
+    --md-duration-long: 400ms;
+
+    /* MD3 elevation (semantic) */
+    --md-elev-1: 0 1px 2px hsl(220 40% 12% / 0.06), 0 1px 3px hsl(220 40% 12% / 0.04);
+    --md-elev-2: 0 2px 4px hsl(220 40% 12% / 0.06), 0 4px 8px hsl(220 40% 12% / 0.06);
+    --md-elev-3: 0 4px 8px hsl(220 40% 12% / 0.08), 0 8px 16px hsl(220 40% 12% / 0.08);
+    --md-elev-4: 0 8px 16px hsl(220 40% 12% / 0.10), 0 16px 32px hsl(220 40% 12% / 0.08);
+    --md-elev-5: 0 16px 32px hsl(220 40% 12% / 0.12), 0 24px 48px hsl(220 40% 12% / 0.10);
+
+    /* Focus ring (WCAG AA) */
+    --focus-ring: 0 0 0 2px hsl(var(--background)), 0 0 0 4px hsl(var(--ring) / 0.6);
+
     /* Premium Gradients */
     --gradient-primary:   linear-gradient(135deg, hsl(262 83% 58%) 0%, hsl(230 80% 62%) 100%);
     --gradient-secondary: linear-gradient(135deg, hsl(25 95% 55%) 0%, hsl(10 95% 60%) 100%);
@@ -1585,4 +1604,66 @@
   outline: none;
   box-shadow: 0 0 0 2px hsl(var(--background)), 0 0 0 4px hsl(var(--ring) / 0.55);
   border-radius: var(--ln-radius, 8px);
+}
+
+/* =========================================================
+   MD3 PREMIUM MOTION UTILITIES (Phase 1 polish)
+   Use as utility classes — composable, semantic, dark-safe.
+   ========================================================= */
+@layer utilities {
+  .md-transition {
+    transition-property: background-color, border-color, color, fill, stroke, box-shadow, transform, opacity;
+    transition-duration: var(--md-duration-short);
+    transition-timing-function: var(--md-ease-standard);
+  }
+  .md-transition-emphasized {
+    transition-property: background-color, border-color, color, fill, stroke, box-shadow, transform, opacity;
+    transition-duration: var(--md-duration-medium);
+    transition-timing-function: var(--md-ease-emphasized);
+  }
+  .md-press { transition: transform var(--md-duration-short) var(--md-ease-standard); }
+  .md-press:active:not(:disabled) { transform: scale(0.97); }
+
+  .md-hover-lift {
+    transition: transform var(--md-duration-medium) var(--md-ease-emphasized),
+                box-shadow var(--md-duration-medium) var(--md-ease-emphasized);
+  }
+  .md-hover-lift:hover { transform: translateY(-2px); box-shadow: var(--md-elev-3); }
+
+  .md-elev-1 { box-shadow: var(--md-elev-1); }
+  .md-elev-2 { box-shadow: var(--md-elev-2); }
+  .md-elev-3 { box-shadow: var(--md-elev-3); }
+  .md-elev-4 { box-shadow: var(--md-elev-4); }
+  .md-elev-5 { box-shadow: var(--md-elev-5); }
+
+  .md-focus-ring:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+
+  /* Premium shimmer for skeletons */
+  .md-shimmer {
+    background: linear-gradient(
+      90deg,
+      hsl(var(--muted)) 0%,
+      hsl(var(--muted-foreground) / 0.08) 50%,
+      hsl(var(--muted)) 100%
+    );
+    background-size: 200% 100%;
+    animation: md-shimmer 1.4s var(--md-ease-standard) infinite;
+  }
+  @keyframes md-shimmer {
+    0%   { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
+}
+
+/* Respect prefers-reduced-motion across all MD utilities */
+@media (prefers-reduced-motion: reduce) {
+  .md-transition, .md-transition-emphasized, .md-press, .md-hover-lift, .md-shimmer {
+    transition: none !important;
+    animation: none !important;
+  }
+  .md-press:active:not(:disabled),
+  .md-hover-lift:hover { transform: none !important; }
 }

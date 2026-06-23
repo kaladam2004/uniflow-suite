@@ -1,93 +1,99 @@
+# SMART UMS — World-Class Upgrade Plan
 
-# Plan: Role-aware AI Assistant + Full RBAC Hardening
+Сатҳи кор хеле калон аст (UI/UX polish дар 15 нақш + Syllabus AI + аудити ҳамаи AI модулҳо + аудити ниҳоӣ). Бе тақсимбандӣ ин кор дар як session production-ро мешиканад. Ман ин plan-ро пешниҳод мекунам — баъди тасдиқ ҳар фазаро алоҳида иҷро мекунам.
 
-This is a large, multi-system rebuild. I will execute it in 5 strict phases, each verifiable independently. No mock data, no placeholders.
+---
 
-## Phase 1 — RBAC & Access Audit (foundation)
+## Фаза 1 — UI/UX Foundation Polish (Quick Wins, safe)
 
-Audit and document the canonical access matrix for all 15 roles (super_admin, rector, academic_council, dean, vice_dean, head_of_department, registrar, exam_manager, test_center_admin, dormitory_manager, librarian, curator, teacher, parent, student).
+Маҳдуд ба shared primitive-ҳо, то ҳамаи 15 нақш ҳамзамон беҳтар шаванд бе risk.
 
-Deliverables:
-- `src/lib/access/accessMatrix.ts` — single source of truth: per-role allowed entities (groups, students, subjects, journals, schedules, attendance, exams, dorms, library, finance, analytics) + scope rule (global / faculty / department / group / own / linked-child).
-- `src/lib/access/scopeResolver.ts` — server-side helpers that, for a given user, resolve: `allowedGroupIds`, `allowedStudentIds`, `allowedSubjectIds`, `allowedTeacherIds`, `allowedFacultyIds`, `allowedDepartmentIds`. Built on existing SECURITY DEFINER functions (`has_role`, `has_any_role`, `current_user_can_view_curator_group`, `user_can_view_student`, `current_user_faculty_ids`, `current_user_dept_ids`).
-- Route-guard audit: every `<Route>` in `src/routes/*` checked against matrix; missing `roles={[...]}` props added to `ProtectedRoute`.
+**Файлҳои асосӣ:**
+- `src/index.css` — semantic tokens audit, MD3 elevation scale (`--elevation-1..5`), motion tokens (`--ease-standard`, `--ease-emphasized`, `--duration-short/medium/long`), focus ring token
+- `tailwind.config.ts` — animation registry (fade, scale, slide, shimmer, ripple), shadow scale aligned to MD3
+- `src/components/ui/button.tsx` — ripple/press states, focus-visible, loading variant
+- `src/components/ui/card.tsx`, `dialog.tsx`, `sheet.tsx`, `table.tsx`, `input.tsx` — hover/elevation/focus consistency
+- `src/components/smart/SmartShell.tsx`, `SmartSidebar.tsx`, `SmartTopbar.tsx` — transition smoothing, active state polish
+- `src/components/premium/PremiumStates.tsx` — skeleton, empty, error states unified
+- New: `src/components/ui/loading-states.tsx` — standardized skeletons per layout type
 
-## Phase 2 — Database RLS hardening
+**Ҳадафҳо:**
+- Як icon system (Lucide, `strokeWidth={1.75}`, 4 sizes)
+- Як motion language (200ms standard, 400ms emphasized, cubic-bezier MD3)
+- Як focus ring дар ҳамаи interactive elements
+- Dark mode contrast audit (tokens only, ҳеҷ hardcoded)
+- Mobile tap targets ≥44px
 
-Run `supabase--linter` + manual review of RLS on: `journal_entries`/`lesson_instances`, `attendance`, `ratings`, `exam_results`, `final_results`, `teacher_loads`, `homework`, `homework_submissions`, `risk_alerts`, `risk_scores`, `nb_records`, `chat_sessions`, `chat_messages`.
+**Risk:** Кам — танҳо primitive-ҳо, ҳамаи саҳифаҳо аллакай инҳоро истифода мебаранд.
 
-Add missing policies via migration where gaps found. Enforce:
-- Teacher: only rows where `teacher_loads.teacher_id = auth.uid()` (subject+group+semester scoped).
-- Curator: only rows where `student.group_id = curator.group_id`.
-- Student/parent: only own / linked-child rows.
-- Dean/vice_dean: faculty-scoped via `current_user_faculty_ids()`.
-- HOD: department-scoped via `current_user_dept_ids()`.
+---
 
-Chat tables: add policy so users only read/write their own `chat_sessions` and `chat_messages`.
+## Фаза 2 — Syllabus AI Real Academic Generator
 
-## Phase 3 — Role-aware AI Assistant rebuild
+Аз template-filler ба воқеан reasoning-driven academic generator.
 
-New edge function `supabase/functions/ai-assistant-v2/index.ts` (replaces ad-hoc `ai-assistant` + `ai-chat`):
+**Файл:** `supabase/functions/syllabus-generate/index.ts`
 
-```text
-[client useChat] -> [edge fn]
-   1. validate JWT via getClaims()                    (auth)
-   2. load user roles + scope from user_roles         (RBAC)
-   3. resolve scope: allowedGroupIds, allowedStudentIds, allowedSubjectIds
-   4. build role-specific system prompt + tool set    (context isolation)
-   5. streamText via Lovable AI Gateway (gemini-3-flash-preview)
-      tools execute through user-scoped Supabase client (anon key + user JWT)
-      => RLS enforces every read; AI cannot bypass
-   6. log to chat_messages with role + scope snapshot (audit)
-```
+**Тағйирот:**
+1. **Multi-stage pipeline (chain-of-thought)** ба ҷои як prompt:
+   - Stage 1: Content understanding — PDF/DOCX extract → topic clustering
+   - Stage 2: Curriculum design — Bloom's taxonomy mapping, prerequisite ordering
+   - Stage 3: Learning outcomes — measurable, action-verb-based
+   - Stage 4: Weekly plan — lecture + seminar + lab split, time budgeting
+   - Stage 5: Assessment design — formative + summative aligned to outcomes
+   - Stage 6: Literature & resources — separated primary/secondary
+2. **Structured output** бо Zod schema дар ҳар stage
+3. **Few-shot examples** аз syllabus-ҳои воқеии донишгоҳ дар system prompt
+4. **Validation loop** — агар output incomplete бошад, AI retry бо feedback
+5. **Source grounding** — citations ба section-ҳои PDF
+6. **Bilingual output** — Tajik primary, Russian secondary
 
-Tools (Vercel AI SDK `tool()` with zod schemas, all run with user JWT so RLS applies):
-- `getMySchedule({ from, to })`
-- `getMyJournal({ subjectId, groupId, monthDate })` — teacher/curator/student variants
-- `getAttendanceSummary({ studentId?, groupId?, semesterId })`
-- `getStudentPerformance({ studentId })` — gated by `user_can_view_student`
-- `getGroupAnalytics({ groupId })` — gated by `current_user_can_view_curator_group`
-- `getRiskStudents({ groupId? })` — curator/dean/HOD
-- `getMyHomework()` / `getAssignmentStatus({ id })`
-- `getExamSchedule({ groupId? })`
-- `getParentChildSummary({ studentId })` — parent only
-- `getLibraryLoans({ readerId? })` — librarian/own
-- `getDormApplicationStatus()` — dorm manager / student
-- Each tool: zero trust, never accepts `userId` override; resolves identity from JWT.
+**Frontend touch:** `src/components/syllabus/SyllabusAIWizard.tsx` — show staged progress ("Таҳлили мундариҷа..." → "Тартиби омӯзиш..." → "Натиҷаҳои омӯзиш..." → done).
 
-System prompt (per role) sets behavior boundaries explicitly:
-> "You are an academic assistant for {role}. You may ONLY discuss data returned by your tools. Never speculate about other users, other groups, or other faculties. If the user asks for something outside their scope, refuse politely in Tajik."
+**Risk:** Миёна — функсия аллакай production-да. Backward-compatible output shape нигоҳ дошта мешавад.
 
-Refusal path: if a tool returns empty due to RLS, AI states "Шумо ба ин маълумот дастрасӣ надоред" (no leak of existence).
+---
 
-## Phase 4 — Frontend assistant integration
+## Фаза 3 — AI Modules Audit & Hardening
 
-- Refactor `src/components/ai/UnifiedAISystem.tsx` + `MultilingualChat.tsx` to call the new edge function via `supabase.functions.invoke("ai-assistant-v2", ...)` with full conversation history.
-- Markdown rendering via `react-markdown` (already a chatbot best practice).
-- Show role badge + scope summary in header ("Curator • Гурӯҳи FIT-201") so user sees boundary.
-- Remove old `ai-assistant` and `ai-chat` invocations after migration; keep functions deployed but mark deprecated.
+Барои ҳар модул: prompt quality, error recovery, caching, fallback.
 
-## Phase 5 — Verification
+| Модул | Амал |
+|---|---|
+| `ai-assistant` | Tool result caching (5min), structured logging, semantic memory оид ба нақш |
+| `ai-chat` | Conversation summary compression баъди 10 turn |
+| `library-chat` | Бо semantic search оғоз шуда; илова: re-ranking, citation snippets |
+| `ai-quiz-generate` | Difficulty calibration, distractor quality check |
+| `syllabus-generate` | Фаза 2 |
+| `ai-schedule-generate` | Constraint validation explicit, ҳозир fake → CSP solver heuristic |
+| `calculate_student_risk` | Real features (attendance %, GPA trend, payment status) → weighted model |
+| `KnowledgeAI` widget | Frontend polish + grounding badge |
 
-- Run `supabase--linter` → fix any new warnings.
-- Manual matrix test: log in as teacher, curator, student, parent, dean → ask cross-scope questions → verify refusals.
-- Check `src/routes/*` against matrix.
-- Update `mem://index.md` with new RBAC + AI rules.
+**Shared helper нав:** `supabase/functions/_shared/ai-gateway.ts` (агар вуҷуд надошта бошад) + `_shared/logger.ts` + `_shared/cache.ts` (Deno KV).
 
-## Out of scope (will not touch)
+**Risk:** Миёна — ҳар edge function алоҳида тест карда мешавад, backward-compatible response shape.
 
-- `src/integrations/supabase/client.ts`, `types.ts`, `.env`
-- Existing journal grid / curator pages refactored in earlier batches (already done)
-- UI redesign of non-AI pages
+---
 
-## Risks & approvals needed
+## Фаза 4 — Final Audit Report
 
-- **Migration approval**: Phase 2 RLS hardening + Phase 3 chat-table policies require `supabase--migration` (you'll be asked to approve).
-- Token cost: chat history is sent every turn — capped at last 20 messages.
-- Backward compat: old `ai-assistant` / `ai-chat` functions stay live for 1 release, then removed.
+Аудити воқеӣ ҳамчун student / teacher / dean / rector. Output:
+- Quick Wins (≤1 рӯз)
+- High Priority (≤1 ҳафта)
+- Medium Priority (≤1 моҳ)
+- Future Improvements
+- World-class бахшҳое, ки расидаанд
+- Хатарҳои production
 
-## Execution order
+Бе implementation — танҳо ҳисобот.
 
-I will start with **Phase 1** immediately (pure code, no migration), then pause to show you the access matrix + scope resolver before requesting the Phase 2 migration. This keeps each step reviewable.
+---
 
-Shall I proceed with Phase 1 now?
+## Тартиб ва тасдиқ
+
+Ман пешниҳод мекунам **Фаза 2 (Syllabus AI)** -ро якум иҷро кунам — он мушаххас, маҳдуд ва high-impact аст. Сипас Фаза 1, баъд Фаза 3, дар охир Фаза 4.
+
+**Лутфан тасдиқ кунед:**
+1. Бо ҳамин тартиб (2 → 1 → 3 → 4) идома диҳам?
+2. Ё фазаи дигарро аввал хоҳед?
+3. Ё ҳамаашро дар як session — фаҳмо, ки ин risk-и шикастани production-ро зиёд мекунад?
