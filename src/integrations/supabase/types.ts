@@ -3375,6 +3375,7 @@ export type Database = {
           approved_by: string | null
           calendar_plan: Json | null
           created_at: string
+          curriculum_analysis: Json | null
           deleted_at: string | null
           description: string | null
           detected_language: string | null
@@ -3413,6 +3414,7 @@ export type Database = {
           approved_by?: string | null
           calendar_plan?: Json | null
           created_at?: string
+          curriculum_analysis?: Json | null
           deleted_at?: string | null
           description?: string | null
           detected_language?: string | null
@@ -3451,6 +3453,7 @@ export type Database = {
           approved_by?: string | null
           calendar_plan?: Json | null
           created_at?: string
+          curriculum_analysis?: Json | null
           deleted_at?: string | null
           description?: string | null
           detected_language?: string | null
