@@ -1605,3 +1605,65 @@
   box-shadow: 0 0 0 2px hsl(var(--background)), 0 0 0 4px hsl(var(--ring) / 0.55);
   border-radius: var(--ln-radius, 8px);
 }
+
+/* =========================================================
+   MD3 PREMIUM MOTION UTILITIES (Phase 1 polish)
+   Use as utility classes — composable, semantic, dark-safe.
+   ========================================================= */
+@layer utilities {
+  .md-transition {
+    transition-property: background-color, border-color, color, fill, stroke, box-shadow, transform, opacity;
+    transition-duration: var(--md-duration-short);
+    transition-timing-function: var(--md-ease-standard);
+  }
+  .md-transition-emphasized {
+    transition-property: background-color, border-color, color, fill, stroke, box-shadow, transform, opacity;
+    transition-duration: var(--md-duration-medium);
+    transition-timing-function: var(--md-ease-emphasized);
+  }
+  .md-press { transition: transform var(--md-duration-short) var(--md-ease-standard); }
+  .md-press:active:not(:disabled) { transform: scale(0.97); }
+
+  .md-hover-lift {
+    transition: transform var(--md-duration-medium) var(--md-ease-emphasized),
+                box-shadow var(--md-duration-medium) var(--md-ease-emphasized);
+  }
+  .md-hover-lift:hover { transform: translateY(-2px); box-shadow: var(--md-elev-3); }
+
+  .md-elev-1 { box-shadow: var(--md-elev-1); }
+  .md-elev-2 { box-shadow: var(--md-elev-2); }
+  .md-elev-3 { box-shadow: var(--md-elev-3); }
+  .md-elev-4 { box-shadow: var(--md-elev-4); }
+  .md-elev-5 { box-shadow: var(--md-elev-5); }
+
+  .md-focus-ring:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+
+  /* Premium shimmer for skeletons */
+  .md-shimmer {
+    background: linear-gradient(
+      90deg,
+      hsl(var(--muted)) 0%,
+      hsl(var(--muted-foreground) / 0.08) 50%,
+      hsl(var(--muted)) 100%
+    );
+    background-size: 200% 100%;
+    animation: md-shimmer 1.4s var(--md-ease-standard) infinite;
+  }
+  @keyframes md-shimmer {
+    0%   { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
+}
+
+/* Respect prefers-reduced-motion across all MD utilities */
+@media (prefers-reduced-motion: reduce) {
+  .md-transition, .md-transition-emphasized, .md-press, .md-hover-lift, .md-shimmer {
+    transition: none !important;
+    animation: none !important;
+  }
+  .md-press:active:not(:disabled),
+  .md-hover-lift:hover { transform: none !important; }
+}
