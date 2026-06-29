@@ -1,0 +1,330 @@
+// Smart Scheduler — Greedy CSP with two-pass backtracking
+// Pass 1: Strict (all soft constraints active, teacher daily limit enforced)
+// Pass 2: Relaxed (soft constraints relaxed for previously failed units)
+import type {
+  AssignmentUnit,
+  Classroom,
+  ConflictDetail,
+  ConflictReason,
+  ExistingLesson,
+  LessonKind,
+  PlacedLesson,
+  SchedulerInput,
+  SchedulerOutput,
+  Slot,
+  TeacherLoad,
+  Weekday,
+} from "./_types.ts";
+import {
+  MAX_TEACHER_DAILY,
+  buildConflictMessage,
+  computePriority,
+  getValidRooms,
+  roomTypeMatch,
+  scoreCandidate,
+} from "./_scoring.ts";
+
+// ────────────────────────────────────────────────────────────────
+// Expand teacher_loads → individual AssignmentUnit[]
+// lecture_hours=2 → two lecture units
+// seminar_hours=1 → one seminar unit
+// lab_hours=1     → one lab unit
+// ────────────────────────────────────────────────────────────────
+function expandLoads(loads: TeacherLoad[]): AssignmentUnit[] {
+  const units: AssignmentUnit[] = [];
+  for (const load of loads) {
+    const kinds: Array<[LessonKind, number]> = [
+      ["lecture", load.lecture_hours],
+      ["seminar", load.seminar_hours],
+      ["lab",     load.lab_hours],
+    ];
+    for (const [kind, count] of kinds) {
+      const n = Math.max(0, Math.round(count));
+      for (let i = 0; i < n; i++) {
+        units.push({
+          unit_id:      `${load.load_id}:${kind}:${i}`,
+          load_id:      load.load_id,
+          teacher_id:   load.teacher_id,
+          subject_id:   load.subject_id,
+          subject_name: load.subject_name,
+          subject_code: load.subject_code,
+          teacher_name: load.teacher_name,
+          kind,
+          priority: 0, // computed below
+        });
+      }
+    }
+  }
+  return units;
+}
+
+// ────────────────────────────────────────────────────────────────
+// Sort by most-constrained-first (fewest valid room types = higher priority)
+// ────────────────────────────────────────────────────────────────
+function prioritizeUnits(units: AssignmentUnit[], classrooms: Classroom[]): AssignmentUnit[] {
+  for (const u of units) u.priority = computePriority(u, classrooms);
+  return units.sort((a, b) => b.priority - a.priority);
+}
+
+// ────────────────────────────────────────────────────────────────
+// Candidate finder — returns first/best (weekday, slot, room) triple
+// strict=true  → enforce MAX_TEACHER_DAILY, full scoring
+// strict=false → ignore teacher daily limit, zero scoring (first valid wins)
+// ────────────────────────────────────────────────────────────────
+interface Candidate {
+  weekday: Weekday;
+  slot: Slot;
+  room: Classroom;
+  score: number;
+}
+
+function findCandidates(
+  unit: AssignmentUnit,
+  weekdays: Weekday[],
+  slots: Slot[],
+  classrooms: Classroom[],
+  groupBusy: Set<string>,
+  teacherBusy: Set<string>,
+  roomBusy: Set<string>,
+  teacherOnDay: Map<Weekday, Map<string, number>>,
+  dayCount: Map<Weekday, number>,
+  subjectOnDay: Map<Weekday, Set<string>>,
+  totalUnits: number,
+  strict: boolean,
+): Candidate[] {
+  const result: Candidate[] = [];
+
+  for (const weekday of weekdays) {
+    // Teacher daily limit (strict pass only)
+    if (strict) {
+      const tDayLoad = teacherOnDay.get(weekday)?.get(unit.teacher_id) ?? 0;
+      if (tDayLoad >= MAX_TEACHER_DAILY) continue;
+    }
+
+    for (const slot of slots) {
+      // C1: Group conflict
+      if (groupBusy.has(`${weekday}:${slot.id}`)) continue;
+      // C2: Teacher conflict
+      if (teacherBusy.has(`${unit.teacher_id}:${weekday}:${slot.id}`)) continue;
+
+      // C3 + C4: Room availability + type match
+      const validRooms = getValidRooms(classrooms, unit.kind, roomBusy, weekday, slot.id);
+      if (validRooms.length === 0) continue;
+
+      for (const room of validRooms) {
+        const score = strict
+          ? scoreCandidate({
+              weekday, slot, room, unit,
+              dayCount, subjectOnDay, teacherOnDay,
+              totalWeekdays: weekdays.length, totalUnits,
+            })
+          : 0;
+        result.push({ weekday, slot, room, score });
+      }
+    }
+  }
+
+  return result;
+}
+
+// ────────────────────────────────────────────────────────────────
+// Detect reason when a unit cannot be placed
+// ────────────────────────────────────────────────────────────────
+function detectConflictReason(
+  unit: AssignmentUnit,
+  classrooms: Classroom[],
+  weekdays: Weekday[],
+  slots: Slot[],
+  groupBusy: Set<string>,
+  teacherBusy: Set<string>,
+  roomBusy: Set<string>,
+  teacherOnDay: Map<Weekday, Map<string, number>>,
+  totalUnits: number,
+): ConflictReason {
+  const capacity = weekdays.length * slots.length;
+
+  // Check if ANY room matches the kind
+  const typeMatched = classrooms.filter((c) => roomTypeMatch(c.type, unit.kind));
+  if (typeMatched.length === 0) {
+    return { type: "no_valid_classroom", kind: unit.kind, available_rooms: 0 };
+  }
+
+  // Check if group has any free slot at all
+  const freeGroupSlots = weekdays.flatMap((w) =>
+    slots.filter((s) => !groupBusy.has(`${w}:${s.id}`)),
+  );
+  if (freeGroupSlots.length === 0) {
+    return { type: "group_fully_booked" };
+  }
+
+  // Check if teacher has any free slot
+  let teacherFreeSlots = 0;
+  for (const w of weekdays) {
+    for (const s of slots) {
+      if (
+        !teacherBusy.has(`${unit.teacher_id}:${w}:${s.id}`) &&
+        !groupBusy.has(`${w}:${s.id}`)
+      ) {
+        teacherFreeSlots++;
+      }
+    }
+  }
+  if (teacherFreeSlots === 0) {
+    return { type: "teacher_fully_booked", tried: weekdays.length * slots.length };
+  }
+
+  // Available slots but rooms all taken
+  return { type: "all_rooms_taken" };
+}
+
+// ────────────────────────────────────────────────────────────────
+// Mutate state after a successful placement
+// ────────────────────────────────────────────────────────────────
+function commitPlacement(
+  lesson: PlacedLesson,
+  unit: AssignmentUnit,
+  groupBusy: Set<string>,
+  teacherBusy: Set<string>,
+  roomBusy: Set<string>,
+  dayCount: Map<Weekday, number>,
+  subjectOnDay: Map<Weekday, Set<string>>,
+  teacherOnDay: Map<Weekday, Map<string, number>>,
+): void {
+  groupBusy.add(`${lesson.weekday}:${lesson.time_slot_id}`);
+  teacherBusy.add(`${unit.teacher_id}:${lesson.weekday}:${lesson.time_slot_id}`);
+  roomBusy.add(`${lesson.classroom_id}:${lesson.weekday}:${lesson.time_slot_id}`);
+  dayCount.set(lesson.weekday, (dayCount.get(lesson.weekday) ?? 0) + 1);
+  subjectOnDay.get(lesson.weekday)?.add(unit.subject_id);
+  const tMap = teacherOnDay.get(lesson.weekday)!;
+  tMap.set(unit.teacher_id, (tMap.get(unit.teacher_id) ?? 0) + 1);
+}
+
+function makePlacedLesson(unit: AssignmentUnit, c: Candidate): PlacedLesson {
+  return {
+    weekday:         c.weekday,
+    time_slot_id:    c.slot.id,
+    slot_number:     c.slot.slot_number,
+    start_time:      c.slot.start_time.slice(0, 5),
+    end_time:        c.slot.end_time.slice(0, 5),
+    subject_id:      unit.subject_id,
+    teacher_id:      unit.teacher_id,
+    classroom_id:    c.room.id,
+    lesson_kind:     unit.kind,
+    week_type:       "weekly",
+    teacher_name:    unit.teacher_name,
+    subject_name:    unit.subject_name,
+    subject_code:    unit.subject_code,
+    classroom_label: c.room.label,
+  };
+}
+
+// ────────────────────────────────────────────────────────────────
+// Main entry point
+// ────────────────────────────────────────────────────────────────
+export function runSmartScheduler(input: SchedulerInput): SchedulerOutput {
+  const { loads, slots, classrooms, weekdays, existing, groupExisting, mode } = input;
+
+  // ── Busy-slot indices ──
+  const teacherBusy  = new Set<string>(); // "teacher_id:weekday:slot_id"
+  const roomBusy     = new Set<string>(); // "room_id:weekday:slot_id"
+  const groupBusy    = new Set<string>(); // "weekday:slot_id"
+  const dayCount     = new Map<Weekday, number>(weekdays.map((w) => [w, 0]));
+  const subjectOnDay = new Map<Weekday, Set<string>>(weekdays.map((w) => [w, new Set()]));
+  const teacherOnDay = new Map<Weekday, Map<string, number>>(
+    weekdays.map((w) => [w, new Map()]),
+  );
+
+  // Pre-populate from other groups' existing lessons
+  for (const ex of existing) {
+    if (ex.teacher_id)   teacherBusy.add(`${ex.teacher_id}:${ex.weekday}:${ex.time_slot_id}`);
+    if (ex.classroom_id) roomBusy.add(`${ex.classroom_id}:${ex.weekday}:${ex.time_slot_id}`);
+  }
+
+  // Incremental mode: also treat this group's existing lessons as occupied
+  if (mode === "incremental") {
+    for (const ex of groupExisting) {
+      groupBusy.add(`${ex.weekday}:${ex.time_slot_id}`);
+      if (ex.teacher_id)   teacherBusy.add(`${ex.teacher_id}:${ex.weekday}:${ex.time_slot_id}`);
+      if (ex.classroom_id) roomBusy.add(`${ex.classroom_id}:${ex.weekday}:${ex.time_slot_id}`);
+    }
+  }
+
+  // ── Build and sort units ──
+  const allUnits   = prioritizeUnits(expandLoads(loads), classrooms);
+  const totalUnits = allUnits.length;
+
+  const placed:   PlacedLesson[]  = [];
+  const dropped:  ConflictDetail[] = [];
+  const failedPass1: AssignmentUnit[] = [];
+
+  // ── Pass 1: Greedy (strict) ──
+  for (const unit of allUnits) {
+    const candidates = findCandidates(
+      unit, weekdays, slots, classrooms,
+      groupBusy, teacherBusy, roomBusy,
+      teacherOnDay, dayCount, subjectOnDay,
+      totalUnits, true,
+    );
+
+    if (candidates.length === 0) {
+      failedPass1.push(unit);
+      continue;
+    }
+
+    const best = candidates.reduce((a, b) => (a.score > b.score ? a : b));
+    const lesson = makePlacedLesson(unit, best);
+    placed.push(lesson);
+    commitPlacement(lesson, unit, groupBusy, teacherBusy, roomBusy, dayCount, subjectOnDay, teacherOnDay);
+  }
+
+  // ── Pass 2: Relaxed (ignore teacher daily limit, ignore soft scoring) ──
+  for (const unit of failedPass1) {
+    const candidates = findCandidates(
+      unit, weekdays, slots, classrooms,
+      groupBusy, teacherBusy, roomBusy,
+      teacherOnDay, dayCount, subjectOnDay,
+      totalUnits, false,
+    );
+
+    if (candidates.length === 0) {
+      const reason = detectConflictReason(
+        unit, classrooms, weekdays, slots,
+        groupBusy, teacherBusy, roomBusy,
+        teacherOnDay, totalUnits,
+      );
+      dropped.push({
+        unit_id:      unit.unit_id,
+        subject_name: unit.subject_name,
+        teacher_name: unit.teacher_name,
+        kind:         unit.kind,
+        reason,
+        message_tg:   buildConflictMessage(unit.subject_name, unit.teacher_name, unit.kind, reason),
+      });
+      continue;
+    }
+
+    // In relaxed pass, just pick first valid (no scoring)
+    const lesson = makePlacedLesson(unit, candidates[0]);
+    placed.push(lesson);
+    commitPlacement(lesson, unit, groupBusy, teacherBusy, roomBusy, dayCount, subjectOnDay, teacherOnDay);
+  }
+
+  // ── Summary ──
+  const byKind = { lecture: 0, seminar: 0, lab: 0 };
+  for (const l of placed) byKind[l.lesson_kind]++;
+
+  return {
+    lessons:          placed,
+    conflicts:        dropped,
+    conflict_messages: dropped.map((d) => d.message_tg),
+    summary: {
+      requested:    totalUnits,
+      assigned:     placed.length,
+      dropped:      dropped.length,
+      coverage_pct: totalUnits > 0
+        ? Math.round((placed.length / totalUnits) * 100)
+        : 0,
+      by_kind: byKind,
+    },
+  };
+}

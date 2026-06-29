@@ -1,5 +1,5 @@
-// AI Schedule Cell Validator
-// Replaces a single schedule cell and checks correctness with Lovable AI.
+// Schedule Cell Validator
+// Checks a single schedule cell for conflicts deterministically.
 // Input: {
 //   semester_id, group_id, weekday, time_slot_id,
 //   subject_id, teacher_id, classroom_id?, lesson_kind?,
@@ -8,8 +8,7 @@
 // Output: {
 //   ok: boolean,
 //   conflicts: string[],
-//   warnings: string[],
-//   ai_advice?: string
+//   warnings: string[]
 // }
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 
@@ -80,15 +79,10 @@ Deno.serve(async (req) => {
       }
     }
 
-    // Fetch context for AI
-    const [{ data: subj }, { data: tProf }, { data: room }, { data: slot }, { data: grp }] = await Promise.all([
+    // Fetch subject and teacher for warnings
+    const [{ data: subj }, { data: tProf }] = await Promise.all([
       supabase.from("subjects").select("code, name_tg").eq("id", subject_id).maybeSingle(),
       supabase.from("profiles").select("first_name, last_name").eq("user_id", teacher_id).maybeSingle(),
-      classroom_id
-        ? supabase.from("classrooms").select("building, number, type, capacity").eq("id", classroom_id).maybeSingle()
-        : Promise.resolve({ data: null }),
-      supabase.from("time_slots").select("slot_number, start_time, end_time").eq("id", time_slot_id).maybeSingle(),
-      supabase.from("groups").select("name, code, course").eq("id", group_id).maybeSingle(),
     ]);
 
     let teacherProfile = tProf;
@@ -107,55 +101,10 @@ Deno.serve(async (req) => {
     if (!subj) warnings.push("Фан ёфт нашуд");
     if (!teacherProfile) warnings.push("Омӯзгор ёфт нашуд");
 
-    // Optional AI sanity check
-    let ai_advice: string | undefined;
-    const apiKey = Deno.env.get("LOVABLE_API_KEY");
-    if (apiKey && conflicts.length === 0) {
-      try {
-        const aiResp = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${apiKey}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            model: "google/gemini-2.5-flash-lite",
-            messages: [
-              {
-                role: "system",
-                content:
-                  "Ту ёрдамчии ҷадвалбандии донишгоҳ ҳастӣ. Дар як ҷумлаи кӯтоҳ (то 20 калима) бо забони тоҷикӣ маслиҳат деҳ ё бигӯ ки ҳама чиз дуруст аст. Танҳо матн.",
-              },
-              {
-                role: "user",
-                content: JSON.stringify({
-                  group: grp,
-                  weekday,
-                  slot,
-                  subject: subj,
-                  teacher: tProf,
-                  room,
-                  lesson_kind,
-                  week_type,
-                }),
-              },
-            ],
-          }),
-        });
-        if (aiResp.ok) {
-          const j = await aiResp.json();
-          ai_advice = j?.choices?.[0]?.message?.content?.trim();
-        }
-      } catch (_) {
-        // AI optional — fail silent
-      }
-    }
-
     return json({
       ok: conflicts.length === 0,
       conflicts,
       warnings,
-      ai_advice,
     });
   } catch (e) {
     return json({ ok: false, conflicts: [(e as Error).message] }, 500);

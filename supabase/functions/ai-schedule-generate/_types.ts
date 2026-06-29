@@ -1,0 +1,117 @@
+// Smart Scheduler — shared types
+// Used by _scheduler.ts, _scoring.ts, and index.ts
+
+export type Weekday = "mon" | "tue" | "wed" | "thu" | "fri" | "sat";
+export type LessonKind = "lecture" | "seminar" | "lab";
+export type ClassroomType =
+  | "lecture"
+  | "seminar"
+  | "laboratory"
+  | "computer"
+  | "sport"
+  | "other";
+
+export interface Slot {
+  id: string;
+  slot_number: number;
+  start_time: string; // "08:00:00"
+  end_time: string;   // "09:30:00"
+}
+
+export interface Classroom {
+  id: string;
+  label: string;       // "A-101"
+  type: ClassroomType;
+  capacity: number;
+}
+
+export interface TeacherLoad {
+  load_id: string;
+  teacher_id: string;
+  subject_id: string;
+  subject_name: string | null;
+  subject_code: string | null;
+  teacher_name: string | null;
+  lecture_hours: number;
+  seminar_hours: number;
+  lab_hours: number;
+  hours_per_week: number;
+}
+
+// One schedulable lesson unit (1 lecture session, 1 lab session, etc.)
+export interface AssignmentUnit {
+  unit_id: string;          // "${load_id}:${kind}:${index}"
+  load_id: string;
+  teacher_id: string;
+  subject_id: string;
+  subject_name: string | null;
+  subject_code: string | null;
+  teacher_name: string | null;
+  kind: LessonKind;
+  priority: number;         // Higher = schedule first (most constrained)
+}
+
+// Existing lesson from DB (other groups or this group in incremental mode)
+export interface ExistingLesson {
+  teacher_id: string;
+  classroom_id: string | null;
+  weekday: string;
+  time_slot_id: string;
+}
+
+// A successfully placed lesson (ready for DB insert)
+export interface PlacedLesson {
+  weekday: Weekday;
+  time_slot_id: string;
+  slot_number: number;
+  start_time: string;       // "08:00"
+  end_time: string;         // "09:30"
+  subject_id: string;
+  teacher_id: string;
+  classroom_id: string;
+  lesson_kind: LessonKind;
+  week_type: "weekly";
+  teacher_name: string | null;
+  subject_name: string | null;
+  subject_code: string | null;
+  classroom_label: string;
+}
+
+export type ConflictReason =
+  | { type: "no_valid_classroom"; kind: LessonKind; available_rooms: number }
+  | { type: "teacher_fully_booked"; tried: number }
+  | { type: "no_slots_remaining"; capacity: number; needed: number }
+  | { type: "group_fully_booked" }
+  | { type: "all_rooms_taken" };
+
+export interface ConflictDetail {
+  unit_id: string;
+  subject_name: string | null;
+  teacher_name: string | null;
+  kind: LessonKind;
+  reason: ConflictReason;
+  message_tg: string;
+}
+
+export interface SchedulerInput {
+  loads: TeacherLoad[];
+  slots: Slot[];
+  classrooms: Classroom[];
+  weekdays: Weekday[];
+  existing: ExistingLesson[];        // Other groups: teacher/room busy
+  groupExisting: ExistingLesson[];   // This group's existing lessons (incremental)
+  mode: "overwrite" | "incremental";
+}
+
+export interface SchedulerOutput {
+  lessons: PlacedLesson[];
+  conflicts: ConflictDetail[];
+  conflict_messages: string[];
+  summary: {
+    requested: number;
+    assigned: number;
+    dropped: number;
+    coverage_pct: number;
+    by_kind: { lecture: number; seminar: number; lab: number };
+  };
+}
