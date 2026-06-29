@@ -1,6 +1,7 @@
-import { Bell, Calendar as CalendarIcon, Clock, LogOut, Search, User as UserIcon, Settings } from "lucide-react";
+import { Bell, Calendar as CalendarIcon, Clock, LogOut, Moon, Search, Sun, User as UserIcon, Settings } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTheme } from "next-themes";
 import { cn } from "@/lib/utils";
 import { useTranslation } from "react-i18next";
 import i18n from "@/i18n";
@@ -44,6 +45,7 @@ export function SmartTopbar({ onSearchClick }: { onSearchClick?: () => void } = 
   const { t } = useTranslation();
   const { user, profile, roles, primaryRole, activeRole, setActiveRole, signOut } = useAuth();
   const navigate = useNavigate();
+  const { theme, setTheme } = useTheme();
   const [now, setNow] = useState(new Date());
   const [lang, setLang] = useState<string>(i18n.language);
   const [unread, setUnread] = useState(0);
@@ -92,41 +94,41 @@ export function SmartTopbar({ onSearchClick }: { onSearchClick?: () => void } = 
   };
 
   return (
-    <header className="flex h-14 items-center gap-6 px-4 w-full">
-      {/* Search trigger - Premium Glass Search */}
+    <header className="flex h-14 items-center gap-3 px-4 w-full">
+      {/* Search trigger */}
       <button
         type="button"
         onClick={onSearchClick}
-        className="relative group flex h-9 flex-1 max-w-md items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 text-left text-[13px] text-slate-400 transition-all duration-300 hover:bg-slate-100 hover:border-slate-300"
+        className="relative group flex h-9 flex-1 max-w-md items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 text-left text-[13px] text-slate-400 transition-all duration-300 hover:bg-white hover:border-slate-300 hover:shadow-sm dark:border-[hsl(240_6%_22%)] dark:bg-[hsl(240_7%_13%)] dark:text-[hsl(240_5%_50%)] dark:hover:bg-[hsl(240_7%_15%)] dark:hover:border-[hsl(240_6%_26%)]"
       >
-        <Search className="h-4 w-4 text-slate-300 group-hover:text-indigo-600 transition-colors" strokeWidth={2.5} />
+        <Search className="h-4 w-4 text-slate-300 group-hover:text-indigo-600 dark:text-[hsl(240_5%_40%)] dark:group-hover:text-[hsl(220_65%_62%)] transition-colors" strokeWidth={2.5} />
         <span className="flex-1 truncate font-medium">
           {lang === "ru" ? "Поиск по системе..." : "Ҷустуҷӯ дар система..."}
         </span>
         <div className="hidden sm:flex items-center gap-1 opacity-40">
-          <kbd className="h-5 px-1.5 rounded border border-slate-200 bg-white font-mono text-[9px] font-bold">⌘</kbd>
-          <kbd className="h-5 px-1.5 rounded border border-slate-200 bg-white font-mono text-[9px] font-bold">K</kbd>
+          <kbd className="h-5 px-1.5 rounded border border-slate-200 bg-white dark:border-[hsl(240_6%_22%)] dark:bg-[hsl(240_7%_11%)] font-mono text-[9px] font-bold">⌘</kbd>
+          <kbd className="h-5 px-1.5 rounded border border-slate-200 bg-white dark:border-[hsl(240_6%_22%)] dark:bg-[hsl(240_7%_11%)] font-mono text-[9px] font-bold">K</kbd>
         </div>
       </button>
 
       <div className="flex-1" />
 
-      {/* Date / time - Premium Minimal */}
-      <div className="hidden items-center gap-6 lg:flex">
-        <div className="flex items-center gap-2 text-[12px] font-bold text-slate-400 uppercase tracking-widest">
-          <CalendarIcon className="h-3.5 w-3.5 opacity-50" strokeWidth={2.5} />
+      {/* Date / time */}
+      <div className="hidden items-center gap-5 lg:flex">
+        <div className="flex items-center gap-1.5 text-[12px] font-semibold text-slate-400 dark:text-[hsl(240_5%_45%)]">
+          <CalendarIcon className="h-3.5 w-3.5 opacity-60" strokeWidth={2} />
           <span>{dateStr}</span>
         </div>
-        <div className="flex items-center gap-2 text-[12px] font-black text-indigo-600 tracking-widest">
-          <Clock className="h-3.5 w-3.5 opacity-50" strokeWidth={2.5} />
+        <div className="flex items-center gap-1.5 text-[12px] font-black text-indigo-600 dark:text-[hsl(220_65%_66%)]">
+          <Clock className="h-3.5 w-3.5 opacity-60" strokeWidth={2} />
           <span className="font-mono tabular-nums">{timeStr}</span>
         </div>
       </div>
 
-      <div className="h-4 w-px bg-slate-200 mx-2 hidden lg:block" />
+      <div className="h-4 w-px bg-slate-200 dark:bg-[hsl(240_6%_22%)] mx-1 hidden lg:block" />
 
-      {/* Language switcher - Modern Toggle */}
-      <div className="flex items-center p-0.5 rounded-xl border border-slate-200 bg-slate-100">
+      {/* Language switcher */}
+      <div className="flex items-center p-0.5 rounded-xl border border-slate-200 bg-slate-100 dark:border-[hsl(240_6%_22%)] dark:bg-[hsl(240_7%_13%)]">
         <button
           type="button"
           onClick={() => switchLang("tg")}
@@ -134,7 +136,7 @@ export function SmartTopbar({ onSearchClick }: { onSearchClick?: () => void } = 
             "px-3 py-1 text-[10px] font-black tracking-tighter rounded-lg transition-all duration-300",
             lang === "tg"
               ? "bg-indigo-600 text-white shadow-sm"
-              : "text-slate-400 hover:text-slate-600"
+              : "text-slate-400 hover:text-slate-600 dark:text-[hsl(240_5%_50%)] dark:hover:text-white"
           )}
         >
           TJ
@@ -146,18 +148,32 @@ export function SmartTopbar({ onSearchClick }: { onSearchClick?: () => void } = 
             "px-3 py-1 text-[10px] font-black tracking-tighter rounded-lg transition-all duration-300",
             lang === "ru"
               ? "bg-indigo-600 text-white shadow-sm"
-              : "text-slate-400 hover:text-slate-600"
+              : "text-slate-400 hover:text-slate-600 dark:text-[hsl(240_5%_50%)] dark:hover:text-white"
           )}
         >
           RU
         </button>
       </div>
 
-      {/* Notifications - Neon Pulse */}
+      {/* Dark mode toggle */}
+      <button
+        type="button"
+        onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+        className="group grid h-9 w-9 place-items-center rounded-xl border border-slate-200 bg-slate-50 text-slate-400 hover:text-indigo-600 hover:bg-slate-100 dark:border-[hsl(240_6%_22%)] dark:bg-[hsl(240_7%_13%)] dark:text-[hsl(240_5%_55%)] dark:hover:text-white dark:hover:bg-[hsl(240_6%_18%)] transition-all duration-300"
+        aria-label="Ивази тема"
+      >
+        {theme === "dark" ? (
+          <Sun className="h-4 w-4 group-hover:rotate-45 transition-transform duration-300" strokeWidth={2} />
+        ) : (
+          <Moon className="h-4 w-4 group-hover:rotate-12 transition-transform duration-300" strokeWidth={2} />
+        )}
+      </button>
+
+      {/* Notifications */}
       <button
         type="button"
         onClick={() => navigate(notificationsPathFor(primaryRole))}
-        className="relative group grid h-9 w-9 place-items-center rounded-xl border border-slate-200 bg-slate-50 text-slate-400 hover:text-indigo-600 hover:bg-slate-100 transition-all duration-300"
+        className="relative group grid h-9 w-9 place-items-center rounded-xl border border-slate-200 bg-slate-50 text-slate-400 hover:text-indigo-600 hover:bg-slate-100 dark:border-[hsl(240_6%_22%)] dark:bg-[hsl(240_7%_13%)] dark:text-[hsl(240_5%_55%)] dark:hover:text-white dark:hover:bg-[hsl(240_6%_18%)] transition-all duration-300"
         aria-label="Notifications"
       >
         <Bell className="h-4 w-4 group-hover:scale-110 transition-transform" strokeWidth={2} />
@@ -168,12 +184,12 @@ export function SmartTopbar({ onSearchClick }: { onSearchClick?: () => void } = 
         )}
       </button>
 
-      {/* User menu - Glass Dropdown */}
+      {/* User menu */}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button
             type="button"
-            className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-1.5 pr-3 hover:bg-slate-100 hover:border-slate-300 transition-all duration-300"
+            className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-1.5 pr-3 hover:bg-slate-100 hover:border-slate-300 dark:border-[hsl(240_6%_22%)] dark:bg-[hsl(240_7%_13%)] dark:hover:bg-[hsl(240_6%_18%)] dark:hover:border-[hsl(240_6%_26%)] transition-all duration-300"
           >
             <div className="relative h-7 w-7 shrink-0 rounded-lg border border-slate-200 bg-white p-0.5">
               {profile?.avatar_url ? (
@@ -194,7 +210,7 @@ export function SmartTopbar({ onSearchClick }: { onSearchClick?: () => void } = 
             </div>
           </button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-64 bg-white border border-slate-200 shadow-xl p-2 rounded-2xl">
+        <DropdownMenuContent align="end" className="w-64 bg-white dark:bg-[hsl(240_7%_11%)] border border-slate-200 dark:border-[hsl(240_6%_20%)] shadow-xl dark:shadow-[0_8px_32px_hsl(0_0%_0%/0.4)] p-2 rounded-2xl">
           <DropdownMenuLabel className="px-3 py-3">
             <div className="flex flex-col gap-1">
               <span className="text-sm font-bold text-slate-900">{displayName}</span>

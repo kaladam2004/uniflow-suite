@@ -67,6 +67,10 @@
     /* Focus ring (WCAG AA) */
     --focus-ring: 0 0 0 2px hsl(var(--background)), 0 0 0 4px hsl(var(--ring) / 0.6);
 
+    /* Missing foreground tokens */
+    --destructive-foreground: 0 0% 100%;
+    --warning-foreground: 0 0% 100%;
+
     /* Premium Gradients */
     --gradient-primary:   linear-gradient(135deg, hsl(262 83% 58%) 0%, hsl(230 80% 62%) 100%);
     --gradient-secondary: linear-gradient(135deg, hsl(25 95% 55%) 0%, hsl(10 95% 60%) 100%);
@@ -88,15 +92,19 @@
     --shadow-3d:             0 4px 0 0 hsl(250 40% 85%);
     --shadow-3d-primary:     0 4px 0 0 hsl(262 70% 42%);
 
-    /* Sidebar - Aurora Violet themed */
-    --sidebar-background: 245 40% 12%;
-    --sidebar-foreground: 250 30% 96%;
-    --sidebar-primary: 262 83% 58%;
+    /* Sidebar - Dark navy themed */
+    --sidebar-background: 240 8% 11%;
+    --sidebar-foreground: 240 5% 80%;
+    --sidebar-primary: 220 65% 55%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 245 30% 18%;
-    --sidebar-accent-foreground: 250 30% 96%;
-    --sidebar-border: 245 30% 18%;
-    --sidebar-ring: 262 83% 58%;
+    --sidebar-accent: 240 7% 16%;
+    --sidebar-accent-foreground: 240 5% 80%;
+    --sidebar-border: 240 7% 16%;
+    --sidebar-ring: 220 65% 55%;
+    --sm-sidebar-text: 240 5% 78%;
+    --sm-sidebar-muted: 240 4% 44%;
+    --sm-sidebar-border: 240 7% 16%;
+    --sm-sidebar-active: 354 78% 52%;
 
     /* ═════════════════════════════════════════════════════════
        NEXT-GEN INFINITY DESIGN TOKENS
@@ -112,6 +120,109 @@
     
     --ng-gradient-aurora: linear-gradient(135deg, hsl(239 84% 67% / 0.1) 0%, hsl(263 90% 72% / 0.1) 50%, hsl(187 92% 55% / 0.1) 100%);
     --ng-gradient-glow: radial-gradient(circle at center, hsl(var(--ng-indigo) / 0.15) 0%, transparent 70%);
+  }
+
+  /* ═══════════════════════════════════════════════════════════
+     DARK MODE — full token override
+     Applied when <html class="dark"> via next-themes
+     ═══════════════════════════════════════════════════════════ */
+  .dark {
+    --background: 240 8% 8%;
+    --foreground: 210 20% 94%;
+
+    --primary: 220 65% 62%;
+    --primary-foreground: 0 0% 100%;
+    --primary-glow: 220 65% 52%;
+    --primary-deep: 220 75% 48%;
+
+    --secondary: 42 80% 50%;
+    --secondary-foreground: 240 8% 8%;
+
+    --success: 152 60% 45%;
+    --success-foreground: 0 0% 100%;
+    --destructive: 350 82% 60%;
+    --destructive-foreground: 0 0% 100%;
+    --warning: 38 90% 54%;
+    --warning-foreground: 0 0% 100%;
+
+    --card: 240 7% 11%;
+    --card-foreground: 210 20% 94%;
+    --popover: 240 7% 11%;
+    --popover-foreground: 210 20% 94%;
+    --muted: 240 6% 16%;
+    --muted-foreground: 240 5% 55%;
+    --accent: 240 6% 16%;
+    --accent-foreground: 210 20% 94%;
+    --border: 240 6% 18%;
+    --input: 240 6% 15%;
+    --ring: 220 65% 62%;
+
+    /* MD3 elevation for dark */
+    --md-elev-1: 0 1px 2px hsl(0 0% 0% / 0.20), 0 1px 3px hsl(0 0% 0% / 0.16);
+    --md-elev-2: 0 2px 4px hsl(0 0% 0% / 0.24), 0 4px 8px hsl(0 0% 0% / 0.20);
+    --md-elev-3: 0 4px 8px hsl(0 0% 0% / 0.28), 0 8px 16px hsl(0 0% 0% / 0.24);
+    --md-elev-4: 0 8px 16px hsl(0 0% 0% / 0.32), 0 16px 32px hsl(0 0% 0% / 0.24);
+    --md-elev-5: 0 16px 32px hsl(0 0% 0% / 0.36), 0 24px 48px hsl(0 0% 0% / 0.28);
+
+    --focus-ring: 0 0 0 2px hsl(var(--background)), 0 0 0 4px hsl(var(--ring) / 0.6);
+
+    /* Gradients stay same (look great on dark too) */
+
+    /* Sidebar — darker in dark mode */
+    --sidebar-background: 240 9% 7%;
+    --sidebar-foreground: 240 5% 80%;
+    --sidebar-primary: 220 65% 62%;
+    --sidebar-accent: 240 8% 12%;
+    --sidebar-border: 240 7% 14%;
+
+    /* sm-* dark overrides */
+    --sm-bg: 240 8% 8%;
+    --sm-surface: 240 7% 11%;
+    --sm-surface-2: 240 6% 15%;
+    --sm-border: 240 6% 20%;
+    --sm-border-soft: 240 6% 16%;
+    --sm-border-strong: 240 6% 26%;
+    --sm-divider: 240 6% 18%;
+    --sm-text: 210 20% 94%;
+    --sm-text-body: 210 15% 80%;
+    --sm-text-muted: 240 5% 54%;
+    --sm-text-subtle: 240 5% 38%;
+    --sm-sidebar: 240 9% 7%;
+    --sm-sidebar-2: 240 8% 12%;
+    --sm-sidebar-text: 240 5% 78%;
+    --sm-sidebar-muted: 240 4% 42%;
+    --sm-sidebar-border: 240 7% 15%;
+    --sm-sidebar-active: 354 78% 55%;
+
+    /* nx-* dark overrides */
+    --nx-void: 240 8% 8%;
+    --nx-depth: 240 7% 9%;
+    --nx-base: 240 7% 11%;
+    --nx-raised: 240 6% 13%;
+    --nx-overlay: 240 6% 16%;
+    --nx-float: 240 6% 20%;
+    --nx-line: 240 6% 18%;
+    --nx-line-2: 240 6% 24%;
+    --nx-t1: 210 20% 96%;
+    --nx-t2: 210 15% 82%;
+    --nx-t3: 218 11% 58%;
+    --nx-t4: 220 9% 42%;
+    --nx-glass: hsl(240 7% 11% / 0.90);
+    --nx-glass-bright: hsl(240 7% 13% / 0.95);
+    --nx-glass-border: hsl(240 6% 10% / 0.60);
+
+    /* ln-* dark overrides */
+    --ln-bg: 240 8% 8%;
+    --ln-surface: 240 7% 11%;
+    --ln-surface-2: 240 6% 15%;
+    --ln-border: 240 6% 20%;
+    --ln-border-strong: 240 5% 26%;
+    --ln-text: 210 20% 94%;
+    --ln-text-muted: 240 5% 54%;
+    --ln-text-subtle: 240 5% 38%;
+    --ln-shadow-xs: 0 1px 0 0 hsl(0 0% 0% / 0.20);
+    --ln-shadow-sm: 0 1px 2px 0 hsl(0 0% 0% / 0.24), 0 1px 1px 0 hsl(0 0% 0% / 0.16);
+    --ln-shadow-md: 0 4px 16px -4px hsl(0 0% 0% / 0.32);
   }
 
   /* Light theme refined for production */

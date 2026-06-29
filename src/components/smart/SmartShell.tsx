@@ -59,8 +59,8 @@ export function SmartShell({
     return () => window.removeEventListener("keydown", handler);
   }, []);
 
-  const TOPBAR_BG = "white";
-  const TOPBAR_BORDER = "1px solid hsl(220 20% 90%)";
+  const TOPBAR_BG = "hsl(var(--card, 0 0% 100%))";
+  const TOPBAR_BORDER = "1px solid hsl(var(--border))";
 
   return (
     <TooltipProvider delayDuration={200}>
@@ -142,29 +142,50 @@ export function SmartShell({
           <MobileBottomNav />
 
           {/* ── Scrollable content — only this area scrolls ── */}
-          <main className="flex-1 overflow-y-auto custom-scrollbar min-h-0">
-            <div className="px-4 md:px-8 py-6 md:py-8 max-w-[1840px] mx-auto w-full">
-              {/* Page title strip */}
-              <div className="mb-8 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+          <main
+            className="flex-1 overflow-y-auto custom-scrollbar min-h-0"
+            style={{ background: "hsl(var(--sm-bg, var(--background)))" }}
+          >
+            <div className="px-4 md:px-7 py-5 md:py-7 max-w-[1840px] mx-auto w-full">
+              {/* Page header */}
+              <div className="mb-6 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
                 <div className="min-w-0">
-                  <h1 className="text-fluid-2xl font-black tracking-tight text-[hsl(var(--foreground))] truncate">
+                  {/* Eyebrow rule */}
+                  <div className="flex items-center gap-2 mb-2">
+                    <div
+                      className="h-1 w-4 rounded-full"
+                      style={{ background: "hsl(var(--primary))" }}
+                    />
+                    <span
+                      className="text-[10px] font-black uppercase tracking-[0.22em]"
+                      style={{ color: "hsl(var(--primary))" }}
+                    >
+                      SMART UMS
+                    </span>
+                  </div>
+                  <h1
+                    className="text-fluid-xl font-bold tracking-tight truncate"
+                    style={{ color: "hsl(var(--sm-text, var(--foreground)))" }}
+                  >
                     {pageTitle}
                   </h1>
                   {pageSubtitle && (
-                    <p className="text-fluid-sm font-medium text-[hsl(var(--muted-foreground))] mt-1.5 flex items-center gap-2">
-                      <span className="h-px w-5 bg-[hsl(var(--border))]" />
+                    <p
+                      className="text-[13px] font-medium mt-1"
+                      style={{ color: "hsl(var(--sm-text-muted, var(--muted-foreground)))" }}
+                    >
                       {pageSubtitle}
                     </p>
                   )}
                 </div>
                 {actions && (
-                  <div className="flex shrink-0 flex-wrap items-center gap-3">
+                  <div className="flex shrink-0 flex-wrap items-center gap-2.5">
                     {actions}
                   </div>
                 )}
               </div>
 
-              <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 ease-out">
+              <div className="animate-in fade-in slide-in-from-bottom-3 duration-400 ease-out">
                 {children}
               </div>
             </div>

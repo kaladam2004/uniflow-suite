@@ -25,6 +25,7 @@ const AcademicCalendarPage = lazy(() => import("../pages/admin/AcademicCalendarP
 const ApprovalInboxPage = lazy(() => import("../pages/admin/ApprovalInboxPage"));
 const ImportExportPage = lazy(() => import("../pages/admin/ImportExportPage"));
 const AISettingsPage = lazy(() => import("../pages/admin/AISettingsPage"));
+const RolesPage = lazy(() => import("../pages/admin/RolesPage"));
 const SettingsPage = lazy(() => import("../pages/admin/SettingsPage"));
 const SystemBackupPage = lazy(() => import("../pages/super-admin/SystemBackupPage"));
 const ProfilePage = lazy(() => import("../pages/ProfilePage"));
@@ -59,6 +60,7 @@ export const AdminRoutes = (
     <Route path="/super-admin/approvals"      element={<ApprovalInboxPage />} />
     <Route path="/super-admin/import-export"  element={<ImportExportPage />} />
     <Route path="/super-admin/ai-settings"    element={<AISettingsPage />} />
+    <Route path="/super-admin/roles"           element={<RolesPage />} />
     <Route path="/super-admin/settings"       element={<SettingsPage />} />
     <Route path="/super-admin/backup"         element={<SystemBackupPage />} />
     <Route path="/super-admin/profile"        element={<ProfilePage />} />

@@ -41,12 +41,14 @@ import {
   Download,
   Sparkles,
   Star,
+  Shield,
 } from "lucide-react";
 
 const SUPER_ADMIN_NAV: SmartSidebarItem[] = [
   { to: "/super-admin", label: "Панели асосӣ", labelRu: "Главная панель", icon: LayoutDashboard, end: true, group: "Асосӣ", groupRu: "Главное" },
 
   { to: "/super-admin/users", label: "Корбарон", labelRu: "Пользователи", icon: Users, group: "Идоракунӣ", groupRu: "Управление" },
+  { to: "/super-admin/roles", label: "Нақшҳо ва иҷозатҳо", labelRu: "Роли и права", icon: Shield, group: "Идоракунӣ", groupRu: "Управление" },
   { to: "/super-admin/faculties", label: "Факултетҳо", labelRu: "Факультеты", icon: Building2, group: "Идоракунӣ", groupRu: "Управление" },
   { to: "/super-admin/departments", label: "Кафедраҳо", labelRu: "Кафедры", icon: GraduationCap, group: "Идоракунӣ", groupRu: "Управление" },
   { to: "/super-admin/groups", label: "Гурӯҳҳо", labelRu: "Группы", icon: Users2, group: "Идоракунӣ", groupRu: "Управление" },
