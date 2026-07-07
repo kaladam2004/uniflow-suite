@@ -238,7 +238,7 @@ function SettingRow({ field, value, isDirty, isLoading, onChange }: SettingRowPr
         "border-b border-[hsl(var(--border)/0.5)] last:border-0",
         "transition-colors duration-150",
         "hover:bg-[hsl(var(--accent)/0.35)]",
-        isDirty && "bg-amber-500/[0.03]",
+        isDirty && "bg-[hsl(38_92%_50%/0.03)]",
       )}
     >
       {/* Label + description */}
@@ -287,12 +287,8 @@ function SettingRow({ field, value, isDirty, isLoading, onChange }: SettingRowPr
         ) : field.type === "switch" ? (
           <div className="flex items-center gap-3">
             <span
-              className={cn(
-                "text-[11.5px] font-semibold",
-                boolVal
-                  ? "text-emerald-600 dark:text-emerald-400"
-                  : "text-[hsl(var(--muted-foreground))]",
-              )}
+              className="text-[11.5px] font-semibold"
+              style={{ color: boolVal ? "hsl(160 84% 39%)" : "hsl(var(--muted-foreground))" }}
             >
               {boolVal ? "Фаъол" : "Хомӯш"}
             </span>
@@ -300,7 +296,6 @@ function SettingRow({ field, value, isDirty, isLoading, onChange }: SettingRowPr
               id={field.key}
               checked={boolVal}
               onCheckedChange={(v) => onChange(v)}
-              className="data-[state=checked]:bg-emerald-500"
             />
           </div>
         ) : field.type === "text" ? (
@@ -797,7 +792,7 @@ export default function SettingsPage() {
             <AlertDialogCancel>Бекор кун</AlertDialogCancel>
             <AlertDialogAction
               onClick={confirmDanger}
-              className="bg-rose-500 hover:bg-rose-600 text-white"
+              style={{ background: "hsl(0 84% 50%)", color: "#fff" }}
             >
               Тасдиқ кунам
             </AlertDialogAction>

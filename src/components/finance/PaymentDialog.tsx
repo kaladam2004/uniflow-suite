@@ -1,12 +1,10 @@
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
-import { CreditCard, Receipt, MinusCircle, PlusCircle, AlertTriangle, XCircle } from "lucide-react";
+import { CreditCard, Receipt, MinusCircle, PlusCircle, AlertTriangle, XCircle, Loader2 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useQueryClient, useMutation } from "@tanstack/react-query";
 
@@ -15,6 +13,15 @@ interface PaymentDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
+
+const TYPES = [
+  { value: "payment",  label: "Пур кардан",   icon: PlusCircle,   col: "hsl(142 71% 34%)", bg: "hsl(142 71% 45% / 0.1)", border: "hsl(142 71% 45% / 0.3)" },
+  { value: "discount", label: "Тахфиф",        icon: MinusCircle,  col: "hsl(217 80% 48%)", bg: "hsl(217 91% 60% / 0.1)", border: "hsl(217 91% 60% / 0.3)" },
+  { value: "fine",     label: "Ҷарима",        icon: AlertTriangle, col: "hsl(0 84% 42%)",  bg: "hsl(0 84% 52% / 0.1)",  border: "hsl(0 84% 52% / 0.3)"  },
+  { value: "storno",   label: "Бекоркунӣ",     icon: XCircle,      col: "hsl(var(--muted-foreground))", bg: "hsl(var(--muted)/0.5)", border: "hsl(var(--border))" },
+] as const;
+
+const fmtN = (n?: number | null) => (n ?? 0).toLocaleString("ru-RU");
 
 export function PaymentDialog({ contract, open, onOpenChange }: PaymentDialogProps) {
   const { user } = useAuth();
@@ -30,16 +37,14 @@ export function PaymentDialog({ contract, open, onOpenChange }: PaymentDialogPro
   const submitPayment = useMutation({
     mutationFn: async () => {
       if (!form.amount || Number(form.amount) <= 0) throw new Error("Маблағи нодуруст");
-      
       const { error } = await db.from("ledger_entries").insert({
         contract_id: contract.id,
         amount: Number(form.amount),
-        type: form.type as any,
+        type: form.type,
         reference_number: form.reference_number,
         description: form.description,
         created_by: user!.id,
       });
-      
       if (error) throw error;
     },
     onSuccess: () => {
@@ -52,91 +57,153 @@ export function PaymentDialog({ contract, open, onOpenChange }: PaymentDialogPro
     onError: (e: any) => toast.error(e.message),
   });
 
+  const selectedType = TYPES.find(t => t.value === form.type) ?? TYPES[0];
+  const balance = contract?.balance_amount ?? 0;
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <CreditCard className="h-5 w-5" />
+      <DialogContent className="max-w-md p-0 overflow-hidden [&>button]:hidden"
+        style={{ border: "1px solid hsl(var(--border))", borderRadius: 16 }}>
+
+        {/* Сарлавҳаи торик */}
+        <DialogHeader style={{ backgroundColor: "hsl(222 47% 11%)", padding: "18px 22px" }}>
+          <DialogTitle className="flex items-center gap-2.5" style={{ color: "#fff", fontSize: 15, fontWeight: 800 }}>
+            <div style={{ padding: "5px 6px", borderRadius: 8, background: "hsl(221 83% 53% / 0.25)" }}>
+              <CreditCard style={{ width: 15, height: 15, color: "hsl(221 83% 80%)" }} />
+            </div>
             Сабти амалиёти молиявӣ
           </DialogTitle>
         </DialogHeader>
 
-        <div className="space-y-4 py-4">
-          <div className="p-3 rounded-lg bg-muted/50 border text-sm flex justify-between items-center">
+        <div className="p-5 space-y-4" style={{ background: "hsl(var(--card))" }}>
+
+          {/* Иттилооти донишҷӯ */}
+          <div style={{
+            display: "flex", alignItems: "center", justifyContent: "space-between",
+            padding: "12px 14px", borderRadius: 10,
+            background: "hsl(var(--muted)/0.4)", border: "1px solid hsl(var(--border))",
+          }}>
             <div>
-              <p className="text-muted-foreground">Донишҷӯ</p>
-              <p className="font-semibold">{contract?.student?.profile?.last_name} {contract?.student?.profile?.first_name}</p>
+              <p style={{ fontSize: 10.5, color: "hsl(var(--muted-foreground))", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 2 }}>Донишҷӯ</p>
+              <p style={{ fontSize: 13.5, fontWeight: 800, color: "hsl(var(--foreground))" }}>
+                {contract?.student?.profile?.last_name} {contract?.student?.profile?.first_name}
+              </p>
+              <p style={{ fontSize: 10, color: "hsl(var(--muted-foreground))", fontFamily: "monospace", marginTop: 1 }}>
+                {contract?.contract_number}
+              </p>
             </div>
-            <div className="text-right">
-              <p className="text-muted-foreground">Қарз</p>
-              <p className="font-mono text-destructive">{contract?.balance_amount} {contract?.currency}</p>
+            <div style={{ textAlign: "right" }}>
+              <p style={{ fontSize: 10.5, color: "hsl(var(--muted-foreground))", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 2 }}>Бақия</p>
+              <p style={{ fontSize: 16, fontWeight: 800, color: balance > 0 ? "hsl(0 84% 42%)" : "hsl(142 71% 34%)", fontFamily: "monospace" }}>
+                {fmtN(balance)}
+              </p>
+              <p style={{ fontSize: 10, color: "hsl(var(--muted-foreground))" }}>{contract?.currency}</p>
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label>Намуди амалиёт</Label>
-              <Select value={form.type} onValueChange={(v) => setForm({ ...form, type: v })}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="payment" className="text-success flex items-center gap-2">
-                    <PlusCircle className="h-4 w-4 mr-2" /> Пур кардани ҳисоб
-                  </SelectItem>
-                  <SelectItem value="discount" className="text-blue-500">
-                    <MinusCircle className="h-4 w-4 mr-2" /> Тахфиф (Discount)
-                  </SelectItem>
-                  <SelectItem value="fine" className="text-destructive">
-                    <AlertTriangle className="h-4 w-4 mr-2" /> Ҷарима (Fine)
-                  </SelectItem>
-                  <SelectItem value="storno" className="text-muted-foreground">
-                    <XCircle className="h-4 w-4 mr-2" /> Сторно (Бекоркунӣ)
-                  </SelectItem>
-                </SelectContent>
-              </Select>
+          {/* Намуди амалиёт — visual chips */}
+          <div>
+            <Label style={{ fontSize: 11, fontWeight: 700, color: "hsl(var(--muted-foreground))", textTransform: "uppercase", letterSpacing: "0.07em", display: "block", marginBottom: 8 }}>
+              Намуди амалиёт
+            </Label>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
+              {TYPES.map(t => {
+                const active = form.type === t.value;
+                const TIcon = t.icon;
+                return (
+                  <button key={t.value} type="button" onClick={() => setForm({ ...form, type: t.value })}
+                    style={{
+                      display: "flex", alignItems: "center", gap: 8,
+                      padding: "9px 12px", borderRadius: 8, cursor: "pointer",
+                      border: `1.5px solid ${active ? t.border : "hsl(var(--border))"}`,
+                      background: active ? t.bg : "hsl(var(--background))",
+                      transition: "all 0.15s",
+                    }}>
+                    <TIcon style={{ width: 13, height: 13, color: active ? t.col : "hsl(var(--muted-foreground))", flexShrink: 0 }} />
+                    <span style={{ fontSize: 11.5, fontWeight: 700, color: active ? t.col : "hsl(var(--foreground))" }}>{t.label}</span>
+                  </button>
+                );
+              })}
             </div>
-            <div className="space-y-2">
-              <Label>Маблағ</Label>
-              <Input 
-                type="number" 
-                placeholder="0.00" 
-                value={form.amount} 
-                onChange={(e) => setForm({ ...form, amount: e.target.value })} 
+          </div>
+
+          {/* Маблағ */}
+          <div>
+            <Label style={{ fontSize: 11, fontWeight: 700, color: "hsl(var(--muted-foreground))", textTransform: "uppercase", letterSpacing: "0.07em", display: "block", marginBottom: 6 }}>
+              Маблағ *
+            </Label>
+            <div style={{ position: "relative" }}>
+              <Input
+                type="number"
+                placeholder="0.00"
+                value={form.amount}
+                onChange={e => setForm({ ...form, amount: e.target.value })}
+                style={{ paddingRight: 48, fontWeight: 700, fontSize: 14, fontFamily: "monospace" }}
+              />
+              <span style={{
+                position: "absolute", right: 12, top: "50%", transform: "translateY(-50%)",
+                fontSize: 11, fontWeight: 800, color: "hsl(var(--muted-foreground))",
+              }}>{contract?.currency ?? "TJS"}</span>
+            </div>
+          </div>
+
+          {/* Рақами квитансия */}
+          <div>
+            <Label style={{ fontSize: 11, fontWeight: 700, color: "hsl(var(--muted-foreground))", textTransform: "uppercase", letterSpacing: "0.07em", display: "block", marginBottom: 6 }}>
+              Рақами чек / квитансия
+            </Label>
+            <div style={{ position: "relative" }}>
+              <Receipt style={{ position: "absolute", left: 11, top: "50%", transform: "translateY(-50%)", width: 14, height: 14, color: "hsl(var(--muted-foreground))" }} />
+              <Input
+                className="pl-8"
+                placeholder="REC-12345"
+                value={form.reference_number}
+                onChange={e => setForm({ ...form, reference_number: e.target.value })}
+                style={{ fontSize: 12.5, fontFamily: "monospace" }}
               />
             </div>
           </div>
 
-          <div className="space-y-2">
-            <Label>Рақами квитансия / чек</Label>
-            <div className="relative">
-              <Receipt className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-              <Input 
-                className="pl-9" 
-                placeholder="REC-12345" 
-                value={form.reference_number} 
-                onChange={(e) => setForm({ ...form, reference_number: e.target.value })} 
-              />
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <Label>Изоҳ</Label>
-            <Input 
-              placeholder="..." 
-              value={form.description} 
-              onChange={(e) => setForm({ ...form, description: e.target.value })} 
+          {/* Изоҳ */}
+          <div>
+            <Label style={{ fontSize: 11, fontWeight: 700, color: "hsl(var(--muted-foreground))", textTransform: "uppercase", letterSpacing: "0.07em", display: "block", marginBottom: 6 }}>
+              Изоҳ
+            </Label>
+            <Input
+              placeholder="Маълумоти иловагӣ..."
+              value={form.description}
+              onChange={e => setForm({ ...form, description: e.target.value })}
+              style={{ fontSize: 12.5 }}
             />
           </div>
-        </div>
 
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>Бекор кардан</Button>
-          <Button onClick={() => submitPayment.mutate()} disabled={submitPayment.isPending}>
-            {submitPayment.isPending ? "Суръат..." : "Захира кардан"}
-          </Button>
-        </DialogFooter>
+          {/* Footer buttons */}
+          <div style={{ display: "flex", gap: 8, paddingTop: 4 }}>
+            <button
+              onClick={() => onOpenChange(false)}
+              style={{
+                flex: 1, height: 40, borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: "pointer",
+                border: "1px solid hsl(var(--border))", background: "hsl(var(--background))",
+                color: "hsl(var(--foreground))",
+              }}>
+              Бекор
+            </button>
+            <button
+              onClick={() => submitPayment.mutate()}
+              disabled={submitPayment.isPending || !form.amount}
+              style={{
+                flex: 2, height: 40, borderRadius: 10, fontSize: 13, fontWeight: 800, cursor: "pointer",
+                border: "none", background: selectedType.col, color: "#fff",
+                display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6,
+                opacity: submitPayment.isPending || !form.amount ? 0.6 : 1,
+                transition: "opacity 0.15s",
+              }}>
+              {submitPayment.isPending
+                ? <><Loader2 style={{ width: 14, height: 14 }} className="animate-spin" /> Иҷро шуда...</>
+                : <><selectedType.icon style={{ width: 14, height: 14 }} /> {selectedType.label} — Сабт</>}
+            </button>
+          </div>
+        </div>
       </DialogContent>
     </Dialog>
   );

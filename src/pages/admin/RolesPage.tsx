@@ -235,8 +235,8 @@ function RoleChip({ role, isActive, isDirty, saveStatus, grantedCount, permCount
         </div>
         <div className="flex items-center gap-1">
           {saveStatus === "saving" && <Loader2 className="h-3 w-3 animate-spin" style={{ color: role.accent.color }} />}
-          {saveStatus === "success" && <CheckCircle2 className="h-3 w-3 text-emerald-500" />}
-          {saveStatus === "error"   && <AlertTriangle className="h-3 w-3 text-rose-500" />}
+          {saveStatus === "success" && <CheckCircle2 className="h-3 w-3" style={{ color: "hsl(160 84% 39%)" }} />}
+          {saveStatus === "error"   && <AlertTriangle className="h-3 w-3" style={{ color: "hsl(0 84% 50%)" }} />}
           {saveStatus === "idle" && isDirty && (
             <span className="h-2 w-2 rounded-full bg-amber-400 animate-pulse block" />
           )}
@@ -328,7 +328,7 @@ function PermissionRow({ perm, granted, isDirty, onChange, onDangerConfirm }: Pe
       <Switch
         checked={granted}
         onCheckedChange={handleChange}
-        className="data-[state=checked]:bg-emerald-500 flex-shrink-0"
+        className="flex-shrink-0"
         aria-label={perm.label}
       />
     </div>
@@ -393,14 +393,12 @@ function PermGroupAccordion({
             </span>
 
             <span
-              className={cn(
-                "text-[10.5px] font-bold px-2 py-0.5 rounded-full flex-shrink-0",
-                grantedCount === visiblePerms.length
-                  ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-                  : grantedCount === 0
-                    ? "bg-[hsl(var(--muted))] text-[hsl(var(--muted-foreground))]"
-                    : "bg-amber-500/10 text-amber-600 dark:text-amber-400",
-              )}
+              className="text-[10.5px] font-bold px-2 py-0.5 rounded-full flex-shrink-0"
+              style={grantedCount === visiblePerms.length
+                ? { background: "hsl(160 84% 39% / 0.1)", color: "hsl(160 84% 34%)" }
+                : grantedCount === 0
+                  ? { background: "hsl(var(--muted))", color: "hsl(var(--muted-foreground))" }
+                  : { background: "hsl(38 92% 50% / 0.1)", color: "hsl(38 86% 30%)" }}
             >
               {grantedCount}/{visiblePerms.length}
             </span>
@@ -421,12 +419,8 @@ function PermGroupAccordion({
                   else onToggle(p.key, newVal);
                 });
               }}
-              className={cn(
-                "text-[11px] font-semibold px-2.5 py-1 rounded-lg transition-colors duration-150",
-                allGranted
-                  ? "text-emerald-600 hover:bg-emerald-500/10"
-                  : "text-[hsl(var(--muted-foreground))] hover:bg-[hsl(var(--accent))]",
-              )}
+              className="text-[11px] font-semibold px-2.5 py-1 rounded-lg transition-colors duration-150 hover:bg-[hsl(var(--accent))]"
+              style={{ color: allGranted ? "hsl(160 84% 34%)" : "hsl(var(--muted-foreground))" }}
             >
               {allGranted ? "Ҳама фаъол" : grantedCount === 0 ? "Ҳеҷ кадом" : "Қисман"}
             </button>
@@ -608,7 +602,7 @@ export default function RolesPage() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Бекор кун</AlertDialogCancel>
-            <AlertDialogAction onClick={confirmDanger} className="bg-rose-500 hover:bg-rose-600 text-white">
+            <AlertDialogAction onClick={confirmDanger} style={{ background: "hsl(0 84% 50%)", color: "#fff" }}>
               Иҷозат деҳ
             </AlertDialogAction>
           </AlertDialogFooter>
@@ -674,7 +668,7 @@ export default function RolesPage() {
                     className={cn(
                       "text-[10px] font-bold px-1.5 py-0.5 rounded-full",
                       isActive
-                        ? "bg-white/20 text-current"
+                        ? "bg-[rgba(255,255,255,0.2)] text-current"
                         : "bg-[hsl(var(--muted))] text-[hsl(var(--muted-foreground))]",
                     )}
                   >

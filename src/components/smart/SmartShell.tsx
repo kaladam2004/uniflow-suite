@@ -147,44 +147,6 @@ export function SmartShell({
             style={{ background: "hsl(var(--sm-bg, var(--background)))" }}
           >
             <div className="px-4 md:px-7 py-5 md:py-7 max-w-[1840px] mx-auto w-full">
-              {/* Page header */}
-              <div className="mb-6 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
-                <div className="min-w-0">
-                  {/* Eyebrow rule */}
-                  <div className="flex items-center gap-2 mb-2">
-                    <div
-                      className="h-1 w-4 rounded-full"
-                      style={{ background: "hsl(var(--primary))" }}
-                    />
-                    <span
-                      className="text-[10px] font-black uppercase tracking-[0.22em]"
-                      style={{ color: "hsl(var(--primary))" }}
-                    >
-                      SMART UMS
-                    </span>
-                  </div>
-                  <h1
-                    className="text-fluid-xl font-bold tracking-tight truncate"
-                    style={{ color: "hsl(var(--sm-text, var(--foreground)))" }}
-                  >
-                    {pageTitle}
-                  </h1>
-                  {pageSubtitle && (
-                    <p
-                      className="text-[13px] font-medium mt-1"
-                      style={{ color: "hsl(var(--sm-text-muted, var(--muted-foreground)))" }}
-                    >
-                      {pageSubtitle}
-                    </p>
-                  )}
-                </div>
-                {actions && (
-                  <div className="flex shrink-0 flex-wrap items-center gap-2.5">
-                    {actions}
-                  </div>
-                )}
-              </div>
-
               <div className="animate-in fade-in slide-in-from-bottom-3 duration-400 ease-out">
                 {children}
               </div>

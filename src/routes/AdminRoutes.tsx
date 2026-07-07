@@ -4,6 +4,9 @@ import { Route } from "react-router-dom";
 const SuperAdminDashboard = lazy(() => import("../pages/super-admin/SuperAdminDashboard"));
 const UsersPage = lazy(() => import("../pages/admin/UsersPage"));
 const FacultiesPage = lazy(() => import("../pages/admin/FacultiesPage"));
+const FacultyDetailPage = lazy(() => import("../pages/admin/FacultyDetailPage"));
+const DepartmentDetailPage = lazy(() => import("../pages/admin/DepartmentDetailPage"));
+const GroupDetailPage = lazy(() => import("../pages/admin/GroupDetailPage"));
 const DepartmentsPage = lazy(() => import("../pages/admin/DepartmentsPage"));
 const GroupsPage = lazy(() => import("../pages/admin/GroupsPage"));
 const ClassroomsPage = lazy(() => import("../pages/admin/ClassroomsPage"));
@@ -13,12 +16,14 @@ const SyllabusPage = lazy(() => import("../pages/SyllabusPage"));
 const HomeworkPage = lazy(() => import("../pages/HomeworkPage"));
 const SchedulePage = lazy(() => import("../pages/SchedulePage"));
 const JournalPage = lazy(() => import("../pages/JournalPage"));
+const SuperAdminJournalPage = lazy(() => import("../pages/super-admin/SuperAdminJournalPage"));
 const RatingsPage = lazy(() => import("../pages/RatingsPage"));
 const ExamsPage = lazy(() => import("../pages/ExamsPage"));
 const ResultsPage = lazy(() => import("../pages/ResultsPage"));
 const ContractsPage = lazy(() => import("../pages/ContractsPage"));
 const LibraryPage = lazy(() => import("../pages/LibraryPage"));
 const AdminDormitoryPage = lazy(() => import("../pages/admin/AdminDormitoryPage"));
+const DormitoryDetailPage = lazy(() => import("../pages/admin/DormitoryDetailPage"));
 const AnnouncementsPage = lazy(() => import("../pages/AnnouncementsPage"));
 const AuditLogsPage = lazy(() => import("../pages/admin/AuditLogsPage"));
 const AcademicCalendarPage = lazy(() => import("../pages/admin/AcademicCalendarPage"));
@@ -39,6 +44,9 @@ export const AdminRoutes = (
     <Route path="/super-admin/teachers/:teacherId" element={<TeacherProfilePage />} />
     <Route path="/super-admin/students/:studentId" element={<StudentProfilePage />} />
     <Route path="/super-admin/faculties"      element={<FacultiesPage />} />
+    <Route path="/super-admin/faculties/:id"  element={<FacultyDetailPage />} />
+    <Route path="/super-admin/departments/:id" element={<DepartmentDetailPage />} />
+    <Route path="/super-admin/groups/:id"     element={<GroupDetailPage />} />
     <Route path="/super-admin/departments"    element={<DepartmentsPage />} />
     <Route path="/super-admin/groups"         element={<GroupsPage />} />
     <Route path="/super-admin/classrooms"     element={<ClassroomsPage />} />
@@ -47,13 +55,14 @@ export const AdminRoutes = (
     <Route path="/super-admin/syllabus"       element={<SyllabusPage />} />
     <Route path="/super-admin/homework"       element={<HomeworkPage />} />
     <Route path="/super-admin/schedule"       element={<SchedulePage />} />
-    <Route path="/super-admin/journal"        element={<JournalPage />} />
+    <Route path="/super-admin/journal"        element={<SuperAdminJournalPage />} />
     <Route path="/super-admin/ratings"        element={<RatingsPage />} />
     <Route path="/super-admin/exams"          element={<ExamsPage />} />
     <Route path="/super-admin/results"        element={<ResultsPage />} />
     <Route path="/super-admin/contracts"      element={<ContractsPage />} />
     <Route path="/super-admin/library"        element={<LibraryPage />} />
     <Route path="/super-admin/dormitory"      element={<AdminDormitoryPage />} />
+    <Route path="/super-admin/dormitory/:id"  element={<DormitoryDetailPage />} />
     <Route path="/super-admin/announcements"  element={<AnnouncementsPage />} />
     <Route path="/super-admin/audit-logs"     element={<AuditLogsPage />} />
     <Route path="/super-admin/calendar"       element={<AcademicCalendarPage />} />
