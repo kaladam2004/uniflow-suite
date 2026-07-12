@@ -5,6 +5,8 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 // @ts-ignore
 import { extractText, getDocumentProxy } from "https://esm.sh/unpdf@0.12.1";
+import { logAiOperation } from "../_shared/aiLog.ts";
+import { getConfiguredModel } from "../_shared/aiConfig.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -32,6 +34,18 @@ Deno.serve(async (req) => {
 
   // Service client — bypasses RLS for storage and status updates
   const adminClient = createClient(SUPABASE_URL, SUPABASE_SERVICE);
+  const t0 = Date.now();
+  let currentUserId: string | undefined;
+  let currentUserEmail: string | undefined;
+
+  async function markFailedAndLog(quizId: string, meta: Record<string, unknown>) {
+    await markFailed(adminClient, quizId, meta);
+    await logAiOperation(adminClient, {
+      userId: currentUserId, actorEmail: currentUserEmail, operation: "ai_quiz_generate",
+      entityType: "quiz_sets", entityId: quizId, status: "failed",
+      errorMsg: String(meta.error ?? "unknown"), durationMs: Date.now() - t0,
+    });
+  }
 
   try {
     // ── Auth ────────────────────────────────────────────────────
@@ -49,6 +63,8 @@ Deno.serve(async (req) => {
       return json({ error: "Unauthorized" }, 401);
     }
     const userId = userData.user.id;
+    currentUserId = userId;
+    currentUserEmail = userData.user.email;
 
     // ── Parse body ───────────────────────────────────────────────
     let body: GenerateBody;
@@ -99,7 +115,7 @@ Deno.serve(async (req) => {
     // ── AI provider check (Lovable AI is auto-provisioned, Gemini is fallback) ──
     if (!LOVABLE_API_KEY && !GEMINI_API_KEY) {
       console.error("No AI provider configured (LOVABLE_API_KEY or GEMINI_API_KEY)");
-      await markFailed(adminClient, quizSet.id, { error: "ai_provider_missing" });
+      await markFailedAndLog(quizSet.id, { error: "ai_provider_missing" });
       return json(
         { error: "AI хидмат танзим нашудааст. Бо администратор тамос гиред." },
         500
@@ -113,7 +129,7 @@ Deno.serve(async (req) => {
 
     if (dlErr || !pdfBlob) {
       console.error("PDF download error:", dlErr?.message);
-      await markFailed(adminClient, quizSet.id, { error: "pdf_download_failed", detail: dlErr?.message });
+      await markFailedAndLog(quizSet.id, { error: "pdf_download_failed", detail: dlErr?.message });
       return json({ error: `PDF юклашда хатолик: ${dlErr?.message ?? "unknown"}` }, 500);
     }
 
@@ -126,12 +142,12 @@ Deno.serve(async (req) => {
       extractedText = (Array.isArray(text) ? text.join("\n") : text).trim();
     } catch (e) {
       console.error("PDF parse error:", e);
-      await markFailed(adminClient, quizSet.id, { error: "pdf_parse_failed" });
+      await markFailedAndLog(quizSet.id, { error: "pdf_parse_failed" });
       return json({ error: "PDF файл таҳлил нашуд. Файл шикаста ёки химоялангандир." }, 500);
     }
 
     if (extractedText.length < 50) {
-      await markFailed(adminClient, quizSet.id, { error: "pdf_too_short", chars: extractedText.length });
+      await markFailedAndLog(quizSet.id, { error: "pdf_too_short", chars: extractedText.length });
       return json({ error: `PDF матни хеле кам (${extractedText.length} белги). Маводли PDF юкланг.` }, 400);
     }
 
@@ -210,8 +226,10 @@ ${sourceText}
     // ── 4. Call AI (Lovable AI Gateway preferred, Gemini direct as fallback) ──
     let rawText = "";
     let usedModel = "";
+    let tokensUsed: number | undefined;
 
     async function callLovableAI(): Promise<string> {
+      const model = await getConfiguredModel(adminClient, "lovable", "google/gemini-2.5-flash");
       const resp = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
         method: "POST",
         headers: {
@@ -219,7 +237,7 @@ ${sourceText}
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          model: "google/gemini-2.5-flash",
+          model,
           messages: [
             { role: "system", content: "You are an expert exam writer. Output strictly valid JSON only, no markdown, no commentary." },
             { role: "user", content: prompt },
@@ -233,7 +251,8 @@ ${sourceText}
         throw new Error(`Lovable AI ${resp.status}: ${t.slice(0, 200)}`);
       }
       const d = await resp.json();
-      usedModel = "lovable/google/gemini-2.5-flash";
+      usedModel = `lovable/${model}`;
+      tokensUsed = d.usage?.total_tokens;
       return d.choices?.[0]?.message?.content ?? "";
     }
 
@@ -271,14 +290,14 @@ ${sourceText}
     } catch (aiErr: any) {
       console.error("AI call failed:", aiErr);
       const msg = String(aiErr?.message ?? "");
-      await markFailed(adminClient, quizSet.id, { error: "ai_call_failed", detail: msg.slice(0, 300) });
+      await markFailedAndLog(quizSet.id, { error: "ai_call_failed", detail: msg.slice(0, 300) });
       if (msg.includes("429")) return json({ error: "AI rate limit. Якчанд лаҳза баъдтар уриниб бинед." }, 429);
       if (msg.includes("402")) return json({ error: "AI кредитҳо тамом шуданд." }, 402);
       return json({ error: "AI серверга уланишда хатолик." }, 500);
     }
 
     if (!rawText) {
-      await markFailed(adminClient, quizSet.id, { error: "empty_ai_response" });
+      await markFailedAndLog(quizSet.id, { error: "empty_ai_response" });
       return json({ error: "AI бўш жавоб қайтарди. Яна уриниб кўринг." }, 500);
     }
 
@@ -292,7 +311,7 @@ ${sourceText}
       parsed = JSON.parse(clean);
     } catch (parseErr) {
       console.error("JSON parse failed. Raw excerpt:", rawText.slice(0, 500));
-      await markFailed(adminClient, quizSet.id, { error: "json_parse_error", excerpt: rawText.slice(0, 200) });
+      await markFailedAndLog(quizSet.id, { error: "json_parse_error", excerpt: rawText.slice(0, 200) });
       return json({ error: "AI JSON форматини бузди. Яна уриниб кўринг." }, 500);
     }
 
@@ -302,7 +321,7 @@ ${sourceText}
     );
 
     if (questions.length === 0) {
-      await markFailed(adminClient, quizSet.id, { error: "no_valid_questions" });
+      await markFailedAndLog(quizSet.id, { error: "no_valid_questions" });
       return json({ error: "AI ягона савол ҳосил қила олмади. PDF мазмунини текширинг." }, 500);
     }
 
@@ -380,7 +399,7 @@ ${sourceText}
 
     if (insertErr) {
       console.error("DB insert error:", insertErr.message);
-      await markFailed(adminClient, quizSet.id, {
+      await markFailedAndLog(quizSet.id, {
         error:  "db_insert_failed",
         detail: insertErr.message,
       });
@@ -403,6 +422,11 @@ ${sourceText}
     }).eq("id", quizSet.id);
 
     console.log(`✅ Quiz ${quizSet.id}: ${rows.length} questions generated`);
+    await logAiOperation(adminClient, {
+      userId: currentUserId, actorEmail: currentUserEmail, operation: "ai_quiz_generate",
+      entityType: "quiz_sets", entityId: quizSet.id, model: usedModel || GEMINI_MODEL,
+      tokensUsed, status: "success", durationMs: Date.now() - t0,
+    });
     return json({ ok: true, generated: rows.length, quiz_set_id: quizSet.id });
 
   } catch (e) {

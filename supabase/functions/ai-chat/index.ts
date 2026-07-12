@@ -5,6 +5,9 @@
 // - Strict permission scoping (only the caller's data)
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { logAiOperation } from "../_shared/aiLog.ts";
+import { checkAiRateLimit, logModerationFlag } from "../_shared/aiGovernance.ts";
+import { getConfiguredModel, isProviderDisabled } from "../_shared/aiConfig.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -659,7 +662,19 @@ serve(async (req) => {
       );
     }
 
+    const t0 = Date.now();
     const { safe: message, injected } = sanitizeUserMessage(raw);
+
+    if (injected) {
+      const hit = INJECTION_PATTERNS.find((re) => re.test(raw));
+      await logModerationFlag(adminSb, {
+        sourceOperation: "ai_chat",
+        userId: user.id,
+        actorEmail: user.email,
+        patternMatched: hit?.source ?? "injection_pattern",
+        messageExcerpt: raw,
+      });
+    }
 
     const mode = body.mode === "general" ? "general" : "system";
     let userRole = "default";
@@ -695,6 +710,18 @@ serve(async (req) => {
       ].join("\n");
     }
 
+    const rateCheck = await checkAiRateLimit(adminSb, user.id, userRole);
+    if (!rateCheck.allowed) {
+      await logAiOperation(adminSb, {
+        userId: user.id, actorEmail: user.email, operation: "ai_chat",
+        status: "failed", errorMsg: "rate_limited", durationMs: Date.now() - t0,
+      });
+      return new Response(
+        JSON.stringify({ error: rateCheck.reason }),
+        { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      );
+    }
+
     const history = (body.history ?? []).slice(-6).map((m) => ({
       role: m.role === "assistant" ? "assistant" : "user",
       content: String(m.content ?? "").slice(0, 800),
@@ -711,25 +738,30 @@ serve(async (req) => {
     ];
 
     let reply = "";
+    let usedModel = "";
+    let tokensUsed: number | undefined;
 
     // 1. Prefer Lovable AI gateway (more steerable, no provider leakage)
-    if (LOVABLE_API_KEY && !reply) {
+    if (LOVABLE_API_KEY && !reply && !(await isProviderDisabled(adminSb, "lovable"))) {
+      const lovableModel = await getConfiguredModel(adminSb, "lovable", "google/gemini-2.5-flash");
       const aiRes = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
         method: "POST",
         headers: { "Authorization": `Bearer ${LOVABLE_API_KEY}`, "Content-Type": "application/json" },
         body: JSON.stringify({
-          model: "google/gemini-2.5-flash",
+          model: lovableModel,
           temperature: 0.3,
           messages: aiMessages,
         }),
       });
       if (aiRes.status === 429) {
+        await logAiOperation(adminSb, { userId: user.id, actorEmail: user.email, operation: "ai_chat", model: lovableModel, status: "failed", errorMsg: "provider_429", durationMs: Date.now() - t0 });
         return new Response(
           JSON.stringify({ error: "Лимити дархост гузашт. Лутфан баъдтар кӯшиш кунед." }),
           { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } },
         );
       }
       if (aiRes.status === 402) {
+        await logAiOperation(adminSb, { userId: user.id, actorEmail: user.email, operation: "ai_chat", model: lovableModel, status: "failed", errorMsg: "provider_402", durationMs: Date.now() - t0 });
         return new Response(
           JSON.stringify({ error: "Кредити AI тамом шуд. Workspace-и худро пур кунед." }),
           { status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" } },
@@ -738,19 +770,22 @@ serve(async (req) => {
       if (aiRes.ok) {
         const d = await aiRes.json();
         reply = d.choices?.[0]?.message?.content ?? "";
+        tokensUsed = d.usage?.total_tokens;
+        usedModel = lovableModel;
       } else {
         console.error("Lovable AI error:", aiRes.status, await aiRes.text());
       }
     }
 
     // 2. Fallback to Groq
-    if (GROQ_API_KEY && !reply) {
+    if (GROQ_API_KEY && !reply && !(await isProviderDisabled(adminSb, "groq"))) {
       try {
+        const groqModel = await getConfiguredModel(adminSb, "groq", "llama-3.3-70b-versatile");
         const groqRes = await fetch("https://api.groq.com/openai/v1/chat/completions", {
           method: "POST",
           headers: { "Authorization": `Bearer ${GROQ_API_KEY}`, "Content-Type": "application/json" },
           body: JSON.stringify({
-            model: "llama-3.3-70b-versatile",
+            model: groqModel,
             messages: aiMessages,
             temperature: 0.3,
             max_tokens: 2048,
@@ -759,6 +794,8 @@ serve(async (req) => {
         if (groqRes.ok) {
           const d = await groqRes.json();
           reply = d.choices?.[0]?.message?.content ?? "";
+          tokensUsed = d.usage?.total_tokens;
+          usedModel = groqModel;
         } else {
           console.warn("Groq error:", groqRes.status, await groqRes.text());
         }
@@ -766,6 +803,7 @@ serve(async (req) => {
     }
 
     if (!reply) {
+      await logAiOperation(adminSb, { userId: user.id, actorEmail: user.email, operation: "ai_chat", status: "failed", errorMsg: "no_provider_reply", durationMs: Date.now() - t0 });
       return new Response(
         JSON.stringify({ error: "AI сервис дастрас нест. Дубора кӯшиш кунед." }),
         { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } },
@@ -783,6 +821,11 @@ serve(async (req) => {
     ];
     let cleaned = reply.trim();
     for (const [re, sub] of LEAK_PATTERNS) cleaned = cleaned.replace(re, sub);
+
+    await logAiOperation(adminSb, {
+      userId: user.id, actorEmail: user.email, operation: "ai_chat",
+      model: usedModel, tokensUsed, status: "success", durationMs: Date.now() - t0,
+    });
 
     return new Response(
       JSON.stringify({ reply: cleaned, role: userRole }),

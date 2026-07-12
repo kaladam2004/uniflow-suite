@@ -3,6 +3,8 @@
 // Stage B: Content expander (lectures, practice, assessment, literature)
 // Output shape is backward-compatible with the existing wizard / DB columns.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { logAiOperation } from "../_shared/aiLog.ts";
+import { getConfiguredModel } from "../_shared/aiConfig.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -13,8 +15,13 @@ const json = (b: unknown, s = 200) =>
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
+const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const GROQ_API_KEY = Deno.env.get("GROQ_API_KEY") ?? "";
 const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY") ?? "";
+// syllabus_ai_runs is RLS-scoped to the caller's own rows (fine with
+// userClient); ai_logs is RLS-scoped to super_admin, so it needs its own
+// service-role client just like every other AI function in this codebase.
+const admin = createClient(SUPABASE_URL, SERVICE_KEY);
 
 const PRIMARY_MODEL = "google/gemini-2.5-pro";
 const FALLBACK_MODEL = "google/gemini-2.5-flash";
@@ -83,8 +90,9 @@ async function callLLM(
     console.warn(`Lovable AI failed (${model}):`, resp.status, txt.slice(0, 200));
     if (resp.status === 429) throw new Error("AI rate limit. Якчанд лаҳза баъдтар кӯшиш кунед.");
     if (resp.status === 402) throw new Error("AI кредитҳо тамом шуданд.");
-    // Try fallback model once
-    if (model === PRIMARY_MODEL) {
+    // Try fallback model once (guard on FALLBACK_MODEL itself so this can
+    // never loop, regardless of what the configured primary model is)
+    if (model !== FALLBACK_MODEL) {
       console.warn("Retrying with fallback model:", FALLBACK_MODEL);
       return callLLM(system, user, { ...opts, model: FALLBACK_MODEL });
     }
@@ -389,12 +397,14 @@ Deno.serve(async (req) => {
     let architecture: any = null;
     let expanded: any = null;
     const stages: Record<string, number> = {};
+    const primaryModel = LOVABLE_API_KEY ? await getConfiguredModel(admin, "lovable", PRIMARY_MODEL) : "llama-3.3-70b-versatile";
 
     try {
       // ───── Stage A ─────
       const tA = Date.now();
       const rawA = await callLLM(STAGE_A_SYSTEM(lang), STAGE_A_USER(body, sourcesText), {
         temperature: 0.4,
+        model: primaryModel,
       });
       architecture = safeParse(rawA);
       if (!architecture?.modules?.length) {
@@ -406,6 +416,7 @@ Deno.serve(async (req) => {
       const tB = Date.now();
       const rawB = await callLLM(STAGE_B_SYSTEM(lang), STAGE_B_USER(architecture, body, sourcesText), {
         temperature: 0.35,
+        model: primaryModel,
       });
       expanded = safeParse(rawB);
       stages.stage_b_ms = Date.now() - tB;
@@ -419,7 +430,7 @@ Deno.serve(async (req) => {
           STAGE_B_SYSTEM(lang),
           STAGE_B_USER(architecture, body, sourcesText) +
             `\n\nPREVIOUS ATTEMPT HAD THESE ISSUES — fix them: ${errs.join("; ")}`,
-          { temperature: 0.3 },
+          { temperature: 0.3, model: primaryModel },
         );
         const retry = safeParse(rawR);
         const retryErrs = validateOutput(retry, body);
@@ -434,6 +445,11 @@ Deno.serve(async (req) => {
           completed_at: new Date().toISOString(),
         }).eq("id", runRow.id);
       }
+      await logAiOperation(admin, {
+        userId, actorEmail: userData.user.email, operation: "syllabus_generate",
+        entityType: "syllabi", entityId: body.syllabus_id, model: primaryModel,
+        status: "failed", errorMsg: e.message, durationMs: Date.now() - t0,
+      });
       return json({ error: e.message }, 500);
     }
 
@@ -458,6 +474,12 @@ Deno.serve(async (req) => {
         completed_at: new Date().toISOString(),
       }).eq("id", runRow.id);
     }
+
+    await logAiOperation(admin, {
+      userId, actorEmail: userData.user.email, operation: "syllabus_generate",
+      entityType: "syllabi", entityId: body.syllabus_id, model: primaryModel,
+      status: "success", durationMs: stages.total_ms,
+    });
 
     return json({
       language: lang,

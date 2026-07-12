@@ -3,6 +3,9 @@
 // and Postgres RLS remains the enforcement boundary for every query.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { logAiOperation } from "../_shared/aiLog.ts";
+import { checkAiRateLimit } from "../_shared/aiGovernance.ts";
+import { getConfiguredModel, isProviderDisabled } from "../_shared/aiConfig.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -18,7 +21,12 @@ const json = (body: unknown, status = 200) =>
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const ANON_KEY = Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ?? Deno.env.get("SUPABASE_ANON_KEY")!;
+const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY") ?? "";
+// ai_logs/ai_role_access are RLS-gated to super_admin — every caller of this
+// function (students, teachers, etc.) needs a service-role client just to
+// log its own usage / check its own rate limit.
+const adminSb = createClient(SUPABASE_URL, SERVICE_KEY);
 
 type SB = ReturnType<typeof createClient>;
 type AppRole =
@@ -660,8 +668,9 @@ PRESENTATION:
 - For schedules include weekday, time slot, subject, group, teacher, room.
 - If data is incomplete, explain exactly which visible part is missing.`;
 
-async function chatWithLLM(messages: any[], tools: any[]) {
+async function chatWithLLM(messages: any[], tools: any[], model: string) {
   if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY not configured");
+  if (await isProviderDisabled(adminSb, "lovable")) throw new Error("AI провайдер муваққатан хомӯш карда шудааст.");
   const r = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
     method: "POST",
     headers: {
@@ -670,7 +679,7 @@ async function chatWithLLM(messages: any[], tools: any[]) {
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      model: "google/gemini-3-flash-preview",
+      model,
       messages,
       tools,
       tool_choice: "auto",
@@ -696,6 +705,9 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
+  let currentUserId: string | undefined;
+  let currentUserEmail: string | undefined;
+
   try {
     const authHeader = req.headers.get("Authorization") ?? "";
     if (!authHeader.startsWith("Bearer ")) return json({ error: "Unauthorized" }, 401);
@@ -703,6 +715,8 @@ Deno.serve(async (req) => {
     const userClient = createClient(SUPABASE_URL, ANON_KEY, { global: { headers: { Authorization: authHeader } } });
     const { data: authData, error: authError } = await userClient.auth.getUser();
     if (authError || !authData?.user?.id) return json({ error: "Unauthorized" }, 401);
+    currentUserId = authData.user.id;
+    currentUserEmail = authData.user.email;
 
     const body = await req.json().catch(() => ({}));
     const question = String(body.question ?? body.message ?? body.messages?.[body.messages.length - 1]?.content ?? "").trim();
@@ -724,6 +738,16 @@ Deno.serve(async (req) => {
     const { data: profile } = await userClient.from("profiles").select("id").eq("user_id", authData.user.id).maybeSingle();
     const ctx: ToolContext = { userId: authData.user.id, profileId: (profile as any)?.id ?? null, role: primaryRole, roles, roleRows };
 
+    const t0 = Date.now();
+    const rateCheck = await checkAiRateLimit(adminSb, authData.user.id, primaryRole);
+    if (!rateCheck.allowed) {
+      await logAiOperation(adminSb, {
+        userId: authData.user.id, actorEmail: authData.user.email, operation: "ai_assistant",
+        status: "failed", errorMsg: "rate_limited", durationMs: Date.now() - t0,
+      });
+      return json({ error: rateCheck.reason }, 429);
+    }
+
     const allowed = ROLE_TOOLS[primaryRole] ?? ["get_my_scope"];
     const filteredTools = TOOLS.filter((t) => allowed.includes(t.function.name));
     const lang = detectLanguage(question);
@@ -732,7 +756,10 @@ Deno.serve(async (req) => {
       ...normalizeMessages(body, question),
     ];
 
-    let resp = await chatWithLLM(messages, filteredTools);
+    const model = await getConfiguredModel(adminSb, "lovable", "google/gemini-3-flash-preview");
+    let tokensUsed = 0;
+    let resp = await chatWithLLM(messages, filteredTools, model);
+    tokensUsed += resp.usage?.total_tokens ?? 0;
     const toolLog: any[] = [];
 
     for (let round = 0; round < 5; round++) {
@@ -756,10 +783,17 @@ Deno.serve(async (req) => {
         }
         messages.push({ role: "tool", tool_call_id: call.id, name: fnName, content: JSON.stringify(result).slice(0, 16000) });
       }
-      resp = await chatWithLLM(messages, filteredTools);
+      resp = await chatWithLLM(messages, filteredTools, model);
+      tokensUsed += resp.usage?.total_tokens ?? 0;
     }
 
     const finalAnswer = (resp.choices?.[0]?.message?.content ?? "").trim();
+
+    await logAiOperation(adminSb, {
+      userId: authData.user.id, actorEmail: authData.user.email, operation: "ai_assistant",
+      model, tokensUsed, status: "success", durationMs: Date.now() - t0,
+    });
+
     return json({
       answer: finalAnswer,
       reply: finalAnswer,
@@ -770,6 +804,12 @@ Deno.serve(async (req) => {
     });
   } catch (e: any) {
     console.error("ai-assistant error:", e);
+    if (currentUserId) {
+      await logAiOperation(adminSb, {
+        userId: currentUserId, actorEmail: currentUserEmail, operation: "ai_assistant",
+        status: "failed", errorMsg: e?.message ?? "Server error",
+      });
+    }
     return json({ error: e?.message ?? "Server error" }, 500);
   }
 });

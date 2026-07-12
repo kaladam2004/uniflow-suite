@@ -1,5 +1,9 @@
 // Library RAG chat — answers ONLY from selected books with citations
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { logAiOperation } from "../_shared/aiLog.ts";
+import { checkAiRateLimit } from "../_shared/aiGovernance.ts";
+import { getConfiguredModel, isProviderDisabled } from "../_shared/aiConfig.ts";
+import { cacheKeyFor, getCachedResponse, setCachedResponse } from "../_shared/aiCache.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -10,13 +14,21 @@ const json = (b: unknown, s = 200) =>
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
+const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const GROQ_API_KEY = Deno.env.get("GROQ_API_KEY") ?? "";
 const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY") ?? "";
 const EMBEDDING_MODEL = "google/gemini-embedding-001";
 const EMBEDDING_DIMS = 768;
+// ai_logs/ai_response_cache/ai_role_access are RLS-gated to super_admin —
+// every caller (any authenticated reader) needs a service-role client just
+// to log its own usage, cache its own embeddings, and check its own limit.
+const admin = createClient(SUPABASE_URL, SERVICE_KEY);
 
 async function embedQuery(text: string): Promise<number[] | null> {
   if (!LOVABLE_API_KEY) return null;
+  const cacheKey = await cacheKeyFor("library-chat-embedding", text);
+  const cached = await getCachedResponse(admin, cacheKey);
+  if (cached) return cached as number[];
   try {
     const res = await fetch("https://ai.gateway.lovable.dev/v1/embeddings", {
       method: "POST",
@@ -31,7 +43,9 @@ async function embedQuery(text: string): Promise<number[] | null> {
       return null;
     }
     const j = await res.json();
-    return j.data?.[0]?.embedding ?? null;
+    const embedding = j.data?.[0]?.embedding ?? null;
+    if (embedding) await setCachedResponse(admin, cacheKey, "library-chat-embedding", text, embedding);
+    return embedding;
   } catch (e) {
     console.warn("[library-chat] embed query error:", e);
     return null;
@@ -59,6 +73,14 @@ Deno.serve(async (req) => {
     });
     const { data: userData, error: authErr } = await userClient.auth.getUser();
     if (authErr || !userData?.user?.id) return json({ error: "Unauthorized" }, 401);
+
+    const t0 = Date.now();
+    const { data: roleRow } = await admin.from("user_roles").select("role").eq("user_id", userData.user.id).is("revoked_at", null).limit(1).maybeSingle();
+    const rateCheck = await checkAiRateLimit(admin, userData.user.id, roleRow?.role ?? "default");
+    if (!rateCheck.allowed) {
+      await logAiOperation(admin, { userId: userData.user.id, actorEmail: userData.user.email, operation: "library_chat", status: "failed", errorMsg: "rate_limited", durationMs: Date.now() - t0 });
+      return json({ error: rateCheck.reason }, 429);
+    }
 
     const body = await req.json();
     const { question, book_ids, history } = body as {
@@ -143,31 +165,39 @@ ${context}`;
 
     // 3. Call GROQ first (fast/free), fallback to Lovable AI
     let answer = "";
-    try {
-      const groqRes = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${GROQ_API_KEY}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          model: "llama-3.3-70b-versatile",
-          messages,
-          temperature: 0.2,
-          max_tokens: 1024,
-        }),
-      });
-      if (groqRes.ok) {
-        const j = await groqRes.json();
-        answer = j.choices?.[0]?.message?.content ?? "";
-      } else {
-        console.warn("GROQ failed:", groqRes.status, await groqRes.text());
+    let usedModel = "";
+    let tokensUsed: number | undefined;
+    if (!(await isProviderDisabled(admin, "groq"))) {
+      try {
+        const groqModel = await getConfiguredModel(admin, "groq", "llama-3.3-70b-versatile");
+        const groqRes = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${GROQ_API_KEY}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            model: groqModel,
+            messages,
+            temperature: 0.2,
+            max_tokens: 1024,
+          }),
+        });
+        if (groqRes.ok) {
+          const j = await groqRes.json();
+          answer = j.choices?.[0]?.message?.content ?? "";
+          tokensUsed = j.usage?.total_tokens;
+          usedModel = groqModel;
+        } else {
+          console.warn("GROQ failed:", groqRes.status, await groqRes.text());
+        }
+      } catch (e) {
+        console.warn("GROQ error:", e);
       }
-    } catch (e) {
-      console.warn("GROQ error:", e);
     }
 
-    if (!answer) {
+    if (!answer && !(await isProviderDisabled(admin, "lovable"))) {
+      const lovableModel = await getConfiguredModel(admin, "lovable", "google/gemini-2.5-flash");
       const lovRes = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
         method: "POST",
         headers: {
@@ -175,18 +205,31 @@ ${context}`;
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          model: "google/gemini-2.5-flash",
+          model: lovableModel,
           messages,
         }),
       });
       if (!lovRes.ok) {
+        await logAiOperation(admin, { userId: userData.user.id, actorEmail: userData.user.email, operation: "library_chat", model: lovableModel, status: "failed", errorMsg: `provider_${lovRes.status}`, durationMs: Date.now() - t0 });
         if (lovRes.status === 429) return json({ error: "Rate limit exceeded" }, 429);
         if (lovRes.status === 402) return json({ error: "AI credits required" }, 402);
         return json({ error: "AI gateway error" }, 500);
       }
       const j = await lovRes.json();
       answer = j.choices?.[0]?.message?.content ?? "";
+      tokensUsed = j.usage?.total_tokens;
+      usedModel = lovableModel;
     }
+
+    if (!answer) {
+      await logAiOperation(admin, { userId: userData.user.id, actorEmail: userData.user.email, operation: "library_chat", status: "failed", errorMsg: "no_provider_reply", durationMs: Date.now() - t0 });
+      return json({ error: "AI сервис дастрас нест. Дубора кӯшиш кунед." }, 502);
+    }
+
+    await logAiOperation(admin, {
+      userId: userData.user.id, actorEmail: userData.user.email, operation: "library_chat",
+      model: usedModel, tokensUsed, status: "success", durationMs: Date.now() - t0,
+    });
 
     return json({ answer, citations, search_mode: searchMode });
   } catch (e: any) {

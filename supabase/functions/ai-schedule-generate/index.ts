@@ -6,6 +6,8 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { runSmartScheduler } from "./_scheduler.ts";
 import type { Classroom, ExistingLesson, Slot, TeacherLoad, Weekday } from "./_types.ts";
+import { logAiOperation } from "../_shared/aiLog.ts";
+import { getConfiguredModel } from "../_shared/aiConfig.ts";
 
 const CORS = {
   "Access-Control-Allow-Origin":  "*",
@@ -210,12 +212,15 @@ Deno.serve(async (req) => {
     let ai_summary: string | undefined;
     const apiKey = Deno.env.get("LOVABLE_API_KEY");
     if (apiKey && result.conflicts.length > 0) {
+      const tAi0 = Date.now();
+      const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+      const model = await getConfiguredModel(admin, "lovable", "google/gemini-2.5-flash-lite");
       try {
         const aiResp = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
           method: "POST",
           headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
           body: JSON.stringify({
-            model: "google/gemini-2.5-flash-lite",
+            model,
             messages: [
               {
                 role: "system",
@@ -232,9 +237,22 @@ Deno.serve(async (req) => {
         if (aiResp.ok) {
           const j = await aiResp.json();
           ai_summary = j?.choices?.[0]?.message?.content?.trim() ?? undefined;
+          await logAiOperation(admin, {
+            userId: user.id, actorEmail: user.email, operation: "ai_schedule_conflict_summary",
+            model, tokensUsed: j.usage?.total_tokens, status: "success", durationMs: Date.now() - tAi0,
+          });
+        } else {
+          await logAiOperation(admin, {
+            userId: user.id, actorEmail: user.email, operation: "ai_schedule_conflict_summary",
+            model, status: "failed", errorMsg: `provider_${aiResp.status}`, durationMs: Date.now() - tAi0,
+          });
         }
-      } catch (_) {
-        // AI optional — fail silent
+      } catch (aiErr) {
+        // AI optional — fail silent for the caller, but still record it happened
+        await logAiOperation(admin, {
+          userId: user.id, actorEmail: user.email, operation: "ai_schedule_conflict_summary",
+          model, status: "failed", errorMsg: aiErr instanceof Error ? aiErr.message : "unknown", durationMs: Date.now() - tAi0,
+        });
       }
     }
 

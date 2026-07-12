@@ -1,6 +1,7 @@
 // Library ingest: parse PDF/DOCX, chunk text, store in book_chunks
 // Triggered after a book file is uploaded to the book-files bucket
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { logAiOperation } from "../_shared/aiLog.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -147,12 +148,21 @@ Deno.serve(async (req) => {
       .single();
     if (jobErr) return json({ error: jobErr.message }, 500);
 
+    const t0 = Date.now();
+    async function failJob(error: string, extra: Record<string, unknown> = {}) {
+      await admin.from("book_ingestion_jobs").update({ status: "failed", error, ...extra }).eq("id", job.id);
+      await logAiOperation(admin, {
+        userId, actorEmail: userData.user.email, operation: "library_ingest",
+        entityType: "books", entityId: book_id, status: "failed", errorMsg: error, durationMs: Date.now() - t0,
+      });
+    }
+
     let text = raw_text ?? "";
 
     if (!text && storage_path) {
       const { data: file, error: dlErr } = await admin.storage.from("book-files").download(storage_path);
       if (dlErr || !file) {
-        await admin.from("book_ingestion_jobs").update({ status: "failed", error: dlErr?.message ?? "download failed" }).eq("id", job.id);
+        await failJob(dlErr?.message ?? "download failed");
         return json({ error: dlErr?.message ?? "download failed" }, 500);
       }
       const bytes = new Uint8Array(await file.arrayBuffer());
@@ -161,17 +171,17 @@ Deno.serve(async (req) => {
         if (lower.endsWith(".pdf")) text = await extractPdf(bytes);
         else if (lower.endsWith(".docx")) text = await extractDocx(bytes);
         else {
-          await admin.from("book_ingestion_jobs").update({ status: "failed", error: "unsupported format" }).eq("id", job.id);
+          await failJob("unsupported format");
           return json({ error: "Only PDF and DOCX supported" }, 400);
         }
       } catch (e: any) {
-        await admin.from("book_ingestion_jobs").update({ status: "failed", error: e.message }).eq("id", job.id);
+        await failJob(e.message);
         return json({ error: `Parse error: ${e.message}` }, 500);
       }
     }
 
     if (!text || text.length < 50) {
-      await admin.from("book_ingestion_jobs").update({ status: "failed", error: "no text extracted" }).eq("id", job.id);
+      await failJob("no text extracted");
       return json({ error: "No text extracted from book" }, 400);
     }
 
@@ -181,7 +191,7 @@ Deno.serve(async (req) => {
     // Chunk
     const chunks = chunkText(text);
     if (chunks.length === 0) {
-      await admin.from("book_ingestion_jobs").update({ status: "failed", error: "no chunks" }).eq("id", job.id);
+      await failJob("no chunks");
       return json({ error: "No chunks created" }, 400);
     }
 
@@ -221,12 +231,17 @@ Deno.serve(async (req) => {
       });
       const { error: insErr } = await admin.from("book_chunks").insert(batch);
       if (insErr) {
-        await admin.from("book_ingestion_jobs").update({ status: "failed", error: insErr.message, chunks_processed: inserted }).eq("id", job.id);
+        await failJob(insErr.message, { chunks_processed: inserted });
         return json({ error: insErr.message }, 500);
       }
       inserted += batch.length;
     }
     console.log(`[library-ingest] book ${book_id}: ${inserted} chunks, ${embedded} with embeddings`);
+    await logAiOperation(admin, {
+      userId, actorEmail: userData.user.email, operation: "library_ingest",
+      entityType: "books", entityId: book_id, model: EMBEDDING_MODEL,
+      status: "success", durationMs: Date.now() - t0,
+    });
 
     await admin.from("books").update({
       full_text: text.slice(0, 500000),

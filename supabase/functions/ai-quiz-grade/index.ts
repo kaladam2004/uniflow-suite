@@ -3,6 +3,8 @@
 // Auto-grades MCQ + drag_drop deterministically. Sends short_answer to Gemini for semantic check.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { logAiOperation } from "../_shared/aiLog.ts";
+import { getConfiguredModel } from "../_shared/aiConfig.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -160,7 +162,10 @@ Deno.serve(async (req) => {
     }
 
     // AI grade short answers
+    const t0 = Date.now();
+    let gradeModel = DEFAULT_MODEL;
     if (shortBatch.length > 0 && LOVABLE_API_KEY) {
+      gradeModel = await getConfiguredModel(adminClient, "lovable", DEFAULT_MODEL);
       const aiResp = await fetch(AI_GATEWAY, {
         method: "POST",
         headers: {
@@ -168,7 +173,7 @@ Deno.serve(async (req) => {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          model: DEFAULT_MODEL,
+          model: gradeModel,
           messages: [
             {
               role: "system",
@@ -218,6 +223,11 @@ Deno.serve(async (req) => {
 
       if (aiResp.ok) {
         const aiData = await aiResp.json();
+        await logAiOperation(adminClient, {
+          userId: userData.user.id, actorEmail: userData.user.email, operation: "ai_quiz_grade",
+          entityType: "quiz_attempts", entityId: attempt_id, model: gradeModel,
+          tokensUsed: aiData.usage?.total_tokens, status: "success", durationMs: Date.now() - t0,
+        });
         const toolCall = aiData?.choices?.[0]?.message?.tool_calls?.[0];
         if (toolCall?.function?.arguments) {
           try {
@@ -241,6 +251,11 @@ Deno.serve(async (req) => {
             }
           } catch (e) {
             console.error("grade parse error", e);
+            await logAiOperation(adminClient, {
+              userId: userData.user.id, actorEmail: userData.user.email, operation: "ai_quiz_grade",
+              entityType: "quiz_attempts", entityId: attempt_id, model: gradeModel,
+              status: "failed", errorMsg: "parse_error", durationMs: Date.now() - t0,
+            });
             // fail-safe: 0 points
             for (const b of shortBatch) {
               if (b.answerId) {
@@ -251,6 +266,11 @@ Deno.serve(async (req) => {
         }
       } else {
         console.error("AI grade failed", aiResp.status);
+        await logAiOperation(adminClient, {
+          userId: userData.user.id, actorEmail: userData.user.email, operation: "ai_quiz_grade",
+          entityType: "quiz_attempts", entityId: attempt_id, model: gradeModel,
+          status: "failed", errorMsg: `provider_${aiResp.status}`, durationMs: Date.now() - t0,
+        });
         for (const b of shortBatch) {
           if (b.answerId) {
             updates.push({ id: b.answerId, is_correct: false, awarded_points: 0, ai_feedback: "AI unavailable" });

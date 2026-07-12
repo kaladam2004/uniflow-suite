@@ -71,9 +71,9 @@ const SUPER_ADMIN_NAV: SmartSidebarItem[] = [
   { to: "/super-admin/audit-logs", label: "Audit Logs", labelRu: "Журнал аудита", icon: History, group: "Система", groupRu: "Система" },
   { to: "/super-admin/calendar", label: "Тақвими таълим", labelRu: "Учебный календарь", icon: CalendarDays, group: "Система", groupRu: "Система" },
   { to: "/super-admin/approvals", label: "Тасдиқҳо", labelRu: "Утверждения", icon: ClipboardList, group: "Система", groupRu: "Система" },
-  { to: "/super-admin/import-export", label: "Содирот/Воридот", labelRu: "Экспорт/Импорт", icon: Download, group: "Система", groupRu: "Система" },
-  { to: "/super-admin/ai-settings", label: "Танзими AI", labelRu: "Настройка AI", icon: Sparkles, group: "Система", groupRu: "Система" },
-  { to: "/super-admin/settings", label: "Танзимоти система", labelRu: "Системные настройки", icon: SettingsIcon, group: "Система", groupRu: "Система" },
+  { to: "/super-admin/import-export", label: "Маркази мубодилаи маълумот", labelRu: "Центр обмена данными", icon: Download, group: "Система", groupRu: "Система" },
+  { to: "/super-admin/ai-settings", label: "Маркази амалиёти AI", labelRu: "Центр AI-операций", icon: Sparkles, group: "Система", groupRu: "Система" },
+  { to: "/super-admin/settings", label: "Маркази идораи система", labelRu: "Центр управления системой", icon: SettingsIcon, group: "Система", groupRu: "Система" },
 ];
 
 /**

@@ -23,3 +23,6 @@ verify_jwt = true
 
 [functions.admin-manage-user]
 verify_jwt = true
+
+[functions.run-scheduled-exports]
+verify_jwt = false
