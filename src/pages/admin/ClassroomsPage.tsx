@@ -108,11 +108,11 @@ export default function ClassroomsPage() {
       const payload = { ...form, building };
       if (editing) {
         await supabase.from("classrooms").update(payload).eq("id", editing.id);
-        await logAudit("update", "classrooms", editing.id, editing, payload);
+        await logAudit({ action: "update", resource_type: "classrooms", resource_id: editing.id as string | undefined, details: { before: editing, after: payload } });
         toast.success("Навсозӣ шуд");
       } else {
         const { data } = await supabase.from("classrooms").insert([payload]).select("id").single();
-        await logAudit("create", "classrooms", data?.id, null, payload);
+        await logAudit({ action: "create", resource_type: "classrooms", resource_id: data?.id as string | undefined, details: { before: null, after: payload } });
         toast.success("Захира шуд");
       }
       setDlgOpen(false);
@@ -129,7 +129,7 @@ export default function ClassroomsPage() {
     });
     if (!ok) return;
     await supabase.from("classrooms").update({ deleted_at: new Date().toISOString() }).eq("id", r.id);
-    await logAudit("delete", "classrooms", r.id, r, null);
+    await logAudit({ action: "delete", resource_type: "classrooms", resource_id: r.id as string | undefined, details: { before: r, after: null } });
     qc.invalidateQueries({ queryKey: ["classrooms"] });
     toast.success("Нест карда шуд");
   }
