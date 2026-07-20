@@ -134,7 +134,7 @@ export async function sqliteBlob(tables: { name: string; rows: Record<string, un
   }
   const bytes = db.export();
   db.close();
-  return new Blob([bytes], { type: "application/x-sqlite3" });
+  return new Blob([bytes as BlobPart], { type: "application/x-sqlite3" });
 }
 export async function saveSqlite(filename: string, tables: { name: string; rows: Record<string, unknown>[] }[]): Promise<void> {
   triggerDownload(await sqliteBlob(tables), `${filename}.sqlite`);

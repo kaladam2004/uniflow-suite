@@ -488,8 +488,8 @@ export default function FacultiesPage() {
                   stats={statsMap[fac.id]}
                   idx={globalIdx}
                   onNavigate={() => navigate(`/super-admin/faculties/${fac.id}`)}
-                  onEdit={(e) => openEdit(fac, e as any)}
-                  onArchive={(e) => archive(fac, e as any)}
+                  onEdit={((e: any) => openEdit(fac, e as any)) as any}
+                  onArchive={((e: any) => { void archive(fac, e as any); }) as any}
                 />
               );
             })}

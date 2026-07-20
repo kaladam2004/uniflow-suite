@@ -502,7 +502,7 @@ export default function RolesPage() {
       const dirty = dirtyByRole[roleId];
       if (!dirty || dirty.size === 0) return;
       const rows = Array.from(dirty).map((permKey) => ({
-        role: roleId,
+        role: roleId as any,
         permission: permKey,
         granted: localState[roleId]?.[permKey] ?? false,
         updated_by: user?.id ?? null,

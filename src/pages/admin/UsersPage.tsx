@@ -334,7 +334,7 @@ function UserDetailPanel({
                     <button
                       type="button"
                       onClick={() => onRoleRevoke(r)}
-                      className="h-6 w-6 flex items-center justify-center rounded-lg flex-shrink-0 transition-colors hover:bg-[hsl(0_84%_50%/0.1)]" style={{ color: "hsl(0 84% 50%)" }}
+                      className="h-6 w-6 flex items-center justify-center rounded-lg flex-shrink-0 transition-colors hover:bg-[hsl(0_84%_50%/0.1)]"
                       style={{ color: "hsl(var(--muted-foreground))" }}
                     >
                       <X className="h-3 w-3" />
@@ -964,7 +964,7 @@ export default function UsersPage() {
                     background: m.bg,
                     color: m.color,
                     border: `1px solid ${m.color}44`,
-                    ringColor: m.color,
+                    ["--tw-ring-color" as any]: m.color,
                   } : {
                     background: "hsl(var(--card))",
                     border: "1px solid hsl(var(--border))",
