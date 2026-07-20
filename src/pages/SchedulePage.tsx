@@ -362,7 +362,7 @@ export default function SchedulePage() {
     const l = shown.find((x: any) => x.id === lessonId);
     if (!l || (l.weekday === weekday && l.time_slot_id === slotId)) return;
     const { error } = await supabase.from("schedule_lessons")
-      .update({ weekday, time_slot_id: slotId }).eq("id", lessonId);
+      .update({ weekday: weekday as any, time_slot_id: slotId }).eq("id", lessonId);
     if (error) { toast.error(error.message); return; }
     toast.success("Дарс гузаронида шуд");
     qc.invalidateQueries({ queryKey: ["les-ws", semId] });

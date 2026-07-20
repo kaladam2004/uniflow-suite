@@ -105,7 +105,7 @@ export default function ClassroomsPage() {
     if (!building)           return toast.error("Биноро нишон диҳед");
     setSaving(true);
     try {
-      const payload = { ...form, building };
+      const payload = { ...form, building } as any;
       if (editing) {
         await supabase.from("classrooms").update(payload).eq("id", editing.id);
         await logAudit({ action: "update", resource_type: "classrooms", resource_id: editing.id as string | undefined, details: { before: editing, after: payload } });
@@ -431,8 +431,7 @@ export default function ClassroomsPage() {
                 style={{ background: form.is_active ? "hsl(var(--primary))" : "hsl(var(--muted))" }}>
                 <span
                   className="absolute top-0.5 h-4 w-4 rounded-full shadow transition-transform"
-                  style={{ background: "#fff" }}
-                  style={{ transform: form.is_active ? "translateX(16px)" : "translateX(2px)" }}
+                  style={{ background: "#fff", transform: form.is_active ? "translateX(16px)" : "translateX(2px)" }}
                 />
               </button>
               <Label

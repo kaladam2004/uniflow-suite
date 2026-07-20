@@ -674,7 +674,7 @@ function ManagerCenter({ contracts, checkSubmissions, isLoading, currentYear, ca
                   <Bell style={{ width: 13, height: 13, color: "hsl(38 92% 44%)" }} />
                   <p style={{ fontSize: 12, fontWeight: 800, color: "hsl(var(--foreground))" }}>Огоҳиномаҳо ва ҳушдорҳо</p>
                 </div>
-                <div style={{ background: "hsl(var(--background))" }} className="divide-y" style={{ background: "hsl(var(--background))", borderColor: "hsl(var(--border) / 0.4)" }}>
+                <div className="divide-y" style={{ background: "hsl(var(--background))", borderColor: "hsl(var(--border) / 0.4)" }}>
                   {[
                     kpi.balance > 0 && { icon: AlertCircle, color: "hsl(0 84% 42%)", bg: "hsl(0 84% 52% / 0.1)", text: `Умумии бақия: ${fmtN(kpi.balance)} ${kpi.cur}`, sub: "Ниёз ба ҷамъоварӣ" },
                     kpi.submitted > 0 && { icon: Clock, color: "hsl(221 83% 53%)", bg: "hsl(221 83% 53% / 0.1)", text: `${kpi.submitted} шартнома дар баррасӣ`, sub: "Тасдиқ интизорист" },
