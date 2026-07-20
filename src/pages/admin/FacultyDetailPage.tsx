@@ -910,8 +910,8 @@ export default function FacultyDetailPage() {
                     key={d.id} dept={d}
                     accentColor={a.color} accentBg={a.bg}
                     onNavigate={() => navigate(`/super-admin/departments/${d.id}`)}
-                    onEdit={(e) => openDeptEdit(d, e as any)}
-                    onArchive={(e) => archiveDept(d, e as any)}
+                    onEdit={((e: any) => openDeptEdit(d, e as any)) as any}
+                    onArchive={((e: any) => { void archiveDept(d, e as any); }) as any}
                   />
                 ))}
               </div>
@@ -985,8 +985,8 @@ export default function FacultyDetailPage() {
                     key={g.id} grp={g}
                     facAccentColor={a.color} facAccentBg={a.bg}
                     onNavigate={() => navigate(`/super-admin/groups/${g.id}`)}
-                    onEdit={(e) => openGrpEdit(g, e as any)}
-                    onArchive={(e) => archiveGrp(g, e as any)}
+                    onEdit={((e: any) => openGrpEdit(g, e as any)) as any}
+                    onArchive={((e: any) => { void archiveGrp(g, e as any); }) as any}
                   />
                 ))}
                 <button type="button" onClick={openGrpCreate}
