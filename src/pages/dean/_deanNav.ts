@@ -14,6 +14,10 @@ import {
   FileText,
   ScrollText,
   ShieldAlert,
+  UserCheck,
+  CalendarCheck,
+  Inbox,
+  Sparkles,
 } from "lucide-react";
 import type { SmartSidebarItem } from "@/components/smart";
 
@@ -24,6 +28,7 @@ export const DEAN_NAV: SmartSidebarItem[] = [
   { to: "/dean/groups", label: "Гурӯҳҳо", labelRu: "Группы", icon: Users2, group: "Сохтор", groupRu: "Структура" },
   { to: "/dean/students", label: "Донишҷӯён", labelRu: "Студенты", icon: GraduationCap, group: "Сохтор", groupRu: "Структура" },
   { to: "/dean/teachers", label: "Кадрҳои факултет", labelRu: "Кадры факультета", icon: BookOpen, group: "Сохтор", groupRu: "Структура" },
+  { to: "/dean/curators", label: "Кураторҳо", labelRu: "Кураторы", icon: UserCheck, group: "Сохтор", groupRu: "Структура" },
 
   { to: "/dean/schedule", label: "Ҷадвали дарсӣ", labelRu: "Расписание", icon: CalendarDays, group: "Таълим", groupRu: "Учёба" },
   { to: "/dean/curriculum", label: "Нақшаи таълимӣ", labelRu: "Учебный план", icon: ClipboardList, group: "Таълим", groupRu: "Учёба" },
@@ -31,7 +36,9 @@ export const DEAN_NAV: SmartSidebarItem[] = [
   { to: "/dean/exams", label: "Имтиҳоноти факултет", labelRu: "Экзамены факультета", icon: Award, group: "Таълим", groupRu: "Учёба" },
 
   { to: "/dean/performance", label: "Натиҷаҳо ва GPA", labelRu: "Результаты и GPA", icon: TrendingUp, group: "Назорат", groupRu: "Контроль" },
+  { to: "/dean/attendance", label: "Иштироки донишҷӯён", labelRu: "Посещаемость", icon: CalendarCheck, group: "Назорат", groupRu: "Контроль" },
   { to: "/dean/blocked", label: "Донишҷӯёни дар хатар", labelRu: "Студенты в риске", icon: ShieldAlert, group: "Назорат", groupRu: "Контроль" },
+  { to: "/dean/approvals", label: "Тасдиқи дархостҳо", labelRu: "Утверждения", icon: Inbox, group: "Назорат", groupRu: "Контроль" },
 
   { to: "/dean/contracts", label: "Шартномаҳо", labelRu: "Договоры", icon: Receipt, group: "Ҳуҷҷатҳо", groupRu: "Документы" },
   { to: "/dean/orders", label: "Фармонҳо ва эълонҳо", labelRu: "Приказы и объявления", icon: ScrollText, group: "Ҳуҷҷатҳо", groupRu: "Документы" },
