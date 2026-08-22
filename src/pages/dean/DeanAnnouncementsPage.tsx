@@ -7,7 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Plus, Trash2, Megaphone, Pin, Loader2, Search, X, Calendar, User } from "lucide-react";
 import { toast } from "sonner";
 import { confirmDialog } from "@/lib/confirmDialog";
@@ -203,32 +203,32 @@ export default function DeanAnnouncementsPage() {
         </div>
       )}
 
-      <Dialog open={!!selected} onOpenChange={(o) => !o && setSelected(null)}>
-        <DialogContent className="max-w-lg rounded-2xl p-0 overflow-hidden">
+      <Sheet open={!!selected} onOpenChange={(o) => !o && setSelected(null)}>
+        <SheetContent side="right" className="w-full sm:max-w-[40vw] p-0 flex flex-col gap-0">
           {selected && (
             <>
-              <DialogHeader className="px-6 pt-6 pb-5" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
+              <SheetHeader className="px-6 pt-6 pb-5 flex-shrink-0" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
                 <div className="flex items-center gap-3">
                   <div className="h-10 w-10 flex items-center justify-center rounded-xl flex-shrink-0" style={{ background: selected.isPinned ? "hsl(38 92% 50% / 0.12)" : "hsl(258 83% 58% / 0.12)", color: selected.isPinned ? "hsl(38 84% 38%)" : "hsl(258 76% 50%)" }}>
                     {selected.isPinned ? <Pin className="h-5 w-5 rotate-45" /> : <Megaphone className="h-5 w-5" />}
                   </div>
-                  <div className="min-w-0">
-                    <DialogTitle className="text-[15px] font-bold">{selected.title}</DialogTitle>
-                    {selected.isPinned && <span className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-md" style={{ background: "hsl(38 92% 50% / 0.12)", color: "hsl(38 84% 38%)" }}>Муҳим</span>}
+                  <div className="min-w-0 text-left">
+                    <SheetTitle className="text-[16px] font-bold text-left">{selected.title}</SheetTitle>
+                    {selected.isPinned && <span className="inline-block mt-1 text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-md" style={{ background: "hsl(38 92% 50% / 0.12)", color: "hsl(38 84% 38%)" }}>Муҳим</span>}
                   </div>
                 </div>
-              </DialogHeader>
-              <div className="p-6 space-y-4">
+              </SheetHeader>
+              <div className="flex-1 overflow-y-auto px-6 py-5 space-y-4">
                 <p className="text-[13.5px] leading-relaxed whitespace-pre-wrap" style={{ color: "hsl(var(--foreground))" }}>{selected.body}</p>
-                <div className="flex items-center gap-4 pt-3 text-[12px]" style={{ borderTop: "1px solid hsl(var(--border))", color: "hsl(var(--muted-foreground))" }}>
-                  <span className="flex items-center gap-1.5"><User className="h-3.5 w-3.5" />{selected.authorName}</span>
-                  <span className="flex items-center gap-1.5"><Calendar className="h-3.5 w-3.5" />{selected.publishedAt ? new Date(selected.publishedAt).toLocaleDateString("tg-TJ") : "—"}</span>
-                </div>
+              </div>
+              <div className="flex-shrink-0 flex items-center gap-4 px-6 py-4 text-[12px]" style={{ borderTop: "1px solid hsl(var(--border))", color: "hsl(var(--muted-foreground))" }}>
+                <span className="flex items-center gap-1.5"><User className="h-3.5 w-3.5" />{selected.authorName}</span>
+                <span className="flex items-center gap-1.5"><Calendar className="h-3.5 w-3.5" />{selected.publishedAt ? new Date(selected.publishedAt).toLocaleDateString("tg-TJ") : "—"}</span>
               </div>
             </>
           )}
-        </DialogContent>
-      </Dialog>
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }

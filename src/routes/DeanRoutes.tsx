@@ -25,6 +25,7 @@ const DeanAnnouncementsPage = lazy(() => import("../pages/dean/DeanAnnouncements
 const DeanReportsPage = lazy(() => import("../pages/dean/DeanReportsPage"));
 const DeanOrdersPage = lazy(() => import("../pages/dean/DeanOrdersPage"));
 const DeanOrderViewerPage = lazy(() => import("../pages/dean/DeanOrderViewerPage"));
+const DeanContractDetailPage = lazy(() => import("../pages/dean/DeanContractDetailPage"));
 const DeanCuratorsPage = lazy(() => import("../pages/dean/DeanCuratorsPage"));
 const DeanAttendancePage = lazy(() => import("../pages/dean/DeanAttendancePage"));
 const ProfilePage = lazy(() => import("../pages/ProfilePage"));
@@ -60,6 +61,7 @@ export const DeanRoutes = (
     <Route path="/dean/performance"       element={<DeanPerformancePage />} />
     <Route path="/dean/exams"             element={<DeanExamsPage />} />
     <Route path="/dean/contracts"         element={<DeanContractsPage />} />
+    <Route path="/dean/contracts/:id"     element={<DeanContractDetailPage />} />
     <Route path="/dean/blocked"           element={<DeanBlockedPage />} />
     <Route path="/dean/announcements"     element={<DeanAnnouncementsPage />} />
     <Route path="/dean/reports"           element={<DeanReportsPage />} />

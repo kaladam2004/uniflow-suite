@@ -1,16 +1,15 @@
 import { useState, useMemo } from "react";
+import { useNavigate, useLocation } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   Clock, AlertCircle, Search, Inbox, TrendingUp,
   LayoutGrid, ShieldCheck, History, CalendarDays,
-  Receipt, Wallet, FileCheck, ExternalLink, Download,
 } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -42,12 +41,14 @@ function EmptyRow({ colSpan, text }: { colSpan: number; text: string }) {
 export default function DeanContractsPage() {
   const { roles } = useAuth();
   const qc = useQueryClient();
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const base = pathname.split("/")[1];
   const facultyId = roles.find((r) => r.role === "dean" || r.role === "vice_dean")?.faculty_id;
 
   const [activeTab, setActiveTab] = useState("pending-contracts");
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
-  const [selected, setSelected] = useState<ContractRow | null>(null);
 
   const { data: allContracts = [], isLoading: loadingAll } = useQuery({
     queryKey: ["dean-contracts-all", facultyId],
@@ -168,7 +169,7 @@ export default function DeanContractsPage() {
                   {loadingAll ? Array.from({ length: 3 }).map((_, i) => <tr key={i}><td colSpan={4} className="p-4"><Skeleton className="h-10 w-full rounded-xl" /></td></tr>)
                   : pendingContracts.length === 0 ? <EmptyRow colSpan={4} text="Шартномаи дар интизор нест" />
                   : pendingContracts.map((r) => (
-                    <tr key={r.id} className="cursor-pointer" style={{ borderBottom: "1px solid hsl(var(--border))" }} onClick={() => setSelected(r)}
+                    <tr key={r.id} className="cursor-pointer" style={{ borderBottom: "1px solid hsl(var(--border))" }} onClick={() => navigate(`/${base}/contracts/${r.id}`)}
                       onMouseEnter={(e) => { e.currentTarget.style.background = "hsl(var(--accent)/0.4)"; }}
                       onMouseLeave={(e) => { e.currentTarget.style.background = ""; }}>
                       <td className="p-4">
@@ -225,7 +226,7 @@ export default function DeanContractsPage() {
                   : filteredContracts.map((r) => {
                     const st = STATUS_STYLE[r.status] ?? { label: r.status, bg: "hsl(var(--muted))", color: "hsl(var(--muted-foreground))" };
                     return (
-                      <tr key={r.id} className="cursor-pointer" style={{ borderBottom: "1px solid hsl(var(--border))" }} onClick={() => setSelected(r)}
+                      <tr key={r.id} className="cursor-pointer" style={{ borderBottom: "1px solid hsl(var(--border))" }} onClick={() => navigate(`/${base}/contracts/${r.id}`)}
                         onMouseEnter={(e) => { e.currentTarget.style.background = "hsl(var(--accent)/0.4)"; }}
                         onMouseLeave={(e) => { e.currentTarget.style.background = ""; }}>
                         <td className="p-4">
@@ -264,7 +265,7 @@ export default function DeanContractsPage() {
                   : historyContracts.map((r) => {
                     const st = STATUS_STYLE[r.status] ?? { label: r.status, bg: "hsl(var(--muted))", color: "hsl(var(--muted-foreground))" };
                     return (
-                      <tr key={r.id} className="cursor-pointer" style={{ borderBottom: "1px solid hsl(var(--border))" }} onClick={() => setSelected(r)}
+                      <tr key={r.id} className="cursor-pointer" style={{ borderBottom: "1px solid hsl(var(--border))" }} onClick={() => navigate(`/${base}/contracts/${r.id}`)}
                         onMouseEnter={(e) => { e.currentTarget.style.background = "hsl(var(--accent)/0.4)"; }}
                         onMouseLeave={(e) => { e.currentTarget.style.background = ""; }}>
                         <td className="p-4">
@@ -319,68 +320,6 @@ export default function DeanContractsPage() {
           </div>
         </TabsContent>
       </Tabs>
-
-      <Dialog open={!!selected} onOpenChange={(o) => !o && setSelected(null)}>
-        <DialogContent className="max-w-lg rounded-2xl p-0 overflow-hidden">
-          {selected && (() => {
-            const st = STATUS_STYLE[selected.status] ?? { label: selected.status, bg: "hsl(var(--muted))", color: "hsl(var(--muted-foreground))" };
-            const name = `${selected.student?.profile?.last_name ?? ""} ${selected.student?.profile?.first_name ?? ""}`.trim() || "Донишҷӯ";
-            const isPending = selected.status === "submitted" || selected.status === "pending";
-            return (
-              <>
-                <DialogHeader className="px-6 pt-6 pb-5" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
-                  <div className="flex items-center gap-3">
-                    <div className="h-10 w-10 flex items-center justify-center rounded-xl" style={{ background: "hsl(258 83% 58% / 0.12)" }}>
-                      <Receipt className="h-5 w-5" style={{ color: "hsl(258 76% 50%)" }} />
-                    </div>
-                    <div>
-                      <DialogTitle className="text-[15px] font-bold">{name}</DialogTitle>
-                      <p className="text-[11px]" style={{ color: "hsl(var(--muted-foreground))" }}>№ {selected.contract_number ?? "таъин нашудааст"} · Гурӯҳи {selected.student?.group?.name ?? "—"}</p>
-                    </div>
-                  </div>
-                </DialogHeader>
-                <div className="p-6 space-y-4">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[12px]" style={{ color: "hsl(var(--muted-foreground))" }}>Ҳолат</span>
-                    <span className="text-[11px] font-semibold px-2 py-0.5 rounded-lg" style={{ background: st.bg, color: st.color }}>{st.label}</span>
-                  </div>
-                  <div className="grid grid-cols-3 gap-3 py-3" style={{ borderTop: "1px solid hsl(var(--border))", borderBottom: "1px solid hsl(var(--border))" }}>
-                    <div>
-                      <p className="text-[9.5px] font-semibold uppercase tracking-widest flex items-center gap-1" style={{ color: "hsl(var(--muted-foreground))" }}><Wallet className="h-3 w-3" />Маблағ</p>
-                      <p className="text-[14px] font-bold tabular-nums mt-1" style={{ color: "hsl(var(--foreground))" }}>{Number(selected.amount).toLocaleString()}</p>
-                    </div>
-                    <div>
-                      <p className="text-[9.5px] font-semibold uppercase tracking-widest flex items-center gap-1" style={{ color: "hsl(var(--muted-foreground))" }}><FileCheck className="h-3 w-3" />Пардохт</p>
-                      <p className="text-[14px] font-bold tabular-nums mt-1" style={{ color: "hsl(160 68% 30%)" }}>{Number(selected.paid_amount).toLocaleString()}</p>
-                    </div>
-                    <div>
-                      <p className="text-[9.5px] font-semibold uppercase tracking-widest flex items-center gap-1" style={{ color: "hsl(var(--muted-foreground))" }}><AlertCircle className="h-3 w-3" />Бақия</p>
-                      <p className="text-[14px] font-bold tabular-nums mt-1" style={{ color: Number(selected.balance_amount) > 0 ? "hsl(0 72% 44%)" : "hsl(var(--foreground))" }}>{Number(selected.balance_amount).toLocaleString()}</p>
-                    </div>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-[12px]" style={{ color: "hsl(var(--muted-foreground))" }}>Санаи сабт</span>
-                    <span className="text-[13px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>{new Date(selected.created_at).toLocaleDateString("tg-TJ")}</span>
-                  </div>
-                  {selected.file_url && (
-                    <a href={selected.file_url} target="_blank" rel="noopener noreferrer"
-                      className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl transition-colors hover:bg-[hsl(var(--accent)/0.5)]" style={{ background: "hsl(var(--muted)/0.5)" }}>
-                      <span className="text-[12px] font-medium flex items-center gap-1.5" style={{ color: "hsl(var(--foreground))" }}><ExternalLink className="h-3.5 w-3.5" />Ҳуҷҷати шартнома</span>
-                      <Download className="h-3.5 w-3.5 flex-shrink-0" style={{ color: "hsl(258 76% 50%)" }} />
-                    </a>
-                  )}
-                  {isPending && (
-                    <div className="flex gap-2 pt-1">
-                      <Button className="flex-1 h-9 rounded-xl text-[12.5px]" onClick={() => { updateContractStatus.mutate({ id: selected.id, status: "verified" }); setSelected(null); }} disabled={updateContractStatus.isPending}>Тасдиқ</Button>
-                      <Button variant="outline" className="flex-1 h-9 rounded-xl text-[12.5px]" style={{ color: "hsl(0 72% 44%)" }} onClick={() => { updateContractStatus.mutate({ id: selected.id, status: "rejected" }); setSelected(null); }} disabled={updateContractStatus.isPending}>Рад</Button>
-                    </div>
-                  )}
-                </div>
-              </>
-            );
-          })()}
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

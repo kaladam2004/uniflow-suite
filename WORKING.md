@@ -30,6 +30,13 @@
 
 ## 📝 Сабти тағйирот
 
+### 2026-08-22 (қисми 6 — ислоҳи бозхӯрди сеюм)
+- Тасмими қаблӣ (шартнома = ҳуҷҷати расмии A4) бекор карда шуд — корбар возеҳ гуфт: шартнома НАБОЯД ҳамчун ҳуҷҷат (декрет-сабк) кушода шавад. **DeanDocumentViewerPage нест карда шуд**, ба ҷои он **DeanContractDetailPage** (саҳифаи муқаррарии тафсилот, ҳамон сабки DeanGroupDetailPage — на dialog, на ҳуҷҷати расмӣ) сохта шуд: header бо avatar/status, stat grid (маблағ/пардохт/бақия), санаҳо, замима, audit trail, тугмаҳои Тасдиқ/Рад. Route: `/dean/contracts/:id`.
+- `DeanAnnouncementsPage`: детали эълон аз Dialog-и марказӣ ба **Sheet-и тарафи рост** (40vw бар экрани калон, 100% бар мобил) иваз шуд — header ва footer собит, матни асосӣ дар қисми худ скрол мешавад (`flex flex-col` + `overflow-y-auto`), на "часпида" ба тамоми баландӣ бе скрол.
+
+### 2026-08-22 (қисми 5 — шартнома низ на dialog, балки ҳуҷҷати расмӣ)
+- `DeanContractsPage`: "Рӯйхати умумии шартномаҳо" (ва ду ҷадвали дигар) акнун ба **DeanDocumentViewerPage** мебарад (`/dean/documents/contract/:id`), на dialog — reuse аз системаи умумии Document Viewer (`OfficialDocumentCard`, `buildDocumentContent`, `useDocumentRecord`), ки аллакай 6 намуди ҳуҷҷатро (order/syllabus/dorm_application/book_submission/contract/announcement) дастгирӣ мекунад — бе панели қарор (Dean ҳуқуқи тасдиқ надорад дар ин system, тасдиқ/рад аз тугмаҳои рӯйхат мемонад).
+
 ### 2026-08-22 (қисми 4 — ислоҳи бозхӯрди дуюм)
 - `DeanOrdersPage`: click-и сатр акнун ба саҳифаи нави **DeanOrderViewerPage** мебарад (`/dean/orders/:orderId`) — ҳуҷҷати расмии A4-и "ФАРМОН" (сарлавҳа, рақами бақайдгирӣ, матни расмии рақамгузошташуда, имзо, ҷои муҳр, QR, боргирии PDF, таърих/audit trail, фармонҳои алоқаманд) — айнан ҳамон забони визуалии `RectorOrderViewerPage`, на dialog. Dean ҳуқуқи тасдиқ/рад надорад (бе панели қарор).
 - `DeanContractsPage`: сатрҳои ҳар се ҷадвал (Барои тасдиқ / Ҳама / Таърих) акнун click мешаванд — Dialog-и тафсилот бо маблағ/пардохт/бақия, ҳуҷҷати замимашуда, ва тугмаҳои Тасдиқ/Рад барои шартномаҳои дар интизор.
