@@ -42,7 +42,10 @@
 - `DeanSchedulePage.tsx` — restyle (AI conflict-validation логикаи мавҷуда нигоҳ дошта шуд, танҳо визуал ба HSL-var иваз шуд).
 - `DeanCurriculumPage.tsx` — restyle + ду тугмаи "мурда" (Нақшаи нав, Экспорт) воқеан пайваст карда шуд: create-dialog (insert ба `curriculum_plans`) ва CSV export (на PDF-и style-only).
 - `DeanPerformancePage.tsx` — restyle, SmartTable/SmartCard/SmartStatCard иваз ба list-row pattern; тугмаи "Гузориш (PDF)"-и мурда бо линки воқеӣ ба /dean/reports иваз шуд.
-- Идома дорад: Exams, Contracts, Orders, Announcements, Reports, Blocked — ҳамин тартиб.
+- `DeanExamsPage.tsx` — restyle + ду ислоҳи воқеӣ: `semester_id` placeholder-и қалбакӣ (UUID-и ҳардкоднашуда) бо семестри воқеии ҷорӣ иваз шуд; тугмаи ҳазфи "мурда" пайваст карда шуд.
+- `DeanContractsPage.tsx` — restyle (4 tab: тасдиқ/ҳама/таърих/рейтингҳо, ҳамаи mutation-ҳо нигоҳ дошта шуданд).
+- **Бозсозии меъморӣ**: `DeanOrdersPage.tsx` ва `DeanAnnouncementsPage.tsx` қаблан 95% дупликат буданд (ҳарду ба ҷадвали `announcements` бо classification-и қалбакии client-side тавассути матни сарлавҳа кор мекарданд). `DeanOrdersPage` акнун саҳифаи воқеии фармонҳои донишҷӯён аст (ҷадвали `student_orders`: қабул/ихроҷ/таътил/кӯчонидан/хатм), `DeanAnnouncementsPage` танҳо эълонҳо. `DeanAnnouncementsPage` инчунин ба nav илова шуд (қаблан orphaned буд).
+- Идома дорад: Reports, Blocked — ҳамин тартиб.
 
 ### 2026-08-22
 - Санҷиши build/typecheck барои тамоми кори uncommitted (Rector rework, Profile 360, Document Center, Rating Periods) — бе хато.

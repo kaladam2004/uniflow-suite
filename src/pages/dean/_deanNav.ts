@@ -41,6 +41,7 @@ export const DEAN_NAV: SmartSidebarItem[] = [
   { to: "/dean/blocked", label: "Донишҷӯёни дар хатар", labelRu: "Студенты в риске", icon: ShieldAlert, group: "Назорат", groupRu: "Контроль" },
 
   { to: "/dean/contracts", label: "Шартномаҳо", labelRu: "Договоры", icon: Receipt, group: "Ҳуҷҷатҳо", groupRu: "Документы" },
-  { to: "/dean/orders", label: "Фармонҳо ва эълонҳо", labelRu: "Приказы и объявления", icon: ScrollText, group: "Ҳуҷҷатҳо", groupRu: "Документы" },
+  { to: "/dean/orders", label: "Фармонҳои донишҷӯён", labelRu: "Приказы о студентах", icon: ScrollText, group: "Ҳуҷҷатҳо", groupRu: "Документы" },
+  { to: "/dean/announcements", label: "Эълонҳо", labelRu: "Объявления", icon: Megaphone, group: "Ҳуҷҷатҳо", groupRu: "Документы" },
   { to: "/dean/reports", label: "Гузоришҳо", labelRu: "Отчёты", icon: FileText, group: "Ҳуҷҷатҳо", groupRu: "Документы" },
 ];
