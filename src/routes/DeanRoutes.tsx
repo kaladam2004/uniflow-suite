@@ -29,6 +29,7 @@ const DeanContractDetailPage = lazy(() => import("../pages/dean/DeanContractDeta
 const DeanCuratorsPage = lazy(() => import("../pages/dean/DeanCuratorsPage"));
 const DeanAttendancePage = lazy(() => import("../pages/dean/DeanAttendancePage"));
 const ProfilePage = lazy(() => import("../pages/ProfilePage"));
+const NotificationsPage = lazy(() => import("../pages/NotificationsPage"));
 const AcademicCalendarPage = lazy(() => import("../pages/admin/AcademicCalendarPage"));
 const RatingPeriodsPage = lazy(() => import("../pages/RatingPeriodsPage"));
 const AIAssistantPage = lazy(() => import("../pages/_shared/AIAssistantPage"));
@@ -71,6 +72,7 @@ export const DeanRoutes = (
     <Route path="/dean/calendar"          element={<AcademicCalendarPage />} />
     <Route path="/dean/rating-periods"    element={<RatingPeriodsPage />} />
     <Route path="/dean/profile"           element={<ProfilePage />} />
+    <Route path="/dean/notifications"     element={<NotificationsPage />} />
     <Route path="/dean/teachers/:teacherId" element={<TeacherProfilePage />} />
     <Route path="/dean/students/:studentId" element={<StudentProfilePage />} />
   </>
@@ -99,6 +101,7 @@ export const ViceDeanRoutes = (
     <Route path="/vice-dean/calendar"           element={<AcademicCalendarPage />} />
     <Route path="/vice-dean/rating-periods"     element={<RatingPeriodsPage />} />
     <Route path="/vice-dean/profile"            element={<ProfilePage />} />
+    <Route path="/vice-dean/notifications"      element={<NotificationsPage />} />
     <Route path="/vice-dean/teachers/:teacherId" element={<TeacherProfilePage />} />
     <Route path="/vice-dean/students/:studentId" element={<StudentProfilePage />} />
   </>

@@ -144,11 +144,13 @@ export default function DeanContractsPage() {
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="h-auto p-1.5 gap-1 rounded-xl w-full justify-start flex-wrap" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
-          <TabsTrigger value="pending-contracts" className="px-4 py-2 rounded-lg text-[12.5px] font-semibold data-[state=active]:shadow-sm">Барои тасдиқ ({pendingContracts.length})</TabsTrigger>
-          <TabsTrigger value="all-contracts" className="px-4 py-2 rounded-lg text-[12.5px] font-semibold data-[state=active]:shadow-sm">Ҳама ({allContracts.length})</TabsTrigger>
-          <TabsTrigger value="history" className="px-4 py-2 rounded-lg text-[12.5px] font-semibold data-[state=active]:shadow-sm">Таърих ({historyContracts.length})</TabsTrigger>
-          <TabsTrigger value="ratings" className="px-4 py-2 rounded-lg text-[12.5px] font-semibold data-[state=active]:shadow-sm">Рейтингҳо ({pendingRatings.length})</TabsTrigger>
+        <TabsList
+          className="h-auto p-1.5 gap-1 rounded-xl w-full flex flex-nowrap justify-start overflow-x-auto [&::-webkit-scrollbar]:hidden"
+          style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", scrollbarWidth: "none" }}>
+          <TabsTrigger value="pending-contracts" className="flex-shrink-0 px-4 py-2 rounded-lg text-[12.5px] font-semibold whitespace-nowrap data-[state=active]:shadow-sm">Барои тасдиқ ({pendingContracts.length})</TabsTrigger>
+          <TabsTrigger value="all-contracts" className="flex-shrink-0 px-4 py-2 rounded-lg text-[12.5px] font-semibold whitespace-nowrap data-[state=active]:shadow-sm">Ҳама ({allContracts.length})</TabsTrigger>
+          <TabsTrigger value="history" className="flex-shrink-0 px-4 py-2 rounded-lg text-[12.5px] font-semibold whitespace-nowrap data-[state=active]:shadow-sm">Таърих ({historyContracts.length})</TabsTrigger>
+          <TabsTrigger value="ratings" className="flex-shrink-0 px-4 py-2 rounded-lg text-[12.5px] font-semibold whitespace-nowrap data-[state=active]:shadow-sm">Рейтингҳо ({pendingRatings.length})</TabsTrigger>
         </TabsList>
 
         <TabsContent value="pending-contracts" className="mt-5">

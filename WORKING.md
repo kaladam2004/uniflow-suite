@@ -30,6 +30,14 @@
 
 ## 📝 Сабти тағйирот
 
+### 2026-08-22 (қисми 9 — SmartTopbar: notifications bug + dark/light pixel-perfect)
+- **Bug-и воқеӣ ёфт ва ислоҳ шуд**: тугмаи Bell дар topbar (`SmartTopbar.tsx`, компоненти умумӣ барои ҳамаи role-ҳо) барои Dean/Vice-Dean ба `/dean/announcements` мебурд, на ба ҳуҷҷати воқеии notifications — сабаб: `notificationsEnabledRoles` set-и `notificationsPathFor()` "dean"/"vice_dean"-ро надошт. Илова шуд + route-и `/dean/notifications` ва `/vice-dean/notifications` (ба `NotificationsPage.tsx`-и умумӣ) васл шуд.
+- `NotificationsPage.tsx`: пурра аз нав сохта шуд — акнун ҳама намуди огоҳӣ (contract/exam/grade/alert/info аз ҷадвали воқеии `notifications`) намоиш дода мешавад, на танҳо эълонҳо; ду tab (Огоҳиҳо + Эълонҳо) бо icon/ранги мувофиқи навъ, дизайни HSL-token (на бо ранги пастели фиксшуда бе dark-mode).
+- `SmartTopbar.tsx` (**компоненти умумии ҳамаи role**): ҳамаи ранги hardcoded (`slate-200`, `slate-50`, `hsl(240_6%_22%)` ва ғ.) бо design token-ҳои воқеӣ (`hsl(var(--border))`, `hsl(var(--card))`, `hsl(var(--muted))`, `hsl(var(--primary))` ва ғ.) иваз шуд — қаблан ранги dark-и hardcoded бо token-ҳои воқеии `index.css` то андозае фарқ мекарданд (масалан border: 240 6% 22% дар код, вале 240 6% 18% дар token) — акнун 100% мувофиқат мекунад бо режими торик/равшан дар боқии система, дар ҳар ду режим.
+
+### 2026-08-22 (қисми 8 — tab bar-и мобилӣ)
+Скриншот: `DeanContractsPage`-и tab bar (4 tab: Барои тасдиқ/Ҳама/Таърих/Рейтингҳо) дар мобил бо `flex-wrap` ба 2 сатри ноҳамвор мешикаст. Ба **горизонталӣ-скролшаванда** (`flex flex-nowrap overflow-x-auto`, бе scrollbar-и намоён, `flex-shrink-0` дар ҳар tab) иваз шуд — як сатри тоза, swipe-шаванда. Ҳамин ислоҳ ба `DeanDepartmentDetailPage` (3 tab) низ татбиқ шуд барои эквивалентӣ; `DeanGroupDetailPage` танҳо 1 tab дорад — даст назада монд.
+
 ### 2026-08-22 (қисми 7 — DeanContractDetailPage: пур кардани фазои холӣ)
 Корбар скриншот фиристод: `max-w-3xl mx-auto` дар экрани калон фазои холии зиёд дар ду тараф мегузошт. Ба layout-и 2-сутунаи `xl:grid-cols-[1fr_340px]` (айнан ҳамон қолаби DeanOrderViewerPage) иваз шуд — сутуни асосӣ: hero-и градиентӣ бо маблағ + progress bar-и пардохт + тугмаҳои Тасдиқ/Рад, stat grid, Audit Trail; sidebar: корти донишҷӯ, санаҳо, замима. Акнун бар экрани desktop пурра ва зебо намоён мешавад.
 

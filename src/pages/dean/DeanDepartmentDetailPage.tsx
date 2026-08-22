@@ -162,14 +162,16 @@ export default function DeanDepartmentDetailPage() {
         </div>
 
         <Tabs defaultValue="staff">
-          <TabsList className="h-auto p-1.5 gap-1 rounded-xl w-full justify-start" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
-            <TabsTrigger value="staff" className="flex items-center gap-2 px-4 py-2 rounded-lg text-[12.5px] font-semibold data-[state=active]:shadow-sm">
+          <TabsList
+            className="h-auto p-1.5 gap-1 rounded-xl w-full flex flex-nowrap justify-start overflow-x-auto [&::-webkit-scrollbar]:hidden"
+            style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", scrollbarWidth: "none" }}>
+            <TabsTrigger value="staff" className="flex-shrink-0 flex items-center gap-2 px-4 py-2 rounded-lg text-[12.5px] font-semibold whitespace-nowrap data-[state=active]:shadow-sm">
               Кормандон<span className="text-[10.5px] font-bold px-1.5 py-0.5 rounded-md" style={{ background: a.bg, color: a.color }}>{staff.length}</span>
             </TabsTrigger>
-            <TabsTrigger value="subjects" className="flex items-center gap-2 px-4 py-2 rounded-lg text-[12.5px] font-semibold data-[state=active]:shadow-sm">
+            <TabsTrigger value="subjects" className="flex-shrink-0 flex items-center gap-2 px-4 py-2 rounded-lg text-[12.5px] font-semibold whitespace-nowrap data-[state=active]:shadow-sm">
               Фанҳо<span className="text-[10.5px] font-bold px-1.5 py-0.5 rounded-md" style={{ background: a.bg, color: a.color }}>{subjects.length}</span>
             </TabsTrigger>
-            <TabsTrigger value="activity" className="flex items-center gap-2 px-4 py-2 rounded-lg text-[12.5px] font-semibold data-[state=active]:shadow-sm">
+            <TabsTrigger value="activity" className="flex-shrink-0 flex items-center gap-2 px-4 py-2 rounded-lg text-[12.5px] font-semibold whitespace-nowrap data-[state=active]:shadow-sm">
               Фаъолият<span className="text-[10.5px] font-bold px-1.5 py-0.5 rounded-md" style={{ background: a.bg, color: a.color }}>{perfStats.teacherCount}</span>
             </TabsTrigger>
           </TabsList>
