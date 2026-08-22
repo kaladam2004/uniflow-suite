@@ -9,11 +9,13 @@ import {
   FileSpreadsheet, WalletCards, ChevronRight,
   PieChart, Target, ShieldCheck, CalendarDays,
   Building2, FileDown, BarChart3, Loader2,
+  ClipboardList, UserCheck, Receipt, ScrollText, Award,
 } from "lucide-react";
 import { StudentExportDialog } from "@/components/smart/StudentExportDialog";
 import { TeacherExportDialog } from "@/components/smart/TeacherExportDialog";
 import { DebtExportDialog } from "@/components/smart/DebtExportDialog";
 import { AttendanceExportDialog } from "@/components/smart/AttendanceExportDialog";
+import { ExcelExportDialog } from "@/components/smart/ExcelExportDialog";
 import { downloadPdf } from "@/lib/exportPdf";
 import { toast } from "sonner";
 
@@ -181,6 +183,101 @@ export default function DeanReportsPage() {
     } finally { setGeneratingPdf(false); }
   };
 
+  const fetchGroupsForExport = async () => {
+    const { data: groups } = await supabase.from("groups").select("id, name, code, course, enrollment_year, is_active, curator_id").eq("faculty_id", facultyId!).is("deleted_at", null).order("course").order("name");
+    const curatorIds = [...new Set((groups ?? []).map((g) => g.curator_id).filter((x): x is string => !!x))];
+    const curatorMap = new Map<string, string>();
+    if (curatorIds.length > 0) {
+      const { data: profs } = await supabase.from("profiles").select("user_id, first_name, last_name").in("user_id", curatorIds);
+      (profs ?? []).forEach((p) => curatorMap.set(p.user_id, `${p.last_name ?? ""} ${p.first_name ?? ""}`.trim()));
+    }
+    return (groups ?? []).map((g) => ({
+      name: g.name, code: g.code, course: g.course, enrollment_year: g.enrollment_year ?? "—",
+      is_active: g.is_active ? "Фаъол" : "Ғайрифаъол", curator: g.curator_id ? curatorMap.get(g.curator_id) ?? "—" : "Таъин нашудааст",
+    }));
+  };
+
+  const fetchDepartmentsForExport = async () => {
+    const { data } = await supabase.from("departments").select("name_tg, code, description").eq("faculty_id", facultyId!).is("deleted_at", null).order("code");
+    return (data ?? []).map((d) => ({ name_tg: d.name_tg, code: d.code, description: d.description ?? "—" }));
+  };
+
+  const fetchCurriculumForExport = async () => {
+    const { data } = await supabase.from("curriculum_plans").select("name, study_form, course, total_credits, status, admission_year").eq("faculty_id", facultyId!).order("course");
+    const STUDY_FORM: Record<string, string> = { full_time: "Рӯзона", part_time: "Ғоибона", evening: "Шабона", distance: "Фосилавӣ" };
+    const STATUS: Record<string, string> = { draft: "Лоиҳа", approved: "Тасдиқшуда", archived: "Бойгонӣ" };
+    return (data ?? []).map((p) => ({ name: p.name, study_form: STUDY_FORM[p.study_form] ?? p.study_form, course: p.course, total_credits: p.total_credits, status: STATUS[p.status] ?? p.status, admission_year: p.admission_year }));
+  };
+
+  const fetchCuratorsForExport = async () => {
+    const { data: roles } = await supabase.from("user_roles").select("user_id, group_id").eq("role", "curator").eq("faculty_id", facultyId!).is("revoked_at", null);
+    const userIds = [...new Set((roles ?? []).map((r) => r.user_id))];
+    const groupIds = [...new Set((roles ?? []).map((r) => r.group_id).filter((x): x is string => !!x))];
+    const [{ data: profs }, { data: groups }] = await Promise.all([
+      userIds.length ? supabase.from("profiles").select("user_id, first_name, last_name, email").in("user_id", userIds) : Promise.resolve({ data: [] }),
+      groupIds.length ? supabase.from("groups").select("id, name").in("id", groupIds) : Promise.resolve({ data: [] }),
+    ]);
+    const profMap = new Map((profs ?? []).map((p) => [p.user_id, p]));
+    const groupMap = new Map((groups ?? []).map((g) => [g.id, g.name]));
+    return (roles ?? []).map((r) => {
+      const p = profMap.get(r.user_id);
+      return { name: p ? `${p.last_name ?? ""} ${p.first_name ?? ""}`.trim() : "—", email: p?.email ?? "—", group: r.group_id ? groupMap.get(r.group_id) ?? "—" : "—" };
+    });
+  };
+
+  const fetchContractsForExport = async () => {
+    const { data } = await supabase.from("student_contracts").select("contract_number, amount, paid_amount, balance_amount, status, student:students!inner(faculty_id, profile:profiles!students_profile_fkey(first_name, last_name), group:groups(name))").eq("student.faculty_id", facultyId!);
+    const STATUS: Record<string, string> = { verified: "Тасдиқшуда", paid: "Пардохтшуда", submitted: "Дар интизорӣ", rejected: "Радшуда", pending: "Баррасӣ", not_submitted: "Лоиҳа" };
+    return (data ?? []).map((c) => ({
+      student: `${c.student?.profile?.last_name ?? ""} ${c.student?.profile?.first_name ?? ""}`.trim(),
+      group: c.student?.group?.name ?? "—", contract_number: c.contract_number ?? "—",
+      amount: c.amount, paid_amount: c.paid_amount, balance_amount: c.balance_amount, status: STATUS[c.status] ?? c.status,
+    }));
+  };
+
+  const fetchOrdersForExport = async () => {
+    const { data } = await supabase.from("student_orders").select("order_number, order_type, status, order_date, effective_date, reason, student:students!inner(faculty_id, student_id_number, profile:profiles!students_profile_fkey(first_name, last_name), group:groups(name))").eq("student.faculty_id", facultyId!).is("deleted_at", null);
+    const TYPE: Record<string, string> = { enroll: "Қабул", expel: "Ихроҷ", academic_leave: "Таътили академӣ", reinstate: "Барқарорсозӣ", transfer: "Кӯчонидан", graduate: "Хатм", other: "Дигар" };
+    const STATUS: Record<string, string> = { draft: "Лоиҳа", issued: "Бароварда шуд", executed: "Иҷро шуд", archived: "Бойгонӣ" };
+    return (data ?? []).map((o) => ({
+      student: `${o.student?.profile?.last_name ?? ""} ${o.student?.profile?.first_name ?? ""}`.trim(),
+      id_number: o.student?.student_id_number ?? "—", group: o.student?.group?.name ?? "—",
+      order_number: o.order_number ?? "—", type: TYPE[o.order_type] ?? o.order_type, status: STATUS[o.status] ?? o.status,
+      order_date: o.order_date ? new Date(o.order_date).toLocaleDateString("ru-RU") : "—", reason: o.reason ?? "—",
+    }));
+  };
+
+  const fetchExamsForExport = async () => {
+    const { data } = await supabase.from("exams").select("exam_date, duration_minutes, status, subject:subjects(name_tg), group:groups!inner(name, faculty_id), examiner_id, classroom:classrooms(building, number)").eq("group.faculty_id", facultyId!);
+    const examinerIds = [...new Set((data ?? []).map((e) => e.examiner_id).filter(Boolean))];
+    const examinerMap = new Map<string, string>();
+    if (examinerIds.length > 0) {
+      const { data: profs } = await supabase.from("profiles").select("user_id, first_name, last_name").in("user_id", examinerIds);
+      (profs ?? []).forEach((p) => examinerMap.set(p.user_id, `${p.last_name ?? ""} ${p.first_name ?? ""}`.trim()));
+    }
+    const STATUS: Record<string, string> = { scheduled: "Ҷадвалшуда", completed: "Анҷомёфта", cancelled: "Бекоршуда" };
+    return (data ?? []).map((e) => ({
+      subject: e.subject?.name_tg ?? "—", group: e.group?.name ?? "—", examiner: examinerMap.get(e.examiner_id) ?? "—",
+      exam_date: e.exam_date ? new Date(e.exam_date).toLocaleDateString("ru-RU") : "—",
+      duration: `${e.duration_minutes} дақ.`, room: e.classroom ? `${e.classroom.building}-${e.classroom.number}` : "—",
+      status: STATUS[e.status] ?? e.status,
+    }));
+  };
+
+  const EXPORT_CATEGORIES = [
+    { key: "students", label: "Донишҷӯён", icon: GraduationCap },
+    { key: "teachers", label: "Омӯзгорон", icon: BookOpen },
+    { key: "debt", label: "Қарздорон", icon: WalletCards },
+    { key: "attendance", label: "Давомот", icon: CalendarDays },
+    { key: "groups", label: "Гурӯҳҳо", icon: Users2 },
+    { key: "departments", label: "Кафедраҳо", icon: Building2 },
+    { key: "curriculum", label: "Нақшаи таълимӣ", icon: ClipboardList },
+    { key: "curators", label: "Кураторҳо", icon: UserCheck },
+    { key: "contracts", label: "Ҳамаи шартномаҳо", icon: Receipt },
+    { key: "orders", label: "Фармонҳо", icon: ScrollText },
+    { key: "exams", label: "Имтиҳонҳо", icon: Award },
+  ];
+
   if (!facultyId) return null;
 
   return (
@@ -303,16 +400,11 @@ export default function DeanReportsPage() {
             <div className="h-11 w-11 rounded-2xl flex items-center justify-center" style={{ background: "#10b981" }}><FileSpreadsheet className="h-5.5 w-5.5" /></div>
             <div>
               <h3 className="text-[17px] font-bold">Содироти маълумот</h3>
-              <p className="text-[10.5px] font-semibold uppercase tracking-widest text-emerald-300/70 mt-0.5">Ҳисоботи Excel</p>
+              <p className="text-[10.5px] font-semibold uppercase tracking-widest text-emerald-300/70 mt-0.5">Ҳисоботи пурраи Excel — тамоми маълумоти факултет</p>
             </div>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            {[
-              { label: "Рӯйхати донишҷӯён", icon: GraduationCap, key: "students" },
-              { label: "Рӯйхати омӯзгорон", icon: BookOpen, key: "teachers" },
-              { label: "Рӯйхати қарздорон", icon: WalletCards, key: "debt" },
-              { label: "Давомоти кулл", icon: CalendarDays, key: "attendance" },
-            ].map((b) => (
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+            {EXPORT_CATEGORIES.map((b) => (
               <button key={b.key} onClick={() => setActiveDialog(b.key)}
                 className="flex items-center justify-between p-4 rounded-xl bg-white/5 hover:bg-white/10 transition-all border border-white/10">
                 <div className="flex items-center gap-3">
@@ -330,6 +422,27 @@ export default function DeanReportsPage() {
       <TeacherExportDialog isOpen={activeDialog === "teachers"} onClose={() => setActiveDialog(null)} facultyId={facultyId} />
       <DebtExportDialog isOpen={activeDialog === "debt"} onClose={() => setActiveDialog(null)} facultyId={facultyId} />
       <AttendanceExportDialog isOpen={activeDialog === "attendance"} onClose={() => setActiveDialog(null)} facultyId={facultyId} />
+      <ExcelExportDialog isOpen={activeDialog === "groups"} onClose={() => setActiveDialog(null)} title="Гурӯҳҳо" fileName="guruhho"
+        columns={[{ key: "name", label: "Ном" }, { key: "code", label: "Код" }, { key: "course", label: "Курс" }, { key: "enrollment_year", label: "Соли қабул" }, { key: "is_active", label: "Ҳолат" }, { key: "curator", label: "Куратор" }]}
+        fetchData={fetchGroupsForExport} />
+      <ExcelExportDialog isOpen={activeDialog === "departments"} onClose={() => setActiveDialog(null)} title="Кафедраҳо" fileName="kafedraho"
+        columns={[{ key: "name_tg", label: "Ном" }, { key: "code", label: "Код" }, { key: "description", label: "Тавсиф" }]}
+        fetchData={fetchDepartmentsForExport} />
+      <ExcelExportDialog isOpen={activeDialog === "curriculum"} onClose={() => setActiveDialog(null)} title="Нақшаҳои таълимӣ" fileName="naqshahoi-taelimi"
+        columns={[{ key: "name", label: "Ном" }, { key: "study_form", label: "Шакли таҳсил" }, { key: "course", label: "Курс" }, { key: "total_credits", label: "Кредит" }, { key: "status", label: "Ҳолат" }, { key: "admission_year", label: "Соли қабул" }]}
+        fetchData={fetchCurriculumForExport} />
+      <ExcelExportDialog isOpen={activeDialog === "curators"} onClose={() => setActiveDialog(null)} title="Кураторҳо" fileName="kuratorho"
+        columns={[{ key: "name", label: "Ном" }, { key: "email", label: "Email" }, { key: "group", label: "Гурӯҳ" }]}
+        fetchData={fetchCuratorsForExport} />
+      <ExcelExportDialog isOpen={activeDialog === "contracts"} onClose={() => setActiveDialog(null)} title="Ҳамаи шартномаҳо" fileName="shartnomaho"
+        columns={[{ key: "student", label: "Донишҷӯ" }, { key: "group", label: "Гурӯҳ" }, { key: "contract_number", label: "№ Шартнома" }, { key: "amount", label: "Маблағ" }, { key: "paid_amount", label: "Пардохт" }, { key: "balance_amount", label: "Бақия" }, { key: "status", label: "Ҳолат" }]}
+        fetchData={fetchContractsForExport} />
+      <ExcelExportDialog isOpen={activeDialog === "orders"} onClose={() => setActiveDialog(null)} title="Фармонҳои донишҷӯён" fileName="farmonho"
+        columns={[{ key: "student", label: "Донишҷӯ" }, { key: "id_number", label: "Рақами донишҷӯӣ" }, { key: "group", label: "Гурӯҳ" }, { key: "order_number", label: "№ Фармон" }, { key: "type", label: "Намуд" }, { key: "status", label: "Ҳолат" }, { key: "order_date", label: "Сана" }, { key: "reason", label: "Сабаб" }]}
+        fetchData={fetchOrdersForExport} />
+      <ExcelExportDialog isOpen={activeDialog === "exams"} onClose={() => setActiveDialog(null)} title="Имтиҳонҳо" fileName="imtihonho"
+        columns={[{ key: "subject", label: "Фан" }, { key: "group", label: "Гурӯҳ" }, { key: "examiner", label: "Имтиҳонгиранда" }, { key: "exam_date", label: "Сана" }, { key: "duration", label: "Муддат" }, { key: "room", label: "Синфхона" }, { key: "status", label: "Ҳолат" }]}
+        fetchData={fetchExamsForExport} />
     </div>
   );
 }

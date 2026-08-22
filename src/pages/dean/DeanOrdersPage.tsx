@@ -1,10 +1,10 @@
 import { useEffect, useState, useMemo } from "react";
+import { useNavigate, useLocation } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
-  ScrollText, Search, Calendar, ExternalLink, X, GraduationCap,
+  ScrollText, Search, ExternalLink, X, GraduationCap,
   ArrowRightLeft, LogOut, CalendarClock, RotateCcw, FileText,
 } from "lucide-react";
 
@@ -33,13 +33,15 @@ const STATUS_STYLE: Record<string, { label: string; bg: string; color: string }>
 
 export default function DeanOrdersPage() {
   const { roles } = useAuth();
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const base = pathname.split("/")[1];
   const facultyId = roles.find((r) => r.role === "dean" || r.role === "vice_dean")?.faculty_id;
 
   const [rows, setRows] = useState<OrderRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("all");
-  const [selected, setSelected] = useState<OrderRow | null>(null);
 
   useEffect(() => {
     if (!facultyId) { setLoading(false); return; }
@@ -149,7 +151,7 @@ export default function DeanOrdersPage() {
             return (
               <div key={r.id} className="group flex items-center gap-3.5 px-4 py-3 rounded-2xl cursor-pointer transition-colors"
                 style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}
-                onClick={() => setSelected(r)}
+                onClick={() => navigate(`/${base}/orders/${r.id}`)}
                 onMouseEnter={(e) => { e.currentTarget.style.borderColor = `${ts.color}44`; }}
                 onMouseLeave={(e) => { e.currentTarget.style.borderColor = "hsl(var(--border))"; }}>
                 <div className="h-9 w-9 flex items-center justify-center rounded-xl flex-shrink-0" style={{ background: ts.bg }}>
@@ -171,61 +173,6 @@ export default function DeanOrdersPage() {
           })}
         </div>
       )}
-
-      <Dialog open={!!selected} onOpenChange={(o) => !o && setSelected(null)}>
-        <DialogContent className="max-w-lg rounded-2xl p-0 overflow-hidden">
-          {selected && (() => {
-            const ts = TYPE_STYLE[selected.order_type] ?? TYPE_STYLE.other;
-            const st = STATUS_STYLE[selected.status] ?? { label: selected.status, bg: "hsl(var(--muted))", color: "hsl(var(--muted-foreground))" };
-            const name = `${selected.student?.profile?.last_name ?? ""} ${selected.student?.profile?.first_name ?? ""}`.trim() || "Донишҷӯ";
-            return (
-              <>
-                <DialogHeader className="px-6 pt-6 pb-5" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
-                  <div className="flex items-center gap-3">
-                    <div className="h-10 w-10 flex items-center justify-center rounded-xl" style={{ background: ts.bg }}>
-                      <ts.icon className="h-5 w-5" style={{ color: ts.color }} />
-                    </div>
-                    <div>
-                      <DialogTitle className="text-[15px] font-bold">{ts.label}</DialogTitle>
-                      <p className="text-[11px]" style={{ color: "hsl(var(--muted-foreground))" }}>{selected.order_number ?? "Рақами фармон таъин нашудааст"}</p>
-                    </div>
-                  </div>
-                </DialogHeader>
-                <div className="p-6 space-y-4">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[12px]" style={{ color: "hsl(var(--muted-foreground))" }}>Донишҷӯ</span>
-                    <span className="text-[13px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>{name}</span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-[12px]" style={{ color: "hsl(var(--muted-foreground))" }}>Гурӯҳ</span>
-                    <span className="text-[13px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>{selected.student?.group?.name ?? "—"}</span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-[12px]" style={{ color: "hsl(var(--muted-foreground))" }}>Ҳолат</span>
-                    <span className="text-[11px] font-semibold px-2 py-0.5 rounded-lg" style={{ background: st.bg, color: st.color }}>{st.label}</span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-[12px]" style={{ color: "hsl(var(--muted-foreground))" }}>Санаи фармон</span>
-                    <span className="text-[13px] font-semibold flex items-center gap-1.5" style={{ color: "hsl(var(--foreground))" }}><Calendar className="h-3.5 w-3.5" />{selected.order_date ? new Date(selected.order_date).toLocaleDateString("tg-TJ") : "—"}</span>
-                  </div>
-                  {selected.effective_date && (
-                    <div className="flex items-center justify-between">
-                      <span className="text-[12px]" style={{ color: "hsl(var(--muted-foreground))" }}>Санаи амалишавӣ</span>
-                      <span className="text-[13px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>{new Date(selected.effective_date).toLocaleDateString("tg-TJ")}</span>
-                    </div>
-                  )}
-                  {selected.reason && (
-                    <div className="pt-2" style={{ borderTop: "1px solid hsl(var(--border))" }}>
-                      <p className="text-[11px] font-semibold uppercase tracking-widest mb-1" style={{ color: "hsl(var(--muted-foreground))" }}>Сабаб</p>
-                      <p className="text-[13px]" style={{ color: "hsl(var(--foreground))" }}>{selected.reason}</p>
-                    </div>
-                  )}
-                </div>
-              </>
-            );
-          })()}
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }
