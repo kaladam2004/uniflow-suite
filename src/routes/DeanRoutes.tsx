@@ -11,6 +11,7 @@ import DeanContractsPage from "../pages/dean/DeanContractsPage";
 // Dean Lazy
 const DeanDashboardPage = lazy(() => import("../pages/dean/DeanDashboardPage"));
 const DeanDepartmentsPage = lazy(() => import("../pages/dean/DeanDepartmentsPage"));
+const DeanDepartmentDetailPage = lazy(() => import("../pages/dean/DeanDepartmentDetailPage"));
 const DeanGroupsPage = lazy(() => import("../pages/dean/DeanGroupsPage"));
 const DeanStudentsPage = lazy(() => import("../pages/dean/DeanStudentsPage"));
 const DeanTeachersPage = lazy(() => import("../pages/dean/DeanTeachersPage"));
@@ -45,6 +46,7 @@ export const DeanRoutes = (
   <>
     <Route path="/dean"                   element={<DeanDashboardPage />} />
     <Route path="/dean/departments"       element={<DeanDepartmentsPage />} />
+    <Route path="/dean/departments/:id"   element={<DeanDepartmentDetailPage />} />
     <Route path="/dean/groups"            element={<DeanGroupsPage />} />
     <Route path="/dean/students"          element={<DeanStudentsPage />} />
     <Route path="/dean/teachers"          element={<DeanTeachersPage />} />
@@ -81,6 +83,7 @@ export const ViceDeanRoutes = (
     <Route path="/vice-dean/performance"        element={<ViceDeanPerformancePage />} />
     <Route path="/vice-dean/curriculum"         element={<ViceDeanCurriculumPage />} />
     <Route path="/vice-dean/departments"        element={<DeanDepartmentsPage />} />
+    <Route path="/vice-dean/departments/:id"    element={<DeanDepartmentDetailPage />} />
     <Route path="/vice-dean/exams"              element={<DeanExamsPage />} />
     <Route path="/vice-dean/announcements"      element={<ViceDeanAnnouncementsPage />} />
     <Route path="/vice-dean/teachers"          element={<ViceDeanTeachersPage />} />

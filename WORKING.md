@@ -30,6 +30,14 @@
 
 ## 📝 Сабти тағйирот
 
+### 2026-08-22 (қисми 2 — азнавсозии дизайни Dean ба стандарти Rector)
+Супориш: дизайни кӯҳнаи Dean (PremiumCard/slate-900 ва premium-* CSS classes) пурра нест карда, ба ҳамон стандарти HSL-var/aurora-hero-и Rector бозсозӣ шавад — нуқта ба нуқта, на рӯякӣ.
+- `DeanDashboardPage.tsx` — пурра аз нав навишта шуд: aurora hero, "Ниёз ба қарори шумо" (6 decision cards), "Факултет дар як назар", group performance/trend/course-distribution charts (recharts), AI Insight card (детерминистӣ + ai-assistant edge function), Ҳозирӣ/Кадрҳо/Эълонҳо panels. Кейси интизомии quick-action нигоҳ дошта шуд (restyled).
+- `DeanDepartmentsPage.tsx` — пурра аз нав навишта шуд (blueprint: `admin/DepartmentsPage.tsx`): list + search + CRUD dialog + Archive, N/F keyboard shortcuts.
+- **Нав**: `DeanDepartmentDetailPage.tsx` сохта шуд (blueprint: `rector/RectorDepartmentDetailPage.tsx` + `admin/DepartmentDetailPage.tsx`) — reuse аз `useDepartmentDetail` ва `useTeacherPerformanceMatrix` hooks; route `/dean/departments/:id` ва `/vice-dean/departments/:id` илова шуд (қаблан ин функсия dialog буд, акнун саҳифаи алоҳида бо tabs: Кормандон/Фанҳо/Фаъолият, мувофиқи стандарти Rector).
+- Build + typecheck пас аз ҳар қадам санҷида шуд — бе хато.
+- Идома дорад: Groups, Students, Teachers, Schedule, Curriculum, Performance, Exams, Contracts, Orders, Announcements, Reports, Blocked — ҳамин тартиб.
+
 ### 2026-08-22
 - Санҷиши build/typecheck барои тамоми кори uncommitted (Rector rework, Profile 360, Document Center, Rating Periods) — бе хато.
 - `DeanCuratorsPage.tsx` (сохта шуда буд, вале routing надошт) ба `DeanRoutes.tsx` ва `_deanNav.ts` пайваст шуд.
