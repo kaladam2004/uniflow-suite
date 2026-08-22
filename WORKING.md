@@ -30,6 +30,19 @@
 
 ## 📝 Сабти тағйирот
 
+### 2026-08-22 (қисми 11 — Vice-Dean: азнавсозӣ ва якҷояшавии пурра)
+Vice-Dean-ро корбар навбати дуюми role интихоб кард. `ViceDeanDashboardPage.tsx` пурра аз нав сохта шуд (ҳамон standard-и Dean Dashboard — aurora hero, decision cards, charts, AI insight) — ва 5 broken navigation (`/vice-dean/approvals`, `/vice-dean/at-risk` — route-ҳое, ки асло вуҷуд надоштанд) ислоҳ шуд.
+
+Санҷиши 12 саҳифаи хоси Vice-Dean нишон дод: **10-тоаш дупликати айнан ҳамон функсионалии Dean-и аллакай азнавсохташуда буданд** (баъзан бо камбудӣ — масалан "Филтр"/"Download" тугмаҳои бе onClick). Ба ҷои нигоҳ доштани ду версия, ҳар кадом ба component-и Dean-и муштарак (ки аллакай ҳарду role-ро месанҷад) equivalent карда шуд, файли дуплкат нест шуд:
+- `ViceDeanContractsPage` → `DeanContractsPage` (+ `/vice-dean/contracts/:id` → `DeanContractDetailPage`)
+- `ViceDeanAttendancePage`, `ViceDeanAnnouncementsPage`, `ViceDeanTeachersPage`, `ViceDeanStudentsPage`, `ViceDeanGroupsPage`, `ViceDeanCurriculumPage`, `ViceDeanPerformancePage`, `ViceDeanReportsPage`, `ViceDeanSchedulePage` → эквивалентҳои Dean
+
+Пеш аз якҷоякунии `DeanPerformancePage`, ду navigate() бо `/dean/...` hardcoded ёфта ба path-relative (`/${base}/...`) ислоҳ шуданд — вагарна корбарони Vice-Dean ба саҳифаи нодуруст мерафтанд.
+
+Боқӣ монд: `ViceDeanDashboardPage` (хоси худ) ва `ViceDeanAISchedulePage` (генератори AI-и ҷадвал — функсияи воқеан хоси Vice-Dean, як блоки light-mode-и он ба HSL-token ислоҳ шуд).
+
+Натиҷа: bundle-и асосии production аз 2.14MB ба 1.22MB кам шуд (ҳазфи ~10 файли дуплкат).
+
 ### 2026-08-22 (қисми 10 — ProfilePage: азнавсозии пурра бо 360° Profile Center)
 `ProfilePage.tsx` (умумии `/role/profile` барои ҳамаи role — на танҳо Dean) пурра light-mode буд: `bg-white`, `text-gray-*`, `bg-blue-50`, ранги hex-и hardcoded (`#1e3a8a`) — бе ягон dark-mode variant. Пурра аз нав сохта шуд бо системаи аллакай мавҷуди **`components/profile360/`** (`ProfileHero`, `Panel`, `PillTabs`, `Chip`, `KpiTile`, `EmptyBlock`) — ҳамон системае, ки `TeacherProfilePage`/`StudentProfilePage` истифода мебаранд (100% HSL-token, dark-mode-aware). Тамоми функсионалӣ нигоҳ дошта шуд (боркунии avatar, 7 CRUD-и бахшҳо, ивази пароль, боргирии PDF тавассути `exportProfilePdf`) — танҳо дизайн иваз шуд. Барои Education/Experience/Publications/Awards — ба ҷои `Timeline`-и танҳо-намоишӣ, `EntryList`-и нав сохта шуд (корт бо тугмаи ҳазфи inline, на рӯйхати рақамгузоштаи ҷудогона).
 

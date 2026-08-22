@@ -541,19 +541,21 @@ export default function ViceDeanAISchedulePage() {
 
               {/* Dropped lessons — structured conflict list */}
               {showConflicts && conflictCount > 0 && (
-                <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 space-y-1">
-                  <p className="text-xs font-semibold text-amber-800 mb-2">
+                <div className="rounded-lg p-3 space-y-1" style={{ border: "1px solid hsl(38 92% 50% / 0.3)", background: "hsl(38 92% 50% / 0.08)" }}>
+                  <p className="text-xs font-semibold mb-2" style={{ color: "hsl(38 84% 38%)" }}>
                     Ҳазфшудаҳо ({conflictCount}):
                   </p>
                   {result.conflicts.map((c, i) => (
                     <div
                       key={i}
-                      className="flex items-center justify-between gap-2 rounded-md bg-white/70 px-2.5 py-1.5"
+                      className="flex items-center justify-between gap-2 rounded-md px-2.5 py-1.5"
+                      style={{ background: "hsl(var(--card)/0.7)" }}
                     >
-                      <span className="text-xs text-amber-800">{c.message_tg}</span>
+                      <span className="text-xs" style={{ color: "hsl(38 84% 38%)" }}>{c.message_tg}</span>
                       <Badge
                         variant="outline"
-                        className="shrink-0 text-[10px] border-amber-200 text-amber-700"
+                        className="shrink-0 text-[10px]"
+                        style={{ borderColor: "hsl(38 92% 50% / 0.3)", color: "hsl(38 84% 38%)" }}
                       >
                         {KIND_TG[c.kind] ?? c.kind}
                       </Badge>

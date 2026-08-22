@@ -1,5 +1,5 @@
 import { useEffect, useState, useMemo, useCallback } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import {
@@ -26,6 +26,8 @@ const CHART_TOOLTIP_STYLE = {
 
 export default function DeanPerformancePage() {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const base = pathname.split("/")[1];
   const { roles } = useAuth();
   const isAdmin = roles.some((r) => r.role === "super_admin");
   const facultyId = roles.find((r) => r.role === "dean" || r.role === "vice_dean")?.faculty_id;
@@ -122,7 +124,7 @@ export default function DeanPerformancePage() {
           <Button variant="outline" size="icon" onClick={() => void fetchPerformance()} className="h-9 w-9 rounded-xl" disabled={loading}>
             <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
           </Button>
-          <Button size="sm" onClick={() => navigate("/dean/reports")} className="h-9 px-4 gap-1.5 text-[12.5px] rounded-xl">
+          <Button size="sm" onClick={() => navigate(`/${base}/reports`)} className="h-9 px-4 gap-1.5 text-[12.5px] rounded-xl">
             <FileText className="h-3.5 w-3.5" />Гузоришҳо
           </Button>
         </div>
@@ -234,7 +236,7 @@ export default function DeanPerformancePage() {
                   : r.avgGpa != null ? { background: "hsl(160 70% 36% / 0.12)", color: "hsl(160 68% 30%)" } : { background: "hsl(var(--muted))", color: "hsl(var(--muted-foreground))" }}>
                 {r.atRiskCount > 0 ? `${r.atRiskCount} хатар` : r.avgGpa != null ? "мӯътадил" : "бе баҳо"}
               </span>
-              <button onClick={() => navigate(`/dean/groups/${r.id}`)} className="h-8 w-8 flex items-center justify-center rounded-lg flex-shrink-0 hover:bg-[hsl(var(--accent))] transition-colors">
+              <button onClick={() => navigate(`/${base}/groups/${r.id}`)} className="h-8 w-8 flex items-center justify-center rounded-lg flex-shrink-0 hover:bg-[hsl(var(--accent))] transition-colors">
                 <ChevronRight className="h-4 w-4" style={{ color: "hsl(var(--muted-foreground))" }} />
               </button>
             </div>

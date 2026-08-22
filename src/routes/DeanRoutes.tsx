@@ -2,10 +2,6 @@ import { lazy } from "react";
 import { Route } from "react-router-dom";
 
 // Vice Dean Static Imports (For maximum reliability)
-import ViceDeanGroupsPage from "../pages/vice-dean/ViceDeanGroupsPage";
-import ViceDeanPerformancePage from "../pages/vice-dean/ViceDeanPerformancePage";
-import ViceDeanContractsPage from "../pages/vice-dean/ViceDeanContractsPage";
-import ViceDeanReportsPage from "../pages/vice-dean/ViceDeanReportsPage";
 import DeanContractsPage from "../pages/dean/DeanContractsPage";
 
 // Dean Lazy
@@ -38,13 +34,7 @@ const StudentProfilePage = lazy(() => import("../pages/StudentProfilePage"));
 
 // Vice Dean Lazy
 const ViceDeanDashboardPage = lazy(() => import("../pages/vice-dean/ViceDeanDashboardPage"));
-const ViceDeanSchedulePage = lazy(() => import("../pages/vice-dean/ViceDeanSchedulePage"));
 const ViceDeanAISchedulePage = lazy(() => import("../pages/vice-dean/ViceDeanAISchedulePage"));
-const ViceDeanAttendancePage = lazy(() => import("../pages/vice-dean/ViceDeanAttendancePage"));
-const ViceDeanStudentsPage = lazy(() => import("../pages/vice-dean/ViceDeanStudentsPage"));
-const ViceDeanCurriculumPage = lazy(() => import("../pages/vice-dean/ViceDeanCurriculumPage"));
-const ViceDeanAnnouncementsPage = lazy(() => import("../pages/vice-dean/ViceDeanAnnouncementsPage"));
-const ViceDeanTeachersPage = lazy(() => import("../pages/vice-dean/ViceDeanTeachersPage"));
 
 export const DeanRoutes = (
   <>
@@ -81,22 +71,23 @@ export const DeanRoutes = (
 export const ViceDeanRoutes = (
   <>
     <Route path="/vice-dean"                    element={<ViceDeanDashboardPage />} />
-    <Route path="/vice-dean/schedule"           element={<ViceDeanSchedulePage />} />
+    <Route path="/vice-dean/schedule"           element={<DeanSchedulePage />} />
     <Route path="/vice-dean/ai-schedule"        element={<ViceDeanAISchedulePage />} />
-    <Route path="/vice-dean/contracts"          element={<ViceDeanContractsPage />} />
-    <Route path="/vice-dean/attendance"         element={<ViceDeanAttendancePage />} />
-    <Route path="/vice-dean/groups"             element={<ViceDeanGroupsPage />} />
+    <Route path="/vice-dean/contracts"          element={<DeanContractsPage />} />
+    <Route path="/vice-dean/contracts/:id"      element={<DeanContractDetailPage />} />
+    <Route path="/vice-dean/attendance"         element={<DeanAttendancePage />} />
+    <Route path="/vice-dean/groups"             element={<DeanGroupsPage />} />
     <Route path="/vice-dean/groups/:id"         element={<DeanGroupDetailPage />} />
-    <Route path="/vice-dean/students"           element={<ViceDeanStudentsPage />} />
+    <Route path="/vice-dean/students"           element={<DeanStudentsPage />} />
     <Route path="/vice-dean/blocked"            element={<DeanBlockedPage />} />
-    <Route path="/vice-dean/performance"        element={<ViceDeanPerformancePage />} />
-    <Route path="/vice-dean/curriculum"         element={<ViceDeanCurriculumPage />} />
+    <Route path="/vice-dean/performance"        element={<DeanPerformancePage />} />
+    <Route path="/vice-dean/curriculum"         element={<DeanCurriculumPage />} />
     <Route path="/vice-dean/departments"        element={<DeanDepartmentsPage />} />
     <Route path="/vice-dean/departments/:id"    element={<DeanDepartmentDetailPage />} />
     <Route path="/vice-dean/exams"              element={<DeanExamsPage />} />
-    <Route path="/vice-dean/announcements"      element={<ViceDeanAnnouncementsPage />} />
-    <Route path="/vice-dean/teachers"          element={<ViceDeanTeachersPage />} />
-    <Route path="/vice-dean/reports"            element={<ViceDeanReportsPage />} />
+    <Route path="/vice-dean/announcements"      element={<DeanAnnouncementsPage />} />
+    <Route path="/vice-dean/teachers"          element={<DeanTeachersPage />} />
+    <Route path="/vice-dean/reports"            element={<DeanReportsPage />} />
     <Route path="/vice-dean/ai-assistant"       element={<AIAssistantPage />} />
     <Route path="/vice-dean/calendar"           element={<AcademicCalendarPage />} />
     <Route path="/vice-dean/rating-periods"     element={<RatingPeriodsPage />} />
