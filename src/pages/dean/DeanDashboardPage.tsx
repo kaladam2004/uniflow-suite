@@ -296,7 +296,7 @@ export default function DeanDashboard() {
                     <QuickLink label={t('dean.teachersLink')} icon={BookOpen} href="/dean/teachers" />
                     <QuickLink label={t('dean.scheduleLink')} icon={Calendar} href="/dean/schedule" />
                     <QuickLink label={t('dean.ordersLink')} icon={ScrollText} href="/dean/orders" />
-                    <QuickLink label={t('dean.settingsLink')} icon={Clock} href="/dean/settings" />
+                    <QuickLink label={t('dean.reportsLink', 'Гузоришҳо')} icon={FileText} href="/dean/reports" />
                  </div>
               </div>
            </PremiumCard>

@@ -1,99 +1,43 @@
-# SMART UMS — World-Class Upgrade Plan
+## Ҳадаф
+Модулҳои **Dean** ва **Vice Dean**-ро дар се батч ба сатҳи enterprise (Linear/Notion) расонидан. Ҳозир 29 саҳифа (~11,000 сатр) мавҷуданд ва аксарашон бо `faculty_id` scope шудаанд — рад кардани ҳама ва рефактор аз сифр хатари калон дорад. Ба ҷои он — audit + fix + миссии нав (delegation).
 
-Сатҳи кор хеле калон аст (UI/UX polish дар 15 нақш + Syllabus AI + аудити ҳамаи AI модулҳо + аудити ниҳоӣ). Бе тақсимбандӣ ин кор дар як session production-ро мешиканад. Ман ин plan-ро пешниҳод мекунам — баъди тасдиқ ҳар фазаро алоҳида иҷро мекунам.
+## Ҳолати кунунӣ (audit)
+- ✅ Ҳамаи 29 саҳифа бо `faculty_id` filter шудаанд
+- ✅ Nav-и ҳар ду role бо роутҳо мувофиқат мекунад
+- ⚠️ Даш­борди Dean ба 3 роути нобуд link мекунад: `/dean/approvals`, `/dean/settings`, `/dean/ai-assistant`
+- ⚠️ Dashboard Vice Dean ба `/vice-dean/ai-assistant` link мекунад — вуҷуд надорад
+- ❌ Ҷадвали `authority_delegations` дар DB ҳаст, аммо дар frontend/RLS истифода намешавад — Vice Dean ҳозир ҳамаи ваколатҳои Dean-ро дорад (супоридани ваколат нест)
+- ⚠️ Курсорҳо (curators) — саҳифа ҳаст (`DeanCuratorsPage`), аммо route/nav-ро надорад
 
----
+## Батч 1 — Broken links & routes (ин турн)
+1. Роутҳои нав дар `DeanRoutes.tsx`:
+   - `/dean/approvals` → `ApprovalInboxPage` (faculty-scoped)
+   - `/dean/curators` → `DeanCuratorsPage`
+   - `/dean/attendance` → `DeanAttendancePage`
+   - `/dean/ai-assistant` ва `/vice-dean/ai-assistant` → саҳифаи AI Assistant (ё модалро дар ҷои он кушодан)
+2. Nav-ро иловагӣ кардан: Curators, Attendance, Approvals ба `_deanNav.ts`
+3. `/dean/settings` link-ро аз dashboard бардоштан (Dean-ро settings лозим нест)
+4. Link-ҳои нав бо icon-ҳои мувофиқ
 
-## Фаза 1 — UI/UX Foundation Polish (Quick Wins, safe)
+## Батч 2 — Authority Delegation система (турни навбатӣ)
+1. UI дар Dean: `/dean/delegations` — рӯйхати ваколатҳои супоридашуда ба Vice Dean-ҳо, grant/revoke бо scope (`entity_type`, `action`, `expires_at`)
+2. Hook `useDelegatedAuthorities()` — feature flag барои vice_dean actions
+3. Guard button-ҳои write (contracts approve, orders, announcements) дар vice-dean pages бо `hasDelegation('contracts:approve')`
+4. RLS policy update барои vice_dean writes — check active delegation
 
-Маҳдуд ба shared primitive-ҳо, то ҳамаи 15 нақш ҳамзамон беҳтар шаванд бе risk.
+## Батч 3 — Enterprise polish (турни минбаъда)
+1. Ҳама саҳифаҳо: server-side pagination дар `SmartTable` (ҳозир in-memory)
+2. Ҳар саҳифа Export → Excel/PDF (SmartExportDialog reuse)
+3. Global search дар topbar фаъол шавад барои Dean/Vice Dean scope
+4. Dashboard: trend sparklines (ҳозир танҳо сатрҳои static)
+5. Loading skeletons ба ҷои spinner
+6. Empty states бо CTA
+7. Bilingual audit — ҳама string-ҳо тавассути `t()`
 
-**Файлҳои асосӣ:**
-- `src/index.css` — semantic tokens audit, MD3 elevation scale (`--elevation-1..5`), motion tokens (`--ease-standard`, `--ease-emphasized`, `--duration-short/medium/long`), focus ring token
-- `tailwind.config.ts` — animation registry (fade, scale, slide, shimmer, ripple), shadow scale aligned to MD3
-- `src/components/ui/button.tsx` — ripple/press states, focus-visible, loading variant
-- `src/components/ui/card.tsx`, `dialog.tsx`, `sheet.tsx`, `table.tsx`, `input.tsx` — hover/elevation/focus consistency
-- `src/components/smart/SmartShell.tsx`, `SmartSidebar.tsx`, `SmartTopbar.tsx` — transition smoothing, active state polish
-- `src/components/premium/PremiumStates.tsx` — skeleton, empty, error states unified
-- New: `src/components/ui/loading-states.tsx` — standardized skeletons per layout type
+## Технико-иҷроӣ (батч 1)
+- Файлҳо: `src/routes/DeanRoutes.tsx`, `src/pages/dean/_deanNav.ts`, `src/pages/vice-dean/_viceDeanNav.ts`, `src/pages/dean/DeanDashboardPage.tsx`, `src/pages/vice-dean/ViceDeanDashboardPage.tsx`
+- Нав саҳифа: `src/pages/_shared/AIAssistantPage.tsx` (агар лозим шавад — ё танҳо `AIAssistantWidget`-ро embed кардан)
+- Migration нест дар батч 1
 
-**Ҳадафҳо:**
-- Як icon system (Lucide, `strokeWidth={1.75}`, 4 sizes)
-- Як motion language (200ms standard, 400ms emphasized, cubic-bezier MD3)
-- Як focus ring дар ҳамаи interactive elements
-- Dark mode contrast audit (tokens only, ҳеҷ hardcoded)
-- Mobile tap targets ≥44px
-
-**Risk:** Кам — танҳо primitive-ҳо, ҳамаи саҳифаҳо аллакай инҳоро истифода мебаранд.
-
----
-
-## Фаза 2 — Syllabus AI Real Academic Generator
-
-Аз template-filler ба воқеан reasoning-driven academic generator.
-
-**Файл:** `supabase/functions/syllabus-generate/index.ts`
-
-**Тағйирот:**
-1. **Multi-stage pipeline (chain-of-thought)** ба ҷои як prompt:
-   - Stage 1: Content understanding — PDF/DOCX extract → topic clustering
-   - Stage 2: Curriculum design — Bloom's taxonomy mapping, prerequisite ordering
-   - Stage 3: Learning outcomes — measurable, action-verb-based
-   - Stage 4: Weekly plan — lecture + seminar + lab split, time budgeting
-   - Stage 5: Assessment design — formative + summative aligned to outcomes
-   - Stage 6: Literature & resources — separated primary/secondary
-2. **Structured output** бо Zod schema дар ҳар stage
-3. **Few-shot examples** аз syllabus-ҳои воқеии донишгоҳ дар system prompt
-4. **Validation loop** — агар output incomplete бошад, AI retry бо feedback
-5. **Source grounding** — citations ба section-ҳои PDF
-6. **Bilingual output** — Tajik primary, Russian secondary
-
-**Frontend touch:** `src/components/syllabus/SyllabusAIWizard.tsx` — show staged progress ("Таҳлили мундариҷа..." → "Тартиби омӯзиш..." → "Натиҷаҳои омӯзиш..." → done).
-
-**Risk:** Миёна — функсия аллакай production-да. Backward-compatible output shape нигоҳ дошта мешавад.
-
----
-
-## Фаза 3 — AI Modules Audit & Hardening
-
-Барои ҳар модул: prompt quality, error recovery, caching, fallback.
-
-| Модул | Амал |
-|---|---|
-| `ai-assistant` | Tool result caching (5min), structured logging, semantic memory оид ба нақш |
-| `ai-chat` | Conversation summary compression баъди 10 turn |
-| `library-chat` | Бо semantic search оғоз шуда; илова: re-ranking, citation snippets |
-| `ai-quiz-generate` | Difficulty calibration, distractor quality check |
-| `syllabus-generate` | Фаза 2 |
-| `ai-schedule-generate` | Constraint validation explicit, ҳозир fake → CSP solver heuristic |
-| `calculate_student_risk` | Real features (attendance %, GPA trend, payment status) → weighted model |
-| `KnowledgeAI` widget | Frontend polish + grounding badge |
-
-**Shared helper нав:** `supabase/functions/_shared/ai-gateway.ts` (агар вуҷуд надошта бошад) + `_shared/logger.ts` + `_shared/cache.ts` (Deno KV).
-
-**Risk:** Миёна — ҳар edge function алоҳида тест карда мешавад, backward-compatible response shape.
-
----
-
-## Фаза 4 — Final Audit Report
-
-Аудити воқеӣ ҳамчун student / teacher / dean / rector. Output:
-- Quick Wins (≤1 рӯз)
-- High Priority (≤1 ҳафта)
-- Medium Priority (≤1 моҳ)
-- Future Improvements
-- World-class бахшҳое, ки расидаанд
-- Хатарҳои production
-
-Бе implementation — танҳо ҳисобот.
-
----
-
-## Тартиб ва тасдиқ
-
-Ман пешниҳод мекунам **Фаза 2 (Syllabus AI)** -ро якум иҷро кунам — он мушаххас, маҳдуд ва high-impact аст. Сипас Фаза 1, баъд Фаза 3, дар охир Фаза 4.
-
-**Лутфан тасдиқ кунед:**
-1. Бо ҳамин тартиб (2 → 1 → 3 → 4) идома диҳам?
-2. Ё фазаи дигарро аввал хоҳед?
-3. Ё ҳамаашро дар як session — фаҳмо, ки ин risk-и шикастани production-ро зиёд мекунад?
+## Пас аз батч 1
+Иҷозати шумо барои гузаштан ба Батч 2 (Delegation) — он миграция ва feature-и нав дорад.

@@ -173,12 +173,12 @@ export default function CurriculumPlansPage({
       if (editingPlan) {
         const { error } = await supabase.from("curriculum_plans").update(planForm).eq("id", editingPlan.id);
         if (error) throw error;
-        await logAudit({ action: "update", resource_type: "curriculum_plans", resource_id: editingPlan.id, details: planForm });
+        await logAudit({ action: "update", resource_type: "curriculum_plans", resource_id: editingPlan.id as string | undefined, details: { before: editingPlan, after: planForm } });
         toast.success("Навсозӣ шуд");
       } else {
         const { data, error } = await supabase.from("curriculum_plans").insert({ ...planForm, status: "draft" }).select("id").single();
         if (error) throw error;
-        await logAudit({ action: "create", resource_type: "curriculum_plans", resource_id: data?.id, details: planForm });
+        await logAudit({ action: "create", resource_type: "curriculum_plans", resource_id: data?.id as string | undefined, details: { before: null, after: planForm } });
         toast.success("Захира шуд");
       }
       setPlanDlg(false); void load();
@@ -191,7 +191,7 @@ export default function CurriculumPlansPage({
     if (!ok) return;
     const { error } = await supabase.from("curriculum_plans").update({ deleted_at: new Date().toISOString() }).eq("id", p.id);
     if (error) return toast.error(error.message);
-    await logAudit({ action: "delete", resource_type: "curriculum_plans", resource_id: p.id, details: { name: p.name } });
+    await logAudit({ action: "delete", resource_type: "curriculum_plans", resource_id: p.id as string | undefined, details: { before: p, after: null } });
     toast.success("Нест карда шуд"); void load();
   }
   async function setPlanStatus(p: Plan, status: CurriculumStatus) {
@@ -201,7 +201,7 @@ export default function CurriculumPlansPage({
     if (status === "approved") patch.approved_at = new Date().toISOString();
     const { error } = await supabase.from("curriculum_plans").update(patch).eq("id", p.id);
     if (error) return toast.error(error.message);
-    await logAudit({ action: "update", resource_type: "curriculum_plans", resource_id: p.id, details: patch });
+    await logAudit({ action: "update", resource_type: "curriculum_plans", resource_id: p.id as string | undefined, details: { before: p, after: patch } });
     toast.success("Статус иваз шуд"); void load();
     if (activePlan?.id === p.id) setActivePlan({ ...activePlan, status });
   }
@@ -232,12 +232,12 @@ export default function CurriculumPlansPage({
       if (editingSubj) {
         const { error } = await supabase.from("curriculum_subjects").update(payload).eq("id", editingSubj.id);
         if (error) throw error;
-        await logAudit({ action: "update", resource_type: "curriculum_subjects", resource_id: editingSubj.id, details: payload });
+        await logAudit({ action: "update", resource_type: "curriculum_subjects", resource_id: editingSubj.id as string | undefined, details: { before: editingSubj, after: payload } });
         toast.success("Навсозӣ шуд");
       } else {
         const { data, error } = await supabase.from("curriculum_subjects").insert(payload).select("id").single();
         if (error) throw error;
-        await logAudit({ action: "create", resource_type: "curriculum_subjects", resource_id: data?.id, details: payload });
+        await logAudit({ action: "create", resource_type: "curriculum_subjects", resource_id: data?.id as string | undefined, details: { before: null, after: payload } });
         toast.success("Захира шуд");
       }
       setSubjDlg(false); await loadItems(activePlan.id); void load();
@@ -249,7 +249,7 @@ export default function CurriculumPlansPage({
     if (!ok) return;
     const { error } = await supabase.from("curriculum_subjects").delete().eq("id", it.id);
     if (error) return toast.error(error.message);
-    await logAudit({ action: "delete", resource_type: "curriculum_subjects", resource_id: it.id, details: { subject_id: it.subject_id } });
+    await logAudit({ action: "delete", resource_type: "curriculum_subjects", resource_id: it.id as string | undefined, details: { before: it, after: null } });
     await loadItems(activePlan!.id); void load();
     toast.success("Нест карда шуд");
   }

@@ -98,7 +98,7 @@ export default function AdminDormitoryPage() {
     if (!await confirm({ title:"Хобгоҳ нест карда шавад?", description:"Тамоми маълумот нест карда мешавад.", destructive:true })) return;
     await supabase.from("dormitories").update({ deleted_at: new Date().toISOString() }).eq("id", id);
     qc.invalidateQueries({ queryKey: ["admin-dormitories"] });
-    if (selectedDormId === id) setSelectedDormId(null);
+    // (selectedDormId state removed — dormitory selection uses navigation now)
     toast.success("Хобгоҳ нест карда шуд");
   };
 

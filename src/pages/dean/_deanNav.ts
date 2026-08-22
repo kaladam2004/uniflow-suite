@@ -15,11 +15,14 @@ import {
   ScrollText,
   ShieldAlert,
   UserCheck,
+  CalendarCheck,
+  Sparkles,
 } from "lucide-react";
 import type { SmartSidebarItem } from "@/components/smart";
 
 export const DEAN_NAV: SmartSidebarItem[] = [
   { to: "/dean", label: "Панели декан", labelRu: "Панель декана", icon: LayoutDashboard, end: true, group: "Асосӣ", groupRu: "Главное" },
+  { to: "/dean/ai-assistant", label: "AI Ёрдамчӣ", labelRu: "AI Ассистент", icon: Sparkles, group: "Асосӣ", groupRu: "Главное" },
 
   { to: "/dean/departments", label: "Кафедраҳо", labelRu: "Кафедры", icon: Building2, group: "Сохтор", groupRu: "Структура" },
   { to: "/dean/groups", label: "Гурӯҳҳо", labelRu: "Группы", icon: Users2, group: "Сохтор", groupRu: "Структура" },
@@ -34,6 +37,7 @@ export const DEAN_NAV: SmartSidebarItem[] = [
   { to: "/dean/rating-periods", label: "Давраҳои рейтинг", labelRu: "Рейтинговые периоды", icon: ClipboardCheck, group: "Таълим", groupRu: "Учёба" },
 
   { to: "/dean/performance", label: "Натиҷаҳо ва GPA", labelRu: "Результаты и GPA", icon: TrendingUp, group: "Назорат", groupRu: "Контроль" },
+  { to: "/dean/attendance", label: "Иштироки донишҷӯён", labelRu: "Посещаемость", icon: CalendarCheck, group: "Назорат", groupRu: "Контроль" },
   { to: "/dean/blocked", label: "Донишҷӯёни дар хатар", labelRu: "Студенты в риске", icon: ShieldAlert, group: "Назорат", groupRu: "Контроль" },
 
   { to: "/dean/contracts", label: "Шартномаҳо", labelRu: "Договоры", icon: Receipt, group: "Ҳуҷҷатҳо", groupRu: "Документы" },
