@@ -3,21 +3,27 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@/components/ui/button";
 import {
   Users2, GraduationCap, BookOpen, TrendingUp,
   FileSpreadsheet, WalletCards, ChevronRight,
   PieChart, Target, ShieldCheck, CalendarDays,
+  Building2, FileDown, BarChart3, Loader2,
 } from "lucide-react";
 import { StudentExportDialog } from "@/components/smart/StudentExportDialog";
 import { TeacherExportDialog } from "@/components/smart/TeacherExportDialog";
 import { DebtExportDialog } from "@/components/smart/DebtExportDialog";
 import { AttendanceExportDialog } from "@/components/smart/AttendanceExportDialog";
+import { downloadPdf } from "@/lib/exportPdf";
+import { toast } from "sonner";
 
 interface Report {
   totalStudents: number; activeStudents: number; expelledStudents: number; academicLeave: number;
   totalGroups: number; totalDepartments: number; totalTeachers: number; totalCurriculum: number;
   riskAlerts: number; pendingContracts: number; totalDebt: number; averageGpa: number;
 }
+interface DeptRow { id: string; name_tg: string; code: string; teachers: number; subjects: number }
+interface CourseRow { course: number; students: number; avgGpa: number | null; atRisk: number }
 
 function StatCard({ label, value, icon: Icon, color, bg, sub }: { label: string; value: string | number | undefined; icon: typeof Users2; color: string; bg: string; sub: string }) {
   return (
@@ -96,6 +102,85 @@ export default function DeanReportsPage() {
     },
   });
 
+  const { data: deptRows = [], isLoading: deptLoading } = useQuery({
+    queryKey: ["dean-report-departments", facultyId],
+    enabled: !!facultyId,
+    queryFn: async (): Promise<DeptRow[]> => {
+      const { data: depts } = await supabase.from("departments").select("id, name_tg, code").eq("faculty_id", facultyId!).is("deleted_at", null).order("code");
+      const deptIds = (depts ?? []).map((d) => d.id);
+      if (deptIds.length === 0) return [];
+
+      const [{ data: teacherRoles }, { data: subjectRows }] = await Promise.all([
+        supabase.from("user_roles").select("department_id").in("department_id", deptIds).eq("role", "teacher").is("revoked_at", null),
+        supabase.from("subjects").select("department_id").in("department_id", deptIds).is("deleted_at", null),
+      ]);
+      const teacherCount = new Map<string, number>();
+      (teacherRoles ?? []).forEach((r) => { if (r.department_id) teacherCount.set(r.department_id, (teacherCount.get(r.department_id) ?? 0) + 1); });
+      const subjectCount = new Map<string, number>();
+      (subjectRows ?? []).forEach((s) => { if (s.department_id) subjectCount.set(s.department_id, (subjectCount.get(s.department_id) ?? 0) + 1); });
+
+      return (depts ?? []).map((d) => ({
+        id: d.id, name_tg: d.name_tg, code: d.code,
+        teachers: teacherCount.get(d.id) ?? 0,
+        subjects: subjectCount.get(d.id) ?? 0,
+      }));
+    },
+  });
+
+  const { data: courseRows = [], isLoading: courseLoading } = useQuery({
+    queryKey: ["dean-report-courses", facultyId],
+    enabled: !!facultyId,
+    queryFn: async (): Promise<CourseRow[]> => {
+      const [{ data: students }, { data: risks }] = await Promise.all([
+        supabase.from("students").select("id, course, gpa, status").eq("faculty_id", facultyId!).eq("status", "active"),
+        supabase.from("risk_alerts").select("student_id, students!inner(faculty_id)").eq("is_resolved", false).eq("students.faculty_id", facultyId!),
+      ]);
+      const riskIds = new Set((risks ?? []).map((r) => r.student_id));
+      const byCourse = new Map<number, { students: number; gpaSum: number; gpaN: number; atRisk: number }>();
+      (students ?? []).forEach((s) => {
+        const b = byCourse.get(s.course) ?? { students: 0, gpaSum: 0, gpaN: 0, atRisk: 0 };
+        b.students++;
+        if (s.gpa != null) { b.gpaSum += Number(s.gpa); b.gpaN++; }
+        if (riskIds.has(s.id)) b.atRisk++;
+        byCourse.set(s.course, b);
+      });
+      return [...byCourse.entries()].sort((a, b) => a[0] - b[0]).map(([course, b]) => ({
+        course, students: b.students, avgGpa: b.gpaN > 0 ? b.gpaSum / b.gpaN : null, atRisk: b.atRisk,
+      }));
+    },
+  });
+
+  const [generatingPdf, setGeneratingPdf] = useState(false);
+  const generateFullReport = () => {
+    if (!report) return;
+    setGeneratingPdf(true);
+    try {
+      downloadPdf({
+        filename: `guzorishi-strategi-${new Date().toISOString().slice(0, 10)}.pdf`,
+        title: "Гузориши стратегии факултет",
+        subtitle: `${report.totalStudents} донишҷӯ · ${report.totalGroups} гурӯҳ · ${report.totalDepartments} кафедра · GPA миёна ${report.averageGpa.toFixed(2)}`,
+        columns: [
+          { key: "name_tg", label: "Кафедра" }, { key: "code", label: "Код" },
+          { key: "teachers", label: "Омӯзгорон" }, { key: "subjects", label: "Фанҳо" },
+        ],
+        rows: deptRows as unknown as Record<string, unknown>[],
+      });
+      downloadPdf({
+        filename: `taqsimot-boi-kurs-${new Date().toISOString().slice(0, 10)}.pdf`,
+        title: "Тақсимоти академӣ аз рӯи курс",
+        subtitle: `Факултет · ${new Date().toLocaleDateString("tg-TJ")}`,
+        columns: [
+          { key: "course", label: "Курс" }, { key: "students", label: "Донишҷӯён" },
+          { key: "avgGpa", label: "GPA миёна" }, { key: "atRisk", label: "Дар хатар" },
+        ],
+        rows: courseRows.map((r) => ({ ...r, avgGpa: r.avgGpa != null ? r.avgGpa.toFixed(2) : "—" })),
+      });
+      toast.success("Ду ҳуҷҷати PDF омода шуд");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Хато");
+    } finally { setGeneratingPdf(false); }
+  };
+
   if (!facultyId) return null;
 
   return (
@@ -106,9 +191,14 @@ export default function DeanReportsPage() {
           <h1 className="text-[22px] font-bold tracking-tight" style={{ color: "hsl(var(--foreground))" }}>Гузоришдиҳии стратегӣ</h1>
           <p className="text-[13px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>Таҳлили куллии факултет, нишондиҳандаҳои сифат ва ҳисоботи давлатӣ</p>
         </div>
-        <span className="inline-flex items-center gap-1.5 text-[10.5px] font-semibold px-3 py-1.5 rounded-xl" style={{ background: "hsl(160 70% 36% / 0.12)", color: "hsl(160 68% 30%)" }}>
-          <ShieldCheck className="h-3.5 w-3.5" />Маълумот санҷида шуд
-        </span>
+        <div className="flex items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 text-[10.5px] font-semibold px-3 py-1.5 rounded-xl" style={{ background: "hsl(160 70% 36% / 0.12)", color: "hsl(160 68% 30%)" }}>
+            <ShieldCheck className="h-3.5 w-3.5" />Маълумот санҷида шуд
+          </span>
+          <Button size="sm" onClick={generateFullReport} disabled={generatingPdf || !report} className="h-9 px-4 gap-1.5 text-[12.5px] rounded-xl">
+            {generatingPdf ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FileDown className="h-3.5 w-3.5" />}Гузориши PDF
+          </Button>
+        </div>
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
@@ -149,6 +239,60 @@ export default function DeanReportsPage() {
               <span className="text-[15px] font-bold" style={{ color: "hsl(var(--foreground))" }}>{report?.totalDepartments} воҳид</span>
             </div>
           </div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="rounded-2xl overflow-hidden" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+          <div className="flex items-center gap-3 px-5 py-4" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
+            <div className="h-9 w-9 rounded-xl flex items-center justify-center" style={{ background: "hsl(217 91% 60% / 0.12)" }}><Building2 className="h-4.5 w-4.5" style={{ color: "hsl(217 80% 48%)" }} /></div>
+            <h3 className="text-[14px] font-bold" style={{ color: "hsl(var(--foreground))" }}>Муқоисаи кафедраҳо</h3>
+          </div>
+          {deptLoading ? (
+            <div className="p-5 space-y-2">{Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-10 w-full rounded-xl" />)}</div>
+          ) : deptRows.length === 0 ? (
+            <p className="p-5 text-[12.5px]" style={{ color: "hsl(var(--muted-foreground))" }}>Кафедра нест</p>
+          ) : (
+            <div className="p-2">
+              {deptRows.map((d) => (
+                <div key={d.id} className="flex items-center gap-3 px-3 py-2.5 rounded-xl">
+                  <div className="h-8 w-8 rounded-lg flex items-center justify-center flex-shrink-0 text-[10px] font-bold" style={{ background: "hsl(217 91% 60% / 0.12)", color: "hsl(217 80% 48%)" }}>{d.code.slice(0, 3).toUpperCase()}</div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-[12.5px] font-semibold truncate" style={{ color: "hsl(var(--foreground))" }}>{d.name_tg}</p>
+                  </div>
+                  <span className="text-[11.5px] font-semibold tabular-nums flex-shrink-0" style={{ color: "hsl(var(--muted-foreground))" }}>{d.teachers} омӯзг.</span>
+                  <span className="text-[11.5px] font-semibold tabular-nums flex-shrink-0 w-16 text-right" style={{ color: "hsl(var(--muted-foreground))" }}>{d.subjects} фан</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="rounded-2xl overflow-hidden" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+          <div className="flex items-center gap-3 px-5 py-4" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
+            <div className="h-9 w-9 rounded-xl flex items-center justify-center" style={{ background: "hsl(258 83% 58% / 0.12)" }}><BarChart3 className="h-4.5 w-4.5" style={{ color: "hsl(258 76% 50%)" }} /></div>
+            <h3 className="text-[14px] font-bold" style={{ color: "hsl(var(--foreground))" }}>Тақсимоти академӣ аз рӯи курс</h3>
+          </div>
+          {courseLoading ? (
+            <div className="p-5 space-y-2">{Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-10 w-full rounded-xl" />)}</div>
+          ) : courseRows.length === 0 ? (
+            <p className="p-5 text-[12.5px]" style={{ color: "hsl(var(--muted-foreground))" }}>Маълумот нест</p>
+          ) : (
+            <div className="p-2">
+              {courseRows.map((c) => (
+                <div key={c.course} className="flex items-center gap-3 px-3 py-2.5 rounded-xl">
+                  <div className="h-8 w-8 rounded-lg flex items-center justify-center flex-shrink-0 text-[12px] font-bold" style={{ background: "hsl(258 83% 58% / 0.12)", color: "hsl(258 76% 50%)" }}>{c.course}</div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-[12.5px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>{c.students} донишҷӯ</p>
+                  </div>
+                  <span className="text-[11.5px] font-bold tabular-nums flex-shrink-0" style={{ color: c.avgGpa != null && c.avgGpa < 60 ? "hsl(0 72% 44%)" : "hsl(var(--foreground))" }}>{c.avgGpa != null ? c.avgGpa.toFixed(1) : "—"}</span>
+                  {c.atRisk > 0 && (
+                    <span className="text-[10.5px] font-semibold px-2 py-0.5 rounded-lg flex-shrink-0" style={{ background: "hsl(0 78% 52% / 0.1)", color: "hsl(0 72% 44%)" }}>{c.atRisk} хатар</span>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 

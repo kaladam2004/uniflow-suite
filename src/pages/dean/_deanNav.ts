@@ -16,13 +16,11 @@ import {
   ShieldAlert,
   UserCheck,
   CalendarCheck,
-  Sparkles,
 } from "lucide-react";
 import type { SmartSidebarItem } from "@/components/smart";
 
 export const DEAN_NAV: SmartSidebarItem[] = [
   { to: "/dean", label: "Панели декан", labelRu: "Панель декана", icon: LayoutDashboard, end: true, group: "Асосӣ", groupRu: "Главное" },
-  { to: "/dean/ai-assistant", label: "AI Ёрдамчӣ", labelRu: "AI Ассистент", icon: Sparkles, group: "Асосӣ", groupRu: "Главное" },
 
   { to: "/dean/departments", label: "Кафедраҳо", labelRu: "Кафедры", icon: Building2, group: "Сохтор", groupRu: "Структура" },
   { to: "/dean/groups", label: "Гурӯҳҳо", labelRu: "Группы", icon: Users2, group: "Сохтор", groupRu: "Структура" },

@@ -50,12 +50,23 @@ export default function DeanExamsPage() {
     queryKey: ["dean-exams", facultyId],
     enabled: !!facultyId,
     queryFn: async () => {
+      // examiner_id has no declared FK to profiles, so it can't be embedded
+      // in the select — resolved as a separate query below instead.
       const { data, error } = await supabase
         .from("exams")
-        .select("id, exam_date, duration_minutes, session, status, is_published, subject_id, group_id, examiner_id, classroom_id, subject:subjects(name_tg, code), group:groups!inner(name, faculty_id), examiner:profiles!exams_examiner_id_fkey(first_name, last_name), classroom:classrooms(building, number)")
+        .select("id, exam_date, duration_minutes, session, status, is_published, subject_id, group_id, examiner_id, classroom_id, subject:subjects(name_tg, code), group:groups!inner(name, faculty_id), classroom:classrooms(building, number)")
         .eq("group.faculty_id", facultyId!).order("exam_date", { ascending: false });
       if (error) throw error;
-      return data as unknown as ExamRow[];
+      const rows = (data ?? []) as unknown as Omit<ExamRow, "examiner">[];
+
+      const examinerIds = [...new Set(rows.map((r) => r.examiner_id).filter(Boolean))];
+      const examinerMap = new Map<string, { first_name: string; last_name: string }>();
+      if (examinerIds.length > 0) {
+        const { data: profs } = await supabase.from("profiles").select("user_id, first_name, last_name").in("user_id", examinerIds);
+        (profs ?? []).forEach((p) => examinerMap.set(p.user_id, { first_name: p.first_name ?? "", last_name: p.last_name ?? "" }));
+      }
+
+      return rows.map((r) => ({ ...r, examiner: examinerMap.get(r.examiner_id) ?? { first_name: "", last_name: "—" } })) as ExamRow[];
     },
   });
 

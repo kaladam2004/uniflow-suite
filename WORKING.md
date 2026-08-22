@@ -30,6 +30,14 @@
 
 ## 📝 Сабти тағйирот
 
+### 2026-08-22 (қисми 3 — ислоҳи бозхӯрди корбар пас аз редизайн)
+- `_deanNav.ts` / `_viceDeanNav.ts`: nav item-и "AI Ёрдамчӣ" нест шуд (иконаи floating widget аллакай дар экран ҳаст — `AIAssistantWidget.tsx`, дупликат буд).
+- **Bug-и воқеӣ ёфт ва ислоҳ шуд**: `/dean/announcements` хато медод — сабаб: `announcements.author_id` дар схема ба `profiles` FK надорад, вале select ба таври embedded `profiles(...)` мехост (PGRST error). Ба query-и дуқадама (announcements → profiles алоҳида) иваз шуд.
+- **Bug-и дуюми воқеӣ ёфт ва ислоҳ шуд**: `/dean/exams` низ ҳамин хел хато медод — `profiles!exams_examiner_id_fkey` дар схема вуҷуд надошт (ин FK асло сабт нашудааст). Ба query-и дуқадама иваз шуд. Ин bug аз кӯдекӣ пеш аз ин сессия буд, ман онро айнан нусхабардорӣ карда будам.
+- `/dean/reports` пурра васеъ карда шуд (қаноаткунанда барои факултети калон): ду ҷадвали нав (муқоисаи кафедраҳо аз рӯи омӯзгор/фан, тақсимоти академӣ аз рӯи курс бо GPA ва хатар) + тугмаи "Гузориши PDF" (ду ҳуҷҷати PDF воқеӣ тавассути `downloadPdf` utility, на танҳо CSV/Excel).
+- Тамоми 5 саҳифаи боқимонда (Curators, Exams, Attendance, Blocked, Announcements) аз нав аз рӯи схемаи воқеии DB санҷида шуданд — ягон join-и дигари вайроншуда ёфт нашуд.
+- Ёддошт: chromium-cli/playwright дар ин муҳит дастрас нест (network sandbox) — санҷиши визуалӣ имконнопазир буд, ислоҳот тавассути санҷиши бодиққати схемаи Supabase анҷом ёфт.
+
 ### 2026-08-22 (қисми 2 — азнавсозии дизайни Dean ба стандарти Rector)
 Супориш: дизайни кӯҳнаи Dean (PremiumCard/slate-900 ва premium-* CSS classes) пурра нест карда, ба ҳамон стандарти HSL-var/aurora-hero-и Rector бозсозӣ шавад — нуқта ба нуқта, на рӯякӣ.
 - `DeanDashboardPage.tsx` — пурра аз нав навишта шуд: aurora hero, "Ниёз ба қарори шумо" (6 decision cards), "Факултет дар як назар", group performance/trend/course-distribution charts (recharts), AI Insight card (детерминистӣ + ai-assistant edge function), Ҳозирӣ/Кадрҳо/Эълонҳо panels. Кейси интизомии quick-action нигоҳ дошта шуд (restyled).

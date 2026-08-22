@@ -31,17 +31,31 @@ export default function DeanAnnouncementsPage() {
     if (!facultyId) { setLoading(false); return; }
     try {
       setLoading(true);
+      // announcements.author_id has no declared FK to profiles, so an
+      // embedded `profiles(...)` select would always fail — resolved as a
+      // separate query instead, same two-step pattern used elsewhere.
       const { data, error } = await supabase
         .from("announcements")
-        .select("id, title, body, audience, published_at, is_pinned, profiles(first_name, last_name)")
+        .select("id, title, body, audience, published_at, is_pinned, author_id")
         .eq("faculty_id", facultyId).is("deleted_at", null)
         .order("is_pinned", { ascending: false }).order("created_at", { ascending: false });
       if (error) throw error;
-      setRows((data ?? []).map((a) => ({
-        id: a.id, title: a.title, body: a.body, audience: a.audience,
-        publishedAt: a.published_at, isPinned: a.is_pinned,
-        authorName: a.profiles ? `${a.profiles.last_name ?? ""} ${a.profiles.first_name ?? ""}`.trim() : "Деканат",
-      })));
+
+      const authorIds = [...new Set((data ?? []).map((a) => a.author_id).filter(Boolean))];
+      const authorMap = new Map<string, { first_name: string | null; last_name: string | null }>();
+      if (authorIds.length > 0) {
+        const { data: profs } = await supabase.from("profiles").select("user_id, first_name, last_name").in("user_id", authorIds);
+        (profs ?? []).forEach((p) => authorMap.set(p.user_id, p));
+      }
+
+      setRows((data ?? []).map((a) => {
+        const author = authorMap.get(a.author_id);
+        return {
+          id: a.id, title: a.title, body: a.body, audience: a.audience,
+          publishedAt: a.published_at, isPinned: a.is_pinned,
+          authorName: author ? `${author.last_name ?? ""} ${author.first_name ?? ""}`.trim() || "Деканат" : "Деканат",
+        };
+      }));
     } catch (e) {
       toast.error(e instanceof Error ? `Хатогӣ: ${e.message}` : "Хатогӣ");
     } finally { setLoading(false); }
