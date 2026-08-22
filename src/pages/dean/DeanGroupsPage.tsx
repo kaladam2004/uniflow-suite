@@ -1,520 +1,404 @@
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/contexts/AuthContext";
-import { SmartBadge } from "@/components/smart";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { 
-  Users2, GraduationCap, BookOpen, ChevronRight, UserPlus, 
-  Loader2, Search, Filter, TrendingUp, UserCheck, 
-  ArrowUpRight, Info, MoreHorizontal
+import { useState, useMemo, useCallback, useEffect, useRef } from "react";
+import {
+  Users2, Plus, Edit2, Search, ChevronRight, Loader2,
+  Archive, Check, RefreshCw, MoreVertical, X, Building2,
+  Users, CheckCircle2, XCircle, UserCheck,
 } from "lucide-react";
-import { initials, cn } from "@/lib/utils";
-import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
+import { useConfirm } from "@/components/smart";
+import { logAudit } from "@/lib/auditLog";
+import { useAuth } from "@/contexts/AuthContext";
+import { cn } from "@/lib/utils";
+import { useNavigate, useLocation } from "react-router-dom";
 
-interface GroupRow {
-  id: string;
-  name: string;
-  code: string;
-  course: number;
-  studentCount: number;
-  curatorName: string | null;
-  avgGpa: number | null;
+interface Group {
+  id: string; code: string; name: string;
+  course: number; enrollment_year: number | null;
+  is_active: boolean; faculty_id: string; curator_id: string | null;
 }
 
-interface StudentRow {
-  id: string;
-  user_id: string;
-  fullName: string;
-  studentNumber: string | null;
-  status: string | null;
-  fundingType: string | null;
-  avatar_url?: string | null;
-}
+const COURSE_PAL: Record<number, { bg: string; color: string; border: string }> = {
+  1: { bg: "hsl(160 70% 36% / 0.12)", color: "hsl(160 68% 30%)", border: "hsl(160 68% 30% / 0.3)" },
+  2: { bg: "hsl(217 91% 60% / 0.12)", color: "hsl(217 80% 48%)", border: "hsl(217 80% 48% / 0.3)" },
+  3: { bg: "hsl(263 80% 60% / 0.12)", color: "hsl(263 76% 52%)", border: "hsl(263 76% 52% / 0.3)" },
+  4: { bg: "hsl(38  92% 50% / 0.12)", color: "hsl(38  84% 38%)", border: "hsl(38  84% 38% / 0.3)"  },
+  5: { bg: "hsl(346 78% 52% / 0.12)", color: "hsl(346 72% 42%)", border: "hsl(346 72% 42% / 0.3)" },
+  6: { bg: "hsl(187 70% 42% / 0.12)", color: "hsl(187 68% 32%)", border: "hsl(187 68% 32% / 0.3)" },
+};
+const courseA = (c: number) => COURSE_PAL[c] ?? COURSE_PAL[1];
 
 export default function DeanGroupsPage() {
-  const navigate = useNavigate();
-  const qc = useQueryClient();
-  const { roles } = useAuth();
+  const { user: authUser, roles, hasAnyRole } = useAuth();
+  const canWrite = hasAnyRole(["dean", "vice_dean"]);
   const facultyId = roles.find((r) => r.role === "dean" || r.role === "vice_dean")?.faculty_id;
+  const { confirm, dialog } = useConfirm();
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const base = pathname.split("/")[1];
+  const searchRef = useRef<HTMLInputElement>(null);
+
+  const [groups, setGroups] = useState<Group[]>([]);
+  const [stuMap, setStuMap] = useState<Record<string, number>>({});
+  const [curatorMap, setCuratorMap] = useState<Record<string, string>>({});
+  const [loading, setLoading] = useState(true);
 
   const [search, setSearch] = useState("");
-  const [courseFilter, setCourseFilter] = useState<string>("all");
-  
-  // Sheet state
-  const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
+  const [courseFilter, setCourseFilter] = useState("all");
 
-  // 1. Fetch Groups with useQuery
-  const { data: groups = [], isLoading } = useQuery({
-    queryKey: ["dean-groups", facultyId],
-    enabled: !!facultyId,
-    queryFn: async () => {
-      const { data: grps, error: grpsErr } = await supabase
-        .from("groups")
-        .select("id, name, code, course, curator_id")
-        .eq("faculty_id", facultyId!)
-        .is("deleted_at", null)
-        .order("course")
-        .order("name");
+  const [dlgOpen, setDlgOpen] = useState(false);
+  const [editTarget, setEditTarget] = useState<Group | null>(null);
+  const [form, setForm] = useState({ name: "", code: "", course: "1", enrollment_year: String(new Date().getFullYear()), is_active: true });
+  const [saving, setSaving] = useState(false);
 
-      if (grpsErr) throw grpsErr;
+  const openCreate = useCallback(() => {
+    setEditTarget(null);
+    setForm({ name: "", code: "", course: "1", enrollment_year: String(new Date().getFullYear()), is_active: true });
+    setDlgOpen(true);
+  }, []);
 
-      // Enriched data
-      const enriched: GroupRow[] = await Promise.all(
-        (grps ?? []).map(async (g) => {
-          const [{ data: students }, { data: curator }] = await Promise.all([
-            supabase.from("students").select("id").eq("group_id", g.id),
-            g.curator_id
-              ? supabase.from("profiles").select("first_name, last_name").eq("user_id", g.curator_id).maybeSingle()
-              : Promise.resolve({ data: null }),
-          ]);
-          
-          const sids = (students ?? []).map((s) => s.id);
-          let avgGpa: number | null = null;
-          
-          if (sids.length > 0) {
-            const { data: results } = await supabase
-              .from("final_results")
-              .select("final_score")
-              .in("student_id", sids);
-            const valid = (results ?? []).filter((r) => r.final_score != null);
-            if (valid.length > 0)
-              avgGpa = valid.reduce((a, r) => a + Number(r.final_score), 0) / valid.length;
-          }
-          
-          return {
-            id: g.id,
-            name: g.name,
-            code: g.code ?? g.name,
-            course: g.course,
-            studentCount: sids.length,
-            curatorName: curator
-              ? [curator.last_name, curator.first_name].filter(Boolean).join(" ") || null
-              : null,
-            avgGpa,
-          };
-        })
-      );
-      return enriched;
-    },
-  });
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if (e.key === "n" || e.key === "N") { e.preventDefault(); openCreate(); }
+      if (e.key === "f" || e.key === "F") { e.preventDefault(); searchRef.current?.focus(); }
+    };
+    window.addEventListener("keydown", h);
+    return () => window.removeEventListener("keydown", h);
+  }, [openCreate]);
 
-  const selectedGroup = groups.find(g => g.id === selectedGroupId);
-
-  // 2. Fetch Group Students with useQuery
-  const { data: groupStudents = [], isLoading: studentsLoading } = useQuery({
-    queryKey: ["dean-group-students", selectedGroupId],
-    enabled: !!selectedGroupId,
-    queryFn: async () => {
-      const { data: studs, error: studsErr } = await supabase
-        .from("students")
-        .select("id, user_id, student_id_number, status, funding_type")
-        .eq("group_id", selectedGroupId!)
-        .is("deleted_at", null)
-        .order("created_at");
-      
-      if (studsErr) throw studsErr;
-
-      const userIds = (studs ?? []).map((s) => s.user_id).filter(Boolean);
-      const { data: profs } = userIds.length
-        ? await supabase.from("profiles").select("user_id, first_name, last_name, avatar_url").in("user_id", userIds)
-        : { data: [] as any[] };
-      
-      const pMap = new Map((profs ?? []).map((p: any) => [p.user_id, p]));
-      
-      return (studs ?? []).map((s) => {
-        const p = pMap.get(s.user_id);
-        return {
-          id: s.id,
-          user_id: s.user_id,
-          fullName: p ? `${p.last_name ?? ""} ${p.first_name ?? ""}`.trim() || "—" : "—",
-          studentNumber: s.student_id_number ?? null,
-          status: s.status ?? null,
-          fundingType: s.funding_type ?? null,
-          avatar_url: p?.avatar_url
-        };
-      });
-    },
-  });
-
-  // ── Curator assignment ────────────────────────────────────────────────
-  const [curatorDialog, setCuratorDialog] = useState(false);
-  const [curatorCandidates, setCuratorCandidates] = useState<{ user_id: string; name: string }[]>([]);
-  const [selectedCuratorId, setSelectedCuratorId] = useState<string>("");
-  const [savingCurator, setSavingCurator] = useState(false);
-
-  const openCuratorDialog = async () => {
-    if (!selectedGroup) return;
-    setCuratorDialog(true);
-    setSelectedCuratorId("");
-    const { data: roles } = await supabase
-      .from("user_roles")
-      .select("user_id")
-      .in("role", ["teacher", "curator"])
-      .is("revoked_at", null);
-    const ids = Array.from(new Set((roles ?? []).map((r) => r.user_id)));
-    if (ids.length === 0) {
-      setCuratorCandidates([]);
-      return;
-    }
-    const { data: profs } = await supabase
-      .from("profiles")
-      .select("user_id, first_name, last_name")
-      .in("user_id", ids);
-    setCuratorCandidates(
-      (profs ?? []).map((p: any) => ({
-        user_id: p.user_id,
-        name: `${p.last_name ?? ""} ${p.first_name ?? ""}`.trim() || p.user_id.slice(0, 8),
-      })).sort((a, b) => a.name.localeCompare(b.name)),
-    );
-  };
-
-  const assignCurator = async () => {
-    if (!selectedGroup || !selectedCuratorId) return;
-    setSavingCurator(true);
+  const load = useCallback(async () => {
+    if (!facultyId) { setLoading(false); return; }
+    setLoading(true);
     try {
-      await supabase
-        .from("user_roles")
-        .update({ revoked_at: new Date().toISOString() })
-        .eq("group_id", selectedGroup.id)
-        .eq("role", "curator")
-        .is("revoked_at", null);
+      const { data: grps } = await supabase
+        .from("groups").select("id, code, name, course, enrollment_year, is_active, faculty_id, curator_id")
+        .eq("faculty_id", facultyId).is("deleted_at", null).order("course").order("name");
+      setGroups((grps ?? []) as Group[]);
 
-      const { error: insErr } = await supabase.from("user_roles").insert({
-        user_id: selectedCuratorId,
-        role: "curator",
-        group_id: selectedGroup.id,
-      });
-      if (insErr) throw insErr;
+      const groupIds = (grps ?? []).map((g) => g.id);
+      if (groupIds.length > 0) {
+        const { data: stuRows } = await supabase.from("students").select("group_id").in("group_id", groupIds).is("deleted_at", null);
+        const sm: Record<string, number> = {};
+        (stuRows ?? []).forEach((s) => { if (s.group_id) sm[s.group_id] = (sm[s.group_id] ?? 0) + 1; });
+        setStuMap(sm);
+      } else { setStuMap({}); }
 
-      const { error: gErr } = await supabase
-        .from("groups")
-        .update({ curator_id: selectedCuratorId })
-        .eq("id", selectedGroup.id);
-      if (gErr) throw gErr;
+      const curatorIds = [...new Set((grps ?? []).map((g) => g.curator_id).filter((x): x is string => !!x))];
+      if (curatorIds.length > 0) {
+        const { data: profs } = await supabase.from("profiles").select("user_id, first_name, last_name").in("user_id", curatorIds);
+        const cm: Record<string, string> = {};
+        (profs ?? []).forEach((p) => { cm[p.user_id] = `${p.last_name ?? ""} ${p.first_name ?? ""}`.trim(); });
+        setCuratorMap(cm);
+      } else { setCuratorMap({}); }
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Хато");
+    } finally { setLoading(false); }
+  }, [facultyId]);
 
-      toast.success("Куратор таъин шуд");
-      qc.invalidateQueries({ queryKey: ["dean-groups"] });
-      setCuratorDialog(false);
-    } catch (e: any) {
-      toast.error(e.message ?? "Хатогӣ");
-    } finally {
-      setSavingCurator(false);
-    }
+  useEffect(() => { void load(); }, [load]);
+
+  const totals = useMemo(() => ({
+    total: groups.length,
+    active: groups.filter((g) => g.is_active).length,
+    inactive: groups.filter((g) => !g.is_active).length,
+    students: Object.values(stuMap).reduce((a, b) => a + b, 0),
+  }), [groups, stuMap]);
+
+  const allCourses = useMemo(() => [...new Set(groups.map((g) => g.course))].sort(), [groups]);
+
+  const filtered = useMemo(() => {
+    const q = search.toLowerCase();
+    return groups.filter((g) => (courseFilter === "all" || g.course === +courseFilter) && `${g.name} ${g.code}`.toLowerCase().includes(q));
+  }, [groups, search, courseFilter]);
+
+  const openEdit = (g: Group, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setEditTarget(g);
+    setForm({ name: g.name, code: g.code, course: String(g.course), enrollment_year: g.enrollment_year ? String(g.enrollment_year) : "", is_active: g.is_active });
+    setDlgOpen(true);
   };
 
-  const filteredGroups = groups.filter(g => {
-    const matchesSearch = g.name.toLowerCase().includes(search.toLowerCase()) || 
-                          g.curatorName?.toLowerCase().includes(search.toLowerCase()) ||
-                          g.code.toLowerCase().includes(search.toLowerCase());
-    const matchesCourse = courseFilter === "all" || g.course.toString() === courseFilter;
-    return matchesSearch && matchesCourse;
-  });
+  const save = async () => {
+    if (!form.name || !form.code || !facultyId) { toast.error("Ном ва кодро дохил кунед"); return; }
+    setSaving(true);
+    try {
+      const payload = { name: form.name, code: form.code.toUpperCase(), faculty_id: facultyId, course: +form.course, enrollment_year: form.enrollment_year ? +form.enrollment_year : null, is_active: form.is_active };
+      if (editTarget) {
+        const { error } = await supabase.from("groups").update(payload).eq("id", editTarget.id);
+        if (error) throw error;
+        await logAudit({ action: "group.updated", resource_type: "groups", resource_id: editTarget.id, details: payload, user_id: authUser?.id });
+        toast.success("Гурӯҳ навсозӣ шуд");
+      } else {
+        const { error } = await supabase.from("groups").insert(payload);
+        if (error) {
+          if (error.message.includes("unique") || error.message.includes("duplicate")) throw new Error(`Коди «${payload.code}» аллакай мавҷуд аст`);
+          throw error;
+        }
+        await logAudit({ action: "group.created", resource_type: "groups", details: payload, user_id: authUser?.id });
+        toast.success("Гурӯҳ сохта шуд");
+      }
+      setDlgOpen(false); void load();
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Хато"); } finally { setSaving(false); }
+  };
+
+  const archive = async (g: Group, e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!(await confirm({ title: "Гурӯҳро архив кардан?", description: `«${g.name}»`, destructive: true }))) return;
+    try {
+      const { error } = await supabase.from("groups").update({ deleted_at: new Date().toISOString() }).eq("id", g.id);
+      if (error) throw error;
+      await logAudit({ action: "group.archived", resource_type: "groups", resource_id: g.id, details: { name: g.name }, user_id: authUser?.id });
+      toast.success("Архив карда шуд"); void load();
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Хато"); }
+  };
 
   return (
-    <div className="premium-page animate-in fade-in slide-in-from-bottom-4 duration-700">
-      <div className="premium-page-narrow space-y-8">
-        
-        {/* ── Header ─────────────────────────────────────────── */}
-        <div className="premium-header">
+    <>
+      {dialog}
+      <div className="space-y-5 w-full">
+
+        <div className="flex items-center justify-between gap-4 flex-wrap">
           <div>
-            <div className="premium-eyebrow">
-              <Users2 className="h-3 w-3 mr-1" />
-              Идоракунии академикӣ
+            <div className="flex items-center gap-2.5">
+              <h1 className="text-[22px] font-bold tracking-tight" style={{ color: "hsl(var(--foreground))" }}>Гурӯҳҳо</h1>
+              {!loading && <span className="text-[13px] tabular-nums" style={{ color: "hsl(var(--muted-foreground))" }}>{totals.total} гурӯҳ</span>}
             </div>
-            <h1 className="premium-h1">Гурӯҳҳои факултет</h1>
-            <p className="premium-subtitle">Назорати ҷараёни таълим, кураторон ва дастовардҳои гурӯҳӣ.</p>
+            <p className="text-[13px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>
+              Гурӯҳҳои академии факултет ·{" "}
+              <kbd className="text-[10px] px-1 py-0.5 rounded border font-mono" style={{ borderColor: "hsl(var(--border))", color: "hsl(var(--muted-foreground))" }}>N</kbd> илова ·{" "}
+              <kbd className="text-[10px] px-1 py-0.5 rounded border font-mono" style={{ borderColor: "hsl(var(--border))", color: "hsl(var(--muted-foreground))" }}>F</kbd> ҷустуҷӯ
+            </p>
           </div>
-
-          <div className="flex flex-wrap items-center gap-3 bg-white/60 backdrop-blur-xl p-2 rounded-2xl border border-white/40 shadow-sm">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input 
-                placeholder="Ҷустуҷӯи гурӯҳ ё куратор..."
-                className="h-10 pl-10 w-[260px] bg-white/80 border-none focus-visible:ring-1 focus-visible:ring-primary/20 transition-all rounded-xl"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-            </div>
-            <div className="h-6 w-px bg-slate-200 mx-1" />
-            <Select value={courseFilter} onValueChange={setCourseFilter}>
-              <SelectTrigger className="h-10 w-32 border-none bg-white/80 rounded-xl focus:ring-0">
-                <SelectValue placeholder="Курс" />
-              </SelectTrigger>
-              <SelectContent className="rounded-xl border-slate-100 shadow-2xl">
-                <SelectItem value="all">Ҳама курсҳо</SelectItem>
-                {[1, 2, 3, 4, 5].map(c => (
-                  <SelectItem key={c} value={c.toString()}>{c}-ум курс</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="icon" onClick={() => void load()} className="h-9 w-9 rounded-xl" disabled={loading}>
+              <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
+            </Button>
+            {canWrite && (
+              <Button size="sm" onClick={openCreate} className="h-9 px-4 gap-1.5 text-[12.5px] rounded-xl">
+                <Plus className="h-3.5 w-3.5" /> Гурӯҳи нав
+              </Button>
+            )}
           </div>
         </div>
 
-        {/* ── Stats ──────────────────────────────────────────── */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          {[
-            { label: "Ҷамъи гурӯҳҳо", value: groups.length, icon: Users2, color: "blue" },
-            { label: "Донишҷӯён", value: groups.reduce((a, b) => a + b.studentCount, 0), icon: GraduationCap, color: "violet" },
-            { label: "GPA Миёна", value: (groups.reduce((a, b) => a + (b.avgGpa || 0), 0) / (groups.filter(g => g.avgGpa).length || 1)).toFixed(1), icon: TrendingUp, color: "emerald" },
-            { label: "Курсҳои фаъол", value: new Set(groups.map(g => g.course)).size, icon: BookOpen, color: "amber" },
-          ].map((s) => (
-            <div key={s.label} className="premium-card p-5 group hover:shadow-xl transition-all">
-              <div className={cn(
-                "w-10 h-10 rounded-xl flex items-center justify-center text-white shadow-lg mb-3 shrink-0",
-                s.color === "blue" ? "bg-blue-500" :
-                s.color === "violet" ? "bg-violet-500" :
-                s.color === "emerald" ? "bg-emerald-500" :
-                "bg-amber-500"
-              )}>
-                <s.icon className="h-5 w-5" />
-              </div>
-              <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{s.label}</p>
-              <p className="text-2xl font-black mt-1">{isLoading ? "—" : s.value}</p>
-            </div>
-          ))}
-        </div>
-
-        {/* ── Groups Grid ───────────────────────────────────── */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {isLoading ? (
-            Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-44 rounded-[2rem]" />)
-          ) : filteredGroups.length === 0 ? (
-            <div className="col-span-full premium-card py-24 text-center">
-               <Users2 className="h-12 w-12 text-slate-100 mx-auto mb-4" />
-               <p className="text-muted-foreground italic">Гурӯҳҳо ёфт нашуданд</p>
-            </div>
-          ) : (
-            filteredGroups.map((g) => (
-              <div 
-                key={g.id} 
-                onClick={() => setSelectedGroupId(g.id)}
-                className="premium-card p-6 group hover:border-primary/20 hover:shadow-2xl transition-all relative overflow-hidden cursor-pointer bg-white/70"
-              >
-                <div className="absolute top-0 right-0 p-6 opacity-5 group-hover:opacity-10 transition-opacity">
-                  <Users2 className="h-24 w-24 text-primary" />
+        {!loading && (
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            {[
+              { icon: Users2, label: "Ҷамъ гурӯҳ", value: totals.total, color: "hsl(217 80% 48%)", bg: "hsl(217 91% 60% / 0.12)" },
+              { icon: CheckCircle2, label: "Фаъол", value: totals.active, color: "hsl(160 68% 30%)", bg: "hsl(160 70% 36% / 0.12)" },
+              { icon: XCircle, label: "Ғайрифаъол", value: totals.inactive, color: "hsl(346 72% 42%)", bg: "hsl(346 78% 52% / 0.12)" },
+              { icon: Users, label: "Донишҷӯён", value: totals.students, color: "hsl(38 84% 38%)", bg: "hsl(38 92% 50% / 0.12)" },
+            ].map((s) => (
+              <div key={s.label} className="flex items-center gap-3 p-4 rounded-2xl" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+                <div className="h-9 w-9 flex items-center justify-center rounded-xl flex-shrink-0" style={{ background: s.bg }}>
+                  <s.icon style={{ width: 16, height: 16, color: s.color }} strokeWidth={2} />
                 </div>
+                <div>
+                  <p className="text-[20px] font-bold tabular-nums leading-none" style={{ color: "hsl(var(--foreground))" }}>{s.value}</p>
+                  <p className="text-[11px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>{s.label}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
 
-                <div className="flex items-start justify-between mb-6">
-                  <div className="flex items-center gap-4">
-                    <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-primary to-violet-600 text-white flex items-center justify-center font-black text-lg shadow-xl shadow-primary/20 transition-transform group-hover:scale-110">
-                      {g.course}
-                    </div>
-                    <div>
-                      <h3 className="font-black text-lg tracking-tight group-hover:text-primary transition-colors">
-                        {g.name}
-                      </h3>
-                      <div className="flex items-center gap-2 mt-1">
-                        <SmartBadge variant="neutral" className="text-[9px] font-mono">{g.code}</SmartBadge>
-                        <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">{g.course}-ум курс</span>
+        <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex items-center gap-2 p-1.5 rounded-xl flex-1 min-w-[200px]" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 pointer-events-none" style={{ color: "hsl(var(--muted-foreground))" }} />
+              <input ref={searchRef} type="text" placeholder="Ном ё код..." value={search} onChange={(e) => setSearch(e.target.value)}
+                className="w-full h-8 pl-8 pr-3 text-[12.5px] bg-transparent border-0 outline-none" style={{ color: "hsl(var(--foreground))" }} />
+            </div>
+            {search && (
+              <button type="button" onClick={() => setSearch("")} className="flex items-center text-[11px] px-2 py-1 rounded-lg hover:bg-[hsl(var(--accent))] transition-colors" style={{ color: "hsl(var(--muted-foreground))" }}>
+                <X className="h-3 w-3" />
+              </button>
+            )}
+          </div>
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <button type="button" onClick={() => setCourseFilter("all")}
+              className="text-[11.5px] font-semibold px-3 py-1.5 rounded-lg transition-colors"
+              style={courseFilter === "all" ? { background: "hsl(var(--muted))", color: "hsl(var(--foreground))", border: "1px solid hsl(var(--border))" } : { background: "hsl(var(--card))", color: "hsl(var(--muted-foreground))", border: "1px solid hsl(var(--border))" }}>
+              Ҳама
+            </button>
+            {allCourses.map((c) => {
+              const a = courseA(c);
+              const isOn = courseFilter === String(c);
+              return (
+                <button key={c} type="button" onClick={() => setCourseFilter(isOn ? "all" : String(c))}
+                  className="text-[11.5px] font-semibold px-3 py-1.5 rounded-lg transition-colors"
+                  style={isOn ? { background: a.bg, color: a.color, border: `1px solid ${a.border}` } : { background: "hsl(var(--card))", color: "hsl(var(--muted-foreground))", border: "1px solid hsl(var(--border))" }}>
+                  {c}-курс
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {loading ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+            {Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} className="h-44 rounded-2xl" />)}
+          </div>
+        ) : filtered.length === 0 ? (
+          <div className="py-20 flex flex-col items-center gap-4">
+            <div className="h-16 w-16 rounded-3xl flex items-center justify-center" style={{ background: "hsl(var(--muted))" }}>
+              <Users2 className="h-8 w-8" style={{ color: "hsl(var(--muted-foreground))" }} />
+            </div>
+            <p className="text-[15px] font-bold" style={{ color: "hsl(var(--foreground))" }}>
+              {search || courseFilter !== "all" ? "Гурӯҳ ёфт нашуд" : "Гурӯҳҳо мавҷуд нестанд"}
+            </p>
+            {!search && courseFilter === "all" && canWrite && (
+              <Button size="sm" onClick={openCreate} className="h-9 px-4 gap-1.5 text-[12.5px] rounded-xl">
+                <Plus className="h-3.5 w-3.5" /> Гурӯҳи нав
+              </Button>
+            )}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+            {filtered.map((g) => {
+              const a = courseA(g.course);
+              const stu = stuMap[g.id] ?? 0;
+              const curatorName = g.curator_id ? curatorMap[g.curator_id] : null;
+              return (
+                <div key={g.id}
+                  className="group/card relative flex flex-col rounded-2xl overflow-hidden cursor-pointer transition-all duration-200"
+                  style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}
+                  onMouseEnter={(e) => { e.currentTarget.style.borderColor = a.border; e.currentTarget.style.boxShadow = `0 8px 24px ${a.bg}`; e.currentTarget.style.transform = "translateY(-1px)"; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.borderColor = "hsl(var(--border))"; e.currentTarget.style.boxShadow = ""; e.currentTarget.style.transform = ""; }}
+                  onClick={() => navigate(`/${base}/groups/${g.id}`)}>
+                  <div style={{ height: "3px", background: a.color }} />
+                  <div className="flex flex-col gap-3 p-4">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="h-11 w-11 flex items-center justify-center rounded-xl text-[18px] font-bold flex-shrink-0" style={{ background: a.bg, color: a.color }}>{g.course}</div>
+                        <div className="min-w-0">
+                          <p className="text-[14px] font-bold truncate" style={{ color: "hsl(var(--foreground))" }}>{g.name}</p>
+                          <p className="text-[11px] font-mono" style={{ color: "hsl(var(--muted-foreground))" }}>{g.code}</p>
+                        </div>
+                      </div>
+                      <div onClick={(e) => e.stopPropagation()}>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon" className="h-7 w-7 rounded-lg opacity-0 group-hover/card:opacity-100 transition-opacity flex-shrink-0">
+                              <MoreVertical className="h-3.5 w-3.5" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" className="w-44 rounded-xl p-1.5">
+                            <DropdownMenuItem onClick={() => navigate(`/${base}/groups/${g.id}`)} className="rounded-lg gap-2.5 text-[12.5px] cursor-pointer py-2">
+                              <ChevronRight className="h-3.5 w-3.5" /> Кушодан
+                            </DropdownMenuItem>
+                            {canWrite && (
+                              <>
+                                <DropdownMenuItem onClick={(e) => openEdit(g, e)} className="rounded-lg gap-2.5 text-[12.5px] cursor-pointer py-2">
+                                  <Edit2 className="h-3.5 w-3.5" /> Таҳрир
+                                </DropdownMenuItem>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem onClick={(e) => archive(g, e)} className="rounded-lg gap-2.5 text-[12.5px] cursor-pointer py-2" style={{ color: "hsl(0 84% 50%)" }}>
+                                  <Archive className="h-3.5 w-3.5" /> Архив
+                                </DropdownMenuItem>
+                              </>
+                            )}
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                       </div>
                     </div>
-                  </div>
-                  <div className="w-10 h-10 rounded-full bg-slate-50 flex items-center justify-center group-hover:bg-primary/5 transition-colors">
-                    <ArrowUpRight className="h-5 w-5 text-slate-300 group-hover:text-primary transition-all" />
-                  </div>
-                </div>
 
-                <div className="grid grid-cols-2 gap-4 pt-6 border-t border-slate-50">
-                  <div className="space-y-1">
-                    <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Куратор</p>
-                    <div className="flex items-center gap-2">
-                       <UserCheck className="h-3.5 w-3.5 text-primary" />
-                       <span className={cn("text-xs font-bold truncate", !g.curatorName && "text-muted-foreground italic")}>
-                         {g.curatorName ?? "Таъин нашудааст"}
-                       </span>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="inline-flex items-center gap-1 text-[10.5px] font-medium px-2 py-0.5 rounded-lg" style={{ background: curatorName ? "hsl(var(--muted)/0.6)" : "hsl(38 92% 50% / 0.1)", color: curatorName ? "hsl(var(--muted-foreground))" : "hsl(38 84% 38%)" }}>
+                        <UserCheck className="h-2.5 w-2.5" />{curatorName ?? "бе куратор"}
+                      </span>
+                      {g.enrollment_year && <span className="text-[10.5px]" style={{ color: "hsl(var(--muted-foreground))" }}>{g.enrollment_year} й.</span>}
+                      {!g.is_active && (
+                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-lg" style={{ background: "hsl(0 78% 52% / 0.1)", color: "hsl(0 72% 44%)" }}>Ғайрифаъол</span>
+                      )}
                     </div>
-                  </div>
-                  <div className="space-y-1">
-                    <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground text-right">Натиҷаҳо</p>
-                    <div className="flex items-center justify-end gap-3">
-                       <div className="flex items-center gap-1.5">
-                          <GraduationCap className="h-3.5 w-3.5 text-emerald-500" />
-                          <span className="text-xs font-black">{g.studentCount}</span>
-                       </div>
-                       <div className={cn(
-                         "h-6 px-2 rounded-lg flex items-center justify-center text-[10px] font-black border",
-                         !g.avgGpa ? "bg-slate-50 text-slate-400 border-slate-100" :
-                         g.avgGpa >= 76 ? "bg-emerald-50 text-emerald-600 border-emerald-100" :
-                         "bg-amber-50 text-amber-600 border-amber-100"
-                       )}>
-                         GPA: {g.avgGpa?.toFixed(1) ?? "—"}
-                       </div>
+
+                    <div className="flex items-center justify-between mt-auto">
+                      <span className="inline-flex items-center gap-1.5 text-[11.5px] font-semibold" style={{ color: a.color }}>
+                        <Users style={{ width: 13, height: 13 }} />{stu} донишҷӯ
+                      </span>
+                      <span className="text-[11px] font-semibold flex items-center gap-0.5 opacity-0 group-hover/card:opacity-100 transition-opacity" style={{ color: a.color }}>
+                        Кушодан <ChevronRight className="h-3 w-3" />
+                      </span>
                     </div>
                   </div>
                 </div>
+              );
+            })}
+            <button type="button" onClick={openCreate}
+              className="flex flex-col items-center justify-center gap-3 p-6 rounded-2xl transition-all duration-200"
+              style={{ border: "2px dashed hsl(var(--border))", color: "hsl(var(--muted-foreground))" }}
+              onMouseEnter={(e) => { e.currentTarget.style.borderColor = "hsl(var(--primary)/0.4)"; e.currentTarget.style.background = "hsl(var(--primary)/0.03)"; }}
+              onMouseLeave={(e) => { e.currentTarget.style.borderColor = "hsl(var(--border))"; e.currentTarget.style.background = ""; }}>
+              <div className="h-10 w-10 flex items-center justify-center rounded-2xl" style={{ background: "hsl(var(--muted))" }}>
+                <Plus className="h-5 w-5" />
               </div>
-            ))
-          )}
-        </div>
+              <p className="text-[13px] font-semibold">Гурӯҳи нав</p>
+            </button>
+          </div>
+        )}
       </div>
 
-      {/* ── Group Detail Sheet ─────────────────────────────────────────────── */}
-      <Sheet open={!!selectedGroupId} onOpenChange={(o) => !o && setSelectedGroupId(null)}>
-        <SheetContent className="w-full sm:max-w-2xl premium-glass border-l border-white/20 p-0 overflow-hidden outline-none flex flex-col">
-          {selectedGroup && (
-            <>
-              <div className="p-8 bg-gradient-to-br from-primary/10 to-violet-500/5 border-b border-white/40">
-                <div className="flex items-start justify-between">
-                  <div className="flex items-center gap-6">
-                    <div className="w-16 h-16 rounded-[22px] bg-primary text-white flex items-center justify-center shadow-2xl shadow-primary/30 shrink-0">
-                      <Users2 className="h-8 w-8" />
-                    </div>
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-3 mb-1.5">
-                        <h2 className="text-2xl font-black tracking-tight leading-none truncate">{selectedGroup.name}</h2>
-                        <SmartBadge variant="neutral" className="text-[9px] px-2 py-0.5 font-mono">{selectedGroup.code}</SmartBadge>
-                      </div>
-                      <p className="text-sm text-muted-foreground font-medium leading-relaxed">
-                        {selectedGroup.course}-ум курс · {selectedGroup.studentCount} донишҷӯ
-                      </p>
-                    </div>
-                  </div>
-                  <Button size="sm" onClick={openCuratorDialog} className="premium-shadow gap-2 h-10 px-5 text-xs font-bold rounded-xl">
-                    <UserPlus className="h-4 w-4" />
-                    {selectedGroup.curatorName ? "Тағйири куратор" : "Таъини куратор"}
-                  </Button>
-                </div>
+      <Dialog open={dlgOpen} onOpenChange={setDlgOpen}>
+        <DialogContent className="max-w-lg rounded-2xl p-0 overflow-hidden">
+          <DialogHeader className="px-6 pt-6 pb-5" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
+            <div className="flex items-center gap-3">
+              <div className="h-10 w-10 flex items-center justify-center rounded-xl" style={{ background: "hsl(258 83% 58% / 0.12)" }}>
+                <Users2 className="h-5 w-5" style={{ color: "hsl(258 76% 50%)" }} />
               </div>
-
-              <div className="flex-1 overflow-y-auto p-8 space-y-6 custom-scrollbar">
-                 <div className="grid grid-cols-2 gap-4">
-                    <div className="premium-card p-5 bg-white/40 border-white/60">
-                       <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1">Куратори гурӯҳ</p>
-                       <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center">
-                             <UserCheck className="h-4 w-4" />
-                          </div>
-                          <span className="text-sm font-bold">{selectedGroup.curatorName ?? "Таъин нашудааст"}</span>
-                       </div>
-                    </div>
-                    <div className="premium-card p-5 bg-white/40 border-white/60">
-                       <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1">Нишондиҳандаи GPA</p>
-                       <div className="flex items-center gap-3">
-                          <div className={cn(
-                            "w-8 h-8 rounded-full flex items-center justify-center",
-                            !selectedGroup.avgGpa ? "bg-slate-100 text-slate-400" : "bg-emerald-100 text-emerald-600"
-                          )}>
-                             <TrendingUp className="h-4 w-4" />
-                          </div>
-                          <span className="text-sm font-black">{selectedGroup.avgGpa?.toFixed(1) ?? "0.0"}</span>
-                       </div>
-                    </div>
-                 </div>
-
-                 <div className="space-y-4">
-                    <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                       <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 flex items-center gap-2">
-                          <GraduationCap className="h-3 w-3" /> Рӯйхати донишҷӯён
-                       </h4>
-                       <span className="text-[10px] font-black bg-primary/10 text-primary px-3 py-1 rounded-full">
-                          {selectedGroup.studentCount} нафар
-                       </span>
-                    </div>
-
-                    {studentsLoading ? (
-                      <div className="space-y-2">{Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-16 rounded-2xl" />)}</div>
-                    ) : groupStudents.length === 0 ? (
-                      <div className="py-20 text-center bg-slate-50/50 rounded-3xl border border-dashed border-slate-200">
-                         <GraduationCap className="h-10 w-10 text-slate-100 mx-auto mb-3" />
-                         <p className="text-xs text-muted-foreground italic">Донишҷӯён ёфт нашуданд</p>
-                      </div>
-                    ) : (
-                      <div className="space-y-2">
-                        {groupStudents.map((s, idx) => (
-                          <div 
-                            key={s.id}
-                            onClick={() => {
-                              setSelectedGroupId(null);
-                              navigate(`/dean/students/${s.id}`);
-                            }}
-                            className="flex items-center gap-4 p-4 rounded-2xl bg-white border border-slate-100 hover:border-primary/20 hover:shadow-xl transition-all cursor-pointer group/s"
-                          >
-                            <div className="text-[10px] font-black text-slate-300 w-4">{idx + 1}</div>
-                            <Avatar className="h-11 w-11 rounded-xl border border-slate-100 group-hover/s:border-primary/20 transition-colors">
-                              <AvatarFallback className="bg-slate-50 text-primary text-xs font-black">
-                                {initials(s.fullName.split(" ")[1], s.fullName.split(" ")[0])}
-                              </AvatarFallback>
-                            </Avatar>
-                            <div className="flex-1 min-w-0">
-                              <p className="text-sm font-bold truncate group-hover/s:text-primary transition-colors">{s.fullName}</p>
-                              <div className="flex items-center gap-2 mt-0.5">
-                                 <span className="text-[9px] font-bold text-muted-foreground uppercase tracking-tight">{s.studentNumber || "ID: —"}</span>
-                                 <span className="w-1 h-1 rounded-full bg-slate-200" />
-                                 <span className="text-[9px] font-bold text-primary uppercase tracking-tight">{s.fundingType === "contract" ? "Шартнома" : "Буҷавӣ"}</span>
-                              </div>
-                            </div>
-                            <SmartBadge variant={s.status === "active" ? "success" : "neutral"} className="text-[8px] uppercase">
-                              {s.status === "active" ? "Фаъол" : s.status ?? "—"}
-                            </SmartBadge>
-                            <ChevronRight className="h-4 w-4 text-slate-300 group-hover/s:text-primary transition-all" />
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                 </div>
+              <DialogTitle className="text-[15px] font-bold">{editTarget ? "Таҳрири гурӯҳ" : "Гурӯҳи нав"}</DialogTitle>
+            </div>
+          </DialogHeader>
+          <div className="p-6 space-y-4">
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Ном <span style={{ color: "hsl(0 84% 50%)" }}>*</span></Label>
+                <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="h-10 rounded-xl text-[13px]" placeholder="ИТФ-101" />
               </div>
-            </>
-          )}
-        </SheetContent>
-      </Sheet>
-
-      {/* ── Assign Curator Dialog ──────────────────────────────────────── */}
-      <Dialog open={curatorDialog} onOpenChange={setCuratorDialog}>
-        <DialogContent className="max-w-md premium-glass border-white/40 p-0 overflow-hidden outline-none">
-          <div className="p-8 bg-primary/5 border-b border-primary/10 flex items-center gap-4">
-             <div className="w-12 h-12 rounded-2xl bg-primary text-white flex items-center justify-center shadow-lg shadow-primary/20">
-                <UserCheck className="h-6 w-6" />
-             </div>
-             <div>
-                <DialogTitle className="text-xl font-black">Таъини куратор</DialogTitle>
-                <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-0.5">Идоракунии ҳайат</p>
-             </div>
-          </div>
-          
-          <div className="p-8 space-y-6">
-             <div className="p-5 bg-blue-50/50 rounded-2xl border border-blue-100 flex gap-4">
-                <Info className="h-5 w-5 text-blue-500 shrink-0 mt-0.5" />
-                <p className="text-xs text-blue-700 leading-relaxed font-medium">
-                  Интихоби куратори нав куратори қаблии ин гурӯҳро ба таври худкор хориҷ мекунад.
-                </p>
-             </div>
-
-             <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Интихоби омӯзгор</label>
-                <Select value={selectedCuratorId} onValueChange={setSelectedCuratorId}>
-                  <SelectTrigger className="h-12 rounded-xl bg-white/80 border-slate-200 font-bold">
-                    <SelectValue placeholder="Омӯзгорро интихоб кунед" />
-                  </SelectTrigger>
-                  <SelectContent className="rounded-xl border-slate-100 shadow-2xl">
-                    {curatorCandidates.map((c) => (
-                      <SelectItem key={c.user_id} value={c.user_id} className="font-bold py-3 text-sm">{c.name}</SelectItem>
-                    ))}
-                    {curatorCandidates.length === 0 && (
-                      <div className="p-4 text-center text-xs text-muted-foreground italic">Омӯзгорон ёфт нашуданд</div>
-                    )}
-                  </SelectContent>
+              <div className="space-y-1.5">
+                <Label className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Код <span style={{ color: "hsl(0 84% 50%)" }}>*</span></Label>
+                <Input value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })} className="h-10 rounded-xl text-[13px] font-mono uppercase" placeholder="ITF-101" />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Курс</Label>
+                <Select value={form.course} onValueChange={(v) => setForm({ ...form, course: v })}>
+                  <SelectTrigger className="h-10 rounded-xl text-[13px]"><SelectValue /></SelectTrigger>
+                  <SelectContent>{[1,2,3,4,5,6].map((c) => <SelectItem key={c} value={String(c)}>{c}-курс</SelectItem>)}</SelectContent>
                 </Select>
-             </div>
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Соли қабул</Label>
+                <Input type="number" value={form.enrollment_year} onChange={(e) => setForm({ ...form, enrollment_year: e.target.value })} className="h-10 rounded-xl text-[13px]" />
+              </div>
+            </div>
+            <div className="flex items-center justify-between px-4 py-3 rounded-xl" style={{ background: "hsl(var(--muted)/0.5)", border: "1px solid hsl(var(--border))" }}>
+              <p className="text-[13px] font-medium" style={{ color: "hsl(var(--foreground))" }}>Гурӯҳ фаъол аст</p>
+              <button type="button" onClick={() => setForm({ ...form, is_active: !form.is_active })}
+                className="relative h-6 w-11 rounded-full transition-colors flex-shrink-0"
+                style={{ background: form.is_active ? "hsl(160 68% 30%)" : "hsl(var(--muted))" }}>
+                <span className={cn("absolute top-0.5 h-5 w-5 rounded-full shadow transition-transform", form.is_active ? "left-5" : "left-0.5")} style={{ background: "#fff" }} />
+              </button>
+            </div>
           </div>
-
-          <DialogFooter className="p-8 bg-slate-50/50 border-t border-slate-100 flex items-center gap-3">
-             <Button variant="outline" onClick={() => setCuratorDialog(false)} className="h-11 px-6 rounded-xl font-black text-xs uppercase tracking-widest">
-                Бекор
-             </Button>
-             <Button onClick={assignCurator} disabled={!selectedCuratorId || savingCurator} className="h-11 px-8 rounded-xl premium-shadow font-black text-xs uppercase tracking-widest gap-2">
-                {savingCurator ? <Loader2 className="h-4 w-4 animate-spin" /> : "Тасдиқ ва сабт"}
-             </Button>
+          <DialogFooter className="px-6 pb-6 gap-2" style={{ borderTop: "1px solid hsl(var(--border))", paddingTop: "1.25rem" }}>
+            <Button variant="ghost" onClick={() => setDlgOpen(false)} className="rounded-xl text-[13px]">Бекор</Button>
+            <Button onClick={save} disabled={saving} className="flex-1 rounded-xl text-[13px] gap-1.5">
+              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
+              {editTarget ? "Захира кардан" : "Сохтан"}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </>
   );
 }

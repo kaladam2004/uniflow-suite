@@ -36,7 +36,10 @@
 - `DeanDepartmentsPage.tsx` — пурра аз нав навишта шуд (blueprint: `admin/DepartmentsPage.tsx`): list + search + CRUD dialog + Archive, N/F keyboard shortcuts.
 - **Нав**: `DeanDepartmentDetailPage.tsx` сохта шуд (blueprint: `rector/RectorDepartmentDetailPage.tsx` + `admin/DepartmentDetailPage.tsx`) — reuse аз `useDepartmentDetail` ва `useTeacherPerformanceMatrix` hooks; route `/dean/departments/:id` ва `/vice-dean/departments/:id` илова шуд (қаблан ин функсия dialog буд, акнун саҳифаи алоҳида бо tabs: Кормандон/Фанҳо/Фаъолият, мувофиқи стандарти Rector).
 - Build + typecheck пас аз ҳар қадам санҷида шуд — бе хато.
-- Идома дорад: Groups, Students, Teachers, Schedule, Curriculum, Performance, Exams, Contracts, Orders, Announcements, Reports, Blocked — ҳамин тартиб.
+- `DeanGroupsPage.tsx` — пурра аз нав навишта шуд (blueprint: `admin/GroupsPage.tsx`, card grid бо course chips, куратор indicator дар ҳар корт).
+- **Нав**: `DeanGroupDetailPage.tsx` (blueprint: `admin/GroupDetailPage.tsx` + `useGroupDetail` hook) — route `/dean/groups/:id`, `/vice-dean/groups/:id`.
+- `DeanStudentsPage.tsx`, `DeanTeachersPage.tsx` — аз таблитса/грид ба list-row pattern (StudentRow/StaffRow-и Rector) бозсозӣ шуд, бо GPA-color coding ва course/role chips.
+- Идома дорад: Schedule, Curriculum, Performance, Exams, Contracts, Orders, Announcements, Reports, Blocked — ҳамин тартиб.
 
 ### 2026-08-22
 - Санҷиши build/typecheck барои тамоми кори uncommitted (Rector rework, Profile 360, Document Center, Rating Periods) — бе хато.
