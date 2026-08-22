@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -29,6 +29,14 @@ const STATUS_VARIANTS: Record<string, { label: string; color: string }> = {
 export default function TeacherQuizListPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  // Shared with /test-center/quizzes (test_center_admin) — keep navigation
+  // within whichever prefix this page is currently mounted under. The
+  // "new quiz" destination differs: test-center only mounts the builder
+  // as /test-center/ai-builder, not a /quizzes/new alias.
+  const isTestCenter = location.pathname.startsWith("/test-center");
+  const basePath = isTestCenter ? "/test-center" : "/teacher";
+  const newQuizPath = isTestCenter ? "/test-center/ai-builder" : "/teacher/quizzes/new";
   const qc = useQueryClient();
   const { confirm, dialog: confirmDialogElement } = useConfirm();
 
@@ -94,7 +102,7 @@ export default function TeacherQuizListPage() {
           </div>
 
           <div className="relative z-10">
-            <Button onClick={() => navigate("/teacher/quizzes/new")} className="h-12 px-6 rounded-xl font-bold gap-2 bg-violet-600 hover:bg-violet-700 text-white shadow-md shadow-violet-500/20">
+            <Button onClick={() => navigate(newQuizPath)} className="h-12 px-6 rounded-xl font-bold gap-2 bg-violet-600 hover:bg-violet-700 text-white shadow-md shadow-violet-500/20">
               <Plus className="h-5 w-5" />
               ТЕСТИ НАВ СОЗЕД
             </Button>
@@ -128,7 +136,7 @@ export default function TeacherQuizListPage() {
               <p className="text-sm text-slate-500 max-w-sm mb-6 leading-relaxed">
                 Шумо метавонед маводи лексияи худро (PDF) бор кунед ва AI ба таври худкор саволҳо месозад.
               </p>
-              <Button onClick={() => navigate("/teacher/quizzes/new")} className="h-10 px-6 rounded-xl font-semibold gap-2 bg-slate-900 text-white">
+              <Button onClick={() => navigate(newQuizPath)} className="h-10 px-6 rounded-xl font-semibold gap-2 bg-slate-900 text-white">
                 <Plus className="h-4 w-4" />
                 Оғоз кардан
               </Button>
@@ -139,7 +147,7 @@ export default function TeacherQuizListPage() {
                 const sv = STATUS_VARIANTS[q.status] ?? STATUS_VARIANTS.draft;
                 return (
                   <motion.div key={q.id} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}>
-                    <Link to={`/teacher/quizzes/${q.id}`}>
+                    <Link to={`${basePath}/quizzes/${q.id}`}>
                       <PremiumCard className="p-6 h-full flex flex-col group cursor-pointer border border-slate-100 hover:border-violet-200 transition-all duration-300 relative overflow-hidden">
                         
                         {/* Decorative background element */}
@@ -164,7 +172,7 @@ export default function TeacherQuizListPage() {
                             {sv.label}
                           </Badge>
                           <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                            <Button variant="ghost" size="icon" onClick={(e) => { e.preventDefault(); navigate(`/teacher/quizzes/${q.id}/edit`); }} className="h-8 w-8 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50 z-20">
+                            <Button variant="ghost" size="icon" onClick={(e) => { e.preventDefault(); navigate(`${basePath}/quizzes/${q.id}/edit`); }} className="h-8 w-8 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50 z-20">
                               <Edit3 className="h-4 w-4" />
                             </Button>
                             <Button variant="ghost" size="icon" onClick={(e) => handleDelete(q.id, e)} className="h-8 w-8 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 z-20">

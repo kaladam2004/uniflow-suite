@@ -42,6 +42,7 @@ import {
   Sparkles,
   Star,
   Shield,
+  ClipboardCheck,
 } from "lucide-react";
 
 const SUPER_ADMIN_NAV: SmartSidebarItem[] = [
@@ -62,6 +63,7 @@ const SUPER_ADMIN_NAV: SmartSidebarItem[] = [
   { to: "/super-admin/ratings", label: "Рейтингҳо", labelRu: "Рейтинги", icon: Star, group: "Таълим", groupRu: "Учёба" },
   { to: "/super-admin/exams", label: "Имтиҳонҳо", labelRu: "Экзамены", icon: GanttChartSquare, group: "Таълим", groupRu: "Учёба" },
   { to: "/super-admin/results", label: "Натиҷаҳо", labelRu: "Результаты", icon: Award, group: "Таълим", groupRu: "Учёба" },
+  { to: "/super-admin/rating-periods", label: "Давраҳои рейтинг", labelRu: "Рейтинговые периоды", icon: ClipboardCheck, group: "Таълим", groupRu: "Учёба" },
 
   { to: "/super-admin/contracts", label: "Шартномаҳо", labelRu: "Договоры", icon: Receipt, group: "Модулҳо", groupRu: "Модули" },
   { to: "/super-admin/library", label: "Китобхона", labelRu: "Библиотека", icon: BookMarked, group: "Модулҳо", groupRu: "Модули" },

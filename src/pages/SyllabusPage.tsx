@@ -1,4 +1,5 @@
-import { useState, useMemo } from "react";
+import { useEffect, useState, useMemo } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -77,6 +78,7 @@ export default function SyllabusPage() {
   const [topicDlg,   setTopicDlg]   = useState(false);
   const [topicForm,  setTopicForm]  = useState({ ...BLANK_TOPIC });
   const [aiWizard,   setAiWizard]   = useState<any>(null);
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const isOwner = user?.id === selected?.teacher_id;
   const canEdit = (isOwner || isSuperAdmin) &&
@@ -224,6 +226,18 @@ export default function SyllabusPage() {
   };
 
   const handleEdit = (syl: any) => { setSelected(syl); setFormData(syl); setActiveTab("editor"); };
+
+  /* Кушодани силлабуси мушаххас аз Document Viewer (?open=<id>) */
+  const openId = searchParams.get("open");
+  useEffect(() => {
+    if (!openId || activeTab === "editor") return;
+    const found = syllabi.find((s: { id: string }) => s.id === openId);
+    if (found) {
+      handleEdit(found);
+      setSearchParams(prev => { prev.delete("open"); return prev; }, { replace: true });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openId, syllabi, activeTab]);
 
   const f = (col: string, key: string | null, fb = "") => {
     if (key === null) {

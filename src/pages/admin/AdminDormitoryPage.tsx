@@ -60,6 +60,18 @@ export default function AdminDormitoryPage() {
     },
   });
 
+  const { data: newApplicationsCount = 0 } = useQuery({
+    queryKey: ["admin-dorm-new-applications"],
+    queryFn: async () => {
+      const { count } = await supabase
+        .from("dorm_applications")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "submitted")
+        .is("deleted_at", null);
+      return count ?? 0;
+    },
+  });
+
   const filtered = useMemo(() => dorms.filter(d =>
     d.name.toLowerCase().includes(search.toLowerCase()) ||
     (d.address ?? "").toLowerCase().includes(search.toLowerCase())
@@ -130,7 +142,7 @@ export default function AdminDormitoryPage() {
             { label:"Хобгоҳҳо",          value:dorms.length,    col:"hsl(217 91% 60%)", icon:Home       },
             { label:"Ҳуҷраҳо",           value:totalRooms,      col:"hsl(38 92% 50%)",  icon:LayoutGrid },
             { label:"Иқоматкунандагон",  value:totalResidents,  col:"hsl(258 90% 66%)", icon:Users      },
-            { label:"Дархостҳои нав",    value:"—",  col:"hsl(347 89% 61%)", icon:FileText },
+            { label:"Дархостҳои нав",    value:newApplicationsCount,  col:"hsl(347 89% 61%)", icon:FileText },
           ].map(s => (
             <div key={s.label} style={{ padding:"12px 14px", borderRadius:12, background:"hsl(var(--card))", border:"1px solid hsl(var(--border))", display:"flex", alignItems:"center", gap:12 }}>
               <div style={{ width:34, height:34, borderRadius:9, flexShrink:0, background:a(s.col,"0.1"), display:"flex", alignItems:"center", justifyContent:"center" }}>

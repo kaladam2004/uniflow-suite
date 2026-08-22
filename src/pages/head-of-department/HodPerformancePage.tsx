@@ -1,13 +1,11 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { PremiumCard } from "@/components/ui/PremiumCard";
 import { SmartBadge } from "@/components/smart";
 import { Skeleton } from "@/components/ui/skeleton";
-import { 
-  TrendingUp, Search, Users, Award, Target, BarChart3, 
+import {
+  TrendingUp, Search, Users, Award, Target, BarChart3,
   ArrowUpRight, Star, Filter, Calendar, Zap, ShieldCheck
 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -16,10 +14,11 @@ import { motion } from "framer-motion";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { useNavigate } from "react-router-dom";
+import { useTeacherPerformanceMatrix } from "@/hooks/useTeacherPerformanceMatrix";
 
 export default function HodPerformancePage() {
   const { t } = useTranslation();
-  const { user, roles } = useAuth();
+  const { roles } = useAuth();
   const navigate = useNavigate();
   const hodRole = roles.find((r) => r.role === "head_of_department");
   const departmentId = hodRole?.department_id ?? null;
@@ -27,111 +26,7 @@ export default function HodPerformancePage() {
   const [search, setSearch] = useState("");
   const [semesterId, setSemesterId] = useState<string>("all");
 
-  // 1. Fetch Semesters
-  const { data: semesters = [] } = useQuery({
-    queryKey: ["hod-perf-semesters"],
-    queryFn: async () => {
-      const { data } = await supabase
-        .from("semesters")
-        .select("id, type, academic_year:academic_years(name)")
-        .order("start_date", { ascending: false })
-        .limit(8);
-      return data ?? [];
-    },
-  });
-
-  // 2. Fetch Teachers
-  const { data: teachers = [], isLoading: loadingTeachers } = useQuery({
-    queryKey: ["hod-perf-teachers-v2", departmentId],
-    enabled: !!departmentId,
-    queryFn: async () => {
-      const { data } = await supabase
-        .from("teacher_profiles")
-        .select("user_id, id, position, profile:profiles(first_name, last_name, email, avatar_url)")
-        .eq("department_id", departmentId!)
-        .is("deleted_at", null);
-      return data ?? [];
-    },
-  });
-
-  // 3. Fetch Loads & Results in parallel
-  const { data: perfData, isLoading: loadingPerf } = useQuery({
-    queryKey: ["hod-perf-matrix", departmentId, semesterId, teachers.length],
-    enabled: !!departmentId && teachers.length > 0,
-    queryFn: async () => {
-      const tIds = teachers.map(t => t.user_id);
-      
-      // Fetch all loads for these teachers
-      let loadQuery = supabase
-        .from("teacher_loads")
-        .select("id, teacher_id, subject_id, group_id, semester_id")
-        .in("teacher_id", tIds)
-        .is("deleted_at", null);
-      if (semesterId !== "all") loadQuery = loadQuery.eq("semester_id", semesterId);
-      const { data: loads } = await loadQuery;
-      
-      if (!loads?.length) return { teachersMap: {} };
-
-      const subIds = Array.from(new Set(loads.map(l => l.subject_id)));
-      const semIds = Array.from(new Set(loads.map(l => l.semester_id)));
-      const grpIds = Array.from(new Set(loads.map(l => l.group_id)));
-
-      // Fetch students in these groups
-      const { data: students } = await supabase
-        .from("students")
-        .select("id, group_id")
-        .in("group_id", grpIds)
-        .is("deleted_at", null);
-      
-      const stdIds = students?.map(s => s.id) || [];
-      const stdToGrp = new Map(students?.map(s => [s.id, s.group_id]));
-
-      // Fetch results
-      const { data: results } = await supabase
-        .from("final_results")
-        .select("student_id, subject_id, semester_id, final_score, is_passed")
-        .in("student_id", stdIds)
-        .in("subject_id", subIds)
-        .in("semester_id", semIds);
-
-      // Create a lookup for teacher -> [results]
-      const loadLookup = new Map<string, string>(); // sub|sem|grp -> teacher
-      loads.forEach(l => loadLookup.set(`${l.subject_id}|${l.semester_id}|${l.group_id}`, l.teacher_id));
-
-      const teacherResults: Record<string, any[]> = {};
-      results?.forEach(r => {
-        const gid = stdToGrp.get(r.student_id);
-        const tid = loadLookup.get(`${r.subject_id}|${r.semester_id}|${gid}`);
-        if (tid) {
-          if (!teacherResults[tid]) teacherResults[tid] = [];
-          teacherResults[tid].push(r);
-        }
-      });
-
-      return { teacherResults };
-    }
-  });
-
-  const isLoading = loadingTeachers || loadingPerf;
-
-  const rows = useMemo(() => {
-    return teachers.map((t: any) => {
-      const tr = perfData?.teacherResults?.[t.user_id] || [];
-      const total = tr.length;
-      const sum = tr.reduce((a, r: any) => a + (Number(r.final_score) || 0), 0);
-      const avg = total ? sum / total : 0;
-      const passed = tr.filter((r: any) => r.is_passed === true).length;
-      const passRate = total ? Math.round((passed / total) * 100) : 0;
-      
-      return {
-        ...t,
-        name: `${t.profile?.last_name || ""} ${t.profile?.first_name || ""}`.trim(),
-        total,
-        avg: Number(avg.toFixed(1)),
-        passRate,
-      };
-    });
-  }, [teachers, perfData]);
+  const { semesters, rows, stats: matrixStats, isLoading } = useTeacherPerformanceMatrix(departmentId, semesterId);
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase().trim();
@@ -139,19 +34,12 @@ export default function HodPerformancePage() {
     return rows.filter(r => r.name.toLowerCase().includes(q) || r.profile?.email?.toLowerCase().includes(q));
   }, [rows, search]);
 
-  const stats = useMemo(() => {
-    const evaluated = rows.filter(r => r.total > 0);
-    const overallAvg = evaluated.length ? evaluated.reduce((a, r) => a + r.avg, 0) / evaluated.length : 0;
-    const overallPass = evaluated.length ? evaluated.reduce((a, r) => a + r.passRate, 0) / evaluated.length : 0;
-    const totalGrades = rows.reduce((a, r) => a + r.total, 0);
-
-    return [
-      { label: t('hodPerformancePage.statQuality'), value: `${Math.round(overallAvg)}%`, icon: Award, color: "indigo", sub: t('hodPerformancePage.statQualitySub'), delay: 0 },
-      { label: t('hodPerformancePage.statSuccess'), value: `${Math.round(overallPass)}%`, icon: Target, color: "emerald", sub: t('hodPerformancePage.statSuccessSub'), delay: 0.1 },
-      { label: t('hodPerformancePage.statGrades'), value: totalGrades, icon: BarChart3, color: "violet", sub: t('hodPerformancePage.statGradesSub'), delay: 0.2 },
-      { label: t('hodPerformancePage.statTeachers'), value: rows.length, icon: Users, color: "rose", sub: t('hodPerformancePage.statTeachersSub'), delay: 0.3 },
-    ];
-  }, [rows]);
+  const stats = useMemo(() => ([
+    { label: t('hodPerformancePage.statQuality'), value: `${Math.round(matrixStats.overallAvg)}%`, icon: Award, color: "indigo", sub: t('hodPerformancePage.statQualitySub'), delay: 0 },
+    { label: t('hodPerformancePage.statSuccess'), value: `${Math.round(matrixStats.overallPass)}%`, icon: Target, color: "emerald", sub: t('hodPerformancePage.statSuccessSub'), delay: 0.1 },
+    { label: t('hodPerformancePage.statGrades'), value: matrixStats.totalGrades, icon: BarChart3, color: "violet", sub: t('hodPerformancePage.statGradesSub'), delay: 0.2 },
+    { label: t('hodPerformancePage.statTeachers'), value: matrixStats.teacherCount, icon: Users, color: "rose", sub: t('hodPerformancePage.statTeachersSub'), delay: 0.3 },
+  ]), [matrixStats, t]);
 
   return (
     <div className="premium-page animate-in fade-in slide-in-from-bottom-4 duration-700">

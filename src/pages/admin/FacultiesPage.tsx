@@ -22,7 +22,7 @@ import { useConfirm } from "@/components/smart";
 import { logAudit } from "@/lib/auditLog";
 import { useAuth } from "@/contexts/AuthContext";
 import { cn } from "@/lib/utils";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -57,10 +57,10 @@ const accent = (idx: number) => PALETTE[idx % PALETTE.length];
 // ─── FacultyCard ──────────────────────────────────────────────────────────────
 
 function FacultyCard({
-  fac, stats, idx, onNavigate, onEdit, onArchive,
+  fac, stats, idx, onNavigate, onEdit, onArchive, canWrite,
 }: {
   fac: Faculty; stats?: FacultyStats; idx: number;
-  onNavigate: () => void; onEdit: () => void; onArchive: () => void;
+  onNavigate?: () => void; onEdit: () => void; onArchive: () => void; canWrite: boolean;
 }) {
   const a = accent(idx);
 
@@ -73,7 +73,7 @@ function FacultyCard({
 
   return (
     <div
-      className="group/card relative flex flex-col rounded-2xl cursor-pointer overflow-hidden transition-all duration-200"
+      className={`group/card relative flex flex-col rounded-2xl overflow-hidden transition-all duration-200${onNavigate ? " cursor-pointer" : ""}`}
       style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}
       onMouseEnter={(e) => {
         e.currentTarget.style.borderColor = a.border;
@@ -128,19 +128,25 @@ function FacultyCard({
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-44 rounded-xl p-1.5">
-                <DropdownMenuItem onClick={onNavigate}
-                  className="rounded-lg gap-2.5 text-[12.5px] cursor-pointer py-2">
-                  <ChevronRight className="h-3.5 w-3.5" /> Кушодан
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={onEdit}
-                  className="rounded-lg gap-2.5 text-[12.5px] cursor-pointer py-2">
-                  <Edit2 className="h-3.5 w-3.5" /> Таҳрир
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={onArchive}
-                  className="rounded-lg gap-2.5 text-[12.5px] cursor-pointer py-2" style={{ color: "hsl(0 84% 50%)" }}>
-                  <Archive className="h-3.5 w-3.5" /> Архив кардан
-                </DropdownMenuItem>
+                {onNavigate && (
+                  <DropdownMenuItem onClick={onNavigate}
+                    className="rounded-lg gap-2.5 text-[12.5px] cursor-pointer py-2">
+                    <ChevronRight className="h-3.5 w-3.5" /> Кушодан
+                  </DropdownMenuItem>
+                )}
+                {canWrite && (
+                  <>
+                    <DropdownMenuItem onClick={onEdit}
+                      className="rounded-lg gap-2.5 text-[12.5px] cursor-pointer py-2">
+                      <Edit2 className="h-3.5 w-3.5" /> Таҳрир
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onClick={onArchive}
+                      className="rounded-lg gap-2.5 text-[12.5px] cursor-pointer py-2" style={{ color: "hsl(0 84% 50%)" }}>
+                      <Archive className="h-3.5 w-3.5" /> Архив кардан
+                    </DropdownMenuItem>
+                  </>
+                )}
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
@@ -174,17 +180,19 @@ function FacultyCard({
         </div>
 
         {/* Footer CTA */}
-        <button
-          type="button"
-          onClick={(e) => { e.stopPropagation(); onNavigate(); }}
-          className="flex items-center justify-center gap-1.5 w-full py-2.5 rounded-xl text-[12.5px] font-semibold transition-all duration-150 group-hover/card:gap-2.5"
-          style={{ background: a.bg, color: a.color, border: `1px solid ${a.border}` }}
-          onMouseEnter={(e) => { e.currentTarget.style.background = a.color; e.currentTarget.style.color = "white"; }}
-          onMouseLeave={(e) => { e.currentTarget.style.background = a.bg; e.currentTarget.style.color = a.color; }}
-        >
-          Кушодани факултет
-          <ChevronRight className="h-3.5 w-3.5 transition-transform group-hover/card:translate-x-0.5" />
-        </button>
+        {onNavigate && (
+          <button
+            type="button"
+            onClick={(e) => { e.stopPropagation(); onNavigate(); }}
+            className="flex items-center justify-center gap-1.5 w-full py-2.5 rounded-xl text-[12.5px] font-semibold transition-all duration-150 group-hover/card:gap-2.5"
+            style={{ background: a.bg, color: a.color, border: `1px solid ${a.border}` }}
+            onMouseEnter={(e) => { e.currentTarget.style.background = a.color; e.currentTarget.style.color = "white"; }}
+            onMouseLeave={(e) => { e.currentTarget.style.background = a.bg; e.currentTarget.style.color = a.color; }}
+          >
+            Кушодани факултет
+            <ChevronRight className="h-3.5 w-3.5 transition-transform group-hover/card:translate-x-0.5" />
+          </button>
+        )}
       </div>
     </div>
   );
@@ -193,7 +201,12 @@ function FacultyCard({
 // ─── FacultiesPage ────────────────────────────────────────────────────────────
 
 export default function FacultiesPage() {
-  const { user: currentUser } = useAuth();
+  const { user: currentUser, hasAnyRole } = useAuth();
+  const canWrite               = hasAnyRole(["super_admin"]);
+  const location                = useLocation();
+  // FacultyDetailPage only exists under /super-admin — registrar has no
+  // detail route for faculties, so the click-through is disabled there.
+  const detailBase              = location.pathname.startsWith("/super-admin") ? "/super-admin" : null;
   const { confirm, dialog }   = useConfirm();
   const navigate              = useNavigate();
   const searchRef             = useRef<HTMLInputElement>(null);
@@ -376,9 +389,11 @@ export default function FacultiesPage() {
             <Button variant="outline" size="icon" onClick={() => void load()} className="h-9 w-9 rounded-xl" disabled={loading}>
               <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
             </Button>
-            <Button size="sm" onClick={openCreate} className="h-9 px-4 gap-1.5 text-[12.5px] rounded-xl">
-              <Plus className="h-3.5 w-3.5" /> Факултети нав
-            </Button>
+            {canWrite && (
+              <Button size="sm" onClick={openCreate} className="h-9 px-4 gap-1.5 text-[12.5px] rounded-xl">
+                <Plus className="h-3.5 w-3.5" /> Факултети нав
+              </Button>
+            )}
           </div>
         </div>
 
@@ -471,7 +486,7 @@ export default function FacultiesPage() {
                 {search ? `«${search}» — дархостро тағйир деҳ` : "Аввалин факултетро илова кунед"}
               </p>
             </div>
-            {!search && (
+            {!search && canWrite && (
               <Button size="sm" onClick={openCreate} className="h-9 px-4 gap-1.5 text-[12.5px] rounded-xl">
                 <Plus className="h-3.5 w-3.5" /> Факултети нав
               </Button>
@@ -487,36 +502,39 @@ export default function FacultiesPage() {
                   fac={fac}
                   stats={statsMap[fac.id]}
                   idx={globalIdx}
-                  onNavigate={() => navigate(`/super-admin/faculties/${fac.id}`)}
+                  onNavigate={detailBase ? () => navigate(`${detailBase}/faculties/${fac.id}`) : undefined}
                   onEdit={(e) => openEdit(fac, e as any)}
                   onArchive={(e) => archive(fac, e as any)}
+                  canWrite={canWrite}
                 />
               );
             })}
 
             {/* Add new tile */}
-            <button
-              type="button"
-              onClick={openCreate}
-              className="flex flex-col items-center justify-center gap-3 p-6 rounded-2xl transition-all duration-200 group/add"
-              style={{ border: "2px dashed hsl(var(--border))", color: "hsl(var(--muted-foreground))" }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.borderColor = "hsl(var(--primary)/0.4)";
-                e.currentTarget.style.background  = "hsl(var(--primary)/0.03)";
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.borderColor = "hsl(var(--border))";
-                e.currentTarget.style.background  = "";
-              }}
-            >
-              <div className="h-10 w-10 flex items-center justify-center rounded-2xl"
-                style={{ background: "hsl(var(--muted))" }}>
-                <Plus className="h-5 w-5 group-hover/add:text-[hsl(var(--primary))] transition-colors" />
-              </div>
-              <p className="text-[13px] font-semibold group-hover/add:text-[hsl(var(--foreground))] transition-colors">
-                Факултети нав илова кун
-              </p>
-            </button>
+            {canWrite && (
+              <button
+                type="button"
+                onClick={openCreate}
+                className="flex flex-col items-center justify-center gap-3 p-6 rounded-2xl transition-all duration-200 group/add"
+                style={{ border: "2px dashed hsl(var(--border))", color: "hsl(var(--muted-foreground))" }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.borderColor = "hsl(var(--primary)/0.4)";
+                  e.currentTarget.style.background  = "hsl(var(--primary)/0.03)";
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.borderColor = "hsl(var(--border))";
+                  e.currentTarget.style.background  = "";
+                }}
+              >
+                <div className="h-10 w-10 flex items-center justify-center rounded-2xl"
+                  style={{ background: "hsl(var(--muted))" }}>
+                  <Plus className="h-5 w-5 group-hover/add:text-[hsl(var(--primary))] transition-colors" />
+                </div>
+                <p className="text-[13px] font-semibold group-hover/add:text-[hsl(var(--foreground))] transition-colors">
+                  Факултети нав илова кун
+                </p>
+              </button>
+            )}
           </div>
         )}
       </div>

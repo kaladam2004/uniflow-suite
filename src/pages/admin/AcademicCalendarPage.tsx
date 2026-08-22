@@ -17,6 +17,7 @@ import { SEMESTER_TYPES, useEnumLabels } from "@/lib/enums";
 import { motion, AnimatePresence } from "framer-motion";
 import type { Database } from "@/integrations/supabase/types";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useAuth } from "@/contexts/AuthContext";
 import {
   parseISO, format, differenceInDays, isWithinInterval, isAfter,
   isBefore, isToday,
@@ -473,12 +474,12 @@ function PeriodPanel({
 // ─────────────────────────────────────────────────────────────────────────────
 function SemesterWorkspace({
   sem, year, subjects, groups, teachers, lessons, exams, ratingPeriods,
-  onEdit,
+  onEdit, canWrite,
 }: {
   sem: Semester; year: AcademicYear;
   subjects: Subject[]; groups: Group[]; teachers: Profile[];
   lessons: ScheduleLesson[]; exams: Exam[]; ratingPeriods: RatingPeriod[];
-  onEdit: (s: Semester) => void;
+  onEdit: (s: Semester) => void; canWrite: boolean;
 }) {
   const [selectedPeriod, setSelectedPeriod] = useState<PeriodKey>(null);
   const col = SEM_COLOR[sem.type] ?? BLUE;
@@ -538,11 +539,13 @@ function SemesterWorkspace({
             <StatChip icon={BookOpen}      value={uniqueTchrs}         label="омӯзгор"  color={EMERALD} />
             <StatChip icon={GraduationCap} value={semExams.length}     label="имтиҳон"  color={ROSE}    />
             {semRP.length > 0 && <StatChip icon={BarChart2} value={semRP.map(r => r.kind).join(" + ")} label="рейтинг" color={AMBER} />}
-            <button onClick={() => onEdit(sem)}
-              className="flex items-center gap-1.5 px-3 h-8 rounded-xl text-[12px] font-semibold transition-colors hover:opacity-80"
-              style={{ background: "hsl(var(--muted)/0.5)", color: "hsl(var(--foreground))", border: "1px solid hsl(var(--border))" }}>
-              <Pencil className="h-3.5 w-3.5" />Вироиш
-            </button>
+            {canWrite && (
+              <button onClick={() => onEdit(sem)}
+                className="flex items-center gap-1.5 px-3 h-8 rounded-xl text-[12px] font-semibold transition-colors hover:opacity-80"
+                style={{ background: "hsl(var(--muted)/0.5)", color: "hsl(var(--foreground))", border: "1px solid hsl(var(--border))" }}>
+                <Pencil className="h-3.5 w-3.5" />Вироиш
+              </button>
+            )}
           </div>
         </div>
 
@@ -683,6 +686,8 @@ function SemesterWorkspace({
 export default function AcademicCalendarPage() {
   const labels = useEnumLabels();
   const qc     = useQueryClient();
+  const { hasAnyRole } = useAuth();
+  const canWrite = hasAnyRole(["super_admin", "rector"]);
 
   // Navigation state
   const [selectedYearId, setSelectedYearId] = useState<string | null>(null);
@@ -917,13 +922,17 @@ export default function AcademicCalendarPage() {
                 <AlertTriangle className="h-3.5 w-3.5" />{conflicts.length} зиддият
               </div>
             )}
-            <Button size="sm" variant="outline" className="gap-1.5 rounded-xl h-8 text-[12px]"
-              onClick={() => openSemCreate(selectedYearId ?? undefined)} disabled={years.length === 0}>
-              <Plus className="h-3.5 w-3.5" />Семестр
-            </Button>
-            <Button size="sm" className="gap-1.5 rounded-xl h-8 text-[12px]" onClick={openYearCreate}>
-              <Plus className="h-3.5 w-3.5" />Соли нав
-            </Button>
+            {canWrite && (
+              <>
+                <Button size="sm" variant="outline" className="gap-1.5 rounded-xl h-8 text-[12px]"
+                  onClick={() => openSemCreate(selectedYearId ?? undefined)} disabled={years.length === 0}>
+                  <Plus className="h-3.5 w-3.5" />Семестр
+                </Button>
+                <Button size="sm" className="gap-1.5 rounded-xl h-8 text-[12px]" onClick={openYearCreate}>
+                  <Plus className="h-3.5 w-3.5" />Соли нав
+                </Button>
+              </>
+            )}
           </div>
         </div>
 
@@ -967,7 +976,9 @@ export default function AcademicCalendarPage() {
                   <CalendarDays className="h-12 w-12 mx-auto mb-4" style={{ color: "hsl(var(--muted-foreground)/0.2)" }} />
                   <p className="text-[14px] font-bold mb-1" style={{ color: "hsl(var(--foreground))" }}>Соли таҳсилӣ мавҷуд нест</p>
                   <p className="text-[12px] mb-5" style={{ color: "hsl(var(--muted-foreground))" }}>Барои оғоз соли нав илова кунед</p>
-                  <Button onClick={openYearCreate} className="gap-1.5 rounded-xl"><Plus className="h-4 w-4" />Соли таҳсилии нав</Button>
+                  {canWrite && (
+                    <Button onClick={openYearCreate} className="gap-1.5 rounded-xl"><Plus className="h-4 w-4" />Соли таҳсилии нав</Button>
+                  )}
                 </div>
               ) : (
                 <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
@@ -1021,17 +1032,19 @@ export default function AcademicCalendarPage() {
                             </div>
                           </div>
                           <div className="flex items-center gap-2 flex-shrink-0">
-                            {!year.is_current && (
+                            {!year.is_current && canWrite && (
                               <button onClick={e => { e.stopPropagation(); void setYearCurrent(year); }}
                                 className="hidden sm:flex items-center gap-1 text-[11px] font-semibold px-2.5 h-7 rounded-lg"
                                 style={{ background: "hsl(var(--muted)/0.5)", color: "hsl(var(--foreground))", border: "1px solid hsl(var(--border))" }}>
                                 <Star className="h-3 w-3" />Ҷорӣ
                               </button>
                             )}
-                            <button onClick={e => { e.stopPropagation(); openYearEdit(year); }}
-                              className="h-7 w-7 rounded-lg flex items-center justify-center hover:bg-[hsl(var(--accent))]">
-                              <Pencil className="h-3.5 w-3.5" style={{ color: "hsl(var(--muted-foreground))" }} />
-                            </button>
+                            {canWrite && (
+                              <button onClick={e => { e.stopPropagation(); openYearEdit(year); }}
+                                className="h-7 w-7 rounded-lg flex items-center justify-center hover:bg-[hsl(var(--accent))]">
+                                <Pencil className="h-3.5 w-3.5" style={{ color: "hsl(var(--muted-foreground))" }} />
+                              </button>
+                            )}
                             <ArrowRight className="h-4 w-4" style={{ color: BLUE }} />
                           </div>
                         </div>
@@ -1085,18 +1098,20 @@ export default function AcademicCalendarPage() {
                   </div>
                   {/* Right: actions */}
                   <div className="flex flex-col items-end gap-2 flex-shrink-0">
-                    {!selectedYear.is_current && (
+                    {!selectedYear.is_current && canWrite && (
                       <button onClick={() => void setYearCurrent(selectedYear)}
                         className="flex items-center gap-1.5 px-4 h-9 rounded-xl text-[12px] font-semibold"
                         style={{ background: AMBER + "15", color: AMBER, border: `1px solid ${AMBER}30` }}>
                         <Star className="h-3.5 w-3.5" />Ҷорӣ кун
                       </button>
                     )}
-                    <button onClick={() => openYearEdit(selectedYear)}
-                      className="flex items-center gap-1.5 px-4 h-9 rounded-xl text-[12px] font-semibold hover:opacity-80"
-                      style={{ background: "hsl(var(--muted)/0.4)", color: "hsl(var(--muted-foreground))", border: "1px solid hsl(var(--border))" }}>
-                      <Pencil className="h-3.5 w-3.5" />Вироиш
-                    </button>
+                    {canWrite && (
+                      <button onClick={() => openYearEdit(selectedYear)}
+                        className="flex items-center gap-1.5 px-4 h-9 rounded-xl text-[12px] font-semibold hover:opacity-80"
+                        style={{ background: "hsl(var(--muted)/0.4)", color: "hsl(var(--muted-foreground))", border: "1px solid hsl(var(--border))" }}>
+                        <Pencil className="h-3.5 w-3.5" />Вироиш
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>
@@ -1106,9 +1121,11 @@ export default function AcademicCalendarPage() {
                 <div className="rounded-2xl p-10 text-center" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
                   <BookOpen className="h-10 w-10 mx-auto mb-3" style={{ color: "hsl(var(--muted-foreground)/0.2)" }} />
                   <p className="text-[13px] font-semibold mb-1" style={{ color: "hsl(var(--foreground))" }}>Семестр мавҷуд нест</p>
-                  <Button size="sm" className="gap-1.5 rounded-xl mt-3" onClick={() => openSemCreate(selectedYear.id)}>
-                    <Plus className="h-3.5 w-3.5" />Семестри нав
-                  </Button>
+                  {canWrite && (
+                    <Button size="sm" className="gap-1.5 rounded-xl mt-3" onClick={() => openSemCreate(selectedYear.id)}>
+                      <Plus className="h-3.5 w-3.5" />Семестри нав
+                    </Button>
+                  )}
                 </div>
               ) : (
                 <>
@@ -1129,11 +1146,13 @@ export default function AcademicCalendarPage() {
                         </button>
                       );
                     })}
-                    <button onClick={() => openSemCreate(selectedYear.id)}
-                      className="flex items-center gap-1 px-3 h-9 rounded-xl text-[12px] font-semibold transition-colors hover:bg-[hsl(var(--accent))]"
-                      style={{ color: "hsl(var(--muted-foreground))", border: "1px dashed hsl(var(--border))" }}>
-                      <Plus className="h-3.5 w-3.5" />Семестри нав
-                    </button>
+                    {canWrite && (
+                      <button onClick={() => openSemCreate(selectedYear.id)}
+                        className="flex items-center gap-1 px-3 h-9 rounded-xl text-[12px] font-semibold transition-colors hover:bg-[hsl(var(--accent))]"
+                        style={{ color: "hsl(var(--muted-foreground))", border: "1px dashed hsl(var(--border))" }}>
+                        <Plus className="h-3.5 w-3.5" />Семестри нав
+                      </button>
+                    )}
                   </div>
 
                   {/* Semester workspace */}
@@ -1148,6 +1167,7 @@ export default function AcademicCalendarPage() {
                       exams={exams}
                       ratingPeriods={ratingPeriods}
                       onEdit={openSemEdit}
+                      canWrite={canWrite}
                     />
                   ) : (
                     <div className="rounded-2xl p-8 text-center" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>

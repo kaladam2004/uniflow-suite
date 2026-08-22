@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import { calcOccupancyRate } from "@/lib/dormitory";
 import { useTranslation } from "react-i18next";
 
 export default function DormitoryManagerDashboard() {
@@ -145,10 +146,10 @@ export default function DormitoryManagerDashboard() {
                      <div className="space-y-1">
                         <div className="flex justify-between text-[10px] font-black uppercase text-white/40">
                            <span>{t('dormitoryManager.occupied')}</span>
-                           <span>{stats ? Math.round((stats.occupiedBeds / (stats.occupiedBeds + stats.freeBeds + stats.maintenanceBeds)) * 100) : 0}%</span>
+                           <span>{stats ? calcOccupancyRate(stats.occupiedBeds, stats.occupiedBeds + stats.freeBeds + stats.maintenanceBeds) : 0}%</span>
                         </div>
                         <div className="h-1 bg-white/10 rounded-full overflow-hidden">
-                           <div className="h-full bg-primary" style={{ width: `${stats ? (stats.occupiedBeds / (stats.occupiedBeds + stats.freeBeds + stats.maintenanceBeds)) * 100 : 0}%` }} />
+                           <div className="h-full bg-primary" style={{ width: `${stats ? calcOccupancyRate(stats.occupiedBeds, stats.occupiedBeds + stats.freeBeds + stats.maintenanceBeds) : 0}%` }} />
                         </div>
                      </div>
                      <p className="text-white/60 text-xs leading-relaxed">

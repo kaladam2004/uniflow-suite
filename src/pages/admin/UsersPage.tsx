@@ -33,6 +33,7 @@ import { useConfirm } from "@/components/smart";
 import { logAudit } from "@/lib/auditLog";
 import { useAuth } from "@/contexts/AuthContext";
 import { cn, initials } from "@/lib/utils";
+import { getAssignableRoles } from "@/lib/roleAssignment";
 import type { Database } from "@/integrations/supabase/types";
 
 type AppRole    = Database["public"]["Enums"]["app_role"];
@@ -191,12 +192,13 @@ function InsightCard({
 // ─── UserDetailPanel ──────────────────────────────────────────────────────────
 
 function UserDetailPanel({
-  user, faculties, departments, groups, currentUserId,
+  user, faculties, departments, groups, currentUserId, canManageRoles,
   onClose, onStatusChange, onRoleRevoke, onRoleAssign, onForcePassword,
 }: {
   user: UserRow;
   faculties: FacultyRow[]; departments: DeptRow[]; groups: GroupRow[];
   currentUserId?: string;
+  canManageRoles: boolean;
   onClose: () => void;
   onStatusChange: () => void;
   onRoleRevoke: (entry: RoleEntry) => void;
@@ -282,15 +284,17 @@ function UserDetailPanel({
               style={{ color: "hsl(var(--muted-foreground))" }}>
               Нақшҳо ({user.role_ids.length})
             </p>
-            <button
-              type="button"
-              onClick={() => onRoleAssign(user)}
-              className="flex items-center gap-1 text-[11px] font-semibold px-2 py-1 rounded-lg transition-colors hover:bg-[hsl(var(--accent))]"
-              style={{ color: "hsl(var(--primary))" }}
-            >
-              <ShieldPlus className="h-3.5 w-3.5" />
-              Таъин кун
-            </button>
+            {canManageRoles && (
+              <button
+                type="button"
+                onClick={() => onRoleAssign(user)}
+                className="flex items-center gap-1 text-[11px] font-semibold px-2 py-1 rounded-lg transition-colors hover:bg-[hsl(var(--accent))]"
+                style={{ color: "hsl(var(--primary))" }}
+              >
+                <ShieldPlus className="h-3.5 w-3.5" />
+                Таъин кун
+              </button>
+            )}
           </div>
 
           {user.role_ids.length === 0 ? (
@@ -331,14 +335,16 @@ function UserDetailPanel({
                         )}
                       </div>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => onRoleRevoke(r)}
-                      className="h-6 w-6 flex items-center justify-center rounded-lg flex-shrink-0 transition-colors hover:bg-[hsl(0_84%_50%/0.1)]" style={{ color: "hsl(0 84% 50%)" }}
-                      style={{ color: "hsl(var(--muted-foreground))" }}
-                    >
-                      <X className="h-3 w-3" />
-                    </button>
+                    {canManageRoles && (
+                      <button
+                        type="button"
+                        onClick={() => onRoleRevoke(r)}
+                        className="h-6 w-6 flex items-center justify-center rounded-lg flex-shrink-0 transition-colors hover:bg-[hsl(0_84%_50%/0.1)]" style={{ color: "hsl(0 84% 50%)" }}
+                        style={{ color: "hsl(var(--muted-foreground))" }}
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    )}
                   </div>
                 );
               })}
@@ -472,7 +478,9 @@ function BulkBar({
 // ─── UsersPage ────────────────────────────────────────────────────────────────
 
 export default function UsersPage() {
-  const { user: currentUser } = useAuth();
+  const { user: currentUser, roles: myRoleAssignments, hasAnyRole } = useAuth();
+  const canManageRoles        = hasAnyRole(["super_admin"]);
+  const assignableRoles = useMemo(() => getAssignableRoles(myRoleAssignments.map(r => r.role)), [myRoleAssignments]);
   const { confirm, dialog }   = useConfirm();
   const [searchParams]        = useSearchParams();
   const facultySlug           = searchParams.get("faculty");
@@ -545,11 +553,13 @@ export default function UsersPage() {
           .from("profiles")
           .select("user_id, email, first_name, last_name, status, last_login_at, created_at")
           .is("deleted_at", null)
-          .order("created_at", { ascending: false }),
+          .order("created_at", { ascending: false })
+          .limit(2000),
         supabase
           .from("user_roles")
           .select("id, user_id, role, faculty_id, department_id, group_id, faculties(name_tg, code), departments(name_tg), groups(name)")
-          .is("revoked_at", null),
+          .is("revoked_at", null)
+          .limit(2000),
         supabase.from("faculties").select("id, code, name_tg").is("deleted_at", null).order("name_tg"),
         supabase.from("departments").select("id, name_tg, faculty_id").is("deleted_at", null).order("name_tg"),
         supabase.from("groups").select("id, name, faculty_id").is("deleted_at", null).order("name"),
@@ -825,6 +835,7 @@ export default function UsersPage() {
               user={detailUser}
               faculties={faculties} departments={departments} groups={groups}
               currentUserId={currentUser?.id}
+              canManageRoles={canManageRoles}
               onClose={() => setDetailOpen(false)}
               onStatusChange={() => toggleStatus(detailUser)}
               onRoleRevoke={(entry) => revokeRole(entry, detailUser.user_id)}
@@ -1153,10 +1164,12 @@ export default function UsersPage() {
                             className="rounded-lg gap-2.5 text-[12.5px] cursor-pointer py-2">
                             <ChevronRight className="h-4 w-4" /> Кушодани профил
                           </DropdownMenuItem>
-                          <DropdownMenuItem onClick={(e) => { e.stopPropagation(); openAssign(u); }}
-                            className="rounded-lg gap-2.5 text-[12.5px] cursor-pointer py-2">
-                            <ShieldPlus className="h-4 w-4" /> Таъини нақш
-                          </DropdownMenuItem>
+                          {canManageRoles && (
+                            <DropdownMenuItem onClick={(e) => { e.stopPropagation(); openAssign(u); }}
+                              className="rounded-lg gap-2.5 text-[12.5px] cursor-pointer py-2">
+                              <ShieldPlus className="h-4 w-4" /> Таъини нақш
+                            </DropdownMenuItem>
+                          )}
                           <DropdownMenuItem onClick={(e) => { e.stopPropagation(); toggleStatus(u); }}
                             className="rounded-lg gap-2.5 text-[12.5px] cursor-pointer py-2">
                             {u.status === "active"
@@ -1236,7 +1249,7 @@ export default function UsersPage() {
               <Select value={assignRole} onValueChange={(v) => { setAssignRole(v as AppRole); setAssignFaculty(""); setAssignDept(""); setAssignGroup(""); }}>
                 <SelectTrigger className="h-10 text-[13px] rounded-xl"><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  {ALL_ROLES.map((r) => <SelectItem key={r} value={r}>{ROLE_META[r].label}</SelectItem>)}
+                  {assignableRoles.map((r) => <SelectItem key={r} value={r}>{ROLE_META[r].label}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
@@ -1332,7 +1345,7 @@ export default function UsersPage() {
                     <Label className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Нақш <span style={{ color: "hsl(0 84% 50%)" }}>*</span></Label>
                     <Select value={createForm.role} onValueChange={(v) => setCreateForm({ ...createForm, role: v as AppRole, faculty_id: "", department_id: "", group_id: "" })}>
                       <SelectTrigger className="h-10 rounded-xl text-[13px]"><SelectValue /></SelectTrigger>
-                      <SelectContent>{ALL_ROLES.map((r) => <SelectItem key={r} value={r}>{ROLE_META[r].label}</SelectItem>)}</SelectContent>
+                      <SelectContent>{assignableRoles.map((r) => <SelectItem key={r} value={r}>{ROLE_META[r].label}</SelectItem>)}</SelectContent>
                     </Select>
                   </div>
                   {(["dean","vice_dean","teacher","head_of_department"] as AppRole[]).includes(createForm.role) && (

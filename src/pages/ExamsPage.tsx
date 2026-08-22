@@ -22,6 +22,7 @@ import { toast } from "sonner";
 import { Database } from "@/integrations/supabase/types";
 import { EXAM_SESSIONS, useEnumLabels } from "@/lib/enums";
 import { useAuth } from "@/contexts/AuthContext";
+import { logAudit } from "@/lib/auditLog";
 
 type ExamSession = Database["public"]["Enums"]["exam_session"];
 type SortField   = "exam_date" | "subject" | "group" | "session";
@@ -217,20 +218,25 @@ export default function ExamsPage() {
   const save = async () => {
     if (!form.subject_id || !form.group_id || !form.examiner_id || !form.exam_date) return toast.error(t("common.required"));
     const payload = { ...form, classroom_id: form.classroom_id || null, exam_date: new Date(form.exam_date).toISOString(), notes: form.notes || null };
-    const { error } = editing ? await supabase.from("exams").update(payload).eq("id", editing.id) : await supabase.from("exams").insert(payload);
+    const { data, error } = editing
+      ? await supabase.from("exams").update(payload).eq("id", editing.id).select("id").single()
+      : await supabase.from("exams").insert(payload).select("id").single();
     if (error) return toast.error(error.message);
+    await logAudit({ action: editing ? "exam.updated" : "exam.created", resource_type: "exams", resource_id: data?.id, details: payload, user_id: user?.id });
     setOpen(false); toast.success(t("common.success")); void load();
   };
   const remove = async (e: Exam) => {
     if (!(await confirmDialog(t("common.delete") + "?"))) return;
     const { error } = await supabase.from("exams").delete().eq("id", e.id);
     if (error) return toast.error(error.message);
+    await logAudit({ action: "exam.deleted", resource_type: "exams", resource_id: e.id, user_id: user?.id });
     setSelectedIds(prev => { const s = new Set(prev); s.delete(e.id); return s; });
     void load();
   };
   const togglePublish = async (e: Exam) => {
     const { error } = await supabase.from("exams").update({ is_published: !e.is_published }).eq("id", e.id);
     if (error) return toast.error(error.message);
+    await logAudit({ action: e.is_published ? "exam.unpublished" : "exam.published", resource_type: "exams", resource_id: e.id, user_id: user?.id });
     void load();
   };
 
@@ -240,6 +246,7 @@ export default function ExamsPage() {
     if (!ids.length) return;
     const { error } = await supabase.from("exams").update({ is_published: publish }).in("id", ids);
     if (error) return toast.error(error.message);
+    await logAudit({ action: publish ? "exam.bulk_published" : "exam.bulk_unpublished", resource_type: "exams", details: { ids }, user_id: user?.id });
     toast.success(`${ids.length} имтиҳон ${publish ? "нашр шуд" : "лоиҳа шуд"}`);
     setSelectedIds(new Set()); void load();
   };
@@ -248,6 +255,7 @@ export default function ExamsPage() {
     if (!(await confirmDialog(`${ids.length} имтиҳонро нест кунам?`))) return;
     const { error } = await supabase.from("exams").delete().in("id", ids);
     if (error) return toast.error(error.message);
+    await logAudit({ action: "exam.bulk_deleted", resource_type: "exams", details: { ids }, user_id: user?.id });
     setSelectedIds(new Set()); void load();
   };
 
@@ -282,6 +290,7 @@ export default function ExamsPage() {
     if (rows.length) {
       const { error } = await supabase.from("exam_results").upsert(rows, { onConflict: "exam_id,student_id" });
       if (error) { setSavingRes(false); return toast.error(error.message); }
+      await logAudit({ action: "exam.results_saved", resource_type: "exam_results", resource_id: activeExam.id, details: { count: rows.length }, user_id: user?.id });
     }
     setSavingRes(false); toast.success(t("common.success"));
   };

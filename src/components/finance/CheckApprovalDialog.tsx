@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { CheckCircle, XCircle, FileText, Download, Eye } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useQueryClient, useMutation } from "@tanstack/react-query";
+import { logAudit } from "@/lib/auditLog";
 
 interface CheckApprovalDialogProps {
   submission: any;
@@ -37,6 +38,7 @@ export function CheckApprovalDialog({ submission, open, onOpenChange, onStatusCh
         .eq("id", submission.id);
 
       if (error) throw error;
+      await logAudit({ action: "contract.check_approved", resource_type: "check_submissions", resource_id: submission.id, details: { review_notes: reviewNotes.trim() || null }, user_id: user?.id });
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["check-submissions"] });
@@ -64,6 +66,7 @@ export function CheckApprovalDialog({ submission, open, onOpenChange, onStatusCh
         .eq("id", submission.id);
 
       if (error) throw error;
+      await logAudit({ action: "contract.check_rejected", resource_type: "check_submissions", resource_id: submission.id, details: { reason: rejectionReason.trim() }, user_id: user?.id });
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["check-submissions"] });

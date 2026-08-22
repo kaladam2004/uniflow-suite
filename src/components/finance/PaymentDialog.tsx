@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { CreditCard, Receipt, MinusCircle, PlusCircle, AlertTriangle, XCircle, Loader2 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useQueryClient, useMutation } from "@tanstack/react-query";
+import { logAudit } from "@/lib/auditLog";
 
 interface PaymentDialogProps {
   contract: any;
@@ -46,6 +47,7 @@ export function PaymentDialog({ contract, open, onOpenChange }: PaymentDialogPro
         created_by: user!.id,
       });
       if (error) throw error;
+      await logAudit({ action: "contract.ledger_entry_added", resource_type: "ledger_entries", resource_id: contract.id, details: { amount: Number(form.amount), type: form.type }, user_id: user?.id });
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["contracts"] });

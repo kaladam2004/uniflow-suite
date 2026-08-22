@@ -108,7 +108,7 @@ export default function StudentsPage() {
     setError(null);
     try {
       const [s, f, g] = await Promise.all([
-        supabase.from("students").select("*").is("deleted_at", null).order("created_at", { ascending: false }),
+        supabase.from("students").select("*").is("deleted_at", null).order("created_at", { ascending: false }).limit(2000),
         supabase.from("faculties").select("id, name_tg, name_ru").is("deleted_at", null),
         supabase.from("groups").select("id, name, faculty_id, course").is("deleted_at", null),
       ]);

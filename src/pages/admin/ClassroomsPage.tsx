@@ -21,6 +21,7 @@ import {
 import { useState, useMemo } from "react";
 import { toast } from "sonner";
 import { logAudit } from "@/lib/auditLog";
+import { useAuth } from "@/contexts/AuthContext";
 
 /* ─── Навъи аудитория — ранг ва нишона ─── */
 const TYPE_PAL: Record<string, { bg: string; color: string; border: string; label: string; Icon: React.ElementType }> = {
@@ -39,11 +40,20 @@ const ROOM_TYPES = [
   { value: "computer", label: "Компютерӣ" },
 ];
 
-const BLANK = { number: "", building: "", capacity: 30, type: "lecture", is_active: true };
+const CONDITION_OPTIONS = [
+  { value: "good",           label: "Хуб"          },
+  { value: "needs_repair",   label: "Таъмирталаб"  },
+  { value: "under_repair",   label: "Дар таъмир"   },
+  { value: "out_of_service", label: "Ғайрифаъол"   },
+];
+
+const BLANK = { number: "", building: "", capacity: 30, type: "lecture", is_active: true, condition: "good", has_projector: false, has_smart_board: false, floor: "" };
 
 export default function ClassroomsPage() {
   const qc                               = useQueryClient();
   const { confirm, dialog }              = useConfirm();
+  const { hasAnyRole }                   = useAuth();
+  const canWrite                         = hasAnyRole(["super_admin", "rector", "dean", "vice_dean"]);
 
   const [search, setSearch]              = useState("");
   const [filterBuilding, setFilterB]     = useState("all");
@@ -93,7 +103,11 @@ export default function ClassroomsPage() {
   }
   function openEdit(r: any) {
     setEditing(r);
-    setForm({ number: r.number, building: r.building, capacity: r.capacity, type: r.type, is_active: r.is_active });
+    setForm({
+      number: r.number, building: r.building, capacity: r.capacity, type: r.type, is_active: r.is_active,
+      condition: r.condition ?? "good", has_projector: r.has_projector ?? false, has_smart_board: r.has_smart_board ?? false,
+      floor: r.floor != null ? String(r.floor) : "",
+    });
     setAddBuild(false);
     setNewBuild("");
     setDlgOpen(true);
@@ -105,7 +119,7 @@ export default function ClassroomsPage() {
     if (!building)           return toast.error("Биноро нишон диҳед");
     setSaving(true);
     try {
-      const payload = { ...form, building };
+      const payload = { ...form, building, floor: form.floor.trim() ? Number(form.floor) : null };
       if (editing) {
         await supabase.from("classrooms").update(payload).eq("id", editing.id);
         await logAudit("update", "classrooms", editing.id, editing, payload);
@@ -151,9 +165,11 @@ export default function ClassroomsPage() {
             Аудиторияҳо
           </h1>
         </div>
-        <Button onClick={openCreate} className="h-9 rounded-xl text-[12.5px] gap-1.5 font-semibold">
-          <Plus className="h-4 w-4" /> Аудитория илова кун
-        </Button>
+        {canWrite && (
+          <Button onClick={openCreate} className="h-9 rounded-xl text-[12.5px] gap-1.5 font-semibold">
+            <Plus className="h-4 w-4" /> Аудитория илова кун
+          </Button>
+        )}
       </div>
 
       {/* Оморҳо */}
@@ -253,8 +269,8 @@ export default function ClassroomsPage() {
             const Icon = pal.Icon;
             return (
               <div key={r.id}
-                onClick={() => openEdit(r)}
-                className="group relative rounded-2xl overflow-hidden cursor-pointer transition-all duration-200 hover:-translate-y-1"
+                onClick={canWrite ? () => openEdit(r) : undefined}
+                className={`group relative rounded-2xl overflow-hidden transition-all duration-200 hover:-translate-y-1${canWrite ? " cursor-pointer" : ""}`}
                 style={{
                   background : "hsl(var(--card))",
                   border     : `1px solid hsl(var(--border))`,
@@ -270,22 +286,24 @@ export default function ClassroomsPage() {
                       style={{ background: pal.bg, color: pal.color }}>
                       <Icon className="h-5 w-5" />
                     </div>
-                    <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                      <button
-                        onClick={(e) => { e.stopPropagation(); openEdit(r); }}
-                        title="Таҳрир"
-                        className="h-7 w-7 rounded-lg flex items-center justify-center transition-colors"
-                        style={{ background: "hsl(var(--accent))", color: "hsl(var(--muted-foreground))" }}>
-                        <Edit2 className="h-3.5 w-3.5" />
-                      </button>
-                      <button
-                        onClick={(e) => remove(e, r)}
-                        title="Нест кун"
-                        className="h-7 w-7 rounded-lg flex items-center justify-center transition-colors hover:!bg-red-50 hover:!text-red-500"
-                        style={{ background: "hsl(var(--accent))", color: "hsl(var(--muted-foreground))" }}>
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
+                    {canWrite && (
+                      <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <button
+                          onClick={(e) => { e.stopPropagation(); openEdit(r); }}
+                          title="Таҳрир"
+                          className="h-7 w-7 rounded-lg flex items-center justify-center transition-colors"
+                          style={{ background: "hsl(var(--accent))", color: "hsl(var(--muted-foreground))" }}>
+                          <Edit2 className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          onClick={(e) => remove(e, r)}
+                          title="Нест кун"
+                          className="h-7 w-7 rounded-lg flex items-center justify-center transition-colors hover:!bg-red-50 hover:!text-red-500"
+                          style={{ background: "hsl(var(--accent))", color: "hsl(var(--muted-foreground))" }}>
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    )}
                   </div>
 
                   {/* Рақами хона */}
@@ -320,13 +338,15 @@ export default function ClassroomsPage() {
           })}
 
           {/* Плитка — илова кун */}
-          <button
-            onClick={openCreate}
-            className="h-44 rounded-2xl flex flex-col items-center justify-center gap-2 transition-colors hover:bg-[hsl(var(--accent))]"
-            style={{ border: "1.5px dashed hsl(var(--border))", color: "hsl(var(--muted-foreground))" }}>
-            <Plus className="h-6 w-6" />
-            <span className="text-[12px] font-medium">Илова кун</span>
-          </button>
+          {canWrite && (
+            <button
+              onClick={openCreate}
+              className="h-44 rounded-2xl flex flex-col items-center justify-center gap-2 transition-colors hover:bg-[hsl(var(--accent))]"
+              style={{ border: "1.5px dashed hsl(var(--border))", color: "hsl(var(--muted-foreground))" }}>
+              <Plus className="h-6 w-6" />
+              <span className="text-[12px] font-medium">Илова кун</span>
+            </button>
+          )}
         </div>
       )}
 
@@ -420,6 +440,50 @@ export default function ClassroomsPage() {
                   ))}
                 </SelectContent>
               </Select>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              {/* Ошёна */}
+              <div className="space-y-1.5">
+                <Label className="text-[12px] font-semibold">Ошёна</Label>
+                <Input
+                  type="number"
+                  value={form.floor}
+                  onChange={(e) => setForm({ ...form, floor: e.target.value })}
+                  placeholder="Масалан: 3"
+                  className="rounded-xl text-[13px]"
+                />
+              </div>
+
+              {/* Ҳолат */}
+              <div className="space-y-1.5">
+                <Label className="text-[12px] font-semibold">Ҳолат</Label>
+                <Select value={form.condition} onValueChange={(v) => setForm({ ...form, condition: v })}>
+                  <SelectTrigger className="rounded-xl text-[13px]">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {CONDITION_OPTIONS.map((c) => (
+                      <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            {/* Таҷҳизот */}
+            <div className="space-y-1.5">
+              <Label className="text-[12px] font-semibold">Таҷҳизот</Label>
+              <div className="flex items-center gap-4">
+                <label className="flex items-center gap-2 text-[13px] cursor-pointer select-none">
+                  <input type="checkbox" checked={form.has_projector} onChange={(e) => setForm({ ...form, has_projector: e.target.checked })} className="h-4 w-4 rounded" />
+                  Проектор
+                </label>
+                <label className="flex items-center gap-2 text-[13px] cursor-pointer select-none">
+                  <input type="checkbox" checked={form.has_smart_board} onChange={(e) => setForm({ ...form, has_smart_board: e.target.checked })} className="h-4 w-4 rounded" />
+                  Smart Board
+                </label>
+              </div>
             </div>
 
             {/* Фаъол toggle */}

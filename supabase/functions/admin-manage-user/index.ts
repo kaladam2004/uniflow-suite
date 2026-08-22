@@ -62,16 +62,39 @@ serve(async (req) => {
       
     const userRoles = (roleCheck ?? []).map(r => r.role);
     const isSuperAdmin = userRoles.includes("super_admin");
-    const isRector = userRoles.includes("rector");
-    const isRegistrar = userRoles.includes("registrar");
-    const isDean = userRoles.includes("dean");
-    const isHOD = userRoles.includes("head_of_department");
 
-    const isAllowed = isSuperAdmin || isRector || isRegistrar || isDean || isHOD;
-    
-    if (!isAllowed) {
+    // Role-assignment ceiling: which roles a caller may CREATE, keyed by the
+    // caller's own role(s). Mirrored in src/lib/roleAssignment.ts on the
+    // frontend (that copy only drives UI filtering; THIS map is the actual
+    // security boundary, since this function runs with the service-role key
+    // and bypasses RLS). super_admin is intentionally never assignable by
+    // anyone except super_admin itself — creating a platform-owner account
+    // must stay Super Admin's exclusive act (see governance_requests, the
+    // rector-escalation-only pattern used everywhere else in this codebase).
+    const ASSIGNABLE_ROLES: Record<string, string[]> = {
+      super_admin: [
+        "super_admin", "rector", "academic_council", "dean", "vice_dean",
+        "head_of_department", "teacher", "curator", "student", "parent",
+        "registrar", "librarian", "dormitory_manager", "exam_manager", "test_center_admin",
+      ],
+      rector: [
+        "rector", "academic_council", "dean", "vice_dean", "head_of_department",
+        "teacher", "curator", "student", "parent", "registrar", "librarian",
+        "dormitory_manager", "exam_manager", "test_center_admin",
+      ],
+      registrar: ["student", "parent", "teacher", "curator"],
+      dean: ["teacher"],
+      head_of_department: ["teacher"],
+    };
+
+    const assignableRoles = new Set<string>();
+    for (const r of userRoles) {
+      for (const allowed of ASSIGNABLE_ROLES[r] ?? []) assignableRoles.add(allowed);
+    }
+
+    if (assignableRoles.size === 0) {
       console.error(`Access denied for user ${caller.id}. Roles:`, userRoles);
-      return new Response(JSON.stringify({ 
+      return new Response(JSON.stringify({
          error: "Шумо ҳуқуқи илова кардани корбаронро надоред",
          details: { user_roles: userRoles }
       }), { status: 403, headers: { ...headers, "Content-Type": "application/json" } });
@@ -80,12 +103,10 @@ serve(async (req) => {
     // 3. Process request
     const body = (await req.json()) as CreateUserBody;
     console.log(`Processing ${req.method} request for role ${body.role} by user ${caller.id}`);
-    
-    // Restricted roles can only create teachers
-    const hasFullPower = isSuperAdmin || isRector || isRegistrar;
-    if (!hasFullPower && body.role !== 'teacher') {
-       console.error(`Restricted role attempt to create role ${body.role}`);
-       return new Response(JSON.stringify({ error: "Шумо танҳо ҳуқуқи сохтани ҳисобҳои омӯзгоронро доред" }), { status: 403, headers: { ...headers, "Content-Type": "application/json" } });
+
+    if (!isSuperAdmin && !assignableRoles.has(body.role)) {
+       console.error(`User ${caller.id} (roles: ${userRoles.join(",")}) attempted to assign disallowed role ${body.role}`);
+       return new Response(JSON.stringify({ error: "Шумо ҳуқуқи додани ин нақшро надоред" }), { status: 403, headers: { ...headers, "Content-Type": "application/json" } });
     }
 
     if (!body.email || !body.first_name || !body.last_name || !body.role) {
@@ -133,7 +154,7 @@ serve(async (req) => {
     }
 
     // 6. Assign Role
-    const { error: roleErr } = await admin.from("user_roles").insert({
+    const { error: assignErr } = await admin.from("user_roles").insert({
       user_id: newUserId,
       role: body.role,
       faculty_id: body.faculty_id || null,
@@ -142,10 +163,10 @@ serve(async (req) => {
       granted_by: caller.id,
     });
 
-    if (roleErr) {
+    if (assignErr) {
       // Rollback auth user if role assignment fails
       await admin.auth.admin.deleteUser(newUserId);
-      return new Response(JSON.stringify({ error: `Хатогӣ ҳангоми вобаста кардани рол: ${roleErr.message}` }), { status: 400, headers: { ...headers, "Content-Type": "application/json" } });
+      return new Response(JSON.stringify({ error: `Хатогӣ ҳангоми вобаста кардани рол: ${assignErr.message}` }), { status: 400, headers: { ...headers, "Content-Type": "application/json" } });
     }
 
     // 7. Success

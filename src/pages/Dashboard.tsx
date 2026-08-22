@@ -93,11 +93,13 @@ export default function Dashboard() {
       const weekdays = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
       const today = weekdays[new Date().getDay()];
       const todayLessons = schedule?.filter((s) => s.weekday === today) || [];
+      const courseCompletion = results?.length ? Math.round((validGrades.length / results.length) * 100) : 0;
 
       return {
         student,
         gpa,
         attendance: attPct,
+        courseCompletion,
         balance: contract?.balance_amount || 0,
         paid: contract?.paid_amount || 0,
         total: contract?.amount || 0,
@@ -254,12 +256,12 @@ export default function Dashboard() {
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
                     <span className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em]">Пуррагии курс</span>
-                    <div className="px-3 py-1 rounded-full bg-[hsl(var(--ng-violet)/0.1)] text-[hsl(var(--ng-violet))] border border-[hsl(var(--ng-violet)/0.2)] text-[10px] font-black">65%</div>
+                    <div className="px-3 py-1 rounded-full bg-[hsl(var(--ng-violet)/0.1)] text-[hsl(var(--ng-violet))] border border-[hsl(var(--ng-violet)/0.2)] text-[10px] font-black">{studentData.courseCompletion}%</div>
                   </div>
                   <div className="relative h-2.5 w-full bg-[hsl(var(--ng-violet)/0.05)] rounded-full overflow-hidden">
-                    <motion.div 
+                    <motion.div
                       initial={{ width: 0 }}
-                      animate={{ width: "65%" }}
+                      animate={{ width: `${studentData.courseCompletion}%` }}
                       transition={{ duration: 1.5, ease: "circOut" }}
                       className="absolute inset-y-0 left-0 bg-gradient-to-r from-[hsl(var(--ng-indigo))] to-[hsl(var(--ng-violet))] rounded-full" 
                     />

@@ -28,6 +28,7 @@ export const VICE_DEAN_NAV: SmartSidebarItem[] = [
   { to: "/vice-dean/calendar", label: "Тақвими таълим", labelRu: "Учебный календарь", icon: CalendarDays, group: "Ҷадвал", groupRu: "Расписание" },
   { to: "/vice-dean/curriculum", label: "Нақшаи таълимӣ", labelRu: "Учебный план", icon: ClipboardList, group: "Ҷадвал", groupRu: "Расписание" },
   { to: "/vice-dean/exams", label: "Ҷадвали имтиҳонҳо", labelRu: "Расписание экзаменов", icon: GraduationCap, group: "Ҷадвал", groupRu: "Расписание" },
+  { to: "/vice-dean/rating-periods", label: "Давраҳои рейтинг", labelRu: "Рейтинговые периоды", icon: ClipboardCheck, group: "Ҷадвал", groupRu: "Расписание" },
 
   { to: "/vice-dean/groups", label: "Гурӯҳҳо", labelRu: "Группы", icon: Users2, group: "Донишҷӯён", groupRu: "Студенты" },
   { to: "/vice-dean/students", label: "Донишҷӯён", labelRu: "Студенты", icon: GraduationCap, group: "Донишҷӯён", groupRu: "Студенты" },

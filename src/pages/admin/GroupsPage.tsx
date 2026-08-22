@@ -24,7 +24,7 @@ import { useConfirm } from "@/components/smart";
 import { logAudit } from "@/lib/auditLog";
 import { useAuth } from "@/contexts/AuthContext";
 import { cn } from "@/lib/utils";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -51,9 +51,15 @@ const courseA = (c: number) => COURSE_PAL[c] ?? COURSE_PAL[1];
 // ─── GroupsPage ───────────────────────────────────────────────────────────────
 
 export default function GroupsPage() {
-  const { user: authUser }  = useAuth();
+  const { user: authUser, hasAnyRole } = useAuth();
+  const canWrite             = hasAnyRole(["super_admin", "dean", "vice_dean"]);
   const { confirm, dialog } = useConfirm();
   const navigate            = useNavigate();
+  const location             = useLocation();
+  // Group-detail routes exist only under /rector and /super-admin —
+  // registrar has no detail page for this table, so the click-through is
+  // disabled there rather than pointed at a URL that doesn't exist.
+  const detailBase           = location.pathname.startsWith("/rector") ? "/rector" : location.pathname.startsWith("/super-admin") ? "/super-admin" : null;
   const searchRef           = useRef<HTMLInputElement>(null);
 
   const [faculties,  setFaculties]  = useState<Faculty[]>([]);
@@ -195,9 +201,11 @@ export default function GroupsPage() {
             <Button variant="outline" size="icon" onClick={() => void load()} className="h-9 w-9 rounded-xl" disabled={loading}>
               <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
             </Button>
-            <Button size="sm" onClick={openCreate} className="h-9 px-4 gap-1.5 text-[12.5px] rounded-xl">
-              <Plus className="h-3.5 w-3.5" /> Гурӯҳи нав
-            </Button>
+            {canWrite && (
+              <Button size="sm" onClick={openCreate} className="h-9 px-4 gap-1.5 text-[12.5px] rounded-xl">
+                <Plus className="h-3.5 w-3.5" /> Гурӯҳи нав
+              </Button>
+            )}
           </div>
         </div>
 
@@ -293,7 +301,7 @@ export default function GroupsPage() {
             <p className="text-[15px] font-bold" style={{ color: "hsl(var(--foreground))" }}>
               {search || facFilter !== "all" || courseFilter !== "all" ? "Гурӯҳ ёфт нашуд" : "Гурӯҳҳо мавҷуд нестанд"}
             </p>
-            {!search && facFilter === "all" && courseFilter === "all" && (
+            {!search && facFilter === "all" && courseFilter === "all" && canWrite && (
               <Button size="sm" onClick={openCreate} className="h-9 px-4 gap-1.5 text-[12.5px] rounded-xl">
                 <Plus className="h-3.5 w-3.5" /> Гурӯҳи нав
               </Button>
@@ -306,11 +314,11 @@ export default function GroupsPage() {
               const stu = stuMap[g.id] ?? 0;
               return (
                 <div key={g.id}
-                  className="group/card relative flex flex-col rounded-2xl cursor-pointer overflow-hidden transition-all duration-200"
+                  className={`group/card relative flex flex-col rounded-2xl overflow-hidden transition-all duration-200${detailBase ? " cursor-pointer" : ""}`}
                   style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}
                   onMouseEnter={(e) => { e.currentTarget.style.borderColor = a.border; e.currentTarget.style.boxShadow = `0 8px 24px ${a.bg}`; e.currentTarget.style.transform = "translateY(-1px)"; }}
                   onMouseLeave={(e) => { e.currentTarget.style.borderColor = "hsl(var(--border))"; e.currentTarget.style.boxShadow = ""; e.currentTarget.style.transform = ""; }}
-                  onClick={() => navigate(`/super-admin/groups/${g.id}`)}
+                  onClick={detailBase ? () => navigate(`${detailBase}/groups/${g.id}`) : undefined}
                 >
                   {/* Accent strip */}
                   <div style={{ height: "3px", background: a.color }} />
@@ -337,19 +345,25 @@ export default function GroupsPage() {
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end" className="w-44 rounded-xl p-1.5">
-                            <DropdownMenuItem onClick={() => navigate(`/super-admin/groups/${g.id}`)}
-                              className="rounded-lg gap-2.5 text-[12.5px] cursor-pointer py-2">
-                              <ChevronRight className="h-3.5 w-3.5" /> Кушодан
-                            </DropdownMenuItem>
-                            <DropdownMenuItem onClick={(e) => openEdit(g, e)}
-                              className="rounded-lg gap-2.5 text-[12.5px] cursor-pointer py-2">
-                              <Edit2 className="h-3.5 w-3.5" /> Таҳрир
-                            </DropdownMenuItem>
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem onClick={(e) => archive(g, e)}
-                              className="rounded-lg gap-2.5 text-[12.5px] cursor-pointer py-2" style={{ color: "hsl(0 84% 50%)" }}>
-                              <Archive className="h-3.5 w-3.5" /> Архив
-                            </DropdownMenuItem>
+                            {detailBase && (
+                              <DropdownMenuItem onClick={() => navigate(`${detailBase}/groups/${g.id}`)}
+                                className="rounded-lg gap-2.5 text-[12.5px] cursor-pointer py-2">
+                                <ChevronRight className="h-3.5 w-3.5" /> Кушодан
+                              </DropdownMenuItem>
+                            )}
+                            {canWrite && (
+                              <>
+                                <DropdownMenuItem onClick={(e) => openEdit(g, e)}
+                                  className="rounded-lg gap-2.5 text-[12.5px] cursor-pointer py-2">
+                                  <Edit2 className="h-3.5 w-3.5" /> Таҳрир
+                                </DropdownMenuItem>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem onClick={(e) => archive(g, e)}
+                                  className="rounded-lg gap-2.5 text-[12.5px] cursor-pointer py-2" style={{ color: "hsl(0 84% 50%)" }}>
+                                  <Archive className="h-3.5 w-3.5" /> Архив
+                                </DropdownMenuItem>
+                              </>
+                            )}
                           </DropdownMenuContent>
                         </DropdownMenu>
                       </div>
@@ -382,10 +396,12 @@ export default function GroupsPage() {
                         style={{ color: a.color }}>
                         <Users style={{ width: 13, height: 13 }} />{stu} донишҷӯ
                       </span>
-                      <span className="text-[11px] font-semibold flex items-center gap-0.5 opacity-0 group-hover/card:opacity-100 transition-opacity"
-                        style={{ color: a.color }}>
-                        Кушодан <ChevronRight className="h-3 w-3" />
-                      </span>
+                      {detailBase && (
+                        <span className="text-[11px] font-semibold flex items-center gap-0.5 opacity-0 group-hover/card:opacity-100 transition-opacity"
+                          style={{ color: a.color }}>
+                          Кушодан <ChevronRight className="h-3 w-3" />
+                        </span>
+                      )}
                     </div>
                   </div>
                 </div>

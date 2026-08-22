@@ -11,6 +11,7 @@ import {
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { initials } from "@/lib/utils";
+import { calcOccupancyRate } from "@/lib/dormitory";
 
 const DORM_COLORS = [
   "hsl(217 91% 60%)", "hsl(258 90% 66%)", "hsl(160 84% 39%)",
@@ -133,7 +134,7 @@ export default function DormitoryDetailPage() {
   const totalBeds    = beds.length;
   const occupiedBeds = beds.filter(b => b.status === "occupied").length;
   const freeBeds     = beds.filter(b => b.status === "free").length;
-  const occupancy    = Math.round(occupiedBeds / Math.max(totalBeds, 1) * 100);
+  const occupancy    = calcOccupancyRate(occupiedBeds, totalBeds);
   const occCol       = occupancy >= 80 ? "hsl(347 89% 61%)" : occupancy >= 50 ? "hsl(38 92% 50%)" : "hsl(160 84% 39%)";
 
   const filteredRooms = useMemo(() => {

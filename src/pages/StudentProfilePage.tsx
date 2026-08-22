@@ -1,77 +1,60 @@
-import { useTranslation } from "react-i18next";
+import { useState } from "react";
 import { useParams } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
-import { useQuery } from "@tanstack/react-query";
-import { PremiumCard } from "@/components/ui/PremiumCard";
-import { Badge } from "@/components/ui/badge";
+import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Separator } from "@/components/ui/separator";
-import { Progress } from "@/components/ui/progress";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { PersonDocuments } from "@/components/profile/PersonDocuments";
+import { ProfileHero } from "@/components/profile360/Hero";
+import { PrintView } from "@/components/profile360/PrintView";
+import { exportProfilePdf } from "@/lib/exportProfilePdf";
+import { AIInsightCard, type QuickInsight } from "@/components/profile360/AIInsightCard";
+import { ActivityFeed } from "@/components/profile360/ActivityFeed";
+import { Panel, PillTabs, KpiTile, MiniStat, Chip, Timeline, EmptyBlock, LoadingBlock, MiniBar, type TimelineEntry, type AccentKey } from "@/components/profile360/primitives";
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as ChartTooltip, ResponsiveContainer } from "recharts";
 import {
-  User, CalendarDays, BookOpen, TrendingUp,
-  GraduationCap, FileCheck, Home, AlertTriangle, ScrollText,
-  Printer, CalendarClock, Library, Star,
+  LayoutGrid, CalendarClock, TrendingUp, ShieldAlert, BookOpen, Wallet, FolderOpen, Activity,
+  User, Mail, Phone, MapPin, Users2, UserCheck, Loader2, UserX, Home, FileCheck, ScrollText, Library, Edit2,
 } from "lucide-react";
+import { toast } from "sonner";
 import { initials } from "@/lib/utils";
 
-function InfoRow({ label, value }: { label: string; value?: string | null }) {
-  if (!value) return null;
-  return (
-    <div className="flex justify-between py-1.5 text-sm border-b last:border-0">
-      <span className="text-muted-foreground">{label}</span>
-      <span className="font-medium text-right">{value}</span>
-    </div>
-  );
-}
+const TABS = [
+  { key: "overview",   label: "Обзор",              icon: LayoutGrid },
+  { key: "schedule",   label: "Ҷадвал",              icon: CalendarClock },
+  { key: "results",    label: "Рейтинг ва натиҷа",   icon: TrendingUp },
+  { key: "risk",       label: "Иштирок ва хатар",    icon: ShieldAlert },
+  { key: "study",      label: "Таҳсил",              icon: BookOpen },
+  { key: "finance",    label: "Молия ва хобгоҳ",     icon: Wallet },
+  { key: "documents",  label: "Ҳуҷҷатҳо",             icon: FolderOpen },
+  { key: "activity",   label: "Фаъолият",            icon: Activity },
+];
 
-function StatCard({ label, value, color = "default" }: { label: string; value: string | number; color?: "default" | "green" | "red" | "yellow" }) {
-  const colorMap = {
-    default: "bg-muted/40",
-    green: "bg-green-50 dark:bg-green-950",
-    red: "bg-red-50 dark:bg-red-950",
-    yellow: "bg-yellow-50 dark:bg-yellow-950",
-  };
-  return (
-    <div className={`rounded-lg p-4 ${colorMap[color]} space-y-1`}>
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="text-2xl font-bold">{value}</p>
-    </div>
-  );
-}
+const STATUS_MAP: Record<string, string> = { applicant: "Довталаб", active: "Фаъол", academic_leave: "Таътили академӣ", expelled: "Ихроҷ", graduated: "Хатмкарда", transferred: "Кӯчонда шуд" };
+const EDU_LEVEL: Record<string, string> = { bachelor: "Бакалавр", specialist: "Мутахассис", master: "Магистр", phd: "PhD" };
+const RISK_ACCENT: Record<string, AccentKey> = { low: "emerald", medium: "amber", high: "rose", critical: "rose" };
+const RISK_LABEL: Record<string, string> = { low: "Паст", medium: "Миёна", high: "Баланд", critical: "Критикӣ" };
+const ORDER_TYPE_LABEL: Record<string, string> = { admission: "Қабул", enroll: "Қабул", expulsion: "Хориҷкунӣ", expel: "Хориҷкунӣ", transfer: "Интиқол", academic_leave: "Таътили академӣ", graduation: "Хатм", reinstatement: "Барқарорсозӣ" };
+const WEEKDAY_LABEL: Record<string, string> = { mon: "Душанбе", tue: "Сешанбе", wed: "Чоршанбе", thu: "Панҷшанбе", fri: "Ҷумъа", sat: "Шанбе" };
 
-const gradeColor: Record<string, string> = {
-  A: "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200",
-  B: "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200",
-  C: "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200",
-  D: "bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-200",
-  F: "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200",
-};
-
-const contractStatusLabel: Record<string, { label: string; variant: "default" | "secondary" | "destructive" | "outline" }> = {
-  not_submitted: { label: "Ирсол нашудааст", variant: "secondary" },
-  submitted:     { label: "Ирсол шуд", variant: "outline" },
-  verified:      { label: "Тасдиқ шуд", variant: "default" },
-  rejected:      { label: "Рад шуд", variant: "destructive" },
-};
-
-// ═════════════════════════════════════════════════════════════
 export default function StudentProfilePage() {
   const { studentId } = useParams<{ studentId?: string }>();
-  const { user } = useAuth();
+  const { user, hasAnyRole } = useAuth();
+  const qc = useQueryClient();
   const isViewingOther = !!studentId;
+  const canEdit = hasAnyRole(["super_admin"]);
+  const [tab, setTab] = useState("overview");
 
-  // 1. Resolve student record (can be students.id OR profiles.user_id)
-  const { data: studentLookup } = useQuery({
-    queryKey: ["student-lookup-robust", studentId],
+  const { data: studentLookup, isLoading: lookupLoading } = useQuery({
+    queryKey: ["s360-lookup", studentId],
     queryFn: async () => {
-      // Try by students.id first
       const { data: byId } = await supabase.from("students").select("id, user_id").eq("id", studentId!).maybeSingle();
       if (byId) return byId;
-      
-      // Try by user_id
       const { data: byUser } = await supabase.from("students").select("id, user_id").eq("user_id", studentId!).maybeSingle();
       return byUser;
     },
@@ -81,693 +64,519 @@ export default function StudentProfilePage() {
   const targetUserId = isViewingOther ? studentLookup?.user_id : user?.id;
   const targetStudentId = isViewingOther ? studentLookup?.id : null;
 
-  // ── base profile ──────────────────────────────────────────
-  const { data: profile } = useQuery({
+  const { data: profile, isLoading: profileLoading } = useQuery({
     queryKey: ["profile", targetUserId],
-    queryFn: async () => {
-      if (!targetUserId) return null;
-      const { data } = await supabase.from("profiles").select("*").eq("user_id", targetUserId).single();
-      return data;
-    },
+    queryFn: async () => { if (!targetUserId) return null; const { data } = await supabase.from("profiles").select("*").eq("user_id", targetUserId).single(); return data; },
     enabled: !!targetUserId,
   });
 
-  // ── student record ────────────────────────────────────────
-  const { data: student } = useQuery({
-    queryKey: ["student-record-full", targetStudentId ?? targetUserId],
+  const { data: student, isLoading: studentLoading } = useQuery({
+    queryKey: ["s360-record", targetStudentId ?? targetUserId],
     queryFn: async () => {
-      let q = supabase.from("students").select(`
-          *,
-          faculty:faculties(id, name_tg),
-          group:groups(id, name, code),
-          department:departments(id, name_tg)
-        `);
-      
-      if (isViewingOther) {
-        if (!targetStudentId) return null;
-        q = q.eq("id", targetStudentId);
-      } else {
-        q = q.eq("user_id", user!.id);
-      }
+      let q = supabase.from("students").select(`*, faculty:faculties(id, name_tg), group:groups(id, name, code, curator_id), department:departments(id, name_tg)`);
+      if (isViewingOther) { if (!targetStudentId) return null; q = q.eq("id", targetStudentId); }
+      else q = q.eq("user_id", user!.id);
       const { data } = await q.maybeSingle();
       return data;
     },
     enabled: isViewingOther ? !!targetStudentId : !!user,
   });
 
-  // ── attendance summary ────────────────────────────────────
+  const sid = student?.id;
+
   const { data: attendance = [] } = useQuery({
-    queryKey: ["student-attendance", student?.id],
-    queryFn: async () => {
-      const { data } = await supabase
-        .from("attendance")
-        .select("status, lesson_instance_id")
-        .eq("student_id", student!.id);
-      return data ?? [];
-    },
-    enabled: !!student?.id,
+    queryKey: ["s360-attendance", sid],
+    queryFn: async () => { const { data } = await supabase.from("attendance").select("status").eq("student_id", sid!); return data ?? []; },
+    enabled: !!sid,
   });
+  const { data: ratings = [] } = useQuery({
+    queryKey: ["s360-ratings", sid],
+    queryFn: async () => { const { data } = await supabase.from("ratings").select("*, subject:subjects(name_tg, code)").eq("student_id", sid!).order("created_at", { ascending: false }); return data ?? []; },
+    enabled: !!sid,
+  });
+  const { data: results = [] } = useQuery({
+    queryKey: ["s360-results", sid],
+    queryFn: async () => { const { data } = await supabase.from("final_results").select("*, subject:subjects(name_tg, code), semester:semesters(type, academic_year:academic_years(name))").eq("student_id", sid!).order("created_at", { ascending: false }); return data ?? []; },
+    enabled: !!sid,
+  });
+  const { data: resultsTrend = [] } = useQuery({
+    queryKey: ["s360-trend", sid],
+    queryFn: async () => {
+      const { data: rows } = await supabase.from("final_results").select("final_score, semester_id, semester:semesters(type, start_date, academic_year:academic_years(name))").eq("student_id", sid!).not("final_score", "is", null);
+      const bySem = new Map<string, { label: string; start: string; scores: number[] }>();
+      (rows ?? []).forEach(r => {
+        const sem = r.semester as unknown as { type: string; start_date: string; academic_year: { name: string } | null } | null;
+        if (!sem) return;
+        const key = r.semester_id;
+        const label = `${WEEKDAY_LABEL[sem.type] ?? sem.type} ${(sem.academic_year?.name ?? "").slice(0, 9)}`;
+        const bucket = bySem.get(key) ?? { label, start: sem.start_date, scores: [] };
+        bucket.scores.push(Number(r.final_score));
+        bySem.set(key, bucket);
+      });
+      return [...bySem.values()].sort((a, b) => a.start.localeCompare(b.start)).map(b => ({ label: b.label, avg: +(b.scores.reduce((s, x) => s + x, 0) / b.scores.length).toFixed(1) }));
+    },
+    enabled: !!sid,
+  });
+  const { data: exams = [] } = useQuery({
+    queryKey: ["s360-exams", sid],
+    queryFn: async () => { const { data } = await supabase.from("exam_results").select("*, exam:exams(exam_date, session, subject:subjects(name_tg, code))").eq("student_id", sid!).order("created_at", { ascending: false }); return data ?? []; },
+    enabled: !!sid,
+  });
+  const { data: contract } = useQuery({
+    queryKey: ["s360-contract", sid],
+    queryFn: async () => { const { data } = await supabase.from("student_contracts").select("*, history:contract_status_history(*)").eq("student_id", sid!).order("created_at", { ascending: false }).limit(1).maybeSingle(); return data; },
+    enabled: !!sid,
+  });
+  const { data: dormApp } = useQuery({
+    queryKey: ["s360-dorm", sid],
+    queryFn: async () => { const { data } = await supabase.from("dorm_applications").select("*").eq("student_id", sid!).order("created_at", { ascending: false }).limit(1).maybeSingle(); return data; },
+    enabled: !!sid,
+  });
+  const { data: homework = [] } = useQuery({
+    queryKey: ["s360-hw", student?.group_id],
+    queryFn: async () => { if (!student?.group_id) return []; const { data } = await supabase.from("homework_assignments").select("*, subject:subjects(name_tg), submissions:homework_submissions(status, score, submitted_at)").eq("group_id", student.group_id).eq("status", "published").order("due_date", { ascending: false }).limit(10); return data ?? []; },
+    enabled: !!student?.group_id,
+  });
+  const { data: schedule = [] } = useQuery({
+    queryKey: ["s360-schedule", student?.group_id],
+    queryFn: async () => { if (!student?.group_id) return []; const { data } = await supabase.from("schedule_lessons").select(`id, weekday, week_type, lesson_kind, subgroup, slot:time_slots(slot_number, start_time, end_time), subject:subjects(name_tg, code), classroom:classrooms(building, number), teacher:profiles!schedule_lessons_teacher_id_fkey(first_name, last_name)`).eq("group_id", student.group_id).order("weekday"); return data ?? []; },
+    enabled: !!student?.group_id,
+  });
+  const { data: syllabi = [] } = useQuery({
+    queryKey: ["s360-syllabi", student?.group_id],
+    queryFn: async () => { if (!student?.group_id) return []; const { data } = await supabase.from("syllabi").select("id, title, status, subject:subjects(name_tg), teacher:profiles!syllabi_teacher_id_fkey(first_name, last_name)").eq("group_id", student.group_id).eq("status", "approved").order("created_at", { ascending: false }); return data ?? []; },
+    enabled: !!student?.group_id,
+  });
+  const { data: nbRecords = [] } = useQuery({
+    queryKey: ["s360-nb", sid],
+    queryFn: async () => { const { data } = await supabase.from("nb_records").select("*, subject:subjects(name_tg, code)").eq("student_id", sid!).eq("is_nb", true); return data ?? []; },
+    enabled: !!sid,
+  });
+  const { data: riskScore } = useQuery({
+    queryKey: ["s360-riskscore", sid],
+    queryFn: async () => { const { data } = await supabase.from("risk_scores").select("*").eq("student_id", sid!).order("computed_at", { ascending: false }).limit(1).maybeSingle(); return data; },
+    enabled: !!sid,
+  });
+  const { data: riskAlerts = [] } = useQuery({
+    queryKey: ["s360-riskalerts", sid],
+    queryFn: async () => { const { data } = await supabase.from("risk_alerts").select("*").eq("student_id", sid!).order("created_at", { ascending: false }); return data ?? []; },
+    enabled: !!sid,
+  });
+  const { data: studentOrders = [] } = useQuery({
+    queryKey: ["s360-orders", sid],
+    queryFn: async () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { data } = await (supabase as any).from("student_orders").select("*").eq("student_id", sid!).is("deleted_at", null).order("created_at", { ascending: false });
+      return (data ?? []) as { id: string; type?: string; order_type?: string; status: string; order_date: string | null; created_at: string; reason: string | null }[];
+    },
+    enabled: !!sid,
+  });
+  const { data: curator } = useQuery({
+    queryKey: ["s360-curator", student?.group?.curator_id],
+    queryFn: async () => { const { data } = await supabase.from("profiles").select("user_id, first_name, last_name, email").eq("user_id", student!.group!.curator_id!).maybeSingle(); return data; },
+    enabled: !!student?.group?.curator_id,
+  });
+  const { data: parents = [] } = useQuery({
+    queryKey: ["s360-parents", sid],
+    queryFn: async () => {
+      const { data: links } = await supabase.from("parent_students").select("parent_id, is_primary").eq("student_id", sid!);
+      const parentIds = (links ?? []).map(l => l.parent_id);
+      if (parentIds.length === 0) return [];
+      const { data: pps } = await supabase.from("parent_profiles").select("id, user_id, relation").in("id", parentIds);
+      const userIds = (pps ?? []).map(p => p.user_id);
+      const { data: profs } = await supabase.from("profiles").select("user_id, first_name, last_name, phone").in("user_id", userIds);
+      const profMap = Object.fromEntries((profs ?? []).map(p => [p.user_id, p]));
+      return (pps ?? []).map(p => ({ ...p, ...profMap[p.user_id] }));
+    },
+    enabled: !!sid,
+  });
+  const { data: classmatesCount = 0 } = useQuery({
+    queryKey: ["s360-classmates", student?.group_id],
+    queryFn: async () => { if (!student?.group_id) return 0; const { count } = await supabase.from("students").select("id", { count: "exact", head: true }).eq("group_id", student.group_id).is("deleted_at", null); return count ?? 0; },
+    enabled: !!student?.group_id,
+  });
+
+  // ── edit (super_admin — safe contact fields only) ──
+  const [editOpen, setEditOpen] = useState(false);
+  const [editForm, setEditForm] = useState({ phone: "", address: "", notes: "" });
+  const openEdit = () => { setEditForm({ phone: profile?.phone ?? "", address: student?.address ?? "", notes: student?.notes ?? "" }); setEditOpen(true); };
+  const saveEdit = useMutation({
+    mutationFn: async () => {
+      if (!targetUserId || !sid) throw new Error("Маълумот нопурра");
+      const [{ error: pErr }, { error: sErr }] = await Promise.all([
+        supabase.from("profiles").update({ phone: editForm.phone || null }).eq("user_id", targetUserId),
+        supabase.from("students").update({ address: editForm.address || null, notes: editForm.notes || null }).eq("id", sid),
+      ]);
+      if (pErr) throw pErr; if (sErr) throw sErr;
+    },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["profile", targetUserId] }); qc.invalidateQueries({ queryKey: ["s360-record", targetStudentId ?? targetUserId] }); toast.success("Навсозӣ шуд"); setEditOpen(false); },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const loading = lookupLoading || profileLoading || studentLoading;
+  if (loading) {
+    return (
+      <div className="space-y-5">
+        <Skeleton className="h-56 w-full rounded-[32px]" />
+        <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-24 rounded-[22px]" />)}</div>
+      </div>
+    );
+  }
+  if (!profile || (isViewingOther && !student)) {
+    return <div className="flex flex-col items-center justify-center py-24 gap-3"><UserX className="h-12 w-12" style={{ color: "hsl(var(--muted-foreground))" }} /><p className="text-base font-semibold" style={{ color: "hsl(var(--foreground))" }}>Профил ёфт нашуд</p></div>;
+  }
 
   const totalLessons = attendance.length;
   const presentCount = attendance.filter(a => a.status === "present").length;
   const attendancePct = totalLessons > 0 ? Math.round((presentCount / totalLessons) * 100) : 0;
+  const avgScore = results.length ? (results.reduce((s, r) => s + (r.final_score ?? 0), 0) / results.length).toFixed(1) : "—";
+  const activeRisk = riskAlerts.filter(r => !r.is_resolved).length;
 
-  // ── ratings ───────────────────────────────────────────────
-  const { data: ratings = [] } = useQuery({
-    queryKey: ["student-ratings", student?.id],
-    queryFn: async () => {
-      const { data } = await supabase
-        .from("ratings")
-        .select("*, subject:subjects(name_tg, code)")
-        .eq("student_id", student!.id)
-        .order("created_at", { ascending: false });
-      return data ?? [];
-    },
-    enabled: !!student?.id,
-  });
+  const timeline: TimelineEntry[] = [
+    ...(student?.admission_year ? [{ id: "admission", date: String(student.admission_year), title: "Қабул ба донишгоҳ", subtitle: student.faculty?.name_tg, accent: "emerald" as const, badge: "Қабул" }] : []),
+    ...studentOrders.map(o => {
+      const type = o.type ?? o.order_type ?? "other";
+      return { id: o.id, date: o.order_date ?? o.created_at?.slice(0, 10), title: ORDER_TYPE_LABEL[type] ?? type, subtitle: o.reason ?? undefined, accent: (type === "expulsion" || type === "expel" ? "rose" : "blue") as AccentKey, badge: o.status };
+    }),
+  ].sort((a, b) => (b.date || "").localeCompare(a.date || ""));
 
-  // ── final results ─────────────────────────────────────────
-  const { data: results = [] } = useQuery({
-    queryKey: ["student-results", student?.id],
-    queryFn: async () => {
-      const { data } = await supabase
-        .from("final_results")
-        .select("*, subject:subjects(name_tg, code), semester:semesters(type, academic_year_id)")
-        .eq("student_id", student!.id)
-        .order("created_at", { ascending: false });
-      return data ?? [];
-    },
-    enabled: !!student?.id,
-  });
+  const insights: QuickInsight[] = [];
+  if (attendancePct > 0) insights.push({ text: `Ҳузур дар дарсҳо: ${attendancePct}% (${presentCount}/${totalLessons}).`, tone: attendancePct >= 75 ? "good" : attendancePct >= 50 ? "warning" : "critical" });
+  if (activeRisk > 0) insights.push({ text: `${activeRisk} ҳушдори хатари ҳалнашуда мавҷуд аст.`, tone: "critical" });
+  if (nbRecords.length > 0) insights.push({ text: `НБ дар ${nbRecords.length} фан эълон шудааст.`, tone: "critical" });
+  if (results.length > 0) insights.push({ text: `Балли миёна: ${avgScore}, аз ${results.length} натиҷа.`, tone: Number(avgScore) >= 60 ? "good" : "critical" });
+  if (contract && contract.status !== "verified") insights.push({ text: `Шартномаи таҳсил ҳанӯз тасдиқ нашудааст (${contract.status}).`, tone: "warning" });
 
-  // ── exams ─────────────────────────────────────────────────
-  const { data: exams = [] } = useQuery({
-    queryKey: ["student-exams", student?.id],
-    queryFn: async () => {
-      const { data } = await supabase
-        .from("exam_results")
-        .select(`
-          *,
-          exam:exams(
-            exam_date, session,
-            subject:subjects(name_tg, code)
-          )
-        `)
-        .eq("student_id", student!.id)
-        .order("created_at", { ascending: false });
-      return data ?? [];
-    },
-    enabled: !!student?.id,
-  });
+  const aiPrompt = student ? [
+    `Ту ёрдамчии таҳлилии таҳсилот ҳастӣ. Дар асоси рақамҳои зерин 2-3 ҷумлаи кӯтоҳи хулосавӣ бо забони тоҷикӣ бинавис (бе сарлавҳа, бе рӯйхат):`,
+    `Курс: ${student.course}, гурӯҳ: ${student.group?.name ?? "—"}, ҳолат: ${STATUS_MAP[student.status] ?? student.status}`,
+    `Балли миёна: ${avgScore}, GPA: ${student.gpa ?? "—"}`,
+    `Ҳузур: ${attendancePct}%`,
+    `Хатарҳои фаъол: ${activeRisk}, НБ: ${nbRecords.length} фан`,
+  ].join("\n") : null;
 
-  // ── contract ──────────────────────────────────────────────
-  const { data: contract } = useQuery({
-    queryKey: ["student-contract", student?.id],
-    queryFn: async () => {
-      const { data } = await supabase
-        .from("student_contracts")
-        .select("*, history:contract_status_history(*)")
-        .eq("student_id", student!.id)
-        .order("created_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
-      return data;
-    },
-    enabled: !!student?.id,
-  });
+  const fullName = `${profile.last_name ?? ""} ${profile.first_name ?? ""}`.trim();
+  const headline = `${student?.faculty?.name_tg ?? ""}${student?.group?.name ? " · " + student.group.name : ""}${student?.course ? " · " + student.course + "-курс" : ""}`;
+  const badgeTexts = [student?.status ? (STATUS_MAP[student.status] ?? student.status) : null, student?.education_level ? (EDU_LEVEL[student.education_level] ?? student.education_level) : null].filter(Boolean) as string[];
 
-  // ── dorm application ──────────────────────────────────────
-  const { data: dormApp } = useQuery({
-    queryKey: ["student-dorm", student?.id],
-    queryFn: async () => {
-      const { data } = await supabase
-        .from("dorm_applications")
-        .select("*")
-        .eq("student_id", student!.id)
-        .order("created_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
-      return data;
-    },
-    enabled: !!student?.id,
-  });
-
-  // ── homework ──────────────────────────────────────────────
-  const { data: homework = [] } = useQuery({
-    queryKey: ["student-homework", student?.id],
-    queryFn: async () => {
-      if (!student?.group_id) return [];
-      const { data } = await supabase
-        .from("homework_assignments")
-        .select("*, subject:subjects(name_tg), submissions:homework_submissions(status, score, submitted_at)")
-        .eq("group_id", student.group_id)
-        .eq("status", "published")
-        .order("due_date", { ascending: false })
-        .limit(10);
-      return data ?? [];
-    },
-    enabled: !!student?.group_id,
-  });
-
-  // ── schedule ──────────────────────────────────────────────
-  const { data: schedule = [] } = useQuery({
-    queryKey: ["student-schedule", student?.group_id],
-    queryFn: async () => {
-      if (!student?.group_id) return [];
-      const { data } = await supabase
-        .from("schedule_lessons")
-        .select(`
-          id, weekday, week_type, lesson_kind, subgroup,
-          slot:time_slots(slot_number, start_time, end_time),
-          subject:subjects(name_tg, code),
-          classroom:classrooms(building, number),
-          teacher:profiles!schedule_lessons_teacher_id_fkey(first_name, last_name)
-        `)
-        .eq("group_id", student.group_id)
-        .order("weekday").order("time_slot_id");
-      return data ?? [];
-    },
-    enabled: !!student?.group_id,
-  });
-
-  // ── syllabi ───────────────────────────────────────────────
-  const { data: syllabi = [] } = useQuery({
-    queryKey: ["student-syllabi", student?.group_id],
-    queryFn: async () => {
-      if (!student?.group_id) return [];
-      const { data } = await supabase
-        .from("syllabi")
-        .select("id, title, status, subject:subjects(name_tg), teacher:profiles!syllabi_teacher_id_fkey(first_name, last_name)")
-        .eq("group_id", student.group_id)
-        .eq("status", "approved")
-        .order("created_at", { ascending: false });
-      return data ?? [];
-    },
-    enabled: !!student?.group_id,
-  });
-
-  // ── NB records ────────────────────────────────────────────
-  const { data: nbRecords = [] } = useQuery({
-    queryKey: ["student-nb", student?.id],
-    queryFn: async () => {
-      const { data } = await supabase
-        .from("nb_records")
-        .select("*, subject:subjects(name_tg, code)")
-        .eq("student_id", student!.id)
-        .eq("is_nb", true);
-      return data ?? [];
-    },
-    enabled: !!student?.id,
-  });
-
-  const passedCount  = results.filter(r => r.is_passed).length;
-  const failedCount  = results.filter(r => r.is_passed === false).length;
-  const avgScore     = results.length
-    ? (results.reduce((s, r) => s + (r.final_score ?? 0), 0) / results.length).toFixed(1)
-    : "—";
-
-  const educationLevelMap: Record<string, string> = {
-    bachelor: "Бакалавр", specialist: "Мутахассис",
-    master: "Магистр", phd: "PhD",
-  };
-  const studyFormMap: Record<string, string> = {
-    full_time: "Рӯзона", part_time: "Ғоибона",
-    evening: "Бегоҳӣ", distance: "Дурдаст",
-  };
-  const statusMap: Record<string, string> = {
-    applicant: "Довталаб", active: "Фаъол",
-    academic_leave: "Таътили академӣ", expelled: "Ихроҷ",
-    graduated: "Хатмкарда", transferred: "Кӯчонда шуд",
+  const handleDownloadPdf = async () => {
+    await exportProfilePdf({
+      role: "student", photoUrl: profile.avatar_url, fullName, headline, idText: student?.student_id_number ?? profile.email ?? "",
+      badges: badgeTexts, qrPayload: `SMARTUMS|STUDENT|${student?.student_id_number ?? fullName}`,
+      infoRows: [
+        { label: "Email", value: profile.email ?? "" }, { label: "Телефон", value: profile.phone ?? "" },
+        { label: "Факултет", value: student?.faculty?.name_tg ?? "" }, { label: "Гурӯҳ", value: student?.group?.name ?? "" },
+        { label: "GPA", value: student?.gpa?.toFixed(2) ?? "0.00" }, { label: "Ҳузур", value: `${attendancePct}%` },
+      ],
+      sections: [
+        { title: "Натиҷаҳои ниҳоӣ", columns: [{ key: "subject", label: "Фан" }, { key: "score", label: "Балл" }, { key: "grade", label: "Баҳо" }], rows: results.map(r => ({ subject: r.subject?.name_tg ?? "—", score: r.final_score?.toFixed(1) ?? "—", grade: r.letter_grade ?? "—" })) },
+        { title: "Таърихи академӣ", columns: [{ key: "date", label: "Сана" }, { key: "title", label: "Рӯйдод" }], rows: timeline.map(t => ({ date: t.date, title: t.title })) },
+      ],
+    });
   };
 
-  const handlePrint = () => {
-    window.print();
-  };
-
-  // ─────────────────────────────────────────────────────────
   return (
-    <div className="max-w-5xl mx-auto p-6 space-y-6">
-      {/* ── HEADER ── */}
-      <PremiumCard>
-        <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6">
-          <Avatar className="h-24 w-24 text-2xl">
-            <AvatarImage src={profile?.avatar_url ?? undefined} />
-            <AvatarFallback className="bg-primary text-primary-foreground">
-              {initials(profile?.first_name, profile?.last_name)}
-            </AvatarFallback>
-          </Avatar>
+    <div className="space-y-5">
+      <div className="no-print space-y-5">
+      <ProfileHero
+        gradientFrom="hsl(255 55% 16%)" gradientTo="hsl(265 65% 32%)"
+        avatarUrl={profile.avatar_url} firstName={profile.first_name} lastName={profile.last_name} middleName={profile.middle_name}
+        userId={targetUserId} canEdit={canEdit} onEditClick={openEdit} onDownloadPdf={handleDownloadPdf}
+        onAvatarChange={() => qc.invalidateQueries({ queryKey: ["profile", targetUserId] })}
+        subtitle={<>{student?.student_id_number && <span className="font-mono">{student.student_id_number}</span>} · {profile.email}</>}
+        badges={<>
+          {student?.status && <Chip accent={student.status === "active" ? "emerald" : "amber"}>{STATUS_MAP[student.status] ?? student.status}</Chip>}
+          {student?.faculty && <Chip accent="blue">{student.faculty.name_tg}</Chip>}
+          {student?.group && <Chip accent="violet">{student.group.name}</Chip>}
+          {student?.course && <Chip accent="cyan">{student.course}-курс</Chip>}
+          {student?.education_level && <Chip accent="slate">{EDU_LEVEL[student.education_level] ?? student.education_level}</Chip>}
+        </>}
+        kpis={<>
+          <KpiTile label="GPA" value={student?.gpa?.toFixed(2) ?? "0.00"} accent={(student?.gpa ?? 0) >= 3 ? "emerald" : "rose"} icon={TrendingUp} />
+          <KpiTile label="Қарзҳо" value={student?.total_credits ?? 0} accent="blue" icon={BookOpen} />
+          <KpiTile label="Ҳузур" value={`${attendancePct}%`} accent={attendancePct >= 75 ? "emerald" : "amber"} icon={CalendarClock} />
+          <KpiTile label="Хатар" value={activeRisk} accent={activeRisk > 0 ? "rose" : "emerald"} icon={ShieldAlert} />
+        </>}
+      />
 
-          <div className="flex-1 space-y-1 text-center sm:text-left">
-            <h1 className="text-2xl font-bold">
-              {profile?.last_name} {profile?.first_name} {profile?.middle_name}
-            </h1>
-            {student?.student_id_number && (
-              <p className="text-muted-foreground text-sm font-mono">
-                ID: {student.student_id_number}
-              </p>
-            )}
-            <p className="text-muted-foreground text-sm">{profile?.email}</p>
+      <PillTabs items={TABS} active={tab} onChange={setTab} />
 
-            <div className="flex flex-wrap gap-2 justify-center sm:justify-start pt-2">
-              {student?.status && (
-                <Badge variant={student.status === "active" ? "default" : "secondary"}>
-                  {statusMap[student.status] ?? student.status}
-                </Badge>
-              )}
-              {student?.faculty && <Badge variant="outline">{student.faculty.name_tg}</Badge>}
-              {student?.group && <Badge variant="outline">{student.group.name}</Badge>}
-              {student?.course && <Badge variant="secondary">{student.course}-курс</Badge>}
-              {student?.education_level && (
-                <Badge variant="secondary">{educationLevelMap[student.education_level] ?? student.education_level}</Badge>
-              )}
-            </div>
-            <div className="pt-4 no-print">
-              <Button variant="outline" size="sm" onClick={handlePrint}>
-                <Printer className="h-4 w-4 mr-2" />
-                Чопи профил
-              </Button>
-            </div>
+      {tab === "overview" && (
+        <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
+          <div className="xl:col-span-2 space-y-5">
+            <Panel title="Маълумоти шахсӣ ва таҳсилотӣ" icon={User} accent="violet">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-3">
+                {[
+                  { icon: Mail, label: "Email", value: profile.email },
+                  { icon: Phone, label: "Телефон", value: profile.phone },
+                  { icon: MapPin, label: "Суроға", value: student?.address },
+                  { icon: User, label: "Шаҳрвандӣ", value: student?.citizenship },
+                  { icon: BookOpen, label: "Ихтисос", value: student?.specialty },
+                  { icon: BookOpen, label: "Шакли таҳсил", value: student?.study_form },
+                  { icon: BookOpen, label: "Соли қабул", value: student?.admission_year },
+                  { icon: Wallet, label: "Маблағгузорӣ", value: student?.funding_type === "budget" ? "Буҷет" : student?.funding_type === "contract" ? "Шартнома" : student?.funding_type },
+                ].filter(r => r.value).map((r, i) => (
+                  <div key={i} className="flex items-center gap-2.5 py-2 border-b last:border-0" style={{ borderColor: "hsl(var(--border))" }}>
+                    <r.icon className="h-3.5 w-3.5 flex-shrink-0" style={{ color: "hsl(var(--muted-foreground))" }} />
+                    <span className="text-[11.5px] w-28 flex-shrink-0" style={{ color: "hsl(var(--muted-foreground))" }}>{r.label}</span>
+                    <span className="text-[12.5px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>{r.value}</span>
+                  </div>
+                ))}
+              </div>
+            </Panel>
+            <Panel title="Таърихи академӣ" icon={ScrollText} accent="blue">
+              <Timeline entries={timeline} />
+            </Panel>
           </div>
-
-          {/* quick stats */}
-          <div className="grid grid-cols-2 gap-2 shrink-0">
-            <StatCard
-              label="GPA"
-              value={student?.gpa?.toFixed(2) ?? "0.00"}
-              color={(student?.gpa ?? 0) >= 3 ? "green" : (student?.gpa ?? 0) >= 2 ? "yellow" : "red"}
-            />
-            <StatCard label="Қарзҳо (Credits)" value={student?.total_credits ?? "0"} />
-            <StatCard
-              label="Иштирок"
-              value={`${attendancePct}%`}
-              color={attendancePct >= 75 ? "green" : attendancePct >= 50 ? "yellow" : "red"}
-            />
-            <StatCard label="Дарс" value={totalLessons} />
+          <div className="space-y-5">
+            <AIInsightCard prompt={aiPrompt} insights={insights} gradientFrom="hsl(258 55% 30%)" gradientTo="hsl(280 55% 34%)" />
+            <Panel title="Ашхоси алоқаманд" icon={Users2} accent="cyan">
+              <div className="space-y-3">
+                {curator && (
+                  <div className="flex items-center gap-2.5">
+                    <div className="h-8 w-8 rounded-xl flex items-center justify-center text-[10px] font-bold flex-shrink-0" style={{ background: "hsl(190 85% 48% / 0.12)", color: "hsl(190 75% 36%)" }}>{initials(curator.last_name, curator.first_name)}</div>
+                    <div className="min-w-0"><p className="text-[12px] font-semibold truncate" style={{ color: "hsl(var(--foreground))" }}>{curator.last_name} {curator.first_name}</p><p className="text-[10.5px]" style={{ color: "hsl(var(--muted-foreground))" }}>Куратори гурӯҳ</p></div>
+                  </div>
+                )}
+                {parents.map((p, i) => (
+                  <div key={i} className="flex items-center gap-2.5">
+                    <div className="h-8 w-8 rounded-xl flex items-center justify-center text-[10px] font-bold flex-shrink-0" style={{ background: "hsl(38 92% 55% / 0.12)", color: "hsl(32 85% 42%)" }}>{initials(p.last_name, p.first_name)}</div>
+                    <div className="min-w-0"><p className="text-[12px] font-semibold truncate" style={{ color: "hsl(var(--foreground))" }}>{p.last_name ?? ""} {p.first_name ?? ""}</p><p className="text-[10.5px]" style={{ color: "hsl(var(--muted-foreground))" }}>{p.relation === "mother" ? "Модар" : p.relation === "father" ? "Падар" : "Сарпараст"}</p></div>
+                  </div>
+                ))}
+                <div className="flex items-center gap-2.5 pt-2 border-t" style={{ borderColor: "hsl(var(--border))" }}>
+                  <div className="h-8 w-8 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: "hsl(var(--muted))" }}><Users2 className="h-3.5 w-3.5" style={{ color: "hsl(var(--muted-foreground))" }} /></div>
+                  <div><p className="text-[12px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>{classmatesCount} ҳамгурӯҳӣ</p><p className="text-[10.5px]" style={{ color: "hsl(var(--muted-foreground))" }}>{student?.group?.name}</p></div>
+                </div>
+                {!curator && parents.length === 0 && <EmptyBlock text="Маълумот нест" />}
+              </div>
+            </Panel>
           </div>
         </div>
-      </PremiumCard>
+      )}
 
-      {/* ── TABS ── */}
-      <Tabs defaultValue="schedule">
-        <TabsList className="flex-wrap h-auto gap-1">
-          <TabsTrigger value="schedule"><CalendarClock className="h-3.5 w-3.5 mr-1" />Ҷадвал</TabsTrigger>
-          <TabsTrigger value="attendance">
-            <CalendarDays className="h-3.5 w-3.5 mr-1" />Иштирок
-            {nbRecords.length > 0 && <Badge variant="destructive" className="ml-1 h-4 px-1 text-[10px]">{nbRecords.length}</Badge>}
-          </TabsTrigger>
-          <TabsTrigger value="ratings"><TrendingUp className="h-3.5 w-3.5 mr-1" />Рейтинг</TabsTrigger>
-          <TabsTrigger value="results"><ScrollText className="h-3.5 w-3.5 mr-1" />Натиҷаҳо</TabsTrigger>
-          <TabsTrigger value="exams"><GraduationCap className="h-3.5 w-3.5 mr-1" />Имтиҳонҳо</TabsTrigger>
-          <TabsTrigger value="homework"><BookOpen className="h-3.5 w-3.5 mr-1" />Вазифа</TabsTrigger>
-          <TabsTrigger value="contract"><FileCheck className="h-3.5 w-3.5 mr-1" />Шартнома</TabsTrigger>
-          <TabsTrigger value="syllabus"><Library className="h-3.5 w-3.5 mr-1" />Силлабус</TabsTrigger>
-          <TabsTrigger value="info"><User className="h-3.5 w-3.5 mr-1" />Маълумот</TabsTrigger>
-          {dormApp && (
-            <TabsTrigger value="dorm"><Home className="h-3.5 w-3.5 mr-1" />Хобгоҳ</TabsTrigger>
-          )}
-        </TabsList>
-
-        {/* ── INFO ── */}
-        <TabsContent value="info">
-          <PremiumCard title="Маълумоти шахсӣ ва таҳсилотӣ" icon={User}>
-            <div className="space-y-6">
-              <div>
-                <p className="text-xs font-semibold text-muted-foreground uppercase mb-2">Шахсӣ</p>
-                <InfoRow label="Насаб, Ном, Отасм" value={`${profile?.last_name ?? ""} ${profile?.first_name ?? ""} ${profile?.middle_name ?? ""}`} />
-                <InfoRow label="Санаи таваллуд" value={student?.birth_date ?? undefined} />
-                <InfoRow label="Шаҳрвандӣ" value={student?.citizenship ?? undefined} />
-                <InfoRow label="Суроға" value={student?.address ?? undefined} />
-                <InfoRow label="Телефон" value={profile?.phone ?? undefined} />
-                <InfoRow label="Почта" value={profile?.email ?? undefined} />
-              </div>
-              <Separator />
-              <div>
-                <p className="text-xs font-semibold text-muted-foreground uppercase mb-2">Таҳсилотӣ</p>
-                <InfoRow label="Факулта" value={student?.faculty?.name_tg ?? undefined} />
-                <InfoRow label="Кафедра" value={student?.department?.name_tg ?? undefined} />
-                <InfoRow label="Гурӯҳ" value={student?.group ? `${student.group.name} (${student.group.code})` : undefined} />
-                <InfoRow label="Ихтисос" value={student?.specialty ?? undefined} />
-                <InfoRow label="Курс" value={student?.course ? `${student.course}-курс` : undefined} />
-                <InfoRow label="Шакли таҳсил" value={student?.study_form ? studyFormMap[student.study_form] : undefined} />
-                <InfoRow label="Дараҷаи таҳсил" value={student?.education_level ? educationLevelMap[student.education_level] : undefined} />
-                <InfoRow label="Соли қабул" value={student?.admission_year?.toString() ?? undefined} />
-                <InfoRow label="Соли хатм" value={student?.graduation_year?.toString() ?? undefined} />
-                <InfoRow label="Манбаи маблағгузорӣ" value={student?.funding_type === "budget" ? "Буҷет" : student?.funding_type === "contract" ? "Шартнома" : student?.funding_type ?? undefined} />
-              </div>
-            </div>
-          </PremiumCard>
-        </TabsContent>
-
-        {/* ── SCHEDULE ── */}
-        <TabsContent value="schedule">
-          <PremiumCard title="Ҷадвали дарсӣ" icon={CalendarClock}>
-            {schedule.length === 0 ? (
-              <p className="text-sm text-muted-foreground italic py-4 text-center">Ҷадвал нест</p>
-            ) : (
-              <div className="space-y-4">
-                {["mon","tue","wed","thu","fri","sat"].map(day => {
-                  const dayLessons = (schedule as any[]).filter(l => l.weekday === day);
-                    if (!dayLessons.length) return null;
-                    const dayNames: Record<string,string> = { mon:"Душанбе", tue:"Сешанбе", wed:"Чоршанбе", thu:"Панҷшанбе", fri:"Ҷумъа", sat:"Шанбе" };
-                    return (
-                      <div key={day}>
-                        <p className="text-xs font-bold uppercase text-muted-foreground mb-2">{dayNames[day]}</p>
-                        <div className="space-y-2">
-                          {dayLessons.sort((a:any,b:any) => (a.slot?.slot_number ?? 0) - (b.slot?.slot_number ?? 0)).map((l:any) => (
-                            <div key={l.id} className="flex items-center gap-3 p-3 rounded-md border">
-                              <div className="text-center shrink-0 w-14">
-                                <p className="text-xs font-bold">{l.slot?.start_time?.slice(0,5)}</p>
-                                <p className="text-xs text-muted-foreground">{l.slot?.end_time?.slice(0,5)}</p>
-                              </div>
-                              <div className="flex-1">
-                                <p className="font-medium text-sm">{l.subject?.name_tg}</p>
-                                <p className="text-xs text-muted-foreground">
-                                  {l.teacher?.last_name} {l.teacher?.first_name}
-                                  {l.classroom && ` • ${l.classroom.building}-${l.classroom.number}`}
-                                </p>
-                              </div>
-                              <Badge variant="outline" className="text-xs capitalize shrink-0">{l.lesson_kind}</Badge>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-          </PremiumCard>
-        </TabsContent>
-
-        {/* ── ATTENDANCE ── */}
-        <TabsContent value="attendance">
-          <PremiumCard title="Иштирок дар дарсҳо" icon={TrendingUp}>
+      {tab === "schedule" && (
+        <Panel title="Ҷадвали дарсӣ" icon={CalendarClock} accent="violet">
+          {schedule.length === 0 ? <EmptyBlock text="Ҷадвал нест" /> : (
             <div className="space-y-4">
-              <div className="flex items-center gap-4">
-                <div className="flex-1">
-                  <div className="flex justify-between text-sm mb-1">
-                    <span>Умумӣ иштирок</span>
-                    <span className="font-bold">{attendancePct}%</span>
-                  </div>
-                  <Progress value={attendancePct} className="h-3" />
-                </div>
-                <div className="text-right text-sm text-muted-foreground">
-                  {presentCount} / {totalLessons} дарс
-                </div>
-              </div>
-
-              <Separator />
-
-              <div className="grid grid-cols-3 gap-3 text-center text-sm">
-                <div className="p-3 rounded-lg bg-green-50 dark:bg-green-950">
-                  <p className="text-2xl font-bold text-green-700 dark:text-green-300">{presentCount}</p>
-                  <p className="text-muted-foreground">Иштирок</p>
-                </div>
-                <div className="p-3 rounded-lg bg-red-50 dark:bg-red-950">
-                  <p className="text-2xl font-bold text-red-700 dark:text-red-300">
-                    {attendance.filter(a => a.status === "absent").length}
-                  </p>
-                  <p className="text-muted-foreground">Ғоиб</p>
-                </div>
-                <div className="p-3 rounded-lg bg-yellow-50 dark:bg-yellow-950">
-                  <p className="text-2xl font-bold text-yellow-700 dark:text-yellow-300">
-                    {attendance.filter(a => a.status === "late").length}
-                  </p>
-                  <p className="text-muted-foreground">Дер омад</p>
-                </div>
-              </div>
-
-              {nbRecords.length > 0 && (
-                <div className="mt-4 p-3 rounded-lg border border-red-200 bg-red-50 dark:bg-red-950 dark:border-red-800">
-                  <div className="flex items-center gap-2 text-red-700 dark:text-red-300 font-medium mb-2">
-                    <AlertTriangle className="h-4 w-4" />
-                    НБ эълон шудааст ({nbRecords.length} фан)
-                  </div>
-                  {nbRecords.map(nb => (
-                    <div key={nb.id} className="flex justify-between items-start text-sm text-red-600 dark:text-red-400 py-1 border-t border-red-200/50 first:border-0">
-                      <span>• {nb.subject?.name_tg}</span>
-                      <span className="font-bold shrink-0 ml-2">{nb.absence_count}/{nb.total_lessons} ғоибӣ</span>
+              {["mon", "tue", "wed", "thu", "fri", "sat"].map(day => {
+                const dayLessons = schedule.filter(l => l.weekday === day);
+                if (!dayLessons.length) return null;
+                return (
+                  <div key={day}>
+                    <p className="text-[11px] font-black uppercase mb-2" style={{ color: "hsl(var(--muted-foreground))" }}>{WEEKDAY_LABEL[day] ?? day}</p>
+                    <div className="space-y-2">
+                      {dayLessons.sort((a, b) => (a.slot?.slot_number ?? 0) - (b.slot?.slot_number ?? 0)).map(l => (
+                        <div key={l.id} className="flex items-center gap-3 p-3 rounded-2xl" style={{ border: "1px solid hsl(var(--border))" }}>
+                          <div className="text-center w-14 flex-shrink-0"><p className="text-[11.5px] font-bold" style={{ color: "hsl(var(--foreground))" }}>{l.slot?.start_time?.slice(0, 5)}</p><p className="text-[10.5px]" style={{ color: "hsl(var(--muted-foreground))" }}>{l.slot?.end_time?.slice(0, 5)}</p></div>
+                          <div className="flex-1 min-w-0"><p className="text-[13px] font-semibold truncate" style={{ color: "hsl(var(--foreground))" }}>{l.subject?.name_tg}</p><p className="text-[11px] truncate" style={{ color: "hsl(var(--muted-foreground))" }}>{l.teacher?.last_name} {l.teacher?.first_name}{l.classroom && ` · ${l.classroom.building}-${l.classroom.number}`}</p></div>
+                          <Chip accent="violet">{l.lesson_kind}</Chip>
+                        </div>
+                      ))}
                     </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </Panel>
+      )}
+
+      {tab === "results" && (
+        <div className="space-y-5">
+          {resultsTrend.length >= 2 && (
+            <Panel title="Тамоюли балл аз рӯи семестрҳо" icon={TrendingUp} accent="blue">
+              <ResponsiveContainer width="100%" height={200}>
+                <LineChart data={resultsTrend} margin={{ left: -12, right: 16, top: 8, bottom: 4 }}>
+                  <CartesianGrid vertical={false} stroke="hsl(var(--border))" strokeDasharray="3 3" />
+                  <XAxis dataKey="label" tick={{ fontSize: 10.5, fill: "hsl(var(--muted-foreground))" }} axisLine={false} tickLine={false} />
+                  <YAxis domain={[0, 100]} tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} axisLine={false} tickLine={false} />
+                  <ChartTooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 12, fontSize: 12 }} formatter={(v: number) => [`${v}`, "Балли миёна"]} />
+                  <Line type="monotone" dataKey="avg" stroke="hsl(258 90% 66%)" strokeWidth={2} dot={{ r: 4, fill: "hsl(258 90% 66%)" }} activeDot={{ r: 6 }} />
+                </LineChart>
+              </ResponsiveContainer>
+            </Panel>
+          )}
+          <Panel title="Рейтинги семестрӣ" icon={TrendingUp} accent="cyan">
+            {ratings.length === 0 ? <EmptyBlock text="Рейтинг ворид нашудааст" /> : (
+              <div className="overflow-x-auto"><table className="w-full text-[12.5px]">
+                <thead><tr style={{ borderBottom: "1px solid hsl(var(--border))" }}>{["Фан", "R1", "R2"].map((h, i) => <th key={i} className="text-left py-2 text-[10.5px] uppercase" style={{ color: "hsl(var(--muted-foreground))" }}>{h}</th>)}</tr></thead>
+                <tbody>{Object.entries(ratings.reduce<Record<string, { name: string; R1?: number; R2?: number }>>((acc, r) => { const key = r.subject_id; if (!acc[key]) acc[key] = { name: r.subject?.name_tg ?? r.subject_id }; acc[key][r.kind as "R1" | "R2"] = r.score; return acc; }, {})).map(([id, row]) => (
+                  <tr key={id} style={{ borderBottom: "1px solid hsl(var(--border))" }}><td className="py-2 font-semibold" style={{ color: "hsl(var(--foreground))" }}>{row.name}</td>
+                    <td className="py-2">{row.R1 != null ? <Chip accent={row.R1 >= 60 ? "emerald" : "rose"}>{row.R1}</Chip> : "—"}</td>
+                    <td className="py-2">{row.R2 != null ? <Chip accent={row.R2 >= 60 ? "emerald" : "rose"}>{row.R2}</Chip> : "—"}</td>
+                  </tr>
+                ))}</tbody>
+              </table></div>
+            )}
+          </Panel>
+          <Panel title="Натиҷаҳои ниҳоӣ" icon={ScrollText} accent="emerald" actions={<span className="text-[11.5px]" style={{ color: "hsl(var(--muted-foreground))" }}>Миёна: <b style={{ color: "hsl(var(--foreground))" }}>{avgScore}</b></span>}>
+            {results.length === 0 ? <EmptyBlock text="Натиҷа нест" /> : (
+              <div className="overflow-x-auto"><table className="w-full text-[12.5px]">
+                <thead><tr style={{ borderBottom: "1px solid hsl(var(--border))" }}>{["Фан", "Ниҳоӣ", "Баҳо", "Ҳолат"].map((h, i) => <th key={i} className="text-left py-2 text-[10.5px] uppercase" style={{ color: "hsl(var(--muted-foreground))" }}>{h}</th>)}</tr></thead>
+                <tbody>{results.map(r => (
+                  <tr key={r.id} style={{ borderBottom: "1px solid hsl(var(--border))" }}>
+                    <td className="py-2 font-semibold" style={{ color: "hsl(var(--foreground))" }}>{r.subject?.name_tg}</td>
+                    <td className="py-2 font-bold" style={{ color: "hsl(var(--foreground))" }}>{r.final_score?.toFixed(1) ?? "—"}</td>
+                    <td className="py-2">{r.letter_grade ?? "—"}</td>
+                    <td className="py-2">{r.is_passed == null ? <Chip>Интизор</Chip> : r.is_passed ? <Chip accent="emerald">Гузашт</Chip> : <Chip accent="rose">Нагузашт</Chip>}</td>
+                  </tr>
+                ))}</tbody>
+              </table></div>
+            )}
+          </Panel>
+          <Panel title="Имтиҳонҳо" icon={FileCheck} accent="amber">
+            {exams.length === 0 ? <EmptyBlock text="Имтиҳон нест" /> : (
+              <div className="space-y-2">{exams.map(er => (
+                <div key={er.id} className="flex items-center justify-between p-3 rounded-2xl" style={{ background: "hsl(var(--muted)/0.5)" }}>
+                  <div><p className="text-[12.5px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>{er.exam?.subject?.name_tg}</p><p className="text-[11px]" style={{ color: "hsl(var(--muted-foreground))" }}>{er.exam?.session} · {er.exam?.exam_date ? new Date(er.exam.exam_date).toLocaleDateString("tg-TJ") : "—"}</p></div>
+                  {er.is_absent ? <Chip accent="rose">Ғоиб</Chip> : er.score != null ? <span className="text-[16px] font-black" style={{ color: "hsl(var(--foreground))" }}>{er.score}</span> : <Chip>Интизор</Chip>}
+                </div>
+              ))}</div>
+            )}
+          </Panel>
+        </div>
+      )}
+
+      {tab === "risk" && (
+        <div className="space-y-5">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <MiniStat label="Ҳузур" value={`${attendancePct}%`} accent={attendancePct >= 75 ? "emerald" : "rose"} icon={CalendarClock} />
+            <MiniStat label="Ҳозир" value={presentCount} accent="emerald" icon={UserCheck} />
+            <MiniStat label="Ғоиб" value={attendance.filter(a => a.status === "absent").length} accent="rose" icon={ShieldAlert} />
+            <MiniStat label="Дер" value={attendance.filter(a => a.status === "late").length} accent="amber" icon={CalendarClock} />
+          </div>
+          <Panel title="Балли хатари ҷорӣ" icon={ShieldAlert} accent={riskScore ? (RISK_ACCENT[riskScore.risk_level] ?? "slate") : "slate"}>
+            {!riskScore ? <EmptyBlock text="Барои семестри ҷорӣ ҳанӯз ҳисоб нашудааст" /> : (
+              <>
+                <div className="flex items-center gap-4 mb-3">
+                  <span className="text-[28px] font-black" style={{ color: "hsl(var(--foreground))" }}>{riskScore.composite_score}</span>
+                  <Chip accent={RISK_ACCENT[riskScore.risk_level] ?? "slate"}>{RISK_LABEL[riskScore.risk_level] ?? riskScore.risk_level}</Chip>
+                </div>
+                <div className="grid grid-cols-3 gap-3">
+                  {[{ l: "Ҳузур", v: riskScore.attendance_score }, { l: "Рейтинг", v: riskScore.rating_score }, { l: "Имтиҳон", v: riskScore.exam_score_val }].map((x, i) => (
+                    <div key={i}><p className="text-[10.5px] mb-1" style={{ color: "hsl(var(--muted-foreground))" }}>{x.l}</p><MiniBar pct={x.v} accent={x.v >= 60 ? "emerald" : "rose"} /></div>
                   ))}
                 </div>
-              )}
-            </div>
-          </PremiumCard>
-        </TabsContent>
-
-        {/* ── RATINGS ── */}
-        <TabsContent value="ratings">
-          <PremiumCard title="Рейтинги семестрӣ" icon={Star}>
-            {ratings.length === 0 ? (
-              <p className="text-sm text-muted-foreground italic py-4 text-center">Рейтинг ворид нашудааст</p>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b text-muted-foreground text-xs uppercase">
-                      <th className="text-left py-2">Фан</th>
-                      <th className="text-center py-2">R1</th>
-                      <th className="text-center py-2">R2</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {Object.entries(
-                      ratings.reduce<Record<string, { name: string; R1?: number; R2?: number }>>((acc, r) => {
-                        const key = r.subject_id;
-                        if (!acc[key]) acc[key] = { name: r.subject?.name_tg ?? r.subject_id };
-                        acc[key][r.kind] = r.score;
-                        return acc;
-                      }, {})
-                    ).map(([subId, row]) => (
-                        <tr key={subId} className="border-b last:border-0 hover:bg-muted/30">
-                          <td className="py-2 font-medium">{row.name}</td>
-                          <td className="py-2 text-center">
-                            {row.R1 !== undefined ? (
-                              <Badge variant={row.R1 >= 60 ? "default" : "destructive"} className="text-xs">
-                                {row.R1}
-                              </Badge>
-                            ) : <span className="text-muted-foreground">—</span>}
-                          </td>
-                          <td className="py-2 text-center">
-                            {row.R2 !== undefined ? (
-                              <Badge variant={row.R2 >= 60 ? "default" : "destructive"} className="text-xs">
-                                {row.R2}
-                              </Badge>
-                            ) : <span className="text-muted-foreground">—</span>}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+              </>
+            )}
+          </Panel>
+          {nbRecords.length > 0 && (
+            <Panel title={`НБ эълоншуда (${nbRecords.length} фан)`} icon={ShieldAlert} accent="rose">
+              <div className="space-y-2">{nbRecords.map(nb => (
+                <div key={nb.id} className="flex items-center justify-between p-3 rounded-2xl" style={{ background: "hsl(0 84% 60% / 0.06)" }}>
+                  <span className="text-[12.5px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>{nb.subject?.name_tg}</span>
+                  <span className="text-[11.5px] font-bold" style={{ color: "hsl(0 84% 60%)" }}>{nb.absence_count}/{nb.total_lessons} ғоибӣ</span>
                 </div>
-              )}
-          </PremiumCard>
-        </TabsContent>
+              ))}</div>
+            </Panel>
+          )}
+          <Panel title="Ҳушдорҳои хатар" icon={ShieldAlert} accent="amber">
+            {riskAlerts.length === 0 ? <EmptyBlock text="Ҳушдор нест" /> : (
+              <div className="space-y-2">{riskAlerts.map(a => (
+                <div key={a.id} className="flex items-center justify-between p-3 rounded-2xl" style={{ background: "hsl(var(--muted)/0.5)" }}>
+                  <div><p className="text-[12.5px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>{a.reason}</p><p className="text-[10.5px]" style={{ color: "hsl(var(--muted-foreground))" }}>{new Date(a.created_at).toLocaleDateString("tg-TJ")}</p></div>
+                  <Chip accent={a.is_resolved ? "emerald" : RISK_ACCENT[a.risk_level] ?? "amber"}>{a.is_resolved ? "Ҳал шуд" : RISK_LABEL[a.risk_level] ?? a.risk_level}</Chip>
+                </div>
+              ))}</div>
+            )}
+          </Panel>
+        </div>
+      )}
 
-        {/* ── EXAMS ── */}
-        <TabsContent value="exams">
-          <PremiumCard title="Имтиҳонҳо" icon={GraduationCap}>
-            {exams.length === 0 ? (
-              <p className="text-sm text-muted-foreground italic py-4 text-center">Имтиҳон нест</p>
-            ) : (
-              <div className="space-y-2">
-                {exams.map(er => (
-                  <div key={er.id} className="flex items-center justify-between p-3 rounded-md border">
-                    <div>
-                      <p className="font-medium text-sm">{er.exam?.subject?.name_tg}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {er.exam?.session} • {er.exam?.exam_date ? new Date(er.exam.exam_date).toLocaleDateString("tg-TJ") : "—"}
-                      </p>
-                    </div>
-                    <div className="text-right">
-                      {er.is_absent ? (
-                        <Badge variant="destructive">Ғоиб</Badge>
-                      ) : er.score !== null && er.score !== undefined ? (
-                        <Badge className="text-lg font-bold px-3 py-1">{er.score}</Badge>
-                      ) : (
-                        <Badge variant="secondary">Интизор</Badge>
-                      )}
+      {tab === "study" && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <Panel title="Вазифаҳои хонагӣ" icon={BookOpen} accent="blue">
+            {homework.length === 0 ? <EmptyBlock text="Вазифа нест" /> : (
+              <div className="space-y-2">{homework.map(hw => {
+                const mySub = hw.submissions?.[0];
+                return (
+                  <div key={hw.id} className="p-3 rounded-2xl" style={{ background: "hsl(var(--muted)/0.5)" }}>
+                    <div className="flex items-start justify-between gap-2">
+                      <div><p className="text-[12.5px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>{hw.title}</p><p className="text-[11px]" style={{ color: "hsl(var(--muted-foreground))" }}>{hw.subject?.name_tg}</p></div>
+                      {mySub ? <Chip accent={mySub.status === "graded" ? "emerald" : "amber"}>{mySub.status === "graded" ? `${mySub.score}/${hw.max_score}` : "Фиристода"}</Chip> : <Chip accent="rose">Нафиристода</Chip>}
                     </div>
                   </div>
-                ))}
-              </div>
+                );
+              })}</div>
             )}
-          </PremiumCard>
-        </TabsContent>
-
-        {/* ── FINAL RESULTS ── */}
-        <TabsContent value="results">
-          <PremiumCard title="Натиҷаҳои ниҳоӣ" icon={ScrollText}>
-            <div className="flex items-center justify-between mb-4">
-              <div className="text-sm text-muted-foreground">
-                Миёна: <span className="font-bold text-foreground">{avgScore}</span>
-              </div>
-            </div>
-            {results.length === 0 ? (
-              <p className="text-sm text-muted-foreground italic py-4 text-center">Натиҷа нест</p>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b text-muted-foreground text-xs uppercase">
-                      <th className="text-left py-2">Фан</th>
-                      <th className="text-center py-2">R1</th>
-                      <th className="text-center py-2">R2</th>
-                      <th className="text-center py-2">Имт.</th>
-                      <th className="text-center py-2">Ниҳоӣ</th>
-                      <th className="text-center py-2">Баҳо</th>
-                      <th className="text-center py-2">Ҳолат</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {results.map(r => (
-                      <tr key={r.id} className="border-b last:border-0 hover:bg-muted/30">
-                        <td className="py-2 font-medium">{r.subject?.name_tg}</td>
-                        <td className="py-2 text-center text-muted-foreground">{r.r1_score ?? "—"}</td>
-                        <td className="py-2 text-center text-muted-foreground">{r.r2_score ?? "—"}</td>
-                        <td className="py-2 text-center text-muted-foreground">{r.exam_score ?? "—"}</td>
-                        <td className="py-2 text-center font-bold">{r.final_score?.toFixed(1) ?? "—"}</td>
-                        <td className="py-2 text-center">
-                          {r.letter_grade ? (
-                            <span className={`inline-block px-2 py-0.5 rounded text-xs font-bold ${gradeColor[r.letter_grade] ?? ""}`}>
-                              {r.letter_grade} ({r.final_score})
-                            </span>
-                          ) : "—"}
-                        </td>
-                        <td className="py-2 text-center">
-                          {r.is_passed === null || r.is_passed === undefined ? (
-                            <Badge variant="secondary" className="text-xs">Интизор</Badge>
-                          ) : r.is_passed ? (
-                            <Badge className="text-xs bg-green-600">Гузашт</Badge>
-                          ) : (
-                            <Badge variant="destructive" className="text-xs">Нагузашт</Badge>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </PremiumCard>
-        </TabsContent>
-
-        {/* ── HOMEWORK ── */}
-        <TabsContent value="homework">
-          <PremiumCard title="Вазифаҳои хонагӣ" icon={BookOpen}>
-            {homework.length === 0 ? (
-              <p className="text-sm text-muted-foreground italic py-4 text-center">Вазифа нест</p>
-            ) : (
-              <div className="space-y-3">
-                {homework.map(hw => {
-                  const mySub = hw.submissions?.[0];
-                  const isLate = mySub && new Date(mySub.submitted_at) > new Date(hw.due_date);
-                  return (
-                    <div key={hw.id} className="p-3 rounded-md border space-y-1">
-                      <div className="flex items-start justify-between">
-                        <div>
-                          <p className="font-medium text-sm">{hw.title}</p>
-                          <p className="text-xs text-muted-foreground">{hw.subject?.name_tg}</p>
-                        </div>
-                        <div className="text-right shrink-0">
-                          {mySub ? (
-                            <Badge variant={mySub.status === "graded" ? "default" : isLate ? "destructive" : "secondary"} className="text-xs">
-                              {mySub.status === "graded" ? `${mySub.score} / ${hw.max_score}` : isLate ? "Дер" : "Фиристода"}
-                            </Badge>
-                          ) : (
-                            <Badge variant="outline" className="text-xs">Нафиристода</Badge>
-                          )}
-                        </div>
-                      </div>
-                      <p className="text-xs text-muted-foreground">
-                        Мӯҳлат: {new Date(hw.due_date).toLocaleDateString("tg-TJ")}
-                      </p>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </PremiumCard>
-        </TabsContent>
-
-        {/* ── SYLLABUS ── */}
-        <TabsContent value="syllabus">
-          <PremiumCard title="Силлабусҳо" icon={Library}>
-            {syllabi.length === 0 ? (
-              <p className="text-sm text-muted-foreground italic py-4 text-center">Силлабус нест</p>
-            ) : (
-              <div className="space-y-3">
-                {(syllabi as any[]).map(s => (
-                  <div key={s.id} className="p-3 rounded-md border flex items-center justify-between">
-                    <div>
-                      <p className="font-medium text-sm">{s.title}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {s.subject?.name_tg} • {s.teacher?.last_name} {s.teacher?.first_name}
-                      </p>
-                    </div>
-                    <Badge className="text-xs bg-green-600">Тасдиқ шуд</Badge>
-                  </div>
-                ))}
-              </div>
-            )}
-          </PremiumCard>
-        </TabsContent>
-
-        {/* ── CONTRACT ── */}
-        <TabsContent value="contract">
-          <PremiumCard title="Шартномаи таҳсил" icon={FileCheck}>
-            {!contract ? (
-              <div className="py-8 text-center space-y-2">
-                <FileCheck className="h-10 w-10 mx-auto text-muted-foreground" />
-                <p className="text-sm text-muted-foreground">Шартнома ирсол нашудааст</p>
-              </div>
-            ) : (
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-muted-foreground">Ҳолат</span>
-                  <Badge variant={contractStatusLabel[contract.status]?.variant ?? "secondary"}>
-                    {contractStatusLabel[contract.status]?.label ?? contract.status}
-                  </Badge>
+          </Panel>
+          <Panel title="Силлабусҳо" icon={Library} accent="cyan">
+            {syllabi.length === 0 ? <EmptyBlock text="Силлабус нест" /> : (
+              <div className="space-y-2">{syllabi.map(s => (
+                <div key={s.id} className="flex items-center justify-between p-3 rounded-2xl" style={{ background: "hsl(var(--muted)/0.5)" }}>
+                  <div><p className="text-[12.5px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>{s.title}</p><p className="text-[11px]" style={{ color: "hsl(var(--muted-foreground))" }}>{s.subject?.name_tg} · {s.teacher?.last_name} {s.teacher?.first_name}</p></div>
+                  <Chip accent="emerald">Тасдиқ шуд</Chip>
                 </div>
-                <Separator />
-                <InfoRow label="Рақами шартнома" value={contract.contract_number} />
-                <InfoRow label="Санаи шартнома" value={contract.contract_date} />
-                <InfoRow label="Маблағ" value={contract.amount ? `${contract.amount} ${contract.currency}` : undefined} />
+              ))}</div>
+            )}
+          </Panel>
+        </div>
+      )}
 
-                {contract.history && contract.history.length > 0 && (
-                  <>
-                    <Separator />
-                    <p className="text-xs font-semibold text-muted-foreground uppercase">Таърихи ҳолат</p>
-                    <div className="space-y-2">
-                      {contract.history.map((h: any) => (
-                        <div key={h.id} className="flex items-center gap-2 text-sm">
-                          <Badge variant="outline" className="text-xs">{contractStatusLabel[h.from_status ?? ""]?.label ?? h.from_status ?? "—"}</Badge>
-                          <span className="text-muted-foreground">→</span>
-                          <Badge className="text-xs">{contractStatusLabel[h.to_status]?.label ?? h.to_status}</Badge>
-                          <span className="text-xs text-muted-foreground ml-auto">
-                            {new Date(h.created_at).toLocaleDateString("tg-TJ")}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  </>
-                )}
+      {tab === "finance" && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <Panel title="Шартномаи таҳсил" icon={FileCheck} accent="emerald">
+            {!contract ? <EmptyBlock text="Шартнома ирсол нашудааст" /> : (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between"><span className="text-[12px]" style={{ color: "hsl(var(--muted-foreground))" }}>Ҳолат</span><Chip accent={contract.status === "verified" ? "emerald" : contract.status === "rejected" ? "rose" : "amber"}>{contract.status}</Chip></div>
+                {contract.contract_number && <div className="flex items-center justify-between text-[12.5px]"><span style={{ color: "hsl(var(--muted-foreground))" }}>Рақам</span><span className="font-semibold" style={{ color: "hsl(var(--foreground))" }}>{contract.contract_number}</span></div>}
+                {contract.amount && <div className="flex items-center justify-between text-[12.5px]"><span style={{ color: "hsl(var(--muted-foreground))" }}>Маблағ</span><span className="font-semibold" style={{ color: "hsl(var(--foreground))" }}>{contract.amount} {contract.currency}</span></div>}
               </div>
             )}
-          </PremiumCard>
-        </TabsContent>
-
-        {/* ── DORM ── */}
-        {dormApp && (
-          <TabsContent value="dorm">
-            <PremiumCard title="Дархости хобгоҳ" icon={Home}>
+          </Panel>
+          <Panel title="Хобгоҳ" icon={Home} accent="violet">
+            {!dormApp ? <EmptyBlock text="Дархост нест" /> : (
               <div className="space-y-3">
-                <InfoRow label="Ҳолат" value={dormApp.status} />
-                <InfoRow label="Санаи дархост" value={dormApp.created_at ? new Date(dormApp.created_at).toLocaleDateString("tg-TJ") : undefined} />
+                <div className="flex items-center justify-between"><span className="text-[12px]" style={{ color: "hsl(var(--muted-foreground))" }}>Ҳолат</span><Chip accent="blue">{dormApp.status}</Chip></div>
+                <div className="flex items-center justify-between text-[12.5px]"><span style={{ color: "hsl(var(--muted-foreground))" }}>Сана</span><span className="font-semibold" style={{ color: "hsl(var(--foreground))" }}>{dormApp.created_at ? new Date(dormApp.created_at).toLocaleDateString("tg-TJ") : "—"}</span></div>
               </div>
-            </PremiumCard>
-          </TabsContent>
-        )}
-      </Tabs>
+            )}
+          </Panel>
+        </div>
+      )}
+
+      {tab === "documents" && (
+        <Panel title="Ҳуҷҷатҳо" icon={FolderOpen} accent="slate">
+          {targetUserId && <PersonDocuments userId={targetUserId} canEdit={canEdit || !isViewingOther} />}
+        </Panel>
+      )}
+
+      {tab === "activity" && (
+        <Panel title="Фаъолияти охирин" icon={Activity} accent="rose">
+          {targetUserId && <ActivityFeed actorId={targetUserId} />}
+        </Panel>
+      )}
+      </div>
+
+      <PrintView
+        role="student" photoUrl={profile.avatar_url} firstName={profile.first_name} lastName={profile.last_name}
+        headline={headline} idText={student?.student_id_number ?? profile.email ?? ""} badges={badgeTexts}
+        qrPayload={`SMARTUMS|STUDENT|${student?.student_id_number ?? fullName}`}
+        infoRows={[
+          { label: "Email", value: profile.email ?? "" }, { label: "Телефон", value: profile.phone ?? "" },
+          { label: "Факултет", value: student?.faculty?.name_tg ?? "" }, { label: "Гурӯҳ", value: student?.group?.name ?? "" },
+          { label: "GPA", value: student?.gpa?.toFixed(2) ?? "0.00" }, { label: "Ҳузур", value: `${attendancePct}%` },
+        ]}
+        sections={[
+          { title: "Натиҷаҳои ниҳоӣ", columns: [{ key: "subject", label: "Фан" }, { key: "score", label: "Балл" }, { key: "grade", label: "Баҳо" }], rows: results.map(r => ({ subject: r.subject?.name_tg ?? "—", score: r.final_score?.toFixed(1) ?? "—", grade: r.letter_grade ?? "—" })) },
+          { title: "Таърихи академӣ", columns: [{ key: "date", label: "Сана" }, { key: "title", label: "Рӯйдод" }], rows: timeline.map(t => ({ date: t.date, title: t.title })) },
+        ]}
+      />
+
+      <Dialog open={editOpen} onOpenChange={setEditOpen}>
+        <DialogContent className="rounded-2xl">
+          <DialogHeader><DialogTitle className="flex items-center gap-2"><Edit2 className="h-4 w-4" />Таҳрири маълумоти тамос</DialogTitle></DialogHeader>
+          <div className="space-y-3">
+            <div><Label className="text-xs">Телефон</Label><Input className="h-9 mt-1" value={editForm.phone} onChange={e => setEditForm(p => ({ ...p, phone: e.target.value }))} /></div>
+            <div><Label className="text-xs">Суроға</Label><Input className="h-9 mt-1" value={editForm.address} onChange={e => setEditForm(p => ({ ...p, address: e.target.value }))} /></div>
+            <div><Label className="text-xs">Қайдҳо</Label><Textarea className="mt-1" rows={3} value={editForm.notes} onChange={e => setEditForm(p => ({ ...p, notes: e.target.value }))} /></div>
+          </div>
+          <DialogFooter><Button variant="outline" onClick={() => setEditOpen(false)}>Бекор</Button>
+            <Button disabled={saveEdit.isPending} onClick={() => saveEdit.mutate()}>{saveEdit.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Захира"}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

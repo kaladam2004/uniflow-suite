@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -66,6 +66,10 @@ const GEN_PHASES: { key: GenPhase; label: string; sub: string }[] = [
 export default function TeacherQuizBuilderPage() {
   const { user }  = useAuth();
   const navigate  = useNavigate();
+  const location  = useLocation();
+  // Shared with /test-center/ai-builder and /test-center/quizzes/:id/edit
+  // (test_center_admin) — keep post-save navigation within the current prefix.
+  const basePath  = location.pathname.startsWith("/test-center") ? "/test-center" : "/teacher";
   const { id: editId } = useParams<{ id?: string }>();
   const isEdit    = !!editId;
   const fileRef   = useRef<HTMLInputElement>(null);
@@ -196,7 +200,7 @@ export default function TeacherQuizBuilderPage() {
         }).eq("id", editId);
         if (error) throw error;
         toast.success("Тест бомуваффақият навсозӣ шуд");
-        navigate(`/teacher/quizzes/${editId}`);
+        navigate(`${basePath}/quizzes/${editId}`);
       } catch (e: any) {
         toast.error(e.message ?? "Хатолик");
       } finally {
@@ -403,7 +407,7 @@ export default function TeacherQuizBuilderPage() {
                   <span className="text-sm font-black text-emerald-700">{genCount} савол тавлид шуд!</span>
                 </div>
                 <Button
-                  onClick={() => navigate(`/teacher/quizzes/${genId}`)}
+                  onClick={() => navigate(`${basePath}/quizzes/${genId}`)}
                   className="w-full h-14 rounded-xl font-black gap-2 bg-emerald-600 hover:bg-emerald-700 text-white text-base"
                 >
                   <ArrowRight className="h-5 w-5" /> Тестро дидан
@@ -423,7 +427,7 @@ export default function TeacherQuizBuilderPage() {
                 </Button>
                 {genId && (
                   <Button
-                    onClick={() => navigate(`/teacher/quizzes/${genId}`)}
+                    onClick={() => navigate(`${basePath}/quizzes/${genId}`)}
                     className="flex-1 h-12 rounded-xl font-bold bg-slate-800 text-white"
                   >
                     Тестро дидан
@@ -953,7 +957,7 @@ export default function TeacherQuizBuilderPage() {
         <div className="flex justify-between pt-2">
           <Button
             variant="outline"
-            onClick={() => navigate(`/teacher/quizzes/${editId}`)}
+            onClick={() => navigate(`${basePath}/quizzes/${editId}`)}
             className="h-14 px-6 rounded-xl font-bold gap-2 border-slate-200"
           >
             Бекор кардан

@@ -20,6 +20,7 @@ import {
   Layers, Info, ChevronRight, BarChart2, TrendingUp, Filter, X, Plus, Loader2
 } from "lucide-react";
 import { toast } from "sonner";
+import { logAudit } from "@/lib/auditLog";
 import { PaymentDialog } from "@/components/finance/PaymentDialog";
 import { CheckUploadDialog } from "@/components/finance/CheckUploadDialog";
 import { CheckApprovalDialog } from "@/components/finance/CheckApprovalDialog";
@@ -77,15 +78,13 @@ function Donut({ pct: p, size = 72, stroke = 7 }: { pct: number; size?: number; 
   );
 }
 
-/* ══════════════════════════════════════════════════════════════════════ */
-export default function ContractsPage() {
-  const { user, hasAnyRole } = useAuth();
-  const qc    = useQueryClient();
-  const db    = supabase as any;
-  const canManage = hasAnyRole(["super_admin", "rector", "dean", "vice_dean", "registrar"]);
-  const isStudent  = hasAnyRole(["student"]);
-
-  /* ── Shared: academic year ── */
+/**
+ * useContractsData — манбаи ягонаи маълумот барои ҳарду системаи шартнома:
+ * Financial Control Center-и Super Admin (пурра, бо ҳуқуқи навишт) ва
+ * Executive Read-Only Contract Center-и Ректор (танҳо мушоҳида). Ҳарду
+ * ин як query-ро истифода мебаранд — на нусхаи алоҳида.
+ */
+export function useContractsData(enabled: boolean = true) {
   const { data: currentYear } = useQuery({
     queryKey: ["current-year"],
     queryFn: async () => {
@@ -94,10 +93,9 @@ export default function ContractsPage() {
     },
   });
 
-  /* ── Manager: all contracts ── */
   const { data: contracts = [], isLoading, refetch } = useQuery({
     queryKey: ["contracts", currentYear?.id],
-    enabled: canManage && !!currentYear,
+    enabled: enabled && !!currentYear,
     queryFn: async () => {
       const { data } = await supabase
         .from("student_contracts")
@@ -108,6 +106,19 @@ export default function ContractsPage() {
       return data ?? [];
     },
   });
+
+  return { currentYear, contracts, isLoading, refetch };
+}
+
+/* ══════════════════════════════════════════════════════════════════════ */
+export default function ContractsPage() {
+  const { user, hasAnyRole } = useAuth();
+  const qc    = useQueryClient();
+  const db    = supabase as any;
+  const canManage = hasAnyRole(["super_admin", "rector", "dean", "vice_dean", "registrar"]);
+  const isStudent  = hasAnyRole(["student"]);
+
+  const { currentYear, contracts, isLoading, refetch } = useContractsData(canManage);
 
   /* ── Manager: pending checks ── */
   const { data: checkSubmissions = [] } = useQuery({
@@ -148,6 +159,7 @@ export default function ContractsPage() {
     mutationFn: async ({ id, status, notes }: { id: string; status: string; notes: string }) => {
       const { error } = await supabase.from("student_contracts").update({ status: status as any, notes: notes || null }).eq("id", id);
       if (error) throw error;
+      await logAudit({ action: "contract.status_updated", resource_type: "student_contracts", resource_id: id, details: { status, notes }, user_id: user?.id });
     },
     onSuccess: () => { qc.invalidateQueries({ queryKey: ["contracts"] }); toast.success("Ҳолат навсозӣ шуд"); setReviewDialog(null); setReviewNote(""); },
     onError: () => toast.error("Хатогӣ ҳангоми навсозӣ"),
@@ -343,10 +355,12 @@ function StudentPortal({ myContract, myCheckSubmissions, onUploadCheck, checkUpl
    ══════════════════════════════════════════════════════════════════════ */
 type Tab = "dashboard" | "contracts" | "checks";
 
-function ManagerCenter({ contracts, checkSubmissions, isLoading, currentYear, canManage,
+export function ManagerCenter({ contracts, checkSubmissions = [], isLoading, currentYear, canManage,
   onReview, onPayment, onCheckApproval, reviewDialog, setReviewDialog, newStatus, setNewStatus,
   reviewNote, setReviewNote, updateStatus, paymentDialogContract, setPaymentDialogContract,
-  checkApprovalDialog, setCheckApprovalDialog, qc, onRefresh }: any) {
+  checkApprovalDialog, setCheckApprovalDialog, qc, onRefresh,
+  readOnly = false, title = "Financial Control Center", subtitle,
+  showChecksTab = true, showAI = true, viewActionLabel = "Баррасӣ" }: any) {
 
   const [tab, setTab]               = useState<Tab>("dashboard");
   const [search, setSearch]         = useState("");
@@ -436,7 +450,7 @@ function ManagerCenter({ contracts, checkSubmissions, isLoading, currentYear, ca
   const TABS: { id: Tab; label: string; badge?: number }[] = [
     { id: "dashboard", label: "Панели иҷроия" },
     { id: "contracts", label: "Шартномаҳо", badge: kpi.total },
-    { id: "checks",    label: "Чекҳо",      badge: checkSubmissions.length || undefined },
+    ...(showChecksTab ? [{ id: "checks" as Tab, label: "Чекҳо", badge: checkSubmissions.length || undefined }] : []),
   ];
 
   return (
@@ -445,8 +459,8 @@ function ManagerCenter({ contracts, checkSubmissions, isLoading, currentYear, ca
       {/* ── Header ── */}
       <div className="flex-shrink-0 px-4 md:px-8 pt-5 pb-0 flex items-start justify-between gap-4 flex-wrap" style={{ borderBottom: "1px solid hsl(var(--border))", backgroundColor: "hsl(var(--card))" }}>
         <div className="pb-4">
-          <p className="text-[10px] font-black uppercase tracking-[0.2em] mb-1" style={{ color: "hsl(var(--muted-foreground))" }}>{currentYear?.name ?? "Соли таҳсил"} · Идоракунии молия</p>
-          <h1 className="text-[24px] font-black leading-tight" style={{ color: "hsl(var(--foreground))" }}>Financial Control Center</h1>
+          <p className="text-[10px] font-black uppercase tracking-[0.2em] mb-1" style={{ color: "hsl(var(--muted-foreground))" }}>{subtitle ?? `${currentYear?.name ?? "Соли таҳсил"} · Идоракунии молия`}</p>
+          <h1 className="text-[24px] font-black leading-tight" style={{ color: "hsl(var(--foreground))" }}>{title}</h1>
         </div>
         <div className="flex items-center gap-2 pb-4">
           <button onClick={() => onRefresh()} className="h-8 w-8 flex items-center justify-center rounded-xl hover:bg-muted transition-colors" style={{ border: "1px solid hsl(var(--border))", color: "hsl(var(--muted-foreground))" }}>
@@ -502,31 +516,33 @@ function ManagerCenter({ contracts, checkSubmissions, isLoading, currentYear, ca
           <div className="px-4 md:px-8 py-6 space-y-6">
 
             {/* AI Insights */}
-            <div className="rounded-2xl p-5 relative overflow-hidden" style={{ background: "linear-gradient(135deg, hsl(221 83% 20%) 0%, hsl(262 83% 25%) 100%)" }}>
-              <div className="absolute inset-0 opacity-5" style={{ backgroundImage: "radial-gradient(circle at 80% 50%, white 1px, transparent 1px)", backgroundSize: "24px 24px" }} />
-              <div className="relative flex items-start gap-4">
-                <div style={{ width: 40, height: 40, borderRadius: 14, background: "rgba(255,255,255,0.15)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-                  <Zap style={{ width: 18, height: 18, color: "white" }} />
-                </div>
-                <div>
-                  <p style={{ fontSize: 10, fontWeight: 800, color: "rgba(255,255,255,0.6)", textTransform: "uppercase", letterSpacing: "0.15em", marginBottom: 6 }}>AI Таҳлили молиявӣ</p>
-                  <div className="space-y-2">
-                    {aiInsights.map((ins, i) => (
-                      <div key={i} className="flex items-start gap-2">
-                        <div style={{ width: 5, height: 5, borderRadius: "50%", background: i === 0 ? "hsl(142 71% 60%)" : "rgba(255,255,255,0.4)", marginTop: 5, flexShrink: 0 }} />
-                        <p style={{ fontSize: 12.5, color: "rgba(255,255,255,0.9)", fontWeight: 600 }}>{ins}</p>
-                      </div>
-                    ))}
+            {showAI && (
+              <div className="rounded-2xl p-5 relative overflow-hidden" style={{ background: "linear-gradient(135deg, hsl(221 83% 20%) 0%, hsl(262 83% 25%) 100%)" }}>
+                <div className="absolute inset-0 opacity-5" style={{ backgroundImage: "radial-gradient(circle at 80% 50%, white 1px, transparent 1px)", backgroundSize: "24px 24px" }} />
+                <div className="relative flex items-start gap-4">
+                  <div style={{ width: 40, height: 40, borderRadius: 14, background: "rgba(255,255,255,0.15)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                    <Zap style={{ width: 18, height: 18, color: "white" }} />
+                  </div>
+                  <div>
+                    <p style={{ fontSize: 10, fontWeight: 800, color: "rgba(255,255,255,0.6)", textTransform: "uppercase", letterSpacing: "0.15em", marginBottom: 6 }}>AI Таҳлили молиявӣ</p>
+                    <div className="space-y-2">
+                      {aiInsights.map((ins, i) => (
+                        <div key={i} className="flex items-start gap-2">
+                          <div style={{ width: 5, height: 5, borderRadius: "50%", background: i === 0 ? "hsl(142 71% 60%)" : "rgba(255,255,255,0.4)", marginTop: 5, flexShrink: 0 }} />
+                          <p style={{ fontSize: 12.5, color: "rgba(255,255,255,0.9)", fontWeight: 600 }}>{ins}</p>
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
+            )}
 
             {/* Quick actions */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               {[
                 { icon: Download,   label: "Экспорт ҳама",       action: () => exportExcel(contracts), color: "hsl(221 83% 53%)" },
-                { icon: ReceiptText, label: `Чекҳо (${checkSubmissions.length})`, action: () => setTab("checks"), color: "hsl(0 84% 42%)" },
+                ...(showChecksTab ? [{ icon: ReceiptText, label: `Чекҳо (${checkSubmissions.length})`, action: () => setTab("checks"), color: "hsl(0 84% 42%)" }] : []),
                 { icon: Filter,     label: "Хатари баланд",      action: () => { setTab("contracts"); setRiskFilter("Баланд"); }, color: "hsl(38 92% 32%)" },
                 { icon: RefreshCw,  label: "Навсозии маълумот",  action: () => onRefresh(), color: "hsl(262 83% 46%)" },
               ].map((a, i) => (
@@ -674,7 +690,7 @@ function ManagerCenter({ contracts, checkSubmissions, isLoading, currentYear, ca
                   <Bell style={{ width: 13, height: 13, color: "hsl(38 92% 44%)" }} />
                   <p style={{ fontSize: 12, fontWeight: 800, color: "hsl(var(--foreground))" }}>Огоҳиномаҳо ва ҳушдорҳо</p>
                 </div>
-                <div style={{ background: "hsl(var(--background))" }} className="divide-y" style={{ background: "hsl(var(--background))", borderColor: "hsl(var(--border) / 0.4)" }}>
+                <div className="divide-y" style={{ background: "hsl(var(--background))", borderColor: "hsl(var(--border) / 0.4)" }}>
                   {[
                     kpi.balance > 0 && { icon: AlertCircle, color: "hsl(0 84% 42%)", bg: "hsl(0 84% 52% / 0.1)", text: `Умумии бақия: ${fmtN(kpi.balance)} ${kpi.cur}`, sub: "Ниёз ба ҷамъоварӣ" },
                     kpi.submitted > 0 && { icon: Clock, color: "hsl(221 83% 53%)", bg: "hsl(221 83% 53% / 0.1)", text: `${kpi.submitted} шартнома дар баррасӣ`, sub: "Тасдиқ интизорист" },
@@ -860,7 +876,7 @@ function ManagerCenter({ contracts, checkSubmissions, isLoading, currentYear, ca
                           {/* Баррасӣ: icon-only compact */}
                           <button
                             onClick={() => onReview(c)}
-                            title="Баррасӣ"
+                            title={viewActionLabel}
                             style={{
                               display: "inline-flex", alignItems: "center", justifyContent: "center",
                               height: 26, width: 26, borderRadius: 6, flexShrink: 0,
@@ -883,7 +899,7 @@ function ManagerCenter({ contracts, checkSubmissions, isLoading, currentYear, ca
                             <Eye style={{ width: 11, height: 11 }} />
                           </button>
                           {/* Пардохт: solid primary */}
-                          {canManage && (
+                          {canManage && !readOnly && (
                             <button
                               onClick={() => onPayment(c)}
                               title="Пардохт"
@@ -959,6 +975,8 @@ function ManagerCenter({ contracts, checkSubmissions, isLoading, currentYear, ca
         )}
       </div>
 
+      {/* Дар Read-Only Contract Center ин диалогҳои навишт ҳеҷ гоҳ рендер намешаванд */}
+      {!readOnly && <>
       {/* Review dialog */}
       <Dialog open={!!reviewDialog} onOpenChange={() => setReviewDialog(null)}>
         <DialogContent className="[&>button]:hidden p-0 overflow-hidden" style={{ maxWidth: 420, borderRadius: 16, border: "1px solid hsl(var(--border))" }}>
@@ -1077,6 +1095,7 @@ function ManagerCenter({ contracts, checkSubmissions, isLoading, currentYear, ca
 
       <PaymentDialog contract={paymentDialogContract} open={!!paymentDialogContract} onOpenChange={(o: boolean) => !o && setPaymentDialogContract(null)} />
       <CheckApprovalDialog submission={checkApprovalDialog} open={!!checkApprovalDialog} onOpenChange={(o: boolean) => !o && setCheckApprovalDialog(null)} onStatusChange={() => qc.invalidateQueries({ queryKey: ["check-submissions"] })} />
+      </>}
     </div>
   );
 }

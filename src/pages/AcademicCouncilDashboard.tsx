@@ -53,7 +53,7 @@ export default function AcademicCouncilDashboard() {
     { title: t('academicCouncil.statSubjects'), value: stats?.totalSubjects, icon: BookOpen, color: "from-indigo-600 to-violet-600", path: "/academic-council/subjects", subtitle: t('academicCouncil.statSubjectsSub') },
     { title: t('academicCouncil.statCurriculum'), value: stats?.totalCurriculum, icon: ClipboardList, color: "from-emerald-500 to-teal-600", path: "/academic-council/curriculum", subtitle: t('academicCouncil.statCurriculumSub') },
     { title: t('academicCouncil.statSyllabi'), value: stats?.pendingSyllabi, icon: ShieldCheck, color: "from-amber-500 to-orange-600", path: "/academic-council/syllabi", subtitle: t('academicCouncil.statSyllabiSub'), badge: stats?.pendingSyllabi > 0 ? stats.pendingSyllabi : null },
-    { title: t('academicCouncil.statQuality'), value: "94.2%", icon: Zap, color: "from-rose-500 to-pink-600", path: "/academic-council/results", subtitle: t('academicCouncil.statQualitySub') },
+    { title: t('academicCouncil.statQuality'), value: `${stats?.avgRating ?? 0}%`, icon: Zap, color: "from-rose-500 to-pink-600", path: "/academic-council/results", subtitle: t('academicCouncil.statQualitySub') },
   ];
 
   return (
@@ -194,10 +194,10 @@ export default function AcademicCouncilDashboard() {
               <div className="space-y-2">
                 <div className="flex justify-between text-xs font-bold text-indigo-200">
                   <span>{t('academicCouncil.subjectMastery')}</span>
-                  <span>88%</span>
+                  <span>{stats?.avgRating ?? 0}%</span>
                 </div>
                 <div className="h-1.5 bg-white/10 rounded-full overflow-hidden">
-                  <div className="h-full bg-indigo-500 w-[88%]" />
+                  <div className="h-full bg-indigo-500" style={{ width: `${stats?.avgRating ?? 0}%` }} />
                 </div>
               </div>
 

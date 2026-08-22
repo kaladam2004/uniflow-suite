@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { Upload, FileText, X } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useQueryClient, useMutation } from "@tanstack/react-query";
+import { logAudit } from "@/lib/auditLog";
 
 interface CheckUploadDialogProps {
   contract: any;
@@ -67,6 +68,7 @@ export function CheckUploadDialog({ contract, open, onOpenChange }: CheckUploadD
         });
 
         if (dbError) throw dbError;
+        await logAudit({ action: "contract.check_uploaded", resource_type: "check_submissions", resource_id: contract.id, details: { amount: Number(form.amount), check_number: form.checkNumber.trim() }, user_id: user?.id });
       } finally {
         setUploading(false);
       }

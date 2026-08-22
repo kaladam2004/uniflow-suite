@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { logAudit } from "@/lib/auditLog";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -512,6 +513,7 @@ export default function RolesPage() {
         .from("role_permissions")
         .upsert(rows, { onConflict: "role,permission" });
       if (error) throw error;
+      await logAudit({ action: "role_permissions.updated", resource_type: "role_permissions", resource_id: roleId, details: { changed: rows.map((r) => ({ permission: r.permission, granted: r.granted })) }, user_id: user?.id });
     },
     onMutate: (roleId) => {
       setSaveStatusByRole((prev) => ({ ...prev, [roleId]: "saving" }));
@@ -886,7 +888,7 @@ export default function RolesPage() {
                 }}
               >
                 <Info className="h-3.5 w-3.5 flex-shrink-0" />
-                Ин иҷозатҳо сатҳи UI мебошанд. Амнияти пойгоҳи маълумот тавассути RLS policy нигоҳ дошта мешавад.
+                Диққат: ин ҷадвал ҳуҷҷатест барои назорат — ҳеҷ route, компонент ё RLS policy онро ҳанӯз намесанҷад. Тағйир додани тугмаҳо дар поён дастрасии воқеии корбаронро иваз намекунад; амнияти воқеӣ танҳо тавассути RLS policy-ҳои пойгоҳи маълумот таъмин мешавад.
               </div>
 
               {/* Groups */}

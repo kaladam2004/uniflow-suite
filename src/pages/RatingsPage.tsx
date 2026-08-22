@@ -17,6 +17,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useEnumLabels } from "@/lib/enums";
 import { useAuth } from "@/contexts/AuthContext";
+import { logAudit } from "@/lib/auditLog";
 import { useTranslation } from "react-i18next";
 
 /* ─── Types ─── */
@@ -103,7 +104,7 @@ function AcademicPerformanceCenter() {
     queryKey: ["apc-rat", semId],
     enabled: !!semId,
     queryFn: async () => {
-      const { data } = await supabase.from("ratings").select("id, student_id, group_id, subject_id, kind, score, is_locked").eq("semester_id", semId);
+      const { data } = await supabase.from("ratings").select("id, student_id, group_id, subject_id, kind, score, is_locked").eq("semester_id", semId).limit(2000);
       return (data ?? []) as Rating[];
     },
   });
@@ -269,6 +270,7 @@ function AcademicPerformanceCenter() {
     const lock = !drillLocked;
     const { error } = await supabase.from("ratings").update({ is_locked: lock, locked_at: lock ? new Date().toISOString() : null, locked_by: lock ? user?.id : null }).eq("subject_id", drillSubject).eq("semester_id", semId).eq("kind", drillKind).eq("group_id", drillGroup);
     if (error) return toast.error(error.message);
+    await logAudit({ action: lock ? "ratings.locked" : "ratings.unlocked", resource_type: "ratings", details: { group_id: drillGroup, subject_id: drillSubject, semester_id: semId, kind: drillKind }, user_id: user?.id });
     toast.success(lock ? "Қулф шуд" : "Кушода шуд");
     void refetchDrill();
   };
@@ -776,6 +778,7 @@ function TeacherScoreEntry() {
     const { error } = await supabase.from("ratings").upsert(rows, { onConflict: "student_id,subject_id,semester_id,kind" });
     setSaving(false);
     if (error) return toast.error(error.message);
+    await logAudit({ action: "ratings.scores_saved", resource_type: "ratings", details: { group_id: groupId, subject_id: subjectId, semester_id: semesterId, kind, count: rows.length }, user_id: user?.id });
     toast.success(t("ratings.saved")); void loadData();
   };
 
@@ -784,6 +787,7 @@ function TeacherScoreEntry() {
     const lock = !isAnyLocked;
     const { error } = await supabase.from("ratings").update({ is_locked: lock, locked_at: lock ? new Date().toISOString() : null, locked_by: lock ? user?.id : null }).eq("group_id", groupId).eq("subject_id", subjectId).eq("semester_id", semesterId).eq("kind", kind);
     if (error) return toast.error(error.message);
+    await logAudit({ action: lock ? "ratings.locked" : "ratings.unlocked", resource_type: "ratings", details: { group_id: groupId, subject_id: subjectId, semester_id: semesterId, kind }, user_id: user?.id });
     toast.success(t("ratings.toggledOk")); void loadData();
   };
 

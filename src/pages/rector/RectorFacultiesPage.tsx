@@ -1,377 +1,327 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
-import { SmartBadge, useConfirm } from "@/components/smart";
+import { useState, useMemo, useCallback, useEffect, useRef } from "react";
 import {
-  Building2, Plus, Edit, Trash2, Search, Users, BookOpen,
-  ChevronRight, Loader2, GraduationCap, Users2, Layers,
-  ExternalLink, UserCheck, LayoutGrid, ArrowLeft, MoreHorizontal,
-  Mail, Phone, Calendar, User, MapPin, Briefcase, 
-  ArrowUpRight, Download, Filter, Maximize2, MoreVertical,
-  Activity, ShieldCheck, Zap, X, Globe, Star, Info
+  Building2, Search, Users, BookOpen,
+  ChevronRight, GraduationCap, Users2, RefreshCw, Hash,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useState, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { cn, initials } from "@/lib/utils";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { cn } from "@/lib/utils";
+import { useNavigate } from "react-router-dom";
 
-export default function RectorFacultiesPage() {
-  const navigate = useNavigate();
-  const qc = useQueryClient();
-  const { confirm, dialog } = useConfirm();
+// ─── Types ────────────────────────────────────────────────────────────────────
 
-  const [search, setSearch] = useState("");
-  const [selectedFacId, setSelectedFacId] = useState<string | null>(null);
+interface Faculty {
+  id: string; code: string;
+  name_tg: string; name_ru: string;
+  description: string | null;
+  created_at: string; updated_at: string;
+}
+interface FacultyStats {
+  facId:    string;
+  depts:    number;
+  groups:   number;
+  teachers: number;
+  students: number;
+}
 
-  // --- Data Fetching ---
-  const { data: faculties = [], isLoading } = useQuery({
-    queryKey: ["rector-faculties-master"],
-    queryFn: async () => {
-      const { data } = await supabase.from("faculties").select("*").is("deleted_at", null).order("code");
-      return data ?? [];
-    },
-  });
+// ─── Palette (айнан ҳамон рангҳои /super-admin/faculties) ─────────────────────
 
-  const selectedFac = faculties.find((f: any) => f.id === selectedFacId);
+const PALETTE = [
+  { bg: "hsl(217 91% 60% / 0.12)", color: "hsl(217 80% 48%)", border: "hsl(217 80% 48% / 0.25)" },
+  { bg: "hsl(263 80% 60% / 0.12)", color: "hsl(263 76% 52%)", border: "hsl(263 76% 52% / 0.25)" },
+  { bg: "hsl(160 70% 36% / 0.12)", color: "hsl(160 68% 30%)", border: "hsl(160 68% 30% / 0.25)" },
+  { bg: "hsl(38  92% 50% / 0.12)", color: "hsl(38  84% 38%)", border: "hsl(38  84% 38% / 0.25)" },
+  { bg: "hsl(346 78% 52% / 0.12)", color: "hsl(346 72% 42%)", border: "hsl(346 72% 42% / 0.25)" },
+  { bg: "hsl(187 70% 42% / 0.12)", color: "hsl(187 68% 32%)", border: "hsl(187 68% 32% / 0.25)" },
+  { bg: "hsl(142 64% 38% / 0.12)", color: "hsl(142 58% 30%)", border: "hsl(142 58% 30% / 0.25)" },
+  { bg: "hsl(22  90% 52% / 0.12)", color: "hsl(22  82% 40%)",  border: "hsl(22  82% 40% / 0.25)" },
+];
+const accent = (idx: number) => PALETTE[idx % PALETTE.length];
 
-  const { data: facDetails, isLoading: detailsLoading } = useQuery({
-    queryKey: ["rector-fac-intel-hub-v4", selectedFacId],
-    enabled: !!selectedFacId,
-    queryFn: async () => {
-      // 1. Get Depts and Groups
-      const [{ data: depts }, { data: groups }] = await Promise.all([
-        supabase.from("departments").select("*, faculties(name_tg)").eq("faculty_id", selectedFacId!).is("deleted_at", null),
-        supabase.from("groups").select("*, faculties(name_tg)").eq("faculty_id", selectedFacId!).is("deleted_at", null)
-      ]);
+// ─── FacultyCard (танҳо намоиш — ягон менюи амал нест) ─────────────────────────
 
-      const deptIds = depts?.map(d => d.id) || [];
-      const groupIds = groups?.map(g => g.id) || [];
+function FacultyCard({ fac, stats, idx, onNavigate }: { fac: Faculty; stats?: FacultyStats; idx: number; onNavigate: () => void }) {
+  const a = accent(idx);
 
-      // 2. Get Teacher IDs (Safest approach: Separate queries or broad role fetch)
-      // Fetch all roles for teachers that might belong to this faculty or its depts
-      const { data: teacherRoles } = await supabase
-        .from("user_roles")
-        .select("user_id, faculty_id, department_id")
-        .eq("role", "teacher")
-        .is("revoked_at", null);
-      
-      const filteredTeacherIds = Array.from(new Set(
-        (teacherRoles || [])
-          .filter(r => r.faculty_id === selectedFacId || (r.department_id && deptIds.includes(r.department_id)))
-          .map(r => r.user_id)
-      ));
-
-      let teachers: any[] = [];
-      if (filteredTeacherIds.length > 0) {
-        const { data: tp } = await supabase
-          .from("profiles")
-          .select("*")
-          .in("user_id", filteredTeacherIds)
-          .is("deleted_at", null);
-        teachers = (tp || []).map(p => ({ ...p, id: p.user_id }));
-      }
-
-      // 3. Get Student IDs (Linked to any group of this faculty)
-      let students: any[] = [];
-      if (groupIds.length > 0) {
-        const { data: studentRoles } = await supabase
-          .from("user_roles")
-          .select("user_id")
-          .eq("role", "student")
-          .in("group_id", groupIds)
-          .is("revoked_at", null);
-        
-        const studentIds = Array.from(new Set(studentRoles?.map(r => r.user_id) || []));
-        if (studentIds.length > 0) {
-          const { data: sp } = await supabase
-            .from("profiles")
-            .select("*")
-            .in("user_id", studentIds)
-            .is("deleted_at", null);
-          students = (sp || []).map(p => ({ ...p, id: p.user_id }));
-        }
-      }
-
-      return {
-        depts: depts ?? [],
-        groups: groups ?? [],
-        teachers,
-        students
-      };
-    }
-  });
-
-  const facIds = faculties.map((f: any) => f.id);
-  const { data: globalStats = {} } = useQuery({
-    queryKey: ["rector-fac-stats-overview", facIds],
-    enabled: facIds.length > 0,
-    queryFn: async () => {
-      const results: Record<string, any> = {};
-      await Promise.all(facIds.map(async (id: string) => {
-        const [{ count: d }, { count: g }] = await Promise.all([
-          supabase.from("departments").select("id", { count: "exact", head: true }).eq("faculty_id", id).is("deleted_at", null),
-          supabase.from("groups").select("id", { count: "exact", head: true }).eq("faculty_id", id).is("deleted_at", null)
-        ]);
-        results[id] = { depts: d ?? 0, groups: g ?? 0 };
-      }));
-      return results;
-    }
-  });
-
-  const filteredFaculties = faculties.filter((f: any) => 
-    f.name_tg.toLowerCase().includes(search.toLowerCase()) || 
-    (f.code ?? "").toLowerCase().includes(search.toLowerCase())
-  );
+  const STATS = [
+    { icon: GraduationCap, value: stats?.depts    ?? 0, label: "Кафедра" },
+    { icon: Users2,        value: stats?.groups   ?? 0, label: "Гурӯҳ"   },
+    { icon: BookOpen,      value: stats?.teachers ?? 0, label: "Устод"   },
+    { icon: Users,         value: stats?.students ?? 0, label: "Д/ҷӯ"    },
+  ];
 
   return (
-    <div className="premium-page animate-in fade-in duration-500">
-      {dialog}
-      <div className="max-w-[1440px] mx-auto space-y-10 px-6 pb-24">
+    <div
+      className="group/card relative flex flex-col rounded-2xl cursor-pointer overflow-hidden transition-all duration-200"
+      style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}
+      onMouseEnter={(e) => {
+        e.currentTarget.style.borderColor = a.border;
+        e.currentTarget.style.boxShadow   = `0 8px 32px ${a.bg}`;
+        e.currentTarget.style.transform   = "translateY(-2px)";
+      }}
+      onMouseLeave={(e) => {
+        e.currentTarget.style.borderColor = "hsl(var(--border))";
+        e.currentTarget.style.boxShadow   = "";
+        e.currentTarget.style.transform   = "";
+      }}
+      onClick={onNavigate}
+    >
+      <div style={{ height: "3px", background: a.color }} />
 
-        {/* ── Executive Header ─────────────────────────────────────────── */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-8">
-           <div className="space-y-3">
-              <div className="flex items-center gap-3">
-                 <div className="h-1.5 w-12 bg-indigo-600 rounded-full" />
-                 <span className="text-[10px] font-black text-indigo-600 uppercase tracking-[0.4em]">Institutional Infrastructure</span>
-              </div>
-              <h1 className="text-4xl lg:text-5xl font-black text-slate-900 tracking-tight leading-none">Таҳлили Факултетҳо</h1>
-              <p className="text-sm font-bold text-slate-400 max-w-xl">
-                 Назорати стратегии сохторҳои академӣ, кафедраҳо ва контингенти донишҷӯён дар сатҳи донишгоҳ.
-              </p>
-           </div>
-
-           <div className="flex items-center gap-4 bg-white/50 backdrop-blur-xl p-2 rounded-3xl border border-white shadow-xl shadow-slate-200/20">
-              <div className="relative group">
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 group-focus-within:text-indigo-600 transition-colors" />
-                <Input
-                  placeholder="Ҷустуҷӯи факултет..."
-                  className="h-12 pl-12 w-[300px] rounded-2xl bg-white border-none shadow-none font-bold text-xs focus:ring-2 focus:ring-indigo-500/10"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                />
-              </div>
-           </div>
-        </div>
-
-        {/* ── Iconic Grid ─────────────────────────────────────────── */}
-        {isLoading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} className="h-60 rounded-[3rem]" />)}
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-            {filteredFaculties.map((f: any) => (
-              <div 
-                key={f.id} 
-                onClick={() => setSelectedFacId(f.id)}
-                className="group relative h-64 rounded-[3rem] bg-white border border-slate-100 shadow-2xl shadow-slate-200/20 hover:border-indigo-500/20 hover:shadow-indigo-500/5 transition-all duration-500 cursor-pointer overflow-hidden p-8"
-              >
-                <div className="absolute top-0 right-0 w-32 h-32 bg-indigo-50 rounded-full blur-3xl opacity-0 group-hover:opacity-100 transition-all duration-700 -mr-10 -mt-10" />
-                
-                <div className="relative z-10 flex flex-col h-full">
-                  <div className="flex items-center justify-between mb-6">
-                    <div className="w-14 h-14 rounded-2xl bg-slate-50 text-indigo-600 flex items-center justify-center border border-slate-100 group-hover:bg-indigo-600 group-hover:text-white transition-all duration-500 shadow-sm">
-                      <Building2 className="h-7 w-7" />
-                    </div>
-                    <SmartBadge variant="neutral" className="text-[8px] font-black tracking-widest px-3 py-1 uppercase">{f.code}</SmartBadge>
-                  </div>
-
-                  <div className="flex-1">
-                    <h3 className="text-lg font-black text-slate-800 leading-tight group-hover:text-indigo-600 transition-colors line-clamp-2">{f.name_tg}</h3>
-                  </div>
-
-                  <div className="flex items-center justify-between pt-6 border-t border-slate-50">
-                     <div className="flex items-center gap-6">
-                        <div className="flex flex-col">
-                           <span className="text-[9px] font-black text-slate-300 uppercase">Кафедраҳо</span>
-                           <span className="text-sm font-black text-slate-700">{globalStats[f.id]?.depts || 0}</span>
-                        </div>
-                        <div className="flex flex-col">
-                           <span className="text-[9px] font-black text-slate-300 uppercase">Гурӯҳҳо</span>
-                           <span className="text-sm font-black text-slate-700">{globalStats[f.id]?.groups || 0}</span>
-                        </div>
-                     </div>
-                     <div className="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center text-slate-300 group-hover:text-indigo-600 group-hover:bg-indigo-50 transition-all">
-                        <ArrowUpRight className="h-5 w-5" />
-                     </div>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {/* ── RECTOR INTEL HUB (Master-Detail Dialog) ───────────────── */}
-      <Dialog open={!!selectedFacId} onOpenChange={(o) => !o && setSelectedFacId(null)}>
-        <DialogContent className="max-w-[1200px] w-[95vw] h-[85vh] p-0 overflow-hidden rounded-[3rem] border-none shadow-2xl outline-none">
-          {selectedFac && (
-            <div className="flex flex-col h-full bg-white">
-              
-              {/* Profile Header */}
-              <div className="p-12 pb-6 border-b border-slate-50">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-8">
-                    <div className="w-20 h-20 rounded-[2.5rem] bg-indigo-600 text-white flex items-center justify-center shadow-2xl shadow-indigo-600/20 shrink-0 transform -rotate-3 border-4 border-white">
-                      <Building2 className="h-10 w-10" />
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-4 mb-2">
-                         <h2 className="text-2xl font-black text-slate-900 tracking-tight">{selectedFac.name_tg}</h2>
-                         <SmartBadge variant="indigo" className="text-[9px] font-black px-3 py-1 uppercase">{selectedFac.code}</SmartBadge>
-                      </div>
-                      <p className="text-sm font-medium text-slate-400 max-w-2xl">{selectedFac.description || "Маълумоти иловагии факултет дар система мавҷуд нест."}</p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-3">
-                     <Button variant="outline" className="h-12 px-6 rounded-2xl font-black text-[10px] uppercase tracking-widest gap-2">
-                        <Download className="h-4 w-4" /> ГУЗОРИШ
-                     </Button>
-                  </div>
-                </div>
-
-                <Tabs defaultValue="overview" className="mt-12">
-                  <TabsList className="h-14 bg-slate-50 p-1.5 rounded-2xl border border-slate-100 gap-1">
-                    {[
-                      { id: "overview", label: "Омор", icon: Activity },
-                      { id: "depts", label: "Кафедраҳо", icon: BookOpen },
-                      { id: "groups", label: "Гурӯҳҳо", icon: Layers },
-                      { id: "staff", label: "Омӯзгорон", icon: Users2 },
-                      { id: "students", label: "Донишҷӯён", icon: GraduationCap },
-                    ].map(t => (
-                      <TabsTrigger key={t.id} value={t.id} className="h-11 px-8 rounded-xl data-[state=active]:bg-white data-[state=active]:text-indigo-600 data-[state=active]:shadow-sm font-black text-[9px] uppercase tracking-widest gap-2.5 transition-all">
-                        <t.icon className="h-4 w-4" /> {t.label}
-                      </TabsTrigger>
-                    ))}
-                  </TabsList>
-
-                  <div className="mt-10 h-[45vh] overflow-auto no-scrollbar pb-10">
-                    
-                    {/* Overview */}
-                    <TabsContent value="overview" className="m-0 space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-500">
-                       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-                          {[
-                            { label: "Кафедраҳо", value: facDetails?.depts.length, icon: BookOpen, tone: "indigo", desc: "Шӯъбаҳои академӣ" },
-                            { label: "Гурӯҳҳо", value: facDetails?.groups.length, icon: Layers, tone: "amber", desc: "Гурӯҳҳои таълимӣ" },
-                            { label: "Омӯзгорон", value: facDetails?.teachers.length, icon: Users2, tone: "violet", desc: "Ҳайати илмӣ" },
-                            { label: "Донишҷӯён", value: facDetails?.students.length, icon: GraduationCap, tone: "emerald", desc: "Контингент" },
-                          ].map((s, i) => (
-                            <div key={i} className="p-8 rounded-[2.5rem] bg-white border border-slate-100 shadow-sm flex items-center gap-6 hover:border-indigo-500/20 hover:shadow-xl transition-all cursor-default">
-                               <div className={cn("w-14 h-14 rounded-2xl flex items-center justify-center text-white shadow-xl", 
-                                 s.tone === "indigo" ? "bg-indigo-600 shadow-indigo-600/20" : 
-                                 s.tone === "amber" ? "bg-amber-500 shadow-amber-500/20" : 
-                                 s.tone === "violet" ? "bg-violet-500 shadow-violet-500/20" : "bg-emerald-500 shadow-emerald-500/20")}>
-                                  <s.icon className="h-7 w-7" />
-                               </div>
-                               <div>
-                                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">{s.label}</p>
-                                  <p className="text-3xl font-black text-slate-900 leading-none mt-1.5">{detailsLoading ? "..." : s.value}</p>
-                               </div>
-                            </div>
-                          ))}
-                       </div>
-                    </TabsContent>
-
-                    {/* Departments */}
-                    <TabsContent value="depts" className="m-0 animate-in fade-in slide-in-from-right-2 duration-500">
-                       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                          {facDetails?.depts.map(d => (
-                            <div key={d.id} onClick={() => navigate(`/rector/departments?id=${d.id}`)} className="p-6 rounded-[2rem] bg-white border border-slate-100 hover:border-indigo-500/20 hover:shadow-2xl transition-all cursor-pointer group/d flex items-center gap-5">
-                               <div className="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-black group-hover/d:bg-indigo-600 group-hover/d:text-white transition-all">
-                                  <BookOpen className="h-6 w-6" />
-                               </div>
-                               <div className="min-w-0 flex-1">
-                                  <h4 className="text-xs font-black text-slate-800 truncate leading-tight uppercase tracking-tight">{d.name_tg}</h4>
-                                  <p className="text-[9px] font-black text-slate-400 uppercase mt-1.5 tracking-widest">{d.code}</p>
-                               </div>
-                               <ArrowUpRight className="h-4 w-4 text-slate-200 group-hover/d:text-indigo-600" />
-                            </div>
-                          ))}
-                       </div>
-                    </TabsContent>
-
-                    {/* Groups */}
-                    <TabsContent value="groups" className="m-0 animate-in fade-in slide-in-from-right-2 duration-500">
-                       <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4">
-                          {facDetails?.groups.map(g => (
-                            <div key={g.id} onClick={() => navigate(`/rector/groups?id=${g.id}`)} className="p-6 rounded-[2rem] bg-white border border-slate-100 hover:border-amber-500/20 transition-all cursor-pointer group/g space-y-4">
-                               <div className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center font-black text-lg group-hover/g:bg-amber-500 group-hover/g:text-white transition-all shadow-sm">
-                                 {g.course}
-                               </div>
-                               <div>
-                                  <h4 className="text-xs font-black text-slate-900 truncate uppercase">{g.name}</h4>
-                                  <p className="text-[9px] font-black text-slate-400 uppercase mt-1">Курси {g.course}</p>
-                               </div>
-                            </div>
-                          ))}
-                       </div>
-                    </TabsContent>
-
-                    {/* Teachers */}
-                    <TabsContent value="staff" className="m-0 animate-in fade-in slide-in-from-right-2 duration-500">
-                       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                          {facDetails?.teachers.map(t => (
-                            <div key={t.id} onClick={() => navigate(`/rector/staff/${t.id}`)} className="p-5 rounded-[2rem] bg-white border border-slate-100 flex items-center gap-6 hover:border-indigo-500/20 hover:shadow-xl transition-all cursor-pointer group/t">
-                               <Avatar className="h-14 w-14 rounded-2xl border-2 border-white shadow-xl ring-1 ring-slate-100 transform group-hover:scale-110 transition-transform">
-                                  <AvatarFallback className="bg-indigo-50 text-indigo-600 font-black text-xs">{initials(t.last_name, t.first_name)}</AvatarFallback>
-                               </Avatar>
-                               <div className="min-w-0 flex-1">
-                                  <h4 className="text-sm font-black text-slate-900 truncate group-hover:text-indigo-600 transition-colors">{t.last_name} {t.first_name}</h4>
-                                  <p className="text-[10px] font-bold text-slate-400 mt-1 uppercase tracking-widest">{t.email}</p>
-                                </div>
-                               <ArrowUpRight className="h-5 w-5 text-slate-200 group-hover/t:text-indigo-600" />
-                            </div>
-                          ))}
-                       </div>
-                    </TabsContent>
-
-                    {/* Students */}
-                    <TabsContent value="students" className="m-0 animate-in fade-in slide-in-from-right-2 duration-500">
-                       <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4">
-                          {facDetails?.students.map(s => (
-                            <div key={s.id} onClick={() => navigate(`/rector/students/${s.id}`)} className="p-4 rounded-[1.8rem] bg-white border border-slate-100 flex flex-col items-center text-center gap-4 cursor-pointer hover:border-emerald-500/30 transition-all group/s">
-                               <Avatar className="h-16 w-16 rounded-[1.5rem] shadow-xl border-2 border-white transform group-hover:rotate-6 transition-all">
-                                  <AvatarFallback className="bg-emerald-50 text-emerald-600 font-black text-[10px]">{initials(s.last_name, s.first_name)}</AvatarFallback>
-                               </Avatar>
-                               <div className="min-w-0 flex-1">
-                                  <p className="text-[11px] font-black text-slate-800 leading-tight uppercase">{s.last_name} {s.first_name}</p>
-                                  <p className="text-[9px] font-bold text-slate-400 mt-1 uppercase">ID: {s.student_id_number || "N/A"}</p>
-                                </div>
-                            </div>
-                          ))}
-                       </div>
-                    </TabsContent>
-
-                  </div>
-                </Tabs>
-              </div>
-
-              {/* Footer */}
-              <div className="p-10 border-t border-slate-50 bg-slate-50/50 flex items-center justify-between shrink-0">
-                 <div className="flex items-center gap-3">
-                    <div className="p-2 bg-emerald-500 text-white rounded-lg">
-                       <ShieldCheck className="h-4 w-4" />
-                    </div>
-                    <span className="text-[10px] font-black uppercase tracking-widest text-slate-900">Rector Verified Access</span>
-                 </div>
-                 <Button variant="outline" onClick={() => setSelectedFacId(null)} className="h-12 px-12 rounded-2xl font-black text-[10px] uppercase tracking-widest bg-white border-none shadow-sm hover:bg-slate-100 transition-colors">
-                    ПӮШИДАН
-                 </Button>
+      <div className="flex flex-col gap-4 p-5">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div
+              className="h-12 w-12 flex items-center justify-center rounded-2xl text-[13px] font-bold flex-shrink-0 shadow-sm"
+              style={{ background: a.bg, color: a.color, border: `1.5px solid ${a.border}` }}
+            >
+              {fac.code.slice(0, 3).toUpperCase()}
+            </div>
+            <div className="min-w-0">
+              <h3 className="text-[14px] font-bold leading-snug truncate pr-1"
+                style={{ color: "hsl(var(--foreground))" }}>
+                {fac.name_tg}
+              </h3>
+              <div className="flex items-center gap-2 mt-1.5 flex-wrap">
+                <span
+                  className="inline-flex items-center gap-1 text-[10.5px] font-semibold px-2 py-0.5 rounded-md"
+                  style={{ background: a.bg, color: a.color }}
+                >
+                  <Hash className="h-2.5 w-2.5" />{fac.code}
+                </span>
+                <span className="text-[11px]" style={{ color: "hsl(var(--muted-foreground))" }}>
+                  {new Date(fac.created_at).getFullYear()} й.
+                </span>
               </div>
             </div>
-          )}
-        </DialogContent>
-      </Dialog>
+          </div>
+        </div>
 
+        <p className="text-[11.5px] leading-relaxed line-clamp-2 min-h-[2.6rem]"
+          style={{ color: "hsl(var(--muted-foreground))" }}>
+          {fac.description || fac.name_ru}
+        </p>
+
+        <div className="grid grid-cols-4 gap-1.5">
+          {STATS.map((s) => (
+            <div key={s.label} className="flex flex-col items-center gap-1 py-2.5 rounded-xl" style={{ background: a.bg }}>
+              <s.icon style={{ width: 13, height: 13, color: a.color }} strokeWidth={2} />
+              <span className="text-[18px] font-bold tabular-nums leading-none" style={{ color: a.color }}>{s.value}</span>
+              <span className="text-[9.5px] font-medium leading-none" style={{ color: a.color, opacity: 0.75 }}>{s.label}</span>
+            </div>
+          ))}
+        </div>
+
+        <button
+          type="button"
+          onClick={(e) => { e.stopPropagation(); onNavigate(); }}
+          className="flex items-center justify-center gap-1.5 w-full py-2.5 rounded-xl text-[12.5px] font-semibold transition-all duration-150 group-hover/card:gap-2.5"
+          style={{ background: a.bg, color: a.color, border: `1px solid ${a.border}` }}
+          onMouseEnter={(e) => { e.currentTarget.style.background = a.color; e.currentTarget.style.color = "white"; }}
+          onMouseLeave={(e) => { e.currentTarget.style.background = a.bg; e.currentTarget.style.color = a.color; }}
+        >
+          Кушодани факултет
+          <ChevronRight className="h-3.5 w-3.5 transition-transform group-hover/card:translate-x-0.5" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ─── RectorFacultiesPage ────────────────────────────────────────────────────────
+
+export default function RectorFacultiesPage() {
+  const navigate  = useNavigate();
+  const searchRef = useRef<HTMLInputElement>(null);
+
+  const [faculties, setFaculties] = useState<Faculty[]>([]);
+  const [statsMap,  setStatsMap]  = useState<Record<string, FacultyStats>>({});
+  const [loading,   setLoading]   = useState(true);
+  const [search,    setSearch]    = useState("");
+
+  // "F" — фокуси ҷустуҷӯ (бидуни "N", зеро эҷоди чиз дар ин саҳифа нест)
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if (e.key === "f" || e.key === "F") { e.preventDefault(); searchRef.current?.focus(); }
+    };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, []);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [
+        { data: facs }, { data: depts }, { data: grps }, { data: teachers }, { data: students },
+      ] = await Promise.all([
+        supabase.from("faculties").select("*").is("deleted_at", null).order("code"),
+        supabase.from("departments").select("id, faculty_id").is("deleted_at", null),
+        supabase.from("groups").select("id, faculty_id").is("deleted_at", null),
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        supabase.from("user_roles").select("faculty_id").in("role", ["teacher", "head_of_department"] as any[]).is("revoked_at", null),
+        supabase.from("students").select("faculty_id").is("deleted_at", null),
+      ]);
+
+      setFaculties((facs ?? []) as Faculty[]);
+
+      const sm: Record<string, FacultyStats> = {};
+      for (const f of facs ?? []) {
+        sm[f.id] = {
+          facId:    f.id,
+          depts:    (depts    ?? []).filter(d => d.faculty_id === f.id).length,
+          groups:   (grps     ?? []).filter(g => g.faculty_id === f.id).length,
+          teachers: (teachers ?? []).filter(t => t.faculty_id === f.id).length,
+          students: (students ?? []).filter(s => s.faculty_id === f.id).length,
+        };
+      }
+      setStatsMap(sm);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Хатои боргузории факултетҳо");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { void load(); }, [load]);
+
+  const totals = useMemo(() => ({
+    faculties: faculties.length,
+    depts:    Object.values(statsMap).reduce((s, v) => s + v.depts,    0),
+    groups:   Object.values(statsMap).reduce((s, v) => s + v.groups,   0),
+    teachers: Object.values(statsMap).reduce((s, v) => s + v.teachers, 0),
+    students: Object.values(statsMap).reduce((s, v) => s + v.students, 0),
+  }), [faculties, statsMap]);
+
+  const filtered = useMemo(() => {
+    const q = search.toLowerCase();
+    if (!q) return faculties;
+    return faculties.filter(
+      (f) => f.name_tg.toLowerCase().includes(q) || f.name_ru.toLowerCase().includes(q) || f.code.toLowerCase().includes(q),
+    );
+  }, [faculties, search]);
+
+  // ── Render ────────────────────────────────────────────────────────────────
+
+  return (
+    <div className="space-y-5 w-full">
+
+      {/* ── Header ─────────────────────────────────────────────────── */}
+      <div className="flex items-center justify-between gap-4 flex-wrap">
+        <div>
+          <div className="flex items-center gap-2.5">
+            <h1 className="text-[22px] font-bold tracking-tight" style={{ color: "hsl(var(--foreground))" }}>
+              Факултетҳо
+            </h1>
+            {!loading && (
+              <span className="text-[13px] tabular-nums" style={{ color: "hsl(var(--muted-foreground))" }}>
+                {totals.faculties} факултет
+              </span>
+            )}
+          </div>
+          <p className="text-[13px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>
+            Сохтори академии донишгоҳ ·{" "}
+            <kbd className="text-[10px] px-1 py-0.5 rounded border font-mono"
+              style={{ borderColor: "hsl(var(--border))", color: "hsl(var(--muted-foreground))" }}>F</kbd> ҷустуҷӯ
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" size="icon" onClick={() => void load()} className="h-9 w-9 rounded-xl" disabled={loading}>
+            <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
+          </Button>
+        </div>
+      </div>
+
+      {/* ── Summary bar ────────────────────────────────────────────── */}
+      {!loading && (
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 p-4 rounded-2xl"
+          style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+          {[
+            { icon: Building2,     label: "Факултет",  value: totals.faculties, color: "hsl(217 80% 48%)" },
+            { icon: GraduationCap, label: "Кафедра",   value: totals.depts,     color: "hsl(263 76% 52%)" },
+            { icon: Users2,        label: "Гурӯҳ",     value: totals.groups,    color: "hsl(160 68% 30%)" },
+            { icon: BookOpen,      label: "Устод",     value: totals.teachers,  color: "hsl(38 84% 38%)"  },
+            { icon: Users,         label: "Донишҷӯ",   value: totals.students,  color: "hsl(346 72% 42%)" },
+          ].map((s, i) => (
+            <div key={s.label} className="flex items-center gap-3">
+              {i > 0 && <div className="hidden sm:block w-px h-8 flex-shrink-0" style={{ background: "hsl(var(--border))" }} />}
+              <div>
+                <p className="text-[10.5px]" style={{ color: "hsl(var(--muted-foreground))" }}>{s.label}</p>
+                <div className="flex items-center gap-1.5 mt-0.5">
+                  <s.icon style={{ width: 13, height: 13, color: s.color }} />
+                  <span className="text-[18px] font-bold tabular-nums leading-none" style={{ color: "hsl(var(--foreground))" }}>{s.value}</span>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* ── Search ─────────────────────────────────────────────────── */}
+      <div className="flex items-center gap-2 p-2 rounded-xl" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 pointer-events-none" style={{ color: "hsl(var(--muted-foreground))" }} />
+          <input
+            ref={searchRef}
+            type="text"
+            placeholder="Ҷустуҷӯ бо ном ё код..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="w-full h-9 pl-9 pr-3 text-[13px] bg-transparent border-0 outline-none"
+            style={{ color: "hsl(var(--foreground))" }}
+          />
+        </div>
+      </div>
+
+      {/* ── Faculty grid ────────────────────────────────────────────── */}
+      {loading ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <div key={i} className="p-5 rounded-2xl space-y-4" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+              <div className="flex items-start gap-3">
+                <Skeleton className="h-10 w-10 rounded-2xl" />
+                <div className="flex-1 space-y-1.5 pt-1">
+                  <Skeleton className="h-4 w-3/4" />
+                  <Skeleton className="h-3 w-1/2" />
+                </div>
+              </div>
+              <Skeleton className="h-14 w-full rounded-xl" />
+              <Skeleton className="h-9 w-full rounded-xl" />
+            </div>
+          ))}
+        </div>
+      ) : filtered.length === 0 ? (
+        <div className="py-20 flex flex-col items-center gap-4">
+          <div className="h-16 w-16 rounded-3xl flex items-center justify-center" style={{ background: "hsl(var(--muted))" }}>
+            <Building2 className="h-8 w-8" style={{ color: "hsl(var(--muted-foreground))" }} />
+          </div>
+          <div className="text-center">
+            <p className="text-[15px] font-bold" style={{ color: "hsl(var(--foreground))" }}>
+              {search ? "Факултет ёфт нашуд" : "Факултетҳо мавҷуд нестанд"}
+            </p>
+            <p className="text-[12.5px] mt-1" style={{ color: "hsl(var(--muted-foreground))" }}>
+              {search ? `«${search}» — дархостро тағйир деҳ` : ""}
+            </p>
+          </div>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {filtered.map((fac) => {
+            const globalIdx = faculties.findIndex((f) => f.id === fac.id);
+            return (
+              <FacultyCard
+                key={fac.id}
+                fac={fac}
+                stats={statsMap[fac.id]}
+                idx={globalIdx}
+                onNavigate={() => navigate(`/rector/faculties/${fac.id}`)}
+              />
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

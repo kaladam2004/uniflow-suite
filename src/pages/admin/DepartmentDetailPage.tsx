@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import {
   ArrowLeft, GraduationCap, Hash, ChevronRight, Users, BookOpen,
@@ -21,6 +21,7 @@ import { logAudit } from "@/lib/auditLog";
 import { useAuth } from "@/contexts/AuthContext";
 import { initials } from "@/lib/utils";
 import type { Database } from "@/integrations/supabase/types";
+import { useDepartmentDetail } from "@/hooks/useDepartmentDetail";
 
 type AppRole = Database["public"]["Enums"]["app_role"];
 
@@ -44,24 +45,6 @@ const ROLE_BG: Partial<Record<AppRole, { bg: string; color: string }>> = {
   head_of_department: { bg: "hsl(263 80% 60% / 0.12)", color: "hsl(263 76% 52%)" },
 };
 
-// ─── Types ────────────────────────────────────────────────────────────────────
-
-interface Dept {
-  id: string; code: string; name_tg: string; name_ru: string;
-  description: string | null; faculty_id: string;
-  created_at: string; updated_at: string;
-}
-interface Faculty { id: string; code: string; name_tg: string }
-interface StaffMember {
-  role_id: string; user_id: string;
-  first_name: string | null; last_name: string | null; email: string | null;
-  role: AppRole;
-}
-interface Subject {
-  id: string; code: string; name_tg: string; name_ru: string;
-  description: string | null;
-}
-
 // ─── DepartmentDetailPage ─────────────────────────────────────────────────────
 
 export default function DepartmentDetailPage() {
@@ -69,14 +52,9 @@ export default function DepartmentDetailPage() {
   const navigate            = useNavigate();
   const { user: authUser }  = useAuth();
 
-  const [dept,     setDept]     = useState<Dept | null>(null);
-  const [faculty,  setFaculty]  = useState<Faculty | null>(null);
-  const [staff,    setStaff]    = useState<StaffMember[]>([]);
-  const [subjects, setSubjects] = useState<Subject[]>([]);
-  const [loading,  setLoading]  = useState(true);
+  const { dept, faculty, staff, subjects, loading, deptIdx, notFound, reload: load } = useDepartmentDetail(id);
   const [staffSearch,    setStaffSearch]    = useState("");
   const [subjectSearch,  setSubjectSearch]  = useState("");
-  const [deptIdx,  setDeptIdx]  = useState(0);
 
   // Edit dialog
   const [dlgOpen, setDlgOpen] = useState(false);
@@ -85,73 +63,10 @@ export default function DepartmentDetailPage() {
 
   const a = PALETTE[deptIdx % PALETTE.length];
 
-  const load = useCallback(async () => {
-    if (!id) return;
-    setLoading(true);
-    try {
-      // Dept
-      const { data: deptData, error: deptErr } = await supabase
-        .from("departments").select("*").eq("id", id).is("deleted_at", null).single();
-      if (deptErr || !deptData) { navigate(-1); return; }
-
-      setDept(deptData as Dept);
-      setForm({
-        name_tg: deptData.name_tg, name_ru: deptData.name_ru,
-        code: deptData.code, description: deptData.description ?? "",
-      });
-
-      // Faculty + dept index for color
-      const { data: facData } = await supabase
-        .from("faculties").select("id, code, name_tg").eq("id", deptData.faculty_id).single();
-      setFaculty(facData as Faculty);
-
-      const { data: allDepts } = await supabase
-        .from("departments").select("id").eq("faculty_id", deptData.faculty_id)
-        .is("deleted_at", null).order("code");
-      const idx = (allDepts ?? []).findIndex((d) => d.id === id);
-      setDeptIdx(idx >= 0 ? idx : 0);
-
-      // ── Staff: two-step query (more reliable than nested join) ──────────────
-      const { data: roleRows } = await supabase
-        .from("user_roles")
-        .select("id, user_id, role")
-        .eq("department_id", id)
-        .in("role", ["teacher", "head_of_department"] as AppRole[])
-        .is("revoked_at", null);
-
-      const userIds = (roleRows ?? []).map((r) => r.user_id);
-
-      let profileMap: Record<string, { first_name: string | null; last_name: string | null; email: string | null }> = {};
-      if (userIds.length > 0) {
-        const { data: profileRows } = await supabase
-          .from("profiles")
-          .select("user_id, first_name, last_name, email")
-          .in("user_id", userIds);
-        (profileRows ?? []).forEach((p: any) => { profileMap[p.user_id] = p; });
-      }
-
-      setStaff((roleRows ?? []).map((r) => ({
-        role_id: r.id, user_id: r.user_id, role: r.role as AppRole,
-        first_name: profileMap[r.user_id]?.first_name ?? null,
-        last_name:  profileMap[r.user_id]?.last_name  ?? null,
-        email:      profileMap[r.user_id]?.email      ?? null,
-      })));
-
-      // ── Subjects ─────────────────────────────────────────────────────────────
-      const { data: subjectRows } = await supabase
-        .from("subjects")
-        .select("id, code, name_tg, name_ru, description")
-        .eq("department_id", id)
-        .is("deleted_at", null)
-        .order("code");
-      setSubjects((subjectRows ?? []) as Subject[]);
-
-    } catch (e: any) {
-      toast.error(e.message || "Хато");
-    } finally { setLoading(false); }
-  }, [id, navigate]);
-
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { if (notFound) navigate(-1); }, [notFound, navigate]);
+  useEffect(() => {
+    if (dept) setForm({ name_tg: dept.name_tg, name_ru: dept.name_ru, code: dept.code, description: dept.description ?? "" });
+  }, [dept]);
 
   const save = async () => {
     if (!form.name_tg || !form.name_ru || !form.code) { toast.error("Ҳамаи майдонҳоро пур кунед"); return; }

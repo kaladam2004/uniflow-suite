@@ -25,7 +25,7 @@ import { useConfirm } from "@/components/smart";
 import { logAudit } from "@/lib/auditLog";
 import { useAuth } from "@/contexts/AuthContext";
 import { cn } from "@/lib/utils";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -52,9 +52,15 @@ const PALETTE = [
 // ─── DepartmentsPage ──────────────────────────────────────────────────────────
 
 export default function DepartmentsPage() {
-  const { user: authUser }    = useAuth();
+  const { user: authUser, hasAnyRole } = useAuth();
+  const canWrite               = hasAnyRole(["super_admin", "dean", "vice_dean"]);
   const { confirm, dialog }   = useConfirm();
   const navigate              = useNavigate();
+  const location               = useLocation();
+  // Departments-detail routes exist only under /rector and /super-admin —
+  // registrar has no detail page for this table, so the click-through is
+  // disabled there rather than pointed at a URL that doesn't exist.
+  const detailBase             = location.pathname.startsWith("/rector") ? "/rector" : location.pathname.startsWith("/super-admin") ? "/super-admin" : null;
   const searchRef             = useRef<HTMLInputElement>(null);
 
   const [faculties,   setFaculties]   = useState<Faculty[]>([]);
@@ -230,9 +236,11 @@ export default function DepartmentsPage() {
             <Button variant="outline" size="icon" onClick={() => void load()} className="h-9 w-9 rounded-xl" disabled={loading}>
               <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
             </Button>
-            <Button size="sm" onClick={openCreate} className="h-9 px-4 gap-1.5 text-[12.5px] rounded-xl">
-              <Plus className="h-3.5 w-3.5" /> Кафедраи нав
-            </Button>
+            {canWrite && (
+              <Button size="sm" onClick={openCreate} className="h-9 px-4 gap-1.5 text-[12.5px] rounded-xl">
+                <Plus className="h-3.5 w-3.5" /> Кафедраи нав
+              </Button>
+            )}
           </div>
         </div>
 
@@ -319,7 +327,7 @@ export default function DepartmentsPage() {
                 {search || facFilter !== "all" ? "Кафедра ёфт нашуд" : "Кафедраҳо мавҷуд нестанд"}
               </p>
             </div>
-            {!search && facFilter === "all" && (
+            {!search && facFilter === "all" && canWrite && (
               <Button size="sm" onClick={openCreate} className="h-9 px-4 gap-1.5 text-[12.5px] rounded-xl">
                 <Plus className="h-3.5 w-3.5" /> Кафедраи нав
               </Button>
@@ -334,11 +342,11 @@ export default function DepartmentsPage() {
               const subjects = subjectMap[d.id] ?? 0;
               return (
                 <div key={d.id}
-                  className="group flex items-center gap-4 px-4 py-3.5 rounded-2xl cursor-pointer transition-all duration-150"
+                  className={`group flex items-center gap-4 px-4 py-3.5 rounded-2xl transition-all duration-150${detailBase ? " cursor-pointer" : ""}`}
                   style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}
                   onMouseEnter={(e) => { e.currentTarget.style.borderColor = a.border; e.currentTarget.style.boxShadow = `0 2px 12px ${a.bg}`; }}
                   onMouseLeave={(e) => { e.currentTarget.style.borderColor = "hsl(var(--border))"; e.currentTarget.style.boxShadow = ""; }}
-                  onClick={() => navigate(`/super-admin/departments/${d.id}`)}
+                  onClick={detailBase ? () => navigate(`${detailBase}/departments/${d.id}`) : undefined}
                 >
                   {/* Icon */}
                   <div className="h-10 w-10 flex items-center justify-center rounded-xl text-[11px] font-bold flex-shrink-0"
@@ -384,19 +392,25 @@ export default function DepartmentsPage() {
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end" className="w-44 rounded-xl p-1.5">
-                        <DropdownMenuItem onClick={() => navigate(`/super-admin/departments/${d.id}`)}
-                          className="rounded-lg gap-2.5 text-[12.5px] cursor-pointer py-2">
-                          <ChevronRight className="h-3.5 w-3.5" /> Кушодан
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={(e) => openEdit(d, e)}
-                          className="rounded-lg gap-2.5 text-[12.5px] cursor-pointer py-2">
-                          <Edit2 className="h-3.5 w-3.5" /> Таҳрир
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem onClick={(e) => archive(d, e)}
-                          className="rounded-lg gap-2.5 text-[12.5px] cursor-pointer py-2" style={{ color: "hsl(0 84% 50%)" }}>
-                          <Archive className="h-3.5 w-3.5" /> Архив
-                        </DropdownMenuItem>
+                        {detailBase && (
+                          <DropdownMenuItem onClick={() => navigate(`${detailBase}/departments/${d.id}`)}
+                            className="rounded-lg gap-2.5 text-[12.5px] cursor-pointer py-2">
+                            <ChevronRight className="h-3.5 w-3.5" /> Кушодан
+                          </DropdownMenuItem>
+                        )}
+                        {canWrite && (
+                          <>
+                            <DropdownMenuItem onClick={(e) => openEdit(d, e)}
+                              className="rounded-lg gap-2.5 text-[12.5px] cursor-pointer py-2">
+                              <Edit2 className="h-3.5 w-3.5" /> Таҳрир
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem onClick={(e) => archive(d, e)}
+                              className="rounded-lg gap-2.5 text-[12.5px] cursor-pointer py-2" style={{ color: "hsl(0 84% 50%)" }}>
+                              <Archive className="h-3.5 w-3.5" /> Архив
+                            </DropdownMenuItem>
+                          </>
+                        )}
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </div>

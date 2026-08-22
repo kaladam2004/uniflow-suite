@@ -17,15 +17,15 @@ export async function logAudit(params: AuditLogParams): Promise<void> {
     const userId =
       params.user_id ?? (await supabase.auth.getUser()).data.user?.id ?? null;
 
+    // Эзоҳ: audit_logs воқеан ин сутунҳоро дорад (на "details"/"user_id"/
+    // "resource_type"/"resource_id" — онҳо дар ягон миграция вуҷуд надоранд):
+    // actor_id, action, entity_type, entity_id, old_values, new_values.
     await supabase.from("audit_logs").insert({
-      user_id: userId,
       actor_id: userId,
       action: params.action,
-      resource_type: params.resource_type ?? null,
-      entity_type: params.resource_type ?? null,
-      resource_id: params.resource_id ?? null,
+      entity_type: params.resource_type ?? "unknown",
       entity_id: params.resource_id ?? null,
-      details: (params.details ?? {}) as never,
+      new_values: (params.details ?? {}) as never,
     } as never);
   } catch (err) {
     // eslint-disable-next-line no-console

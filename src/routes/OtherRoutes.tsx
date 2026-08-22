@@ -13,9 +13,17 @@ const ParentContractsPage = lazy(() => import("../pages/parent/ParentContractsPa
 const RectorStrategicReportsPage = lazy(() => import("../pages/rector/RectorStrategicReportsPage"));
 const RectorDashboard = lazy(() => import("../pages/rector/RectorDashboard"));
 const RectorFacultiesPage = lazy(() => import("../pages/rector/RectorFacultiesPage"));
+const RectorFacultyDetailPage = lazy(() => import("../pages/rector/RectorFacultyDetailPage"));
+const RectorDepartmentDetailPage = lazy(() => import("../pages/rector/RectorDepartmentDetailPage"));
+const RectorGroupDetailPage = lazy(() => import("../pages/rector/RectorGroupDetailPage"));
 const RectorPerformancePage = lazy(() => import("../pages/rector/RectorPerformancePage"));
 const RectorStaffPage = lazy(() => import("../pages/rector/RectorStaffPage"));
-const RectorOrdersPage = lazy(() => import("../pages/rector/RectorOrdersPage"));
+const RectorResultsPage = lazy(() => import("../pages/rector/RectorResultsPage"));
+const RectorOrderViewerPage = lazy(() => import("../pages/rector/orders/RectorOrderViewerPage"));
+const RectorDocumentCenterPage = lazy(() => import("../pages/rector/documents/RectorDocumentCenterPage"));
+const DocumentViewerPage = lazy(() => import("../pages/rector/documents/DocumentViewerPage"));
+const RectorContractsPage = lazy(() => import("../pages/rector/RectorContractsPage"));
+const RectorCurriculumPage = lazy(() => import("../pages/rector/RectorCurriculumPage"));
 
 const RectorSettingsPage = lazy(() => import("../pages/rector/RectorSettingsPage"));
 const RectorDepartmentsPage = lazy(() => import("../pages/admin/DepartmentsPage"));
@@ -26,10 +34,18 @@ const AcademicCalendarPage = lazy(() => import("../pages/admin/AcademicCalendarP
 const ExamsPage = lazy(() => import("../pages/ExamsPage"));
 const AnnouncementsPage = lazy(() => import("../pages/AnnouncementsPage"));
 const TranscriptPage = lazy(() => import("../pages/TranscriptPage"));
-const RatingPeriodsPage = lazy(() => import("../pages/RatingPeriodsPage"));
+const RectorRatingMonitoringPage = lazy(() => import("../pages/rector/ratingMonitoring/RectorRatingMonitoringPage"));
+const RectorAnnouncementsPage = lazy(() => import("../pages/rector/RectorAnnouncementsPage"));
+const RectorTranscriptListPage = lazy(() => import("../pages/rector/transcript/RectorTranscriptListPage"));
+const RectorTranscriptDetailPage = lazy(() => import("../pages/rector/transcript/RectorTranscriptDetailPage"));
+const RectorTranscriptComparePage = lazy(() => import("../pages/rector/transcript/RectorTranscriptComparePage"));
 const ProfilePage = lazy(() => import("../pages/ProfilePage"));
 const TeacherProfilePage = lazy(() => import("../pages/TeacherProfilePage"));
 const StudentProfilePage = lazy(() => import("../pages/StudentProfilePage"));
+const RectorAuditoriumsPage = lazy(() => import("../pages/rector/facilities/RectorAuditoriumsPage"));
+const RectorDormitoryPage = lazy(() => import("../pages/rector/dormitory/RectorDormitoryPage"));
+const RectorLibraryPage = lazy(() => import("../pages/rector/library/RectorLibraryPage"));
+const RectorComplaintsPage = lazy(() => import("../pages/rector/complaints/RectorComplaintsPage"));
 
 // Academic Council
 const AcademicCouncilDashboard = lazy(() => import("../pages/AcademicCouncilDashboard"));
@@ -102,7 +118,6 @@ const ExamRetakesPage = lazy(() => import("../pages/exam-manager/ExamRetakesPage
 const ExamExportsPage = lazy(() => import("../pages/exam-manager/ExamExportsPage"));
 const ClassroomsPage = lazy(() => import("../pages/admin/ClassroomsPage"));
 const ExamProctorsPage = lazy(() => import("../pages/exam-manager/ExamProctorsPage"));
-const RolePlaceholderPage = lazy(() => import("../pages/_shared/RolePlaceholderPage"));
 
 // Test Center
 const TestCenterDashboard = lazy(() => import("../pages/TestCenterDashboard"));
@@ -111,28 +126,40 @@ const TestCenterStudentsPage = lazy(() => import("../pages/test-center/TestCente
 const TestCenterAnalyticsPage = lazy(() => import("../pages/test-center/TestCenterAnalyticsPage"));
 const TeacherQuizListPage = lazy(() => import("../pages/teacher/TeacherQuizListPage"));
 const TeacherQuizBuilderPage = lazy(() => import("../pages/teacher/TeacherQuizBuilderPage"));
+const TeacherQuizDetailPage = lazy(() => import("../pages/teacher/TeacherQuizDetailPage"));
 
 export const RectorRoutes = (
   <>
     <Route path="/rector"                     element={<RectorDashboard />} />
     <Route path="/rector/faculties"           element={<RectorFacultiesPage />} />
+    <Route path="/rector/faculties/:id"       element={<RectorFacultyDetailPage />} />
     <Route path="/rector/performance"         element={<RectorPerformancePage />} />
     <Route path="/rector/staff"               element={<RectorStaffPage />} />
-    <Route path="/rector/orders"              element={<RectorOrdersPage />} />
+    <Route path="/rector/orders"              element={<RectorDocumentCenterPage />} />
+    <Route path="/rector/orders/:orderId"     element={<RectorOrderViewerPage />} />
+    <Route path="/rector/documents/:type/:id" element={<DocumentViewerPage />} />
 
-    <Route path="/rector/curriculum"          element={<CurriculumPlansPage />} />
+    <Route path="/rector/curriculum"          element={<RectorCurriculumPage />} />
     <Route path="/rector/calendar"            element={<AcademicCalendarPage />} />
     <Route path="/rector/exams"               element={<ExamsPage />} />
-    <Route path="/rector/results"             element={<ResultsPage />} />
-    <Route path="/rector/announcements"        element={<AnnouncementsPage />} />
-    <Route path="/rector/transcript"          element={<TranscriptPage />} />
-    <Route path="/rector/contracts"           element={<ContractsPage />} />
+    <Route path="/rector/results"             element={<RectorResultsPage />} />
+    <Route path="/rector/announcements"        element={<RectorAnnouncementsPage />} />
+    <Route path="/rector/transcript"          element={<RectorTranscriptListPage />} />
+    <Route path="/rector/transcript/compare"  element={<RectorTranscriptComparePage />} />
+    <Route path="/rector/transcript/:studentId" element={<RectorTranscriptDetailPage />} />
+    <Route path="/rector/contracts"           element={<RectorContractsPage />} />
     <Route path="/rector/strategic-reports"   element={<RectorStrategicReportsPage />} />
+    <Route path="/rector/auditoriums"         element={<RectorAuditoriumsPage />} />
+    <Route path="/rector/dormitory"           element={<RectorDormitoryPage />} />
+    <Route path="/rector/library"             element={<RectorLibraryPage />} />
+    <Route path="/rector/complaints"          element={<RectorComplaintsPage />} />
     <Route path="/rector/settings"            element={<RectorSettingsPage />} />
     <Route path="/rector/departments"         element={<RectorDepartmentsPage />} />
+    <Route path="/rector/departments/:id"     element={<RectorDepartmentDetailPage />} />
     <Route path="/rector/groups"              element={<RectorGroupsPage />} />
+    <Route path="/rector/groups/:id"          element={<RectorGroupDetailPage />} />
     <Route path="/rector/users"               element={<RectorUsersPage />} />
-    <Route path="/rector/rating-periods"      element={<RatingPeriodsPage />} />
+    <Route path="/rector/rating-periods"      element={<RectorRatingMonitoringPage />} />
     <Route path="/rector/profile"             element={<ProfilePage />} />
     <Route path="/rector/staff/:teacherId"    element={<TeacherProfilePage />} />
     <Route path="/rector/students/:studentId" element={<StudentProfilePage />} />
@@ -265,6 +292,8 @@ export const TestCenterRoutes = (
   <>
     <Route path="/test-center"                  element={<TestCenterDashboard />} />
     <Route path="/test-center/quizzes"          element={<TeacherQuizListPage />} />
+    <Route path="/test-center/quizzes/:id"      element={<TeacherQuizDetailPage />} />
+    <Route path="/test-center/quizzes/:id/edit" element={<TeacherQuizBuilderPage />} />
     <Route path="/test-center/ai-builder"       element={<TeacherQuizBuilderPage />} />
     <Route path="/test-center/sessions"         element={<TestCenterSessionsPage />} />
     <Route path="/test-center/students"         element={<TestCenterStudentsPage />} />

@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import {
   ArrowLeft, Users2, Hash, ChevronRight, Users, RefreshCw,
@@ -22,6 +22,7 @@ import { toast } from "sonner";
 import { logAudit } from "@/lib/auditLog";
 import { useAuth } from "@/contexts/AuthContext";
 import { cn, initials } from "@/lib/utils";
+import { useGroupDetail } from "@/hooks/useGroupDetail";
 
 // ─── Course palette ───────────────────────────────────────────────────────────
 
@@ -65,11 +66,7 @@ export default function GroupDetailPage() {
   const navigate           = useNavigate();
   const { user: authUser } = useAuth();
 
-  const [grp,      setGrp]      = useState<Group | null>(null);
-  const [faculty,  setFaculty]  = useState<Faculty | null>(null);
-  const [curator,  setCurator]  = useState<Curator | null>(null);
-  const [students, setStudents] = useState<Student[]>([]);
-  const [loading,  setLoading]  = useState(true);
+  const { grp, faculty, curator, students, loading, notFound, reload: load } = useGroupDetail(id);
   const [search,   setSearch]   = useState("");
 
   // Edit dialog
@@ -79,57 +76,16 @@ export default function GroupDetailPage() {
   });
   const [saving, setSaving] = useState(false);
 
-  const load = useCallback(async () => {
-    if (!id) return;
-    setLoading(true);
-    try {
-      const { data: grpData } = await supabase
-        .from("groups").select("*").eq("id", id).is("deleted_at", null).single();
-      if (!grpData) { navigate(-1); return; }
-      setGrp(grpData as Group);
+  useEffect(() => { if (notFound) navigate(-1); }, [notFound, navigate]);
+  useEffect(() => {
+    if (grp) {
       setForm({
-        name: grpData.name, code: grpData.code, course: String(grpData.course),
-        enrollment_year: grpData.enrollment_year ? String(grpData.enrollment_year) : "",
-        is_active: grpData.is_active,
+        name: grp.name, code: grp.code, course: String(grp.course),
+        enrollment_year: grp.enrollment_year ? String(grp.enrollment_year) : "",
+        is_active: grp.is_active,
       });
-
-      // Faculty
-      const { data: facData } = await supabase
-        .from("faculties").select("id, name_tg, code").eq("id", grpData.faculty_id).single();
-      setFaculty(facData as Faculty);
-
-      // Curator
-      if (grpData.curator_id) {
-        const { data: curData } = await supabase
-          .from("profiles").select("user_id, first_name, last_name, email")
-          .eq("user_id", grpData.curator_id).single();
-        setCurator(curData as Curator);
-      } else {
-        setCurator(null);
-      }
-
-      // Students
-      const { data: stuRows } = await supabase
-        .from("students")
-        .select("id, user_id, student_id_number, course, status, gpa, profiles(first_name, last_name, email)")
-        .eq("group_id", id)
-        .is("deleted_at", null)
-        .order("student_id_number");
-
-      setStudents((stuRows ?? []).map((s: any) => ({
-        id: s.id, user_id: s.user_id,
-        student_id_number: s.student_id_number,
-        first_name: s.profiles?.first_name,
-        last_name:  s.profiles?.last_name,
-        email:      s.profiles?.email,
-        course: s.course, status: s.status, gpa: s.gpa,
-      })));
-    } catch (e: any) {
-      toast.error(e.message || "Хато");
-    } finally { setLoading(false); }
-  }, [id, navigate]);
-
-  useEffect(() => { void load(); }, [load]);
+    }
+  }, [grp]);
 
   const save = async () => {
     if (!form.name || !form.code) { toast.error("Ном ва кодро ворид кунед"); return; }

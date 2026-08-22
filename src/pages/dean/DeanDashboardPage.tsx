@@ -1,26 +1,77 @@
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import {
   Building2, Users2, GraduationCap, BookOpen, TrendingUp,
   AlertTriangle, ChevronRight, Sparkles, Receipt,
   ClipboardCheck, FileText, Calendar, ArrowUpRight,
-  ScrollText, Zap, Activity, Clock
+  ScrollText, Zap, Activity, Clock, ShieldAlert,
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { PremiumCard } from "@/components/ui/PremiumCard";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function fromTable(name: string) { return (supabase as any).from(name); }
+
+const SEVERITY_OPTIONS = [
+  { value: "warning", label: "Огоҳӣ" },
+  { value: "probation", label: "Испытательный срок" },
+  { value: "hearing", label: "Ҷаласаи баррасӣ" },
+  { value: "expulsion_recommended", label: "Тавсияи хориҷкунӣ" },
+];
 
 export default function DeanDashboard() {
-  const { roles, profile } = useAuth();
+  const { user, roles, profile } = useAuth();
   const navigate = useNavigate();
   const { t } = useTranslation();
+  const qc = useQueryClient();
   const facultyId = roles.find((r) => r.role === "dean" || r.role === "vice_dean")?.faculty_id;
+
+  const [disciplineOpen, setDisciplineOpen] = useState(false);
+  const [studentSearch, setStudentSearch] = useState("");
+  const [selectedStudent, setSelectedStudent] = useState<{ id: string; name: string } | null>(null);
+  const [caseForm, setCaseForm] = useState({ category: "", severity: "warning", description: "" });
+
+  const { data: studentResults = [] } = useQuery({
+    queryKey: ["dean-discipline-student-search", facultyId, studentSearch],
+    enabled: disciplineOpen && studentSearch.trim().length >= 2 && !!facultyId,
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("students").select("id, user_id, student_id_number, profile:profiles!students_profile_fkey(first_name, last_name)")
+        .eq("faculty_id", facultyId!).ilike("student_id_number", `%${studentSearch}%`).limit(8);
+      return (data ?? []) as { id: string; user_id: string; student_id_number: string; profile: { first_name: string | null; last_name: string | null } | null }[];
+    },
+  });
+
+  const createCase = useMutation({
+    mutationFn: async () => {
+      if (!selectedStudent) throw new Error("Донишҷӯро интихоб кунед");
+      if (!caseForm.category.trim() || !caseForm.description.trim()) throw new Error("Категория ва тавзеҳ ҳатмианд");
+      const { error } = await fromTable("discipline_cases").insert({
+        student_id: selectedStudent.id, category: caseForm.category.trim(), severity: caseForm.severity,
+        description: caseForm.description.trim(), reported_by: user!.id, status: "open",
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success("Кейси интизомӣ сабт шуд");
+      setDisciplineOpen(false); setSelectedStudent(null); setStudentSearch(""); setCaseForm({ category: "", severity: "warning", description: "" });
+      qc.invalidateQueries({ queryKey: ["dean-discipline-cases"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
 
   const { data: faculty, isLoading: facLoading } = useQuery({
     queryKey: ["dean-faculty-info", facultyId],
@@ -163,6 +214,22 @@ export default function DeanDashboard() {
           <AlertCard label={t('dean.alertExams')} value={dashboardData?.counts.exams} icon={Calendar} color="violet" sub={t('dean.alertExamsSub')} onClick={() => navigate("/dean/exams")} />
       </div>
 
+      {/* ── Кейси интизомӣ (сабти зинаи пеш аз фармони расмӣ) ── */}
+      <PremiumCard className="p-6 border-none shadow-xl flex items-center justify-between gap-4 flex-wrap">
+        <div className="flex items-center gap-4">
+          <div className="w-11 h-11 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center shadow-sm flex-shrink-0">
+            <ShieldAlert className="h-5 w-5" />
+          </div>
+          <div>
+            <p className="font-black text-slate-900 text-sm">Сабти кейси интизомӣ</p>
+            <p className="text-[11px] text-slate-400 font-bold uppercase tracking-wide mt-0.5">Огоҳӣ, испытательный срок ё ҷаласаи баррасӣ — пеш аз фармони расмӣ</p>
+          </div>
+        </div>
+        <Button variant="outline" className="h-10 rounded-xl font-bold gap-2" onClick={() => setDisciplineOpen(true)}>
+          <ShieldAlert className="h-4 w-4" />Кейси нав
+        </Button>
+      </PremiumCard>
+
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         <div className="lg:col-span-2 space-y-8">
           {/* Departments */}
@@ -249,6 +316,47 @@ export default function DeanDashboard() {
            </PremiumCard>
         </div>
       </div>
+
+      {/* ── Диалоги кейси интизомӣ ── */}
+      <Dialog open={disciplineOpen} onOpenChange={o => { setDisciplineOpen(o); if (!o) { setSelectedStudent(null); setStudentSearch(""); } }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader><DialogTitle className="flex items-center gap-2"><ShieldAlert className="h-4 w-4 text-rose-600" />Кейси нави интизомӣ</DialogTitle></DialogHeader>
+          <div className="space-y-3 py-2">
+            {selectedStudent ? (
+              <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-50 border border-slate-100">
+                <span className="text-sm font-bold text-slate-800">{selectedStudent.name}</span>
+                <Button variant="ghost" size="sm" className="h-7 text-xs" onClick={() => setSelectedStudent(null)}>Иваз кардан</Button>
+              </div>
+            ) : (
+              <div className="space-y-1.5">
+                <Input value={studentSearch} onChange={e => setStudentSearch(e.target.value)} placeholder="Рақами донишҷӯӣ..." className="h-9 rounded-lg" />
+                {studentResults.length > 0 && (
+                  <div className="rounded-lg border border-slate-100 max-h-32 overflow-y-auto divide-y divide-slate-50">
+                    {studentResults.map(s => {
+                      const name = `${s.profile?.last_name ?? ""} ${s.profile?.first_name ?? ""}`.trim() || s.student_id_number;
+                      return (
+                        <button key={s.id} onClick={() => setSelectedStudent({ id: s.id, name })} className="w-full text-left px-3 py-2 text-xs font-semibold hover:bg-slate-50">
+                          {name} <span className="text-slate-400 font-mono">· {s.student_id_number}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+            <Input value={caseForm.category} onChange={e => setCaseForm(f => ({ ...f, category: e.target.value }))} placeholder="Категория (масалан: интизоми таълимӣ)" className="h-9 rounded-lg" />
+            <Select value={caseForm.severity} onValueChange={v => setCaseForm(f => ({ ...f, severity: v }))}>
+              <SelectTrigger className="h-9 rounded-lg"><SelectValue /></SelectTrigger>
+              <SelectContent>{SEVERITY_OPTIONS.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent>
+            </Select>
+            <Textarea value={caseForm.description} onChange={e => setCaseForm(f => ({ ...f, description: e.target.value }))} placeholder="Тавзеҳи ҳодиса" rows={3} className="rounded-lg" />
+          </div>
+          <DialogFooter>
+            <Button variant="outline" className="rounded-lg" onClick={() => setDisciplineOpen(false)}>Бекор</Button>
+            <Button className="rounded-lg" onClick={() => createCase.mutate()} disabled={createCase.isPending || !selectedStudent}>Сабт</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

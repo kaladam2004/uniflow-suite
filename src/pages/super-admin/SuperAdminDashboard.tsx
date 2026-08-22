@@ -38,7 +38,7 @@ const STATUS = {
  * ApprovalInboxPage мувофиқанд, вале барои ҳар ҷадвал ба enum-и воқеии он
  * маҳдуд шудаанд (арзиши берун аз enum боиси хатои 400-и Postgres мешавад). */
 const PENDING_SYLLABI = ["draft", "submitted"] as const;
-const PENDING_ORDERS = ["draft"] as const;
+const PENDING_ORDERS = ["draft", "submitted"] as const;
 const PENDING_CHECKS = ["submitted", "under_review"] as const;
 const PENDING_DORMS = ["submitted", "under_review"] as const;
 const PENDING_BOOKS = ["pending"] as const;
@@ -113,7 +113,11 @@ export default function SuperAdminDashboard() {
           supabase.from("books").select("id",             { count: "exact", head: true }),
           supabase.from("announcements").select("id",     { count: "exact", head: true }),
           supabase.from("syllabi").select("id",           { count: "exact", head: true }).is("deleted_at", null).in("status", PENDING_SYLLABI),
-          supabase.from("student_orders").select("id",    { count: "exact", head: true }).is("deleted_at", null).in("status", PENDING_ORDERS),
+          // student_orders.status enum has drifted between migrations (generated types vs.
+          // actual live schema disagree) — fetch broadly and filter client-side below rather
+          // than risk a 400 from an invalid enum literal in a server-side .in() filter.
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          (supabase as any).from("student_orders").select("id, status").is("deleted_at", null).limit(5000),
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           (supabase as any).from("check_submissions").select("id", { count: "exact", head: true }).in("status", PENDING_CHECKS),
           supabase.from("dorm_applications").select("id", { count: "exact", head: true }).is("deleted_at", null).in("status", PENDING_DORMS),
@@ -133,8 +137,10 @@ export default function SuperAdminDashboard() {
             contracts: contracts.count ?? 0, books: books.count ?? 0,
             announcements: announcements.count ?? 0,
           });
+          const pendingOrdersCount = ((pendingOrders.data ?? []) as { status: string }[])
+            .filter(o => (PENDING_ORDERS as readonly string[]).includes(o.status)).length;
           setPendingApprovals(
-            (pendingSyllabi.count ?? 0) + (pendingOrders.count ?? 0) + (pendingChecks.count ?? 0) +
+            (pendingSyllabi.count ?? 0) + pendingOrdersCount + (pendingChecks.count ?? 0) +
             (pendingDorms.count ?? 0) + (pendingBooks.count ?? 0)
           );
           setSecurity(securitySnap);

@@ -74,6 +74,7 @@ export default function NotificationsPage() {
       if (error) throw error;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["notifications"] }),
+    onError: (e: Error) => toast.error(e.message),
   });
 
   const markAllRead = useMutation({
@@ -97,6 +98,7 @@ export default function NotificationsPage() {
       if (error) throw error;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["notifications"] }),
+    onError: (e: Error) => toast.error(e.message),
   });
 
   const unread = notifications.filter((n: any) => n.status === "unread").length;

@@ -1647,9 +1647,26 @@
 @media print {
   .no-print { display: none !important; }
   nav, aside, header, [data-sidebar], [data-radix-popper-content-wrapper] { display: none !important; }
+  .fixed.bottom-4.right-4.z-50, .fixed.bottom-6.right-6.z-50 { display: none !important; }
   body { background: white !important; }
   .shadow-elegant, .shadow-lg, .shadow-2xl { box-shadow: none !important; }
 }
+
+/* ── A4 profile print document (src/components/profile360/PrintView.tsx) ── */
+@media print {
+  @page { size: A4; margin: 20mm 15mm 18mm; }
+  .p360-print { display: block !important; }
+}
+.p360-print { display: none; }
+.p360-print .p360-print-header,
+.p360-print .p360-print-footer {
+  position: fixed;
+  left: 0; right: 0;
+}
+.p360-print .p360-print-header { top: -14mm; }
+.p360-print .p360-print-footer { bottom: -12mm; }
+.p360-print .p360-print-section { break-inside: avoid; }
+.p360-print table tr { break-inside: avoid; }
 
 /* =========================================================
    STANDARDIZED UI UTILITIES (Loop 1 — production polish)

@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import {
   ArrowLeft, Building2, GraduationCap, Users2, BookOpen, Users,
@@ -30,6 +30,7 @@ import { logAudit } from "@/lib/auditLog";
 import { useAuth } from "@/contexts/AuthContext";
 import { cn, initials } from "@/lib/utils";
 import type { Database } from "@/integrations/supabase/types";
+import { useFacultyDetail } from "@/hooks/useFacultyDetail";
 
 type AppRole = Database["public"]["Enums"]["app_role"];
 
@@ -369,13 +370,7 @@ export default function FacultyDetailPage() {
   const { confirm, dialog } = useConfirm();
 
   // Data
-  const [fac,         setFac]         = useState<Faculty | null>(null);
-  const [departments, setDepartments] = useState<Department[]>([]);
-  const [groups,      setGroups]      = useState<Group[]>([]);
-  const [staff,       setStaff]       = useState<StaffMember[]>([]);
-  const [students,    setStudents]    = useState<Student[]>([]);
-  const [facIdx,      setFacIdx]      = useState(0);
-  const [loading,     setLoading]     = useState(true);
+  const { fac, departments, groups, staff, students, facIdx, loading, notFound, reload: load } = useFacultyDetail(id);
 
   // Search/filter
   const [deptSearch, setDeptSearch] = useState("");
@@ -406,136 +401,10 @@ export default function FacultyDetailPage() {
 
   const a = PALETTE[facIdx % PALETTE.length];
 
-  // ── Load ──────────────────────────────────────────────────────────────────
-
-  const load = useCallback(async () => {
-    if (!id) return;
-    setLoading(true);
-    try {
-      // 1. Faculty + palette index
-      const [{ data: facData }, { data: allFacs }] = await Promise.all([
-        supabase.from("faculties").select("*").eq("id", id).is("deleted_at", null).single(),
-        supabase.from("faculties").select("id").is("deleted_at", null).order("code"),
-      ]);
-      if (!facData) { navigate("/super-admin/faculties"); return; }
-
-      setFac(facData as Faculty);
-      setFacForm({
-        name_tg: facData.name_tg, name_ru: facData.name_ru,
-        code: facData.code, description: facData.description ?? "",
-      });
-      const idx = (allFacs ?? []).findIndex((f) => f.id === id);
-      setFacIdx(idx >= 0 ? idx : 0);
-
-      // 2. Departments of this faculty
-      const { data: depts } = await supabase
-        .from("departments").select("id, code, name_tg, name_ru, description, faculty_id")
-        .eq("faculty_id", id).is("deleted_at", null).order("code");
-      setDepartments((depts ?? []) as Department[]);
-
-      const deptIds = (depts ?? []).map((d: any) => d.id);
-
-      // 3. Groups of this faculty
-      const { data: grps } = await supabase
-        .from("groups").select("id, code, name, course, enrollment_year, is_active, faculty_id")
-        .eq("faculty_id", id).is("deleted_at", null).order("course").order("name");
-      setGroups((grps ?? []) as Group[]);
-
-      const groupMap: Record<string, string> = {};
-      (grps ?? []).forEach((g: any) => { groupMap[g.id] = g.name; });
-
-      // 4. Staff (two-step: roles first, then profiles separately)
-      const [{ data: facRoles }, { data: deptRoles }] = await Promise.all([
-        supabase.from("user_roles")
-          .select("id, user_id, role")
-          .eq("faculty_id", id)
-          .in("role", ["dean", "vice_dean"] as any[])
-          .is("revoked_at", null),
-        deptIds.length > 0
-          ? supabase.from("user_roles")
-              .select("id, user_id, role, department_id")
-              .in("department_id", deptIds)
-              .in("role", ["teacher", "head_of_department"] as any[])
-              .is("revoked_at", null)
-          : Promise.resolve({ data: [] as any[] }),
-      ]);
-
-      const allRoleRows = [...(facRoles ?? []), ...(deptRoles ?? [])];
-      const allUserIds  = [...new Set(allRoleRows.map((r) => r.user_id))];
-
-      let profileMap: Record<string, { first_name: string | null; last_name: string | null; email: string | null }> = {};
-      if (allUserIds.length > 0) {
-        const { data: profRows } = await supabase
-          .from("profiles").select("user_id, first_name, last_name, email")
-          .in("user_id", allUserIds);
-        (profRows ?? []).forEach((p: any) => { profileMap[p.user_id] = p; });
-      }
-
-      const deptIdList = [...new Set((deptRoles ?? []).map((r: any) => r.department_id).filter(Boolean))];
-      let deptNameMap: Record<string, string> = {};
-      if (deptIdList.length > 0) {
-        const { data: deptNameRows } = await supabase
-          .from("departments").select("id, name_tg").in("id", deptIdList);
-        (deptNameRows ?? []).forEach((d: any) => { deptNameMap[d.id] = d.name_tg; });
-      }
-
-      const staffList: StaffMember[] = [
-        ...(facRoles ?? []).map((r: any) => ({
-          user_id: r.user_id, role: r.role as AppRole,
-          first_name: profileMap[r.user_id]?.first_name ?? null,
-          last_name:  profileMap[r.user_id]?.last_name  ?? null,
-          email:      profileMap[r.user_id]?.email      ?? null,
-          dept_name: undefined, role_entry_id: r.id,
-        })),
-        ...(deptRoles ?? []).map((r: any) => ({
-          user_id: r.user_id, role: r.role as AppRole,
-          first_name: profileMap[r.user_id]?.first_name ?? null,
-          last_name:  profileMap[r.user_id]?.last_name  ?? null,
-          email:      profileMap[r.user_id]?.email      ?? null,
-          dept_name: r.department_id ? deptNameMap[r.department_id] : undefined,
-          role_entry_id: r.id,
-        })),
-      ];
-      const seen = new Set<string>();
-      setStaff(staffList.filter((s) => { if (seen.has(s.user_id)) return false; seen.add(s.user_id); return true; }));
-
-      // 5. Students (two-step)
-      const { data: stuRows } = await supabase
-        .from("students")
-        .select("id, user_id, course, status, student_id_number, group_id")
-        .eq("faculty_id", id)
-        .is("deleted_at", null)
-        .order("course")
-        .order("student_id_number");
-
-      const stuUserIds = (stuRows ?? []).map((s: any) => s.user_id);
-      let stuProfileMap: Record<string, { first_name: string | null; last_name: string | null; email: string | null }> = {};
-      if (stuUserIds.length > 0) {
-        const { data: stuProfRows } = await supabase
-          .from("profiles").select("user_id, first_name, last_name, email")
-          .in("user_id", stuUserIds);
-        (stuProfRows ?? []).forEach((p: any) => { stuProfileMap[p.user_id] = p; });
-      }
-
-      setStudents(
-        (stuRows ?? []).map((s: any) => ({
-          id:                s.id,
-          user_id:           s.user_id,
-          first_name:        stuProfileMap[s.user_id]?.first_name ?? null,
-          last_name:         stuProfileMap[s.user_id]?.last_name  ?? null,
-          email:             stuProfileMap[s.user_id]?.email      ?? null,
-          course:            s.course,
-          status:            s.status,
-          student_id_number: s.student_id_number,
-          group_name:        groupMap[s.group_id] ?? undefined,
-        })),
-      );
-    } catch (e: any) {
-      toast.error(e.message || "Хато ҳангоми боргузорӣ");
-    } finally { setLoading(false); }
-  }, [id, navigate]);
-
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { if (notFound) navigate("/super-admin/faculties"); }, [notFound, navigate]);
+  useEffect(() => {
+    if (fac) setFacForm({ name_tg: fac.name_tg, name_ru: fac.name_ru, code: fac.code, description: fac.description ?? "" });
+  }, [fac]);
 
   // ── Filtered ──────────────────────────────────────────────────────────────
 
