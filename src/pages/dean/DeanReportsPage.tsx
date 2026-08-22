@@ -2,43 +2,71 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { 
-  Users2, GraduationCap, BookOpen, 
-  AlertTriangle, TrendingUp, 
-  FileSpreadsheet, UserCheck, WalletCards, 
-  ChevronRight, BarChart3, PieChart,
-  ArrowUpRight, Target, Activity, ShieldCheck, CalendarDays
+import {
+  Users2, GraduationCap, BookOpen, TrendingUp,
+  FileSpreadsheet, WalletCards, ChevronRight,
+  PieChart, Target, ShieldCheck, CalendarDays,
 } from "lucide-react";
 import { StudentExportDialog } from "@/components/smart/StudentExportDialog";
 import { TeacherExportDialog } from "@/components/smart/TeacherExportDialog";
 import { DebtExportDialog } from "@/components/smart/DebtExportDialog";
 import { AttendanceExportDialog } from "@/components/smart/AttendanceExportDialog";
-import { cn } from "@/lib/utils";
-import { PremiumCard } from "@/components/ui/PremiumCard";
-import { motion } from "framer-motion";
+
+interface Report {
+  totalStudents: number; activeStudents: number; expelledStudents: number; academicLeave: number;
+  totalGroups: number; totalDepartments: number; totalTeachers: number; totalCurriculum: number;
+  riskAlerts: number; pendingContracts: number; totalDebt: number; averageGpa: number;
+}
+
+function StatCard({ label, value, icon: Icon, color, bg, sub }: { label: string; value: string | number | undefined; icon: typeof Users2; color: string; bg: string; sub: string }) {
+  return (
+    <div className="rounded-2xl p-5 flex flex-col justify-between h-[132px]" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+      <div className="h-10 w-10 rounded-xl flex items-center justify-center" style={{ background: bg }}>
+        <Icon style={{ width: 18, height: 18, color }} strokeWidth={2} />
+      </div>
+      <div>
+        <h3 className="text-[24px] font-bold tabular-nums leading-none" style={{ color: "hsl(var(--foreground))" }}>{value ?? <Skeleton className="h-6 w-14" />}</h3>
+        <div className="mt-1.5 flex items-center justify-between">
+          <span className="text-[10.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>{label}</span>
+          <span className="text-[9.5px]" style={{ color: "hsl(var(--muted-foreground))" }}>{sub}</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ReportItem({ label, value, total, color, hideTotal }: { label: string; value: number | undefined; total: number | undefined; color: string; hideTotal?: boolean }) {
+  const percentage = total ? Math.round(((value ?? 0) / total) * 100) : 0;
+  return (
+    <div className="space-y-1.5">
+      <div className="flex items-center justify-between">
+        <span className="text-[12.5px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>{label}</span>
+        <div className="flex items-center gap-1.5">
+          <span className="text-[13px] font-bold tabular-nums" style={{ color: "hsl(var(--foreground))" }}>{value ?? 0}</span>
+          {!hideTotal && <span className="text-[10.5px]" style={{ color: "hsl(var(--muted-foreground))" }}>/ {total}</span>}
+        </div>
+      </div>
+      <div className="h-1.5 w-full rounded-full overflow-hidden" style={{ background: "hsl(var(--muted))" }}>
+        <div className="h-full rounded-full transition-all" style={{ width: `${hideTotal ? 100 : percentage}%`, background: color }} />
+      </div>
+    </div>
+  );
+}
 
 export default function DeanReportsPage() {
   const { roles } = useAuth();
   const facultyId = roles.find((r) => r.role === "dean" || r.role === "vice_dean")?.faculty_id;
-  
   const [activeDialog, setActiveDialog] = useState<string | null>(null);
 
-  const { data: report, isLoading } = useQuery({
+  const { data: report } = useQuery({
     queryKey: ["dean-strategic-report", facultyId],
     enabled: !!facultyId,
-    queryFn: async () => {
+    queryFn: async (): Promise<Report> => {
       const [
-        { data: allStudents },
-        { count: totalGroups },
-        { count: totalDepartments },
-        { count: totalTeachers },
-        { count: totalCurriculum },
-        { count: riskAlerts },
-        { count: pendingContracts },
-        { data: contracts },
-        { data: results },
+        { data: allStudents }, { count: totalGroups }, { count: totalDepartments },
+        { count: totalTeachers }, { count: totalCurriculum }, { count: riskAlerts },
+        { count: pendingContracts }, { data: contracts }, { data: results },
       ] = await Promise.all([
         supabase.from("students").select("id, status").eq("faculty_id", facultyId!),
         supabase.from("groups").select("*", { count: "exact", head: true }).eq("faculty_id", facultyId!).is("deleted_at", null),
@@ -51,23 +79,19 @@ export default function DeanReportsPage() {
         supabase.from("final_results").select("final_score, student:students!inner(faculty_id)").eq("student.faculty_id", facultyId!),
       ]);
 
-      const totalDebt = (contracts ?? []).reduce((acc: number, c: any) => acc + (Number(c.balance_amount) || 0), 0);
-      const valid = (results ?? []).filter((r: any) => r.final_score != null);
-      const averageGpa = valid.length > 0 ? valid.reduce((a: number, r: any) => a + Number(r.final_score), 0) / valid.length : 0;
+      const totalDebt = (contracts ?? []).reduce((acc, c) => acc + (Number(c.balance_amount) || 0), 0);
+      const valid = (results ?? []).filter((r) => r.final_score != null);
+      const averageGpa = valid.length > 0 ? valid.reduce((a, r) => a + Number(r.final_score), 0) / valid.length : 0;
 
       return {
         totalStudents: allStudents?.length ?? 0,
         activeStudents: (allStudents ?? []).filter((s) => s.status === "active").length,
         expelledStudents: (allStudents ?? []).filter((s) => s.status === "expelled").length,
         academicLeave: (allStudents ?? []).filter((s) => s.status === "academic_leave").length,
-        totalGroups: totalGroups ?? 0,
-        totalDepartments: totalDepartments ?? 0,
-        totalTeachers: totalTeachers ?? 0,
-        totalCurriculum: totalCurriculum ?? 0,
-        riskAlerts: riskAlerts ?? 0,
-        pendingContracts: pendingContracts ?? 0,
-        totalDebt,
-        averageGpa,
+        totalGroups: totalGroups ?? 0, totalDepartments: totalDepartments ?? 0,
+        totalTeachers: totalTeachers ?? 0, totalCurriculum: totalCurriculum ?? 0,
+        riskAlerts: riskAlerts ?? 0, pendingContracts: pendingContracts ?? 0,
+        totalDebt, averageGpa,
       };
     },
   });
@@ -75,206 +99,93 @@ export default function DeanReportsPage() {
   if (!facultyId) return null;
 
   return (
-    <div className="premium-page animate-in fade-in slide-in-from-bottom-4 duration-700">
-      <div className="premium-page-narrow space-y-10">
-        
-        {/* ── Header ─────────────────────────────────────────── */}
-        <div className="premium-header">
-          <div>
-            <div className="premium-eyebrow">
-               <BarChart3 className="h-3 w-3 mr-1" />
-               Dean's Strategic Oversight
-            </div>
-            <h1 className="premium-h1">Гузоришдиҳии стратегӣ</h1>
-            <p className="premium-subtitle">Таҳлили куллии факултет, нишондиҳандаҳои сифат ва ҳисоботи давлатӣ.</p>
-          </div>
+    <div className="space-y-5 w-full">
 
-          <div className="flex items-center gap-3 bg-white/60 backdrop-blur-xl p-2 rounded-2xl border border-white/40 shadow-sm">
-             <div className="flex items-center gap-2 px-4 py-2 bg-primary/5 text-primary rounded-xl border border-primary/10">
-                <ShieldCheck className="h-4 w-4" />
-                <span className="text-[10px] font-black uppercase tracking-widest">Executive Data verified</span>
-             </div>
-          </div>
+      <div className="flex items-center justify-between gap-4 flex-wrap">
+        <div>
+          <h1 className="text-[22px] font-bold tracking-tight" style={{ color: "hsl(var(--foreground))" }}>Гузоришдиҳии стратегӣ</h1>
+          <p className="text-[13px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>Таҳлили куллии факултет, нишондиҳандаҳои сифат ва ҳисоботи давлатӣ</p>
         </div>
-
-        {/* ── Strategic Metrics Grid ─────────────────────────── */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-           <ReportStatCard label="GPA Миёна" value={report ? report.averageGpa.toFixed(2) : "—"} icon={TrendingUp} color="emerald" sub="Сифати таълим" />
-           <ReportStatCard label="Қарзи умумӣ" value={report ? `${((report.totalDebt || 0) / 1000).toFixed(1)}k` : "—"} icon={WalletCards} color="rose" sub="TJS (Бақия)" />
-           <ReportStatCard label="Донишҷӯён" value={report?.totalStudents} icon={GraduationCap} color="blue" sub="Ҷамъи контингент" />
-           <ReportStatCard label="Гурӯҳҳо" value={report?.totalGroups} icon={Users2} color="indigo" sub="Воҳидҳои таълимӣ" />
-        </div>
-
-        {/* ── Detailed Sections ─────────────────────────────── */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-           <PremiumCard className="p-0 overflow-hidden border-none shadow-2xl">
-              <div className="p-8 border-b bg-white/50 backdrop-blur-sm flex items-center justify-between">
-                 <div className="flex items-center gap-4">
-                    <div className="w-10 h-10 rounded-xl bg-primary text-white flex items-center justify-center shadow-lg shadow-primary/20">
-                       <PieChart className="h-5 w-5" />
-                    </div>
-                    <h3 className="text-xl font-black tracking-tight text-slate-800">Сохтори академӣ</h3>
-                 </div>
-              </div>
-              <div className="p-8 space-y-6">
-                 <ReportItem label="Донишҷӯёни фаъол" value={report?.activeStudents} total={report?.totalStudents} color="emerald" />
-                 <ReportItem label="Дар рухсатии академӣ" value={report?.academicLeave} total={report?.totalStudents} color="amber" />
-                 <ReportItem label="Хориҷшудагон" value={report?.expelledStudents} total={report?.totalStudents} color="rose" />
-                 <div className="pt-4 border-t border-slate-100 flex justify-between items-center">
-                    <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">Шумораи омӯзгорон</span>
-                    <span className="text-lg font-black text-slate-800">{report?.totalTeachers} нафар</span>
-                 </div>
-              </div>
-           </PremiumCard>
-
-           <PremiumCard className="p-0 overflow-hidden border-none shadow-2xl">
-              <div className="p-8 border-b bg-white/50 backdrop-blur-sm flex items-center justify-between">
-                 <div className="flex items-center gap-4">
-                    <div className="w-10 h-10 rounded-xl bg-rose-500 text-white flex items-center justify-center shadow-lg shadow-rose-500/20">
-                       <Target className="h-5 w-5" />
-                    </div>
-                    <h3 className="text-xl font-black tracking-tight text-slate-800">Нишондиҳандаҳои назоратӣ</h3>
-                 </div>
-              </div>
-              <div className="p-8 space-y-6">
-                 <ReportItem label="Гурӯҳи хатари академӣ" value={report?.riskAlerts} total={report?.totalStudents} color="rose" />
-                 <ReportItem label="Тасдиқҳои молиявӣ" value={report?.pendingContracts} total={100} color="amber" hideTotal />
-                 <ReportItem label="Нақшаҳои таълимӣ" value={report?.totalCurriculum} total={100} color="primary" hideTotal />
-                 <div className="pt-4 border-t border-slate-100 flex justify-between items-center">
-                    <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">Кафедраҳо</span>
-                    <span className="text-lg font-black text-slate-800">{report?.totalDepartments} воҳид</span>
-                 </div>
-              </div>
-           </PremiumCard>
-        </div>
-
-        {/* ── Export Suite ──────────────────────────────────── */}
-        <PremiumCard className="p-8 bg-slate-900 text-white border-none shadow-2xl relative overflow-hidden group">
-           <div className="absolute top-0 right-0 w-64 h-64 bg-primary/10 rounded-full blur-3xl transition-transform group-hover:scale-150 duration-1000" />
-           <div className="relative z-10">
-              <div className="flex items-center justify-between mb-10">
-                 <div className="flex items-center gap-4">
-                    <div className="w-14 h-14 rounded-2xl bg-emerald-500 text-white flex items-center justify-center shadow-2xl shadow-emerald-500/40">
-                       <FileSpreadsheet className="h-7 w-7" />
-                    </div>
-                    <div>
-                       <h3 className="text-2xl font-black tracking-tight text-emerald-50">Содироти маълумот</h3>
-                       <p className="text-emerald-500/60 text-xs font-black uppercase tracking-widest mt-1">High-Precision Excel Reports</p>
-                    </div>
-                 </div>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                 <ExportButton label="Рӯйхати донишҷӯён" icon={GraduationCap} onClick={() => setActiveDialog("students")} />
-                 <ExportButton label="Рӯйхати омӯзгорон" icon={BookOpen} onClick={() => setActiveDialog("teachers")} />
-                 <ExportButton label="Рӯйхати қарздорон" icon={WalletCards} onClick={() => setActiveDialog("debt")} />
-                 <ExportButton label="Давомоти кулл" icon={CalendarDays} onClick={() => setActiveDialog("attendance")} />
-              </div>
-           </div>
-        </PremiumCard>
-
+        <span className="inline-flex items-center gap-1.5 text-[10.5px] font-semibold px-3 py-1.5 rounded-xl" style={{ background: "hsl(160 70% 36% / 0.12)", color: "hsl(160 68% 30%)" }}>
+          <ShieldCheck className="h-3.5 w-3.5" />Маълумот санҷида шуд
+        </span>
       </div>
 
-      {/* --- Export Dialogs --- */}
-      <StudentExportDialog 
-        isOpen={activeDialog === "students"}
-        onClose={() => setActiveDialog(null)}
-        facultyId={facultyId}
-      />
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <StatCard label="GPA Миёна" value={report ? report.averageGpa.toFixed(2) : undefined} icon={TrendingUp} color="hsl(160 68% 30%)" bg="hsl(160 70% 36% / 0.12)" sub="Сифати таълим" />
+        <StatCard label="Қарзи умумӣ" value={report ? `${(report.totalDebt / 1000).toFixed(1)}k` : undefined} icon={WalletCards} color="hsl(0 72% 44%)" bg="hsl(0 78% 52% / 0.1)" sub="TJS (бақия)" />
+        <StatCard label="Донишҷӯён" value={report?.totalStudents} icon={GraduationCap} color="hsl(217 80% 48%)" bg="hsl(217 91% 60% / 0.12)" sub="Ҷамъи контингент" />
+        <StatCard label="Гурӯҳҳо" value={report?.totalGroups} icon={Users2} color="hsl(258 76% 50%)" bg="hsl(258 83% 58% / 0.12)" sub="Воҳидҳои таълимӣ" />
+      </div>
 
-      <TeacherExportDialog 
-        isOpen={activeDialog === "teachers"}
-        onClose={() => setActiveDialog(null)}
-        facultyId={facultyId}
-      />
-      <DebtExportDialog 
-        isOpen={activeDialog === "debt"}
-        onClose={() => setActiveDialog(null)}
-        facultyId={facultyId}
-      />
-      <AttendanceExportDialog 
-        isOpen={activeDialog === "attendance"}
-        onClose={() => setActiveDialog(null)}
-        facultyId={facultyId}
-      />
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="rounded-2xl overflow-hidden" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+          <div className="flex items-center gap-3 px-5 py-4" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
+            <div className="h-9 w-9 rounded-xl flex items-center justify-center" style={{ background: "hsl(258 83% 58% / 0.12)" }}><PieChart className="h-4.5 w-4.5" style={{ color: "hsl(258 76% 50%)" }} /></div>
+            <h3 className="text-[14px] font-bold" style={{ color: "hsl(var(--foreground))" }}>Сохтори академӣ</h3>
+          </div>
+          <div className="p-5 space-y-4">
+            <ReportItem label="Донишҷӯёни фаъол" value={report?.activeStudents} total={report?.totalStudents} color="hsl(160 84% 39%)" />
+            <ReportItem label="Дар рухсатии академӣ" value={report?.academicLeave} total={report?.totalStudents} color="hsl(38 92% 50%)" />
+            <ReportItem label="Хориҷшудагон" value={report?.expelledStudents} total={report?.totalStudents} color="hsl(0 84% 60%)" />
+            <div className="flex items-center justify-between pt-3" style={{ borderTop: "1px solid hsl(var(--border))" }}>
+              <span className="text-[11px] font-semibold uppercase tracking-widest" style={{ color: "hsl(var(--muted-foreground))" }}>Шумораи омӯзгорон</span>
+              <span className="text-[15px] font-bold" style={{ color: "hsl(var(--foreground))" }}>{report?.totalTeachers} нафар</span>
+            </div>
+          </div>
+        </div>
+
+        <div className="rounded-2xl overflow-hidden" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+          <div className="flex items-center gap-3 px-5 py-4" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
+            <div className="h-9 w-9 rounded-xl flex items-center justify-center" style={{ background: "hsl(0 78% 52% / 0.1)" }}><Target className="h-4.5 w-4.5" style={{ color: "hsl(0 72% 44%)" }} /></div>
+            <h3 className="text-[14px] font-bold" style={{ color: "hsl(var(--foreground))" }}>Нишондиҳандаҳои назоратӣ</h3>
+          </div>
+          <div className="p-5 space-y-4">
+            <ReportItem label="Гурӯҳи хатари академӣ" value={report?.riskAlerts} total={report?.totalStudents} color="hsl(0 84% 60%)" />
+            <ReportItem label="Тасдиқҳои молиявӣ" value={report?.pendingContracts} total={100} color="hsl(38 92% 50%)" hideTotal />
+            <ReportItem label="Нақшаҳои таълимӣ" value={report?.totalCurriculum} total={100} color="hsl(258 83% 58%)" hideTotal />
+            <div className="flex items-center justify-between pt-3" style={{ borderTop: "1px solid hsl(var(--border))" }}>
+              <span className="text-[11px] font-semibold uppercase tracking-widest" style={{ color: "hsl(var(--muted-foreground))" }}>Кафедраҳо</span>
+              <span className="text-[15px] font-bold" style={{ color: "hsl(var(--foreground))" }}>{report?.totalDepartments} воҳид</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="rounded-2xl p-6 text-white relative overflow-hidden" style={{ background: "linear-gradient(135deg, #0f172a 0%, #1e1b4b 60%, #0f172a 100%)" }}>
+        <div className="absolute top-0 right-0 w-64 h-64 rounded-full opacity-20 blur-3xl pointer-events-none" style={{ background: "radial-gradient(circle, #10b981, transparent)" }} />
+        <div className="relative z-10">
+          <div className="flex items-center gap-3 mb-6">
+            <div className="h-11 w-11 rounded-2xl flex items-center justify-center" style={{ background: "#10b981" }}><FileSpreadsheet className="h-5.5 w-5.5" /></div>
+            <div>
+              <h3 className="text-[17px] font-bold">Содироти маълумот</h3>
+              <p className="text-[10.5px] font-semibold uppercase tracking-widest text-emerald-300/70 mt-0.5">Ҳисоботи Excel</p>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            {[
+              { label: "Рӯйхати донишҷӯён", icon: GraduationCap, key: "students" },
+              { label: "Рӯйхати омӯзгорон", icon: BookOpen, key: "teachers" },
+              { label: "Рӯйхати қарздорон", icon: WalletCards, key: "debt" },
+              { label: "Давомоти кулл", icon: CalendarDays, key: "attendance" },
+            ].map((b) => (
+              <button key={b.key} onClick={() => setActiveDialog(b.key)}
+                className="flex items-center justify-between p-4 rounded-xl bg-white/5 hover:bg-white/10 transition-all border border-white/10">
+                <div className="flex items-center gap-3">
+                  <div className="h-9 w-9 rounded-lg bg-white/5 flex items-center justify-center"><b.icon className="h-4 w-4 text-emerald-400" /></div>
+                  <span className="text-[12.5px] font-semibold text-white/85">{b.label}</span>
+                </div>
+                <ChevronRight className="h-3.5 w-3.5 text-white/30" />
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <StudentExportDialog isOpen={activeDialog === "students"} onClose={() => setActiveDialog(null)} facultyId={facultyId} />
+      <TeacherExportDialog isOpen={activeDialog === "teachers"} onClose={() => setActiveDialog(null)} facultyId={facultyId} />
+      <DebtExportDialog isOpen={activeDialog === "debt"} onClose={() => setActiveDialog(null)} facultyId={facultyId} />
+      <AttendanceExportDialog isOpen={activeDialog === "attendance"} onClose={() => setActiveDialog(null)} facultyId={facultyId} />
     </div>
-  );
-}
-
-function ReportStatCard({ label, value, icon: Icon, color, sub }: any) {
-  return (
-    <PremiumCard className="p-6 h-44 flex flex-col justify-between group hover:shadow-2xl transition-all border-none relative overflow-hidden">
-       <div className={cn(
-          "absolute -top-6 -right-6 w-24 h-24 rounded-full opacity-[0.03] group-hover:opacity-[0.08] transition-opacity duration-500",
-          color === "emerald" ? "bg-emerald-600" : color === "rose" ? "bg-rose-600" : color === "blue" ? "bg-blue-600" : "bg-indigo-600"
-       )} />
-       <div className="flex justify-between items-start">
-          <div className={cn(
-             "w-12 h-12 rounded-2xl flex items-center justify-center shadow-lg transition-transform group-hover:scale-110 duration-500",
-             color === "emerald" ? "bg-emerald-50 text-emerald-600 shadow-emerald-100" :
-             color === "rose" ? "bg-rose-50 text-rose-600 shadow-rose-100" :
-             color === "blue" ? "bg-blue-50 text-blue-600 shadow-blue-100" :
-             "bg-indigo-50 text-indigo-600 shadow-indigo-100"
-          )}>
-             <Icon className="h-6 w-6" />
-          </div>
-          <ArrowUpRight className="h-4 w-4 text-slate-200 group-hover:text-slate-400 transition-colors" />
-       </div>
-       <div>
-          <h3 className="text-3xl font-black text-slate-900 leading-none tabular-nums">
-             {value ?? <Skeleton className="h-8 w-16" />}
-          </h3>
-          <div className="mt-2 flex items-center justify-between">
-             <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{label}</span>
-             <span className="text-[9px] font-bold text-slate-300 uppercase tracking-tighter">{sub}</span>
-          </div>
-       </div>
-    </PremiumCard>
-  );
-}
-
-function ReportItem({ label, value, total, color, hideTotal }: any) {
-  const percentage = total ? Math.round((value / total) * 100) : 0;
-  return (
-    <div className="space-y-2">
-       <div className="flex items-center justify-between">
-          <span className="text-xs font-black text-slate-600 tracking-tight">{label}</span>
-          <div className="flex items-center gap-2">
-             <span className="text-sm font-black text-slate-900 tabular-nums">{value ?? 0}</span>
-             {!hideTotal && <span className="text-[10px] font-bold text-slate-300">/ {total}</span>}
-          </div>
-       </div>
-       <div className="h-2 w-full bg-slate-50 rounded-full overflow-hidden border border-slate-100">
-          <motion.div 
-            initial={{ width: 0 }} 
-            animate={{ width: `${hideTotal ? 100 : percentage}%` }} 
-            className={cn(
-              "h-full rounded-full transition-all",
-              color === "emerald" ? "bg-emerald-500" :
-              color === "rose" ? "bg-rose-500" :
-              color === "amber" ? "bg-amber-500" :
-              color === "primary" ? "bg-primary" :
-              "bg-indigo-500"
-            )} 
-          />
-       </div>
-    </div>
-  );
-}
-
-function ExportButton({ label, icon: Icon, onClick }: any) {
-  return (
-    <button 
-      onClick={onClick}
-      className="flex items-center justify-between p-5 rounded-2xl bg-white/5 hover:bg-white/10 transition-all border border-white/5 group/btn"
-    >
-       <div className="flex items-center gap-4">
-          <div className="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center group-hover/btn:bg-emerald-500/20 group-hover/btn:scale-110 transition-all">
-             <Icon className="h-5 w-5 text-emerald-400 group-hover/btn:text-emerald-400" />
-          </div>
-          <span className="text-sm font-black text-emerald-100/80 group-hover/btn:text-white transition-colors">{label}</span>
-       </div>
-       <ChevronRight className="h-4 w-4 text-white/20 group-hover/btn:text-white transition-colors" />
-    </button>
   );
 }

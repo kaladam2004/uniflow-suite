@@ -45,7 +45,9 @@
 - `DeanExamsPage.tsx` — restyle + ду ислоҳи воқеӣ: `semester_id` placeholder-и қалбакӣ (UUID-и ҳардкоднашуда) бо семестри воқеии ҷорӣ иваз шуд; тугмаи ҳазфи "мурда" пайваст карда шуд.
 - `DeanContractsPage.tsx` — restyle (4 tab: тасдиқ/ҳама/таърих/рейтингҳо, ҳамаи mutation-ҳо нигоҳ дошта шуданд).
 - **Бозсозии меъморӣ**: `DeanOrdersPage.tsx` ва `DeanAnnouncementsPage.tsx` қаблан 95% дупликат буданд (ҳарду ба ҷадвали `announcements` бо classification-и қалбакии client-side тавассути матни сарлавҳа кор мекарданд). `DeanOrdersPage` акнун саҳифаи воқеии фармонҳои донишҷӯён аст (ҷадвали `student_orders`: қабул/ихроҷ/таътил/кӯчонидан/хатм), `DeanAnnouncementsPage` танҳо эълонҳо. `DeanAnnouncementsPage` инчунин ба nav илова шуд (қаблан orphaned буд).
-- Идома дорад: Reports, Blocked — ҳамин тартиб.
+- `DeanReportsPage.tsx`, `DeanBlockedPage.tsx` — restyle пурра (export suite ва risk-aggregation логика нигоҳ дошта шуд).
+- `DeanCuratorsPage.tsx`, `DeanAttendancePage.tsx` — дар аввал "тайёр" ҳисоб карда шуда буданд, вале дар санҷиши дуюм маълум шуд, ки онҳо низ дар premium-page/SmartBadge буданд — restyle пурра шуданд. Ҳамзамон bug-и воқеӣ ислоҳ шуд: ҳарду танҳо `role === "dean"`-ро месанҷиданд, на `vice_dean`-ро — Vice-Dean ба ин ду саҳифа дастрасии нодуруст дошт.
+- **Натиҷаи ниҳоӣ**: ҳамаи 16 саҳифаи Dean (+2 саҳифаи нав: DeanDepartmentDetailPage, DeanGroupDetailPage) пурра ба стандарти HSL-var-и Rector бозсозӣ шуданд. Санҷиши ниҳоӣ: `grep -rl "premium-page\|PremiumCard\|SmartCard\|SmartTable\|SmartStatCard" src/pages/dean/` — натиҷа: холӣ. Build + typecheck пурра — бе хато.
 
 ### 2026-08-22
 - Санҷиши build/typecheck барои тамоми кори uncommitted (Rector rework, Profile 360, Document Center, Rating Periods) — бе хато.

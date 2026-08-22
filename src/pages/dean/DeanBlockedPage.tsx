@@ -1,57 +1,40 @@
 import { useEffect, useState, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { 
-  ShieldAlert, Search, Filter, AlertTriangle, 
-  UserX, Clock, CheckCircle2, ChevronRight,
-  Sparkles, Mail, Phone, Info, GraduationCap,
-  Users2, LayoutGrid, List, RefreshCw,
-  TrendingDown, FileWarning, Activity,
-  ArrowUpRight, History, CreditCard, AlertCircle,
-  MoreVertical
+import {
+  ShieldAlert, Search, AlertTriangle, CheckCircle2,
+  RefreshCw, FileWarning, Activity, AlertCircle, X,
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { SmartBadge, SmartStatCard } from "@/components/smart";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { 
-  Select, 
-  SelectContent, 
-  SelectItem, 
-  SelectTrigger, 
-  SelectValue 
-} from "@/components/ui/select";
-import { PremiumCard } from "@/components/ui/PremiumCard";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { useNavigate, useLocation } from "react-router-dom";
-import { Badge } from "@/components/ui/badge";
+
+type RiskCategory = "financial" | "academic" | "behavioral";
+type RiskLevel = "critical" | "high" | "medium" | "low";
 
 interface StudentRisk {
-  id: string;
-  student_id_number: string;
-  first_name: string;
-  last_name: string;
-  avatar_url: string | null;
-  group_name: string;
-  course: number;
-  gpa: number | null;
-  risk_level: "critical" | "high" | "medium" | "low";
-  categories: ("financial" | "academic" | "behavioral")[];
-  reasons: string[];
-  is_blocked: boolean;
-  balance_amount: number;
-  contract_status: string;
-  created_at?: string;
+  id: string; student_id_number: string; first_name: string; last_name: string;
+  avatar_url: string | null; group_name: string; course: number; gpa: number | null;
+  risk_level: RiskLevel; categories: RiskCategory[]; reasons: string[];
+  is_blocked: boolean; balance_amount: number;
 }
+
+const RISK_STYLE: Record<RiskLevel, { bg: string; color: string; dot: string }> = {
+  critical: { bg: "hsl(0 78% 52% / 0.1)", color: "hsl(0 72% 44%)", dot: "hsl(0 84% 60%)" },
+  high:     { bg: "hsl(38 92% 50% / 0.12)", color: "hsl(38 84% 38%)", dot: "hsl(38 92% 50%)" },
+  medium:   { bg: "hsl(217 91% 60% / 0.1)", color: "hsl(217 80% 48%)", dot: "hsl(217 91% 60%)" },
+  low:      { bg: "hsl(var(--muted))", color: "hsl(var(--muted-foreground))", dot: "hsl(var(--muted-foreground))" },
+};
 
 export default function DeanBlockedPage() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const base = pathname.split("/")[1];
   const { roles } = useAuth();
-  const deanRole = roles.find((r) => r.role === "dean" || r.role === "vice_dean");
-  const facultyId = deanRole?.faculty_id;
+  const facultyId = roles.find((r) => r.role === "dean" || r.role === "vice_dean")?.faculty_id;
 
   const [students, setStudents] = useState<StudentRisk[]>([]);
   const [loading, setLoading] = useState(true);
@@ -59,45 +42,36 @@ export default function DeanBlockedPage() {
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [riskFilter, setRiskFilter] = useState("all");
 
-  useEffect(() => {
-    if (!facultyId) return;
-    void loadRiskData();
-  }, [facultyId]);
-
   const loadRiskData = async () => {
+    if (!facultyId) return;
     try {
       setLoading(true);
       const { data: yearData } = await supabase.from("academic_years").select("id").eq("is_current", true).maybeSingle();
-      if (!yearData) {
-        toast.error("Соли таълимӣ ёфт нашуд");
-        setLoading(false);
-        return;
-      }
+      if (!yearData) { toast.error("Соли таълимӣ ёфт нашуд"); setLoading(false); return; }
+
       const { data: studentsData, error: stuError } = await supabase
         .from("students")
-        .select(`id, student_id_number, course, gpa, profile:profiles!students_profile_fkey(first_name, last_name, avatar_url, status), group:groups(name)`)
-        .eq("faculty_id", facultyId!)
-        .is("deleted_at", null);
+        .select("id, student_id_number, course, gpa, profile:profiles!students_profile_fkey(first_name, last_name, avatar_url, status), group:groups(name)")
+        .eq("faculty_id", facultyId).is("deleted_at", null);
       if (stuError) throw stuError;
 
       const { data: contractsData } = await supabase.from("student_contracts").select("student_id, status, balance_amount").eq("academic_year_id", yearData.id).is("deleted_at", null);
-      const contractMap = new Map();
-      (contractsData ?? []).forEach(c => contractMap.set(c.student_id, c));
+      const contractMap = new Map(contractsData?.map((c) => [c.student_id, c]));
 
       const { data: alertsData } = await supabase.from("risk_alerts").select("student_id, risk_level, reason, created_at").eq("is_resolved", false);
-      const alertsMap = new Map();
-      (alertsData ?? []).forEach(a => {
+      const alertsMap = new Map<string, typeof alertsData>();
+      (alertsData ?? []).forEach((a) => {
         if (!alertsMap.has(a.student_id)) alertsMap.set(a.student_id, []);
-        alertsMap.get(a.student_id).push(a);
+        alertsMap.get(a.student_id)!.push(a);
       });
 
-      const unified: StudentRisk[] = (studentsData ?? []).map((s: any) => {
+      const unified: StudentRisk[] = (studentsData ?? []).map((s) => {
         const contract = contractMap.get(s.id);
-        const alerts = alertsMap.get(s.id) || [];
+        const alerts = alertsMap.get(s.id) ?? [];
         const isProfileBlocked = s.profile?.status === "blocked";
-        const categories: ("financial" | "academic" | "behavioral")[] = [];
+        const categories: RiskCategory[] = [];
         const reasons: string[] = [];
-        let risk_level: "critical" | "high" | "medium" | "low" = "low";
+        let risk_level: RiskLevel = "low";
 
         const balance = Number(contract?.balance_amount) || 0;
         const cStatus = contract?.status || "none";
@@ -108,108 +82,185 @@ export default function DeanBlockedPage() {
         }
         if (alerts.length > 0 || (s.gpa !== null && s.gpa < 2.0)) {
           categories.push("academic");
-          alerts.forEach((a: any) => {
+          alerts.forEach((a) => {
             reasons.push(a.reason);
             if (a.risk_level === "critical") risk_level = "critical";
             else if (a.risk_level === "high" && risk_level !== "critical") risk_level = "high";
           });
           if (s.gpa !== null && s.gpa < 2.0) reasons.push(`GPA паст: ${s.gpa}`);
         }
-        if (isProfileBlocked) {
-          categories.push("behavioral");
-          reasons.push("Блокшавии маъмурӣ");
-          risk_level = "critical";
-        }
+        if (isProfileBlocked) { categories.push("behavioral"); reasons.push("Блокшавии маъмурӣ"); risk_level = "critical"; }
+
         return {
           id: s.id, student_id_number: s.student_id_number,
           first_name: s.profile?.first_name || "—", last_name: s.profile?.last_name || "—",
-          avatar_url: s.profile?.avatar_url, group_name: s.group?.name || "—",
+          avatar_url: s.profile?.avatar_url ?? null, group_name: s.group?.name || "—",
           course: s.course, gpa: s.gpa, risk_level, categories, reasons,
-          is_blocked: isProfileBlocked, balance_amount: balance, contract_status: cStatus
+          is_blocked: isProfileBlocked, balance_amount: balance,
         };
       });
-      setStudents(unified.filter(s => s.categories.length > 0));
-    } catch (e: any) { toast.error(e.message); } finally { setLoading(false); }
+      setStudents(unified.filter((s) => s.categories.length > 0));
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Хато"); } finally { setLoading(false); }
   };
 
-  const filteredStudents = useMemo(() => {
-    return students.filter(s => {
-      const name = `${s.first_name} ${s.last_name} ${s.student_id_number}`.toLowerCase();
-      const matchesSearch = name.includes(search.toLowerCase());
-      const matchesCategory = categoryFilter === "all" || s.categories.includes(categoryFilter as any);
-      const matchesRisk = riskFilter === "all" || s.risk_level === riskFilter;
-      return matchesSearch && matchesCategory && matchesRisk;
-    });
-  }, [students, search, categoryFilter, riskFilter]);
+  useEffect(() => { if (facultyId) void loadRiskData(); }, [facultyId]);
+
+  const filteredStudents = useMemo(() => students.filter((s) => {
+    const name = `${s.first_name} ${s.last_name} ${s.student_id_number}`.toLowerCase();
+    return name.includes(search.toLowerCase()) &&
+      (categoryFilter === "all" || s.categories.includes(categoryFilter as RiskCategory)) &&
+      (riskFilter === "all" || s.risk_level === riskFilter);
+  }), [students, search, categoryFilter, riskFilter]);
 
   const stats = useMemo(() => ({
-    critical: students.filter(s => s.risk_level === "critical").length,
-    high: students.filter(s => s.risk_level === "high").length,
-    total: students.length
+    critical: students.filter((s) => s.risk_level === "critical").length,
+    high: students.filter((s) => s.risk_level === "high").length,
+    total: students.length,
   }), [students]);
 
   return (
-    <div className="space-y-8 pb-20 animate-in fade-in duration-700">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
-        <div className="space-y-3">
-          <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-rose-500">
-             <div className="w-10 h-px bg-rose-500" /> Risk Intelligence
-          </div>
-          <h1 className="text-2xl md:text-3xl font-bold text-slate-900 tracking-tight leading-none">Донишҷӯёни дар хатар</h1>
-          <p className="text-slate-500 text-sm md:text-base font-medium max-w-2xl">Мониторинги муттаҳидшудаи вазъи академӣ ва молиявӣ.</p>
+    <div className="space-y-5 w-full">
+
+      <div className="flex items-center justify-between gap-4 flex-wrap">
+        <div>
+          <h1 className="text-[22px] font-bold tracking-tight" style={{ color: "hsl(var(--foreground))" }}>Донишҷӯёни дар хатар</h1>
+          <p className="text-[13px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>Мониторинги муттаҳидшудаи вазъи академӣ ва молиявӣ</p>
         </div>
-        <div className="flex items-center gap-3 bg-white/50 backdrop-blur-md p-1.5 rounded-2xl border border-white shadow-sm">
-          <div className="relative md:w-64">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-            <Input placeholder="Ҷустуҷӯ..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-10 h-10 bg-white/80 border-none rounded-xl text-sm font-medium focus-visible:ring-1 focus-visible:ring-rose-500/20" />
+        <div className="flex items-center gap-2">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5" style={{ color: "hsl(var(--muted-foreground))" }} />
+            <input type="text" placeholder="Ҷустуҷӯ..." value={search} onChange={(e) => setSearch(e.target.value)}
+              className="h-9 pl-9 pr-3 w-[200px] text-[12.5px] rounded-xl outline-none" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", color: "hsl(var(--foreground))" }} />
           </div>
-          <Button variant="ghost" size="icon" onClick={() => loadRiskData()} className="h-10 w-10 rounded-xl hover:bg-white"><RefreshCw className={cn("h-4 w-4 text-slate-500", loading && "animate-spin")} /></Button>
+          <Button variant="outline" size="icon" onClick={() => void loadRiskData()} className="h-9 w-9 rounded-xl" disabled={loading}>
+            <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
+          </Button>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-        <SmartStatCard label="Критикоӣ" value={stats.critical} icon={ShieldAlert} tone="rose" className="bg-white border-none shadow-sm rounded-2xl p-6" />
-        <SmartStatCard label="Хатари баланд" value={stats.high} icon={AlertTriangle} tone="amber" className="bg-white border-none shadow-sm rounded-2xl p-6" />
-        <SmartStatCard label="Ҳамагӣ" value={stats.total} icon={Activity} tone="neutral" className="bg-white border-none shadow-sm rounded-2xl p-6" />
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        {[
+          { icon: ShieldAlert, label: "Критикоӣ", value: stats.critical, color: "hsl(0 72% 44%)", bg: "hsl(0 78% 52% / 0.1)" },
+          { icon: AlertTriangle, label: "Хатари баланд", value: stats.high, color: "hsl(38 84% 38%)", bg: "hsl(38 92% 50% / 0.12)" },
+          { icon: Activity, label: "Ҳамагӣ", value: stats.total, color: "hsl(258 76% 50%)", bg: "hsl(258 83% 58% / 0.12)" },
+        ].map((s) => (
+          <div key={s.label} className="flex items-center gap-3 p-4 rounded-2xl" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+            <div className="h-9 w-9 flex items-center justify-center rounded-xl flex-shrink-0" style={{ background: s.bg }}>
+              <s.icon style={{ width: 16, height: 16, color: s.color }} strokeWidth={2} />
+            </div>
+            <div>
+              <p className="text-[20px] font-bold tabular-nums leading-none" style={{ color: "hsl(var(--foreground))" }}>{s.value}</p>
+              <p className="text-[11px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>{s.label}</p>
+            </div>
+          </div>
+        ))}
       </div>
 
-      <div className="flex flex-wrap items-center gap-3 bg-white/40 p-2 rounded-2xl border border-white/40 shadow-sm">
-         <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-            <SelectTrigger className="h-9 w-40 bg-white/80 border-none rounded-xl font-bold text-[10px] uppercase tracking-wider"><SelectValue placeholder="Намуд" /></SelectTrigger>
-            <SelectContent className="rounded-xl border-none shadow-2xl"><SelectItem value="all" className="font-bold">Ҳама навъҳо</SelectItem><SelectItem value="academic" className="font-bold text-indigo-600">Академикӣ</SelectItem><SelectItem value="financial" className="font-bold text-amber-600">Молиявӣ</SelectItem><SelectItem value="behavioral" className="font-bold text-rose-600">Интизомӣ</SelectItem></SelectContent>
-         </Select>
-         <Select value={riskFilter} onValueChange={setRiskFilter}>
-            <SelectTrigger className="h-9 w-40 bg-white/80 border-none rounded-xl font-bold text-[10px] uppercase tracking-wider"><SelectValue placeholder="Дараҷа" /></SelectTrigger>
-            <SelectContent className="rounded-xl border-none shadow-2xl"><SelectItem value="all" className="font-bold">Ҳама дараҷаҳо</SelectItem><SelectItem value="critical" className="font-bold text-rose-600">Критикоӣ</SelectItem><SelectItem value="high" className="font-bold text-amber-600">Баланд</SelectItem><SelectItem value="medium" className="font-bold text-blue-600">Миёна</SelectItem></SelectContent>
-         </Select>
+      <div className="flex items-center gap-2 flex-wrap">
+        <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+          <SelectTrigger className="h-9 w-[160px] rounded-xl text-[12.5px]"><SelectValue placeholder="Намуд" /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Ҳама навъҳо</SelectItem>
+            <SelectItem value="academic">Академикӣ</SelectItem>
+            <SelectItem value="financial">Молиявӣ</SelectItem>
+            <SelectItem value="behavioral">Интизомӣ</SelectItem>
+          </SelectContent>
+        </Select>
+        <Select value={riskFilter} onValueChange={setRiskFilter}>
+          <SelectTrigger className="h-9 w-[160px] rounded-xl text-[12.5px]"><SelectValue placeholder="Дараҷа" /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Ҳама дараҷаҳо</SelectItem>
+            <SelectItem value="critical">Критикоӣ</SelectItem>
+            <SelectItem value="high">Баланд</SelectItem>
+            <SelectItem value="medium">Миёна</SelectItem>
+          </SelectContent>
+        </Select>
+        {(categoryFilter !== "all" || riskFilter !== "all" || search) && (
+          <button onClick={() => { setCategoryFilter("all"); setRiskFilter("all"); setSearch(""); }}
+            className="flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1.5 rounded-lg hover:bg-[hsl(var(--accent))]" style={{ color: "hsl(var(--muted-foreground))" }}>
+            <X className="h-3 w-3" />Тоза кардан
+          </button>
+        )}
       </div>
 
-      <div className="bg-white/70 backdrop-blur-xl border border-white shadow-xl rounded-[24px] overflow-hidden">
-        <div className="p-5 border-b border-slate-100/50 bg-white/40 flex items-center justify-between">
+      <div className="rounded-2xl overflow-hidden" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+        <div className="flex items-center justify-between px-5 py-4" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
           <div className="flex items-center gap-3">
-             <div className="w-9 h-9 rounded-xl bg-rose-500 flex items-center justify-center text-white shadow-lg shadow-rose-500/20"><FileWarning className="h-4.5 w-4.5" /></div>
-             <div><h3 className="text-base font-bold text-slate-900 tracking-tight leading-none">Рӯйхати назоратӣ</h3><p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-1">Monitoring List</p></div>
+            <div className="h-9 w-9 rounded-xl flex items-center justify-center" style={{ background: "hsl(0 78% 52% / 0.1)" }}><FileWarning className="h-4.5 w-4.5" style={{ color: "hsl(0 72% 44%)" }} /></div>
+            <h3 className="text-[14px] font-bold" style={{ color: "hsl(var(--foreground))" }}>Рӯйхати назоратӣ</h3>
           </div>
-          <Badge className="bg-rose-50 text-rose-600 hover:bg-rose-50 border-rose-100 px-3 py-0.5 text-[9px] font-bold uppercase tracking-wider rounded-lg">{filteredStudents.length} ҳолат</Badge>
+          <span className="text-[10.5px] font-semibold px-2.5 py-1 rounded-lg" style={{ background: "hsl(0 78% 52% / 0.1)", color: "hsl(0 72% 44%)" }}>{filteredStudents.length} ҳолат</span>
         </div>
 
-        <div className="divide-y divide-slate-100/50">
-           {loading ? Array.from({ length: 4 }).map((_, i) => (<div key={i} className="p-6 space-y-3"><Skeleton className="h-4 w-1/4 rounded-lg" /><Skeleton className="h-14 w-full rounded-xl" /></div>)) : filteredStudents.length === 0 ? (<div className="py-20 text-center space-y-3"><div className="w-14 h-14 bg-emerald-50 text-emerald-500 rounded-2xl flex items-center justify-center mx-auto"><CheckCircle2 className="h-7 w-7" /></div><p className="text-sm font-bold text-slate-700">Ягон хатар ёфт нашуд</p></div>) : (
-              filteredStudents.map((s) => (
-                 <div key={s.id} className="group p-5 hover:bg-white/80 transition-all duration-300">
-                    <div className="flex flex-col xl:flex-row xl:items-center gap-8">
-                       <div className="flex-1 min-w-0"><div className="flex items-start gap-4">
-                             <div className="relative shrink-0"><div className={cn("w-11 h-11 rounded-xl overflow-hidden flex items-center justify-center font-bold text-sm shadow-sm border border-white", s.risk_level === "critical" ? "bg-rose-50 text-rose-600" : s.risk_level === "high" ? "bg-amber-50 text-amber-600" : "bg-indigo-50 text-indigo-600")}>{s.avatar_url ? <img src={s.avatar_url} className="w-full h-full object-cover" alt="" /> : <span>{s.first_name[0]}{s.last_name[0]}</span>}</div><div className={cn("absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-white", s.risk_level === "critical" ? "bg-rose-500" : s.risk_level === "high" ? "bg-amber-500" : "bg-blue-500")} /></div>
-                             <div className="space-y-1 min-w-0"><h4 className="text-[15px] font-bold text-slate-900 truncate group-hover:text-rose-600 transition-colors">{s.last_name} {s.first_name}</h4><div className="flex flex-wrap items-center gap-2"><span className="text-[9px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md uppercase tracking-tighter">{s.group_name}</span><span className="text-[9px] font-bold text-slate-400">ID: {s.student_id_number}</span></div></div>
-                          </div></div>
-                       <div className="flex items-center gap-6 xl:w-[200px]"><div className="space-y-1 text-center"><p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest">GPA</p><div className={cn("h-8 px-3 rounded-xl flex items-center justify-center font-bold text-xs", (s.gpa ?? 0) < 2.5 ? "bg-rose-50 text-rose-600" : "bg-slate-50 text-slate-700")}>{s.gpa?.toFixed(2) || "0.00"}</div></div><div className="h-7 w-px bg-slate-100" /><div className="space-y-1 text-center"><p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest">Дараҷа</p><div className={cn("h-8 px-3 rounded-xl flex items-center justify-center font-bold text-[9px] uppercase tracking-wider border", s.risk_level === "critical" ? "bg-rose-50 text-rose-600 border-rose-100" : s.risk_level === "high" ? "bg-amber-50 text-amber-600 border-amber-100" : "bg-blue-50 text-blue-600 border-blue-100")}>{s.risk_level}</div></div></div>
-                       <div className="xl:w-[350px]"><div className="bg-slate-50/50 p-3 rounded-xl border border-slate-100/50 space-y-1.5">{s.reasons.slice(0, 2).map((r, i) => (<div key={i} className="flex items-start gap-2"><AlertCircle className="h-3 w-3 text-rose-400 mt-0.5 shrink-0" /><p className="text-[10px] font-medium text-slate-600 leading-tight line-clamp-1">{r}</p></div>))}{s.balance_amount > 0 && <div className="flex items-center justify-between pt-1 border-t border-slate-100 mt-1"><span className="text-[8px] font-bold text-slate-400 uppercase">Бақия:</span><span className="text-[11px] font-bold text-rose-600">{s.balance_amount.toLocaleString()} с.</span></div>}</div></div>
-                       <div className="xl:w-[120px] flex items-center justify-end gap-2"><Button onClick={() => navigate(`/${base}/students/${s.id}`)} className="h-8 px-4 rounded-xl bg-slate-900 text-white font-bold text-[9px] uppercase tracking-widest hover:bg-rose-600 transition-all flex-1">ДИДАН</Button><Button variant="ghost" size="icon" className="h-8 w-8 rounded-xl bg-slate-50 text-slate-400"><MoreVertical className="h-4 w-4" /></Button></div>
+        {loading ? (
+          <div className="p-5 space-y-3">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-16 w-full rounded-xl" />)}</div>
+        ) : filteredStudents.length === 0 ? (
+          <div className="py-16 text-center">
+            <div className="h-14 w-14 rounded-2xl flex items-center justify-center mx-auto mb-3" style={{ background: "hsl(160 70% 36% / 0.12)" }}>
+              <CheckCircle2 className="h-7 w-7" style={{ color: "hsl(160 68% 30%)" }} />
+            </div>
+            <p className="text-[14px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>Ягон хатар ёфт нашуд</p>
+          </div>
+        ) : (
+          <div>
+            {filteredStudents.map((s) => {
+              const rs = RISK_STYLE[s.risk_level];
+              return (
+                <div key={s.id} className="p-4 flex flex-col xl:flex-row xl:items-center gap-4" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
+                  <div className="flex items-start gap-3 flex-1 min-w-0">
+                    <div className="relative flex-shrink-0">
+                      <div className="h-10 w-10 rounded-xl overflow-hidden flex items-center justify-center font-bold text-[12px]" style={{ background: rs.bg, color: rs.color }}>
+                        {s.avatar_url ? <img src={s.avatar_url} className="h-full w-full object-cover" alt="" /> : <span>{s.first_name[0]}{s.last_name[0]}</span>}
+                      </div>
+                      <div className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full" style={{ background: rs.dot, border: "2px solid hsl(var(--card))" }} />
                     </div>
-                 </div>
-              ))
-           )}
-        </div>
+                    <div className="min-w-0">
+                      <p className="text-[13.5px] font-semibold truncate" style={{ color: "hsl(var(--foreground))" }}>{s.last_name} {s.first_name}</p>
+                      <div className="flex items-center gap-1.5 mt-0.5">
+                        <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-md" style={{ background: "hsl(var(--muted))", color: "hsl(var(--muted-foreground))" }}>{s.group_name}</span>
+                        <span className="text-[10px]" style={{ color: "hsl(var(--muted-foreground))" }}>ID: {s.student_id_number}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-4 xl:w-[180px] flex-shrink-0">
+                    <div className="text-center">
+                      <p className="text-[9px] font-semibold uppercase tracking-widest" style={{ color: "hsl(var(--muted-foreground))" }}>GPA</p>
+                      <div className="h-7 px-2.5 rounded-lg flex items-center justify-center font-bold text-[11.5px] mt-0.5" style={{ background: (s.gpa ?? 0) < 2.5 ? "hsl(0 78% 52% / 0.1)" : "hsl(var(--muted))", color: (s.gpa ?? 0) < 2.5 ? "hsl(0 72% 44%)" : "hsl(var(--foreground))" }}>
+                        {s.gpa?.toFixed(2) ?? "0.00"}
+                      </div>
+                    </div>
+                    <div className="text-center">
+                      <p className="text-[9px] font-semibold uppercase tracking-widest" style={{ color: "hsl(var(--muted-foreground))" }}>Дараҷа</p>
+                      <div className="h-7 px-2.5 rounded-lg flex items-center justify-center font-bold text-[9.5px] uppercase tracking-wide mt-0.5" style={{ background: rs.bg, color: rs.color }}>{s.risk_level}</div>
+                    </div>
+                  </div>
+
+                  <div className="xl:w-[320px] flex-shrink-0">
+                    <div className="p-2.5 rounded-xl space-y-1" style={{ background: "hsl(var(--muted)/0.5)" }}>
+                      {s.reasons.slice(0, 2).map((r, i) => (
+                        <div key={i} className="flex items-start gap-1.5">
+                          <AlertCircle className="h-3 w-3 mt-0.5 flex-shrink-0" style={{ color: "hsl(0 72% 44%)" }} />
+                          <p className="text-[10.5px] leading-tight line-clamp-1" style={{ color: "hsl(var(--foreground))" }}>{r}</p>
+                        </div>
+                      ))}
+                      {s.balance_amount > 0 && (
+                        <div className="flex items-center justify-between pt-1 mt-1" style={{ borderTop: "1px solid hsl(var(--border))" }}>
+                          <span className="text-[9px] font-semibold uppercase" style={{ color: "hsl(var(--muted-foreground))" }}>Бақия:</span>
+                          <span className="text-[11px] font-bold" style={{ color: "hsl(0 72% 44%)" }}>{s.balance_amount.toLocaleString()} с.</span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="xl:w-[110px] flex-shrink-0">
+                    <Button onClick={() => navigate(`/${base}/students/${s.id}`)} size="sm" className="h-8 w-full rounded-xl text-[11px]">Дидан</Button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
     </div>
   );
