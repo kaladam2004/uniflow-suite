@@ -2,18 +2,12 @@ import { confirmDialog } from "@/lib/confirmDialog";
 import { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { SmartBadge } from "@/components/smart";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "@/components/ui/select";
-import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
-} from "@/components/ui/dialog";
-import {
-  CalendarDays, Filter, Pencil, Trash2, Plus,
-  CheckCircle2, AlertTriangle, Loader2, Sparkles,
-  Search, BookOpen, UserCheck, MapPin, Clock, ArrowUpRight
+  CalendarDays, Trash2, Plus, CheckCircle2, AlertTriangle, Loader2, Sparkles,
+  UserCheck, MapPin, Clock,
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -26,32 +20,33 @@ const DAY_NAMES: Record<WeekdayKey, string> = {
   thu: "Панҷшанбе", fri: "Ҷумъа", sat: "Шанбе",
 };
 
-const KIND_STYLE: Record<string, string> = {
-  lecture: "bg-blue-50/50 text-blue-700 border-blue-200/50 hover:bg-blue-100/50",
-  seminar: "bg-violet-50/50 text-violet-700 border-violet-200/50 hover:bg-violet-100/50",
-  lab: "bg-emerald-50/50 text-emerald-700 border-emerald-200/50 hover:bg-emerald-100/50",
-  consultation: "bg-slate-50/50 text-slate-700 border-slate-200/50 hover:bg-slate-100/50",
+const KIND_STYLE: Record<string, { bg: string; color: string; border: string }> = {
+  lecture:      { bg: "hsl(217 91% 60% / 0.1)", color: "hsl(217 80% 48%)", border: "hsl(217 80% 48% / 0.25)" },
+  seminar:      { bg: "hsl(263 80% 60% / 0.1)", color: "hsl(263 76% 52%)", border: "hsl(263 76% 52% / 0.25)" },
+  lab:          { bg: "hsl(160 70% 36% / 0.1)", color: "hsl(160 68% 30%)", border: "hsl(160 68% 30% / 0.25)" },
+  consultation: { bg: "hsl(var(--muted))",       color: "hsl(var(--muted-foreground))", border: "hsl(var(--border))" },
 };
 const KIND_LABEL: Record<string, string> = {
   lecture: "Маъруза", seminar: "Семинар", lab: "Лаборатория", consultation: "Консультация",
 };
 
+interface EditingLesson {
+  id?: string; group_id: string; weekday: WeekdayKey; time_slot_id: string;
+  subject_id: string; teacher_id: string; classroom_id: string;
+  lesson_kind: string; week_type: string; notes: string;
+}
+
 export default function DeanSchedulePage() {
   const [groupFilter, setGroupFilter] = useState<string>("");
-  const [editing, setEditing] = useState<any | null>(null);
+  const [editing, setEditing] = useState<EditingLesson | null>(null);
 
   const { data: myFacultyId } = useQuery({
     queryKey: ["my-dean-faculty"],
     queryFn: async () => {
       const { data: u } = await supabase.auth.getUser();
       if (!u?.user) return null;
-      const { data: roles } = await supabase
-        .from("user_roles")
-        .select("role, faculty_id")
-        .eq("user_id", u.user.id)
-        .is("revoked_at", null);
-      const deanRole = (roles ?? []).find((r: any) => r.role === "dean" || r.role === "vice_dean")?.faculty_id;
-      return deanRole ?? null;
+      const { data: roles } = await supabase.from("user_roles").select("role, faculty_id").eq("user_id", u.user.id).is("revoked_at", null);
+      return (roles ?? []).find((r) => r.role === "dean" || r.role === "vice_dean")?.faculty_id ?? null;
     },
   });
 
@@ -59,7 +54,7 @@ export default function DeanSchedulePage() {
     queryKey: ["my-faculty-info", myFacultyId],
     enabled: !!myFacultyId,
     queryFn: async () => {
-      const { data } = await supabase.from("faculties").select("id, name_tg").eq("id", myFacultyId).maybeSingle();
+      const { data } = await supabase.from("faculties").select("id, name_tg").eq("id", myFacultyId!).maybeSingle();
       return data;
     },
   });
@@ -71,13 +66,13 @@ export default function DeanSchedulePage() {
       return data ?? [];
     },
   });
-  const semesterId = (semesters[0] as any)?.id;
+  const semesterId = semesters[0]?.id;
 
   const { data: groups = [] } = useQuery({
     queryKey: ["groups-by-faculty", myFacultyId],
     enabled: !!myFacultyId,
     queryFn: async () => {
-      const { data } = await supabase.from("groups").select("id, code, name, course, faculty_id").is("deleted_at", null).eq("is_active", true).eq("faculty_id", myFacultyId).order("name");
+      const { data } = await supabase.from("groups").select("id, code, name, course, faculty_id").is("deleted_at", null).eq("is_active", true).eq("faculty_id", myFacultyId!).order("name");
       return data ?? [];
     },
   });
@@ -91,17 +86,16 @@ export default function DeanSchedulePage() {
   });
 
   const { data: lessons = [], refetch: refetchLessons } = useQuery({
-    queryKey: ["sched-lessons-dean-premium", semesterId, groupFilter, myFacultyId, (groups as any[]).length],
+    queryKey: ["sched-lessons-dean", semesterId, groupFilter, myFacultyId, groups.length],
     enabled: !!semesterId && !!myFacultyId,
     queryFn: async () => {
-      let q = supabase
-        .from("schedule_lessons")
+      let q = supabase.from("schedule_lessons")
         .select("id, weekday, time_slot_id, subject_id, teacher_id, classroom_id, group_id, lesson_kind, week_type, notes")
-        .eq("semester_id", semesterId);
+        .eq("semester_id", semesterId!);
       if (groupFilter) {
         q = q.eq("group_id", groupFilter);
       } else {
-        const groupIds = (groups as any[]).map((g) => g.id);
+        const groupIds = groups.map((g) => g.id);
         if (groupIds.length === 0) return [];
         q = q.in("group_id", groupIds);
       }
@@ -111,67 +105,52 @@ export default function DeanSchedulePage() {
     },
   });
 
-  const lessonSubjectIds = useMemo(() => Array.from(new Set((lessons as any[]).map((l) => l.subject_id))), [lessons]);
-  const lessonTeacherIds = useMemo(() => Array.from(new Set((lessons as any[]).map((l) => l.teacher_id))), [lessons]);
-  const lessonRoomIds = useMemo(() => Array.from(new Set((lessons as any[]).map((l) => l.classroom_id).filter(Boolean))), [lessons]);
+  const lessonSubjectIds = useMemo(() => [...new Set(lessons.map((l) => l.subject_id))], [lessons]);
+  const lessonTeacherIds = useMemo(() => [...new Set(lessons.map((l) => l.teacher_id))], [lessons]);
+  const lessonRoomIds = useMemo(() => [...new Set(lessons.map((l) => l.classroom_id).filter(Boolean))], [lessons]);
 
   const { data: subjects = [] } = useQuery({
     queryKey: ["subjects-by-ids", lessonSubjectIds],
     enabled: lessonSubjectIds.length > 0,
-    queryFn: async () => {
-      const { data } = await supabase.from("subjects").select("id, code, name_tg").in("id", lessonSubjectIds);
-      return data ?? [];
-    },
+    queryFn: async () => (await supabase.from("subjects").select("id, code, name_tg").in("id", lessonSubjectIds)).data ?? [],
   });
   const { data: teacherProfiles = [] } = useQuery({
     queryKey: ["teachers-by-ids", lessonTeacherIds],
     enabled: lessonTeacherIds.length > 0,
-    queryFn: async () => {
-      const { data } = await supabase.from("profiles").select("user_id, first_name, last_name").in("user_id", lessonTeacherIds);
-      return data ?? [];
-    },
+    queryFn: async () => (await supabase.from("profiles").select("user_id, first_name, last_name").in("user_id", lessonTeacherIds)).data ?? [],
   });
   const { data: lessonRooms = [] } = useQuery({
     queryKey: ["rooms-by-ids", lessonRoomIds],
     enabled: lessonRoomIds.length > 0,
-    queryFn: async () => {
-      const { data } = await supabase.from("classrooms").select("id, building, number").in("id", lessonRoomIds);
-      return data ?? [];
-    },
+    queryFn: async () => (await supabase.from("classrooms").select("id, building, number").in("id", lessonRoomIds)).data ?? [],
   });
 
   const { data: allSubjects = [] } = useQuery({
     queryKey: ["all-subjects"],
-    queryFn: async () => {
-      const { data } = await supabase.from("subjects").select("id, code, name_tg").is("deleted_at", null).order("name_tg");
-      return data ?? [];
-    },
+    queryFn: async () => (await supabase.from("subjects").select("id, code, name_tg").is("deleted_at", null).order("name_tg")).data ?? [],
   });
   const { data: allTeachers = [] } = useQuery({
     queryKey: ["all-teachers-for-dialog"],
     queryFn: async () => {
       const { data: urData } = await supabase.from("user_roles").select("user_id").eq("role", "teacher").is("revoked_at", null);
-      const teacherIds = Array.from(new Set((urData ?? []).map((r: any) => r.user_id).filter(Boolean)));
+      const teacherIds = [...new Set((urData ?? []).map((r) => r.user_id).filter(Boolean))];
       if (teacherIds.length === 0) return [];
       const { data: profiles } = await supabase.from("profiles").select("user_id, first_name, last_name").in("user_id", teacherIds);
-      return (profiles ?? []).sort((a: any, b: any) => (a.last_name ?? "").localeCompare(b.last_name ?? ""));
+      return (profiles ?? []).sort((a, b) => (a.last_name ?? "").localeCompare(b.last_name ?? ""));
     },
   });
   const { data: allRooms = [] } = useQuery({
     queryKey: ["all-rooms"],
-    queryFn: async () => {
-      const { data } = await supabase.from("classrooms").select("id, building, number").is("deleted_at", null).eq("is_active", true).order("building");
-      return data ?? [];
-    },
+    queryFn: async () => (await supabase.from("classrooms").select("id, building, number").is("deleted_at", null).eq("is_active", true).order("building")).data ?? [],
   });
 
-  const subjectMap = useMemo(() => new Map((subjects as any[]).map((s) => [s.id, s])), [subjects]);
-  const teacherMap = useMemo(() => new Map((teacherProfiles as any[]).map((t) => [t.user_id, t])), [teacherProfiles]);
-  const roomMap = useMemo(() => new Map((lessonRooms as any[]).map((r) => [r.id, r])), [lessonRooms]);
+  const subjectMap = useMemo(() => new Map(subjects.map((s) => [s.id, s])), [subjects]);
+  const teacherMap = useMemo(() => new Map(teacherProfiles.map((t) => [t.user_id, t])), [teacherProfiles]);
+  const roomMap = useMemo(() => new Map(lessonRooms.map((r) => [r.id, r])), [lessonRooms]);
 
   const cellMap = useMemo(() => {
-    const m = new Map<string, any[]>();
-    for (const l of lessons as any[]) {
+    const m = new Map<string, typeof lessons>();
+    for (const l of lessons) {
       const k = `${l.group_id}|${l.weekday}|${l.time_slot_id}`;
       if (!m.has(k)) m.set(k, []);
       m.get(k)!.push(l);
@@ -179,218 +158,152 @@ export default function DeanSchedulePage() {
     return m;
   }, [lessons]);
 
-  const visibleGroups = useMemo(() => {
-    if (groupFilter) return (groups as any[]).filter((g) => g.id === groupFilter);
-    return groups as any[];
-  }, [groups, groupFilter]);
+  const visibleGroups = useMemo(() => (groupFilter ? groups.filter((g) => g.id === groupFilter) : groups), [groups, groupFilter]);
 
   const handleDelete = async (id: string) => {
     if (!(await confirmDialog("Дарсро ҳазф мекунед?"))) return;
     const { error } = await supabase.from("schedule_lessons").delete().eq("id", id);
     if (error) toast.error(error.message);
-    else {
-      toast.success("Дарс ҳазф шуд");
-      refetchLessons();
-    }
+    else { toast.success("Дарс ҳазф шуд"); refetchLessons(); }
   };
 
-  const openEdit = (group_id: string, weekday: WeekdayKey, time_slot_id: string, lesson?: any) => {
+  const openEdit = (group_id: string, weekday: WeekdayKey, time_slot_id: string, lesson?: typeof lessons[number]) => {
     setEditing({
-      id: lesson?.id,
-      group_id,
-      weekday,
-      time_slot_id,
-      subject_id: lesson?.subject_id ?? "",
-      teacher_id: lesson?.teacher_id ?? "",
-      classroom_id: lesson?.classroom_id ?? "",
-      lesson_kind: lesson?.lesson_kind ?? "lecture",
-      week_type: lesson?.week_type ?? "weekly",
-      notes: lesson?.notes ?? "",
+      id: lesson?.id, group_id, weekday, time_slot_id,
+      subject_id: lesson?.subject_id ?? "", teacher_id: lesson?.teacher_id ?? "",
+      classroom_id: lesson?.classroom_id ?? "", lesson_kind: lesson?.lesson_kind ?? "lecture",
+      week_type: lesson?.week_type ?? "weekly", notes: lesson?.notes ?? "",
     });
   };
 
   return (
-    <div className="premium-page animate-in fade-in slide-in-from-bottom-4 duration-700">
-      <div className="premium-page-narrow space-y-8">
-        
-        {/* ── Header ─────────────────────────────────────────── */}
-        <div className="premium-header">
-          <div>
-            <div className="premium-eyebrow">
-              <CalendarDays className="h-3 w-3 mr-1" />
-              Идоракунии вақт
-            </div>
-            <h1 className="premium-h1">Ҷадвали дарсҳо</h1>
-            <p className="premium-subtitle">Назорати стратегии ҷараёни таълим ва оптимизатсияи захираҳои факултет.</p>
-          </div>
+    <div className="space-y-5 w-full">
 
-          <div className="flex flex-wrap items-center gap-3 bg-white/60 backdrop-blur-xl p-2 rounded-2xl border border-white/40 shadow-sm">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Select value={groupFilter || "__all"} onValueChange={(v) => setGroupFilter(v === "__all" ? "" : v)}>
-                <SelectTrigger className="h-10 w-[240px] pl-10 border-none bg-white/80 font-bold text-xs rounded-xl focus:ring-0">
-                  <SelectValue placeholder="Интихоби гурӯҳ" />
-                </SelectTrigger>
-                <SelectContent className="rounded-xl border-slate-100 shadow-2xl">
-                  <SelectItem value="__all" className="font-bold">Ҳама гурӯҳҳо</SelectItem>
-                  {(groups as any[]).map((g) => (
-                    <SelectItem key={g.id} value={g.id}>{g.name} ({g.code})</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="h-6 w-px bg-slate-200 mx-1" />
-            <div className="flex items-center gap-2 px-3 py-1 bg-primary/5 rounded-xl border border-primary/10">
-               <span className="text-[10px] font-black text-primary uppercase tracking-widest">{faculty?.name_tg || "Боргузорӣ..."}</span>
-            </div>
-          </div>
+      <div className="flex items-center justify-between gap-4 flex-wrap">
+        <div>
+          <h1 className="text-[22px] font-bold tracking-tight" style={{ color: "hsl(var(--foreground))" }}>Ҷадвали дарсҳо</h1>
+          <p className="text-[13px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>{faculty?.name_tg ?? "—"} · Ҷараёни таълим ва захираҳои факултет</p>
         </div>
+        <Select value={groupFilter || "__all"} onValueChange={(v) => setGroupFilter(v === "__all" ? "" : v)}>
+          <SelectTrigger className="h-9 w-[240px] rounded-xl text-[12.5px]"><SelectValue placeholder="Интихоби гурӯҳ" /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="__all">Ҳама гурӯҳҳо</SelectItem>
+            {groups.map((g) => <SelectItem key={g.id} value={g.id}>{g.name} ({g.code})</SelectItem>)}
+          </SelectContent>
+        </Select>
+      </div>
 
-        {/* ── Schedule Grid ──────────────────────────────────── */}
-        {visibleGroups.length === 0 ? (
-          <div className="premium-card py-24 text-center">
-             <CalendarDays className="h-12 w-12 text-slate-100 mx-auto mb-4" />
-             <p className="text-muted-foreground italic">Гурӯҳ ёфт нашуд</p>
+      {visibleGroups.length === 0 ? (
+        <div className="py-20 flex flex-col items-center gap-4">
+          <div className="h-16 w-16 rounded-3xl flex items-center justify-center" style={{ background: "hsl(var(--muted))" }}>
+            <CalendarDays className="h-8 w-8" style={{ color: "hsl(var(--muted-foreground))" }} />
           </div>
-        ) : (
-          <div className="space-y-12">
-            {visibleGroups.map((g) => (
-              <div key={g.id} className="animate-in fade-in slide-in-from-bottom-2 duration-500">
-                <div className="flex items-center justify-between mb-4 px-4">
-                   <div className="flex items-center gap-4">
-                      <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-primary to-violet-600 text-white flex items-center justify-center font-black text-lg shadow-xl shadow-primary/20">
-                         {g.course}
-                      </div>
-                      <div>
-                         <h3 className="text-lg font-black tracking-tight">{g.name}</h3>
-                         <div className="flex items-center gap-2 mt-0.5">
-                            <SmartBadge variant="neutral" className="text-[9px] font-mono">{g.code}</SmartBadge>
-                            <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">{g.course}-ум курс</span>
-                         </div>
-                      </div>
-                   </div>
-                   <div className="flex items-center gap-4">
-                      <div className="text-right">
-                         <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">Дарсҳои ҳафта</p>
-                         <p className="text-sm font-black text-primary">{(lessons as any[]).filter(l => l.group_id === g.id).length} соат</p>
-                      </div>
-                   </div>
+          <p className="text-[15px] font-bold" style={{ color: "hsl(var(--foreground))" }}>Гурӯҳ ёфт нашуд</p>
+        </div>
+      ) : (
+        <div className="space-y-8">
+          {visibleGroups.map((g) => (
+            <div key={g.id}>
+              <div className="flex items-center justify-between mb-3">
+                <div className="flex items-center gap-3">
+                  <div className="h-10 w-10 flex items-center justify-center rounded-xl text-[15px] font-bold flex-shrink-0" style={{ background: "hsl(258 83% 58% / 0.12)", color: "hsl(258 76% 50%)" }}>{g.course}</div>
+                  <div>
+                    <h3 className="text-[15px] font-bold" style={{ color: "hsl(var(--foreground))" }}>{g.name}</h3>
+                    <p className="text-[11px] font-mono" style={{ color: "hsl(var(--muted-foreground))" }}>{g.code} · {g.course}-курс</p>
+                  </div>
                 </div>
-
-                <div className="premium-card overflow-hidden bg-white/40 backdrop-blur-sm">
-                   <div className="overflow-x-auto">
-                      <table className="w-full border-collapse">
-                         <thead>
-                            <tr className="bg-slate-50/50 border-b border-slate-100">
-                               <th className="sticky left-0 z-20 w-32 bg-slate-50/80 backdrop-blur-md px-6 py-4 text-left text-[10px] font-black uppercase tracking-widest text-slate-400">Вақт</th>
-                               {WEEKDAYS.map((d) => (
-                                  <th key={d} className="px-6 py-4 text-center text-[10px] font-black uppercase tracking-widest text-slate-500 border-l border-slate-100/50">{DAY_NAMES[d]}</th>
-                               ))}
-                            </tr>
-                         </thead>
-                         <tbody>
-                            {(timeSlots as any[]).map((ts) => (
-                               <tr key={ts.id} className="border-b border-slate-100 last:border-0 group/row">
-                                  <td className="sticky left-0 z-20 bg-white/90 backdrop-blur-md px-6 py-4 border-r border-slate-100">
-                                     <div className="flex flex-col gap-0.5">
-                                        <div className="flex items-center gap-2">
-                                           <Clock className="h-3 w-3 text-primary" />
-                                           <span className="text-sm font-black text-slate-700 tabular-nums">{String(ts.start_time).slice(0, 5)}</span>
-                                        </div>
-                                        <span className="text-[10px] font-bold text-slate-400 tabular-nums ml-5">{String(ts.end_time).slice(0, 5)}</span>
-                                     </div>
-                                  </td>
-                                  {WEEKDAYS.map((d) => {
-                                     const cell = cellMap.get(`${g.id}|${d}|${ts.id}`) ?? [];
-                                     const lesson = cell[0];
-                                     return (
-                                        <td key={d} className="p-2 align-top border-l border-slate-100/50 min-w-[180px] group/cell">
-                                           {lesson ? (
-                                              <div 
-                                                onClick={() => openEdit(g.id, d, ts.id, lesson)}
-                                                className={cn(
-                                                   "relative p-4 rounded-2xl border shadow-sm transition-all cursor-pointer group-hover/cell:shadow-xl group-hover/cell:-translate-y-0.5",
-                                                   KIND_STYLE[lesson.lesson_kind] || KIND_STYLE.lecture
-                                                )}
-                                              >
-                                                 <div className="flex items-center justify-between mb-2">
-                                                    <span className="text-[9px] font-black uppercase tracking-widest opacity-70">
-                                                       {KIND_LABEL[lesson.lesson_kind] || lesson.lesson_kind}
-                                                    </span>
-                                                    <div className="flex items-center gap-1 opacity-0 group-hover/cell:opacity-100 transition-opacity">
-                                                       <button 
-                                                         onClick={(e) => { e.stopPropagation(); handleDelete(lesson.id); }}
-                                                         className="p-1 hover:text-rose-600 transition-colors"
-                                                       >
-                                                          <Trash2 className="h-3 w-3" />
-                                                       </button>
-                                                    </div>
-                                                 </div>
-                                                 <p className="text-[11px] font-black leading-tight mb-2 line-clamp-2">{subjectMap.get(lesson.subject_id)?.name_tg || "—"}</p>
-                                                 
-                                                 <div className="space-y-1">
-                                                    <div className="flex items-center gap-1.5 opacity-80">
-                                                       <UserCheck className="h-3 w-3 shrink-0" />
-                                                       <span className="text-[10px] font-bold truncate">
-                                                          {(() => {
-                                                            const t = teacherMap.get(lesson.teacher_id);
-                                                            return t ? `${t.last_name} ${t.first_name}` : "—";
-                                                          })()}
-                                                       </span>
-                                                    </div>
-                                                    <div className="flex items-center gap-1.5 opacity-80">
-                                                       <MapPin className="h-3 w-3 shrink-0" />
-                                                       <span className="text-[10px] font-bold">
-                                                          {(() => {
-                                                            const r = roomMap.get(lesson.classroom_id);
-                                                            return r ? `${r.building}-${r.number}` : "—";
-                                                          })()}
-                                                       </span>
-                                                    </div>
-                                                 </div>
-
-                                                 {lesson.week_type !== "weekly" && (
-                                                   <div className="mt-2 pt-2 border-t border-current/10">
-                                                      <span className="text-[8px] font-black uppercase tracking-widest">
-                                                         {lesson.week_type === "odd" ? "Ҳафтаи тоқ" : "Ҳафтаи ҷуфт"}
-                                                      </span>
-                                                   </div>
-                                                 )}
-                                              </div>
-                                           ) : (
-                                              <button 
-                                                onClick={() => openEdit(g.id, d, ts.id)}
-                                                className="w-full h-full min-h-[100px] rounded-2xl border-2 border-dashed border-slate-100 flex flex-col items-center justify-center gap-2 hover:border-primary/20 hover:bg-primary/5 hover:text-primary transition-all text-slate-300 group/btn"
-                                              >
-                                                 <div className="w-8 h-8 rounded-full border-2 border-current flex items-center justify-center group-hover/btn:scale-110 transition-transform">
-                                                    <Plus className="h-4 w-4" />
-                                                 </div>
-                                                 <span className="text-[10px] font-black uppercase tracking-widest">Илова</span>
-                                              </button>
-                                           )}
-                                        </td>
-                                     );
-                                  })}
-                               </tr>
-                            ))}
-                         </tbody>
-                      </table>
-                   </div>
+                <div className="text-right">
+                  <p className="text-[10px] font-semibold uppercase tracking-widest" style={{ color: "hsl(var(--muted-foreground))" }}>Дарсҳои ҳафта</p>
+                  <p className="text-[13px] font-bold" style={{ color: "hsl(258 76% 50%)" }}>{lessons.filter((l) => l.group_id === g.id).length} соат</p>
                 </div>
               </div>
-            ))}
-          </div>
-        )}
-      </div>
+
+              <div className="rounded-2xl overflow-hidden" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+                <div className="overflow-x-auto">
+                  <table className="w-full border-collapse">
+                    <thead>
+                      <tr style={{ borderBottom: "1px solid hsl(var(--border))" }}>
+                        <th className="sticky left-0 z-20 w-28 px-4 py-3 text-left text-[10px] font-semibold uppercase tracking-widest" style={{ background: "hsl(var(--card))", color: "hsl(var(--muted-foreground))" }}>Вақт</th>
+                        {WEEKDAYS.map((d) => (
+                          <th key={d} className="px-4 py-3 text-center text-[10px] font-semibold uppercase tracking-widest" style={{ borderLeft: "1px solid hsl(var(--border))", color: "hsl(var(--muted-foreground))" }}>{DAY_NAMES[d]}</th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {timeSlots.map((ts) => (
+                        <tr key={ts.id} style={{ borderBottom: "1px solid hsl(var(--border))" }}>
+                          <td className="sticky left-0 z-20 px-4 py-3" style={{ background: "hsl(var(--card))", borderRight: "1px solid hsl(var(--border))" }}>
+                            <div className="flex items-center gap-1.5">
+                              <Clock className="h-3 w-3" style={{ color: "hsl(258 76% 50%)" }} />
+                              <span className="text-[12.5px] font-bold tabular-nums" style={{ color: "hsl(var(--foreground))" }}>{String(ts.start_time).slice(0, 5)}</span>
+                            </div>
+                            <span className="text-[10px] tabular-nums ml-[18px]" style={{ color: "hsl(var(--muted-foreground))" }}>{String(ts.end_time).slice(0, 5)}</span>
+                          </td>
+                          {WEEKDAYS.map((d) => {
+                            const cell = cellMap.get(`${g.id}|${d}|${ts.id}`) ?? [];
+                            const lesson = cell[0];
+                            const ks = lesson ? (KIND_STYLE[lesson.lesson_kind] ?? KIND_STYLE.lecture) : null;
+                            return (
+                              <td key={d} className="p-1.5 align-top min-w-[170px]" style={{ borderLeft: "1px solid hsl(var(--border))" }}>
+                                {lesson && ks ? (
+                                  <div onClick={() => openEdit(g.id, d, ts.id, lesson)}
+                                    className="group relative p-3 rounded-xl cursor-pointer transition-all hover:-translate-y-0.5"
+                                    style={{ background: ks.bg, border: `1px solid ${ks.border}` }}>
+                                    <div className="flex items-center justify-between mb-1.5">
+                                      <span className="text-[9px] font-bold uppercase tracking-widest" style={{ color: ks.color }}>{KIND_LABEL[lesson.lesson_kind] ?? lesson.lesson_kind}</span>
+                                      <button onClick={(e) => { e.stopPropagation(); handleDelete(lesson.id); }} className="opacity-0 group-hover:opacity-100 transition-opacity" style={{ color: ks.color }}>
+                                        <Trash2 className="h-3 w-3" />
+                                      </button>
+                                    </div>
+                                    <p className="text-[11px] font-bold leading-tight mb-1.5 line-clamp-2" style={{ color: "hsl(var(--foreground))" }}>{subjectMap.get(lesson.subject_id)?.name_tg ?? "—"}</p>
+                                    <div className="space-y-1">
+                                      <div className="flex items-center gap-1.5" style={{ color: "hsl(var(--muted-foreground))" }}>
+                                        <UserCheck className="h-3 w-3 flex-shrink-0" />
+                                        <span className="text-[10px] font-medium truncate">{(() => { const t = teacherMap.get(lesson.teacher_id); return t ? `${t.last_name} ${t.first_name}` : "—"; })()}</span>
+                                      </div>
+                                      <div className="flex items-center gap-1.5" style={{ color: "hsl(var(--muted-foreground))" }}>
+                                        <MapPin className="h-3 w-3 flex-shrink-0" />
+                                        <span className="text-[10px] font-medium">{(() => { const r = roomMap.get(lesson.classroom_id); return r ? `${r.building}-${r.number}` : "—"; })()}</span>
+                                      </div>
+                                    </div>
+                                    {lesson.week_type !== "weekly" && (
+                                      <div className="mt-1.5 pt-1.5" style={{ borderTop: `1px solid ${ks.border}` }}>
+                                        <span className="text-[8px] font-bold uppercase tracking-widest" style={{ color: ks.color }}>{lesson.week_type === "odd" ? "Ҳафтаи тоқ" : "Ҳафтаи ҷуфт"}</span>
+                                      </div>
+                                    )}
+                                  </div>
+                                ) : (
+                                  <button onClick={() => openEdit(g.id, d, ts.id)}
+                                    className="w-full h-full min-h-[86px] rounded-xl flex flex-col items-center justify-center gap-1.5 transition-all"
+                                    style={{ border: "2px dashed hsl(var(--border))", color: "hsl(var(--muted-foreground))" }}
+                                    onMouseEnter={(e) => { e.currentTarget.style.borderColor = "hsl(258 76% 50% / 0.4)"; e.currentTarget.style.color = "hsl(258 76% 50%)"; }}
+                                    onMouseLeave={(e) => { e.currentTarget.style.borderColor = "hsl(var(--border))"; e.currentTarget.style.color = "hsl(var(--muted-foreground))"; }}>
+                                    <Plus className="h-3.5 w-3.5" />
+                                    <span className="text-[9px] font-bold uppercase tracking-widest">Илова</span>
+                                  </button>
+                                )}
+                              </td>
+                            );
+                          })}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
 
       {editing && (
         <EditLessonDialog
           editing={editing}
           onClose={() => setEditing(null)}
-          allSubjects={allSubjects as any[]}
+          allSubjects={allSubjects}
           teacherMap={allTeachers}
-          allRooms={allRooms as any[]}
-          timeSlots={timeSlots as any[]}
+          allRooms={allRooms}
+          timeSlots={timeSlots}
           semesterId={semesterId}
           onSaved={() => { setEditing(null); refetchLessons(); }}
         />
@@ -399,18 +312,29 @@ export default function DeanSchedulePage() {
   );
 }
 
+interface ValidationResult { ok: boolean; conflicts?: string[]; ai_advice?: string }
+
 function EditLessonDialog({
   editing, onClose, allSubjects, teacherMap, allRooms, timeSlots, semesterId, onSaved,
-}: any) {
-  const [form, setForm] = useState({ ...editing });
+}: {
+  editing: EditingLesson;
+  onClose: () => void;
+  allSubjects: { id: string; code: string; name_tg: string }[];
+  teacherMap: { user_id: string; first_name: string | null; last_name: string | null }[];
+  allRooms: { id: string; building: string; number: string }[];
+  timeSlots: { id: string; start_time: string; end_time: string }[];
+  semesterId: string | undefined;
+  onSaved: () => void;
+}) {
+  const [form, setForm] = useState<EditingLesson>({ ...editing });
   const [validating, setValidating] = useState(false);
-  const [validation, setValidation] = useState<any | null>(null);
+  const [validation, setValidation] = useState<ValidationResult | null>(null);
   const [saving, setSaving] = useState(false);
 
-  const slot = timeSlots.find((t: any) => t.id === form.time_slot_id);
+  const slot = timeSlots.find((t) => t.id === form.time_slot_id);
 
-  const set = (k: string, v: any) => {
-    setForm((f: any) => ({ ...f, [k]: v }));
+  const set = <K extends keyof EditingLesson>(k: K, v: EditingLesson[K]) => {
+    setForm((f) => ({ ...f, [k]: v }));
     setValidation(null);
   };
 
@@ -420,47 +344,30 @@ function EditLessonDialog({
     try {
       const { data, error } = await supabase.functions.invoke("ai-schedule-validate", {
         body: {
-          semester_id: semesterId,
-          group_id: form.group_id,
-          weekday: form.weekday,
-          time_slot_id: form.time_slot_id,
-          subject_id: form.subject_id,
-          teacher_id: form.teacher_id,
-          classroom_id: form.classroom_id || null,
-          lesson_kind: form.lesson_kind,
-          week_type: form.week_type,
-          exclude_lesson_id: form.id,
+          semester_id: semesterId, group_id: form.group_id, weekday: form.weekday,
+          time_slot_id: form.time_slot_id, subject_id: form.subject_id, teacher_id: form.teacher_id,
+          classroom_id: form.classroom_id || null, lesson_kind: form.lesson_kind,
+          week_type: form.week_type, exclude_lesson_id: form.id,
         },
       });
       if (error) throw error;
-      setValidation(data);
-      if (data?.ok) toast.success("Санҷиш бомуваффақият");
-      else toast.warning(`${data?.conflicts?.length ?? 0} конфликт`);
-    } catch (e: any) {
-      toast.error(e.message ?? "Хатои санҷиш");
-    } finally {
-      setValidating(false);
-    }
+      setValidation(data as ValidationResult);
+      if ((data as ValidationResult)?.ok) toast.success("Санҷиш бомуваффақият");
+      else toast.warning(`${(data as ValidationResult)?.conflicts?.length ?? 0} конфликт`);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Хатои санҷиш");
+    } finally { setValidating(false); }
   };
 
   const save = async () => {
-    if (!form.subject_id || !form.teacher_id) {
-      toast.error("Фан ва омӯзгорро интихоб кунед");
-      return;
-    }
+    if (!form.subject_id || !form.teacher_id) { toast.error("Фан ва омӯзгорро интихоб кунед"); return; }
     setSaving(true);
     try {
       const payload = {
-        semester_id: semesterId,
-        group_id: form.group_id,
-        weekday: form.weekday,
-        time_slot_id: form.time_slot_id,
-        subject_id: form.subject_id,
-        teacher_id: form.teacher_id,
-        classroom_id: form.classroom_id || null,
-        lesson_kind: form.lesson_kind,
-        week_type: form.week_type,
-        notes: form.notes ?? "",
+        semester_id: semesterId, group_id: form.group_id, weekday: form.weekday,
+        time_slot_id: form.time_slot_id, subject_id: form.subject_id, teacher_id: form.teacher_id,
+        classroom_id: form.classroom_id || null, lesson_kind: form.lesson_kind,
+        week_type: form.week_type, notes: form.notes ?? "",
       };
       const { error } = form.id
         ? await supabase.from("schedule_lessons").update(payload).eq("id", form.id)
@@ -468,140 +375,105 @@ function EditLessonDialog({
       if (error) throw error;
       toast.success(form.id ? "Дарс навсозӣ шуд" : "Дарси нав илова шуд");
       onSaved();
-    } catch (e: any) {
-      toast.error(e.message ?? "Хатои сабт");
-    } finally {
-      setSaving(false);
-    }
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Хатои сабт");
+    } finally { setSaving(false); }
   };
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-2xl premium-glass border-white/40 p-0 overflow-hidden outline-none">
-        <div className="p-8 bg-primary/5 border-b border-primary/10 flex items-center justify-between">
-           <div className="flex items-center gap-4">
-              <div className="w-12 h-12 rounded-2xl bg-primary text-white flex items-center justify-center shadow-lg shadow-primary/20">
-                 <CalendarDays className="h-6 w-6" />
-              </div>
-              <div>
-                 <DialogTitle className="text-xl font-black">{form.id ? "Таҳрири дарс" : "Иловаи дарс"}</DialogTitle>
-                 <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-0.5">
-                    {DAY_NAMES[form.weekday as WeekdayKey]} · {slot ? `${String(slot.start_time).slice(0, 5)}–${String(slot.end_time).slice(0, 5)}` : "—"}
-                 </p>
-              </div>
-           </div>
-        </div>
+      <DialogContent className="max-w-2xl rounded-2xl p-0 overflow-hidden">
+        <DialogHeader className="px-6 pt-6 pb-5" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
+          <div className="flex items-center gap-3">
+            <div className="h-10 w-10 flex items-center justify-center rounded-xl" style={{ background: "hsl(258 83% 58% / 0.12)" }}>
+              <CalendarDays className="h-5 w-5" style={{ color: "hsl(258 76% 50%)" }} />
+            </div>
+            <div>
+              <DialogTitle className="text-[15px] font-bold">{form.id ? "Таҳрири дарс" : "Иловаи дарс"}</DialogTitle>
+              <p className="text-[10.5px]" style={{ color: "hsl(var(--muted-foreground))" }}>
+                {DAY_NAMES[form.weekday]} · {slot ? `${String(slot.start_time).slice(0, 5)}–${String(slot.end_time).slice(0, 5)}` : "—"}
+              </p>
+            </div>
+          </div>
+        </DialogHeader>
 
-        <div className="p-8 space-y-6">
-           <div className="grid grid-cols-2 gap-6">
-              <div className="col-span-2 space-y-2">
-                 <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Интихоби фан *</Label>
-                 <Select value={form.subject_id} onValueChange={(v) => set("subject_id", v)}>
-                    <SelectTrigger className="h-12 rounded-xl bg-white/80 border-slate-200 font-bold">
-                       <SelectValue placeholder="Фанро интихоб кунед" />
-                    </SelectTrigger>
-                    <SelectContent className="rounded-xl border-slate-100 shadow-2xl">
-                       {allSubjects.map((s: any) => (
-                          <SelectItem key={s.id} value={s.id} className="font-bold py-3 text-sm">{s.code} — {s.name_tg}</SelectItem>
-                       ))}
-                    </SelectContent>
-                 </Select>
-              </div>
+        <div className="p-6 space-y-4">
+          <div className="grid grid-cols-2 gap-4">
+            <div className="col-span-2 space-y-1.5">
+              <Label className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Интихоби фан *</Label>
+              <Select value={form.subject_id} onValueChange={(v) => set("subject_id", v)}>
+                <SelectTrigger className="h-10 rounded-xl text-[13px]"><SelectValue placeholder="Фанро интихоб кунед" /></SelectTrigger>
+                <SelectContent>{allSubjects.map((s) => <SelectItem key={s.id} value={s.id}>{s.code} — {s.name_tg}</SelectItem>)}</SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Омӯзгор *</Label>
+              <Select value={form.teacher_id} onValueChange={(v) => set("teacher_id", v)}>
+                <SelectTrigger className="h-10 rounded-xl text-[13px]"><SelectValue placeholder="Омӯзгор" /></SelectTrigger>
+                <SelectContent>{teacherMap.map((t) => <SelectItem key={t.user_id} value={t.user_id}>{t.last_name} {t.first_name}</SelectItem>)}</SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Синфхона</Label>
+              <Select value={form.classroom_id || "__none"} onValueChange={(v) => set("classroom_id", v === "__none" ? "" : v)}>
+                <SelectTrigger className="h-10 rounded-xl text-[13px]"><SelectValue placeholder="Интихоби синфхона" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__none">Бидуни синфхона</SelectItem>
+                  {allRooms.map((r) => <SelectItem key={r.id} value={r.id}>{r.building}-{r.number}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Намуди дарс</Label>
+              <Select value={form.lesson_kind} onValueChange={(v) => set("lesson_kind", v)}>
+                <SelectTrigger className="h-10 rounded-xl text-[13px]"><SelectValue /></SelectTrigger>
+                <SelectContent>{Object.entries(KIND_LABEL).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}</SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Намуди ҳафта</Label>
+              <Select value={form.week_type} onValueChange={(v) => set("week_type", v)}>
+                <SelectTrigger className="h-10 rounded-xl text-[13px]"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="weekly">Ҳар ҳафта</SelectItem>
+                  <SelectItem value="odd">Ҳафтаи тоқ</SelectItem>
+                  <SelectItem value="even">Ҳафтаи ҷуфт</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
 
-              <div className="space-y-2">
-                 <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Омӯзгор *</Label>
-                 <Select value={form.teacher_id} onValueChange={(v) => set("teacher_id", v)}>
-                    <SelectTrigger className="h-12 rounded-xl bg-white/80 border-slate-200 font-bold">
-                       <SelectValue placeholder="Омӯзгор" />
-                    </SelectTrigger>
-                    <SelectContent className="rounded-xl border-slate-100 shadow-2xl">
-                       {teacherMap.map((t: any) => (
-                          <SelectItem key={t.user_id} value={t.user_id} className="font-bold py-3 text-sm">{t.last_name} {t.first_name}</SelectItem>
-                       ))}
-                    </SelectContent>
-                 </Select>
+          {validation && (
+            <div className="p-4 rounded-xl" style={{
+              background: validation.ok ? "hsl(160 70% 36% / 0.08)" : "hsl(0 78% 52% / 0.08)",
+              border: `1px solid ${validation.ok ? "hsl(160 68% 30% / 0.25)" : "hsl(0 72% 44% / 0.25)"}`,
+              color: validation.ok ? "hsl(160 68% 30%)" : "hsl(0 72% 44%)",
+            }}>
+              <div className="flex items-center gap-2 font-bold text-[11px] uppercase tracking-widest mb-2">
+                {validation.ok ? <CheckCircle2 className="h-4 w-4" /> : <AlertTriangle className="h-4 w-4" />}
+                {validation.ok ? "Санҷиш бомуваффақият" : "Конфликт ёфт шуд"}
               </div>
-
-              <div className="space-y-2">
-                 <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Синфхона</Label>
-                 <Select value={form.classroom_id || "__none"} onValueChange={(v) => set("classroom_id", v === "__none" ? "" : v)}>
-                    <SelectTrigger className="h-12 rounded-xl bg-white/80 border-slate-200 font-bold">
-                       <SelectValue placeholder="Интихоби синфхона" />
-                    </SelectTrigger>
-                    <SelectContent className="rounded-xl border-slate-100 shadow-2xl">
-                       <SelectItem value="__none" className="font-bold py-3">Бидуни синфхона</SelectItem>
-                       {allRooms.map((r: any) => (
-                          <SelectItem key={r.id} value={r.id} className="font-bold py-3 text-sm">{r.building}-{r.number}</SelectItem>
-                       ))}
-                    </SelectContent>
-                 </Select>
-              </div>
-
-              <div className="space-y-2">
-                 <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Намуди дарс</Label>
-                 <Select value={form.lesson_kind} onValueChange={(v) => set("lesson_kind", v)}>
-                    <SelectTrigger className="h-12 rounded-xl bg-white/80 border-slate-200 font-bold">
-                       <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent className="rounded-xl border-slate-100 shadow-2xl">
-                       {Object.entries(KIND_LABEL).map(([k, v]) => (
-                          <SelectItem key={k} value={k} className="font-bold py-3 text-sm">{v}</SelectItem>
-                       ))}
-                    </SelectContent>
-                 </Select>
-              </div>
-
-              <div className="space-y-2">
-                 <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Намуди ҳафта</Label>
-                 <Select value={form.week_type} onValueChange={(v) => set("week_type", v)}>
-                    <SelectTrigger className="h-12 rounded-xl bg-white/80 border-slate-200 font-bold">
-                       <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent className="rounded-xl border-slate-100 shadow-2xl">
-                       <SelectItem value="weekly" className="font-bold py-3 text-sm">Ҳар ҳафта</SelectItem>
-                       <SelectItem value="odd" className="font-bold py-3 text-sm">Ҳафтаи тоқ</SelectItem>
-                       <SelectItem value="even" className="font-bold py-3 text-sm">Ҳафтаи ҷуфт</SelectItem>
-                    </SelectContent>
-                 </Select>
-              </div>
-           </div>
-
-           {validation && (
-             <div className={cn(
-                "p-5 rounded-2xl border animate-in zoom-in-95 duration-300",
-                validation.ok ? "bg-emerald-50/50 border-emerald-100 text-emerald-800" : "bg-rose-50/50 border-rose-100 text-rose-800"
-             )}>
-                <div className="flex items-center gap-2 font-black text-xs uppercase tracking-widest mb-3">
-                   {validation.ok ? <CheckCircle2 className="h-4 w-4" /> : <AlertTriangle className="h-4 w-4" />}
-                   {validation.ok ? "Санҷиш бомуваффақият" : "Конфликт ёфт шуд"}
+              {validation.conflicts && validation.conflicts.length > 0 && (
+                <ul className="space-y-1 text-[11.5px] font-medium list-disc ml-4">{validation.conflicts.map((c, i) => <li key={i}>{c}</li>)}</ul>
+              )}
+              {validation.ai_advice && (
+                <div className="mt-3 p-2.5 rounded-lg flex gap-2" style={{ background: "hsl(var(--card))" }}>
+                  <Sparkles className="h-4 w-4 flex-shrink-0" style={{ color: "hsl(258 76% 50%)" }} />
+                  <p className="text-[11px] font-medium leading-relaxed" style={{ color: "hsl(var(--foreground))" }}>{validation.ai_advice}</p>
                 </div>
-                {validation.conflicts?.length > 0 && (
-                   <ul className="space-y-1 text-[11px] font-medium opacity-80 list-disc ml-4">
-                      {validation.conflicts.map((c: string, i: number) => <li key={i}>{c}</li>)}
-                   </ul>
-                )}
-                {validation.ai_advice && (
-                   <div className="mt-4 p-3 bg-white/60 rounded-xl flex gap-2">
-                      <Sparkles className="h-4 w-4 text-primary shrink-0" />
-                      <p className="text-[11px] font-bold italic leading-relaxed">{validation.ai_advice}</p>
-                   </div>
-                )}
-             </div>
-           )}
+              )}
+            </div>
+          )}
         </div>
 
-        <DialogFooter className="p-8 bg-slate-50/50 border-t border-slate-100 flex items-center gap-3">
-           <Button variant="outline" onClick={onClose} className="h-11 px-6 rounded-xl font-black text-xs uppercase tracking-widest">
-              Бекор
-           </Button>
-           <Button variant="secondary" onClick={runValidate} disabled={validating || !form.subject_id || !form.teacher_id} className="h-11 px-6 rounded-xl font-black text-xs uppercase tracking-widest gap-2">
-              {validating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-              AI санҷиш
-           </Button>
-           <Button onClick={save} disabled={saving} className="h-11 px-8 rounded-xl premium-shadow font-black text-xs uppercase tracking-widest gap-2">
-              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
-              Сабт
-           </Button>
+        <DialogFooter className="px-6 pb-6 gap-2" style={{ borderTop: "1px solid hsl(var(--border))", paddingTop: "1.25rem" }}>
+          <Button variant="ghost" onClick={onClose} className="rounded-xl text-[13px]">Бекор</Button>
+          <Button variant="outline" onClick={runValidate} disabled={validating || !form.subject_id || !form.teacher_id} className="rounded-xl text-[13px] gap-1.5">
+            {validating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}AI санҷиш
+          </Button>
+          <Button onClick={save} disabled={saving} className="flex-1 rounded-xl text-[13px] gap-1.5">
+            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}Сабт
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

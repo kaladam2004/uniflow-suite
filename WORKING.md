@@ -39,7 +39,10 @@
 - `DeanGroupsPage.tsx` — пурра аз нав навишта шуд (blueprint: `admin/GroupsPage.tsx`, card grid бо course chips, куратор indicator дар ҳар корт).
 - **Нав**: `DeanGroupDetailPage.tsx` (blueprint: `admin/GroupDetailPage.tsx` + `useGroupDetail` hook) — route `/dean/groups/:id`, `/vice-dean/groups/:id`.
 - `DeanStudentsPage.tsx`, `DeanTeachersPage.tsx` — аз таблитса/грид ба list-row pattern (StudentRow/StaffRow-и Rector) бозсозӣ шуд, бо GPA-color coding ва course/role chips.
-- Идома дорад: Schedule, Curriculum, Performance, Exams, Contracts, Orders, Announcements, Reports, Blocked — ҳамин тартиб.
+- `DeanSchedulePage.tsx` — restyle (AI conflict-validation логикаи мавҷуда нигоҳ дошта шуд, танҳо визуал ба HSL-var иваз шуд).
+- `DeanCurriculumPage.tsx` — restyle + ду тугмаи "мурда" (Нақшаи нав, Экспорт) воқеан пайваст карда шуд: create-dialog (insert ба `curriculum_plans`) ва CSV export (на PDF-и style-only).
+- `DeanPerformancePage.tsx` — restyle, SmartTable/SmartCard/SmartStatCard иваз ба list-row pattern; тугмаи "Гузориш (PDF)"-и мурда бо линки воқеӣ ба /dean/reports иваз шуд.
+- Идома дорад: Exams, Contracts, Orders, Announcements, Reports, Blocked — ҳамин тартиб.
 
 ### 2026-08-22
 - Санҷиши build/typecheck барои тамоми кори uncommitted (Rector rework, Profile 360, Document Center, Rating Periods) — бе хато.
