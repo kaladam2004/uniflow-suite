@@ -16,11 +16,13 @@ import {
   ShieldAlert,
   Building2,
   BookOpen,
+  Sparkles,
 } from "lucide-react";
 import type { SmartSidebarItem } from "@/components/smart";
 
 export const VICE_DEAN_NAV: SmartSidebarItem[] = [
   { to: "/vice-dean", label: "Панели муовин", labelRu: "Панель зам. декана", icon: LayoutDashboard, end: true, group: "Асосӣ", groupRu: "Главное" },
+  { to: "/vice-dean/ai-assistant", label: "AI Ёрдамчӣ", labelRu: "AI Ассистент", icon: Sparkles, group: "Асосӣ", groupRu: "Главное" },
 
   { to: "/vice-dean/departments", label: "Кафедраҳо", labelRu: "Кафедры", icon: Building2, group: "Ҷадвал", groupRu: "Расписание" },
   { to: "/vice-dean/schedule", label: "Ҷадвали дарсӣ", labelRu: "Расписание", icon: CalendarDays, group: "Ҷадвал", groupRu: "Расписание" },
