@@ -30,6 +30,9 @@
 
 ## 📝 Сабти тағйирот
 
+### 2026-08-22 (қисми 10 — ProfilePage: азнавсозии пурра бо 360° Profile Center)
+`ProfilePage.tsx` (умумии `/role/profile` барои ҳамаи role — на танҳо Dean) пурра light-mode буд: `bg-white`, `text-gray-*`, `bg-blue-50`, ранги hex-и hardcoded (`#1e3a8a`) — бе ягон dark-mode variant. Пурра аз нав сохта шуд бо системаи аллакай мавҷуди **`components/profile360/`** (`ProfileHero`, `Panel`, `PillTabs`, `Chip`, `KpiTile`, `EmptyBlock`) — ҳамон системае, ки `TeacherProfilePage`/`StudentProfilePage` истифода мебаранд (100% HSL-token, dark-mode-aware). Тамоми функсионалӣ нигоҳ дошта шуд (боркунии avatar, 7 CRUD-и бахшҳо, ивази пароль, боргирии PDF тавассути `exportProfilePdf`) — танҳо дизайн иваз шуд. Барои Education/Experience/Publications/Awards — ба ҷои `Timeline`-и танҳо-намоишӣ, `EntryList`-и нав сохта шуд (корт бо тугмаи ҳазфи inline, на рӯйхати рақамгузоштаи ҷудогона).
+
 ### 2026-08-22 (қисми 9 — SmartTopbar: notifications bug + dark/light pixel-perfect)
 - **Bug-и воқеӣ ёфт ва ислоҳ шуд**: тугмаи Bell дар topbar (`SmartTopbar.tsx`, компоненти умумӣ барои ҳамаи role-ҳо) барои Dean/Vice-Dean ба `/dean/announcements` мебурд, на ба ҳуҷҷати воқеии notifications — сабаб: `notificationsEnabledRoles` set-и `notificationsPathFor()` "dean"/"vice_dean"-ро надошт. Илова шуд + route-и `/dean/notifications` ва `/vice-dean/notifications` (ба `NotificationsPage.tsx`-и умумӣ) васл шуд.
 - `NotificationsPage.tsx`: пурра аз нав сохта шуд — акнун ҳама намуди огоҳӣ (contract/exam/grade/alert/info аз ҷадвали воқеии `notifications`) намоиш дода мешавад, на танҳо эълонҳо; ду tab (Огоҳиҳо + Эълонҳо) бо icon/ранги мувофиқи навъ, дизайни HSL-token (на бо ранги пастели фиксшуда бе dark-mode).
