@@ -30,6 +30,20 @@
 
 ## 📝 Сабти тағйирот
 
+### 2026-08-23 (қисми 12 — PDF-и кириллӣ, Vice-Dean/Dean: Exams Sheet, Attendance drill-down, Blocked, Performance, AI-Schedule)
+
+**Хатои системавии PDF (Гузориши PDF — символи вайроншуда):** Сабаби реша ёфт шуд — jsPDF-и стандартӣ (`helvetica`) танҳо WinAnsi/Latin-1-ро дастгирӣ мекунад, кириллиро на. `NotoSans` (OFL, вариативӣ) боргирӣ ва ба `src/lib/pdfFontData.ts` (base64) табдил дода шуд; `src/lib/pdfFonts.ts` як `registerTajikFont(doc)`-и муштарак месозад. Ҳар 4 файли экспорт (`exportPdf.ts`, `exportProfilePdf.ts`, `exportOrderPdf.ts`, `exportDocumentPdf.ts`) акнун ин фонтро истифода мебаранд ба ҷои `helvetica`. Font-и 2.7MB ба chunk-и алоҳидаи async ҷудо шуд (на дар bundle-и асосӣ).
+
+**`DeanExamsPage` / `/vice-dean/exams`:** Detail-и имтиҳон акнун ҳамчун Sheet аз рости экран (40vw) кушода мешавад — click ба корт (на танҳо тугмаҳои Edit/Delete). Status (`draft/scheduled/active/completed/retake/archived`) бо тарҷумаи тоҷикӣ нишон дода мешавад.
+
+**`DeanAttendancePage` / `/vice-dean/attendance`:** Click ба сатри гурӯҳ Sheet-и нав мекушояд — рӯйхати ҳар донишҷӯи гурӯҳ бо фоизи ҳузур (бадтарин дар боло), on-click drill-down, на танҳо ҷамъбасти статикӣ.
+
+**`DeanBlockedPage` / `/vice-dean/blocked`:** Калимаи технокии `critical/high/medium/low` бо тарҷумаи тоҷикӣ иваз шуд; тамоми сатр акнун clickable (тугмаи "Дидан" нест шуд, ба ҷояш chevron-и hover).
+
+**`DeanPerformancePage` / `/vice-dean/performance`:** Илова шуд — тасмимоти умумии тақсимоти гурӯҳҳо (Аъло/Мӯътадил/Хатарнок bar), ҷамъбасти аз рӯи курс (GPA + муваффақият + хатар барои ҳар курс), chart-и GPA+фоизи муваффақият якҷоя бо легенда.
+
+**`ViceDeanAISchedulePage`:** Пурра аз рӯи стандарти HSL-token азнавсозӣ шуд — тамоми `amber-*/blue-*/green-*/purple-*` Tailwind literal-ҳо (вайроншаванда дар dark mode) бо `hsl(var(--...))`-и dynamic иваз шуданд; `rounded-md/lg` → `rounded-xl/2xl` барои мутобиқат бо стандарти корт.
+
 ### 2026-08-22 (қисми 11 — Vice-Dean: азнавсозӣ ва якҷояшавии пурра)
 Vice-Dean-ро корбар навбати дуюми role интихоб кард. `ViceDeanDashboardPage.tsx` пурра аз нав сохта шуд (ҳамон standard-и Dean Dashboard — aurora hero, decision cards, charts, AI insight) — ва 5 broken navigation (`/vice-dean/approvals`, `/vice-dean/at-risk` — route-ҳое, ки асло вуҷуд надоштанд) ислоҳ шуд.
 

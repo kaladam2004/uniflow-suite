@@ -5,6 +5,7 @@
 import jsPDF from "jspdf";
 import QRCode from "qrcode";
 import { UNIVERSITY_NAME } from "@/lib/documentDesign";
+import { registerTajikFont, TAJIK_FONT_NAME } from "./pdfFonts";
 
 export interface DocumentPdfOptions {
   headerWord: string;
@@ -42,6 +43,7 @@ function imgFormat(dataUrl: string): "JPEG" | "PNG" {
 
 export async function exportDocumentPdf(opts: DocumentPdfOptions): Promise<void> {
   const doc = new jsPDF({ unit: "pt", format: "a4", orientation: "portrait" });
+  registerTajikFont(doc);
   const pageWidth = doc.internal.pageSize.getWidth();
   const margin = 56;
   let y = 50;
@@ -52,11 +54,11 @@ export async function exportDocumentPdf(opts: DocumentPdfOptions): Promise<void>
   ]);
 
   if (logoData) { try { doc.addImage(logoData, imgFormat(logoData), margin, y, 34, 34); } catch { /* skip */ } }
-  doc.setFont("helvetica", "bold");
+  doc.setFont(TAJIK_FONT_NAME, "bold");
   doc.setFontSize(13);
   doc.setTextColor(20);
   doc.text(UNIVERSITY_NAME, margin + (logoData ? 44 : 0), y + 14);
-  doc.setFont("helvetica", "normal");
+  doc.setFont(TAJIK_FONT_NAME, "normal");
   doc.setFontSize(9);
   doc.setTextColor(120);
   doc.text(`${opts.docTypeLabel} · Ҳуҷҷати расмии идорӣ`, margin + (logoData ? 44 : 0), y + 27);
@@ -65,25 +67,25 @@ export async function exportDocumentPdf(opts: DocumentPdfOptions): Promise<void>
   doc.line(margin, y + 44, pageWidth - margin, y + 44);
   y += 66;
 
-  doc.setFont("helvetica", "bold");
+  doc.setFont(TAJIK_FONT_NAME, "bold");
   doc.setFontSize(18);
   doc.setTextColor(15);
   doc.text(opts.headerWord, pageWidth / 2, y, { align: "center" });
   y += 20;
-  doc.setFont("helvetica", "normal");
+  doc.setFont(TAJIK_FONT_NAME, "normal");
   doc.setFontSize(10.5);
   doc.setTextColor(80);
   doc.text(`${opts.regNumberLabel}: ${opts.regNumber}`, margin, y);
   doc.text(opts.date, pageWidth - margin, y, { align: "right" });
   y += 18;
-  doc.setFont("helvetica", "bold");
+  doc.setFont(TAJIK_FONT_NAME, "bold");
   doc.setFontSize(9.5);
   doc.setTextColor(90);
   doc.text(`Ҳолат: ${opts.statusLabel}`, pageWidth / 2, y, { align: "center" });
   y += 28;
 
   if (opts.leadTitle) {
-    doc.setFont("helvetica", "bold");
+    doc.setFont(TAJIK_FONT_NAME, "bold");
     doc.setFontSize(11.5);
     doc.setTextColor(20);
     const titleLines = doc.splitTextToSize(opts.leadTitle, pageWidth - margin * 2);
@@ -91,7 +93,7 @@ export async function exportDocumentPdf(opts: DocumentPdfOptions): Promise<void>
     y += titleLines.length * 15 + 16;
   }
 
-  doc.setFont("helvetica", "normal");
+  doc.setFont(TAJIK_FONT_NAME, "normal");
   doc.setFontSize(10.5);
   doc.setTextColor(30);
   opts.points.forEach((point, i) => {
@@ -105,7 +107,7 @@ export async function exportDocumentPdf(opts: DocumentPdfOptions): Promise<void>
 
   if (opts.bodyNote) {
     if (y > doc.internal.pageSize.getHeight() - 150) { doc.addPage(); y = 50; }
-    doc.setFont("helvetica", "italic");
+    doc.setFont(TAJIK_FONT_NAME, "italic");
     doc.setFontSize(9.5);
     doc.setTextColor(90);
     const lines = doc.splitTextToSize(opts.bodyNote, pageWidth - margin * 2);
@@ -115,7 +117,7 @@ export async function exportDocumentPdf(opts: DocumentPdfOptions): Promise<void>
   y += 20;
 
   if (y > doc.internal.pageSize.getHeight() - 170) { doc.addPage(); y = 50; }
-  doc.setFont("helvetica", "normal");
+  doc.setFont(TAJIK_FONT_NAME, "normal");
   doc.setFontSize(10.5);
   doc.setTextColor(30);
   doc.text(`${opts.signatoryRole}:`, margin, y);
@@ -123,11 +125,11 @@ export async function exportDocumentPdf(opts: DocumentPdfOptions): Promise<void>
     doc.setDrawColor(60);
     doc.line(margin + 150, y + 2, margin + 270, y + 2);
     if (opts.signatoryName) {
-      doc.setFont("helvetica", "bold");
+      doc.setFont(TAJIK_FONT_NAME, "bold");
       doc.text(opts.signatoryName, margin + 280, y);
     }
   } else {
-    doc.setFont("helvetica", "italic");
+    doc.setFont(TAJIK_FONT_NAME, "italic");
     doc.setFontSize(9.5);
     doc.setTextColor(140);
     doc.text("Ҳанӯз ба тасдиқи расмӣ нарасидааст", margin + 150, y);
@@ -138,7 +140,7 @@ export async function exportDocumentPdf(opts: DocumentPdfOptions): Promise<void>
   doc.setLineDashPattern([2, 2], 0);
   doc.circle(margin + 45, y + 25, 40);
   doc.setLineDashPattern([], 0);
-  doc.setFont("helvetica", "normal");
+  doc.setFont(TAJIK_FONT_NAME, "normal");
   doc.setFontSize(8);
   doc.setTextColor(150);
   doc.text("ҶОИ МУҲР", margin + 45, y + 27, { align: "center" });
@@ -150,7 +152,7 @@ export async function exportDocumentPdf(opts: DocumentPdfOptions): Promise<void>
 
   if (opts.preparedBy) {
     y += 90;
-    doc.setFont("helvetica", "normal");
+    doc.setFont(TAJIK_FONT_NAME, "normal");
     doc.setFontSize(8.5);
     doc.setTextColor(130);
     doc.text(`Тартиб дода шуд: ${opts.preparedBy}`, margin, y);
@@ -161,7 +163,7 @@ export async function exportDocumentPdf(opts: DocumentPdfOptions): Promise<void>
     doc.setPage(i);
     doc.setDrawColor(230);
     doc.line(margin, doc.internal.pageSize.getHeight() - 34, pageWidth - margin, doc.internal.pageSize.getHeight() - 34);
-    doc.setFont("helvetica", "normal");
+    doc.setFont(TAJIK_FONT_NAME, "normal");
     doc.setFontSize(8);
     doc.setTextColor(150);
     doc.text(`${UNIVERSITY_NAME} · Тавлид шуд: ${new Date().toLocaleDateString("tg-TJ")}`, margin, doc.internal.pageSize.getHeight() - 20);

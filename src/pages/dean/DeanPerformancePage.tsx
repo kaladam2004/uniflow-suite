@@ -11,7 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as ChartTooltip, ResponsiveContainer, Cell } from "recharts";
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as ChartTooltip, ResponsiveContainer, Cell, Legend } from "recharts";
 
 interface GroupPerformance {
   id: string; name: string; course: number;
@@ -112,6 +112,29 @@ export default function DeanPerformancePage() {
     .sort((a, b) => b.gpa - a.gpa)
     .slice(0, 10), [rows]);
 
+  const tierCounts = useMemo(() => {
+    const scored = rows.filter((r) => r.avgGpa !== null);
+    return {
+      excellent: scored.filter((r) => (r.avgGpa ?? 0) >= 75).length,
+      normal: scored.filter((r) => (r.avgGpa ?? 0) >= 50 && (r.avgGpa ?? 0) < 75).length,
+      risk: scored.filter((r) => (r.avgGpa ?? 0) < 50).length,
+      noData: rows.length - scored.length,
+      total: rows.length,
+    };
+  }, [rows]);
+
+  const courseStats = useMemo(() => {
+    const courses = [...new Set(rows.map((r) => r.course))].sort((a, b) => a - b);
+    return courses.map((course) => {
+      const group = rows.filter((r) => r.course === course);
+      const scored = group.filter((r) => r.avgGpa !== null);
+      const avgGpa = scored.length ? scored.reduce((acc, r) => acc + (r.avgGpa ?? 0), 0) / scored.length : null;
+      const avgPassRate = scored.length ? scored.reduce((acc, r) => acc + (r.passRate ?? 0), 0) / scored.length : null;
+      const atRisk = group.reduce((acc, r) => acc + r.atRiskCount, 0);
+      return { course, groupCount: group.length, avgGpa, avgPassRate, atRisk };
+    });
+  }, [rows]);
+
   return (
     <div className="space-y-5 w-full">
 
@@ -149,26 +172,69 @@ export default function DeanPerformancePage() {
         ))}
       </div>
 
+      {!loading && tierCounts.total > 0 && (
+        <div className="rounded-2xl p-5" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="text-[13px] font-bold" style={{ color: "hsl(var(--foreground))" }}>Тақсимоти умумии гурӯҳҳо</h2>
+            <span className="text-[11px]" style={{ color: "hsl(var(--muted-foreground))" }}>{tierCounts.total} гурӯҳ</span>
+          </div>
+          <div className="h-3 w-full rounded-full overflow-hidden flex" style={{ background: "hsl(var(--muted))" }}>
+            {tierCounts.excellent > 0 && <div style={{ width: `${(tierCounts.excellent / tierCounts.total) * 100}%`, background: "hsl(160 84% 39%)" }} />}
+            {tierCounts.normal > 0 && <div style={{ width: `${(tierCounts.normal / tierCounts.total) * 100}%`, background: "hsl(258 83% 58%)" }} />}
+            {tierCounts.risk > 0 && <div style={{ width: `${(tierCounts.risk / tierCounts.total) * 100}%`, background: "hsl(0 84% 60%)" }} />}
+            {tierCounts.noData > 0 && <div style={{ width: `${(tierCounts.noData / tierCounts.total) * 100}%`, background: "hsl(var(--border))" }} />}
+          </div>
+          <div className="flex items-center gap-4 flex-wrap mt-3 text-[11.5px]">
+            <span className="flex items-center gap-1.5" style={{ color: "hsl(var(--foreground))" }}><span className="h-2 w-2 rounded-full" style={{ background: "hsl(160 84% 39%)" }} />Аъло (≥75): <b>{tierCounts.excellent}</b></span>
+            <span className="flex items-center gap-1.5" style={{ color: "hsl(var(--foreground))" }}><span className="h-2 w-2 rounded-full" style={{ background: "hsl(258 83% 58%)" }} />Мӯътадил (50–74): <b>{tierCounts.normal}</b></span>
+            <span className="flex items-center gap-1.5" style={{ color: "hsl(var(--foreground))" }}><span className="h-2 w-2 rounded-full" style={{ background: "hsl(0 84% 60%)" }} />Хатарнок (&lt;50): <b>{tierCounts.risk}</b></span>
+            {tierCounts.noData > 0 && <span className="flex items-center gap-1.5" style={{ color: "hsl(var(--muted-foreground))" }}><span className="h-2 w-2 rounded-full" style={{ background: "hsl(var(--border))" }} />Бе баҳо: <b>{tierCounts.noData}</b></span>}
+          </div>
+        </div>
+      )}
+
+      {!loading && courseStats.length > 0 && (
+        <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(${Math.min(courseStats.length, 5)}, minmax(0, 1fr))` }}>
+          {courseStats.map((c) => (
+            <div key={c.course} className="p-4 rounded-2xl" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+              <p className="text-[10.5px] font-semibold uppercase tracking-widest" style={{ color: "hsl(var(--muted-foreground))" }}>Курси {c.course} · {c.groupCount} гурӯҳ</p>
+              <div className="flex items-baseline gap-2 mt-1.5">
+                <span className="text-[19px] font-bold tabular-nums" style={{ color: c.avgGpa == null ? "hsl(var(--muted-foreground))" : c.avgGpa >= 75 ? "hsl(160 68% 30%)" : c.avgGpa >= 50 ? "hsl(258 76% 50%)" : "hsl(0 72% 44%)" }}>
+                  {c.avgGpa?.toFixed(1) ?? "—"}
+                </span>
+                <span className="text-[10.5px]" style={{ color: "hsl(var(--muted-foreground))" }}>GPA</span>
+              </div>
+              <div className="flex items-center justify-between mt-2 text-[10.5px]" style={{ color: "hsl(var(--muted-foreground))" }}>
+                <span>{c.avgPassRate?.toFixed(0) ?? 0}% муваффақ</span>
+                {c.atRisk > 0 && <span className="font-bold" style={{ color: "hsl(0 72% 44%)" }}>{c.atRisk} хатар</span>}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
       <div className="rounded-2xl overflow-hidden" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
         <div className="flex items-center gap-2 px-5 py-4" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
           <TrendingUp className="h-4 w-4" style={{ color: "hsl(var(--muted-foreground))" }} />
-          <h2 className="text-[14px] font-bold" style={{ color: "hsl(var(--foreground))" }}>Тақсимоти GPA (Топ 10 гурӯҳ)</h2>
+          <h2 className="text-[14px] font-bold" style={{ color: "hsl(var(--foreground))" }}>GPA ва фоизи муваффақият (Топ 10 гурӯҳ)</h2>
         </div>
         <div className="p-5">
           {loading ? (
             <Skeleton className="h-[240px] w-full rounded-2xl" />
           ) : chartData.length > 0 ? (
-            <ResponsiveContainer width="100%" height={240}>
+            <ResponsiveContainer width="100%" height={260}>
               <BarChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 20 }}>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
                 <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }} interval={0} angle={-15} textAnchor="end" />
                 <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }} domain={[0, 100]} />
                 <ChartTooltip {...CHART_TOOLTIP_STYLE} cursor={{ fill: "hsl(var(--muted))" }} />
-                <Bar dataKey="gpa" radius={[6, 6, 0, 0]} maxBarSize={32}>
+                <Legend wrapperStyle={{ fontSize: 11.5 }} formatter={(v) => v === "gpa" ? "GPA" : "Фоизи муваффақият"} />
+                <Bar dataKey="gpa" name="gpa" radius={[6, 6, 0, 0]} maxBarSize={26}>
                   {chartData.map((entry, index) => (
                     <Cell key={index} fill={entry.gpa >= 75 ? "hsl(160 84% 39%)" : entry.gpa >= 50 ? "hsl(258 83% 58%)" : "hsl(0 84% 60%)"} />
                   ))}
                 </Bar>
+                <Bar dataKey="passRate" name="passRate" radius={[6, 6, 0, 0]} maxBarSize={26} fill="hsl(217 91% 60%)" fillOpacity={0.55} />
               </BarChart>
             </ResponsiveContainer>
           ) : (

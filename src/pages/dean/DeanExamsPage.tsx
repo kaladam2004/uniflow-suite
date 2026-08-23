@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -34,6 +35,16 @@ interface ExamForm {
 }
 const BLANK_FORM: ExamForm = { subject_id: "", group_id: "", examiner_id: "", classroom_id: "", exam_date: "", duration_minutes: 90, session: "regular", notes: "" };
 
+const STATUS_META: Record<string, { label: string; color: string; bg: string }> = {
+  draft:     { label: "Лоиҳа",        color: "hsl(38 84% 38%)",  bg: "hsl(38 92% 50% / 0.12)" },
+  scheduled: { label: "Ба нақша гирифта", color: "hsl(217 80% 48%)", bg: "hsl(217 91% 60% / 0.12)" },
+  active:    { label: "Дар ҷараён",   color: "hsl(258 76% 50%)", bg: "hsl(258 83% 58% / 0.12)" },
+  completed: { label: "Анҷомёфта",    color: "hsl(160 68% 30%)", bg: "hsl(160 70% 36% / 0.12)" },
+  retake:    { label: "Такрорӣ",      color: "hsl(24 88% 45%)",  bg: "hsl(24 92% 50% / 0.12)" },
+  archived:  { label: "Бойгонӣ",      color: "hsl(var(--muted-foreground))", bg: "hsl(var(--muted))" },
+};
+const SESSION_LABEL: Record<string, string> = { regular: "Асосӣ", retake: "Такрорӣ", makeup: "Иловагӣ" };
+
 export default function DeanExamsPage() {
   const { roles } = useAuth();
   const qc = useQueryClient();
@@ -45,6 +56,7 @@ export default function DeanExamsPage() {
   const [checkingConflicts, setCheckingConflicts] = useState(false);
   const [conflicts, setConflicts] = useState<{ room: boolean; teacher: boolean }>({ room: false, teacher: false });
   const [form, setForm] = useState<ExamForm>(BLANK_FORM);
+  const [selected, setSelected] = useState<ExamRow | null>(null);
 
   const { data: exams = [], isLoading } = useQuery({
     queryKey: ["dean-exams", facultyId],
@@ -221,7 +233,10 @@ export default function DeanExamsPage() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {filteredExams.map((exam) => (
-            <div key={exam.id} className="relative rounded-2xl p-5 space-y-4" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+            <div key={exam.id} className="group relative rounded-2xl p-5 space-y-4 cursor-pointer transition-colors" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}
+              onClick={() => setSelected(exam)}
+              onMouseEnter={(e) => { e.currentTarget.style.borderColor = "hsl(258 76% 50% / 0.3)"; }}
+              onMouseLeave={(e) => { e.currentTarget.style.borderColor = "hsl(var(--border))"; }}>
               {!exam.is_published && (
                 <span className="absolute top-4 right-4 text-[9px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-lg" style={{ background: "hsl(38 92% 50% / 0.12)", color: "hsl(38 84% 38%)" }}>Лоиҳа</span>
               )}
@@ -259,8 +274,8 @@ export default function DeanExamsPage() {
 
               <div className="flex items-center justify-between pt-1" style={{ borderTop: "1px solid hsl(var(--border))" }}>
                 <div className="flex gap-1 pt-2">
-                  <Button variant="ghost" size="icon" onClick={() => openEdit(exam)} className="h-8 w-8 rounded-lg"><Edit className="h-3.5 w-3.5" /></Button>
-                  <Button variant="ghost" size="icon" onClick={() => handleDelete(exam)} className="h-8 w-8 rounded-lg hover:text-rose-600"><Trash2 className="h-3.5 w-3.5" /></Button>
+                  <Button variant="ghost" size="icon" onClick={(e) => { e.stopPropagation(); openEdit(exam); }} className="h-8 w-8 rounded-lg"><Edit className="h-3.5 w-3.5" /></Button>
+                  <Button variant="ghost" size="icon" onClick={(e) => { e.stopPropagation(); void handleDelete(exam); }} className="h-8 w-8 rounded-lg hover:text-rose-600"><Trash2 className="h-3.5 w-3.5" /></Button>
                 </div>
                 <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest pt-2" style={{ color: exam.is_published ? "hsl(160 68% 30%)" : "hsl(var(--muted-foreground))" }}>
                   {exam.is_published ? <ShieldCheck className="h-3.5 w-3.5" /> : <Clock className="h-3.5 w-3.5" />}
@@ -369,6 +384,73 @@ export default function DeanExamsPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <Sheet open={!!selected} onOpenChange={(o) => !o && setSelected(null)}>
+        <SheetContent side="right" className="w-full sm:max-w-[40vw] p-0 flex flex-col gap-0">
+          {selected && (() => {
+            const meta = STATUS_META[selected.status] ?? STATUS_META.draft;
+            return (
+              <>
+                <SheetHeader className="px-6 pt-6 pb-5 flex-shrink-0" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
+                  <div className="flex items-center gap-3">
+                    <div className="h-10 w-10 flex items-center justify-center rounded-xl flex-shrink-0" style={{ background: meta.bg, color: meta.color }}>
+                      <BookOpen className="h-5 w-5" />
+                    </div>
+                    <div className="min-w-0 text-left">
+                      <SheetTitle className="text-[16px] font-bold text-left">{selected.subject.name_tg}</SheetTitle>
+                      <div className="flex items-center gap-2 mt-1">
+                        <span className="text-[9px] font-bold uppercase tracking-widest px-1.5 py-0.5 rounded-md" style={{ background: meta.bg, color: meta.color }}>{meta.label}</span>
+                        {!selected.is_published && selected.status !== "draft" && (
+                          <span className="text-[9px] font-bold uppercase tracking-widest px-1.5 py-0.5 rounded-md" style={{ background: "hsl(38 92% 50% / 0.12)", color: "hsl(38 84% 38%)" }}>Тасдиқнашуда</span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </SheetHeader>
+
+                <div className="flex-1 overflow-y-auto px-6 py-5 space-y-4">
+                  <div className="flex items-center gap-1.5 text-[13px] font-semibold" style={{ color: "hsl(258 76% 50%)" }}>
+                    <Users className="h-4 w-4" />{selected.group.name}
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="p-3.5 rounded-xl" style={{ background: "hsl(var(--muted)/0.5)", border: "1px solid hsl(var(--border))" }}>
+                      <div className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-wide" style={{ color: "hsl(var(--muted-foreground))" }}><Calendar className="h-3.5 w-3.5" />Сана</div>
+                      <p className="text-[13.5px] font-bold mt-1" style={{ color: "hsl(var(--foreground))" }}>{format(new Date(selected.exam_date), "dd.MM.yyyy")}</p>
+                    </div>
+                    <div className="p-3.5 rounded-xl" style={{ background: "hsl(var(--muted)/0.5)", border: "1px solid hsl(var(--border))" }}>
+                      <div className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-wide" style={{ color: "hsl(var(--muted-foreground))" }}><Clock className="h-3.5 w-3.5" />Вақт</div>
+                      <p className="text-[13.5px] font-bold mt-1" style={{ color: "hsl(var(--foreground))" }}>{format(new Date(selected.exam_date), "HH:mm")} · {selected.duration_minutes} дақ.</p>
+                    </div>
+                    <div className="p-3.5 rounded-xl" style={{ background: "hsl(var(--muted)/0.5)", border: "1px solid hsl(var(--border))" }}>
+                      <div className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-wide" style={{ color: "hsl(var(--muted-foreground))" }}><MapPin className="h-3.5 w-3.5" />Хона</div>
+                      <p className="text-[13.5px] font-bold mt-1" style={{ color: "hsl(var(--foreground))" }}>{selected.classroom ? `${selected.classroom.building}-${selected.classroom.number}` : "Таъин нашудааст"}</p>
+                    </div>
+                    <div className="p-3.5 rounded-xl" style={{ background: "hsl(var(--muted)/0.5)", border: "1px solid hsl(var(--border))" }}>
+                      <div className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-wide" style={{ color: "hsl(var(--muted-foreground))" }}><User className="h-3.5 w-3.5" />Имтиҳонгиранда</div>
+                      <p className="text-[13.5px] font-bold mt-1" style={{ color: "hsl(var(--foreground))" }}>{selected.examiner.last_name} {selected.examiner.first_name}</p>
+                    </div>
+                  </div>
+
+                  <div className="p-3.5 rounded-xl flex items-center justify-between" style={{ background: "hsl(var(--muted)/0.5)", border: "1px solid hsl(var(--border))" }}>
+                    <span className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Навъи сессия</span>
+                    <span className="text-[12.5px] font-bold" style={{ color: "hsl(var(--foreground))" }}>{SESSION_LABEL[selected.session] ?? selected.session}</span>
+                  </div>
+                </div>
+
+                <div className="flex-shrink-0 flex items-center gap-2 px-6 py-4" style={{ borderTop: "1px solid hsl(var(--border))" }}>
+                  <Button variant="outline" className="flex-1 rounded-xl text-[13px] gap-1.5" onClick={() => { setSelected(null); openEdit(selected); }}>
+                    <Edit className="h-3.5 w-3.5" />Таҳрир
+                  </Button>
+                  <Button variant="outline" className="rounded-xl text-[13px] gap-1.5 hover:text-rose-600" onClick={() => { setSelected(null); void handleDelete(selected); }}>
+                    <Trash2 className="h-3.5 w-3.5" />Ҳазф
+                  </Button>
+                </div>
+              </>
+            );
+          })()}
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }

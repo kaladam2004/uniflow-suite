@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   ShieldAlert, Search, AlertTriangle, CheckCircle2,
-  RefreshCw, FileWarning, Activity, AlertCircle, X,
+  RefreshCw, FileWarning, Activity, AlertCircle, X, ChevronRight,
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
@@ -28,6 +28,7 @@ const RISK_STYLE: Record<RiskLevel, { bg: string; color: string; dot: string }> 
   medium:   { bg: "hsl(217 91% 60% / 0.1)", color: "hsl(217 80% 48%)", dot: "hsl(217 91% 60%)" },
   low:      { bg: "hsl(var(--muted))", color: "hsl(var(--muted-foreground))", dot: "hsl(var(--muted-foreground))" },
 };
+const RISK_LABEL: Record<RiskLevel, string> = { critical: "Критикӣ", high: "Баланд", medium: "Миёна", low: "Паст" };
 
 export default function DeanBlockedPage() {
   const navigate = useNavigate();
@@ -206,7 +207,10 @@ export default function DeanBlockedPage() {
             {filteredStudents.map((s) => {
               const rs = RISK_STYLE[s.risk_level];
               return (
-                <div key={s.id} className="p-4 flex flex-col xl:flex-row xl:items-center gap-4" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
+                <div key={s.id} className="group p-4 flex flex-col xl:flex-row xl:items-center gap-4 cursor-pointer transition-colors" style={{ borderBottom: "1px solid hsl(var(--border))" }}
+                  onClick={() => navigate(`/${base}/students/${s.id}`)}
+                  onMouseEnter={(e) => { e.currentTarget.style.background = "hsl(var(--accent)/0.4)"; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}>
                   <div className="flex items-start gap-3 flex-1 min-w-0">
                     <div className="relative flex-shrink-0">
                       <div className="h-10 w-10 rounded-xl overflow-hidden flex items-center justify-center font-bold text-[12px]" style={{ background: rs.bg, color: rs.color }}>
@@ -232,7 +236,7 @@ export default function DeanBlockedPage() {
                     </div>
                     <div className="text-center">
                       <p className="text-[9px] font-semibold uppercase tracking-widest" style={{ color: "hsl(var(--muted-foreground))" }}>Дараҷа</p>
-                      <div className="h-7 px-2.5 rounded-lg flex items-center justify-center font-bold text-[9.5px] uppercase tracking-wide mt-0.5" style={{ background: rs.bg, color: rs.color }}>{s.risk_level}</div>
+                      <div className="h-7 px-2.5 rounded-lg flex items-center justify-center font-bold text-[10.5px] mt-0.5" style={{ background: rs.bg, color: rs.color }}>{RISK_LABEL[s.risk_level]}</div>
                     </div>
                   </div>
 
@@ -253,8 +257,8 @@ export default function DeanBlockedPage() {
                     </div>
                   </div>
 
-                  <div className="xl:w-[110px] flex-shrink-0">
-                    <Button onClick={() => navigate(`/${base}/students/${s.id}`)} size="sm" className="h-8 w-full rounded-xl text-[11px]">Дидан</Button>
+                  <div className="hidden xl:flex items-center justify-center w-8 flex-shrink-0">
+                    <ChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" style={{ color: "hsl(var(--muted-foreground))" }} />
                   </div>
                 </div>
               );

@@ -1,14 +1,16 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { ClipboardCheck, TrendingDown, Users2, BarChart3, AlertCircle, Search } from "lucide-react";
+import { ClipboardCheck, TrendingDown, Users2, BarChart3, AlertCircle, Search, ChevronRight, User } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useState, useMemo } from "react";
 import { format, startOfDay, endOfDay, startOfWeek, endOfWeek, startOfMonth, endOfMonth } from "date-fns";
 
 interface GroupRow { id: string; name: string; code: string; course: number }
 interface AttStat { present: number; absent: number; late: number; excused: number }
+interface StudentAtt extends AttStat { id: string; name: string; total: number; rate: number | null }
 
 function rateColor(rate: number | null): string {
   if (rate === null) return "hsl(var(--muted-foreground))";
@@ -21,6 +23,12 @@ function rateBg(rate: number | null): string {
   if (rate >= 90) return "hsl(160 84% 39%)";
   if (rate >= 75) return "hsl(38 92% 50%)";
   return "hsl(0 84% 60%)";
+}
+function rateBadgeBg(rate: number | null): string {
+  if (rate === null) return "hsl(var(--muted))";
+  if (rate >= 90) return "hsl(160 70% 36% / 0.12)";
+  if (rate >= 75) return "hsl(38 92% 50% / 0.12)";
+  return "hsl(0 78% 52% / 0.1)";
 }
 
 export default function DeanAttendancePage() {
@@ -38,23 +46,24 @@ export default function DeanAttendancePage() {
 
   const groupIds = groups.map((g) => g.id);
 
-  const { data: attendanceData = {}, isLoading: attLoading } = useQuery({
+  const { data: attendanceData, isLoading: attLoading } = useQuery({
     queryKey: ["dean-attendance-data", groupIds.join(","), timeFilter],
     enabled: groupIds.length > 0,
     queryFn: async () => {
-      const results: Record<string, AttStat> = {};
+      const groupStats: Record<string, AttStat> = {};
+      const studentsByGroup: Record<string, StudentAtt[]> = {};
       let startDate: string | null = null, endDate: string | null = null;
       const now = new Date();
       if (timeFilter === "today") { startDate = format(startOfDay(now), "yyyy-MM-dd"); endDate = format(endOfDay(now), "yyyy-MM-dd"); }
       else if (timeFilter === "week") { startDate = format(startOfWeek(now, { weekStartsOn: 1 }), "yyyy-MM-dd"); endDate = format(endOfWeek(now, { weekStartsOn: 1 }), "yyyy-MM-dd"); }
       else if (timeFilter === "month") { startDate = format(startOfMonth(now), "yyyy-MM-dd"); endDate = format(endOfMonth(now), "yyyy-MM-dd"); }
 
-      const { data: allStudents } = await supabase.from("students").select("id, group_id").in("group_id", groupIds).is("deleted_at", null);
-      if (!allStudents) return results;
+      const { data: allStudents } = await supabase.from("students").select("id, group_id, profile:profiles!students_profile_fkey(first_name, last_name)").in("group_id", groupIds).is("deleted_at", null);
+      if (!allStudents) return { groupStats, studentsByGroup };
 
       const studentIds = allStudents.map((s) => s.id);
-      const groupStudentMap: Record<string, string[]> = {};
-      allStudents.forEach((s) => { if (!groupStudentMap[s.group_id]) groupStudentMap[s.group_id] = []; groupStudentMap[s.group_id].push(s.id); });
+      const groupStudentMap: Record<string, typeof allStudents> = {};
+      allStudents.forEach((s) => { if (!groupStudentMap[s.group_id]) groupStudentMap[s.group_id] = []; groupStudentMap[s.group_id].push(s); });
 
       let attQuery = supabase.from("attendance").select("status, student_id, lesson_instances!inner(lesson_date)").in("student_id", studentIds);
       if (startDate && endDate) attQuery = attQuery.gte("lesson_instances.lesson_date", startDate).lte("lesson_instances.lesson_date", endDate);
@@ -66,24 +75,34 @@ export default function DeanAttendancePage() {
       groupIds.forEach((gid) => {
         const sids = groupStudentMap[gid] ?? [];
         let present = 0, absent = 0, late = 0, excused = 0;
-        sids.forEach((sid) => {
-          (studentAttendanceMap[sid] ?? []).forEach((status) => {
-            if (status === "present") present++;
-            else if (status === "absent") absent++;
-            else if (status === "late") late++;
-            else if (status === "excused") excused++;
+        const studentRows: StudentAtt[] = sids.map((s) => {
+          let sp = 0, sa = 0, sl = 0, se = 0;
+          (studentAttendanceMap[s.id] ?? []).forEach((status) => {
+            if (status === "present") { sp++; present++; }
+            else if (status === "absent") { sa++; absent++; }
+            else if (status === "late") { sl++; late++; }
+            else if (status === "excused") { se++; excused++; }
           });
+          const stotal = sp + sa + sl + se;
+          return {
+            id: s.id, name: `${s.profile?.last_name ?? ""} ${s.profile?.first_name ?? ""}`.trim() || "—",
+            present: sp, absent: sa, late: sl, excused: se, total: stotal,
+            rate: stotal > 0 ? Math.round((sp / stotal) * 100) : null,
+          };
         });
-        results[gid] = { present, absent, late, excused };
+        studentRows.sort((a, b) => (a.rate ?? -1) - (b.rate ?? -1));
+        studentsByGroup[gid] = studentRows;
+        groupStats[gid] = { present, absent, late, excused };
       });
-      return results;
+      return { groupStats, studentsByGroup };
     },
   });
 
   const isLoading = groupsLoading || attLoading;
+  const [selectedGroup, setSelectedGroup] = useState<GroupRow | null>(null);
 
   const rows = useMemo(() => groups.map((g) => {
-    const a = attendanceData[g.id] ?? { present: 0, absent: 0, late: 0, excused: 0 };
+    const a = attendanceData?.groupStats[g.id] ?? { present: 0, absent: 0, late: 0, excused: 0 };
     const total = a.present + a.absent + a.late + a.excused;
     const rate = total > 0 ? Math.round((a.present / total) * 100) : null;
     return { ...g, ...a, total, rate };
@@ -163,12 +182,16 @@ export default function DeanAttendancePage() {
               <th className="p-4 text-[10px] font-semibold uppercase tracking-widest text-center" style={{ color: "hsl(var(--muted-foreground))" }}>Дер</th>
               <th className="p-4 text-[10px] font-semibold uppercase tracking-widest text-center" style={{ color: "hsl(var(--muted-foreground))" }}>Ҳамагӣ</th>
               <th className="p-4 text-[10px] font-semibold uppercase tracking-widest" style={{ color: "hsl(var(--muted-foreground))" }}>Фоиз</th>
+              <th className="w-8" />
             </tr></thead>
             <tbody>
-              {isLoading ? Array.from({ length: 6 }).map((_, i) => <tr key={i}><td colSpan={7} className="p-4"><Skeleton className="h-8 w-full rounded-xl" /></td></tr>)
-              : filtered.length === 0 ? <tr><td colSpan={7} className="py-16 text-center text-[13px]" style={{ color: "hsl(var(--muted-foreground))" }}>Гурӯҳ ёфт нашуд</td></tr>
+              {isLoading ? Array.from({ length: 6 }).map((_, i) => <tr key={i}><td colSpan={8} className="p-4"><Skeleton className="h-8 w-full rounded-xl" /></td></tr>)
+              : filtered.length === 0 ? <tr><td colSpan={8} className="py-16 text-center text-[13px]" style={{ color: "hsl(var(--muted-foreground))" }}>Гурӯҳ ёфт нашуд</td></tr>
               : filtered.map((r) => (
-                <tr key={r.id} style={{ borderBottom: "1px solid hsl(var(--border))", background: r.rate !== null && r.rate < 75 ? "hsl(0 78% 52% / 0.04)" : undefined }}>
+                <tr key={r.id} className="group cursor-pointer transition-colors" onClick={() => setSelectedGroup(r)}
+                  style={{ borderBottom: "1px solid hsl(var(--border))", background: r.rate !== null && r.rate < 75 ? "hsl(0 78% 52% / 0.04)" : undefined }}
+                  onMouseEnter={(e) => { e.currentTarget.style.background = "hsl(var(--accent)/0.4)"; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.background = r.rate !== null && r.rate < 75 ? "hsl(0 78% 52% / 0.04)" : "transparent"; }}>
                   <td className="p-4">
                     <div className="flex items-center gap-2.5">
                       <div className="h-8 w-8 rounded-lg flex items-center justify-center flex-shrink-0" style={{ background: "hsl(258 83% 58% / 0.12)" }}><Users2 className="h-4 w-4" style={{ color: "hsl(258 76% 50%)" }} /></div>
@@ -194,6 +217,9 @@ export default function DeanAttendancePage() {
                       </div>
                     ) : <span className="text-[12px]" style={{ color: "hsl(var(--muted-foreground))" }}>маълумот нест</span>}
                   </td>
+                  <td className="pr-4">
+                    <ChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" style={{ color: "hsl(var(--muted-foreground))" }} />
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -218,6 +244,63 @@ export default function DeanAttendancePage() {
           </div>
         </div>
       )}
+
+      <Sheet open={!!selectedGroup} onOpenChange={(o) => !o && setSelectedGroup(null)}>
+        <SheetContent side="right" className="w-full sm:max-w-[40vw] p-0 flex flex-col gap-0">
+          {selectedGroup && (() => {
+            const students = attendanceData?.studentsByGroup[selectedGroup.id] ?? [];
+            const groupRate = rows.find((r) => r.id === selectedGroup.id)?.rate ?? null;
+            return (
+              <>
+                <SheetHeader className="px-6 pt-6 pb-5 flex-shrink-0" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
+                  <div className="flex items-center gap-3">
+                    <div className="h-10 w-10 flex items-center justify-center rounded-xl flex-shrink-0" style={{ background: "hsl(258 83% 58% / 0.12)" }}>
+                      <Users2 className="h-5 w-5" style={{ color: "hsl(258 76% 50%)" }} />
+                    </div>
+                    <div className="min-w-0 text-left">
+                      <SheetTitle className="text-[16px] font-bold text-left">{selectedGroup.name}</SheetTitle>
+                      <div className="flex items-center gap-2 mt-1">
+                        <span className="text-[10.5px]" style={{ color: "hsl(var(--muted-foreground))" }}>{selectedGroup.code} · Курс {selectedGroup.course}</span>
+                        {groupRate !== null && (
+                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md" style={{ background: rateBadgeBg(groupRate), color: rateColor(groupRate) }}>{groupRate}%</span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </SheetHeader>
+                <div className="flex-1 overflow-y-auto px-6 py-5 space-y-2">
+                  {students.length === 0 ? (
+                    <p className="text-[13px] text-center py-10" style={{ color: "hsl(var(--muted-foreground))" }}>Донишҷӯ ёфт нашуд</p>
+                  ) : students.map((s) => (
+                    <div key={s.id} className="p-3.5 rounded-xl" style={{ background: "hsl(var(--muted)/0.5)", border: "1px solid hsl(var(--border))" }}>
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div className="h-8 w-8 rounded-lg flex items-center justify-center flex-shrink-0" style={{ background: "hsl(var(--card))" }}>
+                            <User className="h-3.5 w-3.5" style={{ color: "hsl(var(--muted-foreground))" }} />
+                          </div>
+                          <p className="text-[13px] font-semibold truncate" style={{ color: "hsl(var(--foreground))" }}>{s.name}</p>
+                        </div>
+                        {s.rate !== null ? (
+                          <span className="text-[12px] font-bold tabular-nums flex-shrink-0" style={{ color: rateColor(s.rate) }}>{s.rate}%</span>
+                        ) : (
+                          <span className="text-[11px] flex-shrink-0" style={{ color: "hsl(var(--muted-foreground))" }}>маълумот нест</span>
+                        )}
+                      </div>
+                      {s.total > 0 && (
+                        <div className="flex items-center gap-3 mt-2 text-[10.5px]" style={{ color: "hsl(var(--muted-foreground))" }}>
+                          <span>Ҳозир: <b style={{ color: "hsl(160 68% 30%)" }}>{s.present}</b></span>
+                          <span>Ғоиб: <b style={{ color: s.absent > 0 ? "hsl(0 72% 44%)" : "hsl(var(--muted-foreground))" }}>{s.absent}</b></span>
+                          <span>Дер: <b style={{ color: s.late > 0 ? "hsl(38 84% 38%)" : "hsl(var(--muted-foreground))" }}>{s.late}</b></span>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </>
+            );
+          })()}
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }

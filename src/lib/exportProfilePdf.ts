@@ -1,8 +1,9 @@
 // A4 profile/CV PDF — client-side, real jsPDF layout (not a page screenshot).
-// Cyrillic/Tajik-safe via jsPDF v4's bundled "helvetica" font (same approach as exportPdf.ts).
+// Cyrillic/Tajik-safe via an embedded Unicode font (see pdfFonts.ts).
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import QRCode from "qrcode";
+import { registerTajikFont, TAJIK_FONT_NAME } from "./pdfFonts";
 
 export interface ProfilePdfSection {
   title: string;
@@ -43,6 +44,7 @@ function imgFormat(dataUrl: string): "JPEG" | "PNG" {
 
 export async function exportProfilePdf(opts: ProfilePdfOptions): Promise<void> {
   const doc = new jsPDF({ unit: "pt", format: "a4", orientation: "portrait" });
+  registerTajikFont(doc);
   const pageWidth = doc.internal.pageSize.getWidth();
   const margin = 40;
   let y = 40;
@@ -55,11 +57,11 @@ export async function exportProfilePdf(opts: ProfilePdfOptions): Promise<void> {
 
   // ── Header: logo + university name ──
   if (logoData) { try { doc.addImage(logoData, imgFormat(logoData), margin, y, 32, 32); } catch { /* skip */ } }
-  doc.setFont("helvetica", "bold");
+  doc.setFont(TAJIK_FONT_NAME, "bold");
   doc.setFontSize(13);
   doc.setTextColor(20);
   doc.text(opts.universityName || "SMART UMS", margin + (logoData ? 42 : 0), y + 14);
-  doc.setFont("helvetica", "normal");
+  doc.setFont(TAJIK_FONT_NAME, "normal");
   doc.setFontSize(9);
   doc.setTextColor(120);
   doc.text(opts.role === "teacher" ? "Профили хизматии омӯзгор" : "Профили академии донишҷӯ", margin + (logoData ? 42 : 0), y + 27);
@@ -76,11 +78,11 @@ export async function exportProfilePdf(opts: ProfilePdfOptions): Promise<void> {
     doc.roundedRect(margin, y, photoSize, photoSize, 6, 6, "F");
   }
   const textX = margin + photoSize + 18;
-  doc.setFont("helvetica", "bold");
+  doc.setFont(TAJIK_FONT_NAME, "bold");
   doc.setFontSize(16);
   doc.setTextColor(15);
   doc.text(opts.fullName, textX, y + 18);
-  doc.setFont("helvetica", "normal");
+  doc.setFont(TAJIK_FONT_NAME, "normal");
   doc.setFontSize(10.5);
   doc.setTextColor(90);
   doc.text(opts.headline, textX, y + 35);
@@ -103,11 +105,11 @@ export async function exportProfilePdf(opts: ProfilePdfOptions): Promise<void> {
     const col = i % 2, line = Math.floor(i / 2);
     const x = margin + col * colW;
     const ry = y + line * 20;
-    doc.setFont("helvetica", "normal");
+    doc.setFont(TAJIK_FONT_NAME, "normal");
     doc.setFontSize(8.5);
     doc.setTextColor(140);
     doc.text(row.label, x, ry);
-    doc.setFont("helvetica", "bold");
+    doc.setFont(TAJIK_FONT_NAME, "bold");
     doc.setFontSize(10);
     doc.setTextColor(30);
     doc.text(row.value || "—", x, ry + 13, { maxWidth: colW - 12 });
@@ -117,13 +119,13 @@ export async function exportProfilePdf(opts: ProfilePdfOptions): Promise<void> {
   // ── Data sections (tables) ──
   for (const section of opts.sections) {
     if (y > doc.internal.pageSize.getHeight() - 120) { doc.addPage(); y = 40; }
-    doc.setFont("helvetica", "bold");
+    doc.setFont(TAJIK_FONT_NAME, "bold");
     doc.setFontSize(11.5);
     doc.setTextColor(20);
     doc.text(section.title, margin, y);
     y += 10;
     if (section.rows.length === 0) {
-      doc.setFont("helvetica", "normal");
+      doc.setFont(TAJIK_FONT_NAME, "normal");
       doc.setFontSize(9.5);
       doc.setTextColor(140);
       doc.text("Маълумот сабт нашудааст", margin, y + 14);
@@ -137,7 +139,7 @@ export async function exportProfilePdf(opts: ProfilePdfOptions): Promise<void> {
         const v = r[c.key];
         return v === null || v === undefined ? "—" : String(v);
       })),
-      styles: { font: "helvetica", fontSize: 9, cellPadding: 5, overflow: "linebreak" },
+      styles: { font: TAJIK_FONT_NAME, fontSize: 9, cellPadding: 5, overflow: "linebreak" },
       headStyles: { fillColor: [30, 58, 138], textColor: 255, fontStyle: "bold" },
       alternateRowStyles: { fillColor: [248, 248, 250] },
       margin: { left: margin, right: margin },
@@ -152,7 +154,7 @@ export async function exportProfilePdf(opts: ProfilePdfOptions): Promise<void> {
     doc.setPage(i);
     doc.setDrawColor(230);
     doc.line(margin, doc.internal.pageSize.getHeight() - 34, pageWidth - margin, doc.internal.pageSize.getHeight() - 34);
-    doc.setFont("helvetica", "normal");
+    doc.setFont(TAJIK_FONT_NAME, "normal");
     doc.setFontSize(8);
     doc.setTextColor(150);
     doc.text(`SMART UMS  ·  Тавлид шуд: ${new Date().toLocaleDateString("tg-TJ")}`, margin, doc.internal.pageSize.getHeight() - 20);

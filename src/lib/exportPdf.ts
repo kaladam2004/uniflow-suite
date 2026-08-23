@@ -1,7 +1,9 @@
 // Client-side PDF export with full UTF-8 (Cyrillic/Tajik) support via jsPDF + autotable.
-// Uses the bundled "helvetica" font which supports Latin + Cyrillic glyphs in jsPDF v4.
+// A Unicode font is embedded via registerTajikFont() since the standard PDF
+// fonts (helvetica etc.) only cover Latin-1 and render Cyrillic as garbage.
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
+import { registerTajikFont, TAJIK_FONT_NAME } from "./pdfFonts";
 
 export interface PdfExportOptions {
   filename: string;
@@ -19,19 +21,20 @@ export interface PdfExportOptions {
 export function downloadPdf(opts: PdfExportOptions): void {
   const { filename, title, subtitle, rows } = opts;
   const doc = new jsPDF({ orientation: "landscape", unit: "pt", format: "a4" });
+  registerTajikFont(doc);
 
   const pageWidth = doc.internal.pageSize.getWidth();
   let cursorY = 40;
 
   // Title
   if (title) {
-    doc.setFont("helvetica", "bold");
+    doc.setFont(TAJIK_FONT_NAME, "bold");
     doc.setFontSize(16);
     doc.text(title, pageWidth / 2, cursorY, { align: "center" });
     cursorY += 22;
   }
   if (subtitle) {
-    doc.setFont("helvetica", "normal");
+    doc.setFont(TAJIK_FONT_NAME, "normal");
     doc.setFontSize(10);
     doc.setTextColor(110);
     doc.text(subtitle, pageWidth / 2, cursorY, { align: "center" });
@@ -58,7 +61,7 @@ export function downloadPdf(opts: PdfExportOptions): void {
       startY: cursorY + 4,
       head: [cols.map((c) => c.label)],
       body: rows.map((r) => cols.map((c) => formatCell(r[c.key]))),
-      styles: { font: "helvetica", fontSize: 9, cellPadding: 5, overflow: "linebreak" },
+      styles: { font: TAJIK_FONT_NAME, fontSize: 9, cellPadding: 5, overflow: "linebreak" },
       headStyles: { fillColor: [88, 28, 36], textColor: 255, fontStyle: "bold" },
       alternateRowStyles: { fillColor: [248, 248, 250] },
       margin: { left: 30, right: 30 },

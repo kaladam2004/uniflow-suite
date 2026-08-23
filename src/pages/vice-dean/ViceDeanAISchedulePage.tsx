@@ -283,11 +283,11 @@ export default function ViceDeanAISchedulePage() {
   return (
     <div className="mx-auto max-w-[1400px] space-y-6 p-6">
       {/* Header */}
-      <div className="border-b border-border pb-4">
-        <h1 className="text-2xl font-bold tracking-tight text-foreground">
+      <div>
+        <h1 className="text-[22px] font-bold tracking-tight text-foreground">
           Генератори ҷадвал
         </h1>
-        <p className="mt-1 text-sm text-muted-foreground">
+        <p className="mt-0.5 text-[13px] text-muted-foreground">
           Генератсияи детерминистии ҷадвали дарсӣ бо назардошти маҳдудиятҳо
         </p>
       </div>
@@ -295,7 +295,7 @@ export default function ViceDeanAISchedulePage() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-4">
         {/* ── Sidebar ── */}
         <aside className="space-y-4 lg:col-span-1">
-          <Card className="space-y-5 p-5">
+          <Card className="space-y-5 p-5 rounded-2xl">
             {/* Group */}
             <div className="space-y-2">
               <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
@@ -314,7 +314,7 @@ export default function ViceDeanAISchedulePage() {
                 </SelectContent>
               </Select>
               {selectedGroup && (
-                <div className="flex items-start gap-2 rounded-md border border-border bg-muted/50 p-2">
+                <div className="flex items-start gap-2 rounded-xl border border-border bg-muted/50 p-2">
                   <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
                   <p className="text-[11px] text-muted-foreground">
                     {selectedGroup.name} · Курс {selectedGroup.course}
@@ -339,7 +339,7 @@ export default function ViceDeanAISchedulePage() {
                   <button
                     key={key}
                     onClick={() => setSlotGroup(key)}
-                    className={`rounded-md border px-2 py-2 text-xs font-medium transition-colors ${
+                    className={`rounded-xl border px-2 py-2 text-xs font-medium transition-colors ${
                       slotGroup === key
                         ? "border-primary bg-primary text-primary-foreground"
                         : "border-border bg-background text-foreground hover:bg-muted"
@@ -374,7 +374,7 @@ export default function ViceDeanAISchedulePage() {
                     key={key}
                     onClick={() => setMode(key)}
                     title={desc}
-                    className={`rounded-md border px-2 py-2 text-xs font-medium transition-colors ${
+                    className={`rounded-xl border px-2 py-2 text-xs font-medium transition-colors ${
                       mode === key
                         ? "border-primary bg-primary text-primary-foreground"
                         : "border-border bg-background text-foreground hover:bg-muted"
@@ -409,7 +409,7 @@ export default function ViceDeanAISchedulePage() {
                 {WEEKDAYS.map((d) => (
                   <label
                     key={d}
-                    className={`flex cursor-pointer items-center gap-2 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                    className={`flex cursor-pointer items-center gap-2 rounded-xl border px-2.5 py-1.5 text-xs font-medium transition-colors ${
                       selectedDays[d]
                         ? "border-primary bg-primary/5 text-foreground"
                         : "border-border bg-background text-muted-foreground hover:bg-muted"
@@ -436,7 +436,7 @@ export default function ViceDeanAISchedulePage() {
               {SCHEDULE_RULES.map((r) => (
                 <div
                   key={r}
-                  className="flex items-start gap-2 rounded-md bg-muted/40 px-2.5 py-1.5"
+                  className="flex items-start gap-2 rounded-xl bg-muted/40 px-2.5 py-1.5"
                 >
                   <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
                   <span className="text-[11px] leading-snug text-foreground">{r}</span>
@@ -456,14 +456,14 @@ export default function ViceDeanAISchedulePage() {
           </Card>
 
           {mode === "overwrite" && (
-            <Card className="border-l-4 border-l-amber-400 bg-amber-50/50 p-4">
-              <h5 className="mb-1 flex items-center gap-2 text-sm font-semibold text-foreground">
-                <AlertTriangle className="h-4 w-4 text-amber-500" /> Эҳтиёт
+            <div className="rounded-2xl p-4" style={{ background: "hsl(38 92% 50% / 0.08)", border: "1px solid hsl(38 84% 38% / 0.25)", borderLeft: "4px solid hsl(38 84% 38%)" }}>
+              <h5 className="mb-1 flex items-center gap-2 text-[13px] font-bold" style={{ color: "hsl(38 84% 38%)" }}>
+                <AlertTriangle className="h-4 w-4" /> Эҳтиёт
               </h5>
-              <p className="text-xs leading-relaxed text-muted-foreground">
+              <p className="text-xs leading-relaxed" style={{ color: "hsl(38 84% 38% / 0.85)" }}>
                 Режими «Аз нав»: ҷадвали мавҷуда пурра ҳазф мешавад. Пеш аз тасдиқ санҷед.
               </p>
-            </Card>
+            </div>
           )}
         </aside>
 
@@ -472,7 +472,7 @@ export default function ViceDeanAISchedulePage() {
           {result ? (
             <div className="space-y-4">
               {/* Stats bar */}
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card p-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4">
                 <div className="flex flex-wrap items-center gap-3">
                   <div className="flex items-center gap-2">
                     <Target className="h-4 w-4 text-primary" />
@@ -490,37 +490,38 @@ export default function ViceDeanAISchedulePage() {
                   {summary && (
                     <div className="flex gap-1">
                       {summary.by_kind.lecture > 0 && (
-                        <Badge variant="outline" className="border-blue-200 bg-blue-50 text-blue-700 text-[10px]">
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-lg" style={{ background: "hsl(217 91% 60% / 0.12)", color: "hsl(217 80% 48%)" }}>
                           {summary.by_kind.lecture} лекс
-                        </Badge>
+                        </span>
                       )}
                       {summary.by_kind.seminar > 0 && (
-                        <Badge variant="outline" className="border-green-200 bg-green-50 text-green-700 text-[10px]">
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-lg" style={{ background: "hsl(160 70% 36% / 0.12)", color: "hsl(160 68% 30%)" }}>
                           {summary.by_kind.seminar} сем
-                        </Badge>
+                        </span>
                       )}
                       {summary.by_kind.lab > 0 && (
-                        <Badge variant="outline" className="border-purple-200 bg-purple-50 text-purple-700 text-[10px]">
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-lg" style={{ background: "hsl(258 83% 58% / 0.12)", color: "hsl(258 76% 50%)" }}>
                           {summary.by_kind.lab} лаб
-                        </Badge>
+                        </span>
                       )}
                     </div>
                   )}
 
                   {summary?.dropped && summary.dropped > 0 ? (
-                    <Badge
-                      variant="outline"
-                      className="cursor-pointer gap-1 border-amber-300 bg-amber-50 text-amber-700"
+                    <button
+                      type="button"
+                      className="flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-lg transition-colors"
+                      style={{ background: "hsl(38 92% 50% / 0.12)", color: "hsl(38 84% 38%)", border: "1px solid hsl(38 84% 38% / 0.25)" }}
                       onClick={() => setShowConflicts((v) => !v)}
                     >
                       <AlertTriangle className="h-3 w-3" />
                       {summary.dropped} ҳазф
                       {showConflicts ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
-                    </Badge>
+                    </button>
                   ) : (
-                    <Badge className="gap-1 bg-primary/10 text-primary hover:bg-primary/15">
+                    <span className="flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-lg" style={{ background: "hsl(160 70% 36% / 0.12)", color: "hsl(160 68% 30%)" }}>
                       <CheckCircle className="h-3 w-3" /> Бархӯрд нест
-                    </Badge>
+                    </span>
                   )}
                 </div>
 
@@ -541,14 +542,14 @@ export default function ViceDeanAISchedulePage() {
 
               {/* Dropped lessons — structured conflict list */}
               {showConflicts && conflictCount > 0 && (
-                <div className="rounded-lg p-3 space-y-1" style={{ border: "1px solid hsl(38 92% 50% / 0.3)", background: "hsl(38 92% 50% / 0.08)" }}>
+                <div className="rounded-2xl p-3 space-y-1" style={{ border: "1px solid hsl(38 92% 50% / 0.3)", background: "hsl(38 92% 50% / 0.08)" }}>
                   <p className="text-xs font-semibold mb-2" style={{ color: "hsl(38 84% 38%)" }}>
                     Ҳазфшудаҳо ({conflictCount}):
                   </p>
                   {result.conflicts.map((c, i) => (
                     <div
                       key={i}
-                      className="flex items-center justify-between gap-2 rounded-md px-2.5 py-1.5"
+                      className="flex items-center justify-between gap-2 rounded-xl px-2.5 py-1.5"
                       style={{ background: "hsl(var(--card)/0.7)" }}
                     >
                       <span className="text-xs" style={{ color: "hsl(38 84% 38%)" }}>{c.message_tg}</span>
@@ -562,7 +563,7 @@ export default function ViceDeanAISchedulePage() {
                     </div>
                   ))}
                   {result.ai_summary && (
-                    <p className="mt-2 text-[11px] text-amber-700 italic border-t border-amber-200 pt-2">
+                    <p className="mt-2 pt-2 text-[11px] italic" style={{ color: "hsl(38 84% 38%)", borderTop: "1px solid hsl(38 84% 38% / 0.2)" }}>
                       {result.ai_summary}
                     </p>
                   )}
@@ -572,7 +573,7 @@ export default function ViceDeanAISchedulePage() {
               <InnovativeScheduleView days={dayLessons} />
             </div>
           ) : (
-            <div className="flex min-h-[500px] flex-col items-center justify-center rounded-lg border-2 border-dashed border-border bg-muted/20">
+            <div className="flex min-h-[500px] flex-col items-center justify-center rounded-2xl border-2 border-dashed border-border bg-muted/20">
               <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-muted">
                 <Settings2 className="h-7 w-7 text-muted-foreground" />
               </div>
