@@ -313,7 +313,7 @@ export default function ViceDeanAISchedulePage() {
           </div>
 
           {/* Controls toolbar */}
-          <div className="flex flex-wrap items-end gap-3 pt-1 border-t border-white/10">
+          <div className="flex flex-wrap items-end gap-x-6 gap-y-3 pt-1 border-t border-white/10">
             {/* Group */}
             <div className="pt-4 min-w-[200px]">
               <span className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-white/40 mb-1.5">
@@ -391,7 +391,7 @@ export default function ViceDeanAISchedulePage() {
 
             {/* Weekdays */}
             <div className="pt-4">
-              <div className="flex items-center justify-between mb-1.5">
+              <div className="flex items-center gap-2 mb-1.5">
                 <span className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-white/40">
                   <CalendarDays className="h-3 w-3" />Рӯзҳо
                 </span>
