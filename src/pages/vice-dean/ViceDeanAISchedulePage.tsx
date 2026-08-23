@@ -3,21 +3,17 @@ import {
   AlertTriangle,
   CalendarDays,
   CheckCircle,
-  CheckCircle2,
   ChevronDown,
   ChevronUp,
-  Info,
   Layers,
   Loader2,
   Moon,
   RotateCcw,
-  ShieldCheck,
   Sparkles,
   Sun,
   Users2,
   Wand2,
 } from "lucide-react";
-import { Label }          from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -72,14 +68,6 @@ const DAY_SHORT: Record<WeekdayKey, string> = {
 };
 
 const KIND_TG = { lecture: "Лексия", seminar: "Семинар", lab: "Лаб" };
-
-const SCHEDULE_RULES = [
-  "Бархӯрди муаллимон санҷида мешавад",
-  "Ишғоли синфхонаҳо санҷида мешавад",
-  "Вақти холии устодон",
-  "Маҳдудияти 50-дақ + 10-дақ танаффус",
-  "Slot-ҳо аз DB динамик хонда мешаванд",
-];
 
 const LOADING_STEPS = [
   "Гирдоварии сарбории муаллимон...",
@@ -189,7 +177,6 @@ export default function ViceDeanAISchedulePage() {
   const subjectMap  = useMemo(() => new Map((subjects as any[]).map((s: any) => [s.id, s])), [subjects]);
   const teacherMap  = useMemo(() => new Map((teachers as any[]).map((t: any) => [t.user_id, t])), [teachers]);
   const classroomMap = useMemo(() => new Map((classrooms as any[]).map((c: any) => [c.id, c])), [classrooms]);
-  const selectedGroup = useMemo(() => (groups as any[]).find((g: any) => g.id === groupId), [groups, groupId]);
   const semester      = (semesters as any[])[0] ?? null;
   const SEMESTER_TG: Record<string, string> = { fall: "Тирамоҳ", spring: "Баҳор", summer: "Тобистон" };
 
@@ -306,54 +293,38 @@ export default function ViceDeanAISchedulePage() {
   return (
     <div className="mx-auto max-w-[1400px] space-y-6 pb-10">
 
-      {/* ── AI Hero ── */}
-      <div className="relative overflow-hidden rounded-3xl p-7 text-white"
+      {/* ── AI Header: branding + all config controls unified ── */}
+      <div className="relative overflow-hidden rounded-3xl p-6 text-white"
         style={{ background: "linear-gradient(135deg, #0f172a 0%, #1e1b4b 40%, #1e0a3c 70%, #0f172a 100%)" }}>
         <div className="absolute top-0 left-1/4 w-96 h-96 rounded-full opacity-20 blur-3xl pointer-events-none"
           style={{ background: "radial-gradient(circle, #6366f1, transparent)" }} />
         <div className="absolute bottom-0 right-1/4 w-64 h-64 rounded-full opacity-15 blur-3xl pointer-events-none"
           style={{ background: "radial-gradient(circle, #a855f7, transparent)" }} />
-        <div className="relative z-10 space-y-4">
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-indigo-500/30 bg-indigo-500/10">
-            <Sparkles className="h-3.5 w-3.5 text-violet-300" />
-            <span className="text-[11px] font-black text-indigo-300 uppercase tracking-[0.25em]">AI Ҷадвалсоз</span>
+        <div className="relative z-10 space-y-5">
+          {/* Branding row */}
+          <div className="space-y-2">
+            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-indigo-500/30 bg-indigo-500/10">
+              <Sparkles className="h-3.5 w-3.5 text-violet-300" />
+              <span className="text-[11px] font-black text-indigo-300 uppercase tracking-[0.25em]">AI Ҷадвалсоз</span>
+            </div>
+            <h1 className="text-2xl xl:text-3xl font-black tracking-tight leading-none">
+              Генератори ҳушманди ҷадвал
+            </h1>
+            <p className="text-slate-400 text-[12.5px] max-w-xl">
+              {groups.length} гурӯҳи фаъол · {teachers.length} муаллими бор карда шуда · Семестри {semester ? (SEMESTER_TG[semester.type] ?? semester.type) : "—"}
+            </p>
           </div>
-          <h1 className="text-2xl xl:text-3xl font-black tracking-tight leading-none">
-            Генератори ҳушманди ҷадвал
-          </h1>
-          <p className="text-slate-400 text-[13px] max-w-xl">
-            Ҳалкунандаи маҳдудиятҳо (CSP) дар як лаҳза ҷадвали беихтилоф месозад; агар дарсе ҳазф шавад, AI сабабро бо забони содда шарҳ медиҳад.
-          </p>
-          <div className="flex flex-wrap gap-3 pt-1">
-            {[
-              { l: "Гурӯҳи фаъол", v: groups.length, c: "#818cf8" },
-              { l: "Муаллими бор карда шуда", v: teachers.length, c: "#38bdf8" },
-              { l: "Семестри ҷорӣ", v: semester ? (SEMESTER_TG[semester.type] ?? semester.type) : "—", c: "#34d399" },
-            ].map((m, i) => (
-              <div key={i} className="flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-white/5 border border-white/10">
-                <div className="w-2 h-2 rounded-full animate-pulse" style={{ backgroundColor: m.c }} />
-                <div>
-                  <div className="text-[9px] font-black uppercase tracking-widest text-white/40">{m.l}</div>
-                  <span className="text-base font-black leading-none" style={{ color: m.c }}>{m.v}</span>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-4">
-        {/* ── Sidebar ── */}
-        <aside className="space-y-4 lg:col-span-1">
-          <div className="space-y-5 p-5 rounded-2xl" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+          {/* Controls toolbar */}
+          <div className="flex flex-wrap items-end gap-3 pt-1 border-t border-white/10">
             {/* Group */}
-            <div className="space-y-2">
-              <Label className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider" style={{ color: "hsl(var(--muted-foreground))" }}>
-                <Users2 className="h-3.5 w-3.5" />Гурӯҳ
-              </Label>
+            <div className="pt-4 min-w-[200px]">
+              <span className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-white/40 mb-1.5">
+                <Users2 className="h-3 w-3" />Гурӯҳ
+              </span>
               <Select value={groupId} onValueChange={setGroupId}>
-                <SelectTrigger className="h-10 rounded-xl text-[13px]">
-                  <SelectValue placeholder="Гурӯҳро интихоб кунед" />
+                <SelectTrigger className="h-10 rounded-xl text-[13px] bg-white/10 border-white/20 text-white [&>span]:text-white [&_svg]:text-white/60">
+                  <SelectValue placeholder="Интихоб кунед" />
                 </SelectTrigger>
                 <SelectContent>
                   {(groups as any[]).map((g: any) => (
@@ -363,58 +334,42 @@ export default function ViceDeanAISchedulePage() {
                   ))}
                 </SelectContent>
               </Select>
-              {selectedGroup && (
-                <div className="flex items-start gap-2 rounded-xl p-2.5" style={{ background: "hsl(258 83% 58% / 0.08)", border: "1px solid hsl(258 83% 58% / 0.2)" }}>
-                  <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" style={{ color: "hsl(258 76% 50%)" }} />
-                  <p className="text-[11px]" style={{ color: "hsl(var(--foreground))" }}>
-                    {selectedGroup.name} · Курс {selectedGroup.course}
-                  </p>
-                </div>
-              )}
             </div>
 
-            {/* Slot group (dynamic — replaces hardcoded shift) */}
-            <div className="space-y-2">
-              <Label className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider" style={{ color: "hsl(var(--muted-foreground))" }}>
-                <Sun className="h-3.5 w-3.5" />Вақти дарс
-              </Label>
-              <div className="grid grid-cols-3 gap-1.5">
+            {/* Slot group */}
+            <div className="pt-4">
+              <span className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-white/40 mb-1.5">
+                <Sun className="h-3 w-3" />Вақти дарс
+              </span>
+              <div className="flex gap-1.5">
                 {(
                   [
-                    { key: "morning",   label: "Субҳ",   desc: `${slotGroups.morning.length} слот`, icon: Sun },
-                    { key: "afternoon", label: "Бегоҳ",  desc: `${slotGroups.afternoon.length} слот`, icon: Moon },
-                    { key: "all",       label: "Ҳама",   desc: `${(allSlots as any[]).length} слот`, icon: Layers },
+                    { key: "morning",   label: "Субҳ",  icon: Sun },
+                    { key: "afternoon", label: "Бегоҳ", icon: Moon },
+                    { key: "all",       label: "Ҳама",  icon: Layers },
                   ] as const
-                ).map(({ key, label, desc, icon: Icon }) => (
+                ).map(({ key, label, icon: Icon }) => (
                   <button
                     key={key}
                     type="button"
                     onClick={() => setSlotGroup(key)}
-                    className="rounded-xl px-2 py-2.5 text-xs font-medium transition-all"
+                    className="h-10 px-3 rounded-xl text-[12px] font-semibold transition-all flex items-center gap-1.5"
                     style={slotGroup === key
-                      ? { background: "linear-gradient(135deg, #6366f1, #8b5cf6)", color: "white", border: "1px solid transparent" }
-                      : { background: "hsl(var(--muted)/0.5)", color: "hsl(var(--foreground))", border: "1px solid hsl(var(--border))" }}
+                      ? { background: "linear-gradient(135deg, #6366f1, #8b5cf6)", color: "white" }
+                      : { background: "rgba(255,255,255,0.06)", color: "rgba(255,255,255,0.7)", border: "1px solid rgba(255,255,255,0.12)" }}
                   >
-                    <Icon className="h-3.5 w-3.5 mx-auto mb-1" style={{ opacity: slotGroup === key ? 1 : 0.6 }} />
-                    <div className="font-semibold text-center">{label}</div>
-                    <div className="text-[9.5px] text-center opacity-75">{desc}</div>
+                    <Icon className="h-3.5 w-3.5" />{label}
                   </button>
                 ))}
               </div>
-              {slotGroups[slotGroup].length > 0 && (
-                <p className="text-[10px] text-center" style={{ color: "hsl(var(--muted-foreground))" }}>
-                  {slotGroups[slotGroup][0]?.start_time?.slice(0, 5)}–
-                  {slotGroups[slotGroup].at(-1)?.end_time?.slice(0, 5)}
-                </p>
-              )}
             </div>
 
-            {/* Mode toggle */}
-            <div className="space-y-2">
-              <Label className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider" style={{ color: "hsl(var(--muted-foreground))" }}>
-                <RotateCcw className="h-3.5 w-3.5" />Режим
-              </Label>
-              <div className="grid grid-cols-2 gap-1.5">
+            {/* Mode */}
+            <div className="pt-4">
+              <span className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-white/40 mb-1.5">
+                <RotateCcw className="h-3 w-3" />Режим
+              </span>
+              <div className="flex gap-1.5">
                 {(
                   [
                     { key: "overwrite",    label: "Аз нав",  desc: "Ҷадвали қаблӣ ҳазф мешавад" },
@@ -426,24 +381,23 @@ export default function ViceDeanAISchedulePage() {
                     type="button"
                     onClick={() => setMode(key)}
                     title={desc}
-                    className="rounded-xl px-2 py-2.5 text-xs font-medium transition-all"
+                    className="h-10 px-3 rounded-xl text-[12px] font-semibold transition-all"
                     style={mode === key
-                      ? { background: "linear-gradient(135deg, #6366f1, #8b5cf6)", color: "white", border: "1px solid transparent" }
-                      : { background: "hsl(var(--muted)/0.5)", color: "hsl(var(--foreground))", border: "1px solid hsl(var(--border))" }}
+                      ? { background: "linear-gradient(135deg, #6366f1, #8b5cf6)", color: "white" }
+                      : { background: "rgba(255,255,255,0.06)", color: "rgba(255,255,255,0.7)", border: "1px solid rgba(255,255,255,0.12)" }}
                   >
-                    <div className="font-semibold">{label}</div>
-                    <div className="text-[9.5px] opacity-75 truncate">{desc}</div>
+                    {label}
                   </button>
                 ))}
               </div>
             </div>
 
-            {/* Weekday selector */}
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <Label className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider" style={{ color: "hsl(var(--muted-foreground))" }}>
-                  <CalendarDays className="h-3.5 w-3.5" />Рӯзҳои дарсӣ
-                </Label>
+            {/* Weekdays */}
+            <div className="pt-4">
+              <div className="flex items-center justify-between mb-1.5">
+                <span className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-white/40">
+                  <CalendarDays className="h-3 w-3" />Рӯзҳо
+                </span>
                 <button
                   type="button"
                   onClick={() => {
@@ -451,76 +405,54 @@ export default function ViceDeanAISchedulePage() {
                     const next = Object.fromEntries(WEEKDAYS.map((d) => [d, !all])) as Record<WeekdayKey, boolean>;
                     setSelectedDays(next);
                   }}
-                  className="text-[10px] font-bold uppercase tracking-wider hover:underline"
-                  style={{ color: "hsl(258 76% 50%)" }}
+                  className="text-[9.5px] font-bold uppercase tracking-wider hover:underline text-violet-300"
                 >
                   {selectedCount === WEEKDAYS.length ? "Тоза" : "Ҳама"}
                 </button>
               </div>
-              <div className="grid grid-cols-3 gap-1.5">
+              <div className="flex gap-1">
                 {WEEKDAYS.map((d) => (
                   <button
                     key={d}
                     type="button"
                     onClick={() => toggleDay(d)}
-                    className="flex flex-col items-center gap-1 rounded-xl py-2 text-[11px] font-semibold transition-all"
+                    className="h-10 w-10 rounded-xl text-[11px] font-bold transition-all"
                     style={selectedDays[d]
-                      ? { background: "hsl(258 83% 58% / 0.12)", color: "hsl(258 76% 50%)", border: "1px solid hsl(258 83% 58% / 0.3)" }
-                      : { background: "hsl(var(--muted)/0.5)", color: "hsl(var(--muted-foreground))", border: "1px solid hsl(var(--border))" }}
+                      ? { background: "linear-gradient(135deg, #6366f1, #8b5cf6)", color: "white" }
+                      : { background: "rgba(255,255,255,0.06)", color: "rgba(255,255,255,0.5)", border: "1px solid rgba(255,255,255,0.12)" }}
                   >
-                    {selectedDays[d] ? <CheckCircle2 className="h-3.5 w-3.5" /> : <span className="h-3.5 w-3.5" />}
                     {DAY_SHORT[d]}
                   </button>
                 ))}
               </div>
-              <p className="text-[10px]" style={{ color: "hsl(var(--muted-foreground))" }}>
-                Интихоб: {selectedCount}/6
-              </p>
             </div>
 
-            {/* Constraints list */}
-            <div className="space-y-1.5">
-              <h4 className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider" style={{ color: "hsl(var(--muted-foreground))" }}>
-                <ShieldCheck className="h-3.5 w-3.5" />Маҳдудиятҳо
-              </h4>
-              {SCHEDULE_RULES.map((r) => (
-                <div
-                  key={r}
-                  className="flex items-start gap-2 rounded-xl px-2.5 py-1.5"
-                  style={{ background: "hsl(var(--muted)/0.4)" }}
-                >
-                  <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" style={{ color: "hsl(160 68% 30%)" }} />
-                  <span className="text-[11px] leading-snug" style={{ color: "hsl(var(--foreground))" }}>{r}</span>
-                </div>
-              ))}
-            </div>
-
+            {/* Generate — pushed to the end of the row */}
             <button
               type="button"
               onClick={generate}
               disabled={!groupId || loading || selectedCount === 0 || !semester}
-              className="w-full h-12 rounded-2xl font-black gap-2 flex items-center justify-center text-[13px] text-white transition-opacity disabled:opacity-40"
+              className="ml-auto mt-4 h-10 px-5 rounded-xl font-black gap-2 flex items-center justify-center text-[12.5px] text-white transition-opacity disabled:opacity-40"
               style={{ background: "linear-gradient(135deg, #6366f1, #8b5cf6)" }}
             >
               {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />}
               {loading ? "Генератсия..." : "AI генератсия кунад"}
             </button>
           </div>
+        </div>
+      </div>
 
-          {mode === "overwrite" && (
-            <div className="rounded-2xl p-4" style={{ background: "hsl(38 92% 50% / 0.08)", border: "1px solid hsl(38 84% 38% / 0.25)", borderLeft: "4px solid hsl(38 84% 38%)" }}>
-              <h5 className="mb-1 flex items-center gap-2 text-[13px] font-bold" style={{ color: "hsl(38 84% 38%)" }}>
-                <AlertTriangle className="h-4 w-4" /> Эҳтиёт
-              </h5>
-              <p className="text-xs leading-relaxed" style={{ color: "hsl(38 84% 38% / 0.85)" }}>
-                Режими «Аз нав»: ҷадвали мавҷуда пурра ҳазф мешавад. Пеш аз тасдиқ санҷед.
-              </p>
-            </div>
-          )}
-        </aside>
+      {mode === "overwrite" && (
+        <div className="flex items-center gap-2.5 rounded-xl px-4 py-2.5" style={{ background: "hsl(38 92% 50% / 0.08)", border: "1px solid hsl(38 84% 38% / 0.25)" }}>
+          <AlertTriangle className="h-4 w-4 flex-shrink-0" style={{ color: "hsl(38 84% 38%)" }} />
+          <p className="text-[12px]" style={{ color: "hsl(38 84% 38%)" }}>
+            <b>Эҳтиёт:</b> режими «Аз нав» ҷадвали мавҷударо пурра ҳазф мекунад. Пеш аз тасдиқ санҷед.
+          </p>
+        </div>
+      )}
 
-        {/* ── Preview Area ── */}
-        <section className="lg:col-span-3">
+      {/* ── Preview Area ── */}
+      <section>
           {loading ? (
             <div className="flex min-h-[500px] flex-col items-center justify-center rounded-2xl p-8" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
               <div className="relative mb-5 flex h-20 w-20 items-center justify-center rounded-3xl"
@@ -660,8 +592,7 @@ export default function ViceDeanAISchedulePage() {
               </div>
             </div>
           )}
-        </section>
-      </div>
+      </section>
     </div>
   );
 }
