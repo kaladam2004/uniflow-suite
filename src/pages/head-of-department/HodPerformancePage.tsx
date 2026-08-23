@@ -8,6 +8,7 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useNavigate } from "react-router-dom";
 import { useTeacherPerformanceMatrix } from "@/hooks/useTeacherPerformanceMatrix";
+import { AIInsightCard, type QuickInsight } from "@/components/profile360/AIInsightCard";
 
 export default function HodPerformancePage() {
   const { t } = useTranslation();
@@ -47,6 +48,30 @@ export default function HodPerformancePage() {
     };
   }, [rows]);
 
+  // Deterministic quick facts (always instant) + a real AI-generated summary
+  // (via AIInsightCard, same component/pattern used on teacher/student
+  // profiles) — this page is titled "Analysis of Results" but previously had
+  // no actual analysis, just raw stat cards.
+  const evaluated = useMemo(() => rows.filter(r => r.total > 0), [rows]);
+  const best = useMemo(() => evaluated.length ? [...evaluated].sort((a, b) => b.avg - a.avg)[0] : null, [evaluated]);
+  const worst = useMemo(() => evaluated.length ? [...evaluated].sort((a, b) => a.avg - b.avg)[0] : null, [evaluated]);
+
+  const quickInsights: QuickInsight[] = useMemo(() => {
+    const out: QuickInsight[] = [];
+    if (tierCounts.total === 0) return out;
+    if (tierCounts.risk > 0) out.push({ text: `${tierCounts.risk} омӯзгор дар зинаи хатарнок (сифат <50%) — дастгирии иловагӣ лозим аст`, tone: "critical" });
+    if (tierCounts.excellent > 0) out.push({ text: `${tierCounts.excellent} омӯзгор дар зинаи аъло (сифат ≥75%)`, tone: "good" });
+    if (best) out.push({ text: `Беҳтарин натиҷа: ${best.name} — ${best.avg}%`, tone: "good" });
+    if (worst && worst.user_id !== best?.user_id) out.push({ text: `Пасттарин натиҷа: ${worst.name} — ${worst.avg}%`, tone: worst.avg < 50 ? "critical" : "warning" });
+    if (tierCounts.noData > 0) out.push({ text: `${tierCounts.noData} омӯзгор ҳанӯз баҳо надорад`, tone: "neutral" });
+    return out;
+  }, [tierCounts, best, worst]);
+
+  const aiPrompt = useMemo(() => {
+    if (isLoading || tierCounts.total === 0) return null;
+    return `Ту ёрдамчии таҳлили сифати таълим барои сарвари кафедра ҳастӣ. Дар асоси ин рақамҳо дар 2-3 ҷумлаи кӯтоҳ бо забони тоҷикӣ хулосаи амалӣ пешниҳод кун: ${tierCounts.total} омӯзгор арзёбӣ шудааст, миёнаи сифат ${Math.round(matrixStats.overallAvg)}%, муваффақият ${Math.round(matrixStats.overallPass)}%. ${tierCounts.excellent} нафар дар зинаи аъло, ${tierCounts.risk} нафар дар зинаи хатарнок. Беҳтарин: ${best?.name ?? "—"} (${best?.avg ?? 0}%). Пасттарин: ${worst?.name ?? "—"} (${worst?.avg ?? 0}%). Танҳо матн, бе рӯйхат.`;
+  }, [isLoading, tierCounts, matrixStats, best, worst]);
+
   return (
     <div className="space-y-5 w-full">
 
@@ -82,6 +107,10 @@ export default function HodPerformancePage() {
           </Select>
         </div>
       </div>
+
+      {!isLoading && quickInsights.length > 0 && (
+        <AIInsightCard prompt={aiPrompt} insights={quickInsights} gradientFrom="#4338ca" gradientTo="#7c3aed" />
+      )}
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {stats.map((s) => (

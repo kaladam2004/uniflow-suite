@@ -5,6 +5,7 @@ import { format, startOfMonth, endOfMonth, eachDayOfInterval, addMonths, subMont
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { JournalGrid, AttStatus, JournalStudent } from "@/components/journal/JournalGrid";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 const WEEKDAY_KEYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const;
 
@@ -16,13 +17,29 @@ export default function HodJournalsPage() {
   const [monthDate, setMonthDate] = useState(new Date());
   const [teacherId, setTeacherId] = useState("");
   const [loadId, setLoadId] = useState("");
+  const [semesterId, setSemesterId] = useState("");
 
-  const { data: semester } = useQuery({
-    queryKey: ["active-semester"],
-    queryFn: async () =>
-      (await supabase.from("semesters").select("id, type").eq("is_current", true).maybeSingle()).data,
+  // Recent semesters, not just "is_current" — if the current semester's
+  // schedule hasn't been generated yet, the HOD would otherwise be stuck
+  // looking at a permanently-empty journal with no way to check another term.
+  const { data: semesters = [] } = useQuery({
+    queryKey: ["hod-journal-semesters"],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("semesters")
+        .select("id, type, is_current, academic_year:academic_years(name)")
+        .order("start_date", { ascending: false })
+        .limit(6);
+      return data ?? [];
+    },
   });
-  const semesterId = semester?.id;
+
+  useEffect(() => {
+    if (!semesterId && (semesters as any[]).length) {
+      const current = (semesters as any[]).find((s) => s.is_current);
+      setSemesterId(current?.id ?? (semesters as any[])[0].id);
+    }
+  }, [semesters, semesterId]);
 
   const { data: teachers = [] } = useQuery({
     queryKey: ["hod-journal-teachers", departmentId],
@@ -179,18 +196,24 @@ export default function HodJournalsPage() {
   }
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-300">
-      <div>
-        <div className="flex items-center gap-2 mb-2">
-          <div className="w-10 h-[2px] bg-primary" />
-          <span className="text-[10px] font-black uppercase tracking-[0.25em] text-primary">
-            Read-only Monitor
-          </span>
+    <div className="space-y-5 w-full">
+      <div className="flex items-center justify-between gap-4 flex-wrap">
+        <div>
+          <h1 className="text-[22px] font-bold tracking-tight" style={{ color: "hsl(var(--foreground))" }}>{t('hodJournalsPage.title')}</h1>
+          <p className="text-[13px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>{t('hodJournalsPage.subtitle')}</p>
         </div>
-        <h1 className="text-3xl font-black text-foreground tracking-tight">{t('hodJournalsPage.title')}</h1>
-        <p className="text-muted-foreground font-medium mt-1 text-sm">
-          {t('hodJournalsPage.subtitle')}
-        </p>
+        <div className="w-[220px]">
+          <Select value={semesterId} onValueChange={(v) => { setSemesterId(v); setLoadId(""); }}>
+            <SelectTrigger className="h-9 rounded-xl text-[12.5px]"><SelectValue placeholder="Семестр" /></SelectTrigger>
+            <SelectContent>
+              {(semesters as any[]).map((s) => (
+                <SelectItem key={s.id} value={s.id}>
+                  {(s.academic_year as any)?.name} — {s.type === "autumn" ? "Тирамоҳ" : s.type === "spring" ? "Баҳор" : s.type}{s.is_current ? " (ҷорӣ)" : ""}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
       </div>
 
       <JournalGrid

@@ -294,7 +294,7 @@ export default function HodTeachersPage() {
         assigned_by: user!.id,
       } as any);
       if (error) throw error;
-      toast.success("Юклама вобаста карда шуд");
+      toast.success("Сарбор вобаста карда шуд");
       qc.invalidateQueries({ queryKey: ["hod-loads-count-premium"] });
       setAssignOpen(false);
     } catch (e: any) {
@@ -335,7 +335,7 @@ export default function HodTeachersPage() {
           { icon: Users, label: "Ҷамъи омӯзгорон", value: teachers.length, color: "hsl(258 76% 50%)", bg: "hsl(258 83% 58% / 0.12)" },
           { icon: UserCheck, label: "Штатӣ", value: fullTimeCount, color: "hsl(160 68% 30%)", bg: "hsl(160 70% 36% / 0.12)" },
           { icon: GraduationCap, label: "Дараҷадор", value: scientificCount, color: "hsl(217 80% 48%)", bg: "hsl(217 91% 60% / 0.12)" },
-          { icon: BookOpen, label: "Ҷамъи юкламаҳо", value: totalLoads, color: "hsl(38 84% 38%)", bg: "hsl(38 92% 50% / 0.12)" },
+          { icon: BookOpen, label: "Ҷамъи сарбор", value: totalLoads, color: "hsl(38 84% 38%)", bg: "hsl(38 92% 50% / 0.12)" },
         ].map((s) => (
           <div key={s.label} className="flex items-center gap-3 p-4 rounded-2xl" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
             <div className="h-9 w-9 flex items-center justify-center rounded-xl flex-shrink-0" style={{ background: s.bg }}>

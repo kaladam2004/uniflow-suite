@@ -61,6 +61,7 @@ export default function HodExamsPage() {
   const [search, setSearch] = useState("");
   const [sessionFilter, setSessionFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [timeFilter, setTimeFilter] = useState<"all" | "past" | "upcoming">("all");
   const [open, setOpen] = useState(false);
   const [editingExam, setEditingExam] = useState<any | null>(null);
   const [form, setForm] = useState<typeof EMPTY_FORM>({ ...EMPTY_FORM });
@@ -134,9 +135,21 @@ export default function HodExamsPage() {
     },
   });
 
+  // Current academic year's semesters — exams are scoped to "this year" by
+  // default, matching how a HOD actually thinks about the exam calendar.
+  const { data: currentYearSemesterIds = [] } = useQuery({
+    queryKey: ["current-academic-year-semesters"],
+    queryFn: async () => {
+      const { data: year } = await supabase.from("academic_years").select("id").eq("is_current", true).maybeSingle();
+      if (!year) return [];
+      const { data: sems } = await supabase.from("semesters").select("id").eq("academic_year_id", year.id);
+      return (sems ?? []).map((s) => s.id);
+    },
+  });
+
   const { data: exams = [], isLoading } = useQuery({
-    queryKey: ["hod-exams-list", subjectIds.length],
-    enabled: subjectIds.length > 0,
+    queryKey: ["hod-exams-list", subjectIds.length, currentYearSemesterIds.join(",")],
+    enabled: subjectIds.length > 0 && currentYearSemesterIds.length > 0,
     queryFn: async () => {
       // examiner_id has no declared FK to profiles, so it can't be embedded
       // in the select — resolved as a separate query below instead.
@@ -144,6 +157,7 @@ export default function HodExamsPage() {
         .from("exams")
         .select("id, exam_date, session, status, duration_minutes, is_published, notes, subject_id, group_id, examiner_id, classroom_id, subject:subjects(name_tg, code), group:groups(name), classroom:classrooms(name, building, number)")
         .in("subject_id", subjectIds)
+        .in("semester_id", currentYearSemesterIds)
         .order("exam_date", { ascending: false });
       const rows = data ?? [];
 
@@ -159,7 +173,10 @@ export default function HodExamsPage() {
   });
 
   const filtered = useMemo(() => {
+    const now = new Date();
     return (exams as any[]).filter((e) => {
+      if (timeFilter === "past" && new Date(e.exam_date) >= now) return false;
+      if (timeFilter === "upcoming" && new Date(e.exam_date) < now) return false;
       if (sessionFilter !== "all" && e.session !== sessionFilter) return false;
       if (statusFilter !== "all" && e.status !== statusFilter) return false;
       const q = search.toLowerCase();
@@ -170,7 +187,7 @@ export default function HodExamsPage() {
       }
       return true;
     });
-  }, [exams, sessionFilter, statusFilter, search]);
+  }, [exams, sessionFilter, statusFilter, timeFilter, search]);
 
   const stats = useMemo(() => {
     const arr = exams as any[];
@@ -298,6 +315,26 @@ export default function HodExamsPage() {
       </div>
 
       {/* ── Filters ────────────────────────────────────────── */}
+      <div className="flex gap-1 p-1 rounded-xl w-fit" style={{ background: "hsl(var(--muted)/0.5)" }}>
+        {([
+          { key: "all", label: "Ҳама" },
+          { key: "past", label: "Гузашта" },
+          { key: "upcoming", label: "Нагузашта" },
+        ] as const).map((f) => (
+          <button
+            key={f.key}
+            type="button"
+            onClick={() => setTimeFilter(f.key)}
+            className="px-3.5 h-8 rounded-lg text-[12px] font-semibold transition-colors"
+            style={timeFilter === f.key
+              ? { background: "hsl(var(--primary))", color: "hsl(var(--primary-foreground))" }
+              : { color: "hsl(var(--muted-foreground))" }}
+          >
+            {f.label}
+          </button>
+        ))}
+      </div>
+
       <div className="flex flex-wrap items-center gap-2 p-1.5 rounded-xl" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
         <div className="relative flex-1 min-w-[160px]">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 pointer-events-none" style={{ color: "hsl(var(--muted-foreground))" }} />

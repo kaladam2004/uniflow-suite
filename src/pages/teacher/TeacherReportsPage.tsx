@@ -92,7 +92,7 @@ export default function TeacherReportsPage() {
       const ws = XLSX.utils.json_to_sheet(rows);
       ws["!cols"] = [{ wch: 5 }, { wch: 32 }, { wch: 10 }, { wch: 14 }, { wch: 12 }, { wch: 10 }, { wch: 10 }, { wch: 10 }, { wch: 12 }];
       const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, "Юкламаи омӯзгор");
+      XLSX.utils.book_append_sheet(wb, ws, "Сарбори омӯзгор");
       XLSX.writeFile(wb, `omuzgor_hisobot_${Date.now()}.xlsx`);
       toast.success("Файли Excel омода шуд");
     } catch (e) {

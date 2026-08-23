@@ -17,7 +17,7 @@ import type { SmartSidebarItem } from "@/components/smart";
 export const HOD_NAV: SmartSidebarItem[] = [
   { to: "/hod", label: "Панели кафедра", labelRu: "Панель кафедры", icon: LayoutDashboard, end: true },
   { to: "/hod/teachers", label: "Омӯзгорон", labelRu: "Преподаватели", icon: Users },
-  { to: "/hod/loads", label: "Юкламаҳо", labelRu: "Нагрузки", icon: Briefcase },
+  { to: "/hod/loads", label: "Сарбор", labelRu: "Нагрузки", icon: Briefcase },
   { to: "/hod/syllabi", label: "Силлабусҳо", labelRu: "Силлабусы", icon: ScrollText },
   { to: "/hod/subjects", label: "Фанҳои кафедра", labelRu: "Дисциплины кафедры", icon: BookOpen },
   { to: "/hod/curriculum", label: "Нақшаи таълимӣ", labelRu: "Учебный план", icon: ClipboardList },

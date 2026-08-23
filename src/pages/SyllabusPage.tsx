@@ -152,9 +152,9 @@ export default function SyllabusPage() {
   /* ─── Мутатсияҳо ─── */
   const createSyllabus = useMutation({
     mutationFn: async () => {
-      if (!newLoadId) throw new Error("Юкламаро интихоб кунед");
+      if (!newLoadId) throw new Error("Сарборро интихоб кунед");
       const load = (teacherLoads as any[]).find((l: any) => l.id === newLoadId);
-      if (!load) throw new Error("Юклама ёфт нашуд");
+      if (!load) throw new Error("Сарбор ёфт нашуд");
       const teacherId = isTeacher ? user!.id : load.teacher_id;
       const { data, error } = await supabase.from("syllabi").insert({
         teacher_id: teacherId, teacher_load_id: newLoadId,
@@ -942,7 +942,7 @@ export default function SyllabusPage() {
             {!activeSemester
               ? <p className="text-[13px] text-center py-4" style={{ color: "hsl(var(--muted-foreground))" }}>Семестри фаъол ёфт нашуд</p>
               : <div className="space-y-1.5">
-                  <Label className="text-[12px] font-semibold">Юклама (Фан — Гурӯҳ)</Label>
+                  <Label className="text-[12px] font-semibold">Сарбор (Фан — Гурӯҳ)</Label>
                   <Select value={newLoadId} onValueChange={setNewLoadId}>
                     <SelectTrigger className="rounded-xl text-[13px]"><SelectValue placeholder="Интихоб кунед" /></SelectTrigger>
                     <SelectContent>
@@ -953,7 +953,7 @@ export default function SyllabusPage() {
                         </SelectItem>
                       ))}
                       {(teacherLoads as any[]).length === 0 && (
-                        <div className="px-3 py-2 text-[12px]" style={{ color: "hsl(var(--muted-foreground))" }}>Юклама ёфт нашуд</div>
+                        <div className="px-3 py-2 text-[12px]" style={{ color: "hsl(var(--muted-foreground))" }}>Сарбор ёфт нашуд</div>
                       )}
                     </SelectContent>
                   </Select>

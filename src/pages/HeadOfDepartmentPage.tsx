@@ -14,6 +14,7 @@ import {
   Users, Plus, CheckCircle, XCircle,
   Calendar, ArrowUpRight, GraduationCap,
   Clock, BookOpen, AlertCircle, UserCheck,
+  Activity, FileWarning,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -238,18 +239,91 @@ export default function HeadOfDepartmentPage() {
   const partTimeCount = teachers.filter((tr: any) => !tr.is_full_time).length;
   const scientificCount = teachers.filter((tr: any) => tr.academic_degree === "phd" || tr.academic_degree === "professor").length;
 
-  return (
-    <div className="space-y-5 w-full">
+  const decisions = [
+    pendingSyllabi.length > 0 && {
+      icon: FileWarning, href: "/hod/syllabi", critical: false,
+      title: "Силлабусҳо дар баррасӣ", desc: `${pendingSyllabi.length} силлабус мунтазири тасдиқи шумост`,
+    },
+    missingCount > 0 && {
+      icon: AlertCircle, href: "/hod/syllabi", critical: true,
+      title: "Силлабуси сабтнашуда", desc: t('hodPortal.alertText', { n: missingCount }),
+    },
+  ].filter(Boolean) as { icon: typeof FileWarning; href: string; critical: boolean; title: string; desc: string }[];
 
-      <div className="flex items-center justify-between gap-4 flex-wrap">
-        <div>
-          <h1 className="text-[22px] font-bold tracking-tight" style={{ color: "hsl(var(--foreground))" }}>{department?.name_tg ?? t('hodPortal.defaultDept')}</h1>
-          <p className="text-[13px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>{department?.faculty?.name_tg || t('hodPortal.defaultFaculty')}</p>
+  return (
+    <div className="space-y-5 w-full pb-6">
+
+      {/* ── Aurora Hero ── */}
+      <div className="relative overflow-hidden rounded-3xl p-7 text-white"
+        style={{ background: "linear-gradient(135deg, #0f172a 0%, #1e1b4b 40%, #1e0a3c 70%, #0f172a 100%)" }}>
+        <div className="absolute top-0 left-1/4 w-96 h-96 rounded-full opacity-20 blur-3xl pointer-events-none"
+          style={{ background: "radial-gradient(circle, #6366f1, transparent)" }} />
+        <div className="absolute bottom-0 right-1/4 w-64 h-64 rounded-full opacity-15 blur-3xl pointer-events-none"
+          style={{ background: "radial-gradient(circle, #8b5cf6, transparent)" }} />
+        <div className="relative z-10 flex flex-col xl:flex-row justify-between items-start xl:items-end gap-8">
+          <div className="space-y-4">
+            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-indigo-500/30 bg-indigo-500/10">
+              <Activity className="h-3.5 w-3.5 text-emerald-400 animate-pulse" />
+              <span className="text-[11px] font-black text-indigo-300 uppercase tracking-[0.25em]">Панели кафедра</span>
+            </div>
+            <h1 className="text-3xl xl:text-4xl font-black tracking-tight leading-none">
+              {department?.name_tg ?? t('hodPortal.defaultDept')}
+            </h1>
+            <p className="text-slate-400 text-sm">{department?.faculty?.name_tg || t('hodPortal.defaultFaculty')}</p>
+            <div className="flex flex-wrap gap-3 pt-1">
+              {[
+                { l: t('hodPortal.statStaff'), v: teachers.length, c: "#818cf8" },
+                { l: t('hodPortal.statFullTime'), v: fullTimeCount, c: "#34d399" },
+                { l: t('hodPortal.statScientific'), v: scientificCount, c: "#38bdf8" },
+                { l: "Силлабуси мунтазир", v: pendingSyllabi.length, c: "#f87171" },
+              ].map((m, i) => (
+                <div key={i} className="flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-white/5 border border-white/10">
+                  <div className="w-2 h-2 rounded-full animate-pulse" style={{ backgroundColor: m.c }} />
+                  <div>
+                    <div className="text-[9px] font-black uppercase tracking-widest text-white/40">{m.l}</div>
+                    <span className="text-lg font-black leading-none" style={{ color: m.c }}>{m.v}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="flex flex-col gap-3 flex-shrink-0">
+            <button onClick={() => setAssignDialog(true)}
+              className="h-12 px-8 rounded-2xl font-black gap-2 flex items-center justify-center text-sm"
+              style={{ background: "linear-gradient(135deg, #6366f1, #8b5cf6)" }}>
+              <Plus className="h-4 w-4" />{t('hodPortal.assignLoadBtn')}
+            </button>
+            <button onClick={() => navigate("/hod/reports")}
+              className="h-12 px-8 rounded-2xl font-black bg-white/5 border border-white/20 text-white hover:bg-white/10 text-sm flex items-center justify-center">
+              Гузоришҳо
+            </button>
+          </div>
         </div>
-        <Button size="sm" onClick={() => setAssignDialog(true)} className="h-9 px-4 gap-1.5 text-[12.5px] rounded-xl">
-          <Plus className="h-3.5 w-3.5" />{t('hodPortal.assignLoadBtn')}
-        </Button>
       </div>
+
+      {decisions.length > 0 && (
+        <div>
+          <p className="text-[11px] font-semibold uppercase tracking-widest mb-3" style={{ color: "hsl(var(--muted-foreground))" }}>
+            Ниёз ба қарори шумо
+          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {decisions.map((d, i) => (
+              <button key={i} onClick={() => navigate(d.href)}
+                className="group rounded-2xl p-4 text-left transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
+                style={{ background: "hsl(var(--card))", border: `1px solid ${d.critical ? "hsl(0 84% 60% / 0.35)" : "hsl(var(--border))"}` }}>
+                <div className="flex items-start justify-between mb-3">
+                  <div className="h-9 w-9 rounded-xl flex items-center justify-center" style={{ background: d.critical ? "hsl(0 78% 52% / 0.1)" : "hsl(38 92% 50% / 0.1)" }}>
+                    <d.icon className="h-4.5 w-4.5" style={{ color: d.critical ? "hsl(0 72% 44%)" : "hsl(38 84% 38%)" }} />
+                  </div>
+                  <ArrowUpRight className="h-4 w-4 opacity-0 group-hover:opacity-100 transition-opacity" style={{ color: "hsl(var(--muted-foreground))" }} />
+                </div>
+                <p className="text-[13.5px] font-bold" style={{ color: "hsl(var(--foreground))" }}>{d.title}</p>
+                <p className="text-[11.5px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>{d.desc}</p>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {[
@@ -269,16 +343,6 @@ export default function HeadOfDepartmentPage() {
           </div>
         ))}
       </div>
-
-      {missingCount > 0 && (
-        <div className="flex items-center gap-2.5 rounded-xl px-4 py-2.5" style={{ background: "hsl(0 78% 52% / 0.08)", border: "1px solid hsl(0 72% 44% / 0.25)" }}>
-          <AlertCircle className="h-4 w-4 flex-shrink-0" style={{ color: "hsl(0 72% 44%)" }} />
-          <p className="text-[12px] flex-1" style={{ color: "hsl(0 72% 44%)" }}>{t('hodPortal.alertText', { n: missingCount })}</p>
-          <Button variant="ghost" size="sm" className="h-7 text-[11.5px] font-semibold flex-shrink-0" style={{ color: "hsl(0 72% 44%)" }} onClick={() => navigate("/hod/syllabi")}>
-            {t('hodPortal.viewSyllabiBtn')}
-          </Button>
-        </div>
-      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         <div className="lg:col-span-2">

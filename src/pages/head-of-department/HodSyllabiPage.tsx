@@ -200,11 +200,15 @@ export default function HodSyllabiPage() {
     </div>
   );
 
+  // Order follows the natural syllabus lifecycle (draft → submitted → decided),
+  // with "Ҳама" first and as the default tab so the page never opens onto an
+  // empty view just because the "pending review" bucket happens to be empty.
   const stats = [
+    { id: "all", label: t('hodSyllabiPage.tabAll'), icon: BookOpen, value: syllabi.length, color: "hsl(258 76% 50%)", bg: "hsl(258 83% 58% / 0.12)" },
+    { id: "draft", label: t('hodSyllabiPage.tabDraft'), icon: FileText, value: filterBy("draft").length, color: STATUS_META.draft.color, bg: STATUS_META.draft.bg },
     { id: "submitted", label: t('hodSyllabiPage.tabPending'), icon: ScrollText, value: filterBy("submitted").length, color: STATUS_META.submitted.color, bg: STATUS_META.submitted.bg },
     { id: "approved", label: t('hodSyllabiPage.tabApproved'), icon: CheckCircle, value: filterBy("approved").length, color: STATUS_META.approved.color, bg: STATUS_META.approved.bg },
     { id: "rejected", label: t('hodSyllabiPage.tabRejected'), icon: XCircle, value: filterBy("rejected").length, color: STATUS_META.rejected.color, bg: STATUS_META.rejected.bg },
-    { id: "draft", label: t('hodSyllabiPage.tabDraft'), icon: FileText, value: filterBy("draft").length, color: STATUS_META.draft.color, bg: STATUS_META.draft.bg },
   ];
 
   return (
@@ -223,7 +227,7 @@ export default function HodSyllabiPage() {
       ) : (
         <>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            {stats.map((s) => (
+            {stats.filter((s) => s.id !== "all").map((s) => (
               <div key={s.id} className="flex items-center gap-3 p-4 rounded-2xl" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
                 <div className="h-9 w-9 flex items-center justify-center rounded-xl flex-shrink-0" style={{ background: s.bg }}>
                   <s.icon style={{ width: 16, height: 16, color: s.color }} strokeWidth={2} />
@@ -236,7 +240,7 @@ export default function HodSyllabiPage() {
             ))}
           </div>
 
-          <Tabs defaultValue="submitted" className="w-full">
+          <Tabs defaultValue="all" className="w-full">
             <TabsList
               className="h-auto p-1.5 gap-1 rounded-xl w-full flex flex-nowrap justify-start overflow-x-auto [&::-webkit-scrollbar]:hidden mb-3"
               style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", scrollbarWidth: "none" }}
@@ -253,6 +257,7 @@ export default function HodSyllabiPage() {
               ))}
             </TabsList>
 
+            <TabsContent value="all" className="focus-visible:outline-none">{renderRows(syllabi as any[])}</TabsContent>
             <TabsContent value="submitted" className="focus-visible:outline-none">{renderRows(filterBy("submitted"))}</TabsContent>
             <TabsContent value="approved" className="focus-visible:outline-none">{renderRows(filterBy("approved"))}</TabsContent>
             <TabsContent value="rejected" className="focus-visible:outline-none">{renderRows(filterBy("rejected"))}</TabsContent>

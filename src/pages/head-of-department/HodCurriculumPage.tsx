@@ -6,10 +6,12 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   ClipboardList, GraduationCap, BookOpen, Clock,
-  FlaskConical, Brain, ChevronDown, ChevronRight, BookMarked,
+  FlaskConical, Brain, ChevronDown, ChevronRight, BookMarked, Download,
 } from "lucide-react";
+import * as XLSX from "xlsx";
 
 const EXAM_KEYS: Record<string, string> = {
   exam: "hodCurriculumPage.examExam",
@@ -120,6 +122,26 @@ export default function HodCurriculumPage() {
     { label: t('hodCurriculumPage.statSrs'), value: totals.srs, icon: Brain, color: "hsl(0 72% 44%)", bg: "hsl(0 78% 52% / 0.1)" },
   ];
 
+  const exportPlan = () => {
+    if (!selectedPlan || !(rows as any[]).length) return;
+    const data = (rows as any[]).map((r) => ({
+      Семестр: r.semester_number,
+      Рамз: r.subject?.code ?? "",
+      Фан: r.subject?.name_tg ?? "",
+      Кредит: Number(r.credits ?? 0),
+      Лексия: r.lecture_hours ?? 0,
+      Семинар: r.seminar_hours ?? 0,
+      Лаборатория: r.lab_hours ?? 0,
+      КМД: r.srs_hours ?? 0,
+      Назорат: EXAM_KEYS[r.exam_type] ? t(EXAM_KEYS[r.exam_type]) : r.exam_type,
+      Намуд: r.is_elective ? t('hodCurriculumPage.typeElective') : t('hodCurriculumPage.typeMandatory'),
+    }));
+    const ws = XLSX.utils.json_to_sheet(data);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Нақшаи таълимӣ");
+    XLSX.writeFile(wb, `naqshai_taalimi_${selectedPlan.name.replace(/\s+/g, "_")}.xlsx`);
+  };
+
   const statusStyle = selectedPlan?.status === "approved"
     ? { bg: "hsl(160 70% 36% / 0.12)", color: "hsl(160 68% 30%)" }
     : selectedPlan?.status === "draft"
@@ -139,18 +161,23 @@ export default function HodCurriculumPage() {
             {t('hodCurriculumPage.subtitle')}
           </p>
         </div>
-        <Select value={effectivePlanId} onValueChange={setPlanId} disabled={plansLoading || plans.length === 0}>
-          <SelectTrigger className="h-9 w-full sm:w-[280px] rounded-xl text-[12.5px] font-semibold">
-            <SelectValue placeholder={plansLoading ? t('hodCurriculumPage.planSelectLoading') : t('hodCurriculumPage.planSelectPlaceholder')} />
-          </SelectTrigger>
-          <SelectContent>
-            {(plans as any[]).map(p => (
-              <SelectItem key={p.id} value={p.id} className="text-[13px]">
-                {p.name} · {t('hodCurriculumPage.courseLabel', { n: p.course })} · {p.admission_year}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <div className="flex items-center gap-2">
+          <Select value={effectivePlanId} onValueChange={setPlanId} disabled={plansLoading || plans.length === 0}>
+            <SelectTrigger className="h-9 w-full sm:w-[280px] rounded-xl text-[12.5px] font-semibold">
+              <SelectValue placeholder={plansLoading ? t('hodCurriculumPage.planSelectLoading') : t('hodCurriculumPage.planSelectPlaceholder')} />
+            </SelectTrigger>
+            <SelectContent>
+              {(plans as any[]).map(p => (
+                <SelectItem key={p.id} value={p.id} className="text-[13px]">
+                  {p.name} · {t('hodCurriculumPage.courseLabel', { n: p.course })} · {p.admission_year}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Button variant="outline" size="sm" onClick={exportPlan} disabled={!selectedPlan || !(rows as any[]).length} className="h-9 px-3 gap-1.5 text-[12.5px] rounded-xl flex-shrink-0">
+            <Download className="h-3.5 w-3.5" />Excel
+          </Button>
+        </div>
       </div>
 
       {/* ── Stats Row ── */}

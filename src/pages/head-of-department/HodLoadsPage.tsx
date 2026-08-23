@@ -9,10 +9,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Briefcase, Plus, Trash2, Clock, Users2, Layers, Loader2 } from "lucide-react";
+import { Briefcase, Plus, Trash2, Clock, Users2, Layers, Loader2, BookOpen, Calendar } from "lucide-react";
 import { toast } from "sonner";
 import { initials } from "@/lib/utils";
 
@@ -24,6 +25,7 @@ export default function HodLoadsPage() {
   const qc = useQueryClient();
   const { confirm, dialog: confirmDialog } = useConfirm();
   const [open, setOpen] = useState(false);
+  const [selected, setSelected] = useState<any | null>(null);
   const [semFilter, setSemFilter] = useState<"all" | "autumn" | "spring">("all");
   const [page, setPage] = useState(0);
   const [form, setForm] = useState({ teacher_id: "", subject_id: "", group_id: "", semester_id: "", hours_per_week: "2" });
@@ -244,7 +246,7 @@ export default function HodLoadsPage() {
                 </TableRow>
               ) : (
                 paged.map((l: any) => (
-                  <TableRow key={l.id} style={{ borderColor: "hsl(var(--border))" }}>
+                  <TableRow key={l.id} onClick={() => setSelected(l)} className="cursor-pointer" style={{ borderColor: "hsl(var(--border))" }}>
                     <TableCell className="pl-5 py-3">
                       <div className="flex items-center gap-2.5">
                         <Avatar className="h-8 w-8 rounded-lg flex-shrink-0" style={{ border: "1px solid hsl(var(--border))" }}>
@@ -281,7 +283,8 @@ export default function HodLoadsPage() {
                       <Button
                         variant="ghost"
                         size="icon"
-                        onClick={async () => {
+                        onClick={async (e) => {
+                          e.stopPropagation();
                           if (await confirm({ title: t('hodLoadsPage.confirmDelete'), destructive: true }))
                             remove.mutate(l.id);
                         }}
@@ -351,6 +354,78 @@ export default function HodLoadsPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* ── Load detail Sheet ── */}
+      <Sheet open={!!selected} onOpenChange={(o) => !o && setSelected(null)}>
+        <SheetContent side="right" className="w-full sm:max-w-[40vw] p-0 flex flex-col gap-0">
+          {selected && (
+            <>
+              <SheetHeader className="px-6 pt-6 pb-5 flex-shrink-0" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
+                <div className="flex items-center gap-3">
+                  <div className="h-10 w-10 flex items-center justify-center rounded-xl flex-shrink-0" style={{ background: "hsl(258 83% 58% / 0.12)" }}>
+                    <Briefcase className="h-5 w-5" style={{ color: "hsl(258 76% 50%)" }} />
+                  </div>
+                  <div className="min-w-0 text-left">
+                    <SheetTitle className="text-[16px] font-bold text-left">{selected.subject?.name_tg ?? "—"}</SheetTitle>
+                    {selected.subject?.code && <p className="text-[11px] font-mono mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>{selected.subject.code}</p>}
+                  </div>
+                </div>
+              </SheetHeader>
+
+              <div className="flex-1 overflow-y-auto px-6 py-5 space-y-3">
+                <div className="flex items-center gap-3 p-3.5 rounded-xl" style={{ background: "hsl(var(--muted)/0.5)" }}>
+                  <Avatar className="h-9 w-9 rounded-lg flex-shrink-0" style={{ border: "1px solid hsl(var(--border))" }}>
+                    <AvatarFallback className="text-[10px] font-bold uppercase" style={{ background: "hsl(258 83% 58% / 0.12)", color: "hsl(258 76% 50%)" }}>
+                      {initials(selected.teacherName.split(" ")[0], selected.teacherName.split(" ")[1])}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div>
+                    <p className="text-[10.5px] font-semibold uppercase tracking-wide" style={{ color: "hsl(var(--muted-foreground))" }}>{t('hodLoadsPage.colTeacher')}</p>
+                    <p className="text-[13.5px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>{selected.teacherName}</p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="p-3.5 rounded-xl" style={{ background: "hsl(var(--muted)/0.5)" }}>
+                    <div className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-wide" style={{ color: "hsl(var(--muted-foreground))" }}><Users2 className="h-3.5 w-3.5" />{t('hodLoadsPage.colGroup')}</div>
+                    <p className="text-[13.5px] font-bold mt-1" style={{ color: "hsl(var(--foreground))" }}>{selected.group?.name ?? "—"}</p>
+                  </div>
+                  <div className="p-3.5 rounded-xl" style={{ background: "hsl(var(--muted)/0.5)" }}>
+                    <div className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-wide" style={{ color: "hsl(var(--muted-foreground))" }}><Clock className="h-3.5 w-3.5" />{t('hodLoadsPage.colHoursPerWeek')}</div>
+                    <p className="text-[13.5px] font-bold mt-1" style={{ color: "hsl(var(--foreground))" }}>{selected.hours_per_week}</p>
+                  </div>
+                  <div className="p-3.5 rounded-xl" style={{ background: "hsl(var(--muted)/0.5)" }}>
+                    <div className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-wide" style={{ color: "hsl(var(--muted-foreground))" }}><Calendar className="h-3.5 w-3.5" />{t('hodLoadsPage.colSemester')}</div>
+                    <p className="text-[13.5px] font-bold mt-1" style={{ color: "hsl(var(--foreground))" }}>
+                      {selected.semester?.type === "autumn" ? t('hodLoadsPage.seasonAutumn') : selected.semester?.type === "spring" ? t('hodLoadsPage.seasonSpring') : selected.semester?.type ?? "—"}
+                    </p>
+                    <p className="text-[10.5px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>{(selected.semester as any)?.academic_year?.name}</p>
+                  </div>
+                  <div className="p-3.5 rounded-xl" style={{ background: "hsl(var(--muted)/0.5)" }}>
+                    <div className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-wide" style={{ color: "hsl(var(--muted-foreground))" }}><BookOpen className="h-3.5 w-3.5" />{t('hodLoadsPage.colSubject')}</div>
+                    <p className="text-[13.5px] font-bold mt-1" style={{ color: "hsl(var(--foreground))" }}>{selected.subject?.name_tg ?? "—"}</p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex-shrink-0 flex items-center gap-2 px-6 py-4" style={{ borderTop: "1px solid hsl(var(--border))" }}>
+                <Button
+                  variant="outline"
+                  className="flex-1 rounded-xl text-[13px] gap-1.5 hover:text-rose-600"
+                  onClick={async () => {
+                    if (await confirm({ title: t('hodLoadsPage.confirmDelete'), destructive: true })) {
+                      remove.mutate(selected.id);
+                      setSelected(null);
+                    }
+                  }}
+                >
+                  <Trash2 className="h-3.5 w-3.5" />Ҳазф кардан
+                </Button>
+              </div>
+            </>
+          )}
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }

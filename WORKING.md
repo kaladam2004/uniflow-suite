@@ -30,6 +30,19 @@
 
 ## 📝 Сабти тағйирот
 
+### 2026-08-23 (қисми 16 — HOD: бозхӯрди дуюм — функсионалӣ ва вожашиносӣ)
+Бозхӯрди дуюм баъд аз азнавсозии қисми 15, амалӣ дар 11 нуқта:
+- **"Юклама" → "Сарбор"** дар тамоми барнома (26 калиди tg.json + якчанд ҷои дигар: `_hodNav.ts`, `SyllabusPage.tsx`, `TeacherReportsPage.tsx`, `KnowledgeAI.tsx`, `HodTeachersPage.tsx`) — калимаи русиасли "юклама" бо истилоҳи дурусти тоҷикӣ "сарбор" (ки аллакай дар `teacher.statSubLoad` истифода мешуд) иваз шуд.
+- **`/hod`** — hero-и хурд (флет) бо aurora hero-и пурра (ҳамон стандарти Dean Dashboard: градиенти торик, stat chips, decision cards барои силлабусҳои дар баррасӣ/сабтнашуда) иваз шуд.
+- **`/hod/loads`** — клик ба сатр акнун Sheet-и 40vw аз рост мекушояд (тафсилоти пурраи сарбор).
+- **`/hod/subjects`** — клик ба фан Sheet мекушояд, нишон медиҳад кадом гурӯҳ(ҳо) ва муаллим(он) ин фанро мехонанд (як фан метавонад дар якчанд гурӯҳ/курс бошад).
+- **`/hod/exams`** — filter-и нав: Ҳама / Гузашта / Нагузашта (аз рӯи `exam_date`), ва рӯйхат акнун ба соли таҳсили ҷорӣ маҳдуд аст (пеш аз ин ҳамаи солҳо якҷоя нишон дода мешуданд).
+- **`/hod/journals`** — semester selector илова шуд (пеш ҳамеша ба "is_current" semester қулф буд — агар ҷадвали ҳамон семестр ҳанӯз сохта нашуда бошад, HOD ҳеҷ чиз намедид ва "кушода наметавонист").
+- **`/hod/performance`** — акнун воқеан "Таҳлил" дорад: `AIInsightCard` (ҳамон компоненти профилҳо) бо хулосаи воқеии AI + deterministic quick-insights (беҳтарин/пасттарин омӯзгор, зинаи хатарнок).
+- **`/hod/syllabi`** — таб "Ҳама" илова ва ба ҳолати пешфарз гузошта шуд (пеш аз ин "Дар баррасӣ" пешфарз буд, ки аксар вақт холӣ буд → саҳифа "холӣ" менамуд).
+- **`/hod/curriculum`** — тугмаи экспорти Excel илова шуд.
+- **`/hod/announcements`** — саҳифаи нави алоҳида (`HodAnnouncementsPage.tsx`, ҳамон намунаи `DeanAnnouncementsPage.tsx`: ҷустуҷӯ, филтри "муҳим", Sheet-и 40vw аз рост) ба ҷои компоненти умумии кӯҳна (938 сатр, бо AI/templates mode-ҳои изофӣ) — акнун "танҳо рӯйхат". Bell-и notification ҳам ба `head_of_department` илова шуд (қаблан ба `/hod/announcements` мерафт, акнун ба `/hod/notifications`).
+
 ### 2026-08-23 (қисми 15 — Head of Department: азнавсозии пурраи UI/UX барои ҳамаи 9 саҳифа)
 Навбати HOD (баъд аз Rector/Admin → Dean → Vice-Dean). Аудит нишон дод: **тамоми саҳифаҳои HOD** ҳанӯз аз design-и кӯҳнаи "PremiumCard" (slate-900/indigo-600/violet-500 literal-ҳои Tailwind, framer-motion, сифр hsl(var(--...)) токен) истифода мебурданд — бадтар аз он чи Dean то ин лаҳза дошт. Ҳамаи 9 файл ба стандарти ягона (hsl-токен, rounded-2xl, icon-badge stat-card, mobile-safe TabsList, Sheet/Dialog-и якхела) азнавсозӣ шуданд:
 `HeadOfDepartmentPage.tsx` (dashboard), `HodTeachersPage`, `HodSubjectsPage`, `HodCurriculumPage`, `HodSyllabiPage`, `HodPerformancePage`, `HodExamsPage`, `HodReportsPage`, `HodLoadsPage`.

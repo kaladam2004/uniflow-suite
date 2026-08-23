@@ -2,9 +2,10 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTranslation } from "react-i18next";
-import { BookOpen, Edit, Plus, Trash2, Search, Loader2, X, Info, GraduationCap, Layers } from "lucide-react";
+import { BookOpen, Edit, Plus, Trash2, Search, Loader2, X, Info, GraduationCap, Layers, Users2, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -19,6 +20,7 @@ export default function HodSubjectsPage() {
 
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
+  const [selected, setSelected] = useState<any | null>(null);
   const [editingSubject, setEditingSubject] = useState<any>(null);
   const [form, setForm] = useState({ name_tg: "", name_ru: "", code: "", credits: "4", subject_type: "mandatory" });
   const [saving, setSaving] = useState(false);
@@ -69,6 +71,35 @@ export default function HodSubjectsPage() {
   });
 
   const getCredits = (s: any) => creditMap.get(s.id) ?? Number(s.credits) ?? 0;
+
+  // Which group(s)/teacher(s) teach each subject — one subject can be taught
+  // across several groups/courses at once, so this is a subject_id -> rows map.
+  const { data: subjectLoads = [] } = useQuery({
+    queryKey: ["hod-subjects-loads", departmentId],
+    enabled: !!departmentId && !!selected,
+    queryFn: async () => {
+      const { data: subs } = await supabase.from("subjects").select("id").eq("department_id", departmentId!).is("deleted_at", null);
+      const ids = (subs ?? []).map((s) => s.id);
+      if (!ids.length) return [];
+      // teacher_loads.teacher_id has no declared FK to profiles, so it can't
+      // be embedded — resolved as a two-step join instead.
+      const { data } = await supabase
+        .from("teacher_loads")
+        .select("id, subject_id, teacher_id, hours_per_week, group:groups(id, name, course), semester:semesters(type, academic_year:academic_years(name))")
+        .in("subject_id", ids)
+        .is("deleted_at", null);
+      const rows = data ?? [];
+      const teacherIds = [...new Set(rows.map((r: any) => r.teacher_id).filter(Boolean))];
+      const teacherMap = new Map<string, string>();
+      if (teacherIds.length > 0) {
+        const { data: profs } = await supabase.from("profiles").select("user_id, first_name, last_name").in("user_id", teacherIds);
+        (profs ?? []).forEach((p: any) => teacherMap.set(p.user_id, `${p.last_name ?? ""} ${p.first_name ?? ""}`.trim() || "—"));
+      }
+      return rows.map((r: any) => ({ ...r, teacherName: teacherMap.get(r.teacher_id) ?? "—" }));
+    },
+  });
+
+  const loadsForSelected = selected ? (subjectLoads as any[]).filter((l) => l.subject_id === selected.id) : [];
 
   const saveSubject = async () => {
     if (!form.name_tg) { toast.error(t('hodSubjectsPage.errNameRequired')); return; }
@@ -205,7 +236,8 @@ export default function HodSubjectsPage() {
             {filtered.map((s: any) => (
               <div
                 key={s.id}
-                className="flex items-center gap-3.5 px-4 py-3.5 transition-colors"
+                onClick={() => setSelected(s)}
+                className="flex items-center gap-3.5 px-4 py-3.5 transition-colors cursor-pointer"
                 onMouseEnter={(e) => { e.currentTarget.style.background = "hsl(var(--accent)/0.4)"; }}
                 onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
               >
@@ -228,10 +260,10 @@ export default function HodSubjectsPage() {
                   {s.subject_type === "mandatory" ? t('hodSubjectsPage.typeMandatory') : t('hodSubjectsPage.typeElective')}
                 </span>
                 <div className="flex items-center gap-1 flex-shrink-0">
-                  <Button variant="ghost" size="icon" onClick={() => handleEdit(s)} className="h-8 w-8 rounded-lg">
+                  <Button variant="ghost" size="icon" onClick={(e) => { e.stopPropagation(); handleEdit(s); }} className="h-8 w-8 rounded-lg">
                     <Edit className="h-3.5 w-3.5" />
                   </Button>
-                  <Button variant="ghost" size="icon" onClick={() => deleteSubject(s.id)} className="h-8 w-8 rounded-lg hover:text-rose-600">
+                  <Button variant="ghost" size="icon" onClick={(e) => { e.stopPropagation(); deleteSubject(s.id); }} className="h-8 w-8 rounded-lg hover:text-rose-600">
                     <Trash2 className="h-3.5 w-3.5" />
                   </Button>
                 </div>
@@ -340,6 +372,72 @@ export default function HodSubjectsPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* ── Subject detail Sheet: which groups/teachers teach it ── */}
+      <Sheet open={!!selected} onOpenChange={(o) => !o && setSelected(null)}>
+        <SheetContent side="right" className="w-full sm:max-w-[40vw] p-0 flex flex-col gap-0">
+          {selected && (
+            <>
+              <SheetHeader className="px-6 pt-6 pb-5 flex-shrink-0" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
+                <div className="flex items-center gap-3">
+                  <div className="h-10 w-10 flex items-center justify-center rounded-xl flex-shrink-0" style={{ background: "hsl(258 83% 58% / 0.12)" }}>
+                    <BookOpen className="h-5 w-5" style={{ color: "hsl(258 76% 50%)" }} />
+                  </div>
+                  <div className="min-w-0 text-left">
+                    <SheetTitle className="text-[16px] font-bold text-left">{selected.name_tg}</SheetTitle>
+                    <p className="text-[11px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>
+                      {selected.code ? `${selected.code} · ` : ""}{getCredits(selected)} кредит
+                    </p>
+                  </div>
+                </div>
+              </SheetHeader>
+
+              <div className="flex-1 overflow-y-auto px-6 py-5 space-y-4">
+                <div>
+                  <h4 className="text-[11px] font-bold uppercase tracking-widest mb-2" style={{ color: "hsl(var(--muted-foreground))" }}>
+                    Гурӯҳ ва муаллимони мутааллиқ ({loadsForSelected.length})
+                  </h4>
+                  {loadsForSelected.length === 0 ? (
+                    <div className="py-12 flex flex-col items-center gap-2.5">
+                      <Users2 className="h-7 w-7" style={{ color: "hsl(var(--muted-foreground))" }} />
+                      <p className="text-[12.5px]" style={{ color: "hsl(var(--muted-foreground))" }}>Ба ягон гурӯҳ вобаста карда нашудааст</p>
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      {loadsForSelected.map((l: any) => (
+                        <div key={l.id} className="p-3.5 rounded-xl" style={{ background: "hsl(var(--muted)/0.5)" }}>
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="flex items-center gap-1.5 text-[13px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>
+                              <Users2 className="h-3.5 w-3.5" style={{ color: "hsl(258 76% 50%)" }} />
+                              {l.group?.name ?? "—"}
+                              {l.group?.course && <span className="text-[10.5px] font-normal" style={{ color: "hsl(var(--muted-foreground))" }}>· курси {l.group.course}</span>}
+                            </span>
+                            <span className="text-[10.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>{l.hours_per_week} с/ҳ</span>
+                          </div>
+                          <div className="flex items-center gap-1.5 mt-1.5 text-[12px]" style={{ color: "hsl(var(--muted-foreground))" }}>
+                            <User className="h-3.5 w-3.5" />{l.teacherName}
+                          </div>
+                          {l.semester && (
+                            <p className="text-[10.5px] mt-1" style={{ color: "hsl(var(--muted-foreground))" }}>
+                              {l.semester.type === "autumn" ? "Тирамоҳ" : l.semester.type === "spring" ? "Баҳор" : l.semester.type} · {l.semester.academic_year?.name}
+                            </p>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex-shrink-0 flex items-center gap-2 px-6 py-4" style={{ borderTop: "1px solid hsl(var(--border))" }}>
+                <Button variant="outline" className="flex-1 rounded-xl text-[13px] gap-1.5" onClick={() => { const s = selected; setSelected(null); handleEdit(s); }}>
+                  <Edit className="h-3.5 w-3.5" />{t('hodSubjectsPage.dialogEditTitle')}
+                </Button>
+              </div>
+            </>
+          )}
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }
