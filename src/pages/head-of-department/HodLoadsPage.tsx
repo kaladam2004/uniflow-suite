@@ -4,18 +4,17 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { SmartBadge, SmartPagination, useConfirm } from "@/components/smart";
-import { PremiumCard } from "@/components/ui/PremiumCard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Dialog, DialogContent, DialogFooter, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Briefcase, Plus, Trash2, Clock, Users2, Layers, X, Loader2 } from "lucide-react";
+import { Briefcase, Plus, Trash2, Clock, Users2, Layers, Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import { motion } from "framer-motion";
-import { initials, cn } from "@/lib/utils";
+import { initials } from "@/lib/utils";
 
 const PAGE_SIZE = 20;
 
@@ -73,6 +72,9 @@ export default function HodLoadsPage() {
 
   const teacherUserIds = teacherRows.map(t => t.user_id);
 
+  // teacher_loads.teacher_id has no declared FK to profiles, so it can't be
+  // embedded in the select — resolved via the already-fetched `teacherRows`
+  // list instead (two-step join pattern used across the app). Keep as-is.
   const { data: rawLoads = [], isLoading: loadsLoading } = useQuery({
     queryKey: ["hod-loads-page-v2", departmentId, teacherUserIds.join(",")],
     enabled: teacherUserIds.length > 0,
@@ -133,199 +135,185 @@ export default function HodLoadsPage() {
 
   if (!departmentId) {
     return (
-      <div className="premium-page"><div className="premium-page-narrow py-20 text-center">
-        <Briefcase className="h-12 w-12 text-slate-200 mx-auto mb-4" />
-        <p className="text-slate-400 font-bold">{t('hodLoadsPage.noDept')}</p>
-      </div></div>
+      <div className="space-y-5 w-full">
+        <div className="py-20 flex flex-col items-center gap-3">
+          <Briefcase className="h-10 w-10" style={{ color: "hsl(var(--muted-foreground))" }} />
+          <p className="text-[13px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>{t('hodLoadsPage.noDept')}</p>
+        </div>
+      </div>
     );
   }
 
   return (
-    <div className="premium-page animate-in fade-in slide-in-from-bottom-4 duration-700">
+    <div className="space-y-5 w-full">
       {confirmDialog}
-      <div className="premium-page-narrow space-y-8 pb-20">
 
-        {/* Header */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-2">
-            <div className="premium-eyebrow"><Briefcase className="h-3 w-3 mr-1" />Teaching Loads</div>
-            <h1 className="premium-h1">{t('hodLoadsPage.title')}</h1>
-            <p className="premium-subtitle">{t('hodLoadsPage.subtitle')}</p>
-          </div>
-          <Button
-            onClick={() => setOpen(true)}
-            className="h-11 px-6 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white shadow-xl shadow-indigo-500/20 gap-2 font-black text-[10px] uppercase tracking-wider shrink-0"
-          >
-            <Plus className="h-4 w-4" /> {t('hodLoadsPage.addBtn')}
-          </Button>
+      {/* Header */}
+      <div className="flex items-center justify-between gap-4 flex-wrap">
+        <div>
+          <h1 className="text-[22px] font-bold tracking-tight" style={{ color: "hsl(var(--foreground))" }}>{t('hodLoadsPage.title')}</h1>
+          <p className="text-[13px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>{t('hodLoadsPage.subtitle')}</p>
         </div>
-
-        {/* Stats */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          {[
-            { label: t('hodLoadsPage.statTotal'), value: stats.total, icon: Layers, color: "indigo", delay: 0 },
-            { label: t('hodLoadsPage.statTeachers'), value: stats.teachers, icon: Users2, color: "violet", delay: 0.08 },
-            { label: t('hodLoadsPage.statHoursAutumn'), value: stats.hourA, icon: Clock, color: "emerald", delay: 0.16 },
-            { label: t('hodLoadsPage.statHoursSpring'), value: stats.hourS, icon: Clock, color: "amber", delay: 0.24 },
-          ].map(s => (
-            <motion.div key={s.label} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: s.delay, duration: 0.5 }}>
-              <PremiumCard className="p-5 border-none shadow-xl shadow-slate-200/30 bg-white/70 backdrop-blur-xl flex items-center gap-4">
-                <div className={cn(
-                  "w-11 h-11 rounded-2xl flex items-center justify-center text-white shadow-xl shrink-0",
-                  s.color === "indigo" ? "bg-gradient-to-br from-indigo-500 to-indigo-700 shadow-indigo-500/30" :
-                  s.color === "violet" ? "bg-gradient-to-br from-violet-500 to-violet-700 shadow-violet-500/30" :
-                  s.color === "emerald" ? "bg-gradient-to-br from-emerald-400 to-emerald-600 shadow-emerald-500/30" :
-                  "bg-gradient-to-br from-amber-400 to-amber-600 shadow-amber-500/30"
-                )}>
-                  <s.icon className="h-5 w-5" />
-                </div>
-                <div>
-                  <p className="text-[9px] font-black uppercase tracking-widest text-slate-400">{s.label}</p>
-                  <p className="text-2xl font-black text-slate-900 mt-0.5 leading-none">{loadsLoading ? "—" : s.value}</p>
-                </div>
-              </PremiumCard>
-            </motion.div>
-          ))}
-        </div>
-
-        {/* Table */}
-        <PremiumCard className="p-0 overflow-hidden border-none shadow-2xl shadow-slate-200/30 bg-white/70 backdrop-blur-xl">
-          <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/30 flex-wrap gap-3">
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-lg shadow-indigo-500/20">
-                <Briefcase className="h-4 w-4" />
-              </div>
-              <div>
-                <h3 className="text-base font-black text-slate-900 leading-none">{t('hodLoadsPage.tableTitle')}</h3>
-                <p className="text-[10px] font-bold text-slate-400 mt-0.5 uppercase tracking-widest">{t('hodLoadsPage.tableCount', { n: loads.length })}</p>
-              </div>
-            </div>
-            <div className="flex gap-1 bg-white/60 p-1 rounded-xl border border-slate-100 shadow-sm">
-              {(["all", "autumn", "spring"] as const).map(v => (
-                <button
-                  key={v}
-                  onClick={() => { setSemFilter(v); setPage(0); }}
-                  className={cn(
-                    "px-4 h-8 rounded-lg font-black text-[9px] uppercase tracking-widest transition-all",
-                    semFilter === v ? "bg-indigo-600 text-white shadow-lg" : "text-slate-500 hover:bg-slate-50"
-                  )}
-                >
-                  {v === "all" ? t('hodLoadsPage.filterAll') : v === "autumn" ? t('hodLoadsPage.filterAutumn') : t('hodLoadsPage.filterSpring')}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead className="bg-slate-50/50">
-                <tr>
-                  <th className="px-6 py-4 font-black text-[9px] uppercase tracking-widest text-slate-400">{t('hodLoadsPage.colTeacher')}</th>
-                  <th className="px-6 py-4 font-black text-[9px] uppercase tracking-widest text-slate-400">{t('hodLoadsPage.colSubject')}</th>
-                  <th className="px-6 py-4 font-black text-[9px] uppercase tracking-widest text-slate-400">{t('hodLoadsPage.colGroup')}</th>
-                  <th className="px-6 py-4 font-black text-[9px] uppercase tracking-widest text-slate-400 text-center">{t('hodLoadsPage.colSemester')}</th>
-                  <th className="px-6 py-4 font-black text-[9px] uppercase tracking-widest text-slate-400 text-center">{t('hodLoadsPage.colHoursPerWeek')}</th>
-                  <th className="px-6 py-4 font-black text-[9px] uppercase tracking-widest text-slate-400 text-right">{t('hodLoadsPage.colActions')}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-50">
-                {loadsLoading ? (
-                  Array.from({ length: 6 }).map((_, i) => (
-                    <tr key={i} className="animate-pulse">
-                      <td className="px-6 py-4"><Skeleton className="h-10 w-36 rounded-xl" /></td>
-                      <td className="px-6 py-4"><Skeleton className="h-8 w-32 rounded-lg" /></td>
-                      <td className="px-6 py-4"><Skeleton className="h-6 w-16 rounded-lg" /></td>
-                      <td className="px-6 py-4"><Skeleton className="h-6 w-20 mx-auto rounded-lg" /></td>
-                      <td className="px-6 py-4"><Skeleton className="h-6 w-8 mx-auto rounded-lg" /></td>
-                      <td className="px-6 py-4"><Skeleton className="h-8 w-8 ml-auto rounded-lg" /></td>
-                    </tr>
-                  ))
-                ) : paged.length === 0 ? (
-                  <tr>
-                    <td colSpan={6} className="px-6 py-20 text-center">
-                      <div className="flex flex-col items-center gap-4 opacity-40">
-                        <Briefcase className="h-12 w-12 text-slate-300" />
-                        <p className="text-slate-400 font-bold text-sm">
-                          {semFilter !== "all" ? t('hodLoadsPage.emptyForSeason', { season: semFilter === "autumn" ? t('hodLoadsPage.seasonAutumn') : t('hodLoadsPage.seasonSpring') }) : t('hodLoadsPage.emptyDefault')}
-                        </p>
-                      </div>
-                    </td>
-                  </tr>
-                ) : (
-                  paged.map((l: any) => (
-                    <tr key={l.id} className="group hover:bg-indigo-50/30 transition-all">
-                      <td className="px-6 py-4">
-                        <div className="flex items-center gap-2.5">
-                          <Avatar className="h-8 w-8 rounded-lg border border-slate-100 shrink-0">
-                            <AvatarFallback className="bg-indigo-50 text-indigo-600 font-black text-[9px] uppercase">
-                              {initials(l.teacherName.split(" ")[0], l.teacherName.split(" ")[1])}
-                            </AvatarFallback>
-                          </Avatar>
-                          <span className="font-semibold text-xs text-slate-800">{l.teacherName}</span>
-                        </div>
-                      </td>
-                      <td className="px-6 py-4">
-                        <div className="flex flex-col">
-                          <span className="font-bold text-slate-900 text-xs">{l.subject?.name_tg ?? "—"}</span>
-                          {l.subject?.code && <span className="font-mono text-[9px] text-slate-400 mt-0.5">{l.subject.code}</span>}
-                        </div>
-                      </td>
-                      <td className="px-6 py-4">
-                        <span className="text-xs font-bold text-slate-700 bg-slate-50 px-2 py-0.5 rounded-lg border border-slate-100">{l.group?.name ?? "—"}</span>
-                      </td>
-                      <td className="px-6 py-4 text-center">
-                        <div className="flex flex-col items-center gap-0.5">
-                          <SmartBadge variant={l.semester?.type === "autumn" ? "info" : "warn"} className="text-[8px] uppercase font-black px-2">
-                            {l.semester?.type === "autumn" ? t('hodLoadsPage.seasonAutumn') : l.semester?.type === "spring" ? t('hodLoadsPage.seasonSpring') : l.semester?.type ?? "—"}
-                          </SmartBadge>
-                          <span className="text-[9px] text-slate-400 font-bold">{(l.semester as any)?.academic_year?.name}</span>
-                        </div>
-                      </td>
-                      <td className="px-6 py-4 text-center">
-                        <div className="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-indigo-50 text-indigo-700 font-black text-xs border border-indigo-100">
-                          {l.hours_per_week}
-                        </div>
-                      </td>
-                      <td className="px-6 py-4 text-right">
-                        <button
-                          onClick={async () => {
-                            if (await confirm({ title: t('hodLoadsPage.confirmDelete'), destructive: true }))
-                              remove.mutate(l.id);
-                          }}
-                          className="h-8 w-8 rounded-lg flex items-center justify-center text-slate-400 hover:bg-rose-500 hover:text-white transition-all border border-slate-100 bg-slate-50 ml-auto"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-          <div className="px-6 py-4 border-t border-slate-50">
-            <SmartPagination total={loads.length} page={page} pageSize={PAGE_SIZE} onPageChange={setPage} />
-          </div>
-        </PremiumCard>
+        <Button size="sm" onClick={() => setOpen(true)} className="h-9 px-4 gap-1.5 text-[12.5px] rounded-xl">
+          <Plus className="h-3.5 w-3.5" /> {t('hodLoadsPage.addBtn')}
+        </Button>
       </div>
 
-      {/* Dialog */}
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-md bg-white/90 backdrop-blur-xl border-white/40 shadow-2xl overflow-hidden p-0 rounded-2xl">
-          <div className="p-6 bg-indigo-600 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-white/10 text-white flex items-center justify-center">
-                <Briefcase className="h-5 w-5" />
-              </div>
-              <div>
-                <DialogTitle className="text-base font-black text-white">{t('hodLoadsPage.dialogTitle')}</DialogTitle>
-                <p className="text-[10px] text-indigo-200 font-bold uppercase tracking-widest mt-0.5">Teaching Load Assignment</p>
-              </div>
+      {/* Stats */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        {[
+          { icon: Layers, label: t('hodLoadsPage.statTotal'), value: stats.total, color: "hsl(258 76% 50%)", bg: "hsl(258 83% 58% / 0.12)" },
+          { icon: Users2, label: t('hodLoadsPage.statTeachers'), value: stats.teachers, color: "hsl(217 80% 48%)", bg: "hsl(217 91% 60% / 0.12)" },
+          { icon: Clock, label: t('hodLoadsPage.statHoursAutumn'), value: stats.hourA, color: "hsl(160 68% 30%)", bg: "hsl(160 70% 36% / 0.12)" },
+          { icon: Clock, label: t('hodLoadsPage.statHoursSpring'), value: stats.hourS, color: "hsl(38 84% 38%)", bg: "hsl(38 92% 50% / 0.12)" },
+        ].map(s => (
+          <div key={s.label} className="flex items-center gap-3 p-4 rounded-2xl" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+            <div className="h-9 w-9 flex items-center justify-center rounded-xl flex-shrink-0" style={{ background: s.bg }}>
+              <s.icon style={{ width: 16, height: 16, color: s.color }} strokeWidth={2} />
             </div>
-            <Button variant="ghost" size="icon" onClick={() => setOpen(false)} className="rounded-full h-8 w-8 text-white hover:bg-white/10">
-              <X className="h-4 w-4" />
-            </Button>
+            <div>
+              <p className="text-[20px] font-bold tabular-nums leading-none" style={{ color: "hsl(var(--foreground))" }}>{loadsLoading ? "—" : s.value}</p>
+              <p className="text-[11px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>{s.label}</p>
+            </div>
           </div>
+        ))}
+      </div>
+
+      {/* Table panel */}
+      <div className="rounded-2xl overflow-hidden" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+        <div className="px-5 py-4 flex items-center justify-between gap-3 flex-wrap" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
+          <div className="flex items-center gap-3">
+            <div className="h-9 w-9 flex items-center justify-center rounded-xl flex-shrink-0" style={{ background: "hsl(258 83% 58% / 0.12)" }}>
+              <Briefcase className="h-4 w-4" style={{ color: "hsl(258 76% 50%)" }} />
+            </div>
+            <div>
+              <h3 className="text-[14px] font-bold leading-none" style={{ color: "hsl(var(--foreground))" }}>{t('hodLoadsPage.tableTitle')}</h3>
+              <p className="text-[11px] mt-1" style={{ color: "hsl(var(--muted-foreground))" }}>{t('hodLoadsPage.tableCount', { n: loads.length })}</p>
+            </div>
+          </div>
+          <div className="flex gap-1 p-1 rounded-xl" style={{ background: "hsl(var(--muted)/0.5)" }}>
+            {(["all", "autumn", "spring"] as const).map(v => (
+              <button
+                key={v}
+                onClick={() => { setSemFilter(v); setPage(0); }}
+                className="px-3.5 h-7 rounded-lg text-[11.5px] font-semibold transition-colors"
+                style={semFilter === v
+                  ? { background: "hsl(var(--primary))", color: "hsl(var(--primary-foreground))" }
+                  : { color: "hsl(var(--muted-foreground))" }}
+              >
+                {v === "all" ? t('hodLoadsPage.filterAll') : v === "autumn" ? t('hodLoadsPage.filterAutumn') : t('hodLoadsPage.filterSpring')}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="overflow-x-auto">
+          <Table>
+            <TableHeader>
+              <TableRow style={{ background: "hsl(var(--muted)/0.4)" }}>
+                <TableHead className="text-[11px] font-semibold pl-5 py-3" style={{ color: "hsl(var(--muted-foreground))" }}>{t('hodLoadsPage.colTeacher')}</TableHead>
+                <TableHead className="text-[11px] font-semibold py-3" style={{ color: "hsl(var(--muted-foreground))" }}>{t('hodLoadsPage.colSubject')}</TableHead>
+                <TableHead className="text-[11px] font-semibold py-3" style={{ color: "hsl(var(--muted-foreground))" }}>{t('hodLoadsPage.colGroup')}</TableHead>
+                <TableHead className="text-[11px] font-semibold py-3 text-center" style={{ color: "hsl(var(--muted-foreground))" }}>{t('hodLoadsPage.colSemester')}</TableHead>
+                <TableHead className="text-[11px] font-semibold py-3 text-center" style={{ color: "hsl(var(--muted-foreground))" }}>{t('hodLoadsPage.colHoursPerWeek')}</TableHead>
+                <TableHead className="text-[11px] font-semibold py-3 text-right pr-5" style={{ color: "hsl(var(--muted-foreground))" }}>{t('hodLoadsPage.colActions')}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {loadsLoading ? (
+                Array.from({ length: 6 }).map((_, i) => (
+                  <TableRow key={i} style={{ borderColor: "hsl(var(--border))" }}>
+                    <TableCell className="pl-5"><Skeleton className="h-9 w-36 rounded-xl" /></TableCell>
+                    <TableCell><Skeleton className="h-7 w-32 rounded-lg" /></TableCell>
+                    <TableCell><Skeleton className="h-6 w-16 rounded-lg" /></TableCell>
+                    <TableCell><Skeleton className="h-6 w-20 mx-auto rounded-lg" /></TableCell>
+                    <TableCell><Skeleton className="h-6 w-8 mx-auto rounded-lg" /></TableCell>
+                    <TableCell className="pr-5"><Skeleton className="h-8 w-8 ml-auto rounded-lg" /></TableCell>
+                  </TableRow>
+                ))
+              ) : paged.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={6}>
+                    <div className="py-16 flex flex-col items-center gap-3">
+                      <Briefcase className="h-8 w-8" style={{ color: "hsl(var(--muted-foreground))" }} />
+                      <p className="text-[13px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>
+                        {semFilter !== "all" ? t('hodLoadsPage.emptyForSeason', { season: semFilter === "autumn" ? t('hodLoadsPage.seasonAutumn') : t('hodLoadsPage.seasonSpring') }) : t('hodLoadsPage.emptyDefault')}
+                      </p>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ) : (
+                paged.map((l: any) => (
+                  <TableRow key={l.id} style={{ borderColor: "hsl(var(--border))" }}>
+                    <TableCell className="pl-5 py-3">
+                      <div className="flex items-center gap-2.5">
+                        <Avatar className="h-8 w-8 rounded-lg flex-shrink-0" style={{ border: "1px solid hsl(var(--border))" }}>
+                          <AvatarFallback className="text-[10px] font-bold uppercase" style={{ background: "hsl(258 83% 58% / 0.12)", color: "hsl(258 76% 50%)" }}>
+                            {initials(l.teacherName.split(" ")[0], l.teacherName.split(" ")[1])}
+                          </AvatarFallback>
+                        </Avatar>
+                        <span className="text-[13px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>{l.teacherName}</span>
+                      </div>
+                    </TableCell>
+                    <TableCell className="py-3">
+                      <div className="flex flex-col">
+                        <span className="text-[13px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>{l.subject?.name_tg ?? "—"}</span>
+                        {l.subject?.code && <span className="text-[10.5px] font-mono mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>{l.subject.code}</span>}
+                      </div>
+                    </TableCell>
+                    <TableCell className="py-3">
+                      <span className="text-[11.5px] font-semibold px-2 py-1 rounded-lg" style={{ background: "hsl(var(--muted))", color: "hsl(var(--foreground))" }}>{l.group?.name ?? "—"}</span>
+                    </TableCell>
+                    <TableCell className="py-3 text-center">
+                      <div className="flex flex-col items-center gap-1">
+                        <SmartBadge variant={l.semester?.type === "autumn" ? "info" : "warn"} className="text-[9.5px] uppercase font-bold px-2">
+                          {l.semester?.type === "autumn" ? t('hodLoadsPage.seasonAutumn') : l.semester?.type === "spring" ? t('hodLoadsPage.seasonSpring') : l.semester?.type ?? "—"}
+                        </SmartBadge>
+                        <span className="text-[10px]" style={{ color: "hsl(var(--muted-foreground))" }}>{(l.semester as any)?.academic_year?.name}</span>
+                      </div>
+                    </TableCell>
+                    <TableCell className="py-3 text-center">
+                      <div className="inline-flex items-center justify-center w-8 h-8 rounded-xl text-[12.5px] font-bold" style={{ background: "hsl(258 83% 58% / 0.1)", color: "hsl(258 76% 50%)" }}>
+                        {l.hours_per_week}
+                      </div>
+                    </TableCell>
+                    <TableCell className="py-3 pr-5 text-right">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={async () => {
+                          if (await confirm({ title: t('hodLoadsPage.confirmDelete'), destructive: true }))
+                            remove.mutate(l.id);
+                        }}
+                        className="h-8 w-8 rounded-lg ml-auto hover:text-rose-600"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </div>
+
+        <div className="px-5 py-3.5" style={{ borderTop: "1px solid hsl(var(--border))" }}>
+          <SmartPagination total={loads.length} page={page} pageSize={PAGE_SIZE} onPageChange={setPage} />
+        </div>
+      </div>
+
+      {/* Assign dialog */}
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="max-w-lg rounded-2xl p-0 overflow-hidden">
+          <DialogHeader className="px-6 pt-6 pb-5" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
+            <div className="flex items-center gap-3">
+              <div className="h-10 w-10 flex items-center justify-center rounded-xl" style={{ background: "hsl(258 83% 58% / 0.12)" }}>
+                <Briefcase className="h-5 w-5" style={{ color: "hsl(258 76% 50%)" }} />
+              </div>
+              <DialogTitle className="text-[15px] font-bold">{t('hodLoadsPage.dialogTitle')}</DialogTitle>
+            </div>
+          </DialogHeader>
+
           <div className="p-6 space-y-4">
             {[
               { label: t('hodLoadsPage.labelTeacher'), key: "teacher_id", placeholder: t('hodLoadsPage.selectTeacher'), options: teacherRows.map(tr => ({ value: tr.user_id, label: `${tr.last_name ?? ""} ${tr.first_name ?? ""}`.trim() || tr.user_id })) },
@@ -334,28 +322,29 @@ export default function HodLoadsPage() {
               { label: t('hodLoadsPage.labelSemester'), key: "semester_id", placeholder: t('hodLoadsPage.selectSemester'), options: (semesters as any[]).map(s => ({ value: s.id, label: `${(s.academic_year as any)?.name} — ${s.type === "autumn" ? t('hodLoadsPage.seasonAutumn') : t('hodLoadsPage.seasonSpring')}` })) },
             ].map(field => (
               <div key={field.key} className="space-y-1.5">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-slate-500">{field.label}</Label>
+                <Label className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>{field.label}</Label>
                 <Select value={(form as any)[field.key]} onValueChange={v => setForm(p => ({ ...p, [field.key]: v }))}>
-                  <SelectTrigger className="h-11 rounded-xl bg-slate-50 border-slate-200 font-bold text-xs">
+                  <SelectTrigger className="h-10 rounded-xl text-[13px]">
                     <SelectValue placeholder={field.placeholder} />
                   </SelectTrigger>
-                  <SelectContent className="rounded-xl shadow-2xl">
+                  <SelectContent>
                     {field.options.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>
             ))}
             <div className="space-y-1.5">
-              <Label className="text-[10px] font-black uppercase tracking-widest text-slate-500">{t('hodLoadsPage.labelHoursPerWeek')}</Label>
-              <Input type="number" min={1} max={20} value={form.hours_per_week} onChange={e => setForm(p => ({ ...p, hours_per_week: e.target.value }))} className="h-11 rounded-xl bg-slate-50 border-slate-200 font-black" />
+              <Label className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>{t('hodLoadsPage.labelHoursPerWeek')}</Label>
+              <Input type="number" min={1} max={20} value={form.hours_per_week} onChange={e => setForm(p => ({ ...p, hours_per_week: e.target.value }))} className="h-10 rounded-xl text-[13px]" />
             </div>
           </div>
-          <DialogFooter className="px-6 py-4 bg-slate-50 border-t border-slate-100 gap-2 sm:justify-end">
-            <Button variant="outline" onClick={() => setOpen(false)} className="h-10 px-5 rounded-xl font-black text-xs">{t('hodLoadsPage.cancelBtn')}</Button>
+
+          <DialogFooter className="px-6 pb-6 gap-2" style={{ borderTop: "1px solid hsl(var(--border))", paddingTop: "1.25rem" }}>
+            <Button variant="ghost" onClick={() => setOpen(false)} className="rounded-xl text-[13px]">{t('hodLoadsPage.cancelBtn')}</Button>
             <Button
               onClick={() => assign.mutate()}
               disabled={assign.isPending || !form.teacher_id || !form.subject_id || !form.group_id || !form.semester_id}
-              className="h-10 px-6 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white shadow-lg shadow-indigo-500/20 font-black text-xs gap-2"
+              className="flex-1 rounded-xl text-[13px] gap-1.5"
             >
               {assign.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : t('hodLoadsPage.saveBtn')}
             </Button>

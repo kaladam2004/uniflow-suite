@@ -3,28 +3,20 @@ import { useTranslation } from "react-i18next";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
-import { 
-  Briefcase, Users, ScrollText, Plus, CheckCircle, XCircle, 
-  TrendingUp, Calendar, ArrowUpRight, Zap, GraduationCap,
-  Clock, BookOpen, AlertCircle, ChevronRight, Activity, UserCheck
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import {
+  Users, Plus, CheckCircle, XCircle,
+  Calendar, ArrowUpRight, GraduationCap,
+  Clock, BookOpen, AlertCircle, UserCheck,
 } from "lucide-react";
-import { motion } from "framer-motion";
 import { toast } from "sonner";
-import { PremiumCard } from "@/components/ui/PremiumCard";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { SmartBadge } from "@/components/smart";
-import { initials, cn } from "@/lib/utils";
 import { useNavigate } from "react-router-dom";
 
 export default function HeadOfDepartmentPage() {
@@ -70,7 +62,7 @@ export default function HeadOfDepartmentPage() {
       if (!userIds.length) return [];
 
       const [profilesRes, tpRes] = await Promise.all([
-        supabase.from("profiles").select("user_id, first_name, last_name, email").in("user_id", userIds),
+        supabase.from("profiles").select("user_id, first_name, last_name, email, avatar_url").in("user_id", userIds),
         supabase.from("teacher_profiles").select("user_id, position, academic_degree, is_full_time").in("user_id", userIds).is("deleted_at", null),
       ]);
 
@@ -92,13 +84,16 @@ export default function HeadOfDepartmentPage() {
   );
   const teacherIdsKey = teacherIds.join(",");
 
-  // Teacher loads
+  // Teacher loads — teacher_loads.teacher_id has no declared FK to profiles, so
+  // it can't be embedded in the select; resolved via the already-fetched
+  // `teachers` list instead (two-step join pattern used across the app).
   const { data: loads = [] } = useQuery({
     queryKey: ["head-loads", headRole?.department_id, teacherIdsKey],
     queryFn: async () => {
       if (!teacherIds.length) return [];
-      const { data } = await supabase.from("teacher_loads").select("*, teacher:profiles(first_name, last_name), subject:subjects(name_tg), group:groups(name), semester:semesters(type, academic_year:academic_years(name))").in("teacher_id", teacherIds).is("deleted_at", null).order("created_at", { ascending: false });
-      return data ?? [];
+      const { data } = await supabase.from("teacher_loads").select("*, subject:subjects(name_tg), group:groups(name), semester:semesters(type, academic_year:academic_years(name))").in("teacher_id", teacherIds).is("deleted_at", null).order("created_at", { ascending: false });
+      const teacherMap = new Map(teachers.map((tr: any) => [tr.user_id, tr.profile]));
+      return (data ?? []).map((l: any) => ({ ...l, teacher: teacherMap.get(l.teacher_id) ?? null }));
     },
     enabled: teacherIds.length > 0,
   });
@@ -125,22 +120,6 @@ export default function HeadOfDepartmentPage() {
       return Math.round(avg);
     },
     enabled: !!headRole?.department_id,
-  });
-
-  // Department Performance — average rating score for this department's teachers
-  const { data: deptPerformance } = useQuery({
-    queryKey: ["head-performance-score", headRole?.department_id, teacherIdsKey],
-    queryFn: async () => {
-      if (!teacherIds.length) return 0;
-      const { data: ratings } = await supabase
-        .from("ratings")
-        .select("score")
-        .in("teacher_id", teacherIds);
-      if (!ratings?.length) return 0;
-      const avg = ratings.reduce((acc, curr) => acc + (curr.score || 0), 0) / ratings.length;
-      return Math.round(avg * 10) / 10;
-    },
-    enabled: teacherIds.length > 0,
   });
 
   // Syllabi pending approval
@@ -196,7 +175,7 @@ export default function HeadOfDepartmentPage() {
       return data ?? [];
     },
   });
-  
+
   const { data: groupStudents = [], isLoading: studentsLoading } = useQuery({
     queryKey: ["group-students-hod", selectedGroupId],
     enabled: !!selectedGroupId && sheetOpen,
@@ -245,10 +224,9 @@ export default function HeadOfDepartmentPage() {
   });
 
   const reviewSyllabus = useMutation({
-    mutationFn: async ({ id, status, notes }: { id: string; status: string; notes?: string }) => {
+    mutationFn: async ({ id, status }: { id: string; status: string }) => {
       const update: any = { status };
       if (status === "approved") { update.approved_by = user!.id; update.approved_at = new Date().toISOString(); }
-      if (notes) update.review_notes = notes;
       const { error } = await supabase.from("syllabi").update(update).eq("id", id);
       if (error) throw error;
     },
@@ -256,539 +234,359 @@ export default function HeadOfDepartmentPage() {
     onError: () => toast.error(t('hodPortal.toastError')),
   });
 
-  return (
-    <div className="premium-page animate-in fade-in slide-in-from-bottom-4 duration-700">
-      <div className="premium-page-narrow space-y-10 pb-20">
-      {/* ── Header Section ── */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-        <div className="space-y-2">
-          <div className="premium-eyebrow">
-             <Zap className="h-3 w-3 mr-1" />
-             Department Command Center
-          </div>
-          <h1 className="premium-h1">
-            {department?.name_tg ?? t('hodPortal.defaultDept')}
-          </h1>
-          <p className="premium-subtitle">
-            {department?.faculty?.name_tg || t('hodPortal.defaultFaculty')}
-          </p>
-        </div>
+  const fullTimeCount = teachers.filter((tr: any) => tr.is_full_time).length;
+  const partTimeCount = teachers.filter((tr: any) => !tr.is_full_time).length;
+  const scientificCount = teachers.filter((tr: any) => tr.academic_degree === "phd" || tr.academic_degree === "professor").length;
 
-        <div className="flex items-center gap-3">
-          <Button onClick={() => setAssignDialog(true)} className="h-11 px-6 rounded-2xl bg-indigo-600 hover:bg-indigo-700 shadow-lg shadow-indigo-500/20 gap-2 font-bold text-xs uppercase tracking-wider">
-            <Plus className="h-4 w-4" />
-            {t('hodPortal.assignLoadBtn')}
-          </Button>
+  return (
+    <div className="space-y-5 w-full">
+
+      <div className="flex items-center justify-between gap-4 flex-wrap">
+        <div>
+          <h1 className="text-[22px] font-bold tracking-tight" style={{ color: "hsl(var(--foreground))" }}>{department?.name_tg ?? t('hodPortal.defaultDept')}</h1>
+          <p className="text-[13px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>{department?.faculty?.name_tg || t('hodPortal.defaultFaculty')}</p>
         </div>
+        <Button size="sm" onClick={() => setAssignDialog(true)} className="h-9 px-4 gap-1.5 text-[12.5px] rounded-xl">
+          <Plus className="h-3.5 w-3.5" />{t('hodPortal.assignLoadBtn')}
+        </Button>
       </div>
 
-      {/* ── Strategic Stats Grid ── */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {[
-          { label: t('hodPortal.statStaff'), value: teachers.length, icon: Users, color: "indigo", sub: t('hodPortal.statStaffSub'), delay: 0 },
-          { label: t('hodPortal.statFullTime'), value: teachers.filter((tr: any) => tr.is_full_time).length, icon: UserCheck, color: "emerald", sub: t('hodPortal.statFullTimeSub'), delay: 0.1 },
-          { label: t('hodPortal.statPartTime'), value: teachers.filter((tr: any) => !tr.is_full_time).length, icon: Activity, color: "violet", sub: t('hodPortal.statPartTimeSub'), delay: 0.2 },
-          { label: t('hodPortal.statScientific'), value: teachers.filter((tr: any) => tr.academic_degree === "phd" || tr.academic_degree === "professor").length, icon: GraduationCap, color: "rose", sub: t('hodPortal.statScientificSub'), delay: 0.3 },
+          { icon: Users, label: t('hodPortal.statStaff'), value: teachers.length, color: "hsl(258 76% 50%)", bg: "hsl(258 83% 58% / 0.12)" },
+          { icon: UserCheck, label: t('hodPortal.statFullTime'), value: fullTimeCount, color: "hsl(160 68% 30%)", bg: "hsl(160 70% 36% / 0.12)" },
+          { icon: Clock, label: t('hodPortal.statPartTime'), value: partTimeCount, color: "hsl(38 84% 38%)", bg: "hsl(38 92% 50% / 0.12)" },
+          { icon: GraduationCap, label: t('hodPortal.statScientific'), value: scientificCount, color: "hsl(217 80% 48%)", bg: "hsl(217 91% 60% / 0.12)" },
         ].map((s) => (
-          <motion.div
-            key={s.label}
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: s.delay, duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-            whileHover={{ y: -5, transition: { duration: 0.2 } }}
-            className="premium-card p-6 group cursor-default relative overflow-hidden border-none shadow-[0_20px_50px_-20px_rgba(0,0,0,0.1)] hover:shadow-[0_40px_80px_-30px_rgba(0,0,0,0.15)]"
-          >
-            {/* Glossy Overlay */}
-            <div className="absolute inset-0 bg-gradient-to-tr from-white/0 via-white/5 to-white/20 opacity-0 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none" />
-            
-            {/* Ghost Icon Background */}
-            <div className={cn(
-              "absolute -right-6 -bottom-6 p-4 opacity-[0.03] group-hover:opacity-[0.08] group-hover:scale-110 transition-all duration-1000",
-              s.color === "indigo" ? "text-indigo-600" :
-              s.color === "emerald" ? "text-emerald-500" :
-              s.color === "violet" ? "text-violet-500" :
-              "text-rose-500"
-            )}>
-               <s.icon className="h-32 w-32" />
+          <div key={s.label} className="flex items-center gap-3 p-4 rounded-2xl" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+            <div className="h-9 w-9 flex items-center justify-center rounded-xl flex-shrink-0" style={{ background: s.bg }}>
+              <s.icon style={{ width: 16, height: 16, color: s.color }} strokeWidth={2} />
             </div>
-
-            <div className="relative z-10">
-              <div className={cn(
-                "w-12 h-12 rounded-[18px] flex items-center justify-center text-white shadow-2xl mb-5 group-hover:rotate-6 transition-transform duration-500",
-                s.color === "indigo" ? "bg-gradient-to-br from-indigo-500 to-indigo-700 shadow-indigo-500/30" :
-                s.color === "emerald" ? "bg-gradient-to-br from-emerald-400 to-emerald-600 shadow-emerald-500/30" :
-                s.color === "violet" ? "bg-gradient-to-br from-violet-500 to-violet-700 shadow-violet-500/30" :
-                "bg-gradient-to-br from-rose-400 to-rose-600 shadow-rose-500/30"
-              )}>
-                <s.icon className="h-6 w-6" />
-              </div>
-
-              <div>
-                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 group-hover:text-slate-900 transition-colors duration-500">{s.label}</p>
-                <div className="flex items-baseline gap-2 mt-1">
-                  <span className="text-4xl font-black text-slate-900 tracking-tighter leading-none">{s.value}</span>
-                </div>
-                <p className="text-[10px] font-bold text-slate-400 mt-3 uppercase tracking-wider group-hover:text-slate-500 transition-colors">{s.sub}</p>
-              </div>
+            <div>
+              <p className="text-[20px] font-bold tabular-nums leading-none" style={{ color: "hsl(var(--foreground))" }}>{s.value}</p>
+              <p className="text-[11px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>{s.label}</p>
             </div>
-
-            {/* Bottom Progress Hint (Decorative) */}
-            <div className="absolute bottom-0 left-0 h-[2px] bg-slate-100 w-full">
-               <motion.div 
-                 initial={{ width: 0 }}
-                 animate={{ width: "100%" }}
-                 transition={{ delay: s.delay + 0.5, duration: 1.5 }}
-                 className={cn(
-                   "h-full",
-                   s.color === "indigo" ? "bg-indigo-600" :
-                   s.color === "emerald" ? "bg-emerald-500" :
-                   s.color === "violet" ? "bg-violet-500" :
-                   "bg-rose-500"
-                 )}
-               />
-            </div>
-          </motion.div>
+          </div>
         ))}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <div className="lg:col-span-2 space-y-8">
+      {missingCount > 0 && (
+        <div className="flex items-center gap-2.5 rounded-xl px-4 py-2.5" style={{ background: "hsl(0 78% 52% / 0.08)", border: "1px solid hsl(0 72% 44% / 0.25)" }}>
+          <AlertCircle className="h-4 w-4 flex-shrink-0" style={{ color: "hsl(0 72% 44%)" }} />
+          <p className="text-[12px] flex-1" style={{ color: "hsl(0 72% 44%)" }}>{t('hodPortal.alertText', { n: missingCount })}</p>
+          <Button variant="ghost" size="sm" className="h-7 text-[11.5px] font-semibold flex-shrink-0" style={{ color: "hsl(0 72% 44%)" }} onClick={() => navigate("/hod/syllabi")}>
+            {t('hodPortal.viewSyllabiBtn')}
+          </Button>
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div className="lg:col-span-2">
           <Tabs defaultValue="teachers" className="w-full">
-            <div className="flex items-center justify-between mb-6">
-              <TabsList className="bg-slate-100/50 p-1 rounded-2xl border border-slate-200/50 h-12">
-                <TabsTrigger value="teachers" className="rounded-xl px-6 font-bold text-xs data-[state=active]:bg-white data-[state=active]:shadow-md">
-                  {t('hodPortal.tabTeachers')}
-                </TabsTrigger>
-                <TabsTrigger value="groups" className="rounded-xl px-6 font-bold text-xs data-[state=active]:bg-white data-[state=active]:shadow-md">
-                  {t('hodPortal.tabGroups')}
-                </TabsTrigger>
-                <TabsTrigger value="loads" className="rounded-xl px-6 font-bold text-xs data-[state=active]:bg-white data-[state=active]:shadow-md">
-                  {t('hodPortal.tabLoads')}
-                </TabsTrigger>
-                <TabsTrigger value="syllabi" className="rounded-xl px-6 font-bold text-xs data-[state=active]:bg-white data-[state=active]:shadow-md gap-2">
-                  {t('hodPortal.tabSyllabi')}
-                  {pendingSyllabi.length > 0 && (
-                    <div className="w-5 h-5 rounded-full bg-rose-500 text-[10px] text-white flex items-center justify-center">
-                      {pendingSyllabi.length}
-                    </div>
-                  )}
-                </TabsTrigger>
-              </TabsList>
-            </div>
+            <TabsList className="h-auto p-1.5 gap-1 rounded-xl w-full flex flex-nowrap justify-start overflow-x-auto [&::-webkit-scrollbar]:hidden mb-3"
+              style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", scrollbarWidth: "none" }}>
+              <TabsTrigger value="teachers" className="rounded-lg px-4 py-2 text-[12.5px] font-semibold flex-shrink-0">{t('hodPortal.tabTeachers')}</TabsTrigger>
+              <TabsTrigger value="groups" className="rounded-lg px-4 py-2 text-[12.5px] font-semibold flex-shrink-0">{t('hodPortal.tabGroups')}</TabsTrigger>
+              <TabsTrigger value="loads" className="rounded-lg px-4 py-2 text-[12.5px] font-semibold flex-shrink-0">{t('hodPortal.tabLoads')}</TabsTrigger>
+              <TabsTrigger value="syllabi" className="rounded-lg px-4 py-2 text-[12.5px] font-semibold flex-shrink-0 gap-1.5">
+                {t('hodPortal.tabSyllabi')}
+                {pendingSyllabi.length > 0 && (
+                  <span className="h-4.5 min-w-[18px] px-1 rounded-full text-[9.5px] font-bold flex items-center justify-center" style={{ background: "hsl(0 78% 52% / 0.15)", color: "hsl(0 72% 44%)" }}>{pendingSyllabi.length}</span>
+                )}
+              </TabsTrigger>
+            </TabsList>
 
             <TabsContent value="teachers">
-              <PremiumCard className="p-0 overflow-hidden border-none shadow-2xl shadow-slate-200/40">
-                <Table>
-                  <TableHeader className="bg-slate-50/50">
-                    <TableRow className="hover:bg-transparent border-slate-100">
-                      <TableHead className="font-black text-[10px] uppercase tracking-widest py-5 px-6">{t('hodPortal.colTeacher')}</TableHead>
-                      <TableHead className="font-black text-[10px] uppercase tracking-widest py-5">{t('hodPortal.colPosition')}</TableHead>
-                      <TableHead className="font-black text-[10px] uppercase tracking-widest py-5">{t('hodPortal.colLoad')}</TableHead>
-                      <TableHead className="font-black text-[10px] uppercase tracking-widest py-5 text-right px-6">{t('hodPortal.colActions')}</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
+              <div className="rounded-2xl overflow-hidden" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+                {teachers.length === 0 ? (
+                  <EmptyRow icon={Users} text={t('hodPortal.defaultPosition')} />
+                ) : (
+                  <div className="divide-y" style={{ borderColor: "hsl(var(--border))" }}>
                     {teachers.map((tr: any) => {
                       const tLoads = loads.filter((l: any) => l.teacher_id === tr.user_id);
                       return (
-                        <TableRow
-                          key={tr.id}
-                          className="border-slate-50 hover:bg-slate-50/50 transition-colors cursor-pointer group"
-                          onClick={() => navigate(`/hod/teachers/${tr.user_id}`)}
-                        >
-                          <TableCell className="py-4 px-6">
-                            <div className="flex items-center gap-4">
-                              <Avatar className="h-12 w-12 rounded-[14px] border border-slate-200 shrink-0 shadow-sm group-hover:shadow-md group-hover:border-indigo-600/20 transition-all">
-                                {tr.profile?.avatar_url && <AvatarImage src={tr.profile.avatar_url} className="object-cover" />}
-                                <AvatarFallback className="bg-indigo-600/5 text-indigo-600 text-[10px] font-black uppercase">
-                                  {initials(tr.profile?.last_name, tr.profile?.first_name)}
-                                </AvatarFallback>
-                              </Avatar>
-                              <div>
-                                <p className="font-black text-slate-900 text-sm group-hover:text-indigo-600 transition-colors">{tr.profile?.last_name} {tr.profile?.first_name}</p>
-                                <p className="text-[10px] text-slate-400 font-bold mt-0.5">{tr.profile?.email}</p>
-                              </div>
-                            </div>
-                          </TableCell>
-                          <TableCell className="py-4">
-                             <SmartBadge variant="success" className="text-[9px] px-2.5 py-0.5 font-black uppercase tracking-widest">
-                                {tr.position || t('hodPortal.defaultPosition')}
-                             </SmartBadge>
-                          </TableCell>
-                          <TableCell className="py-4">
-                            <div className="inline-flex items-center justify-center h-6 px-3 rounded-lg font-black text-[10px] bg-slate-50 border border-slate-100 text-slate-600 uppercase tracking-widest">
-                              {t('hodPortal.subjectsCount', { n: tLoads.length })}
-                            </div>
-                          </TableCell>
-                          <TableCell className="py-4 text-right px-6">
-                            <div className="flex justify-end">
-                               <div className="w-9 h-9 rounded-xl bg-slate-50 flex items-center justify-center group-hover:bg-indigo-600 text-slate-300 group-hover:text-white transition-all shadow-sm border border-slate-100/50 group-hover:border-transparent">
-                                  <ArrowUpRight className="h-4 w-4" />
-                               </div>
-                            </div>
-                          </TableCell>
-                        </TableRow>
+                        <div key={tr.user_id} onClick={() => navigate(`/hod/teachers/${tr.user_id}`)}
+                          className="group flex items-center gap-3.5 px-4 py-3.5 transition-colors cursor-pointer"
+                          style={{ borderColor: "hsl(var(--border))" }}
+                          onMouseEnter={(e) => { e.currentTarget.style.background = "hsl(var(--accent)/0.4)"; }}
+                          onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}>
+                          <div className="h-10 w-10 rounded-xl overflow-hidden flex items-center justify-center font-bold text-[12px] flex-shrink-0" style={{ background: "hsl(258 83% 58% / 0.12)", color: "hsl(258 76% 50%)" }}>
+                            {tr.profile?.avatar_url ? <img src={tr.profile.avatar_url} className="h-full w-full object-cover" alt="" /> : <span>{(tr.profile?.first_name?.[0] ?? "")}{(tr.profile?.last_name?.[0] ?? "")}</span>}
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <p className="text-[13.5px] font-semibold truncate" style={{ color: "hsl(var(--foreground))" }}>{tr.profile?.last_name} {tr.profile?.first_name}</p>
+                            <p className="text-[11px] truncate" style={{ color: "hsl(var(--muted-foreground))" }}>{tr.profile?.email}</p>
+                          </div>
+                          <span className="text-[10px] font-bold uppercase tracking-wide px-2 py-1 rounded-lg flex-shrink-0" style={{ background: "hsl(160 70% 36% / 0.12)", color: "hsl(160 68% 30%)" }}>
+                            {tr.position || t('hodPortal.defaultPosition')}
+                          </span>
+                          <span className="text-[10.5px] font-semibold px-2 py-1 rounded-lg flex-shrink-0 hidden sm:inline-block" style={{ background: "hsl(var(--muted))", color: "hsl(var(--muted-foreground))" }}>
+                            {t('hodPortal.subjectsCount', { n: tLoads.length })}
+                          </span>
+                          <ArrowUpRight className="h-4 w-4 flex-shrink-0 transition-transform group-hover:translate-x-0.5" style={{ color: "hsl(var(--muted-foreground))" }} />
+                        </div>
                       );
                     })}
-                  </TableBody>
-                </Table>
-              </PremiumCard>
+                  </div>
+                )}
+              </div>
             </TabsContent>
 
             <TabsContent value="groups">
-               <PremiumCard className="p-0 overflow-hidden border-none shadow-2xl shadow-slate-200/40">
-                  <Table>
-                     <TableHeader className="bg-slate-50/50">
-                        <TableRow className="hover:bg-transparent border-slate-100">
-                           <TableHead className="font-black text-[10px] uppercase tracking-widest py-5 px-6">{t('hodPortal.colGroup')}</TableHead>
-                           <TableHead className="font-black text-[10px] uppercase tracking-widest py-5">{t('hodPortal.colCourse')}</TableHead>
-                           <TableHead className="font-black text-[10px] uppercase tracking-widest py-5">{t('hodPortal.colDeptSubjects')}</TableHead>
-                           <TableHead className="font-black text-[10px] uppercase tracking-widest py-5 text-right px-6">{t('hodPortal.colActions')}</TableHead>
-                        </TableRow>
-                     </TableHeader>
-                     <TableBody>
-                        {groups.map((g: any) => {
-                           const groupLoads = loads.filter((l: any) => l.group_id === g.id);
-                           return (
-                              <TableRow 
-                                 key={g.id} 
-                                 className="border-slate-50 hover:bg-slate-50/50 transition-colors cursor-pointer group"
-                                 onClick={() => { setSelectedGroupId(g.id); setSheetOpen(true); }}
-                              >
-                                 <TableCell className="py-4 px-6">
-                                    <div className="flex items-center gap-3">
-                                       <div className="w-10 h-10 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center font-black text-xs group-hover:bg-violet-600 group-hover:text-white transition-all">
-                                          {g.name?.slice(0, 2)}
-                                       </div>
-                                       <p className="font-bold text-slate-900 text-sm group-hover:text-violet-600 transition-colors">{g.name}</p>
-                                    </div>
-                                 </TableCell>
-                                 <TableCell className="py-4 font-bold text-slate-600 text-xs">{t('hodPortal.courseLabel', { n: g.course })}</TableCell>
-                                 <TableCell className="py-4">
-                                    <div className="flex flex-wrap gap-1">
-                                       {groupLoads.map((l: any) => (
-                                          <Badge key={l.id} variant="outline" className="text-[9px] font-bold border-slate-100 text-slate-400">
-                                             {l.subject?.name_tg}
-                                          </Badge>
-                                       ))}
-                                       {groupLoads.length === 0 && <span className="text-[10px] text-slate-300 italic font-medium">{t('hodPortal.noLoads')}</span>}
-                                    </div>
-                                 </TableCell>
-                                 <TableCell className="py-4 text-right px-6">
-                                    <div className="flex justify-end">
-                                       <div className="w-8 h-8 rounded-lg bg-slate-50 flex items-center justify-center group-hover:bg-violet-50 transition-colors">
-                                          <ArrowUpRight className="h-4 w-4 text-slate-300 group-hover:text-violet-600 transition-all" />
-                                       </div>
-                                    </div>
-                                 </TableCell>
-                              </TableRow>
-                           );
-                        })}
-                     </TableBody>
-                  </Table>
-               </PremiumCard>
+              <div className="rounded-2xl overflow-hidden" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+                {groups.length === 0 ? (
+                  <EmptyRow icon={Users} text="—" />
+                ) : (
+                  <div className="divide-y" style={{ borderColor: "hsl(var(--border))" }}>
+                    {groups.map((g: any) => {
+                      const groupLoads = loads.filter((l: any) => l.group_id === g.id);
+                      return (
+                        <div key={g.id} onClick={() => { setSelectedGroupId(g.id); setSheetOpen(true); }}
+                          className="group flex items-start gap-3.5 px-4 py-3.5 cursor-pointer transition-colors"
+                          onMouseEnter={(e) => { e.currentTarget.style.background = "hsl(var(--accent)/0.4)"; }}
+                          onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}>
+                          <div className="h-10 w-10 rounded-xl flex items-center justify-center font-bold text-[12px] flex-shrink-0" style={{ background: "hsl(258 83% 58% / 0.12)", color: "hsl(258 76% 50%)" }}>
+                            {g.name?.slice(0, 2)}
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <p className="text-[13.5px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>{g.name}</p>
+                            <div className="flex flex-wrap gap-1 mt-1">
+                              {groupLoads.length === 0 ? (
+                                <span className="text-[10.5px] italic" style={{ color: "hsl(var(--muted-foreground))" }}>{t('hodPortal.noLoads')}</span>
+                              ) : groupLoads.map((l: any) => (
+                                <span key={l.id} className="text-[9.5px] font-semibold px-1.5 py-0.5 rounded-md" style={{ background: "hsl(var(--muted))", color: "hsl(var(--muted-foreground))" }}>{l.subject?.name_tg}</span>
+                              ))}
+                            </div>
+                          </div>
+                          <ArrowUpRight className="h-4 w-4 flex-shrink-0 mt-1 transition-transform group-hover:translate-x-0.5" style={{ color: "hsl(var(--muted-foreground))" }} />
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
             </TabsContent>
 
             <TabsContent value="loads">
-               <PremiumCard className="p-0 overflow-hidden border-none shadow-2xl shadow-slate-200/40">
-                  <Table>
-                    <TableHeader className="bg-slate-50/50">
-                      <TableRow className="hover:bg-transparent border-slate-100">
-                        <TableHead className="font-black text-[10px] uppercase tracking-widest py-5 px-6">{t('hodPortal.colSubjectGroup')}</TableHead>
-                        <TableHead className="font-black text-[10px] uppercase tracking-widest py-5">{t('hodPortal.colTeacher')}</TableHead>
-                        <TableHead className="font-black text-[10px] uppercase tracking-widest py-5">{t('hodPortal.colHours')}</TableHead>
-                        <TableHead className="font-black text-[10px] uppercase tracking-widest py-5 text-right px-6">{t('hodPortal.colActions')}</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {loads.map((l: any) => (
-                        <TableRow key={l.id} className="border-slate-50 hover:bg-slate-50/50 transition-colors">
-                          <TableCell className="py-4 px-6">
-                            <p className="font-bold text-slate-900 text-sm">{l.subject?.name_tg}</p>
-                            <p className="text-[10px] text-indigo-500 font-black uppercase tracking-widest">{l.group?.name}</p>
-                          </TableCell>
-                          <TableCell className="py-4 font-bold text-slate-600 text-xs">
-                            {l.teacher?.last_name} {l.teacher?.first_name}
-                          </TableCell>
-                          <TableCell className="py-4">
-                            <div className="flex items-center gap-1.5 font-black text-slate-900 text-xs">
-                              <Clock className="h-3.5 w-3.5 text-slate-400" />
-                              {l.hours_per_week}
-                            </div>
-                          </TableCell>
-                          <TableCell className="py-4 text-right px-6">
-                            <Button variant="ghost" size="icon" onClick={() => removeLoad.mutate(l.id)} className="text-rose-500 hover:bg-rose-50 rounded-xl h-8 w-8">
-                              <XCircle className="h-4 w-4" />
-                            </Button>
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-               </PremiumCard>
+              <div className="rounded-2xl overflow-hidden" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+                {loads.length === 0 ? (
+                  <EmptyRow icon={BookOpen} text={t('hodPortal.noLoads')} />
+                ) : (
+                  <div className="divide-y" style={{ borderColor: "hsl(var(--border))" }}>
+                    {loads.map((l: any) => (
+                      <div key={l.id} className="flex items-center gap-3.5 px-4 py-3.5">
+                        <div className="min-w-0 flex-1">
+                          <p className="text-[13.5px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>{l.subject?.name_tg}</p>
+                          <p className="text-[11px] font-semibold" style={{ color: "hsl(258 76% 50%)" }}>{l.group?.name}</p>
+                        </div>
+                        <p className="text-[12px] flex-shrink-0" style={{ color: "hsl(var(--muted-foreground))" }}>{l.teacher?.last_name} {l.teacher?.first_name}</p>
+                        <span className="flex items-center gap-1 text-[11px] font-bold flex-shrink-0" style={{ color: "hsl(var(--foreground))" }}>
+                          <Clock className="h-3 w-3" style={{ color: "hsl(var(--muted-foreground))" }} />{l.hours_per_week}
+                        </span>
+                        <Button variant="ghost" size="icon" onClick={() => removeLoad.mutate(l.id)} className="h-8 w-8 rounded-lg flex-shrink-0 hover:text-rose-600">
+                          <XCircle className="h-3.5 w-3.5" />
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
             </TabsContent>
 
             <TabsContent value="syllabi">
-               <PremiumCard className="p-0 overflow-hidden border-none shadow-2xl shadow-slate-200/40">
-                  <Table>
-                    <TableHeader className="bg-slate-50/50">
-                      <TableRow className="hover:bg-transparent border-slate-100">
-                        <TableHead className="font-black text-[10px] uppercase tracking-widest py-5 px-6">{t('hodPortal.colSyllabus')}</TableHead>
-                        <TableHead className="font-black text-[10px] uppercase tracking-widest py-5">{t('hodPortal.colTeacher')}</TableHead>
-                        <TableHead className="font-black text-[10px] uppercase tracking-widest py-5 text-right px-6">{t('hodPortal.colActions')}</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {pendingSyllabi.map((s: any) => (
-                        <TableRow key={s.id} className="border-slate-50 hover:bg-slate-50/50 transition-colors">
-                          <TableCell className="py-4 px-6">
-                            <p className="font-bold text-slate-900 text-sm">{s.title || s.subject?.name_tg}</p>
-                            <p className="text-[10px] text-slate-400 font-medium">{s.semester?.academic_year?.name}</p>
-                          </TableCell>
-                          <TableCell className="py-4 font-bold text-slate-600 text-xs">
-                            {s.teacher?.last_name} {s.teacher?.first_name}
-                          </TableCell>
-                          <TableCell className="py-4 text-right px-6">
-                            <div className="flex justify-end gap-2">
-                              <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 rounded-xl font-bold gap-2 text-[10px] h-8 px-4" onClick={() => reviewSyllabus.mutate({ id: s.id, status: "approved" })}>
-                                <CheckCircle className="h-3.5 w-3.5" /> {t('hodPortal.approveBtn')}
-                              </Button>
-                              <Button size="sm" variant="outline" className="text-rose-500 border-rose-100 hover:bg-rose-50 rounded-xl font-bold text-[10px] h-8 px-4" onClick={() => reviewSyllabus.mutate({ id: s.id, status: "rejected" })}>
-                                <XCircle className="h-3.5 w-3.5" /> {t('hodPortal.rejectBtn')}
-                              </Button>
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-               </PremiumCard>
+              <div className="rounded-2xl overflow-hidden" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+                {pendingSyllabi.length === 0 ? (
+                  <EmptyRow icon={CheckCircle} text="—" />
+                ) : (
+                  <div className="divide-y" style={{ borderColor: "hsl(var(--border))" }}>
+                    {pendingSyllabi.map((s: any) => (
+                      <div key={s.id} className="flex items-center gap-3.5 px-4 py-3.5">
+                        <div className="min-w-0 flex-1">
+                          <p className="text-[13.5px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>{s.title || s.subject?.name_tg}</p>
+                          <p className="text-[11px]" style={{ color: "hsl(var(--muted-foreground))" }}>{s.teacher?.last_name} {s.teacher?.first_name} · {s.semester?.academic_year?.name}</p>
+                        </div>
+                        <div className="flex gap-1.5 flex-shrink-0">
+                          <Button size="sm" className="h-8 px-3 rounded-lg text-[11px] gap-1" onClick={() => reviewSyllabus.mutate({ id: s.id, status: "approved" })}>
+                            <CheckCircle className="h-3 w-3" />{t('hodPortal.approveBtn')}
+                          </Button>
+                          <Button size="sm" variant="outline" className="h-8 px-3 rounded-lg text-[11px] gap-1 hover:text-rose-600" onClick={() => reviewSyllabus.mutate({ id: s.id, status: "rejected" })}>
+                            <XCircle className="h-3 w-3" />{t('hodPortal.rejectBtn')}
+                          </Button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
             </TabsContent>
           </Tabs>
         </div>
 
-        {/* ── Side Actions ── */}
-        <div className="space-y-6">
-          <PremiumCard className="bg-slate-900 text-white border-none shadow-2xl relative overflow-hidden group">
-             <div className="absolute top-0 right-0 w-32 h-32 bg-indigo-500/10 rounded-full blur-3xl group-hover:bg-indigo-500/20 transition-colors duration-1000" />
-             <div className="relative z-10">
-               <h3 className="text-lg font-black mb-6 flex items-center gap-2">
-                 <Zap className="h-5 w-5 text-indigo-400" />
-                 {t('hodPortal.sideTitle')}
-               </h3>
-               <div className="space-y-3">
-                 <QuickAction
-                   label={t('hodPortal.quickSchedule')}
-                   icon={Calendar}
-                   onClick={() => navigate("/hod/schedule")}
-                 />
-                 <QuickAction
-                   label={t('hodPortal.quickTeachers')}
-                   icon={Clock}
-                   onClick={() => navigate("/hod/teachers")}
-                 />
-                 <QuickAction
-                   label={t('hodPortal.quickJournals')}
-                   icon={BookOpen}
-                   onClick={() => navigate("/hod/journals")}
-                 />
-                 <QuickAction
-                   label={t('hodPortal.quickLoads')}
-                   icon={ArrowUpRight}
-                   onClick={() => navigate("/hod/loads")}
-                 />
-               </div>
-             </div>
-          </PremiumCard>
+        {/* ── Side panel ── */}
+        <div className="space-y-3">
+          <div className="rounded-2xl p-4" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+            <p className="text-[11px] font-semibold uppercase tracking-widest mb-3" style={{ color: "hsl(var(--muted-foreground))" }}>{t('hodPortal.sideTitle')}</p>
+            <div className="space-y-1.5">
+              <QuickAction label={t('hodPortal.quickSchedule')} icon={Calendar} onClick={() => navigate("/hod/schedule")} />
+              <QuickAction label={t('hodPortal.quickTeachers')} icon={Users} onClick={() => navigate("/hod/teachers")} />
+              <QuickAction label={t('hodPortal.quickJournals')} icon={BookOpen} onClick={() => navigate("/hod/journals")} />
+              <QuickAction label={t('hodPortal.quickLoads')} icon={ArrowUpRight} onClick={() => navigate("/hod/loads")} />
+            </div>
+          </div>
 
-          {missingCount > 0 && (
-            <PremiumCard className="border-rose-100 bg-rose-50/30 shadow-none">
-              <div className="flex items-center gap-3 text-rose-600 mb-4">
-                <AlertCircle className="h-5 w-5" />
-                <h3 className="font-black uppercase tracking-[0.2em] text-[10px]">{t('hodPortal.alertTitle')}</h3>
+          {typeof deptAttendance === "number" && (
+            <div className="rounded-2xl p-4" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+              <p className="text-[11px] font-semibold uppercase tracking-widest mb-2" style={{ color: "hsl(var(--muted-foreground))" }}>Давомоти кафедра</p>
+              <div className="flex items-baseline gap-2">
+                <span className="text-[24px] font-bold tabular-nums" style={{ color: deptAttendance >= 75 ? "hsl(160 68% 30%)" : "hsl(0 72% 44%)" }}>{deptAttendance}%</span>
               </div>
-              <p className="text-xs font-bold text-slate-600 leading-relaxed">
-                {t('hodPortal.alertText', { n: missingCount })}
-              </p>
-              <Button variant="link" onClick={() => navigate("/hod/syllabi")} className="text-rose-600 font-black p-0 h-auto mt-4 text-[10px] uppercase tracking-widest hover:no-underline flex items-center gap-1 group">
-                {t('hodPortal.viewSyllabiBtn')} <ChevronRight className="h-3 w-3 group-hover:translate-x-1 transition-transform" />
-              </Button>
-            </PremiumCard>
+              <div className="h-1.5 rounded-full overflow-hidden mt-2" style={{ background: "hsl(var(--muted))" }}>
+                <div className="h-full rounded-full" style={{ width: `${deptAttendance}%`, background: deptAttendance >= 75 ? "hsl(160 84% 39%)" : "hsl(0 84% 60%)" }} />
+              </div>
+            </div>
           )}
-
-          <PremiumCard className="bg-gradient-to-br from-indigo-600 to-violet-700 text-white border-none p-6 shadow-xl relative overflow-hidden">
-             <div className="absolute -top-10 -left-10 w-40 h-40 bg-white/10 rounded-full blur-3xl" />
-             <h4 className="text-sm font-black uppercase tracking-widest opacity-60 mb-2">{t('hodPortal.planLabel')}</h4>
-             <p className="text-xl font-bold mb-6 leading-tight">{t('hodPortal.planText')}</p>
-             <Button className="w-full bg-white text-indigo-600 hover:bg-white/90 rounded-xl font-bold text-xs h-10 shadow-lg shadow-black/10">
-               {t('hodPortal.planStartBtn')}
-             </Button>
-          </PremiumCard>
         </div>
       </div>
 
       {/* Assign load dialog */}
       <Dialog open={assignDialog} onOpenChange={setAssignDialog}>
-        <DialogContent className="max-w-lg rounded-[30px] border-none shadow-2xl p-0 overflow-hidden">
-          <div className="p-8 bg-slate-50/50 border-b border-slate-100">
-            <DialogHeader>
-              <DialogTitle className="text-2xl font-black text-slate-900">{t('hodPortal.dialogTitle')}</DialogTitle>
-              <p className="text-sm font-medium text-slate-500">{t('hodPortal.dialogSubtitle')}</p>
-            </DialogHeader>
-          </div>
-          <div className="p-8 space-y-5">
-            <div className="space-y-2">
-              <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">{t('hodPortal.labelTeacher')}</Label>
+        <DialogContent className="max-w-lg rounded-2xl p-0 overflow-hidden">
+          <DialogHeader className="px-6 pt-6 pb-5" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
+            <div className="flex items-center gap-3">
+              <div className="h-10 w-10 flex items-center justify-center rounded-xl" style={{ background: "hsl(258 83% 58% / 0.12)" }}>
+                <Plus className="h-5 w-5" style={{ color: "hsl(258 76% 50%)" }} />
+              </div>
+              <DialogTitle className="text-[15px] font-bold">{t('hodPortal.dialogTitle')}</DialogTitle>
+            </div>
+          </DialogHeader>
+          <div className="p-6 space-y-4">
+            <div className="space-y-1.5">
+              <Label className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>{t('hodPortal.labelTeacher')}</Label>
               <Select value={form.teacher_id} onValueChange={v => setForm(p => ({ ...p, teacher_id: v }))}>
-                <SelectTrigger className="h-12 rounded-xl border-slate-200 bg-white font-bold text-sm">
-                  <SelectValue placeholder={t('hodPortal.selectPlaceholder')} />
-                </SelectTrigger>
-                <SelectContent className="rounded-xl shadow-2xl">
+                <SelectTrigger className="h-10 rounded-xl text-[13px]"><SelectValue placeholder={t('hodPortal.selectPlaceholder')} /></SelectTrigger>
+                <SelectContent>
                   {(teachers as any[]).map(tr => <SelectItem key={tr.user_id} value={tr.user_id}>{tr.profile?.last_name} {tr.profile?.first_name}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
-            <div className="space-y-2">
-              <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">{t('hodPortal.labelSubject')}</Label>
+            <div className="space-y-1.5">
+              <Label className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>{t('hodPortal.labelSubject')}</Label>
               <Select value={form.subject_id} onValueChange={v => setForm(p => ({ ...p, subject_id: v }))}>
-                <SelectTrigger className="h-12 rounded-xl border-slate-200 bg-white font-bold text-sm">
-                  <SelectValue placeholder={t('hodPortal.selectPlaceholder')} />
-                </SelectTrigger>
-                <SelectContent className="rounded-xl shadow-2xl">
+                <SelectTrigger className="h-10 rounded-xl text-[13px]"><SelectValue placeholder={t('hodPortal.selectPlaceholder')} /></SelectTrigger>
+                <SelectContent>
                   {(subjects as any[]).map(s => <SelectItem key={s.id} value={s.id}>{s.name_tg}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
             <div className="grid grid-cols-2 gap-4">
-               <div className="space-y-2">
-                 <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">{t('hodPortal.labelGroup')}</Label>
-                 <Select value={form.group_id} onValueChange={v => setForm(p => ({ ...p, group_id: v }))}>
-                   <SelectTrigger className="h-12 rounded-xl border-slate-200 bg-white font-bold text-sm">
-                     <SelectValue placeholder={t('hodPortal.selectShort')} />
-                   </SelectTrigger>
-                   <SelectContent className="rounded-xl shadow-2xl">
-                     {(groups as any[]).map(g => <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>)}
-                   </SelectContent>
-                 </Select>
-               </div>
-               <div className="space-y-2">
-                 <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">{t('hodPortal.labelHoursPerWeek')}</Label>
-                 <Input type="number" className="h-12 rounded-xl border-slate-200 bg-white font-bold text-sm" value={form.hours_per_week} onChange={e => setForm(p => ({ ...p, hours_per_week: e.target.value }))} />
-               </div>
+              <div className="space-y-1.5">
+                <Label className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>{t('hodPortal.labelGroup')}</Label>
+                <Select value={form.group_id} onValueChange={v => setForm(p => ({ ...p, group_id: v }))}>
+                  <SelectTrigger className="h-10 rounded-xl text-[13px]"><SelectValue placeholder={t('hodPortal.selectShort')} /></SelectTrigger>
+                  <SelectContent>
+                    {(groups as any[]).map(g => <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>{t('hodPortal.labelHoursPerWeek')}</Label>
+                <Input type="number" className="h-10 rounded-xl text-[13px]" value={form.hours_per_week} onChange={e => setForm(p => ({ ...p, hours_per_week: e.target.value }))} />
+              </div>
             </div>
-            <div className="space-y-2">
-              <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">{t('hodPortal.labelSemester')}</Label>
+            <div className="space-y-1.5">
+              <Label className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>{t('hodPortal.labelSemester')}</Label>
               <Select value={form.semester_id} onValueChange={v => setForm(p => ({ ...p, semester_id: v }))}>
-                <SelectTrigger className="h-12 rounded-xl border-slate-200 bg-white font-bold text-sm">
-                  <SelectValue placeholder={t('hodPortal.selectSemester')} />
-                </SelectTrigger>
-                <SelectContent className="rounded-xl shadow-2xl">
+                <SelectTrigger className="h-10 rounded-xl text-[13px]"><SelectValue placeholder={t('hodPortal.selectSemester')} /></SelectTrigger>
+                <SelectContent>
                   {(semesters as any[]).map(s => <SelectItem key={s.id} value={s.id}>{s.academic_year?.name} — {s.type}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
           </div>
-          <div className="p-8 bg-slate-50/50 border-t border-slate-100 flex items-center justify-end gap-3">
-            <Button variant="ghost" className="rounded-xl font-bold text-xs px-6" onClick={() => setAssignDialog(false)}>{t('hodPortal.cancelBtn')}</Button>
-            <Button onClick={() => {
-              if (!form.teacher_id || !form.subject_id || !form.group_id || !form.semester_id) return;
-              assignLoad.mutate();
-            }} disabled={assignLoad.isPending} className="bg-indigo-600 hover:bg-indigo-700 rounded-xl px-8 font-black text-xs h-11 border-none shadow-lg shadow-indigo-500/20">{t('hodPortal.assignBtn')}</Button>
-          </div>
+          <DialogFooter className="px-6 pb-6 gap-2" style={{ borderTop: "1px solid hsl(var(--border))", paddingTop: "1.25rem" }}>
+            <Button variant="ghost" onClick={() => setAssignDialog(false)} className="rounded-xl text-[13px]">{t('hodPortal.cancelBtn')}</Button>
+            <Button
+              onClick={() => {
+                if (!form.teacher_id || !form.subject_id || !form.group_id || !form.semester_id) return;
+                assignLoad.mutate();
+              }}
+              disabled={assignLoad.isPending}
+              className="flex-1 rounded-xl text-[13px]"
+            >
+              {t('hodPortal.assignBtn')}
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      {/* ── Group Details Sheet ───────────────────────────── */}
+      {/* ── Group Details Sheet ── */}
       <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
-        <SheetContent className="sm:max-w-xl p-0 border-none bg-slate-50/50 backdrop-blur-3xl overflow-hidden">
-          <div className="h-full flex flex-col">
-            <div className="p-10 bg-white border-b border-slate-100 shadow-sm relative">
-               <div className="absolute top-0 right-0 w-64 h-64 bg-violet-500/5 rounded-full blur-3xl -mr-32 -mt-32" />
-               <div className="relative z-10">
-                  <div className="flex items-center gap-4 mb-4">
-                     <div className="w-12 h-12 rounded-2xl bg-violet-600 text-white flex items-center justify-center shadow-xl shadow-violet-500/20">
-                        <Users className="h-6 w-6" />
-                     </div>
-                     <div>
-                        <SheetTitle className="text-3xl font-black text-slate-900 leading-none">
-                           {groups.find(g => g.id === selectedGroupId)?.name}
-                        </SheetTitle>
-                        <SheetDescription className="text-slate-400 font-bold mt-1 uppercase tracking-widest text-[10px]">
-                           {t('hodPortal.sheetStudentsTitle')}
-                        </SheetDescription>
-                     </div>
+        <SheetContent side="right" className="w-full sm:max-w-[40vw] p-0 flex flex-col gap-0">
+          <SheetHeader className="px-6 pt-6 pb-5 flex-shrink-0" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
+            <div className="flex items-center gap-3">
+              <div className="h-10 w-10 flex items-center justify-center rounded-xl flex-shrink-0" style={{ background: "hsl(258 83% 58% / 0.12)" }}>
+                <Users className="h-5 w-5" style={{ color: "hsl(258 76% 50%)" }} />
+              </div>
+              <div className="min-w-0 text-left">
+                <SheetTitle className="text-[16px] font-bold text-left">{groups.find(g => g.id === selectedGroupId)?.name}</SheetTitle>
+                <p className="text-[11px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>{t('hodPortal.sheetStudentsTitle')}</p>
+              </div>
+            </div>
+          </SheetHeader>
+          <div className="flex-1 overflow-y-auto px-6 py-5 space-y-2">
+            {studentsLoading ? (
+              Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-16 rounded-xl" />)
+            ) : groupStudents.length === 0 ? (
+              <div className="py-16 flex flex-col items-center gap-3">
+                <Users className="h-8 w-8" style={{ color: "hsl(var(--muted-foreground))" }} />
+                <p className="text-[13px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>{t('hodPortal.noStudents')}</p>
+              </div>
+            ) : (
+              groupStudents.map((s: any) => (
+                <div key={s.id} onClick={() => navigate(`/shared/students/${s.id}`)}
+                  className="flex items-center gap-3 p-3 rounded-xl cursor-pointer transition-colors"
+                  style={{ background: "hsl(var(--muted)/0.5)" }}
+                  onMouseEnter={(e) => { e.currentTarget.style.background = "hsl(var(--accent)/0.6)"; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.background = "hsl(var(--muted)/0.5)"; }}>
+                  <div className="h-10 w-10 rounded-xl overflow-hidden flex items-center justify-center font-bold text-[12px] flex-shrink-0" style={{ background: "hsl(var(--card))", color: "hsl(var(--muted-foreground))" }}>
+                    {s.profile?.avatar_url ? <img src={s.profile.avatar_url} className="h-full w-full object-cover" alt="" /> : <span>{s.profile?.last_name?.[0]}{s.profile?.first_name?.[0]}</span>}
                   </div>
-               </div>
-            </div>
-
-            <div className="flex-1 overflow-y-auto p-10">
-               <div className="space-y-4">
-                  {studentsLoading ? (
-                     Array.from({ length: 6 }).map((_, i) => (
-                        <div key={i} className="bg-white p-6 rounded-3xl flex items-center gap-4">
-                           <Skeleton className="h-12 w-12 rounded-2xl" />
-                           <div className="space-y-2">
-                              <Skeleton className="h-4 w-32" />
-                              <Skeleton className="h-3 w-24" />
-                           </div>
-                        </div>
-                     ))
-                  ) : groupStudents.length === 0 ? (
-                     <div className="text-center py-20 bg-white rounded-[40px] border-2 border-dashed border-slate-100">
-                        <Users className="h-12 w-12 text-slate-200 mx-auto mb-4" />
-                        <p className="text-slate-400 font-bold">{t('hodPortal.noStudents')}</p>
-                     </div>
-                  ) : (
-                     groupStudents.map((s: any) => (
-                        <div 
-                           key={s.id} 
-                           onClick={() => navigate(`/shared/students/${s.id}`)}
-                           className="bg-white p-6 rounded-[32px] flex items-center justify-between group cursor-pointer hover:shadow-xl hover:shadow-indigo-500/5 transition-all border border-transparent hover:border-indigo-500/10"
-                        >
-                           <div className="flex items-center gap-5">
-                              <div className="w-14 h-14 rounded-2xl bg-slate-50 flex items-center justify-center font-black text-slate-400 border border-slate-100 group-hover:bg-indigo-50 group-hover:text-indigo-600 group-hover:border-indigo-100 transition-all overflow-hidden relative">
-                                 {s.profile?.avatar_url ? (
-                                    <img src={s.profile.avatar_url} className="w-full h-full object-cover" />
-                                 ) : (
-                                    <span>{s.profile?.last_name?.[0]}{s.profile?.first_name?.[0]}</span>
-                                 )}
-                              </div>
-                              <div>
-                                 <p className="font-black text-slate-900 group-hover:text-indigo-600 transition-colors leading-tight">
-                                    {s.profile?.last_name} {s.profile?.first_name}
-                                 </p>
-                                 <p className="text-xs font-bold text-slate-400 mt-1">{s.profile?.email}</p>
-                              </div>
-                           </div>
-                           <div className="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center group-hover:bg-indigo-500 group-hover:text-white transition-all">
-                              <ArrowUpRight className="h-5 w-5" />
-                           </div>
-                        </div>
-                     ))
-                  )}
-               </div>
-            </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[13px] font-semibold truncate" style={{ color: "hsl(var(--foreground))" }}>{s.profile?.last_name} {s.profile?.first_name}</p>
+                    <p className="text-[11px] truncate" style={{ color: "hsl(var(--muted-foreground))" }}>{s.profile?.email}</p>
+                  </div>
+                  <ArrowUpRight className="h-4 w-4 flex-shrink-0" style={{ color: "hsl(var(--muted-foreground))" }} />
+                </div>
+              ))
+            )}
           </div>
         </SheetContent>
       </Sheet>
-      </div>
     </div>
   );
 }
 
-function QuickAction({ label, icon: Icon, onClick }: any) {
+function EmptyRow({ icon: Icon, text }: { icon: React.ElementType; text: string }) {
   return (
-    <button 
-      onClick={onClick}
-      className="w-full flex items-center justify-between p-4 rounded-2xl bg-white/5 hover:bg-white/10 transition-all border border-white/5 group"
-    >
-      <div className="flex items-center gap-3">
-        <div className="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center group-hover:bg-indigo-500/20 transition-colors shadow-inner">
-          <Icon className="h-5 w-5 text-indigo-400" />
-        </div>
-        <span className="text-xs font-bold text-indigo-100/80 group-hover:text-white transition-colors">{label}</span>
+    <div className="py-16 flex flex-col items-center gap-3">
+      <Icon className="h-8 w-8" style={{ color: "hsl(var(--muted-foreground))" }} />
+      <p className="text-[13px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>{text}</p>
+    </div>
+  );
+}
+
+function QuickAction({ label, icon: Icon, onClick }: { label: string; icon: React.ElementType; onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick}
+      className="w-full flex items-center justify-between p-3 rounded-xl transition-colors"
+      style={{ background: "hsl(var(--muted)/0.5)" }}
+      onMouseEnter={(e) => { e.currentTarget.style.background = "hsl(var(--accent)/0.6)"; }}
+      onMouseLeave={(e) => { e.currentTarget.style.background = "hsl(var(--muted)/0.5)"; }}>
+      <div className="flex items-center gap-2.5">
+        <Icon className="h-4 w-4" style={{ color: "hsl(258 76% 50%)" }} />
+        <span className="text-[12.5px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>{label}</span>
       </div>
-      <ChevronRight className="h-4 w-4 text-white/10 group-hover:text-white transition-all group-hover:translate-x-1" />
+      <ArrowUpRight className="h-3.5 w-3.5" style={{ color: "hsl(var(--muted-foreground))" }} />
     </button>
   );
 }

@@ -2,19 +2,15 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTranslation } from "react-i18next";
-import { SmartBadge } from "@/components/smart";
 import { BookOpen, Edit, Plus, Trash2, Search, Loader2, X, Info, GraduationCap, Layers } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogFooter, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { PremiumCard } from "@/components/ui/PremiumCard";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Skeleton } from "@/components/ui/skeleton";
-import { motion } from "framer-motion";
-import { cn } from "@/lib/utils";
 
 export default function HodSubjectsPage() {
   const { t } = useTranslation();
@@ -137,261 +133,207 @@ export default function HodSubjectsPage() {
   const totalCredits = subjects.reduce((a: number, s: any) => a + getCredits(s), 0);
 
   return (
-    <div className="premium-page animate-in fade-in slide-in-from-bottom-4 duration-700">
-      <div className="premium-page-narrow space-y-8 pb-20">
+    <div className="space-y-5 w-full">
 
-        {/* ── Header ── */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-2">
-            <div className="premium-eyebrow">
-              <BookOpen className="h-3 w-3 mr-1" />
-              {t('hodSubjectsPage.eyebrow')}
-            </div>
-            <h1 className="premium-h1">{t('hodSubjectsPage.title')}</h1>
-            <p className="premium-subtitle">{t('hodSubjectsPage.subtitle')}</p>
-          </div>
+      {/* ── Header ── */}
+      <div className="flex items-center justify-between gap-4 flex-wrap">
+        <div>
+          <h1 className="text-[22px] font-bold tracking-tight" style={{ color: "hsl(var(--foreground))" }}>{t('hodSubjectsPage.title')}</h1>
+          <p className="text-[13px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>{t('hodSubjectsPage.subtitle')}</p>
+        </div>
+        <Button size="sm" onClick={handleAdd} className="h-9 px-4 gap-1.5 text-[12.5px] rounded-xl">
+          <Plus className="h-3.5 w-3.5" />{t('hodSubjectsPage.addBtn')}
+        </Button>
+      </div>
 
-          <div className="flex flex-wrap items-center gap-3 bg-white/50 backdrop-blur-md p-2 rounded-2xl border border-white/40 shadow-sm">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-300" />
-              <Input
-                placeholder={t('hodSubjectsPage.searchPlaceholder')}
-                className="h-10 pl-10 w-[200px] bg-white/80 border-none focus-visible:ring-1 focus-visible:ring-indigo-300 transition-all rounded-xl font-bold text-xs"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
+      {/* ── Summary Cards ── */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        {[
+          { icon: Layers, label: t('hodSubjectsPage.statAll'), value: subjects.length, color: "hsl(258 76% 50%)", bg: "hsl(258 83% 58% / 0.12)" },
+          { icon: GraduationCap, label: t('hodSubjectsPage.statCredits'), value: totalCredits, color: "hsl(217 80% 48%)", bg: "hsl(217 91% 60% / 0.12)" },
+          { icon: BookOpen, label: t('hodSubjectsPage.typeMandatory'), value: mandatory.length, color: "hsl(160 68% 30%)", bg: "hsl(160 70% 36% / 0.12)" },
+          { icon: BookOpen, label: t('hodSubjectsPage.typeElective'), value: elective.length, color: "hsl(38 84% 38%)", bg: "hsl(38 92% 50% / 0.12)" },
+        ].map((s) => (
+          <div key={s.label} className="flex items-center gap-3 p-4 rounded-2xl" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+            <div className="h-9 w-9 flex items-center justify-center rounded-xl flex-shrink-0" style={{ background: s.bg }}>
+              <s.icon style={{ width: 16, height: 16, color: s.color }} strokeWidth={2} />
             </div>
-            <div className="h-6 w-px bg-slate-200" />
-            <Button
-              onClick={handleAdd}
-              className="h-10 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white shadow-lg shadow-indigo-500/20 gap-2 font-black text-[10px] uppercase tracking-wider"
-            >
-              <Plus className="h-4 w-4" />
-              {t('hodSubjectsPage.addBtn')}
-            </Button>
+            <div>
+              <p className="text-[20px] font-bold tabular-nums leading-none" style={{ color: "hsl(var(--foreground))" }}>{isLoading ? "—" : s.value}</p>
+              <p className="text-[11px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>{s.label}</p>
+            </div>
           </div>
+        ))}
+      </div>
+
+      {/* ── Search ── */}
+      <div className="flex items-center gap-2 p-1.5 rounded-xl" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 pointer-events-none" style={{ color: "hsl(var(--muted-foreground))" }} />
+          <input
+            type="text"
+            placeholder={t('hodSubjectsPage.searchPlaceholder')}
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="w-full h-8 pl-8 pr-3 text-[12.5px] bg-transparent border-0 outline-none"
+            style={{ color: "hsl(var(--foreground))" }}
+          />
+        </div>
+      </div>
+
+      {/* ── Subject List ── */}
+      <div className="rounded-2xl overflow-hidden" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+        <div className="px-4 py-3.5 flex items-center justify-between" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
+          <div className="flex items-center gap-2.5">
+            <BookOpen className="h-4 w-4" style={{ color: "hsl(var(--muted-foreground))" }} />
+            <h3 className="text-[13.5px] font-bold" style={{ color: "hsl(var(--foreground))" }}>{t('hodSubjectsPage.catalogTitle')}</h3>
+          </div>
+          <span className="text-[11px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>{t('hodSubjectsPage.catalogCount', { n: filtered.length })}</span>
         </div>
 
-        {/* ── Summary Cards ── */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {[
-            { label: t('hodSubjectsPage.statAll'), value: subjects.length, icon: Layers, color: "indigo" },
-            { label: t('hodSubjectsPage.statCredits'), value: totalCredits, icon: GraduationCap, color: "violet" },
-            { label: t('hodSubjectsPage.statTypes'), value: `${mandatory.length} / ${elective.length}`, icon: BookOpen, color: "emerald" },
-          ].map((stat, i) => (
-            <motion.div
-              key={stat.label}
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.08, duration: 0.5 }}
-            >
-              <PremiumCard className="p-5 border-none shadow-xl shadow-slate-200/30 bg-white/70 backdrop-blur-xl flex items-center gap-4">
-                <div className={cn(
-                  "w-11 h-11 rounded-2xl flex items-center justify-center text-white shadow-xl shrink-0",
-                  stat.color === "indigo" ? "bg-gradient-to-br from-indigo-500 to-indigo-700 shadow-indigo-500/30" :
-                  stat.color === "violet" ? "bg-gradient-to-br from-violet-500 to-violet-700 shadow-violet-500/30" :
-                  "bg-gradient-to-br from-emerald-400 to-emerald-600 shadow-emerald-500/30"
-                )}>
-                  <stat.icon className="h-5 w-5" />
-                </div>
-                <div>
-                  <p className="text-[9px] font-black uppercase tracking-widest text-slate-400">{stat.label}</p>
-                  <p className="text-2xl font-black text-slate-900 mt-0.5 leading-none">{isLoading ? "—" : stat.value}</p>
-                </div>
-              </PremiumCard>
-            </motion.div>
-          ))}
-        </div>
-
-        {/* ── Subject Table ── */}
-        <PremiumCard className="p-0 overflow-hidden border-none shadow-2xl shadow-slate-200/30 bg-white/70 backdrop-blur-xl">
-          <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/30">
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-lg shadow-indigo-500/20">
-                <BookOpen className="h-4 w-4" />
-              </div>
-              <div>
-                <h3 className="text-base font-black text-slate-900 leading-none">{t('hodSubjectsPage.catalogTitle')}</h3>
-                <p className="text-[10px] font-bold text-slate-400 mt-0.5 uppercase tracking-widest">{t('hodSubjectsPage.catalogCount', { n: filtered.length })}</p>
-              </div>
-            </div>
-            <SmartBadge variant="indigo" className="px-3 py-1 font-black text-[9px] uppercase tracking-wider">Department Catalog</SmartBadge>
+        {isLoading ? (
+          <div className="p-4 space-y-2.5">
+            {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-14 rounded-xl" />)}
           </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead className="bg-slate-50/50">
-                <tr>
-                  <th className="px-6 py-4 font-black text-[9px] uppercase tracking-widest text-slate-400">{t('hodSubjectsPage.colSubject')}</th>
-                  <th className="px-6 py-4 font-black text-[9px] uppercase tracking-widest text-slate-400">{t('hodSubjectsPage.colCode')}</th>
-                  <th className="px-6 py-4 font-black text-[9px] uppercase tracking-widest text-slate-400 text-center">{t('hodSubjectsPage.colCredits')}</th>
-                  <th className="px-6 py-4 font-black text-[9px] uppercase tracking-widest text-slate-400">{t('hodSubjectsPage.colType')}</th>
-                  <th className="px-6 py-4 font-black text-[9px] uppercase tracking-widest text-slate-400 text-right">{t('hodSubjectsPage.colActions')}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-50">
-                {isLoading ? (
-                  Array.from({ length: 6 }).map((_, i) => (
-                    <tr key={i} className="animate-pulse">
-                      <td className="px-6 py-4"><Skeleton className="h-9 w-48 rounded-xl" /></td>
-                      <td className="px-6 py-4"><Skeleton className="h-6 w-16 rounded-lg" /></td>
-                      <td className="px-6 py-4"><Skeleton className="h-7 w-7 mx-auto rounded-lg" /></td>
-                      <td className="px-6 py-4"><Skeleton className="h-6 w-20 rounded-lg" /></td>
-                      <td className="px-6 py-4"><Skeleton className="h-8 w-20 ml-auto rounded-lg" /></td>
-                    </tr>
-                  ))
-                ) : filtered.length === 0 ? (
-                  <tr>
-                    <td colSpan={5} className="px-6 py-20 text-center">
-                      <div className="flex flex-col items-center gap-4 opacity-40">
-                        <BookOpen className="h-12 w-12 text-slate-300" />
-                        <p className="text-slate-400 font-bold text-sm">{t('hodSubjectsPage.emptyState')}</p>
-                      </div>
-                    </td>
-                  </tr>
-                ) : (
-                  filtered.map((s: any) => (
-                    <tr key={s.id} className="group hover:bg-indigo-50/30 transition-all">
-                      <td className="px-6 py-4">
-                        <div className="flex flex-col">
-                          <span className="font-bold text-slate-900 text-xs group-hover:text-indigo-600 transition-colors">{s.name_tg}</span>
-                          {s.name_ru && <span className="text-[10px] text-slate-400 italic mt-0.5">{s.name_ru}</span>}
-                        </div>
-                      </td>
-                      <td className="px-6 py-4">
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 font-mono text-[10px] font-black border border-slate-200">
-                          {s.code || "—"}
-                        </span>
-                      </td>
-                      <td className="px-6 py-4 text-center">
-                        <div className="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 font-black text-xs border border-indigo-100">
-                          {getCredits(s)}
-                        </div>
-                      </td>
-                      <td className="px-6 py-4">
-                        <SmartBadge
-                          variant={s.subject_type === "mandatory" ? "info" : "neutral"}
-                          className="px-2 py-0.5 font-black text-[8px] uppercase tracking-wider"
-                        >
-                          {s.subject_type === "mandatory" ? t('hodSubjectsPage.typeMandatory') : t('hodSubjectsPage.typeElective')}
-                        </SmartBadge>
-                      </td>
-                      <td className="px-6 py-4 text-right">
-                        <div className="flex items-center justify-end gap-1.5">
-                          <button
-                            onClick={() => handleEdit(s)}
-                            className="h-8 w-8 rounded-lg flex items-center justify-center text-slate-400 hover:bg-indigo-600 hover:text-white transition-all border border-slate-100 bg-slate-50"
-                          >
-                            <Edit className="h-3.5 w-3.5" />
-                          </button>
-                          <button
-                            onClick={() => deleteSubject(s.id)}
-                            className="h-8 w-8 rounded-lg flex items-center justify-center text-slate-400 hover:bg-rose-500 hover:text-white transition-all border border-slate-100 bg-slate-50"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
+        ) : filtered.length === 0 ? (
+          <div className="py-16 flex flex-col items-center gap-3">
+            <BookOpen className="h-8 w-8" style={{ color: "hsl(var(--muted-foreground))" }} />
+            <p className="text-[13px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>{t('hodSubjectsPage.emptyState')}</p>
           </div>
-        </PremiumCard>
+        ) : (
+          <div className="divide-y" style={{ borderColor: "hsl(var(--border))" }}>
+            {filtered.map((s: any) => (
+              <div
+                key={s.id}
+                className="flex items-center gap-3.5 px-4 py-3.5 transition-colors"
+                onMouseEnter={(e) => { e.currentTarget.style.background = "hsl(var(--accent)/0.4)"; }}
+                onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="text-[13.5px] font-semibold truncate" style={{ color: "hsl(var(--foreground))" }}>{s.name_tg}</p>
+                  {s.name_ru && <p className="text-[11px] truncate" style={{ color: "hsl(var(--muted-foreground))" }}>{s.name_ru}</p>}
+                </div>
+                <span className="text-[10.5px] font-mono font-semibold px-2 py-1 rounded-lg flex-shrink-0 hidden sm:inline-block" style={{ background: "hsl(var(--muted))", color: "hsl(var(--muted-foreground))" }}>
+                  {s.code || "—"}
+                </span>
+                <div className="h-8 w-8 flex items-center justify-center rounded-lg font-bold text-[12px] flex-shrink-0" style={{ background: "hsl(258 83% 58% / 0.12)", color: "hsl(258 76% 50%)" }}>
+                  {getCredits(s)}
+                </div>
+                <span
+                  className="text-[10px] font-bold uppercase tracking-wide px-2 py-1 rounded-lg flex-shrink-0 hidden sm:inline-block"
+                  style={s.subject_type === "mandatory"
+                    ? { background: "hsl(217 91% 60% / 0.12)", color: "hsl(217 80% 48%)" }
+                    : { background: "hsl(var(--muted))", color: "hsl(var(--muted-foreground))" }}
+                >
+                  {s.subject_type === "mandatory" ? t('hodSubjectsPage.typeMandatory') : t('hodSubjectsPage.typeElective')}
+                </span>
+                <div className="flex items-center gap-1 flex-shrink-0">
+                  <Button variant="ghost" size="icon" onClick={() => handleEdit(s)} className="h-8 w-8 rounded-lg">
+                    <Edit className="h-3.5 w-3.5" />
+                  </Button>
+                  <Button variant="ghost" size="icon" onClick={() => deleteSubject(s.id)} className="h-8 w-8 rounded-lg hover:text-rose-600">
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* ── Dialog ── */}
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-md bg-white/90 backdrop-blur-xl border-white/40 shadow-2xl overflow-hidden p-0 rounded-2xl">
-          <div className="p-6 bg-indigo-600 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-white/10 text-white flex items-center justify-center">
-                {editingSubject ? <Edit className="h-5 w-5" /> : <Plus className="h-5 w-5" />}
+        <DialogContent className="max-w-lg rounded-2xl p-0 overflow-hidden">
+          <DialogHeader className="px-6 pt-6 pb-5" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="h-10 w-10 flex items-center justify-center rounded-xl" style={{ background: "hsl(258 83% 58% / 0.12)" }}>
+                  {editingSubject ? <Edit className="h-5 w-5" style={{ color: "hsl(258 76% 50%)" }} /> : <Plus className="h-5 w-5" style={{ color: "hsl(258 76% 50%)" }} />}
+                </div>
+                <div>
+                  <DialogTitle className="text-[15px] font-bold">
+                    {editingSubject ? t('hodSubjectsPage.dialogEditTitle') : t('hodSubjectsPage.dialogAddTitle')}
+                  </DialogTitle>
+                  <p className="text-[11px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>{t('hodSubjectsPage.dialogSubtitle')}</p>
+                </div>
               </div>
-              <div>
-                <DialogTitle className="text-base font-black text-white tracking-tight">
-                  {editingSubject ? t('hodSubjectsPage.dialogEditTitle') : t('hodSubjectsPage.dialogAddTitle')}
-                </DialogTitle>
-                <p className="text-[10px] text-indigo-200 font-bold uppercase tracking-widest mt-0.5">{t('hodSubjectsPage.dialogSubtitle')}</p>
-              </div>
+              <Button variant="ghost" size="icon" onClick={() => setOpen(false)} className="h-8 w-8 rounded-full">
+                <X className="h-4 w-4" />
+              </Button>
             </div>
-            <Button variant="ghost" size="icon" onClick={() => setOpen(false)} className="rounded-full h-8 w-8 text-white hover:bg-white/10">
-              <X className="h-4 w-4" />
-            </Button>
-          </div>
+          </DialogHeader>
 
-          <div className="p-6 space-y-5">
+          <div className="p-6 space-y-4">
             <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-slate-500">{t('hodSubjectsPage.labelCode')}</Label>
+              <div className="space-y-1.5">
+                <Label className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>{t('hodSubjectsPage.labelCode')}</Label>
                 <Input
                   value={form.code}
                   onChange={(e) => setForm({ ...form, code: e.target.value })}
-                  className="h-11 rounded-xl bg-slate-50 border-slate-200 font-mono font-bold text-xs"
+                  className="h-10 rounded-xl text-[13px] font-mono"
                   placeholder="CS101"
                 />
               </div>
-              <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-slate-500">{t('hodSubjectsPage.labelCredits')}</Label>
+              <div className="space-y-1.5">
+                <Label className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>{t('hodSubjectsPage.labelCredits')}</Label>
                 <Input
                   type="number"
                   value={form.credits}
                   onChange={(e) => setForm({ ...form, credits: e.target.value })}
-                  className="h-11 rounded-xl bg-slate-50 border-slate-200 font-black"
+                  className="h-10 rounded-xl text-[13px]"
                 />
               </div>
             </div>
 
-            <div className="space-y-2">
-              <Label className="text-[10px] font-black uppercase tracking-widest text-slate-500">{t('hodSubjectsPage.labelNameTg')}</Label>
+            <div className="space-y-1.5">
+              <Label className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>{t('hodSubjectsPage.labelNameTg')}</Label>
               <Input
                 value={form.name_tg}
                 onChange={(e) => setForm({ ...form, name_tg: e.target.value })}
-                className="h-11 rounded-xl bg-slate-50 border-slate-200 font-bold"
+                className="h-10 rounded-xl text-[13px]"
                 placeholder="Математикаи олӣ"
               />
             </div>
 
-            <div className="space-y-2">
-              <Label className="text-[10px] font-black uppercase tracking-widest text-slate-500">{t('hodSubjectsPage.labelNameRu')}</Label>
+            <div className="space-y-1.5">
+              <Label className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>{t('hodSubjectsPage.labelNameRu')}</Label>
               <Input
                 value={form.name_ru}
                 onChange={(e) => setForm({ ...form, name_ru: e.target.value })}
-                className="h-11 rounded-xl bg-slate-50 border-slate-200 font-medium"
+                className="h-10 rounded-xl text-[13px]"
                 placeholder="Высшая математика"
               />
             </div>
 
-            <div className="space-y-2">
-              <Label className="text-[10px] font-black uppercase tracking-widest text-slate-500">{t('hodSubjectsPage.labelType')}</Label>
+            <div className="space-y-1.5">
+              <Label className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>{t('hodSubjectsPage.labelType')}</Label>
               <Select value={form.subject_type} onValueChange={(v) => setForm({ ...form, subject_type: v })}>
-                <SelectTrigger className="h-11 rounded-xl bg-slate-50 border-slate-200 font-bold text-xs">
+                <SelectTrigger className="h-10 rounded-xl text-[13px]">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent className="rounded-xl shadow-2xl">
+                <SelectContent>
                   <SelectItem value="mandatory">{t('hodSubjectsPage.optMandatory')}</SelectItem>
                   <SelectItem value="elective">{t('hodSubjectsPage.optElective')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
 
-            <div className="p-3 bg-indigo-50 rounded-xl border border-indigo-100 flex gap-2">
-              <Info className="h-4 w-4 text-indigo-400 shrink-0 mt-0.5" />
-              <p className="text-[10px] text-indigo-700 leading-relaxed font-medium">
+            <div className="flex gap-2 p-3 rounded-xl" style={{ background: "hsl(217 91% 60% / 0.08)", border: "1px solid hsl(217 91% 60% / 0.2)" }}>
+              <Info className="h-4 w-4 flex-shrink-0 mt-0.5" style={{ color: "hsl(217 80% 48%)" }} />
+              <p className="text-[11.5px] leading-relaxed" style={{ color: "hsl(217 80% 48%)" }}>
                 {t('hodSubjectsPage.infoHint')}
               </p>
             </div>
           </div>
 
-          <DialogFooter className="px-6 py-4 bg-slate-50 border-t border-slate-100 flex items-center gap-3 sm:justify-end">
-            <Button variant="outline" onClick={() => setOpen(false)} className="h-10 px-5 rounded-xl font-black text-xs">
+          <DialogFooter className="px-6 pb-6 gap-2" style={{ borderTop: "1px solid hsl(var(--border))", paddingTop: "1.25rem" }}>
+            <Button variant="ghost" onClick={() => setOpen(false)} className="rounded-xl text-[13px]">
               {t('hodSubjectsPage.cancelBtn')}
             </Button>
             <Button
               onClick={saveSubject}
               disabled={saving}
-              className="h-10 px-6 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white shadow-lg shadow-indigo-500/20 font-black text-xs gap-2"
+              className="flex-1 rounded-xl text-[13px] gap-2"
             >
               {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : t('hodSubjectsPage.saveBtn')}
             </Button>

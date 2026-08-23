@@ -12,7 +12,7 @@
 - **Rector** — 40+ файл: Dashboard, Performance (7 pillar), Contracts, Orders, Staff, Faculties/Departments/Groups (+detail), Curriculum, Announcements, Complaints, Document Center, Dormitory, Auditoriums, Library, Transcript, Communications, Strategic Reports, Rating Monitoring, Governance/Authority Delegations.
 - **Super Admin** — Dashboard + Journal мустақил, боқимонда тавассути composition аз Admin/Rector истифода мешавад (33 роут).
 - **Admin Document Operations Center** — ApprovalInboxPage-и кӯҳна бо системаи нав (list + viewer, 5 намуди ҳуҷҷат, RLS-и санҷидашуда) иваз шуд.
-- **Dean, Vice-Dean, Head of Department** — пурра сохта, real supabase CRUD; Dean инчунин Curators, Attendance ва AI Assistant дорад.
+- **Dean, Vice-Dean, Head of Department** — пурра сохта, real supabase CRUD, ва аз рӯи стандарти дизайни ягона (hsl-токенҳо, dark mode); Dean инчунин Curators, Attendance ва AI Assistant дорад.
 - **Teacher, Student** — Quiz Builder, Badges, homework, ratings, Profile 360 (Hero/ActivityFeed/AIInsightCard/PrintView + PDF export).
 - **Exam-manager, Dormitory, Academic-council, Curator, Librarian, Parent, Test-center** — real data-driven, тамом.
 
@@ -29,6 +29,18 @@
 ---
 
 ## 📝 Сабти тағйирот
+
+### 2026-08-23 (қисми 15 — Head of Department: азнавсозии пурраи UI/UX барои ҳамаи 9 саҳифа)
+Навбати HOD (баъд аз Rector/Admin → Dean → Vice-Dean). Аудит нишон дод: **тамоми саҳифаҳои HOD** ҳанӯз аз design-и кӯҳнаи "PremiumCard" (slate-900/indigo-600/violet-500 literal-ҳои Tailwind, framer-motion, сифр hsl(var(--...)) токен) истифода мебурданд — бадтар аз он чи Dean то ин лаҳза дошт. Ҳамаи 9 файл ба стандарти ягона (hsl-токен, rounded-2xl, icon-badge stat-card, mobile-safe TabsList, Sheet/Dialog-и якхела) азнавсозӣ шуданд:
+`HeadOfDepartmentPage.tsx` (dashboard), `HodTeachersPage`, `HodSubjectsPage`, `HodCurriculumPage`, `HodSyllabiPage`, `HodPerformancePage`, `HodExamsPage`, `HodReportsPage`, `HodLoadsPage`.
+
+Дар рафти азнавсозӣ якчанд хатогии воқеии функсионалӣ ёфта ислоҳ шуд (алоқаманд ба намунаи бо такрор дар ин сессия ёфташуда — FK-embed бе constraint-и воқеӣ):
+- `HeadOfDepartmentPage.tsx`: `teacher_loads.teacher_id → profiles` embed бе FK — ба two-step join ислоҳ шуд (табели "Юкламаҳо" пештар ҳамеша холӣ буд).
+- `HodExamsPage.tsx`: `examiner:profiles!exams_examiner_id_fkey(...)` — ин номи constraint дар схема **асло вуҷуд надошт** — ба two-step join ислоҳ шуд.
+- `HodReportsPage.tsx`: ҳамон бахши `teacher_loads → profiles` дар export-и "Ҳисоботи бори корӣ" — исми муаллим дар Excel ҳамеша холӣ баромада буд, ислоҳ шуд.
+- `HodTeachersPage.tsx`: тугмаҳои "Илова кардани омӯзгор" ва "Вобаста кардани сарбор" **пурра ғайрифаъол** буданд (onClick дошт, аммо ягон Dialog барояшон вуҷуд надошт). Ду dialog-и нав сохта шуд: якум бо `admin-manage-user` edge function (корбари нав + пароли муваққатӣ, ҳамон принсипи `admin/UsersPage.tsx`), дуюм — вобасткунии сарбор ба `teacher_loads` (ҳамон принсипи dashboard-и HOD). Ҳарду RLS/edge-function permission-ро санҷида тасдиқ шуд (`head_of_department` дар `ASSIGNABLE_ROLES.teacher`, `tp_modify` ва `tl_modify` policy-ҳо HOD-ро дар бар мегиранд).
+
+Кор тавассути 8 subagent-и параллелӣ (як файл — як агент, бо як prompt-и муштарак дар бораи стандарти дизайн) + 1 файли dashboard ки ман худам сохтам иҷро шуд; баъд аз ҳама, як typecheck+build-и пурраи лоиҳа гузаронида шуд (тоза, хатогӣ нест).
 
 ### 2026-08-23 (қисми 14 — ViceDeanAISchedulePage: якҷоякунии header ва конфигуратсия)
 Бозхӯрди дуюм оид ба ҳамин саҳифа: sidebar-и алоҳидаи баланд (Гурӯҳ/Вақт/Режим/Рӯзҳо/Маҳдудиятҳо) лозим набуд — ҳама бояд ҳамчун тугмаҳои фишурда дар дохили ҳамон hero-и AI ҷойгир шаванд, на дар сутуни алоҳида. Тағйирот:

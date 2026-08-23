@@ -1,18 +1,11 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "@/contexts/AuthContext";
-import { PremiumCard } from "@/components/ui/PremiumCard";
-import { SmartBadge } from "@/components/smart";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
-  TrendingUp, Search, Users, Award, Target, BarChart3,
-  ArrowUpRight, Star, Filter, Calendar, Zap, ShieldCheck
+  TrendingUp, Search, Users, Award, Target, BarChart3, ArrowUpRight, Star,
 } from "lucide-react";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { initials, cn } from "@/lib/utils";
-import { motion } from "framer-motion";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Input } from "@/components/ui/input";
 import { useNavigate } from "react-router-dom";
 import { useTeacherPerformanceMatrix } from "@/hooks/useTeacherPerformanceMatrix";
 
@@ -35,232 +28,164 @@ export default function HodPerformancePage() {
   }, [rows, search]);
 
   const stats = useMemo(() => ([
-    { label: t('hodPerformancePage.statQuality'), value: `${Math.round(matrixStats.overallAvg)}%`, icon: Award, color: "indigo", sub: t('hodPerformancePage.statQualitySub'), delay: 0 },
-    { label: t('hodPerformancePage.statSuccess'), value: `${Math.round(matrixStats.overallPass)}%`, icon: Target, color: "emerald", sub: t('hodPerformancePage.statSuccessSub'), delay: 0.1 },
-    { label: t('hodPerformancePage.statGrades'), value: matrixStats.totalGrades, icon: BarChart3, color: "violet", sub: t('hodPerformancePage.statGradesSub'), delay: 0.2 },
-    { label: t('hodPerformancePage.statTeachers'), value: matrixStats.teacherCount, icon: Users, color: "rose", sub: t('hodPerformancePage.statTeachersSub'), delay: 0.3 },
+    { label: t('hodPerformancePage.statQuality'), value: `${Math.round(matrixStats.overallAvg)}%`, sub: t('hodPerformancePage.statQualitySub'), icon: Award, color: "hsl(258 76% 50%)", bg: "hsl(258 83% 58% / 0.12)" },
+    { label: t('hodPerformancePage.statSuccess'), value: `${Math.round(matrixStats.overallPass)}%`, sub: t('hodPerformancePage.statSuccessSub'), icon: Target, color: "hsl(160 68% 30%)", bg: "hsl(160 70% 36% / 0.12)" },
+    { label: t('hodPerformancePage.statGrades'), value: matrixStats.totalGrades, sub: t('hodPerformancePage.statGradesSub'), icon: BarChart3, color: "hsl(217 80% 48%)", bg: "hsl(217 91% 60% / 0.12)" },
+    { label: t('hodPerformancePage.statTeachers'), value: matrixStats.teacherCount, sub: t('hodPerformancePage.statTeachersSub'), icon: Users, color: "hsl(38 84% 38%)", bg: "hsl(38 92% 50% / 0.12)" },
   ]), [matrixStats, t]);
 
+  // Distribution of teachers by evaluated-quality tier — computed purely from
+  // already-fetched `rows`, no extra query (same idea as DeanPerformancePage).
+  const tierCounts = useMemo(() => {
+    const evaluated = rows.filter(r => r.total > 0);
+    return {
+      excellent: evaluated.filter(r => r.avg >= 75).length,
+      normal: evaluated.filter(r => r.avg >= 50 && r.avg < 75).length,
+      risk: evaluated.filter(r => r.avg < 50).length,
+      noData: rows.length - evaluated.length,
+      total: rows.length,
+    };
+  }, [rows]);
+
   return (
-    <div className="premium-page animate-in fade-in slide-in-from-bottom-4 duration-700">
-      <div className="premium-page-narrow space-y-10 pb-20">
-        {/* ── Header Section ── */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-2">
-            <div className="premium-eyebrow">
-               <ShieldCheck className="h-3 w-3 mr-1" />
-               Academic Intelligence
-            </div>
-            <h1 className="premium-h1">{t('hodPerformancePage.title')}</h1>
-            <p className="premium-subtitle">{t('hodPerformancePage.subtitle')}</p>
-          </div>
+    <div className="space-y-5 w-full">
 
-          <div className="flex flex-wrap items-center gap-3 bg-white/60 backdrop-blur-xl p-2 rounded-2xl border border-white/40 shadow-sm">
-            <Select value={semesterId} onValueChange={setSemesterId}>
-              <SelectTrigger className="h-10 w-[200px] bg-white/80 border-none rounded-xl font-bold text-[10px] uppercase tracking-widest">
-                <SelectValue placeholder="Семестр" />
-              </SelectTrigger>
-              <SelectContent className="rounded-xl border-none shadow-2xl">
-                <SelectItem value="all">{t('hodPerformancePage.semesterAll')}</SelectItem>
-                {semesters.map((s: any) => (
-                  <SelectItem key={s.id} value={s.id}>
-                    {s.academic_year?.name} · {s.type === 'autumn' ? t('hodPerformancePage.semAutumn') : t('hodPerformancePage.semSpring')}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <div className="h-6 w-px bg-slate-200 mx-1" />
-            <div className="relative">
-               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-300" />
-               <Input 
-                 placeholder={t('hodPerformancePage.searchPlaceholder')}
-                 value={search}
-                 onChange={(e) => setSearch(e.target.value)}
-                 className="h-10 w-[220px] pl-10 bg-white/80 border-none focus-visible:ring-1 focus-visible:ring-primary/20 transition-all rounded-xl font-bold text-[10px]"
-               />
+      <div className="flex items-center justify-between gap-4 flex-wrap">
+        <div>
+          <h1 className="text-[22px] font-bold tracking-tight" style={{ color: "hsl(var(--foreground))" }}>{t('hodPerformancePage.title')}</h1>
+          <p className="text-[13px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>{t('hodPerformancePage.subtitle')}</p>
+        </div>
+        <div className="flex items-center gap-2 flex-wrap">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5" style={{ color: "hsl(var(--muted-foreground))" }} />
+            <input
+              type="text"
+              placeholder={t('hodPerformancePage.searchPlaceholder')}
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="h-9 pl-9 pr-3 w-[180px] text-[12.5px] rounded-xl outline-none"
+              style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", color: "hsl(var(--foreground))" }}
+            />
+          </div>
+          <Select value={semesterId} onValueChange={setSemesterId}>
+            <SelectTrigger className="h-9 w-[200px] rounded-xl text-[12.5px]">
+              <SelectValue placeholder={t('hodPerformancePage.semesterAll')} />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">{t('hodPerformancePage.semesterAll')}</SelectItem>
+              {semesters.map((s: any) => (
+                <SelectItem key={s.id} value={s.id}>
+                  {s.academic_year?.name} · {s.type === 'autumn' ? t('hodPerformancePage.semAutumn') : t('hodPerformancePage.semSpring')}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        {stats.map((s) => (
+          <div key={s.label} className="flex items-center gap-3 p-4 rounded-2xl" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+            <div className="h-9 w-9 flex items-center justify-center rounded-xl flex-shrink-0" style={{ background: s.bg }}>
+              <s.icon style={{ width: 16, height: 16, color: s.color }} strokeWidth={2} />
             </div>
+            <div className="min-w-0">
+              <p className="text-[20px] font-bold tabular-nums leading-none truncate" style={{ color: "hsl(var(--foreground))" }}>{isLoading ? "—" : s.value}</p>
+              <p className="text-[11px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>{s.label}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {!isLoading && tierCounts.total > 0 && (
+        <div className="rounded-2xl p-5" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="text-[13px] font-bold" style={{ color: "hsl(var(--foreground))" }}>Тақсимоти сифати омӯзгорон</h2>
+            <span className="text-[11px]" style={{ color: "hsl(var(--muted-foreground))" }}>{tierCounts.total} {t('hodPerformancePage.statTeachers').toLowerCase()}</span>
+          </div>
+          <div className="h-3 w-full rounded-full overflow-hidden flex" style={{ background: "hsl(var(--muted))" }}>
+            {tierCounts.excellent > 0 && <div style={{ width: `${(tierCounts.excellent / tierCounts.total) * 100}%`, background: "hsl(160 84% 39%)" }} />}
+            {tierCounts.normal > 0 && <div style={{ width: `${(tierCounts.normal / tierCounts.total) * 100}%`, background: "hsl(258 83% 58%)" }} />}
+            {tierCounts.risk > 0 && <div style={{ width: `${(tierCounts.risk / tierCounts.total) * 100}%`, background: "hsl(0 84% 60%)" }} />}
+            {tierCounts.noData > 0 && <div style={{ width: `${(tierCounts.noData / tierCounts.total) * 100}%`, background: "hsl(var(--border))" }} />}
+          </div>
+          <div className="flex items-center gap-4 flex-wrap mt-3 text-[11.5px]">
+            <span className="flex items-center gap-1.5" style={{ color: "hsl(var(--foreground))" }}><span className="h-2 w-2 rounded-full" style={{ background: "hsl(160 84% 39%)" }} />Аъло (≥75): <b>{tierCounts.excellent}</b></span>
+            <span className="flex items-center gap-1.5" style={{ color: "hsl(var(--foreground))" }}><span className="h-2 w-2 rounded-full" style={{ background: "hsl(258 83% 58%)" }} />Мӯътадил (50–74): <b>{tierCounts.normal}</b></span>
+            <span className="flex items-center gap-1.5" style={{ color: "hsl(var(--foreground))" }}><span className="h-2 w-2 rounded-full" style={{ background: "hsl(0 84% 60%)" }} />Хатарнок (&lt;50): <b>{tierCounts.risk}</b></span>
+            {tierCounts.noData > 0 && <span className="flex items-center gap-1.5" style={{ color: "hsl(var(--muted-foreground))" }}><span className="h-2 w-2 rounded-full" style={{ background: "hsl(var(--border))" }} />Бе баҳо: <b>{tierCounts.noData}</b></span>}
+          </div>
+        </div>
+      )}
+
+      <div className="rounded-2xl overflow-hidden" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+        <div className="flex items-center gap-2 px-5 py-4" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
+          <TrendingUp className="h-4 w-4" style={{ color: "hsl(var(--muted-foreground))" }} />
+          <div>
+            <h3 className="text-[14px] font-bold leading-none" style={{ color: "hsl(var(--foreground))" }}>{t('hodPerformancePage.tableTitle')}</h3>
+            <p className="text-[11px] mt-1" style={{ color: "hsl(var(--muted-foreground))" }}>{t('hodPerformancePage.tableSubtitle')}</p>
           </div>
         </div>
 
-        {/* ── Strategic Performance Stats ── */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-          {stats.map((s) => (
-            <motion.div
-              key={s.label}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: s.delay, duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-              whileHover={{ y: -5, transition: { duration: 0.2 } }}
-              className="premium-card p-5 group cursor-default relative overflow-hidden border-none shadow-[0_20px_50px_-20px_rgba(0,0,0,0.08)] hover:shadow-[0_40px_80px_-30px_rgba(0,0,0,0.12)]"
-            >
-              <div className="absolute inset-0 bg-gradient-to-tr from-white/0 via-white/5 to-white/20 opacity-0 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none" />
-              
-              <div className={cn(
-                "absolute -right-6 -bottom-6 p-4 opacity-[0.03] group-hover:opacity-[0.08] group-hover:scale-110 transition-all duration-1000",
-                s.color === "indigo" ? "text-indigo-600" :
-                s.color === "emerald" ? "text-emerald-500" :
-                s.color === "violet" ? "text-violet-500" :
-                "text-rose-500"
-              )}>
-                 <s.icon className="h-24 w-24" />
-              </div>
-
-              <div className="relative z-10">
-                <div className={cn(
-                  "w-10 h-10 rounded-xl flex items-center justify-center text-white shadow-xl mb-4 group-hover:rotate-6 transition-transform duration-500",
-                  s.color === "indigo" ? "bg-gradient-to-br from-indigo-500 to-indigo-700 shadow-indigo-500/30" :
-                  s.color === "emerald" ? "bg-gradient-to-br from-emerald-400 to-emerald-600 shadow-emerald-500/30" :
-                  s.color === "violet" ? "bg-gradient-to-br from-violet-500 to-violet-700 shadow-violet-500/30" :
-                  "bg-gradient-to-br from-rose-400 to-rose-600 shadow-rose-500/30"
-                )}>
-                  <s.icon className="h-5 w-5" />
+        {isLoading ? (
+          <div className="p-4 space-y-2">
+            {Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-16 rounded-xl" />)}
+          </div>
+        ) : filtered.length === 0 ? (
+          <div className="py-16 flex flex-col items-center gap-3">
+            <Users className="h-8 w-8" style={{ color: "hsl(var(--muted-foreground))" }} />
+            <p className="text-[13px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>{t('hodPerformancePage.emptyState')}</p>
+          </div>
+        ) : (
+          <div className="divide-y" style={{ borderColor: "hsl(var(--border))" }}>
+            {filtered.map((r) => (
+              <div
+                key={r.user_id}
+                onClick={() => navigate(`/hod/teachers/${r.user_id}`)}
+                className="group flex items-center gap-3.5 px-4 py-3.5 transition-colors cursor-pointer flex-wrap sm:flex-nowrap"
+                onMouseEnter={(e) => { e.currentTarget.style.background = "hsl(var(--accent)/0.4)"; }}
+                onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
+              >
+                <div className="h-10 w-10 rounded-xl overflow-hidden flex items-center justify-center font-bold text-[12px] flex-shrink-0" style={{ background: "hsl(258 83% 58% / 0.12)", color: "hsl(258 76% 50%)" }}>
+                  {r.profile?.avatar_url ? <img src={r.profile.avatar_url} className="h-full w-full object-cover" alt="" /> : <span>{(r.profile?.first_name?.[0] ?? "")}{(r.profile?.last_name?.[0] ?? "")}</span>}
                 </div>
 
-                <div>
-                  <p className="text-[9px] font-black uppercase tracking-[0.2em] text-slate-400 group-hover:text-slate-900 transition-colors duration-500">{s.label}</p>
-                  <div className="flex items-baseline gap-2 mt-1">
-                    <span className="text-3xl font-black text-slate-900 tracking-tighter leading-none">
-                      {isLoading ? "—" : s.value}
-                    </span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[13.5px] font-semibold truncate" style={{ color: "hsl(var(--foreground))" }}>{r.name}</p>
+                  <p className="text-[11px] truncate" style={{ color: "hsl(var(--muted-foreground))" }}>{r.position || "—"}</p>
+                </div>
+
+                <div className="flex-shrink-0 text-center min-w-[64px]">
+                  <p className="text-[13px] font-bold tabular-nums" style={{ color: "hsl(var(--foreground))" }}>{r.total}</p>
+                  <p className="text-[9.5px] font-semibold uppercase tracking-widest" style={{ color: "hsl(var(--muted-foreground))" }}>{t('hodPerformancePage.colGrades')}</p>
+                </div>
+
+                <div className="flex-shrink-0 text-center min-w-[56px]">
+                  <p className="text-[15px] font-bold tabular-nums" style={{ color: !r.total ? "hsl(var(--muted-foreground))" : r.avg >= 75 ? "hsl(160 68% 30%)" : r.avg >= 50 ? "hsl(258 76% 50%)" : "hsl(0 72% 44%)" }}>
+                    {r.total ? r.avg : "—"}
+                  </p>
+                  <div className="flex gap-0.5 justify-center mt-0.5">
+                    {Array.from({ length: Math.min(5, Math.ceil(r.avg / 20)) }).map((_, i) => (
+                      <Star key={i} className="h-2 w-2" style={{ color: "hsl(38 84% 38%)", fill: "hsl(38 84% 38%)" }} />
+                    ))}
                   </div>
-                  <p className="text-[9px] font-bold text-slate-400 mt-3 uppercase tracking-tight group-hover:text-slate-500 transition-colors">{s.sub}</p>
                 </div>
-              </div>
-              <div className="absolute bottom-0 left-0 h-[1.5px] bg-slate-100/50 w-full">
-                 <motion.div 
-                   initial={{ width: 0 }}
-                   animate={{ width: "100%" }}
-                   transition={{ delay: s.delay + 0.5, duration: 1.5 }}
-                   className={cn(
-                     "h-full",
-                     s.color === "indigo" ? "bg-indigo-600" :
-                     s.color === "emerald" ? "bg-emerald-500" :
-                     s.color === "violet" ? "bg-violet-500" :
-                     "bg-rose-500"
-                   )}
-                 />
-              </div>
-            </motion.div>
-          ))}
-        </div>
 
-        {/* ── Main Analysis Grid ── */}
-        <div className="grid grid-cols-1 gap-8">
-          <PremiumCard className="p-0 overflow-hidden border-none shadow-2xl shadow-slate-200/30 bg-white/70 backdrop-blur-xl">
-             <div className="p-6 border-b border-slate-100 flex items-center justify-between bg-slate-50/30">
-                <div className="flex items-center gap-4">
-                   <div className="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-xl shadow-indigo-500/20">
-                      <TrendingUp className="h-5 w-5" />
-                   </div>
-                   <div>
-                      <h3 className="text-lg font-black text-slate-900 leading-none">{t('hodPerformancePage.tableTitle')}</h3>
-                      <p className="text-[10px] font-bold text-slate-400 mt-1 uppercase tracking-widest">{t('hodPerformancePage.tableSubtitle')}</p>
-                   </div>
+                <div className="flex-1 min-w-[120px]">
+                  <div className="flex justify-between text-[10px] font-semibold uppercase tracking-widest mb-1">
+                    <span style={{ color: "hsl(var(--foreground))" }}>{r.total ? `${r.passRate}%` : "—"}</span>
+                    <span style={{ color: "hsl(var(--muted-foreground))" }}>{t('hodPerformancePage.colPassRate')}</span>
+                  </div>
+                  <div className="h-1.5 w-full rounded-full overflow-hidden" style={{ background: "hsl(var(--muted))" }}>
+                    <div className="h-full rounded-full transition-all" style={{ width: `${r.passRate}%`, background: r.passRate >= 80 ? "hsl(160 84% 39%)" : r.passRate >= 60 ? "hsl(38 92% 50%)" : "hsl(0 84% 60%)" }} />
+                  </div>
                 </div>
-                <SmartBadge variant="indigo" className="px-3 py-1 font-black text-[9px] uppercase tracking-wider">Department Analytics</SmartBadge>
-             </div>
 
-             <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse">
-                   <thead className="bg-slate-50/50">
-                      <tr className="border-slate-100">
-                         <th className="px-6 py-4 font-black text-[9px] uppercase tracking-widest text-slate-400">{t('hodPerformancePage.colTeacher')}</th>
-                         <th className="px-6 py-4 font-black text-[9px] uppercase tracking-widest text-slate-400 text-center">{t('hodPerformancePage.colGrades')}</th>
-                         <th className="px-6 py-4 font-black text-[9px] uppercase tracking-widest text-slate-400 text-center">{t('hodPerformancePage.colAvg')}</th>
-                         <th className="px-6 py-4 font-black text-[9px] uppercase tracking-widest text-slate-400 text-center">{t('hodPerformancePage.colPassRate')}</th>
-                         <th className="px-6 py-4 font-black text-[9px] uppercase tracking-widest text-slate-400 text-right">{t('hodPerformancePage.colActions')}</th>
-                      </tr>
-                   </thead>
-                   <tbody className="divide-y divide-slate-50">
-                      {isLoading ? (
-                         Array.from({ length: 5 }).map((_, i) => (
-                            <tr key={i} className="animate-pulse">
-                               <td className="px-6 py-4"><Skeleton className="h-10 w-48 rounded-xl" /></td>
-                               <td className="px-6 py-4"><Skeleton className="h-5 w-10 mx-auto rounded-lg" /></td>
-                               <td className="px-6 py-4"><Skeleton className="h-6 w-14 mx-auto rounded-lg" /></td>
-                               <td className="px-6 py-4"><Skeleton className="h-6 w-16 mx-auto rounded-lg" /></td>
-                               <td className="px-6 py-4"><Skeleton className="h-8 w-8 ml-auto rounded-lg" /></td>
-                            </tr>
-                         ))
-                      ) : filtered.length === 0 ? (
-                         <tr>
-                            <td colSpan={5} className="px-6 py-20 text-center">
-                               <div className="flex flex-col items-center gap-4">
-                                  <Users className="h-12 w-12 text-slate-100" />
-                                  <p className="text-slate-400 font-bold text-sm">{t('hodPerformancePage.emptyState')}</p>
-                               </div>
-                            </td>
-                         </tr>
-                      ) : (
-                         filtered.map((r) => (
-                            <tr 
-                              key={r.user_id} 
-                              className="group hover:bg-indigo-50/30 transition-all cursor-pointer"
-                              onClick={() => navigate(`/hod/teachers/${r.user_id}`)}
-                            >
-                               <td className="px-6 py-4">
-                                  <div className="flex items-center gap-3">
-                                     <Avatar className="h-10 w-10 rounded-xl border border-slate-100 shadow-sm group-hover:shadow-md transition-all">
-                                        {r.profile?.avatar_url && <AvatarImage src={r.profile.avatar_url} className="object-cover" />}
-                                        <AvatarFallback className="bg-indigo-50 text-indigo-600 font-black text-[10px] uppercase">
-                                           {initials(r.profile?.last_name, r.profile?.first_name)}
-                                        </AvatarFallback>
-                                     </Avatar>
-                                     <div>
-                                        <p className="font-bold text-slate-900 group-hover:text-indigo-600 transition-colors text-xs">{r.name}</p>
-                                        <p className="text-[9px] text-slate-400 font-bold mt-0.5 uppercase tracking-tighter">{r.position}</p>
-                                     </div>
-                                  </div>
-                               </td>
-                               <td className="px-6 py-4 text-center">
-                                  <span className="font-mono text-[10px] font-black text-slate-500 bg-slate-50 px-2.5 py-0.5 rounded-lg border border-slate-100">
-                                     {r.total}
-                                  </span>
-                               </td>
-                               <td className="px-6 py-4 text-center">
-                                  <div className="flex flex-col items-center gap-0.5">
-                                     <span className="text-sm font-black text-slate-900 tabular-nums">{r.total ? r.avg : "—"}</span>
-                                     <div className="flex gap-0.5">
-                                        {Array.from({ length: Math.min(5, Math.ceil(r.avg / 20)) }).map((_, i) => (
-                                           <Star key={i} className="h-2 w-2 text-amber-400 fill-amber-400" />
-                                        ))}
-                                     </div>
-                                  </div>
-                               </td>
-                               <td className="px-6 py-4 text-center">
-                                  <div className="flex items-center justify-center gap-3">
-                                     <div className="w-16 h-1.5 bg-slate-100 rounded-full overflow-hidden hidden md:block">
-                                        <motion.div 
-                                          initial={{ width: 0 }}
-                                          animate={{ width: `${r.passRate}%` }}
-                                          className={cn(
-                                            "h-full rounded-full",
-                                            r.passRate >= 80 ? "bg-emerald-500" : 
-                                            r.passRate >= 60 ? "bg-amber-500" : "bg-rose-500"
-                                          )}
-                                        />
-                                     </div>
-                                     <SmartBadge 
-                                       variant={r.passRate >= 80 ? "success" : r.passRate >= 60 ? "info" : "warn"}
-                                       className="font-black text-[9px] w-10 text-center px-1"
-                                     >
-                                        {r.total ? `${r.passRate}%` : "—"}
-                                     </SmartBadge>
-                                  </div>
-                               </td>
-                               <td className="px-6 py-4 text-right">
-                                  <div className="inline-flex items-center justify-center h-8 w-8 rounded-lg bg-slate-50 text-slate-300 group-hover:bg-indigo-600 group-hover:text-white transition-all shadow-sm border border-slate-100/50">
-                                     <ArrowUpRight className="h-4 w-4" />
-                                  </div>
-                               </td>
-                            </tr>
-                         ))
-                      )}
-                   </tbody>
-                </table>
-             </div>
-          </PremiumCard>
-        </div>
+                <ArrowUpRight className="h-4 w-4 flex-shrink-0 transition-transform group-hover:translate-x-0.5" style={{ color: "hsl(var(--muted-foreground))" }} />
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );
