@@ -294,20 +294,17 @@ export default function ViceDeanAISchedulePage() {
     <div className="mx-auto max-w-[1400px] space-y-6 pb-10">
 
       {/* ── AI Header: branding + all config controls unified ── */}
-      <div className="relative overflow-hidden rounded-3xl p-6 text-white"
+      <div className="relative overflow-hidden rounded-3xl p-5 text-white"
         style={{ background: "linear-gradient(135deg, #0f172a 0%, #1e1b4b 40%, #1e0a3c 70%, #0f172a 100%)" }}>
         <div className="absolute top-0 left-1/4 w-96 h-96 rounded-full opacity-20 blur-3xl pointer-events-none"
           style={{ background: "radial-gradient(circle, #6366f1, transparent)" }} />
         <div className="absolute bottom-0 right-1/4 w-64 h-64 rounded-full opacity-15 blur-3xl pointer-events-none"
           style={{ background: "radial-gradient(circle, #a855f7, transparent)" }} />
-        <div className="relative z-10 space-y-5">
+        <div className="relative z-10 space-y-4">
           {/* Branding row */}
-          <div className="space-y-2">
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-indigo-500/30 bg-indigo-500/10">
-              <Sparkles className="h-3.5 w-3.5 text-violet-300" />
-              <span className="text-[11px] font-black text-indigo-300 uppercase tracking-[0.25em]">AI Ҷадвалсоз</span>
-            </div>
-            <h1 className="text-2xl xl:text-3xl font-black tracking-tight leading-none">
+          <div className="space-y-1">
+            <h1 className="flex items-center gap-2 text-[19px] font-bold tracking-tight leading-none">
+              <Sparkles className="h-4 w-4 text-violet-300" />
               Генератори ҳушманди ҷадвал
             </h1>
             <p className="text-slate-400 text-[12.5px] max-w-xl">
