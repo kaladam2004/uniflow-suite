@@ -30,6 +30,16 @@
 
 ## 📝 Сабти тағйирот
 
+### 2026-08-23 (қисми 13 — ViceDeanAISchedulePage: аз нол азнавсозии пурраи UI/UX)
+Корбар гуфт ин саҳифа "хасостарин" аст — на UI/UX, на ҳувияти AI қаноатбахш нест. Пурра аз нол сохта шуд:
+- **AI Hero** — banner-и aurora (ҳамон градиенти navy/indigo/violet-и `DeanDashboardPage`), бо badge "AI Ҷадвалсоз", statistика-и зинда (гурӯҳи фаъол, муаллими бор карда шуда, семестри ҷорӣ).
+- **Sidebar-и конфигуратсия** — ҳар бахш бо иконка (Users2/Sun/RotateCcw/CalendarDays/ShieldCheck); тугмаҳои slot-group/mode ба gradient-и фаъол табдил ёфтанд; рӯзҳо ба chip-ҳои квадратӣ (на checkbox+label) иваз шуданд; тугмаи генератсия — gradient-и калон бо иконаи Wand2.
+- **Ҳолати боркунӣ** — акнун ҷои spinner-и содда, як "AI фикр мекунад" анимация бо 5 қадами воқеии backend (CSP-ҳал, санҷиши бархӯрд, ва ғ.) давр мезанад — то корбар бифаҳмад системаи чӣ кор карда истодааст.
+- **Report card-и натиҷа** — RingGauge (аз `profile360/primitives`, ҳамон компоненти профилҳо) барои % пӯшиш, ба ҷои матни sadа.
+- **Шарҳи AI** — вақте ки backend воқеан як `ai_summary` (аз Gemini, танҳо ҳангоми ихтилоф) бармегардонад, акнун дар gradient-card-и махсус (ҳамон услуби `AIInsightCard`-и профилҳо: Sparkles badge, "Шарҳи AI") нишон дода мешавад — на дар боксчаи оддии зард, то ҳузури воқеии AI ба таври возеҳ намоён шавад.
+- **Ҳолати холӣ** — 3-қадама mini-explainer (Интихоб → CSP-ҳал → AI шарҳ) илова шуд, барои шаффофияти чӣ гуна кор кардани система.
+- Ҳамаи функсионалияти пешина (fetch, generate, save_schedule_transaction) бетағйир монд — танҳо presentation-и он азнавсозӣ шуд.
+
 ### 2026-08-23 (қисми 12 — PDF-и кириллӣ, Vice-Dean/Dean: Exams Sheet, Attendance drill-down, Blocked, Performance, AI-Schedule)
 
 **Хатои системавии PDF (Гузориши PDF — символи вайроншуда):** Сабаби реша ёфт шуд — jsPDF-и стандартӣ (`helvetica`) танҳо WinAnsi/Latin-1-ро дастгирӣ мекунад, кириллиро на. `NotoSans` (OFL, вариативӣ) боргирӣ ва ба `src/lib/pdfFontData.ts` (base64) табдил дода шуд; `src/lib/pdfFonts.ts` як `registerTajikFont(doc)`-и муштарак месозад. Ҳар 4 файли экспорт (`exportPdf.ts`, `exportProfilePdf.ts`, `exportOrderPdf.ts`, `exportDocumentPdf.ts`) акнун ин фонтро истифода мебаранд ба ҷои `helvetica`. Font-и 2.7MB ба chunk-и алоҳидаи async ҷудо шуд (на дар bundle-и асосӣ).
