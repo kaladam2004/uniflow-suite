@@ -312,10 +312,13 @@ export default function ViceDeanAISchedulePage() {
             </p>
           </div>
 
-          {/* Controls toolbar */}
-          <div className="flex flex-wrap items-end gap-x-6 gap-y-3 pt-1 border-t border-white/10">
+          {/* Controls toolbar — scrolls horizontally instead of wrapping to a
+             second line when the sidebar shrinks the available width; the
+             generate button stays pinned outside the scroll area. */}
+          <div className="flex items-end gap-4 pt-1 border-t border-white/10">
+          <div className="flex flex-nowrap items-end gap-x-6 gap-y-3 flex-1 min-w-0 overflow-x-auto [&::-webkit-scrollbar]:hidden" style={{ scrollbarWidth: "none" }}>
             {/* Group */}
-            <div className="pt-4 min-w-[200px]">
+            <div className="pt-4 min-w-[180px] flex-shrink-0">
               <span className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-white/40 mb-1.5">
                 <Users2 className="h-3 w-3" />Гурӯҳ
               </span>
@@ -334,7 +337,7 @@ export default function ViceDeanAISchedulePage() {
             </div>
 
             {/* Slot group */}
-            <div className="pt-4">
+            <div className="pt-4 flex-shrink-0">
               <span className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-white/40 mb-1.5">
                 <Sun className="h-3 w-3" />Вақти дарс
               </span>
@@ -362,7 +365,7 @@ export default function ViceDeanAISchedulePage() {
             </div>
 
             {/* Mode */}
-            <div className="pt-4">
+            <div className="pt-4 flex-shrink-0">
               <span className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-white/40 mb-1.5">
                 <RotateCcw className="h-3 w-3" />Режим
               </span>
@@ -390,7 +393,7 @@ export default function ViceDeanAISchedulePage() {
             </div>
 
             {/* Weekdays */}
-            <div className="pt-4">
+            <div className="pt-4 flex-shrink-0">
               <div className="flex items-center gap-2 mb-1.5">
                 <span className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-white/40">
                   <CalendarDays className="h-3 w-3" />Рӯзҳо
@@ -424,12 +427,14 @@ export default function ViceDeanAISchedulePage() {
               </div>
             </div>
 
-            {/* Generate — pushed to the end of the row */}
+          </div>
+
+            {/* Generate — always pinned/visible, outside the scroll area */}
             <button
               type="button"
               onClick={generate}
               disabled={!groupId || loading || selectedCount === 0 || !semester}
-              className="ml-auto mt-4 h-10 px-5 rounded-xl font-black gap-2 flex items-center justify-center text-[12.5px] text-white transition-opacity disabled:opacity-40"
+              className="flex-shrink-0 mt-4 h-10 px-5 rounded-xl font-black gap-2 flex items-center justify-center text-[12.5px] text-white transition-opacity disabled:opacity-40"
               style={{ background: "linear-gradient(135deg, #6366f1, #8b5cf6)" }}
             >
               {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />}
