@@ -6,6 +6,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { JournalGrid, AttStatus, JournalStudent } from "@/components/journal/JournalGrid";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { UNIVERSITY_NAME } from "@/lib/documentDesign";
+import { NotebookPen } from "lucide-react";
 
 const WEEKDAY_KEYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const;
 
@@ -89,6 +91,8 @@ export default function HodJournalsPage() {
   const currentLoad = (loads as any[]).find((l) => l.id === loadId);
   const groupId = currentLoad?.group?.id;
   const subjectId = currentLoad?.subject?.id;
+  const currentTeacher = (teachers as any[]).find((tc) => tc.user_id === teacherId);
+  const currentSemester = (semesters as any[]).find((s) => s.id === semesterId);
 
   const { data: scheduleLessons = [] } = useQuery({
     queryKey: ["hod-journal-sched", teacherId, semesterId, groupId, subjectId],
@@ -215,6 +219,40 @@ export default function HodJournalsPage() {
           </Select>
         </div>
       </div>
+
+      {currentLoad && (
+        <div className="rounded-2xl p-5" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+          <div className="flex items-center gap-3 pb-4" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
+            <div className="h-10 w-10 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: "hsl(258 83% 58% / 0.12)" }}>
+              <NotebookPen className="h-5 w-5" style={{ color: "hsl(258 76% 50%)" }} />
+            </div>
+            <div>
+              <p className="text-[13.5px] font-bold" style={{ color: "hsl(var(--foreground))" }}>Феҳристи ҳузуру ғоиб</p>
+              <p className="text-[10.5px]" style={{ color: "hsl(var(--muted-foreground))" }}>{UNIVERSITY_NAME} · Ҳуҷҷати расмии кафедра</p>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-4">
+            <div>
+              <p className="text-[9.5px] font-semibold uppercase tracking-widest" style={{ color: "hsl(var(--muted-foreground))" }}>Фан</p>
+              <p className="text-[13px] font-bold mt-0.5" style={{ color: "hsl(var(--foreground))" }}>{currentLoad.subject?.name_tg ?? "—"}</p>
+            </div>
+            <div>
+              <p className="text-[9.5px] font-semibold uppercase tracking-widest" style={{ color: "hsl(var(--muted-foreground))" }}>Гурӯҳ</p>
+              <p className="text-[13px] font-bold mt-0.5" style={{ color: "hsl(var(--foreground))" }}>{currentLoad.group?.name ?? "—"}</p>
+            </div>
+            <div>
+              <p className="text-[9.5px] font-semibold uppercase tracking-widest" style={{ color: "hsl(var(--muted-foreground))" }}>Омӯзгор</p>
+              <p className="text-[13px] font-bold mt-0.5" style={{ color: "hsl(var(--foreground))" }}>{currentTeacher?.name ?? "—"}</p>
+            </div>
+            <div>
+              <p className="text-[9.5px] font-semibold uppercase tracking-widest" style={{ color: "hsl(var(--muted-foreground))" }}>Семестр</p>
+              <p className="text-[13px] font-bold mt-0.5" style={{ color: "hsl(var(--foreground))" }}>
+                {currentSemester ? `${(currentSemester.academic_year as any)?.name} — ${currentSemester.type === "autumn" ? "Тирамоҳ" : currentSemester.type === "spring" ? "Баҳор" : currentSemester.type}` : "—"}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
 
       <JournalGrid
         mode="view"

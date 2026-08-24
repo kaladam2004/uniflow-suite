@@ -14,11 +14,16 @@ import { Database } from "@/integrations/supabase/types";
 export type AttStatus = Database["public"]["Enums"]["attendance_status"];
 
 export const STATUS_META: Record<AttStatus, { label: string; color: string; bg: string }> = {
-  present: { label: "Ҳозир", color: "hsl(142 71% 38%)", bg: "hsl(142 71% 95%)" },
-  absent:  { label: "Ғоиб",  color: "hsl(0 84% 55%)",   bg: "hsl(0 84% 96%)" },
-  late:    { label: "Дер",   color: "hsl(38 92% 44%)",  bg: "hsl(38 92% 95%)" },
-  excused: { label: "Узр",   color: "hsl(217 91% 55%)", bg: "hsl(217 91% 95%)" },
+  present: { label: "Ҳозир", color: "hsl(142 71% 38%)", bg: "hsl(142 71% 38% / 0.12)" },
+  absent:  { label: "Ғоиб",  color: "hsl(0 84% 45%)",   bg: "hsl(0 84% 55% / 0.12)" },
+  late:    { label: "Дер",   color: "hsl(38 92% 36%)",  bg: "hsl(38 92% 44% / 0.14)" },
+  excused: { label: "Узр",   color: "hsl(217 91% 45%)", bg: "hsl(217 91% 55% / 0.12)" },
 };
+
+const MONTHS_TG = ["Январ", "Феврал", "Март", "Апрел", "Май", "Июн", "Июл", "Август", "Сентябр", "Октябр", "Ноябр", "Декабр"];
+const WEEKDAY_TG = ["Якшанбе", "Душанбе", "Сешанбе", "Чоршанбе", "Панҷшанбе", "Ҷумъа", "Шанбе"];
+const formatMonthTg = (d: Date) => `${MONTHS_TG[d.getMonth()]} ${d.getFullYear()}`;
+const formatWeekdayTg = (d: Date) => WEEKDAY_TG[d.getDay()];
 
 const STATUS_CYCLE: (AttStatus | null)[] = [null, "present", "absent", "late", "excused"];
 
@@ -131,7 +136,7 @@ export function JournalGrid({
             </button>
             <div className="flex items-center h-8 px-4 rounded-full bg-foreground text-background shadow-sm">
               <Calendar className="w-4 h-4 mr-2 opacity-70" />
-              <span className="text-xs font-bold tabular-nums">{format(monthDate, "MMMM yyyy")}</span>
+              <span className="text-xs font-bold tabular-nums">{formatMonthTg(monthDate)}</span>
             </div>
             <button onClick={onNextMonth} className="p-2 hover:bg-muted rounded-full transition-colors text-muted-foreground" aria-label="Next month">
               <ChevronRight className="w-4 h-4" />
@@ -204,7 +209,10 @@ export function JournalGrid({
             <table className="w-full border-collapse">
               <thead>
                 <tr className="bg-muted/40">
-                  <th className="sticky left-0 z-40 bg-muted/60 border-b border-r p-4 text-left min-w-[260px]">
+                  <th className="sticky left-0 z-40 bg-muted/60 border-b border-r p-4 text-center w-12">
+                    <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">№</span>
+                  </th>
+                  <th className="sticky left-12 z-40 bg-muted/60 border-b border-r p-4 text-left min-w-[260px]">
                     <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Донишҷӯ ({students.length})</span>
                   </th>
                   {lessonDates.map((date) => {
@@ -212,8 +220,8 @@ export function JournalGrid({
                     const today = isTodayKey(k);
                     return (
                       <th key={k} className={cn("border-b border-r p-3 min-w-[140px] text-center", today && "bg-primary/5")}>
-                        <p className={cn("text-xs font-bold", today ? "text-primary" : "text-foreground")}>{format(date, "d MMM")}</p>
-                        <p className="text-[10px] text-muted-foreground font-medium">{format(date, "EEEE")}</p>
+                        <p className={cn("text-xs font-bold", today ? "text-primary" : "text-foreground")}>{format(date, "d")} {MONTHS_TG[date.getMonth()].slice(0, 3)}</p>
+                        <p className="text-[10px] text-muted-foreground font-medium">{formatWeekdayTg(date)}</p>
                         <div className="mt-2">
                           {mode === "edit" && today && onTopicChange ? (
                             <textarea
@@ -241,9 +249,12 @@ export function JournalGrid({
               </thead>
 
               <tbody>
-                {students.map((student) => (
+                {students.map((student, idx) => (
                   <tr key={student.id} className="hover:bg-muted/30 transition-colors">
-                    <td className="sticky left-0 z-30 bg-card border-b border-r p-3">
+                    <td className="sticky left-0 z-30 bg-card border-b border-r p-3 text-center">
+                      <span className="text-[11px] font-bold text-muted-foreground tabular-nums">{idx + 1}</span>
+                    </td>
+                    <td className="sticky left-12 z-30 bg-card border-b border-r p-3">
                       <div className="flex items-center gap-3">
                         <Avatar className="w-8 h-8 rounded-lg">
                           <AvatarImage src={student.avatar_url ?? undefined} />
