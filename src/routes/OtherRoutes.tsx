@@ -69,7 +69,6 @@ const HodExamsPage = lazy(() => import("../pages/head-of-department/HodExamsPage
 const HodSchedulePage = lazy(() => import("../pages/head-of-department/HodSchedulePage"));
 const HodJournalsPage = lazy(() => import("../pages/head-of-department/HodJournalsPage"));
 const HodReportsPage = lazy(() => import("../pages/head-of-department/HodReportsPage"));
-const HodAnnouncementsPage = lazy(() => import("../pages/head-of-department/HodAnnouncementsPage"));
 
 // Curator
 const CuratorDashboardPage = lazy(() => import("../pages/CuratorDashboardPage"));
@@ -205,7 +204,8 @@ export const HodRoutes = (
     <Route path="/hod/schedule"         element={<HodSchedulePage />} />
     <Route path="/hod/journals"         element={<HodJournalsPage />} />
     <Route path="/hod/reports"          element={<HodReportsPage />} />
-    <Route path="/hod/announcements"    element={<HodAnnouncementsPage />} />
+    <Route path="/hod/announcements"    element={<AnnouncementsPage />} />
+    <Route path="/hod/notifications"    element={<NotificationsPage />} />
     <Route path="/hod/profile"          element={<ProfilePage />} />
   </>
 );
