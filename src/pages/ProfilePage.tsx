@@ -702,13 +702,17 @@ export default function ProfilePage() {
   );
 }
 
+/** Self-profile row: unlike a third-party viewer's page, an EMPTY field is
+ *  shown too (not hidden) so the owner can see exactly what's still missing
+ *  and knows to fill it in via "Таҳрир". */
 function InfoRow({ icon: Icon, label, value }: { icon: React.ElementType; label: string; value: string | undefined | null }) {
-  if (!value) return null;
   return (
     <div className="flex items-center gap-3 py-3" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
       <Icon className="h-3.5 w-3.5 flex-shrink-0" style={{ color: "hsl(var(--muted-foreground))" }} />
       <span className="w-32 text-[12px] flex-shrink-0" style={{ color: "hsl(var(--muted-foreground))" }}>{label}</span>
-      <span className="text-[13px] font-semibold truncate" style={{ color: "hsl(var(--foreground))" }}>{value}</span>
+      <span className="text-[13px] font-semibold truncate" style={value ? { color: "hsl(var(--foreground))" } : { color: "hsl(var(--muted-foreground))", fontStyle: "italic", fontWeight: 500 }}>
+        {value || "Пур карда нашудааст"}
+      </span>
     </div>
   );
 }
