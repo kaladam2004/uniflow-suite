@@ -124,24 +124,41 @@ export default function CuratorDashboardPage() {
   return (
     <div className="space-y-5 w-full pb-6">
 
-      {/* ── Header ── */}
-      <div className="flex items-center justify-between gap-4 flex-wrap">
-        <div>
-          <div className="inline-flex items-center gap-1.5 mb-1.5">
-            <div className="h-1 w-6 rounded-full" style={{ background: "hsl(258 76% 50%)" }} />
-            <span className="text-[10px] font-bold uppercase tracking-[0.25em]" style={{ color: "hsl(258 76% 50%)" }}>{t('curator.portal')}</span>
+      {/* ── Aurora Hero ── */}
+      <div className="relative overflow-hidden rounded-3xl p-7 text-white"
+        style={{ background: "linear-gradient(135deg, #0f172a 0%, #1e1b4b 40%, #1e0a3c 70%, #0f172a 100%)" }}>
+        <div className="absolute top-0 left-1/4 w-96 h-96 rounded-full opacity-20 blur-3xl pointer-events-none"
+          style={{ background: "radial-gradient(circle, #6366f1, transparent)" }} />
+        <div className="absolute bottom-0 right-1/4 w-64 h-64 rounded-full opacity-15 blur-3xl pointer-events-none"
+          style={{ background: "radial-gradient(circle, #8b5cf6, transparent)" }} />
+        <div className="relative z-10 flex flex-col xl:flex-row justify-between items-start xl:items-end gap-8">
+          <div className="space-y-4">
+            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-indigo-500/30 bg-indigo-500/10">
+              <Activity className="h-3.5 w-3.5 text-emerald-400 animate-pulse" />
+              <span className="text-[11px] font-black text-indigo-300 uppercase tracking-[0.25em]">{t('curator.portal')}</span>
+            </div>
+            <h1 className="text-3xl xl:text-4xl font-black tracking-tight leading-none">{group?.name}</h1>
+            <p className="text-slate-400 text-sm">
+              {t('curator.course', { num: group?.course })} · {group?.faculty?.name_tg}
+            </p>
+            <div className="flex flex-wrap gap-3 pt-1">
+              {mainStats.map((s, i) => (
+                <div key={s.label} className="flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-white/5 border border-white/10">
+                  <div className="w-2 h-2 rounded-full animate-pulse" style={{ backgroundColor: ["#818cf8", "#34d399", "#38bdf8", "#f87171"][i] }} />
+                  <div>
+                    <div className="text-[9px] font-black uppercase tracking-widest text-white/40">{s.label}</div>
+                    <span className="text-lg font-black leading-none" style={{ color: ["#818cf8", "#34d399", "#38bdf8", "#f87171"][i] }}>{loadingStudents ? "—" : s.value}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
-          <h1 className="text-[22px] font-bold tracking-tight" style={{ color: "hsl(var(--foreground))" }}>{group?.name}</h1>
-          <div className="flex items-center gap-2 mt-0.5">
-            <span className="text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-lg" style={{ background: "hsl(var(--muted))", color: "hsl(var(--muted-foreground))" }}>
-              {t('curator.course', { num: group?.course })}
-            </span>
-            <span className="text-[13px]" style={{ color: "hsl(var(--muted-foreground))" }}>{group?.faculty?.name_tg}</span>
-          </div>
+          <button onClick={() => navigate("/curator/students")}
+            className="h-12 px-8 rounded-2xl font-black gap-2 flex items-center justify-center text-sm flex-shrink-0"
+            style={{ background: "linear-gradient(135deg, #6366f1, #8b5cf6)" }}>
+            <Users className="h-4 w-4" />{t('curator.groupListBtn')}
+          </button>
         </div>
-        <Button size="sm" onClick={() => navigate("/curator/students")} className="h-9 px-4 gap-1.5 text-[12.5px] rounded-xl">
-          <Users className="h-3.5 w-3.5" />{t('curator.groupListBtn')}
-        </Button>
       </div>
 
       {/* ── Stats ── */}
