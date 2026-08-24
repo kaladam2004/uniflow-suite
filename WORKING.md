@@ -12,9 +12,9 @@
 - **Rector** — 40+ файл: Dashboard, Performance (7 pillar), Contracts, Orders, Staff, Faculties/Departments/Groups (+detail), Curriculum, Announcements, Complaints, Document Center, Dormitory, Auditoriums, Library, Transcript, Communications, Strategic Reports, Rating Monitoring, Governance/Authority Delegations.
 - **Super Admin** — Dashboard + Journal мустақил, боқимонда тавассути composition аз Admin/Rector истифода мешавад (33 роут).
 - **Admin Document Operations Center** — ApprovalInboxPage-и кӯҳна бо системаи нав (list + viewer, 5 намуди ҳуҷҷат, RLS-и санҷидашуда) иваз шуд.
-- **Dean, Vice-Dean, Head of Department, Curator** — пурра сохта, real supabase CRUD, ва аз рӯи стандарти дизайни ягона (hsl-токенҳо, dark mode); Dean инчунин Curators, Attendance ва AI Assistant дорад.
+- **Dean, Vice-Dean, Head of Department, Curator, Parent** — пурра сохта, real supabase CRUD, ва аз рӯи стандарти дизайни ягона (hsl-токенҳо, dark mode); Dean инчунин Curators, Attendance ва AI Assistant дорад.
 - **Teacher, Student** — Quiz Builder, Badges, homework, ratings, Profile 360 (Hero/ActivityFeed/AIInsightCard/PrintView + PDF export).
-- **Exam-manager, Dormitory, Academic-council, Librarian, Parent, Test-center** — real data-driven, вале ҳанӯз design-и кӯҳна доранд (навбати ояндаи азнавсозии UI/UX).
+- **Exam-manager, Dormitory, Academic-council, Librarian, Test-center** — real data-driven, вале ҳанӯз design-и кӯҳна доранд (навбати ояндаи азнавсозии UI/UX).
 
 ## 🟡 Дар ҳоли анҷом / бояд назорат шавад
 
@@ -29,6 +29,19 @@
 ---
 
 ## 📝 Сабти тағйирот
+
+### 2026-08-24 (қисми 30 — Волидайн: хатогии буҳронӣ + азнавсозии пурраи UI/UX)
+Навбати Волидайн (баъд аз Rector/Admin → Dean → Vice-Dean → HOD → Curator). Аудити PremiumCard нишон дод: Волидайн бадтарин ҳолат дошт (5-аз-5 файл ҳанӯз кӯҳна).
+
+**Хатогии буҳронии воқеӣ ёфта шуд** (на танҳо дизайн — маълумот умуман кор намекард): `parent_students.parent_id` ба `parent_profiles.id` ишора мекунад (як ҷадвали ҷудогона), на ба `auth.users.id` ва на ба `profiles.id`. Аммо 5-аз-6 файл (`ParentDashboard.tsx`, `ParentChildrenPage.tsx`, `ParentAttendancePage.tsx`, `ParentPerformancePage.tsx`, `ParentContractsPage.tsx`) мустақиман `.eq("parent_id", user.id)` ё `.eq("parent_id", profile.id)` мезаданд — ки ҳамеша холӣ бармегашт. Яъне барои ҲАР волидайн, дар ҲАМАИ саҳифаҳо (ба ҷуз Ҷадвал), "Фарзанд пайваст нашудааст" ҳамеша нишон дода мешуд, новобаста аз он ки воқеан чанд фарзанд пайваст буданд. Танҳо `ParentSchedulePage.tsx` дуруст навишта шуда буд (аввал `parent_profiles.id`-ро аз `user_id` меёфт, баъд `parent_students`-ро бо он филтр мекард).
+
+**Ҳал**: як hook-и муштарак сохта шуд — `src/pages/parent/parentData.ts` (`useParentChildren()`, `useParentProfileId()`, `childName()`, `childInitials()`) — ки ҳамин алгоритми дурустро (аввал `parent_profiles.id`, баъд `parent_students`) як бор татбиқ мекунад. Ҳамаи 6 файл ба ин hook гузаронида шуданд.
+
+Тағйироти дигар (тавассути 5 subagent-и параллелӣ + Dashboard, ки худам сохтам):
+- Ҳамаи 6 файл ба стандарти ягона (`hsl(var(--...))`, `rounded-2xl`, icon-badge stat-ҳо) гузаронида шуданд, `PremiumCard`/`framer-motion`/ранги сахти slate-* хориҷ шуданд.
+- `ParentDashboard.tsx`: aurora-hero (мисли Dean/HOD/Curator), рӯйхати фарзандон бо иштирок/GPA, `AIInsightCard`-и воқеӣ ба ҷои ду корти комилан сохта — "AI Таҳлил" (даъвои қалбакии "диққати фарзандатон ба математика беҳтар шуд") ва "Дастовардҳо" (даъвои қалбакии "фарзандатон Ситора гирифт") — ин ду калиди i18n низ ҳазф шуданд.
+- Ҳар сатри фарзанд/донишҷӯ дар ҳамаи саҳифаҳо ба `/shared/students/:id` мебарад.
+- `ParentSchedulePage.tsx` ба компоненти муштараки `InnovativeScheduleView` гузашт (мисли Curator).
 
 ### 2026-08-24 (қисми 29 — Topbar-и мобилӣ: элементҳо аз экран берун мерафтанд)
 Дар мобил, дар паҳлӯи search-бар (флекс-васеъшаванда) як `<div flex-1>`-и такрории дигар низ буд — ҳарду барои фазо рақобат мекарданд, ва search дар мобил ҳамон pill-и пурраи desktop (бо матни "Ҷустуҷӯ дар система...")-ро нигоҳ медошт, на танҳо иконка. Натиҷа: маҷмӯи search + TJ/RU + dark-toggle + Огоҳиномаҳо + avatar аз экрани борики телефон берун мерафт — Огоҳиномаҳо ва avatar буриб мешуданд. Ислоҳ: search дар мобил (`< sm`) ба иконкаи танҳо `h-9 w-9` фишурда мешавад (матн ва ⌘K танҳо аз `sm:` намоён), spacer-и такрорӣ ҳазф шуд, ва ҳамаи тугмаҳои собит (lang-switch, dark-toggle, Огоҳиномаҳо, avatar) `flex-shrink-0` гирифтанд, то фазои кам аввал spacer-ро фишурад, на иконкаҳоро.
