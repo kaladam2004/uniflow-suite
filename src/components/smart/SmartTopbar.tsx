@@ -103,16 +103,17 @@ export function SmartTopbar({ onSearchClick }: { onSearchClick?: () => void } = 
   };
 
   return (
-    <header className="flex h-14 items-center gap-3 px-4 w-full">
-      {/* Search trigger */}
+    <header className="flex h-14 items-center gap-2 sm:gap-3 px-2 sm:px-4 w-full min-w-0">
+      {/* Search trigger — icon-only on mobile, full pill from sm: up */}
       <button
         type="button"
         onClick={onSearchClick}
-        className="relative group flex h-9 flex-1 max-w-md items-center gap-3 rounded-xl px-4 text-left text-[13px] transition-all duration-300"
+        aria-label={lang === "ru" ? "Поиск по системе" : "Ҷустуҷӯ дар система"}
+        className="relative group flex h-9 w-9 sm:w-auto flex-shrink-0 sm:flex-1 sm:max-w-md items-center justify-center sm:justify-start gap-3 rounded-xl sm:px-4 text-left text-[13px] transition-all duration-300"
         style={{ border: "1px solid hsl(var(--border))", background: "hsl(var(--muted)/0.6)", color: "hsl(var(--muted-foreground))" }}
       >
-        <Search className="h-4 w-4 group-hover:opacity-100 opacity-60 transition-colors" style={{ color: "hsl(var(--muted-foreground))" }} strokeWidth={2.5} />
-        <span className="flex-1 truncate font-medium">
+        <Search className="h-4 w-4 group-hover:opacity-100 opacity-60 transition-colors flex-shrink-0" style={{ color: "hsl(var(--muted-foreground))" }} strokeWidth={2.5} />
+        <span className="hidden sm:block flex-1 truncate font-medium">
           {lang === "ru" ? "Поиск по системе..." : "Ҷустуҷӯ дар система..."}
         </span>
         <div className="hidden sm:flex items-center gap-1 opacity-50">
@@ -121,7 +122,7 @@ export function SmartTopbar({ onSearchClick }: { onSearchClick?: () => void } = 
         </div>
       </button>
 
-      <div className="flex-1" />
+      <div className="flex-1 min-w-0" />
 
       {/* Date / time */}
       <div className="hidden items-center gap-5 lg:flex">
@@ -138,7 +139,7 @@ export function SmartTopbar({ onSearchClick }: { onSearchClick?: () => void } = 
       <div className="h-4 w-px mx-1 hidden lg:block" style={{ background: "hsl(var(--border))" }} />
 
       {/* Language switcher */}
-      <div className="flex items-center p-0.5 rounded-xl" style={{ border: "1px solid hsl(var(--border))", background: "hsl(var(--muted)/0.6)" }}>
+      <div className="flex items-center p-0.5 rounded-xl flex-shrink-0" style={{ border: "1px solid hsl(var(--border))", background: "hsl(var(--muted)/0.6)" }}>
         <button
           type="button"
           onClick={() => switchLang("tg")}
@@ -161,7 +162,7 @@ export function SmartTopbar({ onSearchClick }: { onSearchClick?: () => void } = 
       <button
         type="button"
         onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-        className="group grid h-9 w-9 place-items-center rounded-xl transition-all duration-300 hover:opacity-80"
+        className="group grid h-9 w-9 flex-shrink-0 place-items-center rounded-xl transition-all duration-300 hover:opacity-80"
         style={{ border: "1px solid hsl(var(--border))", background: "hsl(var(--muted)/0.6)", color: "hsl(var(--muted-foreground))" }}
         aria-label="Ивази тема"
       >
@@ -176,7 +177,7 @@ export function SmartTopbar({ onSearchClick }: { onSearchClick?: () => void } = 
       <button
         type="button"
         onClick={() => navigate(notificationsPathFor(primaryRole))}
-        className="relative group grid h-9 w-9 place-items-center rounded-xl transition-all duration-300 hover:opacity-80"
+        className="relative group grid h-9 w-9 flex-shrink-0 place-items-center rounded-xl transition-all duration-300 hover:opacity-80"
         style={{ border: "1px solid hsl(var(--border))", background: "hsl(var(--muted)/0.6)", color: "hsl(var(--muted-foreground))" }}
         aria-label="Notifications"
       >
@@ -193,7 +194,7 @@ export function SmartTopbar({ onSearchClick }: { onSearchClick?: () => void } = 
         <DropdownMenuTrigger asChild>
           <button
             type="button"
-            className="flex items-center gap-3 rounded-xl p-1.5 pr-3 transition-all duration-300 hover:opacity-90"
+            className="flex items-center gap-3 rounded-xl p-1.5 pr-1.5 lg:pr-3 transition-all duration-300 hover:opacity-90 flex-shrink-0"
             style={{ border: "1px solid hsl(var(--border))", background: "hsl(var(--muted)/0.6)" }}
           >
             <div className="relative h-7 w-7 shrink-0 rounded-lg p-0.5" style={{ border: "1px solid hsl(var(--border))", background: "hsl(var(--card))" }}>
