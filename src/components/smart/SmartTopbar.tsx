@@ -38,7 +38,6 @@ function notificationsPathFor(role: string | null | undefined) {
     "test_center_admin",
     "dean",
     "vice_dean",
-    "head_of_department",
   ]);
   return notificationsEnabledRoles.has(role) ? `${prefix}/notifications` : `${prefix}/announcements`;
 }
