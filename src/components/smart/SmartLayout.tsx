@@ -255,3 +255,16 @@ export function SmartLayout({
     </div>
   );
 }
+
+/**
+ * Same shell, but for routes shared across multiple roles (e.g.
+ * /shared/students/:id) where there's no single hardcoded `role` to pass —
+ * it's derived from whoever is actually signed in (their current
+ * activeRole, e.g. via the role switcher, falling back to primaryRole).
+ */
+export function SmartLayoutAuto() {
+  const { activeRole, primaryRole } = useAuth();
+  const role = (activeRole ?? primaryRole) as SmartRole | null;
+  if (!role || !ROLE_CONFIG[role]) return null;
+  return <SmartLayout role={role} />;
+}
