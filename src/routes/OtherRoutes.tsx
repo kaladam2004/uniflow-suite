@@ -206,7 +206,7 @@ export const HodRoutes = (
     <Route path="/hod/journals"         element={<HodJournalsPage />} />
     <Route path="/hod/reports"          element={<HodReportsPage />} />
     <Route path="/hod/announcements"    element={<HodAnnouncementsPage />} />
-    <Route path="/hod/notifications"    element={<NotificationsPage />} />
+    <Route path="/hod/notifications"    element={<AnnouncementsPage />} />
     <Route path="/hod/profile"          element={<ProfilePage />} />
   </>
 );
