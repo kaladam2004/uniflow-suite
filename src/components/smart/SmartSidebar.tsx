@@ -33,7 +33,7 @@ const ROLE_ACCENTS: Record<string, string> = {
   vice_dean:            "hsl(217 91% 62%)", // blue
   head_of_department:   "hsl(187 75% 46%)", // teal/cyan
   teacher:              "hsl(160 70% 44%)", // emerald
-  curator:              "hsl(42 95% 58%)",  // gold (brighter than amber — warm hues at low opacity over the near-black sidebar bg read muddy otherwise)
+  curator:              "hsl(239 84% 67%)", // indigo (matches Rector — the confirmed reference standard)
   student:              "hsl(200 85% 52%)", // sky
   parent:               "hsl(346 74% 58%)", // rose
   registrar:            "hsl(220 55% 56%)", // slate-blue
