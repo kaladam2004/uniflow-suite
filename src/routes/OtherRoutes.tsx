@@ -9,6 +9,7 @@ const ParentPerformancePage = lazy(() => import("../pages/parent/ParentPerforman
 const ParentSchedulePage = lazy(() => import("../pages/parent/ParentSchedulePage"));
 const ParentContractsPage = lazy(() => import("../pages/parent/ParentContractsPage"));
 const ParentContractDetailPage = lazy(() => import("../pages/dean/DeanContractDetailPage"));
+const ParentAnnouncementsPage = lazy(() => import("../pages/parent/ParentAnnouncementsPage"));
 
 // Rector
 const RectorStrategicReportsPage = lazy(() => import("../pages/rector/RectorStrategicReportsPage"));
@@ -317,7 +318,7 @@ export const ParentRoutes = (
     <Route path="/parent/contracts"             element={<ParentContractsPage />} />
     <Route path="/parent/contracts/:id"         element={<ParentContractDetailPage />} />
     <Route path="/parent/transcript"            element={<TranscriptPage />} />
-    <Route path="/parent/announcements"         element={<AnnouncementsPage />} />
+    <Route path="/parent/announcements"         element={<ParentAnnouncementsPage />} />
     <Route path="/parent/notifications"         element={<NotificationsPage />} />
     <Route path="/parent/profile"               element={<ProfilePage />} />
   </>

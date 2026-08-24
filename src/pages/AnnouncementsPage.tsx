@@ -85,11 +85,11 @@ export default function AnnouncementsPage() {
   const { confirm, dialog: confirmEl } = useConfirm();
   const canCreate = hasAnyRole(["super_admin","rector","dean","vice_dean","head_of_department","registrar"]);
   // Pure recipients (parent, teacher without create rights, etc.) have no use
-  // for the composition/management-only tabs — those all revolve around
-  // sending messages, which they can't do here anyway.
-  const visibleTabs = canCreate ? TABS : TABS.filter(t => t.id === "overview" || t.id === "announcements");
+  // for the composition/management-only tabs, nor for the KPI/overview
+  // dashboard (that's about managing outbound messages) — just the list.
+  const visibleTabs = canCreate ? TABS : TABS.filter(t => t.id === "announcements");
 
-  const [mod,        setMod]        = useState<CommMod>("overview");
+  const [mod,        setMod]        = useState<CommMod>(canCreate ? "overview" : "announcements");
   const [search,     setSearch]     = useState("");
   const [filterAud,  setFilterAud]  = useState("all_audiences");
   const [filterStat, setFilterStat] = useState("all_status");
@@ -848,20 +848,22 @@ export default function AnnouncementsPage() {
         </div>
       </div>
 
-      {/* ── Tab strip ── */}
-      <div style={{ background:"hsl(var(--card))", borderBottom:"1px solid hsl(var(--border))", padding:"0 24px", display:"flex", gap:0, overflowX:"auto", flexShrink:0 }}>
-        {visibleTabs.map(tab => {
-          const isActive = mod === tab.id;
-          const TIcon = tab.icon;
-          return (
-            <button key={tab.id} onClick={() => setMod(tab.id)}
-              style={{ display:"flex", alignItems:"center", gap:6, padding:"0 14px", height:42, border:"none", cursor:"pointer", background:"transparent", fontSize:12, fontWeight:isActive?700:500, color:isActive?BLUE:"hsl(var(--muted-foreground))", borderBottom:isActive?`2px solid ${BLUE}`:"2px solid transparent", whiteSpace:"nowrap", flexShrink:0, transition:"color 0.15s" }}>
-              <TIcon style={{ width:13, height:13 }} />
-              {tab.label}
-            </button>
-          );
-        })}
-      </div>
+      {/* ── Tab strip — hidden when there's nothing to switch between ── */}
+      {visibleTabs.length > 1 && (
+        <div style={{ background:"hsl(var(--card))", borderBottom:"1px solid hsl(var(--border))", padding:"0 24px", display:"flex", gap:0, overflowX:"auto", flexShrink:0 }}>
+          {visibleTabs.map(tab => {
+            const isActive = mod === tab.id;
+            const TIcon = tab.icon;
+            return (
+              <button key={tab.id} onClick={() => setMod(tab.id)}
+                style={{ display:"flex", alignItems:"center", gap:6, padding:"0 14px", height:42, border:"none", cursor:"pointer", background:"transparent", fontSize:12, fontWeight:isActive?700:500, color:isActive?BLUE:"hsl(var(--muted-foreground))", borderBottom:isActive?`2px solid ${BLUE}`:"2px solid transparent", whiteSpace:"nowrap", flexShrink:0, transition:"color 0.15s" }}>
+                <TIcon style={{ width:13, height:13 }} />
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {/* ── Content ── */}
       <div style={{ flex:1, overflow:"auto" }}>
