@@ -2,9 +2,8 @@ import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
-import { PremiumCard } from "@/components/ui/PremiumCard";
-import { CalendarDays, MapPin } from "lucide-react";
+import { CalendarDays, BookOpen } from "lucide-react";
+import { InnovativeScheduleView } from "@/components/schedule/InnovativeScheduleView";
 import { useCuratorGroup } from "./useCuratorGroup";
 import { formatTeacher, useCurrentSemester, useCuratorSubjects } from "./curatorData";
 
@@ -16,13 +15,6 @@ const WEEKDAYS = [
   { key: "fri", label: "Ҷумъа" },
   { key: "sat", label: "Шанбе" },
 ];
-
-const KIND_COLOR: Record<string, string> = {
-  lecture: "border-l-primary bg-primary/5",
-  seminar: "border-l-secondary bg-secondary/5",
-  lab: "border-l-destructive bg-destructive/5",
-  practice: "border-l-accent bg-accent/10",
-};
 
 export default function CuratorSchedulePage() {
   const { groupId, group, loading } = useCuratorGroup();
@@ -90,35 +82,68 @@ export default function CuratorSchedulePage() {
     return generated;
   }, [savedLessons, slots, subjects]);
 
-  const cell = (day: string, slot: string) => displayLessons.filter((l: any) => l.weekday === day && l.time_slot_id === slot);
+  const days = useMemo(() => {
+    const slotMap = new Map(slots.map((s: any) => [s.id, s]));
+    return WEEKDAYS.map((d) => ({
+      name: d.label,
+      lessons: displayLessons
+        .filter((l: any) => l.weekday === d.key)
+        .map((l: any) => {
+          const slot = slotMap.get(l.time_slot_id);
+          return {
+            id: l.id,
+            subject_name: l.subject?.name_tg ?? "—",
+            teacher_name: formatTeacher(l.teacher),
+            room_number: l.classroom ? `${l.classroom.building}-${l.classroom.number}` : "TBD",
+            building: l.classroom?.building ?? "—",
+            start_time: slot ? String(slot.start_time).slice(0, 5) : "",
+            end_time: slot ? String(slot.end_time).slice(0, 5) : "",
+            type: l.lesson_kind ?? "lecture",
+          };
+        }),
+    }));
+  }, [displayLessons, slots]);
+
   const isLoading = loading || semesterQuery.isLoading || slotsQuery.isLoading || lessonsQuery.isLoading || subjectsQuery.isLoading;
   const error = semesterQuery.error || slotsQuery.error || lessonsQuery.error || subjectsQuery.error;
   const isDerived = savedLessons.length === 0 && displayLessons.length > 0;
 
-  if (loading) return <div className="p-8 text-sm text-slate-400 font-bold">Боргузорӣ...</div>;
-  if (!groupId) return (
-    <div className="py-24 text-center">
-      <CalendarDays className="h-16 w-16 mx-auto mb-4 text-slate-200" />
-      <p className="text-slate-400 font-bold">Гурӯҳ таъин нашудааст.</p>
-    </div>
-  );
+  if (loading) {
+    return (
+      <div className="py-20 flex flex-col items-center gap-3">
+        <div className="h-8 w-8 rounded-full border-2 border-t-transparent animate-spin" style={{ borderColor: "hsl(258 76% 50%)", borderTopColor: "transparent" }} />
+        <p className="text-[12px] font-semibold uppercase tracking-widest" style={{ color: "hsl(var(--muted-foreground))" }}>Боргузорӣ...</p>
+      </div>
+    );
+  }
+
+  if (!groupId) {
+    return (
+      <div className="py-16 flex flex-col items-center gap-3">
+        <CalendarDays className="h-10 w-10" style={{ color: "hsl(var(--muted-foreground))" }} />
+        <p className="text-[13px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Гурӯҳ таъин нашудааст.</p>
+      </div>
+    );
+  }
 
   return (
-    <div className="space-y-10 pb-20 animate-in fade-in duration-700">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="space-y-3">
-          <div className="flex items-center gap-3">
-            <div className="h-1 w-10 bg-primary rounded-full" />
-            <span className="text-[10px] font-black text-primary uppercase tracking-[0.4em]">Куратор · {group?.name}</span>
-          </div>
-          <h1 className="text-4xl lg:text-5xl font-black text-slate-900 tracking-tight leading-none">
-            Ҷадвали ҳафтаина
-          </h1>
-          <p className="text-slate-400 font-bold text-lg">Ҷадвали расмии гурӯҳ</p>
+    <div className="space-y-5 w-full">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-[22px] font-bold tracking-tight" style={{ color: "hsl(var(--foreground))" }}>Ҷадвали ҳафтаина</h1>
+          <p className="text-[13px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>
+            Ҷадвали расмии гурӯҳи {group?.name}
+          </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Badge className="bg-primary/10 text-primary border-none font-black rounded-lg">{subjects.length} фан</Badge>
-          {isDerived && <Badge className="bg-amber-50 text-amber-700 border border-amber-200 font-bold rounded-lg">Аз сарборӣ</Badge>}
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-lg" style={{ background: "hsl(258 83% 58% / 0.12)", color: "hsl(258 76% 50%)" }}>
+            <BookOpen className="h-3 w-3" />{subjects.length} фан
+          </span>
+          {isDerived && (
+            <span className="text-[11px] font-bold px-2.5 py-1 rounded-lg" style={{ background: "hsl(38 92% 50% / 0.12)", color: "hsl(38 84% 38%)", border: "1px solid hsl(38 84% 38% / 0.25)" }}>
+              Аз сарборӣ
+            </span>
+          )}
         </div>
       </div>
 
@@ -129,64 +154,24 @@ export default function CuratorSchedulePage() {
         </Alert>
       )}
 
-      <PremiumCard className="p-0 overflow-hidden border-none shadow-2xl">
-        {isLoading ? (
-          <div className="p-16 text-center text-slate-400 font-bold">Боргузорӣ...</div>
-        ) : slots.length === 0 ? (
-          <div className="p-16 text-center">
-            <CalendarDays className="h-12 w-12 text-slate-200 mx-auto mb-4" />
-            <p className="text-slate-400 font-bold">Вақтҳои дарсӣ ёфт нашуд</p>
-          </div>
-        ) : displayLessons.length === 0 ? (
-          <div className="p-16 text-center">
-            <CalendarDays className="h-12 w-12 text-slate-200 mx-auto mb-4" />
-            <p className="text-slate-400 font-bold">Барои ин гурӯҳ ҷадвал ёфт нашуд</p>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[980px] text-sm border-collapse">
-              <thead>
-                <tr className="border-b border-slate-100 bg-slate-50/50">
-                  <th className="px-4 py-3 text-left text-[10px] font-black text-slate-400 uppercase tracking-widest w-28">Вақт</th>
-                  {WEEKDAYS.map((d) => (
-                    <th key={d.key} className="px-3 py-3 text-left text-[10px] font-black text-slate-400 uppercase tracking-widest">{d.label}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {slots.map((slot: any) => (
-                  <tr key={slot.id}>
-                    <td className="px-4 py-3 align-top">
-                      <div className="text-xs font-black text-slate-900">{slot.slot_number}</div>
-                      <div className="text-[11px] text-slate-400 font-mono font-bold">{String(slot.start_time).slice(0,5)}–{String(slot.end_time).slice(0,5)}</div>
-                    </td>
-                    {WEEKDAYS.map((d) => {
-                      const items = cell(d.key, slot.id);
-                      return (
-                        <td key={d.key} className="px-2 py-2 align-top min-w-[140px]">
-                          {items.length === 0 ? <div className="text-xs text-slate-200 font-black">—</div> : items.map((l: any) => (
-                            <div key={l.id} className={`p-2.5 rounded-xl border-l-4 ${KIND_COLOR[l.lesson_kind] ?? "border-l-slate-200 bg-slate-50"} mb-1.5`}>
-                              <div className="text-xs font-black text-slate-900 leading-snug">{l.subject?.name_tg}</div>
-                              <div className="text-[10px] text-slate-500 font-bold mt-0.5">{formatTeacher(l.teacher)}</div>
-                              {l.classroom && (
-                                <div className="text-[10px] text-slate-400 flex items-center gap-1 mt-0.5 font-bold">
-                                  <MapPin className="h-2.5 w-2.5" />
-                                  {l.classroom.building}-{l.classroom.number}
-                                </div>
-                              )}
-                              {l.isDerived && <div className="text-[10px] text-amber-500 font-bold mt-1">аз сарборӣ</div>}
-                            </div>
-                          ))}
-                        </td>
-                      );
-                    })}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </PremiumCard>
+      {isLoading ? (
+        <div className="py-16 flex flex-col items-center gap-3" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 16 }}>
+          <div className="h-6 w-6 rounded-full border-2 border-t-transparent animate-spin" style={{ borderColor: "hsl(258 76% 50%)", borderTopColor: "transparent" }} />
+          <p className="text-[13px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Боргузорӣ...</p>
+        </div>
+      ) : slots.length === 0 ? (
+        <div className="py-16 flex flex-col items-center gap-3" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 16 }}>
+          <CalendarDays className="h-10 w-10" style={{ color: "hsl(var(--muted-foreground))" }} />
+          <p className="text-[13px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Вақтҳои дарсӣ ёфт нашуд</p>
+        </div>
+      ) : displayLessons.length === 0 ? (
+        <div className="py-16 flex flex-col items-center gap-3" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 16 }}>
+          <CalendarDays className="h-10 w-10" style={{ color: "hsl(var(--muted-foreground))" }} />
+          <p className="text-[13px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Барои ин гурӯҳ ҷадвал ёфт нашуд</p>
+        </div>
+      ) : (
+        <InnovativeScheduleView days={days} />
+      )}
     </div>
   );
 }

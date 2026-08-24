@@ -12,9 +12,9 @@
 - **Rector** — 40+ файл: Dashboard, Performance (7 pillar), Contracts, Orders, Staff, Faculties/Departments/Groups (+detail), Curriculum, Announcements, Complaints, Document Center, Dormitory, Auditoriums, Library, Transcript, Communications, Strategic Reports, Rating Monitoring, Governance/Authority Delegations.
 - **Super Admin** — Dashboard + Journal мустақил, боқимонда тавассути composition аз Admin/Rector истифода мешавад (33 роут).
 - **Admin Document Operations Center** — ApprovalInboxPage-и кӯҳна бо системаи нав (list + viewer, 5 намуди ҳуҷҷат, RLS-и санҷидашуда) иваз шуд.
-- **Dean, Vice-Dean, Head of Department** — пурра сохта, real supabase CRUD, ва аз рӯи стандарти дизайни ягона (hsl-токенҳо, dark mode); Dean инчунин Curators, Attendance ва AI Assistant дорад.
+- **Dean, Vice-Dean, Head of Department, Curator** — пурра сохта, real supabase CRUD, ва аз рӯи стандарти дизайни ягона (hsl-токенҳо, dark mode); Dean инчунин Curators, Attendance ва AI Assistant дорад.
 - **Teacher, Student** — Quiz Builder, Badges, homework, ratings, Profile 360 (Hero/ActivityFeed/AIInsightCard/PrintView + PDF export).
-- **Exam-manager, Dormitory, Academic-council, Curator, Librarian, Parent, Test-center** — real data-driven, тамом.
+- **Exam-manager, Dormitory, Academic-council, Librarian, Parent, Test-center** — real data-driven, вале ҳанӯз design-и кӯҳна доранд (навбати ояндаи азнавсозии UI/UX).
 
 ## 🟡 Дар ҳоли анҷом / бояд назорат шавад
 
@@ -29,6 +29,21 @@
 ---
 
 ## 📝 Сабти тағйирот
+
+### 2026-08-24 (қисми 19 — Curator: азнавсозии пурраи UI/UX барои ҳамаи 7 саҳифа)
+Навбати Curator (баъд аз Rector/Admin → Dean → Vice-Dean → Head of Department). Аудит нишон дод: ҳамаи роли боқимонда (Curator, Registrar, Exam-manager, Academic Council, Librarian, Parent) ҳанӯз design-и кӯҳнаи "PremiumCard" доранд — Curator интихоб шуд. Ҳамаи 7 файл (Dashboard, Students, Attendance, Schedule, Journal, Homework, Ratings) ба стандарти ягона гузаронида шуданд.
+
+Хатогии воқеии функсионалӣ ёфта ислоҳ шуд:
+- `CuratorHomeworkPage.tsx`: `teacher:profiles!homework_assignments_teacher_id_fkey(...)` — ин constraint дар схема **вуҷуд надошт** (`homework_assignments.teacher_id` бе FK). Номи муаллим дар вазифаҳои хонагӣ ҳамеша холӣ мебаромад — ба two-step join ислоҳ шуд.
+- `CuratorRatingsPage.tsx`: сатрҳои донишҷӯён дар ҷадвали натиҷаҳо click надоштанд (dead UI) — акнун ба `/shared/students/:id` мебаранд.
+
+Тағйироти дигар:
+- `CuratorDashboardPage.tsx`: hero-и флети кӯҳна бо стандарти ҳозира иваз шуд; ду корти қалбакӣ ("AI Mentor" бо матни статикӣ ва даъвои сохта, "Дастовардҳо" бо рақами сохтакории "8% беҳтар шуд") бо як `AIInsightCard`-и воқеӣ (ҳамон backend-и `ai-assistant`) иваз шуданд.
+- `CuratorSchedulePage.tsx`: ҷадвали дастӣ бо компоненти муштараки `InnovativeScheduleView` иваз шуд (ҳамон компонент, ки Vice-Dean AI-Schedule истифода мебарад).
+- `CuratorRatingsPage.tsx`: bar-и тақсимоти сифат (Аъло/Хуб/Қаноатбахш/Хатар) илова шуд, аз маълумоти аллакай мавҷуда.
+- `CuratorJournalPage.tsx`: аллакай бехатари dark-mode буд (тавассути JournalGrid-и муштараки ислоҳшуда) — танҳо андозаи header ба стандарти дақиқ гузошта шуд.
+
+Кор тавассути 5 subagent-и параллелӣ (Students/Attendance/Schedule/Homework/Ratings) + Dashboard/Journal ки худам сохтам.
 
 ### 2026-08-24 (қисми 18 — "Маркази Иртибот": AI-и воқеӣ + Нақшавӣ/Пешнавис воқеӣ)
 Баъд аз чанд даври ислоҳи routing (`/hod/announcements` vs `/hod/notifications`), ҳолати ниҳоӣ муайян шуд: `/hod/notifications` = "Маркази Иртибот"-и муштарак (`AnnouncementsPage.tsx`, ҳамон `/teacher/announcements`), `/hod/announcements` = рӯйхати содаи эълонҳо (`HodAnnouncementsPage.tsx`). Корбар хост, ки тамоми tab-ҳои "Маркази Иртибот" воқеан кор кунанд, на симуляция.

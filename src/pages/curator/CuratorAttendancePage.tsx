@@ -1,15 +1,28 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { PremiumCard } from "@/components/ui/PremiumCard";
-import { Badge } from "@/components/ui/badge";
-import { motion } from "framer-motion";
-import { cn } from "@/lib/utils";
-import { ClipboardCheck, Users, TrendingUp, AlertTriangle, ArrowUpRight } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
+import { ClipboardCheck, Users, TrendingUp, AlertTriangle, ShieldCheck } from "lucide-react";
 import { useCuratorGroup } from "./useCuratorGroup";
 import { startOfDay, startOfWeek, startOfMonth, formatISO } from "date-fns";
 
 type Period = "day" | "week" | "month" | "all";
+
+function rateColor(pct: number): string {
+  if (pct >= 80) return "hsl(160 68% 30%)";
+  if (pct >= 60) return "hsl(38 84% 38%)";
+  return "hsl(0 72% 44%)";
+}
+function rateBadgeBg(pct: number): string {
+  if (pct >= 80) return "hsl(160 70% 36% / 0.12)";
+  if (pct >= 60) return "hsl(38 92% 50% / 0.12)";
+  return "hsl(0 78% 52% / 0.1)";
+}
+function rateBarColor(pct: number): string {
+  if (pct >= 80) return "hsl(160 84% 39%)";
+  if (pct >= 60) return "hsl(38 92% 50%)";
+  return "hsl(0 84% 60%)";
+}
 
 export default function CuratorAttendancePage() {
   const { groupId, group, loading } = useCuratorGroup();
@@ -70,9 +83,6 @@ export default function CuratorAttendancePage() {
 
   const riskCount = summaries.filter((s: any) => s.total > 0 && s.pct < 70).length;
 
-  const pctColor = (p: number) => p >= 80 ? "text-emerald-600" : p >= 60 ? "text-amber-600" : "text-rose-600";
-  const pctBg = (p: number) => p >= 80 ? "bg-emerald-50 text-emerald-700 border-emerald-200" : p >= 60 ? "bg-amber-50 text-amber-700 border-amber-200" : "bg-rose-50 text-rose-700 border-rose-200";
-
   const PERIODS: { value: Period; label: string }[] = [
     { value: "day", label: "Имрӯз" },
     { value: "week", label: "Ҳафта" },
@@ -80,39 +90,51 @@ export default function CuratorAttendancePage() {
     { value: "all", label: "Ҳама" },
   ];
 
-  if (loading) return <div className="p-8 text-sm text-slate-400 font-bold">Боргузорӣ...</div>;
-  if (!groupId) return (
-    <div className="py-24 text-center">
-      <ClipboardCheck className="h-16 w-16 mx-auto mb-4 text-slate-200" />
-      <p className="text-slate-400 font-bold">Гурӯҳ таъин нашудааст.</p>
-    </div>
-  );
+  if (loading) {
+    return (
+      <div className="py-20 flex flex-col items-center gap-3">
+        <div className="h-8 w-8 rounded-full border-2 border-t-transparent animate-spin" style={{ borderColor: "hsl(258 76% 50%)", borderTopColor: "transparent" }} />
+        <p className="text-[12px] font-semibold uppercase tracking-widest" style={{ color: "hsl(var(--muted-foreground))" }}>Боргузорӣ...</p>
+      </div>
+    );
+  }
+
+  if (!groupId) {
+    return (
+      <div className="max-w-md mx-auto py-32 text-center space-y-5">
+        <div className="h-16 w-16 rounded-3xl flex items-center justify-center mx-auto" style={{ background: "hsl(var(--muted))", color: "hsl(var(--muted-foreground))" }}>
+          <ShieldCheck className="h-8 w-8" />
+        </div>
+        <div className="space-y-1.5">
+          <h2 className="text-[18px] font-bold" style={{ color: "hsl(var(--foreground))" }}>Гурӯҳ таъин нашудааст</h2>
+          <p className="text-[13px]" style={{ color: "hsl(var(--muted-foreground))" }}>Ба шумо ҳамчун куратор гурӯҳе вобаста карда нашудааст.</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="space-y-10 pb-20 animate-in fade-in duration-700">
+    <div className="space-y-5 w-full">
       {/* Header */}
-      <div className="flex items-end justify-between gap-4 flex-wrap">
-        <div className="space-y-3">
-          <div className="flex items-center gap-3">
-            <div className="h-1 w-10 bg-primary rounded-full" />
-            <span className="text-[10px] font-black text-primary uppercase tracking-[0.4em]">Куратор · {group?.name}</span>
+      <div className="flex items-center justify-between gap-4 flex-wrap">
+        <div>
+          <div className="inline-flex items-center gap-1.5 mb-1.5">
+            <div className="h-1 w-6 rounded-full" style={{ background: "hsl(258 76% 50%)" }} />
+            <span className="text-[10px] font-bold uppercase tracking-[0.25em]" style={{ color: "hsl(258 76% 50%)" }}>Куратор · {group?.name}</span>
           </div>
-          <h1 className="text-4xl lg:text-5xl font-black text-slate-900 tracking-tight leading-none">
-            Иштироки ҳозирӣ
-          </h1>
-          <p className="text-slate-400 font-bold text-lg">Назорати ҳозирӣ бо филтри давра</p>
+          <h1 className="text-[22px] font-bold tracking-tight" style={{ color: "hsl(var(--foreground))" }}>Иштироки ҳозирӣ</h1>
+          <p className="text-[13px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>Назорати ҳозирии гурӯҳ бо филтри давра</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex items-center gap-1.5 p-1 rounded-xl" style={{ background: "hsl(var(--muted))" }}>
           {PERIODS.map((p) => (
             <button
               key={p.value}
+              type="button"
               onClick={() => setPeriod(p.value)}
-              className={cn(
-                "px-4 py-2 rounded-xl text-xs font-black border transition-all",
-                period === p.value
-                  ? "bg-primary text-white border-primary shadow-sm"
-                  : "border-slate-200 text-slate-500 hover:border-slate-300 hover:bg-slate-50"
-              )}
+              className="px-3 py-1.5 rounded-lg text-[12px] font-semibold transition-colors"
+              style={period === p.value
+                ? { background: "hsl(var(--card))", color: "hsl(var(--foreground))", boxShadow: "0 1px 2px hsl(var(--foreground) / 0.06)" }
+                : { color: "hsl(var(--muted-foreground))" }}
             >
               {p.label}
             </button>
@@ -121,83 +143,84 @@ export default function CuratorAttendancePage() {
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {[
-          { label: "ДОНИШҶӮЁН", value: students.length, icon: Users, color: "blue", sub: "Умумӣ" },
-          { label: "ИШТИРОК МИЁ.", value: `${avgPct}%`, icon: TrendingUp, color: "emerald", sub: "Фоиз" },
-          { label: "ХАТАРнок", value: riskCount, icon: AlertTriangle, color: "rose", sub: "< 70%" },
-          { label: "САБТҲО", value: rows.length, icon: ClipboardCheck, color: "violet", sub: "Ҳамагӣ" },
-        ].map((s, i) => (
-          <motion.div key={s.label} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.1 }}>
-            <PremiumCard className="p-6 h-40 flex flex-col justify-between group hover:shadow-2xl transition-all border-none">
-              <div className="flex justify-between items-start">
-                <div className={cn(
-                  "w-11 h-11 rounded-2xl flex items-center justify-center shadow-lg transition-transform group-hover:scale-110 duration-500",
-                  s.color === "blue" ? "bg-blue-50 text-blue-600 shadow-blue-100" :
-                  s.color === "violet" ? "bg-violet-50 text-violet-600 shadow-violet-100" :
-                  s.color === "emerald" ? "bg-emerald-50 text-emerald-600 shadow-emerald-100" :
-                  "bg-rose-50 text-rose-600 shadow-rose-100"
-                )}>
-                  <s.icon className="h-5 w-5" />
-                </div>
-                <ArrowUpRight className="h-4 w-4 text-slate-200 group-hover:text-slate-400 transition-colors" />
-              </div>
-              <div>
-                <h3 className="text-3xl font-black text-slate-900 leading-none">{s.value}</h3>
-                <div className="mt-2 flex items-center justify-between">
-                  <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{s.label}</span>
-                  <span className="text-[9px] font-bold text-slate-300 uppercase tracking-tighter">{s.sub}</span>
-                </div>
-              </div>
-            </PremiumCard>
-          </motion.div>
+          { label: "Донишҷӯён", value: students.length, icon: Users, color: "hsl(217 80% 48%)", bg: "hsl(217 91% 60% / 0.12)" },
+          { label: "Иштироки миёна", value: `${avgPct}%`, icon: TrendingUp, color: "hsl(160 68% 30%)", bg: "hsl(160 70% 36% / 0.12)" },
+          { label: "Хатарнок (<70%)", value: riskCount, icon: AlertTriangle, color: "hsl(0 72% 44%)", bg: "hsl(0 78% 52% / 0.1)" },
+          { label: "Сабтҳо", value: rows.length, icon: ClipboardCheck, color: "hsl(258 76% 50%)", bg: "hsl(258 83% 58% / 0.12)" },
+        ].map((s) => (
+          <div key={s.label} className="flex items-center gap-3 p-4 rounded-2xl" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+            <div className="h-9 w-9 flex items-center justify-center rounded-xl flex-shrink-0" style={{ background: s.bg }}>
+              <s.icon style={{ width: 16, height: 16, color: s.color }} strokeWidth={2} />
+            </div>
+            <div>
+              <p className="text-[20px] font-bold tabular-nums leading-none" style={{ color: "hsl(var(--foreground))" }}>{s.value}</p>
+              <p className="text-[11px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>{s.label}</p>
+            </div>
+          </div>
         ))}
       </div>
 
       {/* Attendance Table */}
-      <PremiumCard className="p-0 overflow-hidden border-none shadow-2xl">
-        <div className="p-6 border-b bg-white/50 backdrop-blur-sm">
-          <h3 className="text-xl font-black tracking-tight flex items-center gap-3">
-            <ClipboardCheck className="h-5 w-5 text-primary" />
+      <div className="rounded-2xl overflow-hidden" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+        <div className="flex items-center justify-between px-5 py-4" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
+          <h3 className="text-[14px] font-bold flex items-center gap-2" style={{ color: "hsl(var(--foreground))" }}>
+            <ClipboardCheck className="h-4 w-4" style={{ color: "hsl(var(--muted-foreground))" }} />
             Ҷадвали ҳозирӣ
-            <Badge className="bg-primary text-white rounded-lg font-black">{students.length}</Badge>
           </h3>
+          <span className="text-[10.5px] font-semibold px-2.5 py-1 rounded-lg" style={{ background: "hsl(var(--muted))", color: "hsl(var(--muted-foreground))" }}>
+            {students.length} донишҷӯ
+          </span>
         </div>
 
         {isLoading ? (
-          <div className="p-16 text-center text-slate-400 font-bold">Боргузорӣ...</div>
+          <div className="p-4 space-y-2">
+            {Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-10 w-full rounded-xl" />)}
+          </div>
+        ) : summaries.length === 0 ? (
+          <div className="py-16 flex flex-col items-center gap-3">
+            <Users className="h-9 w-9" style={{ color: "hsl(var(--muted-foreground))" }} />
+            <p className="text-[13px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Донишҷӯ ёфт нашуд</p>
+          </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-slate-100 bg-slate-50/50">
-                  <th className="text-left px-6 py-3 text-[10px] font-black text-slate-400 uppercase tracking-widest w-10">#</th>
-                  <th className="text-left px-6 py-3 text-[10px] font-black text-slate-400 uppercase tracking-widest">Донишҷӯ</th>
-                  <th className="text-center px-4 py-3 text-[10px] font-black text-emerald-600 uppercase tracking-widest">Ҳозир</th>
-                  <th className="text-center px-4 py-3 text-[10px] font-black text-amber-600 uppercase tracking-widest">Дер</th>
-                  <th className="text-center px-4 py-3 text-[10px] font-black text-blue-600 uppercase tracking-widest">Узрнок</th>
-                  <th className="text-center px-4 py-3 text-[10px] font-black text-rose-600 uppercase tracking-widest">Ғоиб</th>
-                  <th className="text-center px-4 py-3 text-[10px] font-black text-slate-400 uppercase tracking-widest">Ҳамагӣ</th>
-                  <th className="text-center px-4 py-3 text-[10px] font-black text-slate-400 uppercase tracking-widest">%</th>
+                <tr style={{ borderBottom: "1px solid hsl(var(--border))" }}>
+                  <th className="px-5 py-3 text-[10px] font-semibold uppercase tracking-widest w-10" style={{ color: "hsl(var(--muted-foreground))" }}>#</th>
+                  <th className="px-4 py-3 text-[10px] font-semibold uppercase tracking-widest" style={{ color: "hsl(var(--muted-foreground))" }}>Донишҷӯ</th>
+                  <th className="px-4 py-3 text-[10px] font-semibold uppercase tracking-widest text-center" style={{ color: "hsl(160 68% 30%)" }}>Ҳозир</th>
+                  <th className="px-4 py-3 text-[10px] font-semibold uppercase tracking-widest text-center" style={{ color: "hsl(38 84% 38%)" }}>Дер</th>
+                  <th className="px-4 py-3 text-[10px] font-semibold uppercase tracking-widest text-center" style={{ color: "hsl(217 80% 48%)" }}>Узрнок</th>
+                  <th className="px-4 py-3 text-[10px] font-semibold uppercase tracking-widest text-center" style={{ color: "hsl(0 72% 44%)" }}>Ғоиб</th>
+                  <th className="px-4 py-3 text-[10px] font-semibold uppercase tracking-widest text-center" style={{ color: "hsl(var(--muted-foreground))" }}>Ҳамагӣ</th>
+                  <th className="px-4 py-3 text-[10px] font-semibold uppercase tracking-widest" style={{ color: "hsl(var(--muted-foreground))" }}>Фоиз</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody>
                 {summaries.map((s: any, i: number) => (
-                  <tr key={s.id} className="hover:bg-slate-50/50 transition-colors">
-                    <td className="px-6 py-4 text-xs font-black text-slate-300">{i + 1}</td>
-                    <td className="px-6 py-4 font-bold text-slate-900">{s.name}</td>
-                    <td className="px-4 py-4 text-center font-black text-emerald-600">{s.present}</td>
-                    <td className="px-4 py-4 text-center font-black text-amber-600">{s.late}</td>
-                    <td className="px-4 py-4 text-center font-black text-blue-600">{s.excused}</td>
-                    <td className="px-4 py-4 text-center font-black text-rose-600">{s.absent}</td>
-                    <td className="px-4 py-4 text-center font-bold text-slate-500">{s.total}</td>
-                    <td className="px-4 py-4 text-center">
+                  <tr key={s.id} className="transition-colors"
+                    style={{ borderBottom: "1px solid hsl(var(--border))" }}
+                    onMouseEnter={(e) => { e.currentTarget.style.background = "hsl(var(--accent)/0.4)"; }}
+                    onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}>
+                    <td className="px-5 py-3.5 text-[11px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>{i + 1}</td>
+                    <td className="px-4 py-3.5 text-[13px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>{s.name}</td>
+                    <td className="px-4 py-3.5 text-center text-[13px] font-bold" style={{ color: "hsl(160 68% 30%)" }}>{s.present}</td>
+                    <td className="px-4 py-3.5 text-center text-[13px] font-bold" style={{ color: s.late > 0 ? "hsl(38 84% 38%)" : "hsl(var(--muted-foreground))" }}>{s.late}</td>
+                    <td className="px-4 py-3.5 text-center text-[13px] font-bold" style={{ color: s.excused > 0 ? "hsl(217 80% 48%)" : "hsl(var(--muted-foreground))" }}>{s.excused}</td>
+                    <td className="px-4 py-3.5 text-center text-[13px] font-bold" style={{ color: s.absent > 0 ? "hsl(0 72% 44%)" : "hsl(var(--muted-foreground))" }}>{s.absent}</td>
+                    <td className="px-4 py-3.5 text-center text-[12.5px]" style={{ color: "hsl(var(--muted-foreground))" }}>{s.total}</td>
+                    <td className="px-4 py-3.5">
                       {s.total > 0 ? (
-                        <Badge className={cn("font-black rounded-lg text-[10px] border", pctBg(s.pct))}>
-                          {s.pct}%
-                        </Badge>
+                        <div className="flex items-center gap-2.5">
+                          <div className="h-1.5 rounded-full overflow-hidden max-w-[70px] flex-1" style={{ background: "hsl(var(--muted))" }}>
+                            <div className="h-full rounded-full" style={{ width: `${s.pct}%`, background: rateBarColor(s.pct) }} />
+                          </div>
+                          <span className="text-[11px] font-bold px-1.5 py-0.5 rounded-md tabular-nums" style={{ background: rateBadgeBg(s.pct), color: rateColor(s.pct) }}>{s.pct}%</span>
+                        </div>
                       ) : (
-                        <span className="text-slate-300 font-bold">—</span>
+                        <span className="text-[12px]" style={{ color: "hsl(var(--muted-foreground))" }}>маълумот нест</span>
                       )}
                     </td>
                   </tr>
@@ -206,7 +229,7 @@ export default function CuratorAttendancePage() {
             </table>
           </div>
         )}
-      </PremiumCard>
+      </div>
     </div>
   );
 }

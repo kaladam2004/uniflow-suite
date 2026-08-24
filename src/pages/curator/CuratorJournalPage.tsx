@@ -87,24 +87,31 @@ export default function CuratorJournalPage() {
 
   const isLoading = groupLoading || semesterQuery.isLoading || subjectsQuery.isLoading || studentsQuery.isLoading || journalQuery.isLoading;
 
-  if (groupLoading) return <div className="p-8 text-sm text-muted-foreground">Боргузорӣ...</div>;
+  if (groupLoading) {
+    return (
+      <div className="py-20 flex flex-col items-center gap-3">
+        <div className="h-8 w-8 rounded-full border-2 border-t-transparent animate-spin" style={{ borderColor: "hsl(258 76% 50%)", borderTopColor: "transparent" }} />
+        <p className="text-[12px] font-semibold uppercase tracking-widest" style={{ color: "hsl(var(--muted-foreground))" }}>Боргузорӣ...</p>
+      </div>
+    );
+  }
   if (!groupId) {
     return (
-      <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed bg-card py-20 text-center">
-        <AlertTriangle className="h-10 w-10 text-muted-foreground opacity-40" />
-        <p className="text-sm font-bold text-foreground">Гурӯҳ таъин нашудааст</p>
+      <div className="py-16 flex flex-col items-center gap-3">
+        <AlertTriangle className="h-8 w-8" style={{ color: "hsl(var(--muted-foreground))" }} />
+        <p className="text-[13px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>Гурӯҳ таъин нашудааст</p>
       </div>
     );
   }
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-300">
+    <div className="space-y-5 w-full">
       <div>
-        <h1 className="text-2xl font-bold flex items-center gap-2 text-foreground">
-          <ScrollText className="h-6 w-6 text-primary" />
+        <h1 className="text-[22px] font-bold tracking-tight flex items-center gap-2" style={{ color: "hsl(var(--foreground))" }}>
+          <ScrollText className="h-5 w-5" style={{ color: "hsl(258 76% 50%)" }} />
           Журнали гурӯҳи {group?.name}
         </h1>
-        <p className="text-sm text-muted-foreground mt-1">
+        <p className="text-[13px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>
           Давомот аз рӯи фанҳо ва моҳҳо (танҳо тамошо)
         </p>
       </div>

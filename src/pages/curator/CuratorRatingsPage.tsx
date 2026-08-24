@@ -1,13 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { TrendingUp, Users, BookOpen, AlertTriangle, ArrowUpRight } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { TrendingUp, Users, BookOpen, AlertTriangle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
-import { PremiumCard } from "@/components/ui/PremiumCard";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { motion } from "framer-motion";
-import { cn } from "@/lib/utils";
 import { useCuratorGroup } from "./useCuratorGroup";
 import { studentName, useCurrentSemester, useCuratorStudents, useCuratorSubjects } from "./curatorData";
 
@@ -21,7 +19,16 @@ const statusFor = (avg: number | null) => {
   return { label: "Хатар", variant: "destructive" as const };
 };
 
+const statusStyle = (avg: number | null): React.CSSProperties => {
+  if (avg === null) return { background: "hsl(var(--muted))", color: "hsl(var(--muted-foreground))" };
+  if (avg >= 90) return { background: "hsl(160 70% 36% / 0.12)", color: "hsl(160 68% 30%)" };
+  if (avg >= 76) return { background: "hsl(217 91% 60% / 0.12)", color: "hsl(217 80% 48%)" };
+  if (avg >= 70) return { background: "hsl(38 92% 50% / 0.12)", color: "hsl(38 84% 38%)" };
+  return { background: "hsl(0 78% 52% / 0.1)", color: "hsl(0 72% 44%)" };
+};
+
 export default function CuratorRatingsPage() {
+  const navigate = useNavigate();
   const { groupId, group, loading } = useCuratorGroup();
   const [subjectId, setSubjectId] = useState("");
   const semesterQuery = useCurrentSemester("curator-ratings-active-semester");
@@ -104,38 +111,51 @@ export default function CuratorRatingsPage() {
   const isLoading = loading || semesterQuery.isLoading || subjectsQuery.isLoading || studentsQuery.isLoading || ratingsQuery.isLoading || finalsQuery.isLoading;
   const error = semesterQuery.error || subjectsQuery.error || studentsQuery.error || ratingsQuery.error || finalsQuery.error;
 
-  const statusBadge = (avg: number | null) => {
-    if (avg === null) return "bg-slate-100 text-slate-500 border border-slate-200";
-    if (avg >= 90) return "bg-emerald-50 text-emerald-700 border border-emerald-200";
-    if (avg >= 76) return "bg-blue-50 text-blue-700 border border-blue-200";
-    if (avg >= 70) return "bg-amber-50 text-amber-700 border border-amber-200";
-    return "bg-rose-50 text-rose-700 border border-rose-200";
-  };
+  const tierCounts = useMemo(() => {
+    const scored = rows.filter((r) => r.avg !== null);
+    return {
+      excellent: scored.filter((r) => r.avg! >= 90).length,
+      good: scored.filter((r) => r.avg! >= 76 && r.avg! < 90).length,
+      satisfactory: scored.filter((r) => r.avg! >= 70 && r.avg! < 76).length,
+      risk: scored.filter((r) => r.avg! < 70).length,
+      noData: rows.length - scored.length,
+      total: rows.length,
+    };
+  }, [rows]);
 
-  if (loading) return <div className="p-8 text-sm text-slate-400 font-bold">Боргузорӣ...</div>;
-  if (!groupId) return (
-    <div className="py-24 text-center">
-      <TrendingUp className="h-16 w-16 mx-auto mb-4 text-slate-200" />
-      <p className="text-slate-400 font-bold">Гурӯҳ таъин нашудааст.</p>
-    </div>
-  );
+  if (loading) {
+    return (
+      <div className="py-20 flex flex-col items-center gap-3">
+        <div className="h-8 w-8 rounded-full border-2 border-t-transparent animate-spin" style={{ borderColor: "hsl(258 76% 50%)", borderTopColor: "transparent" }} />
+        <p className="text-[12px] font-semibold uppercase tracking-widest" style={{ color: "hsl(var(--muted-foreground))" }}>Боргузорӣ...</p>
+      </div>
+    );
+  }
+
+  if (!groupId) {
+    return (
+      <div className="max-w-md mx-auto py-32 text-center space-y-5">
+        <div className="h-16 w-16 rounded-3xl flex items-center justify-center mx-auto" style={{ background: "hsl(var(--muted))", color: "hsl(var(--muted-foreground))" }}>
+          <TrendingUp className="h-8 w-8" />
+        </div>
+        <div className="space-y-1.5">
+          <h2 className="text-[18px] font-bold" style={{ color: "hsl(var(--foreground))" }}>Гурӯҳ таъин нашудааст</h2>
+          <p className="text-[13px]" style={{ color: "hsl(var(--muted-foreground))" }}>Шумо ба ҳеҷ гурӯҳе ҳамчун куратор вобаста нестед.</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="space-y-10 pb-20 animate-in fade-in duration-700">
+    <div className="space-y-5 w-full">
       {/* Header */}
-      <div className="flex items-end justify-between gap-4 flex-wrap">
-        <div className="space-y-3">
-          <div className="flex items-center gap-3">
-            <div className="h-1 w-10 bg-primary rounded-full" />
-            <span className="text-[10px] font-black text-primary uppercase tracking-[0.4em]">Куратор · {group?.name}</span>
-          </div>
-          <h1 className="text-4xl lg:text-5xl font-black text-slate-900 tracking-tight leading-none">
-            Рейтингҳои гурӯҳ
-          </h1>
-          <p className="text-slate-400 font-bold text-lg">R1/R2 ва нишондиҳандаҳои фанҳо</p>
+      <div className="flex items-center justify-between gap-4 flex-wrap">
+        <div>
+          <h1 className="text-[22px] font-bold tracking-tight" style={{ color: "hsl(var(--foreground))" }}>Рейтингҳои гурӯҳ</h1>
+          <p className="text-[13px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>R1/R2 ва нишондиҳандаҳои фанҳо · {group?.name}</p>
         </div>
         <Select value={subjectId} onValueChange={setSubjectId} disabled={subjects.length === 0}>
-          <SelectTrigger className="w-full sm:w-80 h-10 rounded-xl border-slate-200">
+          <SelectTrigger className="w-full sm:w-72 h-9 rounded-xl text-[12.5px]">
             <SelectValue placeholder="Фанро интихоб кунед" />
           </SelectTrigger>
           <SelectContent>
@@ -152,91 +172,108 @@ export default function CuratorRatingsPage() {
       )}
 
       {/* Stats */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {[
-          { label: "ДОНИШҶӮЁН", value: students.length, icon: Users, color: "blue", sub: "Умумӣ" },
-          { label: "ФАНҲО", value: subjects.length, icon: BookOpen, color: "violet", sub: "Ин семестр" },
-          { label: "МИЁНАИ ГУРӮҲ", value: groupAvg === null ? "—" : groupAvg.toFixed(1), icon: TrendingUp, color: "emerald", sub: "Балл" },
-          { label: "ДАР ХАВФ", value: lowCount, icon: AlertTriangle, color: "rose", sub: "< 70 балл" },
-        ].map((s, i) => (
-          <motion.div key={s.label} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.1 }}>
-            <PremiumCard className="p-6 h-40 flex flex-col justify-between group hover:shadow-2xl transition-all border-none">
-              <div className="flex justify-between items-start">
-                <div className={cn(
-                  "w-11 h-11 rounded-2xl flex items-center justify-center shadow-lg transition-transform group-hover:scale-110 duration-500",
-                  s.color === "blue" ? "bg-blue-50 text-blue-600 shadow-blue-100" :
-                  s.color === "violet" ? "bg-violet-50 text-violet-600 shadow-violet-100" :
-                  s.color === "emerald" ? "bg-emerald-50 text-emerald-600 shadow-emerald-100" :
-                  "bg-rose-50 text-rose-600 shadow-rose-100"
-                )}>
-                  <s.icon className="h-5 w-5" />
-                </div>
-                <ArrowUpRight className="h-4 w-4 text-slate-200 group-hover:text-slate-400 transition-colors" />
-              </div>
-              <div>
-                <h3 className="text-3xl font-black text-slate-900 leading-none">{s.value}</h3>
-                <div className="mt-2 flex items-center justify-between">
-                  <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{s.label}</span>
-                  <span className="text-[9px] font-bold text-slate-300 uppercase tracking-tighter">{s.sub}</span>
-                </div>
-              </div>
-            </PremiumCard>
-          </motion.div>
+          { label: "Донишҷӯён", value: students.length, icon: Users, color: "hsl(258 76% 50%)", bg: "hsl(258 83% 58% / 0.12)" },
+          { label: "Фанҳо", value: subjects.length, icon: BookOpen, color: "hsl(217 80% 48%)", bg: "hsl(217 91% 60% / 0.12)" },
+          { label: "Миёнаи гурӯҳ", value: groupAvg === null ? "—" : groupAvg.toFixed(1), icon: TrendingUp, color: "hsl(160 68% 30%)", bg: "hsl(160 70% 36% / 0.12)" },
+          { label: "Дар хавф", value: lowCount, icon: AlertTriangle, color: "hsl(0 72% 44%)", bg: "hsl(0 78% 52% / 0.1)" },
+        ].map((s) => (
+          <div key={s.label} className="flex items-center gap-3 p-4 rounded-2xl" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+            <div className="h-9 w-9 flex items-center justify-center rounded-xl flex-shrink-0" style={{ background: s.bg }}>
+              <s.icon style={{ width: 16, height: 16, color: s.color }} strokeWidth={2} />
+            </div>
+            <div>
+              <p className="text-[20px] font-bold tabular-nums leading-none" style={{ color: "hsl(var(--foreground))" }}>{s.value}</p>
+              <p className="text-[11px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>{s.label}</p>
+            </div>
+          </div>
         ))}
       </div>
 
+      {/* Tier distribution */}
+      {!isLoading && tierCounts.total > 0 && (
+        <div className="rounded-2xl p-5" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="text-[13px] font-bold" style={{ color: "hsl(var(--foreground))" }}>Тақсимоти сатҳи донишҷӯён</h2>
+            <span className="text-[11px]" style={{ color: "hsl(var(--muted-foreground))" }}>{tierCounts.total} донишҷӯ</span>
+          </div>
+          <div className="h-3 w-full rounded-full overflow-hidden flex" style={{ background: "hsl(var(--muted))" }}>
+            {tierCounts.excellent > 0 && <div style={{ width: `${(tierCounts.excellent / tierCounts.total) * 100}%`, background: "hsl(160 84% 39%)" }} />}
+            {tierCounts.good > 0 && <div style={{ width: `${(tierCounts.good / tierCounts.total) * 100}%`, background: "hsl(217 91% 60%)" }} />}
+            {tierCounts.satisfactory > 0 && <div style={{ width: `${(tierCounts.satisfactory / tierCounts.total) * 100}%`, background: "hsl(38 92% 50%)" }} />}
+            {tierCounts.risk > 0 && <div style={{ width: `${(tierCounts.risk / tierCounts.total) * 100}%`, background: "hsl(0 84% 60%)" }} />}
+            {tierCounts.noData > 0 && <div style={{ width: `${(tierCounts.noData / tierCounts.total) * 100}%`, background: "hsl(var(--border))" }} />}
+          </div>
+          <div className="flex items-center gap-4 flex-wrap mt-3 text-[11.5px]">
+            <span className="flex items-center gap-1.5" style={{ color: "hsl(var(--foreground))" }}><span className="h-2 w-2 rounded-full" style={{ background: "hsl(160 84% 39%)" }} />Аъло (≥90): <b>{tierCounts.excellent}</b></span>
+            <span className="flex items-center gap-1.5" style={{ color: "hsl(var(--foreground))" }}><span className="h-2 w-2 rounded-full" style={{ background: "hsl(217 91% 60%)" }} />Хуб (76–89): <b>{tierCounts.good}</b></span>
+            <span className="flex items-center gap-1.5" style={{ color: "hsl(var(--foreground))" }}><span className="h-2 w-2 rounded-full" style={{ background: "hsl(38 92% 50%)" }} />Қаноатбахш (70–75): <b>{tierCounts.satisfactory}</b></span>
+            <span className="flex items-center gap-1.5" style={{ color: "hsl(var(--foreground))" }}><span className="h-2 w-2 rounded-full" style={{ background: "hsl(0 84% 60%)" }} />Хатар (&lt;70): <b>{tierCounts.risk}</b></span>
+            {tierCounts.noData > 0 && <span className="flex items-center gap-1.5" style={{ color: "hsl(var(--muted-foreground))" }}><span className="h-2 w-2 rounded-full" style={{ background: "hsl(var(--border))" }} />Бе баҳо: <b>{tierCounts.noData}</b></span>}
+          </div>
+        </div>
+      )}
+
       {/* Ratings Table */}
-      <PremiumCard className="p-0 overflow-hidden border-none shadow-2xl">
-        <div className="p-6 border-b bg-white/50 backdrop-blur-sm">
-          <h3 className="text-xl font-black tracking-tight flex items-center gap-3">
-            <TrendingUp className="h-5 w-5 text-primary" />
-            Ҷадвали рейтинг
-            <Badge className="bg-primary text-white rounded-lg font-black">{students.length}</Badge>
-          </h3>
+      <div className="rounded-2xl overflow-hidden" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+        <div className="flex items-center gap-2 px-5 py-4" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
+          <TrendingUp className="h-4 w-4" style={{ color: "hsl(var(--muted-foreground))" }} />
+          <h2 className="text-[14px] font-bold" style={{ color: "hsl(var(--foreground))" }}>Ҷадвали рейтинг</h2>
+          <span className="text-[10.5px] font-semibold px-2 py-0.5 rounded-lg ml-auto" style={{ background: "hsl(var(--muted))", color: "hsl(var(--muted-foreground))" }}>{students.length}</span>
         </div>
 
         {isLoading ? (
-          <div className="p-16 text-center text-slate-400 font-bold">Боргузорӣ...</div>
+          <div className="p-5 space-y-2">
+            {Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-14 rounded-xl" />)}
+          </div>
         ) : subjects.length === 0 ? (
-          <div className="p-16 text-center">
-            <BookOpen className="h-12 w-12 text-slate-200 mx-auto mb-4" />
-            <p className="text-slate-400 font-bold">Барои ин гурӯҳ фан ёфт нашуд</p>
+          <div className="py-16 flex flex-col items-center gap-3">
+            <BookOpen className="h-10 w-10" style={{ color: "hsl(var(--muted-foreground))" }} />
+            <p className="text-[13px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Барои ин гурӯҳ фан ёфт нашуд</p>
           </div>
         ) : students.length === 0 ? (
-          <div className="p-16 text-center">
-            <Users className="h-12 w-12 text-slate-200 mx-auto mb-4" />
-            <p className="text-slate-400 font-bold">Донишҷӯ ёфт нашуд</p>
+          <div className="py-16 flex flex-col items-center gap-3">
+            <Users className="h-10 w-10" style={{ color: "hsl(var(--muted-foreground))" }} />
+            <p className="text-[13px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Донишҷӯ ёфт нашуд</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-slate-100 bg-slate-50/50">
-                  <th className="text-left px-6 py-3 text-[10px] font-black text-slate-400 uppercase tracking-widest w-10">#</th>
-                  <th className="text-left px-6 py-3 text-[10px] font-black text-slate-400 uppercase tracking-widest">Донишҷӯ</th>
-                  <th className="text-center px-4 py-3 text-[10px] font-black text-slate-400 uppercase tracking-widest">R1</th>
-                  <th className="text-center px-4 py-3 text-[10px] font-black text-slate-400 uppercase tracking-widest">R2</th>
-                  <th className="text-center px-4 py-3 text-[10px] font-black text-slate-400 uppercase tracking-widest">Миёна</th>
-                  <th className="text-center px-4 py-3 text-[10px] font-black text-slate-400 uppercase tracking-widest">Финалӣ</th>
-                  <th className="text-center px-4 py-3 text-[10px] font-black text-slate-400 uppercase tracking-widest">Ҳолат</th>
+                <tr style={{ borderBottom: "1px solid hsl(var(--border))" }}>
+                  <th className="text-left px-5 py-3 text-[10.5px] font-semibold uppercase tracking-widest w-10" style={{ color: "hsl(var(--muted-foreground))" }}>#</th>
+                  <th className="text-left px-5 py-3 text-[10.5px] font-semibold uppercase tracking-widest" style={{ color: "hsl(var(--muted-foreground))" }}>Донишҷӯ</th>
+                  <th className="text-center px-3 py-3 text-[10.5px] font-semibold uppercase tracking-widest" style={{ color: "hsl(var(--muted-foreground))" }}>R1</th>
+                  <th className="text-center px-3 py-3 text-[10.5px] font-semibold uppercase tracking-widest" style={{ color: "hsl(var(--muted-foreground))" }}>R2</th>
+                  <th className="text-center px-3 py-3 text-[10.5px] font-semibold uppercase tracking-widest" style={{ color: "hsl(var(--muted-foreground))" }}>Миёна</th>
+                  <th className="text-center px-3 py-3 text-[10.5px] font-semibold uppercase tracking-widest" style={{ color: "hsl(var(--muted-foreground))" }}>Финалӣ</th>
+                  <th className="text-center px-3 py-3 text-[10.5px] font-semibold uppercase tracking-widest" style={{ color: "hsl(var(--muted-foreground))" }}>Ҳолат</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody>
                 {rows.map((row, index) => (
-                  <tr key={row.student.id} className="hover:bg-slate-50/50 transition-colors">
-                    <td className="px-6 py-4 text-xs font-black text-slate-300">{index + 1}</td>
-                    <td className="px-6 py-4">
-                      <div className="font-bold text-slate-900 whitespace-nowrap">{studentName(row.student)}</div>
-                      <div className="text-[11px] font-black text-slate-400 font-mono">{row.student.student_id_number ?? "—"}</div>
+                  <tr
+                    key={row.student.id}
+                    className="cursor-pointer transition-colors"
+                    style={{ borderBottom: index < rows.length - 1 ? "1px solid hsl(var(--border))" : "none" }}
+                    onClick={() => navigate(`/shared/students/${row.student.id}`)}
+                    onMouseEnter={(e) => { e.currentTarget.style.background = "hsl(var(--accent)/0.4)"; }}
+                    onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
+                  >
+                    <td className="px-5 py-3.5 text-[12px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>{index + 1}</td>
+                    <td className="px-5 py-3.5">
+                      <div className="text-[13px] font-semibold whitespace-nowrap" style={{ color: "hsl(var(--foreground))" }}>{studentName(row.student)}</div>
+                      <div className="text-[10.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>{row.student.student_id_number ?? "—"}</div>
                     </td>
-                    <td className="px-4 py-4 text-center font-black text-slate-700">{row.rating?.R1 === -1 ? "НБ" : (row.rating?.R1 ?? "—")}</td>
-                    <td className="px-4 py-4 text-center font-black text-slate-700">{row.rating?.R2 === -1 ? "НБ" : (row.rating?.R2 ?? "—")}</td>
-                    <td className="px-4 py-4 text-center font-black text-primary">{row.avg === null ? "—" : row.avg.toFixed(1)}</td>
-                    <td className="px-4 py-4 text-center font-black text-slate-700">{row.rating?.final ?? row.rating?.letter ?? "—"}</td>
-                    <td className="px-4 py-4 text-center">
-                      <Badge className={cn("font-bold rounded-lg text-[10px]", statusBadge(row.avg))}>
+                    <td className="px-3 py-3.5 text-center text-[13px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>{row.rating?.R1 === -1 ? "НБ" : (row.rating?.R1 ?? "—")}</td>
+                    <td className="px-3 py-3.5 text-center text-[13px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>{row.rating?.R2 === -1 ? "НБ" : (row.rating?.R2 ?? "—")}</td>
+                    <td className="px-3 py-3.5 text-center text-[13px] font-bold" style={{ color: "hsl(258 76% 50%)" }}>{row.avg === null ? "—" : row.avg.toFixed(1)}</td>
+                    <td className="px-3 py-3.5 text-center text-[13px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>{row.rating?.final ?? row.rating?.letter ?? "—"}</td>
+                    <td className="px-3 py-3.5 text-center">
+                      <span className="text-[10.5px] font-bold px-2.5 py-1 rounded-lg inline-block" style={statusStyle(row.avg)}>
                         {row.status.label}
-                      </Badge>
+                      </span>
                     </td>
                   </tr>
                 ))}
@@ -244,7 +281,7 @@ export default function CuratorRatingsPage() {
             </table>
           </div>
         )}
-      </PremiumCard>
+      </div>
     </div>
   );
 }

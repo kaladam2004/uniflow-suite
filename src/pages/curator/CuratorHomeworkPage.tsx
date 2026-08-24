@@ -3,16 +3,15 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { PremiumCard } from "@/components/ui/PremiumCard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { BookOpen, Plus, Clock, FileUp, X, Youtube, FileText } from "lucide-react";
+import { BookOpen, Plus, Clock, FileUp, X, Youtube, FileText, GraduationCap, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { startOfDay, startOfWeek, startOfMonth, formatISO } from "date-fns";
 import { useCuratorGroup } from "./useCuratorGroup";
@@ -52,15 +51,28 @@ export default function CuratorHomeworkPage() {
     queryKey: ["curator-hw", groupId, since, subjectFilter],
     enabled: !!groupId,
     queryFn: async () => {
+      // homework_assignments.teacher_id has no declared FK to profiles, so it
+      // can't be embedded in the select — resolved as a separate query below
+      // instead (two-step join pattern used across the app).
       let q = supabase
         .from("homework_assignments")
-        .select("*, subject:subjects(name_tg), teacher:profiles!homework_assignments_teacher_id_fkey(first_name, last_name)")
+        .select("*, subject:subjects(name_tg)")
         .eq("group_id", groupId!)
         .order("due_date", { ascending: false });
       if (since) q = q.gte("created_at", since);
       if (subjectFilter !== "all") q = q.eq("subject_id", subjectFilter);
-      const { data } = await q;
-      return data ?? [];
+      const { data, error } = await q;
+      if (error) throw error;
+      const rows: any[] = data ?? [];
+
+      const teacherIds = [...new Set(rows.map((r) => r.teacher_id).filter(Boolean))];
+      const teacherMap = new Map<string, { first_name: string | null; last_name: string | null }>();
+      if (teacherIds.length > 0) {
+        const { data: profs } = await supabase.from("profiles").select("user_id, first_name, last_name").in("user_id", teacherIds);
+        (profs ?? []).forEach((p) => teacherMap.set(p.user_id, { first_name: p.first_name, last_name: p.last_name }));
+      }
+
+      return rows.map((r) => ({ ...r, teacher: teacherMap.get(r.teacher_id) ?? null }));
     },
   });
 
@@ -101,31 +113,68 @@ export default function CuratorHomeworkPage() {
     onError: (e: any) => { setUploading(false); toast.error(e.message); },
   });
 
-  if (loading) return <div className="p-8 text-sm text-slate-400 font-bold">Боргузорӣ...</div>;
-  if (!groupId) return (
-    <div className="py-24 text-center">
-      <BookOpen className="h-16 w-16 mx-auto mb-4 text-slate-200" />
-      <p className="text-slate-400 font-bold">Гурӯҳ таъин нашудааст.</p>
-    </div>
-  );
+  const stats = useMemo(() => {
+    const now = new Date();
+    const expired = homeworks.filter((hw: any) => hw.due_date && new Date(hw.due_date) < now).length;
+    const withMaterials = homeworks.filter((hw: any) => !!hw.file_url).length;
+    const subjectsCovered = new Set(homeworks.map((hw: any) => hw.subject_id)).size;
+    return { total: homeworks.length, expired, withMaterials, subjectsCovered };
+  }, [homeworks]);
+
+  if (loading) {
+    return (
+      <div className="py-20 flex flex-col items-center gap-3">
+        <div className="h-8 w-8 rounded-full border-2 border-t-transparent animate-spin" style={{ borderColor: "hsl(258 76% 50%)", borderTopColor: "transparent" }} />
+        <p className="text-[12px] font-semibold uppercase tracking-widest" style={{ color: "hsl(var(--muted-foreground))" }}>Боргузорӣ...</p>
+      </div>
+    );
+  }
+
+  if (!groupId) {
+    return (
+      <div className="max-w-md mx-auto py-32 text-center space-y-5">
+        <div className="h-16 w-16 rounded-3xl flex items-center justify-center mx-auto" style={{ background: "hsl(var(--muted))", color: "hsl(var(--muted-foreground))" }}>
+          <ShieldCheck className="h-8 w-8" />
+        </div>
+        <div className="space-y-1.5">
+          <h2 className="text-[18px] font-bold" style={{ color: "hsl(var(--foreground))" }}>Гурӯҳ таъин нашудааст</h2>
+          <p className="text-[13px]" style={{ color: "hsl(var(--muted-foreground))" }}>Ба шумо ҳамчун куратор ягон гурӯҳ вобаста карда нашудааст.</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="space-y-10 pb-20 animate-in fade-in duration-700">
+    <div className="space-y-5 w-full">
       {/* Header */}
-      <div className="flex items-end justify-between gap-4 flex-wrap">
-        <div className="space-y-3">
-          <div className="flex items-center gap-3">
-            <div className="h-1 w-10 bg-primary rounded-full" />
-            <span className="text-[10px] font-black text-primary uppercase tracking-[0.4em]">Куратор · {group?.name}</span>
-          </div>
-          <h1 className="text-4xl lg:text-5xl font-black text-slate-900 tracking-tight leading-none">
-            Вазифаҳои хонагӣ
-          </h1>
-          <p className="text-slate-400 font-bold text-lg">Идоракунии супоришҳои гурӯҳ</p>
+      <div className="flex items-center justify-between gap-4 flex-wrap">
+        <div>
+          <h1 className="text-[22px] font-bold tracking-tight" style={{ color: "hsl(var(--foreground))" }}>Вазифаҳои хонагӣ</h1>
+          <p className="text-[13px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>Идоракунии супоришҳои гурӯҳи {group?.name}</p>
         </div>
-        <Button className="rounded-xl font-black h-11 px-5 gap-2 shadow-lg" onClick={() => setOpen(true)}>
-          <Plus className="h-4 w-4" />ВАЗИФАИ НАВ
+        <Button size="sm" onClick={() => setOpen(true)} className="h-9 px-4 gap-1.5 text-[12.5px] rounded-xl">
+          <Plus className="h-3.5 w-3.5" />Вазифаи нав
         </Button>
+      </div>
+
+      {/* Stats */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        {[
+          { icon: BookOpen, label: "Ҳамагӣ вазифа", value: stats.total, color: "hsl(258 76% 50%)", bg: "hsl(258 83% 58% / 0.12)" },
+          { icon: Clock, label: "Мӯҳлат гузашта", value: stats.expired, color: "hsl(0 72% 44%)", bg: "hsl(0 78% 52% / 0.1)" },
+          { icon: FileUp, label: "Бо замима", value: stats.withMaterials, color: "hsl(217 80% 48%)", bg: "hsl(217 91% 60% / 0.12)" },
+          { icon: GraduationCap, label: "Шумораи фанҳо", value: stats.subjectsCovered, color: "hsl(160 68% 30%)", bg: "hsl(160 70% 36% / 0.12)" },
+        ].map((s) => (
+          <div key={s.label} className="flex items-center gap-3 p-4 rounded-2xl" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+            <div className="h-9 w-9 flex items-center justify-center rounded-xl flex-shrink-0" style={{ background: s.bg }}>
+              <s.icon style={{ width: 16, height: 16, color: s.color }} strokeWidth={2} />
+            </div>
+            <div>
+              <p className="text-[20px] font-bold tabular-nums leading-none" style={{ color: "hsl(var(--foreground))" }}>{isLoading ? "—" : s.value}</p>
+              <p className="text-[11px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>{s.label}</p>
+            </div>
+          </div>
+        ))}
       </div>
 
       {/* Filters */}
@@ -139,7 +188,7 @@ export default function CuratorHomeworkPage() {
           </TabsList>
         </Tabs>
         <Select value={subjectFilter} onValueChange={setSubjectFilter}>
-          <SelectTrigger className="w-full sm:w-64 h-10 rounded-xl border-slate-200"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="w-full sm:w-64 h-9 rounded-xl text-[12.5px]"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">Ҳамаи фанҳо</SelectItem>
             {subjects.map((s: any) => <SelectItem key={s.id} value={s.id}>{s.name_tg}</SelectItem>)}
@@ -147,100 +196,135 @@ export default function CuratorHomeworkPage() {
         </Select>
       </div>
 
-      {isLoading ? (
-        <div className="p-16 text-center text-slate-400 font-bold">Боргузорӣ...</div>
-      ) : homeworks.length === 0 ? (
-        <PremiumCard className="p-16 text-center border-none shadow-md">
-          <BookOpen className="h-12 w-12 mx-auto mb-4 text-slate-200" />
-          <p className="text-slate-400 font-bold">Вазифа нест</p>
-        </PremiumCard>
-      ) : (
-        <div className="grid gap-4">
-          {homeworks.map((hw: any) => {
-            const expired = hw.due_date && new Date(hw.due_date) < new Date();
-            const isYT = hw.file_url && isYoutubeUrl(hw.file_url);
-            return (
-              <PremiumCard key={hw.id} className="p-5 border-none shadow-md hover:shadow-xl transition-all">
-                <div className="flex items-start justify-between gap-3">
+      {/* List */}
+      <div className="rounded-2xl overflow-hidden" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+        <div className="px-4 py-3.5 flex items-center justify-between" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
+          <div className="flex items-center gap-2.5">
+            <BookOpen className="h-4 w-4" style={{ color: "hsl(var(--muted-foreground))" }} />
+            <h3 className="text-[13.5px] font-bold" style={{ color: "hsl(var(--foreground))" }}>Рӯйхати вазифаҳо</h3>
+          </div>
+          <span className="text-[11px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>{homeworks.length} вазифа</span>
+        </div>
+
+        {isLoading ? (
+          <div className="p-4 space-y-2.5">
+            {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-16 rounded-xl" />)}
+          </div>
+        ) : homeworks.length === 0 ? (
+          <div className="py-16 flex flex-col items-center gap-3">
+            <BookOpen className="h-8 w-8" style={{ color: "hsl(var(--muted-foreground))" }} />
+            <p className="text-[13px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>Вазифа нест</p>
+          </div>
+        ) : (
+          <div className="divide-y" style={{ borderColor: "hsl(var(--border))" }}>
+            {homeworks.map((hw: any) => {
+              const expired = hw.due_date && new Date(hw.due_date) < new Date();
+              const isYT = hw.file_url && isYoutubeUrl(hw.file_url);
+              return (
+                <div
+                  key={hw.id}
+                  className="flex items-start gap-3.5 px-4 py-3.5 transition-colors"
+                  onMouseEnter={(e) => { e.currentTarget.style.background = "hsl(var(--accent)/0.4)"; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
+                >
+                  <div className="h-9 w-9 flex items-center justify-center rounded-xl flex-shrink-0 mt-0.5" style={{ background: expired ? "hsl(0 78% 52% / 0.1)" : "hsl(258 83% 58% / 0.12)" }}>
+                    <BookOpen className="h-4 w-4" style={{ color: expired ? "hsl(0 72% 44%)" : "hsl(258 76% 50%)" }} />
+                  </div>
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2 flex-wrap mb-2">
-                      <h3 className="font-black text-slate-900">{hw.title}</h3>
-                      <Badge className="bg-primary/10 text-primary border-none font-bold rounded-lg text-[10px]">{hw.subject?.name_tg}</Badge>
-                      {expired && <Badge className="bg-rose-50 text-rose-700 border border-rose-200 font-bold rounded-lg text-[10px]">Мӯҳлат гузашт</Badge>}
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <p className="text-[13.5px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>{hw.title}</p>
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-lg" style={{ background: "hsl(258 83% 58% / 0.12)", color: "hsl(258 76% 50%)" }}>{hw.subject?.name_tg}</span>
+                      {expired && <span className="text-[10px] font-bold px-2 py-0.5 rounded-lg" style={{ background: "hsl(0 78% 52% / 0.1)", color: "hsl(0 72% 44%)" }}>Мӯҳлат гузашт</span>}
                     </div>
-                    {hw.description && <p className="text-xs font-bold text-slate-500 line-clamp-2">{hw.description}</p>}
-                    <div className="flex items-center gap-4 mt-3 text-xs font-bold text-slate-400">
+                    {hw.description && <p className="text-[12px] mt-1 line-clamp-2" style={{ color: "hsl(var(--muted-foreground))" }}>{hw.description}</p>}
+                    <div className="flex items-center gap-4 mt-2 text-[11px] font-medium flex-wrap" style={{ color: "hsl(var(--muted-foreground))" }}>
                       <span className="flex items-center gap-1"><Clock className="h-3 w-3" />{new Date(hw.due_date).toLocaleDateString("ru-RU")}</span>
                       <span>Бал: {hw.max_score}</span>
-                      <span>{hw.teacher?.last_name} {hw.teacher?.first_name?.[0]}.</span>
+                      <span>{hw.teacher?.last_name ?? "—"} {hw.teacher?.first_name?.[0] ? `${hw.teacher.first_name[0]}.` : ""}</span>
                     </div>
                     {hw.file_url && (
-                      <a href={hw.file_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 mt-3 text-xs font-black text-primary hover:underline">
+                      <a
+                        href={hw.file_url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1.5 mt-2 text-[11.5px] font-semibold hover:underline"
+                        style={{ color: "hsl(258 76% 50%)" }}
+                      >
                         {isYT ? <Youtube className="h-3.5 w-3.5" /> : <FileText className="h-3.5 w-3.5" />}
                         {isYT ? "Видеои YouTube" : "Файл"}
                       </a>
                     )}
                   </div>
                 </div>
-              </PremiumCard>
-            );
-          })}
-        </div>
-      )}
+              );
+            })}
+          </div>
+        )}
+      </div>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="sm:max-w-[520px] rounded-2xl">
-          <DialogHeader><DialogTitle className="font-black text-lg">Вазифаи нав</DialogTitle></DialogHeader>
-          <div className="space-y-4 py-2">
+        <DialogContent className="sm:max-w-[520px] rounded-2xl p-0 overflow-hidden">
+          <DialogHeader className="px-6 pt-6 pb-5" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
+            <div className="flex items-center gap-3">
+              <div className="h-10 w-10 flex items-center justify-center rounded-xl" style={{ background: "hsl(258 83% 58% / 0.12)" }}>
+                <Plus className="h-5 w-5" style={{ color: "hsl(258 76% 50%)" }} />
+              </div>
+              <DialogTitle className="text-[15px] font-bold">Вазифаи нав</DialogTitle>
+            </div>
+          </DialogHeader>
+          <div className="p-6 space-y-4">
             <div className="space-y-1.5">
-              <Label className="text-xs">Сарлавҳа *</Label>
-              <Input value={form.title} onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))} maxLength={200} />
+              <Label className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Сарлавҳа *</Label>
+              <Input className="h-10 rounded-xl text-[13px]" value={form.title} onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))} maxLength={200} />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs">Тавсиф</Label>
-              <Textarea rows={3} value={form.description} onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))} maxLength={2000} />
+              <Label className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Тавсиф</Label>
+              <Textarea className="rounded-xl text-[13px]" rows={3} value={form.description} onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))} maxLength={2000} />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label className="text-xs">Фан *</Label>
+                <Label className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Фан *</Label>
                 <Select value={form.subject_id} onValueChange={(v) => setForm((p) => ({ ...p, subject_id: v }))}>
-                  <SelectTrigger><SelectValue placeholder="Интихоб..." /></SelectTrigger>
+                  <SelectTrigger className="h-10 rounded-xl text-[13px]"><SelectValue placeholder="Интихоб..." /></SelectTrigger>
                   <SelectContent>{subjects.map((s: any) => <SelectItem key={s.id} value={s.id}>{s.name_tg}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
               <div className="space-y-1.5">
-                <Label className="text-xs">Мӯҳлат</Label>
-                <Input type="date" value={form.due_date} onChange={(e) => setForm((p) => ({ ...p, due_date: e.target.value }))} />
+                <Label className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Мӯҳлат</Label>
+                <Input type="date" className="h-10 rounded-xl text-[13px]" value={form.due_date} onChange={(e) => setForm((p) => ({ ...p, due_date: e.target.value }))} />
               </div>
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs">Файл (Word/Excel/PowerPoint/PNG/JPG)</Label>
+              <Label className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Файл (Word/Excel/PowerPoint/PNG/JPG)</Label>
               <div className="flex items-center gap-2">
-                <Input type="file" accept={ACCEPT} onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-                {file && <Button size="icon" variant="ghost" onClick={() => setFile(null)}><X className="h-3 w-3" /></Button>}
+                <Input type="file" accept={ACCEPT} className="rounded-xl text-[13px]" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+                {file && <Button size="icon" variant="ghost" className="h-9 w-9 rounded-lg flex-shrink-0" onClick={() => setFile(null)}><X className="h-3.5 w-3.5" /></Button>}
               </div>
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs flex items-center gap-1"><Youtube className="h-3 w-3" />Линки YouTube (ҷой файл)</Label>
+              <Label className="text-[11.5px] font-semibold flex items-center gap-1" style={{ color: "hsl(var(--muted-foreground))" }}>
+                <Youtube className="h-3 w-3" />Линки YouTube (ҷои файл)
+              </Label>
               <Input
                 type="url"
+                className="h-10 rounded-xl text-[13px]"
                 placeholder="https://youtube.com/watch?v=..."
                 value={form.youtube_url}
                 onChange={(e) => setForm((p) => ({ ...p, youtube_url: e.target.value }))}
               />
               {form.youtube_url && !isYoutubeUrl(form.youtube_url) && (
-                <p className="text-[11px] text-destructive">Танҳо линкҳои YouTube қабул мешаванд</p>
+                <p className="text-[11px]" style={{ color: "hsl(0 72% 44%)" }}>Танҳо линкҳои YouTube қабул мешаванд</p>
               )}
             </div>
           </div>
-          <DialogFooter className="gap-2">
-            <Button variant="outline" className="rounded-xl font-bold" onClick={() => setOpen(false)}>Бекор</Button>
+          <DialogFooter className="gap-2 px-6 pb-6">
+            <Button variant="outline" className="rounded-xl" onClick={() => setOpen(false)}>Бекор</Button>
             <Button
-              className="rounded-xl font-black"
+              className="rounded-xl"
               onClick={() => create.mutate()}
               disabled={create.isPending || uploading || (!!form.youtube_url && !isYoutubeUrl(form.youtube_url))}
             >
-              {(create.isPending || uploading) ? "Боркунӣ..." : <><FileUp className="h-4 w-4 mr-1" />Нашр</>}
+              {(create.isPending || uploading) ? "Боркунӣ..." : <><FileUp className="h-4 w-4 mr-1.5" />Нашр</>}
             </Button>
           </DialogFooter>
         </DialogContent>
