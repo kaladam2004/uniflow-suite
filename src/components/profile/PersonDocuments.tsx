@@ -2,7 +2,8 @@ import { useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { FileText, Upload, Trash2, Download, Loader2, FileArchive } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { FileText, Upload, Trash2, Download, Loader2, FileArchive, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
 import { confirmDialog } from "@/lib/confirmDialog";
 
@@ -28,6 +29,9 @@ export function PersonDocuments({ userId, canEdit }: { userId: string; canEdit: 
   const qc = useQueryClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
+  const [previewDoc, setPreviewDoc] = useState<PersonDocument | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
 
   const { data: docs = [], isLoading, isError } = useQuery({
     queryKey: ["person-documents", userId],
@@ -69,6 +73,21 @@ export function PersonDocuments({ userId, canEdit }: { userId: string; canEdit: 
     if (error || !data) { toast.error("Хато ҳангоми кушодани ҳуҷҷат"); return; }
     window.open(data.signedUrl, "_blank");
   };
+
+  const isPreviewable = (fileType: string | null) =>
+    !!fileType && (fileType.startsWith("image/") || fileType === "application/pdf");
+
+  const handlePreview = async (doc: PersonDocument) => {
+    if (!isPreviewable(doc.file_type)) { handleDownload(doc); return; }
+    setPreviewDoc(doc);
+    setPreviewLoading(true);
+    const { data, error } = await supabase.storage.from("person-documents").createSignedUrl(doc.file_url, 300);
+    setPreviewLoading(false);
+    if (error || !data) { toast.error("Хато ҳангоми кушодани ҳуҷҷат"); setPreviewDoc(null); return; }
+    setPreviewUrl(data.signedUrl);
+  };
+
+  const closePreview = () => { setPreviewDoc(null); setPreviewUrl(null); };
 
   const handleDelete = async (doc: PersonDocument) => {
     if (!(await confirmDialog(`«${doc.title}»-ро нест кунам?`))) return;
@@ -115,15 +134,17 @@ export function PersonDocuments({ userId, canEdit }: { userId: string; canEdit: 
         <div className="space-y-2">
           {docs.map(doc => (
             <div key={doc.id} className="flex items-center gap-3 p-3 rounded-xl" style={{ background: "hsl(var(--muted)/0.5)", border: "1px solid hsl(var(--border))" }}>
-              <div className="h-9 w-9 rounded-lg flex items-center justify-center flex-shrink-0" style={{ background: "hsl(var(--card))" }}>
-                {doc.file_type?.includes("pdf") ? <FileArchive className="h-4 w-4" style={{ color: "hsl(var(--muted-foreground))" }} /> : <FileText className="h-4 w-4" style={{ color: "hsl(var(--muted-foreground))" }} />}
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium truncate" style={{ color: "hsl(var(--foreground))" }}>{doc.title}</p>
-                <p className="text-xs" style={{ color: "hsl(var(--muted-foreground))" }}>
-                  {new Date(doc.created_at).toLocaleDateString("tg-TJ")}{doc.file_size ? ` · ${fmtSize(doc.file_size)}` : ""}
-                </p>
-              </div>
+              <button onClick={() => handlePreview(doc)} className="flex items-center gap-3 flex-1 min-w-0 text-left">
+                <div className="h-9 w-9 rounded-lg flex items-center justify-center flex-shrink-0" style={{ background: "hsl(var(--card))" }}>
+                  {doc.file_type?.includes("pdf") ? <FileArchive className="h-4 w-4" style={{ color: "hsl(var(--muted-foreground))" }} /> : <FileText className="h-4 w-4" style={{ color: "hsl(var(--muted-foreground))" }} />}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium truncate hover:underline" style={{ color: "hsl(var(--foreground))" }}>{doc.title}</p>
+                  <p className="text-xs" style={{ color: "hsl(var(--muted-foreground))" }}>
+                    {new Date(doc.created_at).toLocaleDateString("tg-TJ")}{doc.file_size ? ` · ${fmtSize(doc.file_size)}` : ""}
+                  </p>
+                </div>
+              </button>
               <button onClick={() => handleDownload(doc)} className="p-1.5 rounded-lg hover:bg-[hsl(var(--accent))] transition-colors flex-shrink-0" title="Гирифтан">
                 <Download className="h-4 w-4" style={{ color: "hsl(var(--muted-foreground))" }} />
               </button>
@@ -136,6 +157,35 @@ export function PersonDocuments({ userId, canEdit }: { userId: string; canEdit: 
           ))}
         </div>
       )}
+
+      <Dialog open={!!previewDoc} onOpenChange={(open) => { if (!open) closePreview(); }}>
+        <DialogContent className="sm:max-w-3xl p-0 overflow-hidden">
+          <DialogHeader className="px-5 pt-5 pb-3">
+            <DialogTitle className="text-[14px] flex items-center gap-2 pr-8">
+              <FileText className="h-4 w-4 flex-shrink-0" style={{ color: "hsl(var(--muted-foreground))" }} />
+              <span className="truncate">{previewDoc?.title}</span>
+            </DialogTitle>
+          </DialogHeader>
+          <div className="px-5 pb-5">
+            {previewLoading ? (
+              <div className="flex justify-center py-16">
+                <Loader2 className="h-6 w-6 animate-spin" style={{ color: "hsl(var(--muted-foreground))" }} />
+              </div>
+            ) : previewUrl && previewDoc?.file_type === "application/pdf" ? (
+              <iframe src={previewUrl} title={previewDoc.title} className="w-full h-[75vh] rounded-lg" style={{ border: "1px solid hsl(var(--border))" }} />
+            ) : previewUrl ? (
+              <img src={previewUrl} alt={previewDoc?.title} className="max-w-full max-h-[75vh] mx-auto rounded-lg object-contain" />
+            ) : null}
+            {previewUrl && (
+              <div className="pt-3 flex justify-end">
+                <a href={previewUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold hover:underline" style={{ color: "hsl(var(--primary))" }}>
+                  <ExternalLink className="h-3.5 w-3.5" />Кушодан дар варақаи нав
+                </a>
+              </div>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
