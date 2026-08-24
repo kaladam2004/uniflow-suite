@@ -9,10 +9,11 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { ScrollText, Plus, Download, Search, Printer } from "lucide-react";
+import { ScrollText, Plus, Download, Search, Printer, GraduationCap, FileCheck } from "lucide-react";
 import { toast } from "sonner";
 import { PremiumCard } from "@/components/ui/PremiumCard";
 import { useTranslation } from "react-i18next";
+import { useParentChildren, childName, childInitials } from "./parent/parentData";
 
 const STATUS_VARIANTS: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
   draft: "secondary", issued: "default", revoked: "destructive",
@@ -27,11 +28,26 @@ export default function TranscriptPage() {
   const qc = useQueryClient();
   const { t } = useTranslation();
   const isStudent = hasAnyRole(["student"]);
+  const isParent = hasAnyRole(["parent"]);
   const canIssue = hasAnyRole(["super_admin", "registrar", "dean", "vice_dean", "rector"]);
   const [search, setSearch] = useState("");
   const [createDialog, setCreateDialog] = useState(false);
   const [selectedStudentId, setSelectedStudentId] = useState("");
   const [selectedTranscript, setSelectedTranscript] = useState<any>(null);
+  const [selectedChild, setSelectedChild] = useState<string>("");
+
+  const { children: parentChildren, loading: parentChildrenLoading } = useParentChildren();
+  const activeChildId = selectedChild || parentChildren[0]?.id || "";
+  const activeChild = parentChildren.find((c) => c.id === activeChildId);
+
+  const { data: childResults = [], isLoading: childResultsLoading } = useQuery({
+    queryKey: ["transcript-parent-child-results", activeChildId],
+    enabled: isParent && !!activeChildId,
+    queryFn: async () => {
+      const { data } = await supabase.from("final_results").select("*, subject:subjects(name_tg)").eq("student_id", activeChildId).order("created_at");
+      return data ?? [];
+    },
+  });
 
   const STATUS_LABELS: Record<string, string> = {
     draft: t('transcript.statusDraft'),
@@ -149,6 +165,121 @@ export default function TranscriptPage() {
     const name = `${s.profile?.last_name ?? ""} ${s.profile?.first_name ?? ""} ${s.student_id_number ?? ""}`.toLowerCase();
     return !search || name.includes(search.toLowerCase());
   });
+
+  if (isParent) {
+    const passed = childResults.filter((r: any) => r.is_passed).length;
+    const avg = childResults.length > 0 && childResults.some((r: any) => r.final_score != null)
+      ? (childResults.reduce((s: number, r: any) => s + (r.final_score ?? 0), 0) / childResults.filter((r: any) => r.final_score != null).length).toFixed(1)
+      : "—";
+    const isLoading = parentChildrenLoading || childResultsLoading;
+
+    return (
+      <div className="space-y-5 w-full">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h1 className="text-[22px] font-bold tracking-tight" style={{ color: "hsl(var(--foreground))" }}>Транскрипти фарзанд</h1>
+            <p className="text-[13px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>Натиҷаҳои ниҳоии фарзандони шумо аз рӯи фанҳо</p>
+          </div>
+          {parentChildren.length > 1 && (
+            <div className="flex items-center gap-1.5 p-1 rounded-xl flex-wrap" style={{ background: "hsl(var(--muted))" }}>
+              {parentChildren.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => setSelectedChild(c.id)}
+                  className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-[12.5px] font-semibold transition-colors"
+                  style={activeChildId === c.id
+                    ? { background: "hsl(var(--card))", color: "hsl(var(--foreground))", boxShadow: "0 1px 2px hsl(var(--foreground) / 0.06)" }
+                    : { color: "hsl(var(--muted-foreground))" }}
+                >
+                  <span className="h-5 w-5 rounded-md flex items-center justify-center text-[9px] font-bold flex-shrink-0" style={{ background: "hsl(258 83% 58% / 0.15)", color: "hsl(258 76% 50%)" }}>
+                    {childInitials(c)}
+                  </span>
+                  {childName(c)}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {parentChildren.length === 0 && !parentChildrenLoading ? (
+          <div className="rounded-2xl py-16 flex flex-col items-center gap-3" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+            <ScrollText className="h-9 w-9" style={{ color: "hsl(var(--muted-foreground))" }} />
+            <p className="text-[13px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Фарзанд пайваст нашудааст</p>
+          </div>
+        ) : (
+          <>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              {[
+                { label: "Фанҳои гузашта", value: passed, icon: GraduationCap, color: "hsl(160 68% 30%)", bg: "hsl(160 70% 36% / 0.12)" },
+                { label: "Балли миёна", value: avg, icon: ScrollText, color: "hsl(258 76% 50%)", bg: "hsl(258 83% 58% / 0.12)" },
+                { label: "Ҳамагӣ натиҷа", value: childResults.length, icon: FileCheck, color: "hsl(217 80% 48%)", bg: "hsl(217 91% 60% / 0.12)" },
+              ].map((s) => (
+                <div key={s.label} className="flex items-center gap-3 p-4 rounded-2xl" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+                  <div className="h-9 w-9 flex items-center justify-center rounded-xl flex-shrink-0" style={{ background: s.bg }}>
+                    <s.icon style={{ width: 16, height: 16, color: s.color }} strokeWidth={2} />
+                  </div>
+                  <div>
+                    <p className="text-[20px] font-bold tabular-nums leading-none" style={{ color: "hsl(var(--foreground))" }}>{isLoading ? "—" : s.value}</p>
+                    <p className="text-[11px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>{s.label}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="rounded-2xl overflow-hidden" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+              <div className="flex items-center gap-2 px-5 py-4" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
+                <ScrollText className="h-4 w-4" style={{ color: "hsl(var(--muted-foreground))" }} />
+                <h2 className="text-[14px] font-bold" style={{ color: "hsl(var(--foreground))" }}>Натиҷаҳои ниҳоӣ — {activeChild ? childName(activeChild) : ""}</h2>
+              </div>
+              {isLoading ? (
+                <div className="p-5 space-y-2">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-10 rounded-xl" />)}</div>
+              ) : childResults.length === 0 ? (
+                <div className="py-16 text-center text-[13px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Натиҷа ҳанӯз ворид нашудааст</div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-[12.5px]">
+                    <thead>
+                      <tr style={{ borderBottom: "1px solid hsl(var(--border))" }}>
+                        {["Фан", "R1", "R2", "Имтиҳон", "Ниҳоӣ", "Баҳо", "Ҳолат"].map((h) => (
+                          <th key={h} className="text-left px-5 py-3 text-[10.5px] font-semibold uppercase tracking-widest" style={{ color: "hsl(var(--muted-foreground))" }}>{h}</th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {(childResults as any[]).map((r) => (
+                        <tr key={r.id} style={{ borderBottom: "1px solid hsl(var(--border))" }}>
+                          <td className="px-5 py-3 font-semibold" style={{ color: "hsl(var(--foreground))" }}>{r.subject?.name_tg ?? "—"}</td>
+                          <td className="px-5 py-3" style={{ color: "hsl(var(--foreground))" }}>{r.r1_score ?? "—"}</td>
+                          <td className="px-5 py-3" style={{ color: "hsl(var(--foreground))" }}>{r.r2_score ?? "—"}</td>
+                          <td className="px-5 py-3" style={{ color: "hsl(var(--foreground))" }}>{r.exam_score ?? "—"}</td>
+                          <td className="px-5 py-3 font-bold" style={{ color: "hsl(258 76% 50%)" }}>{r.final_score?.toFixed(1) ?? "—"}</td>
+                          <td className="px-5 py-3">
+                            {r.letter_grade ? (
+                              <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-lg" style={{ background: "hsl(var(--muted))", color: "hsl(var(--foreground))" }}>{r.letter_grade}</span>
+                            ) : "—"}
+                          </td>
+                          <td className="px-5 py-3">
+                            {r.is_passed == null ? (
+                              <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-lg" style={{ background: "hsl(var(--muted))", color: "hsl(var(--muted-foreground))" }}>Интизор</span>
+                            ) : r.is_passed ? (
+                              <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-lg" style={{ background: "hsl(160 70% 36% / 0.12)", color: "hsl(160 68% 30%)" }}>Гузашт</span>
+                            ) : (
+                              <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-lg" style={{ background: "hsl(0 78% 52% / 0.1)", color: "hsl(0 72% 44%)" }}>Нагузашт</span>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </>
+        )}
+      </div>
+    );
+  }
 
   if (isStudent) {
     const passed = myResults.filter((r: any) => r.is_passed).length;

@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
+import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Skeleton } from "@/components/ui/skeleton";
-import { FileCheck, DollarSign, CheckCircle2, AlertCircle, Hash } from "lucide-react";
+import { FileCheck, DollarSign, CheckCircle2, AlertCircle, Hash, ChevronRight } from "lucide-react";
 import { format } from "date-fns";
 import { useParentChildren, childName } from "./parentData";
 
@@ -14,6 +15,7 @@ const STATUS_CONFIG: Record<string, { label: string; color: string; bg: string }
 };
 
 export default function ParentContractsPage() {
+  const navigate = useNavigate();
   const { children, studentIds, loading: childrenLoading } = useParentChildren();
 
   const { data: contracts = [], isLoading: contractsLoading } = useQuery({
@@ -97,11 +99,12 @@ export default function ParentContractsPage() {
                 return (
                   <div
                     key={c.id}
-                    className="px-4 py-3.5 transition-colors"
+                    onClick={() => navigate(`/parent/contracts/${c.id}`)}
+                    className="px-4 py-3.5 transition-colors cursor-pointer flex items-center gap-3"
                     onMouseEnter={(e) => { e.currentTarget.style.background = "hsl(var(--accent)/0.4)"; }}
                     onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
                   >
-                    <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+                    <div className="flex-1 flex flex-col sm:flex-row sm:items-center gap-3 min-w-0">
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 mb-1 flex-wrap">
                           <Hash className="h-3.5 w-3.5 flex-shrink-0" style={{ color: "hsl(var(--muted-foreground))" }} />
@@ -127,6 +130,7 @@ export default function ParentContractsPage() {
                         </div>
                       </div>
                     </div>
+                    <ChevronRight className="h-4 w-4 flex-shrink-0" style={{ color: "hsl(var(--muted-foreground))" }} />
                   </div>
                 );
               })}

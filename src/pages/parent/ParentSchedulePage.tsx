@@ -1,9 +1,8 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CalendarDays } from "lucide-react";
 import { InnovativeScheduleView } from "@/components/schedule/InnovativeScheduleView";
-import { useParentChildren, childName } from "./parentData";
+import { useParentChildren, childName, childInitials } from "./parentData";
 
 interface LessonRow {
   id: string;
@@ -106,18 +105,27 @@ export default function ParentSchedulePage() {
           </p>
         </div>
         {children.length > 1 && (
-          <Select value={selectedChild} onValueChange={setSelectedChild}>
-            <SelectTrigger className="h-9 w-56 text-[13px] font-semibold" style={{ background: "hsl(var(--card))", borderColor: "hsl(var(--border))" }}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {children.map((c) => (
-                <SelectItem key={c.id} value={c.id} className="text-[13px] font-medium">
-                  {childName(c)} {c.group?.name ? `(${c.group.name})` : ""}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <div className="flex items-center gap-1.5 p-1 rounded-xl flex-wrap" style={{ background: "hsl(var(--muted))" }}>
+            {children.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => setSelectedChild(c.id)}
+                className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-[12.5px] font-semibold transition-colors"
+                style={selectedChild === c.id
+                  ? { background: "hsl(var(--card))", color: "hsl(var(--foreground))", boxShadow: "0 1px 2px hsl(var(--foreground) / 0.06)" }
+                  : { color: "hsl(var(--muted-foreground))" }}
+              >
+                <span
+                  className="h-5 w-5 rounded-md flex items-center justify-center text-[9px] font-bold flex-shrink-0"
+                  style={{ background: "hsl(258 83% 58% / 0.15)", color: "hsl(258 76% 50%)" }}
+                >
+                  {childInitials(c)}
+                </span>
+                {childName(c)}
+              </button>
+            ))}
+          </div>
         )}
       </div>
 

@@ -1,8 +1,18 @@
+import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
+import { startOfDay, startOfWeek, startOfMonth, formatISO } from "date-fns";
 import { Activity, CheckCircle2, XCircle, Clock, AlertTriangle, Users, TrendingUp, ArrowUpRight } from "lucide-react";
 import { useParentChildren, childName, childInitials, type ParentChild } from "./parentData";
+
+type Period = "day" | "week" | "month" | "all";
+const PERIODS: { value: Period; label: string }[] = [
+  { value: "day", label: "Имрӯз" },
+  { value: "week", label: "Ҳафта" },
+  { value: "month", label: "Моҳ" },
+  { value: "all", label: "Ҳама" },
+];
 
 function rateColor(pct: number): string {
   if (pct >= 80) return "hsl(160 68% 30%)";
@@ -23,12 +33,23 @@ function rateBarColor(pct: number): string {
 export default function ParentAttendancePage() {
   const navigate = useNavigate();
   const { children, studentIds, loading: childrenLoading } = useParentChildren();
+  const [period, setPeriod] = useState<Period>("all");
+
+  const since = useMemo(() => {
+    const now = new Date();
+    if (period === "day") return formatISO(startOfDay(now));
+    if (period === "week") return formatISO(startOfWeek(now, { weekStartsOn: 1 }));
+    if (period === "month") return formatISO(startOfMonth(now));
+    return null;
+  }, [period]);
 
   const { data: attendance = [], isLoading: attendanceLoading } = useQuery({
-    queryKey: ["parent-attendance", studentIds.join(",")],
+    queryKey: ["parent-attendance", studentIds.join(","), since],
     enabled: studentIds.length > 0,
     queryFn: async () => {
-      const { data } = await supabase.from("attendance").select("student_id, status").in("student_id", studentIds);
+      let q = supabase.from("attendance").select("student_id, status, created_at").in("student_id", studentIds);
+      if (since) q = q.gte("created_at", since);
+      const { data } = await q;
       return data ?? [];
     },
   });
@@ -62,13 +83,30 @@ export default function ParentAttendancePage() {
 
   return (
     <div className="space-y-5 w-full">
-      <div>
-        <div className="inline-flex items-center gap-1.5 mb-1.5">
-          <div className="h-1 w-6 rounded-full" style={{ background: "hsl(258 76% 50%)" }} />
-          <span className="text-[10px] font-bold uppercase tracking-[0.25em]" style={{ color: "hsl(258 76% 50%)" }}>Волидайн</span>
+      <div className="flex items-center justify-between gap-4 flex-wrap">
+        <div>
+          <div className="inline-flex items-center gap-1.5 mb-1.5">
+            <div className="h-1 w-6 rounded-full" style={{ background: "hsl(258 76% 50%)" }} />
+            <span className="text-[10px] font-bold uppercase tracking-[0.25em]" style={{ color: "hsl(258 76% 50%)" }}>Волидайн</span>
+          </div>
+          <h1 className="text-[22px] font-bold tracking-tight" style={{ color: "hsl(var(--foreground))" }}>Иштироки фарзанд</h1>
+          <p className="text-[13px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>Ҳузур ва ғоибии фарзанд дар дарсҳо</p>
         </div>
-        <h1 className="text-[22px] font-bold tracking-tight" style={{ color: "hsl(var(--foreground))" }}>Иштироки фарзанд</h1>
-        <p className="text-[13px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>Ҳузур ва ғоибии фарзанд дар дарсҳо</p>
+        <div className="flex items-center gap-1.5 p-1 rounded-xl" style={{ background: "hsl(var(--muted))" }}>
+          {PERIODS.map((p) => (
+            <button
+              key={p.value}
+              type="button"
+              onClick={() => setPeriod(p.value)}
+              className="px-3 py-1.5 rounded-lg text-[12px] font-semibold transition-colors"
+              style={period === p.value
+                ? { background: "hsl(var(--card))", color: "hsl(var(--foreground))", boxShadow: "0 1px 2px hsl(var(--foreground) / 0.06)" }
+                : { color: "hsl(var(--muted-foreground))" }}
+            >
+              {p.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {summaries.length === 0 ? (

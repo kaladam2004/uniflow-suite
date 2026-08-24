@@ -93,8 +93,14 @@ export default function DeanContractDetailPage() {
 
   const st = STATUS_STYLE[contract.status] ?? { label: contract.status, bg: "hsl(var(--muted))", color: "hsl(var(--muted-foreground))" };
   const name = `${contract.student?.profile?.last_name ?? ""} ${contract.student?.profile?.first_name ?? ""}`.trim() || "Донишҷӯ";
-  const isPending = contract.status === "submitted" || contract.status === "pending";
+  // Parent is a pure viewer here (RLS blocks the mutation anyway) — hide
+  // actions rather than show buttons that would silently fail for them.
+  const canManage = base !== "parent";
+  const isPending = canManage && (contract.status === "submitted" || contract.status === "pending");
   const paidPct = contract.amount > 0 ? Math.min(100, Math.round((contract.paid_amount / contract.amount) * 100)) : 0;
+  const studentProfilePath = base === "parent"
+    ? `/shared/students/${contract.student?.user_id}`
+    : `/${base}/students/${contract.student?.user_id}`;
 
   return (
     <div className="space-y-5 w-full">
@@ -202,7 +208,7 @@ export default function DeanContractDetailPage() {
         {/* ── Sidebar ── */}
         <div className="space-y-5">
           <div className="rounded-2xl p-4" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
-            <button onClick={() => contract.student && navigate(`/${base}/students/${contract.student.user_id}`)} className="w-full flex items-center gap-3 text-left group">
+            <button onClick={() => contract.student && navigate(studentProfilePath)} className="w-full flex items-center gap-3 text-left group">
               <Avatar className="h-11 w-11 rounded-xl flex-shrink-0">
                 <AvatarFallback className="rounded-xl text-[13px] font-bold" style={{ background: "hsl(258 83% 58% / 0.12)", color: "hsl(258 76% 50%)" }}>
                   {initials(contract.student?.profile?.last_name ?? null, contract.student?.profile?.first_name ?? null)}

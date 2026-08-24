@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, Users, GraduationCap, CalendarDays, FileCheck,
-  TrendingUp, ScrollText, Bell, Megaphone,
+  TrendingUp, ScrollText, Megaphone,
 } from "lucide-react";
 import type { SmartSidebarItem } from "@/components/smart";
 
@@ -13,5 +13,4 @@ export const PARENT_NAV: SmartSidebarItem[] = [
   { to: "/parent/contracts", label: "Шартнома", labelRu: "Договор", icon: FileCheck },
   { to: "/parent/transcript", label: "Транскрипт", labelRu: "Транскрипт", icon: ScrollText },
   { to: "/parent/announcements", label: "Эълонҳо", labelRu: "Объявления", icon: Megaphone },
-  { to: "/parent/notifications", label: "Огоҳиҳо", labelRu: "Уведомления", icon: Bell },
 ];

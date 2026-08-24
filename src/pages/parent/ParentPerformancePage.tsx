@@ -1,8 +1,10 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { TrendingUp, BookOpen, Star, User, Award, ArrowUpRight } from "lucide-react";
 import { format } from "date-fns";
 import { useParentChildren, childName, childInitials } from "./parentData";
@@ -24,6 +26,7 @@ export default function ParentPerformancePage() {
   const navigate = useNavigate();
   const { children, loading: childrenLoading } = useParentChildren();
   const studentIds = children.map((c) => c.id);
+  const [selectedChild, setSelectedChild] = useState<string>("all");
 
   const { data: ratings = [], isLoading: ratingsLoading } = useQuery({
     queryKey: ["parent-ratings", studentIds.join(",")],
@@ -40,7 +43,9 @@ export default function ParentPerformancePage() {
 
   const isLoading = childrenLoading || (studentIds.length > 0 && ratingsLoading);
 
-  const summaryPerStudent = children.map((c) => {
+  const visibleChildren = selectedChild === "all" ? children : children.filter((c) => c.id === selectedChild);
+
+  const summaryPerStudent = visibleChildren.map((c) => {
     const sRatings = (ratings as any[]).filter((r: any) => r.student_id === c.id);
     const avg = sRatings.length > 0
       ? (sRatings.reduce((acc: number, r: any) => acc + (r.score ?? 0), 0) / sRatings.length)
@@ -58,13 +63,28 @@ export default function ParentPerformancePage() {
     };
   });
 
-  const recentRatings = (ratings as any[]).slice(0, 50);
+  const recentRatings = (selectedChild === "all" ? (ratings as any[]) : (ratings as any[]).filter((r) => r.student_id === selectedChild)).slice(0, 50);
 
   return (
     <div className="space-y-5 w-full">
-      <div>
-        <h1 className="text-[22px] font-bold tracking-tight" style={{ color: "hsl(var(--foreground))" }}>Натиҷаҳои таҳсил</h1>
-        <p className="text-[13px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>Баҳоҳои семестрӣ ва рейтинги фарзанд</p>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-[22px] font-bold tracking-tight" style={{ color: "hsl(var(--foreground))" }}>Натиҷаҳои таҳсил</h1>
+          <p className="text-[13px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>Баҳоҳои семестрӣ ва рейтинги фарзанд</p>
+        </div>
+        {children.length > 1 && (
+          <Select value={selectedChild} onValueChange={setSelectedChild}>
+            <SelectTrigger className="h-9 w-56 text-[13px] font-semibold" style={{ background: "hsl(var(--card))", borderColor: "hsl(var(--border))" }}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all" className="text-[13px] font-medium">Ҳамаи фарзандон</SelectItem>
+              {children.map((c) => (
+                <SelectItem key={c.id} value={c.id} className="text-[13px] font-medium">{childName(c)}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
       </div>
 
       {isLoading ? (
