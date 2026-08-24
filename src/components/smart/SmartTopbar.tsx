@@ -1,4 +1,4 @@
-import { Bell, Calendar as CalendarIcon, Clock, LogOut, Moon, Search, Sun, Settings } from "lucide-react";
+import { Bell, Calendar as CalendarIcon, Clock, LogOut, Moon, Search, Sun, User as UserIcon, Settings } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTheme } from "next-themes";
@@ -16,6 +16,12 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 import { ROLE_URL_PREFIX, getRoleDashboardPath } from "@/lib/role-utils";
+
+function profilePathFor(role: string | null | undefined) {
+  if (!role) return "/";
+  const prefix = ROLE_URL_PREFIX[role as keyof typeof ROLE_URL_PREFIX];
+  return prefix ? `${prefix}/profile` : "/";
+}
 
 function notificationsPathFor(role: string | null | undefined) {
   if (!role) return "/";
@@ -218,6 +224,10 @@ export function SmartTopbar({ onSearchClick }: { onSearchClick?: () => void } = 
           </DropdownMenuLabel>
           <DropdownMenuSeparator style={{ background: "hsl(var(--border))" }} className="mx-1" />
           <div className="space-y-0.5 mt-1">
+            <DropdownMenuItem onClick={() => navigate(profilePathFor(primaryRole))} className="rounded-xl px-3 py-2 cursor-pointer" style={{ color: "hsl(var(--foreground))" }}>
+              <UserIcon className="mr-3 h-4 w-4 opacity-50" />
+              <span className="text-xs font-semibold">{t("common.profile") || "Профил"}</span>
+            </DropdownMenuItem>
             <DropdownMenuItem onClick={() => navigate(notificationsPathFor(primaryRole))} className="rounded-xl px-3 py-2 cursor-pointer" style={{ color: "hsl(var(--foreground))" }}>
               <Bell className="mr-3 h-4 w-4 opacity-50" />
               <span className="text-xs font-semibold">{t("nav.notifications") || "Огоҳиҳо"}</span>

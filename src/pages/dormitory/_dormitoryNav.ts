@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, Home, BedDouble, Users, FileCheck, Receipt,
-  Megaphone, Bell, User, Clock,
+  Megaphone, Bell, Clock,
 } from "lucide-react";
 import type { SmartSidebarItem } from "@/components/smart";
 
@@ -14,5 +14,4 @@ export const DORMITORY_NAV: SmartSidebarItem[] = [
   { to: "/dormitory-manager/payments", label: "Пардохтҳо", labelRu: "Платежи", icon: Receipt },
   { to: "/dormitory-manager/announcements", label: "Эълонҳо", labelRu: "Объявления", icon: Megaphone },
   { to: "/dormitory-manager/notifications", label: "Огоҳиҳо", labelRu: "Уведомления", icon: Bell },
-  { to: "/dormitory-manager/profile", label: "Профил", labelRu: "Профиль", icon: User },
 ];

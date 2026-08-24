@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, BookOpen, ClipboardList, FileText, Award,
-  CalendarDays, Megaphone, Bell, User,
+  CalendarDays, Megaphone, Bell,
 } from "lucide-react";
 import type { SmartSidebarItem } from "@/components/smart";
 
@@ -14,5 +14,4 @@ export const ACADEMIC_COUNCIL_NAV: SmartSidebarItem[] = [
   { to: "/academic-council/exams", label: "Тасдиқи имтиҳонҳо", labelRu: "Утверждение экзаменов", icon: Award },
   { to: "/academic-council/announcements", label: "Эълонҳо", labelRu: "Объявления", icon: Megaphone },
   { to: "/academic-council/notifications", label: "Огоҳиҳо", labelRu: "Уведомления", icon: Bell },
-  { to: "/academic-council/profile", label: "Профил", labelRu: "Профиль", icon: User },
 ];

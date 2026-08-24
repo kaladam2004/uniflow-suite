@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, Sparkles, FileText, Users, BarChart3, ClipboardList,
-  Megaphone, Bell, User,
+  Megaphone, Bell,
 } from "lucide-react";
 import type { SmartSidebarItem } from "@/components/smart";
 
@@ -13,5 +13,4 @@ export const TEST_CENTER_NAV: SmartSidebarItem[] = [
   { to: "/test-center/analytics", label: "Таҳлилҳо", labelRu: "Аналитика", icon: BarChart3 },
   { to: "/test-center/announcements", label: "Эълонҳо", labelRu: "Объявления", icon: Megaphone },
   { to: "/test-center/notifications", label: "Огоҳиҳо", labelRu: "Уведомления", icon: Bell },
-  { to: "/test-center/profile", label: "Профил", labelRu: "Профиль", icon: User },
 ];

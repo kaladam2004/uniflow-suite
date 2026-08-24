@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, Users, ClipboardList, Archive, UserPlus,
-  ScrollText, FileCheck, Building2, Megaphone, Bell, User, GraduationCap,
+  ScrollText, FileCheck, Building2, Megaphone, Bell, GraduationCap,
 } from "lucide-react";
 import type { SmartSidebarItem } from "@/components/smart";
 
@@ -19,5 +19,4 @@ export const REGISTRAR_NAV: SmartSidebarItem[] = [
   { to: "/registrar/faculties", label: "Факултетҳо", labelRu: "Факультеты", icon: Building2, group: "Сохтор", groupRu: "Структура" },
 
   { to: "/registrar/announcements", label: "Эълонҳо", labelRu: "Объявления", icon: Megaphone, group: "Иртибот", groupRu: "Связь" },
-  { to: "/registrar/profile", label: "Профил", labelRu: "Профиль", icon: User, group: "Иртибот", groupRu: "Связь" },
 ];
