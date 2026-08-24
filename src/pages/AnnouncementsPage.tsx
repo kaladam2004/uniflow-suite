@@ -50,7 +50,8 @@ const TABS: TabDef[] = [
   { id: "ai",            label: "AI Ёрдамчӣ",   icon: Sparkles      },
 ];
 
-const EMPTY_FORM = { title: "", body: "", audience: "all", is_pinned: false, expires_at: "" };
+type PublishMode = "now" | "schedule" | "draft";
+const EMPTY_FORM = { title: "", body: "", audience: "all", is_pinned: false, expires_at: "", mode: "now" as PublishMode, scheduled_at: "" };
 
 const TEMPLATES = [
   { id:"t1", name:"Имтиҳони фаврӣ",    category:"Эълон",     col:ROSE,
@@ -117,19 +118,22 @@ export default function AnnouncementsPage() {
   });
 
   /* ── Derived ── */
-  const now     = new Date();
-  const active  = announcements.filter((x:any) => !x.expires_at || new Date(x.expires_at) >= now);
-  const expired = announcements.filter((x:any) => x.expires_at && new Date(x.expires_at) < now);
-  const pinned  = announcements.filter((x:any) => x.is_pinned);
-  const recent  = announcements.slice(0, 9);
-  const total   = announcements.length;
+  const now       = new Date();
+  const published = announcements.filter((x:any) => x.is_published);
+  const active    = published.filter((x:any) => !x.expires_at || new Date(x.expires_at) >= now);
+  const expired   = published.filter((x:any) => x.expires_at && new Date(x.expires_at) < now);
+  const pinned    = published.filter((x:any) => x.is_pinned);
+  const recent    = published.slice(0, 9);
+  const total     = announcements.length;
+  const scheduled = announcements.filter((x:any) => !x.is_published && x.published_at && new Date(x.published_at) > now);
+  const drafts    = announcements.filter((x:any) => !x.is_published && !(x.published_at && new Date(x.published_at) > now));
 
   const audBreakdown = Object.entries(AUDIENCE_LABELS).map(([k, v]) => ({
     key: k, label: v, col: AUDIENCE_COL[k],
-    count: announcements.filter((x:any) => x.audience === k).length,
+    count: published.filter((x:any) => x.audience === k).length,
   }));
 
-  const filtered = useMemo(() => announcements.filter((ann:any) => {
+  const filtered = useMemo(() => published.filter((ann:any) => {
     const q  = search.toLowerCase();
     const ms = ann.title.toLowerCase().includes(q) || ann.body.toLowerCase().includes(q);
     const ma = filterAud === "all_audiences" || ann.audience === filterAud;
@@ -138,20 +142,31 @@ export default function AnnouncementsPage() {
     if (filterStat === "active")  mst = !ann.expires_at || new Date(ann.expires_at) >= now;
     if (filterStat === "expired") mst = !!ann.expires_at && new Date(ann.expires_at) < now;
     return ms && ma && mst;
-  }), [announcements, search, filterAud, filterStat]);
+  }), [published, search, filterAud, filterStat]);
 
   /* ── Mutations ── */
   const openCreate = () => { setEditTarget(null); setForm({ ...EMPTY_FORM }); setDialogOpen(true); };
   const openEdit   = (ann:any) => {
     setEditTarget(ann);
-    setForm({ title:ann.title, body:ann.body, audience:ann.audience, is_pinned:ann.is_pinned, expires_at:ann.expires_at?.slice(0,10)??""});
+    const isScheduled = !ann.is_published && ann.published_at && new Date(ann.published_at) > new Date();
+    setForm({
+      title:ann.title, body:ann.body, audience:ann.audience, is_pinned:ann.is_pinned, expires_at:ann.expires_at?.slice(0,10)??"",
+      mode: ann.is_published ? "now" : isScheduled ? "schedule" : "draft",
+      scheduled_at: isScheduled ? ann.published_at.slice(0,16) : "",
+    });
     setDialogOpen(true);
   };
 
   const save = useMutation({
     mutationFn: async () => {
       if (!form.title.trim() || !form.body.trim()) throw new Error("Унвон ва матн ҳатмианд");
-      const payload = { title:form.title, body:form.body, audience:form.audience as any, is_pinned:form.is_pinned, expires_at:form.expires_at||null, is_published:true };
+      if (form.mode === "schedule" && !form.scheduled_at) throw new Error("Санаи нашрро интихоб кунед");
+      const base = { title:form.title, body:form.body, audience:form.audience as any, is_pinned:form.is_pinned, expires_at:form.expires_at||null };
+      const payload = form.mode === "now"
+        ? { ...base, is_published:true, published_at:new Date().toISOString() }
+        : form.mode === "schedule"
+        ? { ...base, is_published:false, published_at:new Date(form.scheduled_at).toISOString() }
+        : { ...base, is_published:false, published_at:null };
       if (editTarget) {
         const { error } = await supabase.from("announcements").update(payload).eq("id", editTarget.id);
         if (error) throw error;
@@ -160,7 +175,19 @@ export default function AnnouncementsPage() {
         if (error) throw error;
       }
     },
-    onSuccess: () => { qc.invalidateQueries({ queryKey:["announcements-v2"] }); setDialogOpen(false); toast.success(editTarget?"Хабар навсозӣ шуд":"Хабар нашр шуд"); },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey:["announcements-v2"] }); setDialogOpen(false);
+      toast.success(editTarget ? "Хабар навсозӣ шуд" : form.mode==="now" ? "Хабар нашр шуд" : form.mode==="schedule" ? "Хабар ба нақша гирифта шуд" : "Ҳамчун пешнавис захира шуд");
+    },
+    onError: (e:any) => toast.error(e.message),
+  });
+
+  const publishNow = useMutation({
+    mutationFn: async (id:string) => {
+      const { error } = await supabase.from("announcements").update({ is_published:true, published_at:new Date().toISOString() }).eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => { qc.invalidateQueries({ queryKey:["announcements-v2"] }); toast.success("Хабар нашр шуд"); },
     onError: (e:any) => toast.error(e.message),
   });
 
@@ -175,21 +202,26 @@ export default function AnnouncementsPage() {
       remove.mutate(id);
   };
 
-  const generateAI = () => {
+  const generateAI = async () => {
     if (!aiTopic.trim()) { toast.error("Мавзӯъро ворид кунед"); return; }
     setAiRunning(true);
-    setTimeout(() => {
-      const g = aiTone==="Дӯстона"?"Дӯстони азиз,":aiTone==="Мухтасар"?"":"Ҳурматмандон,";
-      const v = aiType==="Даъватнома"?"даъват менамоем":aiType==="Ёдоварӣ"?"ёдоварӣ мекунем":"огоҳ месозем";
-      const au = aiAud==="Донишҷӯён"?"донишҷӯёни азиз":aiAud==="Устодон"?"устодони гиромӣ":"аъзоёни донишгоҳ";
-      const tone = aiTone==="Мотиватсионӣ"?"\n\nМо боварӣ дорем, ки шумо ин фурсатро беҳтарин истифода хоҳед бурд!":aiTone==="Ҷиддӣ"?"\n\nЛутфан ин масъаларо ҷиддӣ бигиред.":"";
-      setAiOutput(`${g}${g?"\n\n":""}Шуморо ${v}, ки ${aiTopic}.\n\nАз тамоми ${au} хоҳиш мекунем, ки ба ин масъала диққат диҳанд.${tone}\n\nДар сурати пурсиш, лутфан бо шӯъбаи мувофиқ тамос гиред.\n\nБо эҳтиром,\nМудирияти донишгоҳ`);
+    setAiOutput("");
+    try {
+      const prompt = `Ту дастёри нависандаи эълонҳои расмии донишгоҳ ҳастӣ. Бо забони тоҷикӣ як "${aiType}"-и оҳанги "${aiTone}" барои аудиторияи "${aiAud}" дар бораи мавзӯи зерин бинавис: "${aiTopic}". Танҳо матни эълонро бинавис (бе унвон, бе шарҳи иловагӣ, бе тавзеҳ дар бораи худи фармон).`;
+      const { data, error } = await supabase.functions.invoke("ai-assistant", { body: { messages: [{ role: "user", content: prompt }] } });
+      if (error) throw error;
+      const reply = (data as any)?.reply;
+      if (typeof reply === "string" && reply.trim()) setAiOutput(reply.trim());
+      else throw new Error("AI ҷавоб надод");
+    } catch (e:any) {
+      toast.error(e.message || "Хатогии AI");
+    } finally {
       setAiRunning(false);
-    }, 1400);
+    }
   };
 
   const applyTemplate = (tpl: typeof TEMPLATES[0]) => {
-    setForm({ title:tpl.title, body:tpl.body, audience:"all", is_pinned:false, expires_at:"" });
+    setForm({ ...EMPTY_FORM, title:tpl.title, body:tpl.body, audience:"all" });
     setEditTarget(null);
     setDialogOpen(true);
   };
@@ -199,12 +231,12 @@ export default function AnnouncementsPage() {
   ═══════════════════════════════════════════════════════ */
   const renderOverview = () => {
     const kpis = [
-      { label:"Фаъол",           value:active.length,   col:EMERALD, icon:CheckCircle2, sub:"нашршуда, муддаташ нагузашт" },
-      { label:"Нақшавӣ",         value:0,               col:BLUE,    icon:Calendar,     sub:"барои оянда нақша шудааст" },
-      { label:"Ҳамагӣ",          value:total,           col:VIOLET,  icon:Megaphone,    sub:"тамоми хабарҳо" },
-      { label:"Сабтшуда",        value:pinned.length,   col:AMBER,   icon:Pin,          sub:"дар боло ҷойгир аст" },
-      { label:"Мӯҳлаташ гузашт", value:expired.length,  col:ROSE,    icon:AlertCircle,  sub:"дастрас нест" },
-      { label:"Фиристода нашуд", value:0,               col:CYAN,    icon:Send,         sub:"хатои фиристодан" },
+      { label:"Фаъол",           value:active.length,    col:EMERALD, icon:CheckCircle2, sub:"нашршуда, муддаташ нагузашт" },
+      { label:"Нақшавӣ",         value:scheduled.length,  col:BLUE,    icon:Calendar,     sub:"барои оянда нақша шудааст" },
+      { label:"Ҳамагӣ",          value:total,            col:VIOLET,  icon:Megaphone,    sub:"тамоми хабарҳо" },
+      { label:"Сабтшуда",        value:pinned.length,    col:AMBER,   icon:Pin,          sub:"дар боло ҷойгир аст" },
+      { label:"Мӯҳлаташ гузашт", value:expired.length,   col:ROSE,    icon:AlertCircle,  sub:"дастрас нест" },
+      { label:"Пешнавис",        value:drafts.length,    col:CYAN,    icon:FileText,     sub:"ҳанӯз нашр нашудааст" },
     ];
     const maxAud = Math.max(...audBreakdown.map(x => x.count), 1);
 
@@ -394,6 +426,109 @@ export default function AnnouncementsPage() {
           {filtered.map((ann:any) => (
             <AnnCard key={ann.id} ann={ann} canManage={canCreate}
               onView={() => setViewTarget(ann)} onEdit={() => openEdit(ann)} onDelete={() => handleDelete(ann.id)} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+
+  /* ═══════════════════════════════════════════════════════
+     RENDER: SCHEDULED
+  ═══════════════════════════════════════════════════════ */
+  const renderScheduled = () => (
+    <div>
+      <div style={{ marginBottom:16 }}>
+        <p style={{ fontSize:9.5, fontWeight:700, textTransform:"uppercase", letterSpacing:"0.14em", color:"hsl(var(--muted-foreground))", marginBottom:4 }}>Нашри автоматӣ</p>
+        <h2 style={{ fontSize:18, fontWeight:800, color:"hsl(var(--foreground))" }}>Хабарҳои нақшавӣ ({scheduled.length})</h2>
+        <p style={{ fontSize:12.5, color:"hsl(var(--muted-foreground))", marginTop:4 }}>Хабарҳое, ки барои санаи ояндаи муайян захира шудаанд — то он вақт нашр намешаванд.</p>
+      </div>
+      {scheduled.length===0 ? (
+        <div style={{ padding:"72px", textAlign:"center", borderRadius:14, background:"hsl(var(--card))", border:"2px dashed hsl(var(--border))" }}>
+          <Calendar style={{ width:32, height:32, color:"hsl(var(--border))", margin:"0 auto 10px" }} />
+          <p style={{ fontSize:13, fontWeight:700, color:"hsl(var(--muted-foreground))" }}>Ягон хабари нақшавӣ нест</p>
+        </div>
+      ) : (
+        <div style={{ display:"flex", flexDirection:"column", gap:8 }}>
+          {scheduled.map((ann:any) => {
+            const col = AUDIENCE_COL[ann.audience] ?? BLUE;
+            return (
+              <div key={ann.id} style={{ display:"flex", alignItems:"center", gap:14, padding:"14px 18px", borderRadius:12, background:"hsl(var(--card))", border:"1px solid hsl(var(--border))" }}>
+                <div style={{ width:38, height:38, borderRadius:10, background:a(BLUE,"0.1"), display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0 }}>
+                  <Calendar style={{ width:16, height:16, color:BLUE }} />
+                </div>
+                <div style={{ flex:1, minWidth:0, cursor:"pointer" }} onClick={() => setViewTarget(ann)}>
+                  <p style={{ fontSize:13, fontWeight:700, color:"hsl(var(--foreground))" }}>{ann.title}</p>
+                  <p style={{ fontSize:11, color:"hsl(var(--muted-foreground))", marginTop:2 }}>
+                    {AUDIENCE_LABELS[ann.audience]} · Нашр: {new Date(ann.published_at).toLocaleString("tg-TJ", { day:"2-digit", month:"short", hour:"2-digit", minute:"2-digit" })}
+                  </p>
+                </div>
+                {canCreate && (
+                  <div style={{ display:"flex", gap:6, flexShrink:0 }}>
+                    <button onClick={() => publishNow.mutate(ann.id)} disabled={publishNow.isPending}
+                      style={{ height:32, padding:"0 12px", borderRadius:8, border:"none", background:EMERALD, color:"#fff", fontSize:11.5, fontWeight:700, cursor:"pointer" }}>
+                      Ҳозир нашр кун
+                    </button>
+                    <button onClick={() => openEdit(ann)}
+                      style={{ width:32, height:32, borderRadius:8, border:"1px solid hsl(var(--border))", background:"transparent", cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center" }}>
+                      <Pencil style={{ width:13, height:13, color:BLUE }} />
+                    </button>
+                    <button onClick={() => handleDelete(ann.id)}
+                      style={{ width:32, height:32, borderRadius:8, border:"1px solid hsl(var(--border))", background:"transparent", cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center" }}>
+                      <Trash2 style={{ width:13, height:13, color:ROSE }} />
+                    </button>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+
+  /* ═══════════════════════════════════════════════════════
+     RENDER: DRAFTS
+  ═══════════════════════════════════════════════════════ */
+  const renderDrafts = () => (
+    <div>
+      <div style={{ marginBottom:16 }}>
+        <p style={{ fontSize:9.5, fontWeight:700, textTransform:"uppercase", letterSpacing:"0.14em", color:"hsl(var(--muted-foreground))", marginBottom:4 }}>Матнҳои нотамом</p>
+        <h2 style={{ fontSize:18, fontWeight:800, color:"hsl(var(--foreground))" }}>Пешнависҳо ({drafts.length})</h2>
+        <p style={{ fontSize:12.5, color:"hsl(var(--muted-foreground))", marginTop:4 }}>Хабарҳое, ки захира шудаанд, аммо ҳанӯз нашр нашудаанд.</p>
+      </div>
+      {drafts.length===0 ? (
+        <div style={{ padding:"72px", textAlign:"center", borderRadius:14, background:"hsl(var(--card))", border:"2px dashed hsl(var(--border))" }}>
+          <FileText style={{ width:32, height:32, color:"hsl(var(--border))", margin:"0 auto 10px" }} />
+          <p style={{ fontSize:13, fontWeight:700, color:"hsl(var(--muted-foreground))" }}>Пешнавис нест</p>
+        </div>
+      ) : (
+        <div style={{ display:"flex", flexDirection:"column", gap:8 }}>
+          {drafts.map((ann:any) => (
+            <div key={ann.id} style={{ display:"flex", alignItems:"center", gap:14, padding:"14px 18px", borderRadius:12, background:"hsl(var(--card))", border:"1px solid hsl(var(--border))" }}>
+              <div style={{ width:38, height:38, borderRadius:10, background:a(CYAN,"0.1"), display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0 }}>
+                <FileText style={{ width:16, height:16, color:CYAN }} />
+              </div>
+              <div style={{ flex:1, minWidth:0, cursor:"pointer" }} onClick={() => openEdit(ann)}>
+                <p style={{ fontSize:13, fontWeight:700, color:"hsl(var(--foreground))" }}>{ann.title || "(бе унвон)"}</p>
+                <p style={{ fontSize:11, color:"hsl(var(--muted-foreground))", marginTop:2, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{ann.body}</p>
+              </div>
+              {canCreate && (
+                <div style={{ display:"flex", gap:6, flexShrink:0 }}>
+                  <button onClick={() => openEdit(ann)}
+                    style={{ height:32, padding:"0 12px", borderRadius:8, border:"1px solid hsl(var(--border))", background:"transparent", color:"hsl(var(--foreground))", fontSize:11.5, fontWeight:700, cursor:"pointer" }}>
+                    Идома додан
+                  </button>
+                  <button onClick={() => publishNow.mutate(ann.id)} disabled={publishNow.isPending}
+                    style={{ height:32, padding:"0 12px", borderRadius:8, border:"none", background:EMERALD, color:"#fff", fontSize:11.5, fontWeight:700, cursor:"pointer" }}>
+                    Нашр кардан
+                  </button>
+                  <button onClick={() => handleDelete(ann.id)}
+                    style={{ width:32, height:32, borderRadius:8, border:"1px solid hsl(var(--border))", background:"transparent", cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center" }}>
+                    <Trash2 style={{ width:13, height:13, color:ROSE }} />
+                  </button>
+                </div>
+              )}
+            </div>
           ))}
         </div>
       )}
@@ -731,8 +866,8 @@ export default function AnnouncementsPage() {
           {mod === "email"         && renderComingSoon("Email", Mail, ["Шаблонҳои HTML","Пайгирии кушодан","Тасдиқи фиристодан","Гурӯҳбандии гирандагон","Санҷиши пеш аз фиристодан"])}
           {mod === "sms"           && renderComingSoon("SMS", MessageSquare, ["Огоҳиномаҳои фаврӣ","Рамзи тасдиқ (OTP)","Ёдоварии мӯҳлатҳо","Интеграция бо оператор","Гузориши фиристодан"])}
           {mod === "push"          && renderComingSoon("Push Notifications", Bell, ["Ба ҳамаи дастгоҳҳо","Сарлавҳа ва матн","Ҳаракати клик","Нишона (badge)","Гузориши тасдиқ"])}
-          {mod === "scheduled"     && renderComingSoon("Нақшавӣ", Calendar, ["Тарҳрезии пешакӣ","Такрори мунтазам","Ёдоварии пеш аз ирсол","Бекор кардани худкор","Гузориши иҷро"])}
-          {mod === "drafts"        && renderComingSoon("Пешнависҳо", FileText, ["Захираи худкор","Баррасии дастаҷамъӣ","Таърихи тағйирот","Нашри якзамона","Тафовут бо нашршуда"])}
+          {mod === "scheduled"     && renderScheduled()}
+          {mod === "drafts"        && renderDrafts()}
           {mod === "templates"     && renderTemplates()}
           {mod === "analytics"     && renderAnalytics()}
           {mod === "ai"            && renderAI()}
@@ -794,6 +929,26 @@ export default function AnnouncementsPage() {
                 <div style={{ position:"absolute", top:3, left:form.is_pinned?22:3, width:18, height:18, borderRadius:"50%", background:"#fff", transition:"left 0.2s", boxShadow:"0 1px 3px rgba(0,0,0,0.2)" }} />
               </button>
             </div>
+            <div>
+              <label style={{ display:"block", fontSize:10, fontWeight:700, textTransform:"uppercase", letterSpacing:"0.08em", color:"hsl(var(--muted-foreground))", marginBottom:6 }}>Вақти нашр</label>
+              <div style={{ display:"grid", gridTemplateColumns:"repeat(3,1fr)", gap:6 }}>
+                {([
+                  { id:"now" as PublishMode,      label:"Ҳозир",     icon:Send },
+                  { id:"schedule" as PublishMode, label:"Нақша",     icon:Calendar },
+                  { id:"draft" as PublishMode,    label:"Пешнавис",  icon:FileText },
+                ]).map(m => (
+                  <button key={m.id} onClick={() => setForm({...form, mode:m.id})}
+                    style={{ display:"flex", flexDirection:"column", alignItems:"center", gap:4, padding:"8px 4px", borderRadius:9, border:`1.5px solid ${form.mode===m.id?BLUE:"hsl(var(--border))"}`, background:form.mode===m.id?a(BLUE,"0.08"):"transparent", cursor:"pointer" }}>
+                    <m.icon style={{ width:14, height:14, color:form.mode===m.id?BLUE:"hsl(var(--muted-foreground))" }} />
+                    <span style={{ fontSize:11, fontWeight:700, color:form.mode===m.id?BLUE:"hsl(var(--muted-foreground))" }}>{m.label}</span>
+                  </button>
+                ))}
+              </div>
+              {form.mode === "schedule" && (
+                <input type="datetime-local" value={form.scheduled_at} onChange={e => setForm({...form, scheduled_at:e.target.value})}
+                  style={{ width:"100%", height:38, padding:"0 10px", borderRadius:9, border:"1.5px solid hsl(var(--border))", background:"hsl(var(--muted)/0.4)", fontSize:12.5, fontWeight:600, color:"hsl(var(--foreground))", outline:"none", boxSizing:"border-box", marginTop:8 }} />
+              )}
+            </div>
           </div>
           <div style={{ padding:"13px 22px", borderTop:"1px solid hsl(var(--border))", background:"hsl(var(--muted)/0.3)", display:"flex", gap:8 }}>
             <button onClick={() => setDialogOpen(false)}
@@ -802,7 +957,7 @@ export default function AnnouncementsPage() {
             </button>
             <button onClick={() => save.mutate()} disabled={save.isPending}
               style={{ flex:2, height:38, borderRadius:9, fontSize:13, fontWeight:800, cursor:"pointer", border:"none", background:BLUE, color:"#fff", display:"flex", alignItems:"center", justifyContent:"center", gap:6, opacity:save.isPending?0.7:1 }}>
-              {save.isPending ? <><Loader2 style={{ width:14, height:14 }} className="animate-spin" /> Сабт...</> : editTarget ? "Захира кардан" : "Нашр кардан"}
+              {save.isPending ? <><Loader2 style={{ width:14, height:14 }} className="animate-spin" /> Сабт...</> : form.mode==="now" ? "Нашр кардан" : form.mode==="schedule" ? "Ба нақша гирифтан" : "Захира ҳамчун пешнавис"}
             </button>
           </div>
         </DialogContent>
