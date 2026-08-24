@@ -8,6 +8,7 @@ export type ParentChild = {
   course: number | null;
   status: string | null;
   group_id: string | null;
+  faculty_id: string | null;
   gpa: number | null;
   profile?: { first_name: string | null; last_name: string | null; avatar_url: string | null } | null;
   group?: { name: string; code: string | null } | null;
@@ -54,7 +55,7 @@ export function useParentChildren() {
       const { data } = await supabase
         .from("students")
         .select(`
-          id, student_id_number, course, status, group_id, gpa,
+          id, student_id_number, course, status, group_id, faculty_id, gpa,
           profile:profiles!students_profile_fkey(first_name, last_name, avatar_url),
           group:groups(name, code),
           faculty:faculties(name_tg)

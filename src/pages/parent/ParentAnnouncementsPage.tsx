@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Megaphone, Pin, Search, X, Calendar, User } from "lucide-react";
+import { useParentChildren } from "./parentData";
 
 interface Row {
   id: string; title: string; body: string;
@@ -10,19 +11,34 @@ interface Row {
 }
 
 export default function ParentAnnouncementsPage() {
+  const { children, loading: childrenLoading } = useParentChildren();
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<Row | null>(null);
 
+  const facultyIds = [...new Set(children.map((c) => c.faculty_id).filter(Boolean))];
+  const groupIds = [...new Set(children.map((c) => c.group_id).filter(Boolean))];
+  const scopeKey = `${facultyIds.join(",")}|${groupIds.join(",")}`;
+
   useEffect(() => {
+    if (childrenLoading) return;
     (async () => {
       setLoading(true);
+      // A parent should see: announcements for everyone, ones explicitly
+      // targeted at the "parent" role, and ones scoped to a faculty/group
+      // any of their children actually belong to — not just audience=all,
+      // which excluded most real announcements (faculty/group-scoped ones
+      // a curator/dean posts for a specific class).
+      const orParts = ["audience.eq.all", "and(audience.eq.role,target_role.eq.parent)"];
+      facultyIds.forEach((id) => orParts.push(`and(audience.eq.faculty,faculty_id.eq.${id})`));
+      groupIds.forEach((id) => orParts.push(`and(audience.eq.group,group_id.eq.${id})`));
+
       const { data, error } = await supabase
         .from("announcements")
         .select("id, title, body, published_at, is_pinned, author_id")
         .eq("is_published", true).is("deleted_at", null)
-        .or("audience.eq.all,and(audience.eq.role,target_role.eq.parent)")
+        .or(orParts.join(","))
         .order("is_pinned", { ascending: false }).order("published_at", { ascending: false });
       if (error) { setLoading(false); return; }
 
@@ -43,7 +59,7 @@ export default function ParentAnnouncementsPage() {
       }));
       setLoading(false);
     })();
-  }, []);
+  }, [childrenLoading, scopeKey]);
 
   const filteredRows = useMemo(() => {
     const q = search.trim().toLowerCase();
