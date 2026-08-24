@@ -3,6 +3,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import {
   Megaphone, Plus, Pin, Clock, Trash2, Pencil,
   Users, UserCheck, GraduationCap, Users2, Globe,
@@ -83,6 +84,10 @@ export default function AnnouncementsPage() {
   const qc = useQueryClient();
   const { confirm, dialog: confirmEl } = useConfirm();
   const canCreate = hasAnyRole(["super_admin","rector","dean","vice_dean","head_of_department","registrar"]);
+  // Pure recipients (parent, teacher without create rights, etc.) have no use
+  // for the composition/management-only tabs — those all revolve around
+  // sending messages, which they can't do here anyway.
+  const visibleTabs = canCreate ? TABS : TABS.filter(t => t.id === "overview" || t.id === "announcements");
 
   const [mod,        setMod]        = useState<CommMod>("overview");
   const [search,     setSearch]     = useState("");
@@ -770,7 +775,7 @@ export default function AnnouncementsPage() {
               {canCreate && (
                 <button onClick={() => {
                   const audMap: Record<string,string> = { "Донишҷӯён":"students","Устодон":"teachers","Волидайн":"parents","Кормандон":"staff" };
-                  setForm({ title:`${aiType}: ${aiTopic.slice(0,40)}`, body:aiOutput, audience:audMap[aiAud]??"all", is_pinned:false, expires_at:"" });
+                  setForm({ ...EMPTY_FORM, title:`${aiType}: ${aiTopic.slice(0,40)}`, body:aiOutput, audience:audMap[aiAud]??"all" });
                   setEditTarget(null); setDialogOpen(true);
                 }}
                   style={{ fontSize:11, fontWeight:700, color:"#fff", border:"none", background:EMERALD, borderRadius:6, padding:"3px 10px", cursor:"pointer" }}>Нашр кардан</button>
@@ -845,7 +850,7 @@ export default function AnnouncementsPage() {
 
       {/* ── Tab strip ── */}
       <div style={{ background:"hsl(var(--card))", borderBottom:"1px solid hsl(var(--border))", padding:"0 24px", display:"flex", gap:0, overflowX:"auto", flexShrink:0 }}>
-        {TABS.map(tab => {
+        {visibleTabs.map(tab => {
           const isActive = mod === tab.id;
           const TIcon = tab.icon;
           return (
@@ -963,17 +968,16 @@ export default function AnnouncementsPage() {
         </DialogContent>
       </Dialog>
 
-      {/* ════ VIEW DIALOG ════ */}
-      <Dialog open={!!viewTarget} onOpenChange={o => !o && setViewTarget(null)}>
-        <DialogContent className="max-w-2xl p-0 overflow-hidden [&>button]:hidden"
-          style={{ borderRadius:16, border:"1px solid hsl(var(--border))" }}>
+      {/* ════ VIEW SHEET — right side, matches the announcement-detail standard used elsewhere ════ */}
+      <Sheet open={!!viewTarget} onOpenChange={o => !o && setViewTarget(null)}>
+        <SheetContent side="right" className="w-full sm:max-w-[45vw] p-0 flex flex-col gap-0">
           {viewTarget && (() => {
             const col   = AUDIENCE_COL[viewTarget.audience] ?? BLUE;
             const isExp = viewTarget.expires_at && new Date(viewTarget.expires_at) < now;
             const AIcon = AUDIENCE_ICONS[viewTarget.audience] ?? Globe;
             return (
               <>
-                <div style={{ backgroundColor:"hsl(222 47% 11%)", padding:"18px 22px" }}>
+                <SheetHeader className="px-6 pt-6 pb-5 flex-shrink-0 text-left" style={{ background:"hsl(222 47% 11%)" }}>
                   <div style={{ display:"flex", alignItems:"center", gap:8, marginBottom:12, flexWrap:"wrap" }}>
                     <div style={{ display:"flex", alignItems:"center", gap:6, padding:"4px 10px", borderRadius:20, background:a(col,"0.15"), border:`1px solid ${a(col,"0.3")}` }}>
                       <AIcon style={{ width:11, height:11, color:col }} />
@@ -996,35 +1000,29 @@ export default function AnnouncementsPage() {
                       <span style={{ fontSize:11, color:"rgba(255,255,255,0.4)" }}>{new Date(viewTarget.created_at).toLocaleDateString("ru-RU")}</span>
                     </div>
                   </div>
-                  <DialogTitle style={{ color:"#fff", fontSize:18, fontWeight:800, margin:0, lineHeight:1.3 }}>
+                  <SheetTitle className="text-left" style={{ color:"#fff", fontSize:18, fontWeight:800, margin:0, lineHeight:1.3 }}>
                     {viewTarget.title}
-                  </DialogTitle>
-                </div>
-                <div style={{ padding:"20px 22px", maxHeight:"50vh", overflowY:"auto", background:"hsl(var(--card))" }}>
+                  </SheetTitle>
+                </SheetHeader>
+                <div className="flex-1 overflow-y-auto" style={{ padding:"20px 22px", background:"hsl(var(--card))" }}>
                   <p style={{ fontSize:13.5, lineHeight:1.9, color:"hsl(var(--foreground))", whiteSpace:"pre-wrap" }}>{viewTarget.body}</p>
                 </div>
-                <div style={{ padding:"12px 22px", borderTop:"1px solid hsl(var(--border))", background:"hsl(var(--muted)/0.3)", display:"flex", alignItems:"center", justifyContent:"space-between" }}>
-                  <div style={{ display:"flex", alignItems:"center", gap:10 }}>
-                    <Avatar style={{ width:32, height:32, borderRadius:9 }}>
-                      <AvatarFallback style={{ borderRadius:9, background:a(col,"0.1"), fontSize:10, fontWeight:800, color:col }}>
-                        {initials(viewTarget.author?.last_name, viewTarget.author?.first_name)}
-                      </AvatarFallback>
-                    </Avatar>
-                    <div>
-                      <p style={{ fontSize:12, fontWeight:700, color:"hsl(var(--foreground))" }}>{viewTarget.author?.last_name} {viewTarget.author?.first_name}</p>
-                      <p style={{ fontSize:10.5, color:"hsl(var(--muted-foreground))" }}>Муаллиф</p>
-                    </div>
+                <div className="flex-shrink-0" style={{ padding:"12px 22px", borderTop:"1px solid hsl(var(--border))", background:"hsl(var(--muted)/0.3)", display:"flex", alignItems:"center", gap:10 }}>
+                  <Avatar style={{ width:32, height:32, borderRadius:9 }}>
+                    <AvatarFallback style={{ borderRadius:9, background:a(col,"0.1"), fontSize:10, fontWeight:800, color:col }}>
+                      {initials(viewTarget.author?.last_name, viewTarget.author?.first_name)}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div>
+                    <p style={{ fontSize:12, fontWeight:700, color:"hsl(var(--foreground))" }}>{viewTarget.author?.last_name} {viewTarget.author?.first_name}</p>
+                    <p style={{ fontSize:10.5, color:"hsl(var(--muted-foreground))" }}>Муаллиф</p>
                   </div>
-                  <button onClick={() => setViewTarget(null)}
-                    style={{ height:34, padding:"0 16px", borderRadius:8, border:"1px solid hsl(var(--border))", background:"transparent", cursor:"pointer", fontSize:12, fontWeight:700, color:"hsl(var(--muted-foreground))" }}>
-                    Пӯшидан
-                  </button>
                 </div>
               </>
             );
           })()}
-        </DialogContent>
-      </Dialog>
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }
