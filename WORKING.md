@@ -30,6 +30,11 @@
 
 ## 📝 Сабти тағйирот
 
+### 2026-08-24 (қисми 23 — Тугмаи "Таҳрир" барои куратор намоён набуд)
+Пас аз татбиқи SQL-и қисми 22, корбар скриншот фиристод: тугмаи "Таҳрир" дар профили донишҷӯ барои куратор (Гулноза Қодирова) умуман набуд. Сабаб: `isOwnCuratorGroup` (дар StudentProfilePage.tsx)-ро аз рӯи `groups.curator_id` месанҷидам — ин сутуни ҷудогона ва бе назорати худкор аст, ки аз манбаи ҳақиқии ҳама сиёсатҳои RLS-и куратор (`user_roles` тавассути `curator_group_ids()`) ҷудо буда метавонад ва барои ин гурӯҳ бо он мутобиқ набуд. Ислоҳ: акнун `useCuratorGroup()`-и худи куратор истифода мешавад (ҳамон hook, ки дар ҳамаи саҳифаҳои дигари куратор кор мекунад) — `isOwnCuratorGroup = myCuratorGroupId === student.group_id`.
+
+Ҳамин мушкилӣ корти "Куратори гурӯҳ"-ро дар панели "Ашхоси алоқаманд" низ вайрон карда буд (бинобар ҳамон `groups.curator_id`) — функсияи нави SQL `group_curator_user_id(_group_id)` (SECURITY DEFINER, аз `user_roles` мехонад) илова шуд ва он картаро низ ислоҳ кард.
+
 ### 2026-08-24 (қисми 22 — Профили донишҷӯ: ҳуҷҷатҳо + пуррагии маълумот)
 Корбар аз `/shared/students/:id` ду чиз хост:
 1. **Ҳуҷҷатҳо**: набояд танҳо ба super_admin/худи донишҷӯ маҳдуд бошад — куратори гурӯҳи худ ва шӯъбаи регистратсия (registrar) низ бояд бор карда/нест карда тавонанд, ва бояд ҳамаи намуди ҳуҷҷат (на танҳо PDF/акс) қабул шавад. Ислоҳ: `PersonDocuments.tsx`-и `accept` бо Word/Excel/PowerPoint васеъ шуд; migration нав (`20260824133636_student_documents_curator_registrar_access.sql`) `pd_modify` (RLS-и ҷадвал) ва `person_documents_insert`/`_delete` (RLS-и storage)-ро барои куратори гурӯҳи худ ва registrar кушод, ва bucket-и `person-documents`-ро барои mime type-ҳои Word/Excel/PPT васеъ кард. `StudentProfilePage.tsx`: `canEditDocuments` (canEdit || худи куратор || registrar) ҷудо аз `canEditInfo` илова шуд.

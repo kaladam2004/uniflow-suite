@@ -15,6 +15,7 @@ import { PrintView } from "@/components/profile360/PrintView";
 import { exportProfilePdf } from "@/lib/exportProfilePdf";
 import { AIInsightCard, type QuickInsight } from "@/components/profile360/AIInsightCard";
 import { ActivityFeed } from "@/components/profile360/ActivityFeed";
+import { useCuratorGroup } from "@/pages/curator/useCuratorGroup";
 import { Panel, PillTabs, KpiTile, MiniStat, Chip, Timeline, EmptyBlock, LoadingBlock, MiniBar, type TimelineEntry, type AccentKey } from "@/components/profile360/primitives";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as ChartTooltip, ResponsiveContainer } from "recharts";
 import {
@@ -75,7 +76,7 @@ export default function StudentProfilePage() {
   const { data: student, isLoading: studentLoading } = useQuery({
     queryKey: ["s360-record", targetStudentId ?? targetUserId],
     queryFn: async () => {
-      let q = supabase.from("students").select(`*, faculty:faculties(id, name_tg), group:groups(id, name, code, curator_id), department:departments(id, name_tg)`);
+      let q = supabase.from("students").select(`*, faculty:faculties(id, name_tg), group:groups(id, name, code), department:departments(id, name_tg)`);
       if (isViewingOther) { if (!targetStudentId) return null; q = q.eq("id", targetStudentId); }
       else q = q.eq("user_id", user!.id);
       const { data } = await q.maybeSingle();
@@ -85,7 +86,11 @@ export default function StudentProfilePage() {
   });
 
   const sid = student?.id;
-  const isOwnCuratorGroup = hasAnyRole(["curator"]) && !!student?.group?.curator_id && student.group.curator_id === user?.id;
+  // Same source of truth the curator RLS policies use (user_roles, via
+  // curator_group_ids()) — NOT groups.curator_id, which is a separate,
+  // unmaintained denormalized column that can drift out of sync with it.
+  const { groupId: myCuratorGroupId } = useCuratorGroup();
+  const isOwnCuratorGroup = !!myCuratorGroupId && myCuratorGroupId === student?.group_id;
   const canEditInfo = canEdit || isOwnCuratorGroup;
   const canEditDocuments = canEdit || isOwnCuratorGroup || hasAnyRole(["registrar"]);
 
@@ -176,10 +181,16 @@ export default function StudentProfilePage() {
     },
     enabled: !!sid,
   });
+  const { data: curatorUserId } = useQuery({
+    queryKey: ["s360-curator-uid", student?.group_id],
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    queryFn: async () => { const { data } = await (supabase as any).rpc("group_curator_user_id", { _group_id: student!.group_id }); return data as string | null; },
+    enabled: !!student?.group_id,
+  });
   const { data: curator } = useQuery({
-    queryKey: ["s360-curator", student?.group?.curator_id],
-    queryFn: async () => { const { data } = await supabase.from("profiles").select("user_id, first_name, last_name, email").eq("user_id", student!.group!.curator_id!).maybeSingle(); return data; },
-    enabled: !!student?.group?.curator_id,
+    queryKey: ["s360-curator", curatorUserId],
+    queryFn: async () => { const { data } = await supabase.from("profiles").select("user_id, first_name, last_name, email").eq("user_id", curatorUserId!).maybeSingle(); return data; },
+    enabled: !!curatorUserId,
   });
   const { data: parents = [] } = useQuery({
     queryKey: ["s360-parents", sid],
