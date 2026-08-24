@@ -20,6 +20,7 @@ import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as ChartTooltip, 
 import {
   LayoutGrid, CalendarClock, TrendingUp, ShieldAlert, BookOpen, Wallet, FolderOpen, Activity,
   User, Mail, Phone, MapPin, Users2, UserCheck, Loader2, UserX, Home, FileCheck, ScrollText, Library, Edit2,
+  IdCard, Fingerprint, Building2, GraduationCap, HeartHandshake, Cake,
 } from "lucide-react";
 import { toast } from "sonner";
 import { initials } from "@/lib/utils";
@@ -41,6 +42,7 @@ const RISK_ACCENT: Record<string, AccentKey> = { low: "emerald", medium: "amber"
 const RISK_LABEL: Record<string, string> = { low: "Паст", medium: "Миёна", high: "Баланд", critical: "Критикӣ" };
 const ORDER_TYPE_LABEL: Record<string, string> = { admission: "Қабул", enroll: "Қабул", expulsion: "Хориҷкунӣ", expel: "Хориҷкунӣ", transfer: "Интиқол", academic_leave: "Таътили академӣ", graduation: "Хатм", reinstatement: "Барқарорсозӣ" };
 const WEEKDAY_LABEL: Record<string, string> = { mon: "Душанбе", tue: "Сешанбе", wed: "Чоршанбе", thu: "Панҷшанбе", fri: "Ҷумъа", sat: "Шанбе" };
+const SOCIAL_CATEGORY_LABEL: Record<string, string> = { half_orphan: "Ятими нопурра", orphan: "Ятим", disabled: "Маъюб" };
 
 export default function StudentProfilePage() {
   const { studentId } = useParams<{ studentId?: string }>();
@@ -83,7 +85,9 @@ export default function StudentProfilePage() {
   });
 
   const sid = student?.id;
-  const canEditInfo = canEdit || (hasAnyRole(["curator"]) && !!student?.group?.curator_id && student.group.curator_id === user?.id);
+  const isOwnCuratorGroup = hasAnyRole(["curator"]) && !!student?.group?.curator_id && student.group.curator_id === user?.id;
+  const canEditInfo = canEdit || isOwnCuratorGroup;
+  const canEditDocuments = canEdit || isOwnCuratorGroup || hasAnyRole(["registrar"]);
 
   const { data: attendance = [] } = useQuery({
     queryKey: ["s360-attendance", sid],
@@ -312,10 +316,16 @@ export default function StudentProfilePage() {
                   { icon: Phone, label: "Телефон", value: profile.phone },
                   { icon: MapPin, label: "Суроға", value: student?.address },
                   { icon: User, label: "Шаҳрвандӣ", value: student?.citizenship },
+                  { icon: Cake, label: "Санаи таваллуд", value: student?.birth_date ? new Date(student.birth_date).toLocaleDateString("tg-TJ") : null },
+                  { icon: IdCard, label: "Рақами шиноснома", value: student?.passport_number },
+                  { icon: Fingerprint, label: "Рамзи шахсӣ (ПИН)", value: student?.pin },
+                  { icon: Building2, label: "Кафедра", value: student?.department?.name_tg },
                   { icon: BookOpen, label: "Ихтисос", value: student?.specialty },
                   { icon: BookOpen, label: "Шакли таҳсил", value: student?.study_form },
                   { icon: BookOpen, label: "Соли қабул", value: student?.admission_year },
+                  { icon: GraduationCap, label: "Соли хатми интизорӣ", value: student?.graduation_year },
                   { icon: Wallet, label: "Маблағгузорӣ", value: student?.funding_type === "budget" ? "Буҷет" : student?.funding_type === "contract" ? "Шартнома" : student?.funding_type },
+                  { icon: HeartHandshake, label: "Категорияи иҷтимоӣ", value: student?.social_category && student.social_category !== "none" ? (SOCIAL_CATEGORY_LABEL[student.social_category] ?? student.social_category) : null },
                 ].filter(r => r.value).map((r, i) => (
                   <div key={i} className="flex items-center gap-2.5 py-2 border-b last:border-0" style={{ borderColor: "hsl(var(--border))" }}>
                     <r.icon className="h-3.5 w-3.5 flex-shrink-0" style={{ color: "hsl(var(--muted-foreground))" }} />
@@ -324,6 +334,12 @@ export default function StudentProfilePage() {
                   </div>
                 ))}
               </div>
+              {student?.notes && (
+                <div className="mt-4 pt-4 border-t" style={{ borderColor: "hsl(var(--border))" }}>
+                  <p className="text-[11.5px] mb-1.5" style={{ color: "hsl(var(--muted-foreground))" }}>Қайдҳо</p>
+                  <p className="text-[12.5px] whitespace-pre-wrap" style={{ color: "hsl(var(--foreground))" }}>{student.notes}</p>
+                </div>
+              )}
             </Panel>
             <Panel title="Таърихи академӣ" icon={ScrollText} accent="blue">
               <Timeline entries={timeline} />
@@ -539,7 +555,7 @@ export default function StudentProfilePage() {
 
       {tab === "documents" && (
         <Panel title="Ҳуҷҷатҳо" icon={FolderOpen} accent="slate">
-          {targetUserId && <PersonDocuments userId={targetUserId} canEdit={canEdit || !isViewingOther} />}
+          {targetUserId && <PersonDocuments userId={targetUserId} canEdit={canEditDocuments || !isViewingOther} />}
         </Panel>
       )}
 
