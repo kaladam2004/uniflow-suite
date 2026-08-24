@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
@@ -68,8 +68,17 @@ export default function ProfilePage() {
   const { data: teacherProfile } = useQuery({
     queryKey: ["teacher-profile", targetId],
     queryFn: async () => {
-      const { data } = await supabase.from("teacher_profiles").select("*, faculty:faculties(name_tg), department:departments(name_tg)").eq("user_id", targetId!).maybeSingle();
-      return data;
+      const cols = "*, faculty:faculties(name_tg), department:departments(name_tg)";
+      const { data } = await supabase.from("teacher_profiles").select(cols).eq("user_id", targetId!).maybeSingle();
+      if (data) return data;
+      // Every role lands on this page for their own "profile" — not just
+      // teachers — but education/experience/publications/etc. are all keyed
+      // by teacher_profiles.id. Provision that row on first visit so a
+      // curator (or any other non-teaching role) can actually fill out and
+      // save their profile, not just look at an inert form.
+      const { data: created, error } = await supabase.from("teacher_profiles").upsert({ user_id: targetId! }, { onConflict: "user_id" }).select(cols).single();
+      if (error) throw error;
+      return created;
     },
     enabled: !!targetId,
   });
@@ -137,31 +146,38 @@ export default function ProfilePage() {
     enabled: !!teacherProfile?.id,
   });
 
-  const avatarInputRef = useRef<HTMLInputElement>(null);
-  const [avatarUploading, setAvatarUploading] = useState(false);
-
-  const handleAvatarUpload = async (file: File) => {
-    if (!user?.id) return;
-    if (!file.type.startsWith("image/")) return toast.error(t('profilePage.avatarOnlyImage'));
-    if (file.size > 2 * 1024 * 1024) return toast.error(t('profilePage.avatarMaxSize'));
-    setAvatarUploading(true);
-    try {
-      const ext = file.name.split(".").pop();
-      const path = `${targetId}/avatar.${ext}`;
-      const { error: upErr } = await supabase.storage.from("avatars").upload(path, file, { upsert: true });
-      if (upErr) throw upErr;
-      const { data: { publicUrl } } = supabase.storage.from("avatars").getPublicUrl(path);
-      const { error: dbErr } = await supabase.from("profiles").update({ avatar_url: publicUrl }).eq("user_id", targetId!);
-      if (dbErr) throw dbErr;
+  const [editOpen, setEditOpen] = useState(false);
+  const [editForm, setEditForm] = useState({ phone: "", position: "", specialization: "", academic_degree: "none" });
+  const openEdit = () => {
+    setEditForm({
+      phone: profile?.phone ?? "",
+      position: teacherProfile?.position ?? "",
+      specialization: teacherProfile?.specialization ?? "",
+      academic_degree: teacherProfile?.academic_degree ?? "none",
+    });
+    setEditOpen(true);
+  };
+  const saveEdit = useMutation({
+    mutationFn: async () => {
+      if (!targetId) throw new Error("Маълумот нопурра");
+      const [{ error: pErr }, { error: tErr }] = await Promise.all([
+        supabase.from("profiles").update({ phone: editForm.phone || null }).eq("user_id", targetId),
+        supabase.from("teacher_profiles").update({
+          position: editForm.position || null,
+          specialization: editForm.specialization || null,
+          academic_degree: editForm.academic_degree as never,
+        }).eq("user_id", targetId),
+      ]);
+      if (pErr) throw pErr; if (tErr) throw tErr;
+    },
+    onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["profile", targetId] });
       qc.invalidateQueries({ queryKey: ["teacher-profile", targetId] });
-      toast.success(t('profilePage.avatarUpdated'));
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Хато");
-    } finally {
-      setAvatarUploading(false);
-    }
-  };
+      toast.success(t('profilePage.saved'));
+      setEditOpen(false);
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
 
   const [tab, setTab] = useState("profile");
   const [eduDialog,    setEduDialog]    = useState(false);
@@ -268,7 +284,7 @@ export default function ProfilePage() {
         <ProfileHero
           gradientFrom="hsl(221 83% 18%)" gradientTo="hsl(210 88% 42%)"
           avatarUrl={profile.avatar_url} firstName={profile.first_name} lastName={profile.last_name} middleName={profile.middle_name}
-          userId={targetId} canEdit={true} onDownloadPdf={handleDownloadPdf}
+          userId={targetId} canEdit={true} onEditClick={openEdit} onDownloadPdf={handleDownloadPdf}
           onAvatarChange={() => { qc.invalidateQueries({ queryKey: ["profile", targetId] }); qc.invalidateQueries({ queryKey: ["teacher-profile", targetId] }); }}
           subtitle={<>{headline}{teacherProfile?.faculty?.name_tg ? ` · ${teacherProfile.faculty.name_tg}` : ""}</>}
           badges={<>
@@ -295,6 +311,7 @@ export default function ProfilePage() {
               <InfoRow icon={Briefcase} label={t('profilePage.infoDepartment')} value={teacherProfile?.department?.name_tg} />
               <InfoRow icon={Briefcase} label={t('profilePage.infoFaculty')} value={teacherProfile?.faculty?.name_tg} />
               <InfoRow icon={GraduationCap} label={t('profilePage.infoDegree')} value={teacherProfile?.academic_degree && teacherProfile.academic_degree !== "none" ? degreeLabel[teacherProfile.academic_degree] : undefined} />
+              <InfoRow icon={FlaskConical} label={t('profilePage.infoSpecialization')} value={teacherProfile?.specialization} />
             </div>
             {skills.length > 0 && (
               <div className="pt-5 mt-4" style={{ borderTop: "1px solid hsl(var(--border))" }}>
@@ -459,6 +476,37 @@ export default function ProfilePage() {
       </div>
 
       {/* ── Dialogs ── */}
+      <Dialog open={editOpen} onOpenChange={setEditOpen}>
+        <DialogContent className="max-w-md rounded-2xl p-0 overflow-hidden">
+          <DialogHeader className="px-6 pt-6 pb-5" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
+            <div className="flex items-center gap-3">
+              <div className="h-10 w-10 flex items-center justify-center rounded-xl" style={{ background: "hsl(217 91% 60% / 0.12)" }}><User className="h-5 w-5" style={{ color: "hsl(217 80% 48%)" }} /></div>
+              <DialogTitle className="text-[15px] font-bold">{t('profilePage.tabProfile')}</DialogTitle>
+            </div>
+          </DialogHeader>
+          <div className="p-6 space-y-4">
+            <FormField label={t('profilePage.infoPhone')} value={editForm.phone} onChange={v => setEditForm(p => ({ ...p, phone: v }))} />
+            <FormField label={t('profilePage.infoPosition')} value={editForm.position} onChange={v => setEditForm(p => ({ ...p, position: v }))} />
+            <FormField label={t('profilePage.infoSpecialization')} value={editForm.specialization} onChange={v => setEditForm(p => ({ ...p, specialization: v }))} />
+            <div className="space-y-1.5">
+              <Label className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>{t('profilePage.infoDegree')}</Label>
+              <Select value={editForm.academic_degree} onValueChange={v => setEditForm(p => ({ ...p, academic_degree: v }))}>
+                <SelectTrigger className="h-10 rounded-xl text-[13px]"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {Object.entries(degreeLabel).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <DialogFooter className="px-6 pb-6 gap-2" style={{ borderTop: "1px solid hsl(var(--border))", paddingTop: "1.25rem" }}>
+            <Button variant="ghost" onClick={() => setEditOpen(false)} className="rounded-xl text-[13px]">{t('profilePage.cancelBtn')}</Button>
+            <Button className="flex-1 rounded-xl text-[13px]" disabled={saveEdit.isPending} onClick={() => saveEdit.mutate()}>
+              {saveEdit.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : t('profilePage.saveBtn')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       <Dialog open={eduDialog} onOpenChange={setEduDialog}>
         <DialogContent className="max-w-md rounded-2xl p-0 overflow-hidden">
           <DialogHeader className="px-6 pt-6 pb-5" style={{ borderBottom: "1px solid hsl(var(--border))" }}>

@@ -6,7 +6,6 @@ import { SmartTopbar } from "./SmartTopbar";
 import { SmartCommandPalette, useCommandPaletteShortcut } from "./SmartCommandPalette";
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/sheet";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
 
 interface SmartShellProps {
   brand?: string;
@@ -139,7 +138,6 @@ export function SmartShell({
           </div>
 
           <SmartCommandPalette items={items} open={paletteOpen} onOpenChange={setPaletteOpen} />
-          <MobileBottomNav />
 
           {/* ── Scrollable content — only this area scrolls ── */}
           <main
