@@ -70,18 +70,22 @@ export default function CuratorJournalPage() {
 
       const instIds = (insts ?? []).map((i) => i.id);
       const aMap: Record<string, AttStatus> = {};
+      const cMap: Record<string, string> = {};
       if (instIds.length) {
         const { data: attRows } = await supabase
           .from("attendance")
-          .select("student_id, status, lesson_instance_id")
+          .select("student_id, status, notes, lesson_instance_id")
           .in("lesson_instance_id", instIds);
         const instById = Object.fromEntries((insts ?? []).map((i) => [i.id, i.lesson_date]));
         (attRows ?? []).forEach((r: any) => {
           const d = instById[r.lesson_instance_id];
-          if (d) aMap[`${r.student_id}|${d}`] = r.status;
+          if (d) {
+            aMap[`${r.student_id}|${d}`] = r.status;
+            if (r.notes) cMap[`${r.student_id}|${d}`] = r.notes;
+          }
         });
       }
-      return { topics: tMap, attendance: aMap };
+      return { topics: tMap, attendance: aMap, comments: cMap };
     },
   });
 
@@ -130,6 +134,7 @@ export default function CuratorJournalPage() {
         students={students}
         lessonDates={lessonDates}
         attendance={journalQuery.data?.attendance ?? {}}
+        comments={journalQuery.data?.comments ?? {}}
         topics={journalQuery.data?.topics ?? {}}
         loading={isLoading}
         emptyHint={

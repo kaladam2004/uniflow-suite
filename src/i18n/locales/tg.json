@@ -721,6 +721,7 @@
     "atRiskCount": "{{count}} НАФАР",
     "allRiskList": "ҲАМАИ РӮЙХАТИ ХАВФ",
     "allGoodMsg": "Ҳамаи донишҷӯён дар ҳолати хуб қарор доранд ✓",
+    "viewAllStudents": "Ҳамаи {{count}} донишҷӯро бинед",
     "aiMentorTitle": "AI Mentor",
     "aiMentorDesc": "AI пешниҳод мекунад, ки бо 3 донишҷӯи дар хавфбуда сӯҳбати инфиродӣ гузаронед.",
     "viewBtn": "БИНЕД",

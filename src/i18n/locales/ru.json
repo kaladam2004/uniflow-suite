@@ -721,6 +721,7 @@
     "atRiskCount": "{{count}} ЧЕЛ.",
     "allRiskList": "ВЕСЬ СПИСОК РИСКА",
     "allGoodMsg": "Все студенты в хорошем состоянии ✓",
+    "viewAllStudents": "Показать всех {{count}} студентов",
     "aiMentorTitle": "AI Mentor",
     "aiMentorDesc": "AI рекомендует провести индивидуальные беседы с 3 студентами группы риска.",
     "viewBtn": "СМОТРЕТЬ",

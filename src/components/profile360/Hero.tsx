@@ -13,14 +13,19 @@ import { initials } from "@/lib/utils";
  *  дар як назар нишон медиҳад. */
 export function ProfileHero({
   gradientFrom, gradientTo, avatarUrl, firstName, lastName, middleName,
-  subtitle, badges, kpis, canEdit, userId, onAvatarChange, onEditClick, onDownloadPdf, backTo,
+  subtitle, badges, kpis, canEdit, canEditInfo, userId, onAvatarChange, onEditClick, onDownloadPdf, backTo,
 }: {
   gradientFrom: string; gradientTo: string;
   avatarUrl?: string | null; firstName?: string | null; lastName?: string | null; middleName?: string | null;
   subtitle?: ReactNode; badges?: ReactNode; kpis: ReactNode;
-  canEdit: boolean; userId?: string;
+  /** gates the avatar-photo upload button */
+  canEdit: boolean;
+  /** gates the "edit contact info" button — defaults to canEdit when omitted */
+  canEditInfo?: boolean;
+  userId?: string;
   onAvatarChange?: () => void; onEditClick?: () => void; onDownloadPdf?: () => Promise<void>; backTo?: string;
 }) {
+  const showEditInfo = canEditInfo ?? canEdit;
   const navigate = useNavigate();
   const fileRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
@@ -111,7 +116,7 @@ export function ProfileHero({
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
-            {canEdit && onEditClick && (
+            {showEditInfo && onEditClick && (
               <button onClick={onEditClick} className="flex items-center gap-1.5 px-3.5 py-2 rounded-2xl text-[11.5px] font-semibold text-white transition-colors" style={{ background: "rgba(255,255,255,0.1)", border: "1px solid rgba(255,255,255,0.15)" }}>
                 <Edit2 className="h-3.5 w-3.5" />Таҳрир
               </button>

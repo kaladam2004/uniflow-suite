@@ -72,6 +72,13 @@ export function SmartTopbar({ onSearchClick }: { onSearchClick?: () => void } = 
     month: "long",
     year: "numeric",
   });
+
+  // A person can hold several assignment rows of the *same* role (e.g. a
+  // curator of two groups) — the switcher operates at the role-type level
+  // (see useCuratorGroup: "curators see only one group, no selector"), so
+  // duplicates by role would just show the identical label twice for no
+  // reason. Show each distinct role once.
+  const switchableRoles = Array.from(new Map(roles.map((r) => [r.role, r])).values());
   const timeStr = now.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
 
   const displayName =
@@ -234,13 +241,13 @@ export function SmartTopbar({ onSearchClick }: { onSearchClick?: () => void } = 
             )}
 
             {/* Role Switcher */}
-            {roles.length > 1 && (
+            {switchableRoles.length > 1 && (
               <>
                 <DropdownMenuSeparator style={{ background: "hsl(var(--border))" }} className="mx-1" />
                 <DropdownMenuLabel className="px-3 py-2 text-[10px] font-black uppercase tracking-[0.15em]" style={{ color: "hsl(var(--muted-foreground))" }}>
                   {t("common.switchRole") || "Ивази нақш"}
                 </DropdownMenuLabel>
-                {roles.map((r) => (
+                {switchableRoles.map((r) => (
                   <DropdownMenuItem
                     key={r.id}
                     onClick={() => {

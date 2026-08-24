@@ -1,8 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState, useMemo } from "react";
+import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ClipboardCheck, Users, TrendingUp, AlertTriangle, ShieldCheck } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { ClipboardCheck, Users, TrendingUp, AlertTriangle, ShieldCheck, Search, ArrowUpRight } from "lucide-react";
 import { useCuratorGroup } from "./useCuratorGroup";
 import { startOfDay, startOfWeek, startOfMonth, formatISO } from "date-fns";
 
@@ -25,8 +27,10 @@ function rateBarColor(pct: number): string {
 }
 
 export default function CuratorAttendancePage() {
+  const navigate = useNavigate();
   const { groupId, group, loading } = useCuratorGroup();
   const [period, setPeriod] = useState<Period>("week");
+  const [q, setQ] = useState("");
 
   const since = useMemo(() => {
     const now = new Date();
@@ -82,6 +86,15 @@ export default function CuratorAttendancePage() {
     : 0;
 
   const riskCount = summaries.filter((s: any) => s.total > 0 && s.pct < 70).length;
+
+  const visibleSummaries = summaries
+    .filter((s: any) => s.name.toLowerCase().includes(q.trim().toLowerCase()))
+    .sort((a: any, b: any) => {
+      if (a.total === 0 && b.total === 0) return a.name.localeCompare(b.name);
+      if (a.total === 0) return 1;
+      if (b.total === 0) return -1;
+      return a.pct - b.pct;
+    });
 
   const PERIODS: { value: Period; label: string }[] = [
     { value: "day", label: "Имрӯз" },
@@ -164,21 +177,28 @@ export default function CuratorAttendancePage() {
 
       {/* Attendance Table */}
       <div className="rounded-2xl overflow-hidden" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
-        <div className="flex items-center justify-between px-5 py-4" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 px-5 py-4" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
           <h3 className="text-[14px] font-bold flex items-center gap-2" style={{ color: "hsl(var(--foreground))" }}>
             <ClipboardCheck className="h-4 w-4" style={{ color: "hsl(var(--muted-foreground))" }} />
             Ҷадвали ҳозирӣ
+            <span className="text-[10.5px] font-semibold px-2 py-0.5 rounded-lg" style={{ background: "hsl(var(--muted))", color: "hsl(var(--muted-foreground))" }}>{students.length}</span>
           </h3>
-          <span className="text-[10.5px] font-semibold px-2.5 py-1 rounded-lg" style={{ background: "hsl(var(--muted))", color: "hsl(var(--muted-foreground))" }}>
-            {students.length} донишҷӯ
-          </span>
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5" style={{ color: "hsl(var(--muted-foreground))" }} />
+            <Input
+              placeholder="Номи донишҷӯ..."
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              className="pl-9 h-9 w-full sm:w-[220px] rounded-xl text-[13px]"
+            />
+          </div>
         </div>
 
         {isLoading ? (
           <div className="p-4 space-y-2">
             {Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-10 w-full rounded-xl" />)}
           </div>
-        ) : summaries.length === 0 ? (
+        ) : visibleSummaries.length === 0 ? (
           <div className="py-16 flex flex-col items-center gap-3">
             <Users className="h-9 w-9" style={{ color: "hsl(var(--muted-foreground))" }} />
             <p className="text-[13px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Донишҷӯ ёфт нашуд</p>
@@ -196,11 +216,12 @@ export default function CuratorAttendancePage() {
                   <th className="px-4 py-3 text-[10px] font-semibold uppercase tracking-widest text-center" style={{ color: "hsl(0 72% 44%)" }}>Ғоиб</th>
                   <th className="px-4 py-3 text-[10px] font-semibold uppercase tracking-widest text-center" style={{ color: "hsl(var(--muted-foreground))" }}>Ҳамагӣ</th>
                   <th className="px-4 py-3 text-[10px] font-semibold uppercase tracking-widest" style={{ color: "hsl(var(--muted-foreground))" }}>Фоиз</th>
+                  <th className="w-8" />
                 </tr>
               </thead>
               <tbody>
-                {summaries.map((s: any, i: number) => (
-                  <tr key={s.id} className="transition-colors"
+                {visibleSummaries.map((s: any, i: number) => (
+                  <tr key={s.id} onClick={() => navigate(`/shared/students/${s.id}`)} className="transition-colors cursor-pointer"
                     style={{ borderBottom: "1px solid hsl(var(--border))" }}
                     onMouseEnter={(e) => { e.currentTarget.style.background = "hsl(var(--accent)/0.4)"; }}
                     onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}>
@@ -223,6 +244,7 @@ export default function CuratorAttendancePage() {
                         <span className="text-[12px]" style={{ color: "hsl(var(--muted-foreground))" }}>маълумот нест</span>
                       )}
                     </td>
+                    <td className="px-2"><ArrowUpRight className="h-3.5 w-3.5" style={{ color: "hsl(var(--muted-foreground))" }} /></td>
                   </tr>
                 ))}
               </tbody>

@@ -25,6 +25,17 @@ function isYoutubeUrl(u: string) {
   return /(?:youtube\.com|youtu\.be)/i.test(u);
 }
 
+function defaultDueDate() {
+  const d = new Date();
+  d.setDate(d.getDate() + 7);
+  return d.toISOString().slice(0, 10);
+}
+
+function isExpired(dueDate: string | null | undefined) {
+  if (!dueDate) return false;
+  return dueDate.slice(0, 10) < new Date().toISOString().slice(0, 10);
+}
+
 export default function CuratorHomeworkPage() {
   const { user } = useAuth();
   const { groupId, group, loading } = useCuratorGroup();
@@ -78,7 +89,8 @@ export default function CuratorHomeworkPage() {
 
   const create = useMutation({
     mutationFn: async () => {
-      if (!form.subject_id || !form.title) throw new Error("Сарлавҳа ва фан ҳатмист");
+      if (!form.subject_id || !form.title || !form.due_date) throw new Error("Сарлавҳа, фан ва мӯҳлат ҳатмист");
+      if (new Date(form.due_date) < new Date(new Date().toDateString())) throw new Error("Мӯҳлат наметавонад дар гузашта бошад");
       let fileUrl = form.youtube_url || null;
       if (file) {
         setUploading(true);
@@ -95,7 +107,7 @@ export default function CuratorHomeworkPage() {
         semester_id: semester!.id,
         title: form.title,
         description: form.description || null,
-        due_date: form.due_date || new Date().toISOString().slice(0, 10),
+        due_date: form.due_date,
         max_score: Number(form.max_score) || 100,
         file_url: fileUrl,
         status: "published" as any,
@@ -114,8 +126,7 @@ export default function CuratorHomeworkPage() {
   });
 
   const stats = useMemo(() => {
-    const now = new Date();
-    const expired = homeworks.filter((hw: any) => hw.due_date && new Date(hw.due_date) < now).length;
+    const expired = homeworks.filter((hw: any) => isExpired(hw.due_date)).length;
     const withMaterials = homeworks.filter((hw: any) => !!hw.file_url).length;
     const subjectsCovered = new Set(homeworks.map((hw: any) => hw.subject_id)).size;
     return { total: homeworks.length, expired, withMaterials, subjectsCovered };
@@ -152,7 +163,7 @@ export default function CuratorHomeworkPage() {
           <h1 className="text-[22px] font-bold tracking-tight" style={{ color: "hsl(var(--foreground))" }}>Вазифаҳои хонагӣ</h1>
           <p className="text-[13px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>Идоракунии супоришҳои гурӯҳи {group?.name}</p>
         </div>
-        <Button size="sm" onClick={() => setOpen(true)} className="h-9 px-4 gap-1.5 text-[12.5px] rounded-xl">
+        <Button size="sm" onClick={() => { setForm((p) => ({ ...p, due_date: p.due_date || defaultDueDate() })); setOpen(true); }} className="h-9 px-4 gap-1.5 text-[12.5px] rounded-xl">
           <Plus className="h-3.5 w-3.5" />Вазифаи нав
         </Button>
       </div>
@@ -218,7 +229,7 @@ export default function CuratorHomeworkPage() {
         ) : (
           <div className="divide-y" style={{ borderColor: "hsl(var(--border))" }}>
             {homeworks.map((hw: any) => {
-              const expired = hw.due_date && new Date(hw.due_date) < new Date();
+              const expired = isExpired(hw.due_date);
               const isYT = hw.file_url && isYoutubeUrl(hw.file_url);
               return (
                 <div
@@ -290,8 +301,8 @@ export default function CuratorHomeworkPage() {
                 </Select>
               </div>
               <div className="space-y-1.5">
-                <Label className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Мӯҳлат</Label>
-                <Input type="date" className="h-10 rounded-xl text-[13px]" value={form.due_date} onChange={(e) => setForm((p) => ({ ...p, due_date: e.target.value }))} />
+                <Label className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Мӯҳлат *</Label>
+                <Input type="date" min={new Date().toISOString().slice(0, 10)} className="h-10 rounded-xl text-[13px]" value={form.due_date} onChange={(e) => setForm((p) => ({ ...p, due_date: e.target.value }))} />
               </div>
             </div>
             <div className="space-y-1.5">
@@ -322,7 +333,7 @@ export default function CuratorHomeworkPage() {
             <Button
               className="rounded-xl"
               onClick={() => create.mutate()}
-              disabled={create.isPending || uploading || (!!form.youtube_url && !isYoutubeUrl(form.youtube_url))}
+              disabled={create.isPending || uploading || !form.title || !form.subject_id || !form.due_date || (!!form.youtube_url && !isYoutubeUrl(form.youtube_url))}
             >
               {(create.isPending || uploading) ? "Боркунӣ..." : <><FileUp className="h-4 w-4 mr-1.5" />Нашр</>}
             </Button>

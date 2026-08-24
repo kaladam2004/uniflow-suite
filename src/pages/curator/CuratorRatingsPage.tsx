@@ -1,15 +1,34 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { TrendingUp, Users, BookOpen, AlertTriangle } from "lucide-react";
+import { TrendingUp, Users, BookOpen, AlertTriangle, Search, ArrowUpRight, FileText } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useCuratorGroup } from "./useCuratorGroup";
 import { studentName, useCurrentSemester, useCuratorStudents, useCuratorSubjects } from "./curatorData";
 
 type RatingRow = { student_id: string; kind: "R1" | "R2"; score: number };
+type TierFilter = "all" | "excellent" | "good" | "satisfactory" | "risk" | "noData";
+
+const TIER_OPTIONS: { value: TierFilter; label: string }[] = [
+  { value: "all", label: "Ҳамаи сатҳҳо" },
+  { value: "excellent", label: "Аъло (≥90)" },
+  { value: "good", label: "Хуб (76–89)" },
+  { value: "satisfactory", label: "Қаноатбахш (70–75)" },
+  { value: "risk", label: "Хатар (<70)" },
+  { value: "noData", label: "Бе баҳо" },
+];
+
+function tierOf(avg: number | null): TierFilter {
+  if (avg === null) return "noData";
+  if (avg >= 90) return "excellent";
+  if (avg >= 76) return "good";
+  if (avg >= 70) return "satisfactory";
+  return "risk";
+}
 
 const statusFor = (avg: number | null) => {
   if (avg === null) return { label: "Маълумот нест", variant: "secondary" as const };
@@ -31,6 +50,8 @@ export default function CuratorRatingsPage() {
   const navigate = useNavigate();
   const { groupId, group, loading } = useCuratorGroup();
   const [subjectId, setSubjectId] = useState("");
+  const [q, setQ] = useState("");
+  const [tierFilter, setTierFilter] = useState<TierFilter>("all");
   const semesterQuery = useCurrentSemester("curator-ratings-active-semester");
   const semester = semesterQuery.data;
   const subjectsQuery = useCuratorSubjects(groupId, semester?.id);
@@ -111,6 +132,15 @@ export default function CuratorRatingsPage() {
   const isLoading = loading || semesterQuery.isLoading || subjectsQuery.isLoading || studentsQuery.isLoading || ratingsQuery.isLoading || finalsQuery.isLoading;
   const error = semesterQuery.error || subjectsQuery.error || studentsQuery.error || ratingsQuery.error || finalsQuery.error;
 
+  const visibleRows = useMemo(() => {
+    const needle = q.trim().toLowerCase();
+    return rows.filter((row) => {
+      if (needle && !studentName(row.student).toLowerCase().includes(needle)) return false;
+      if (tierFilter !== "all" && tierOf(row.avg) !== tierFilter) return false;
+      return true;
+    });
+  }, [rows, q, tierFilter]);
+
   const tierCounts = useMemo(() => {
     const scored = rows.filter((r) => r.avg !== null);
     return {
@@ -154,14 +184,33 @@ export default function CuratorRatingsPage() {
           <h1 className="text-[22px] font-bold tracking-tight" style={{ color: "hsl(var(--foreground))" }}>Рейтингҳои гурӯҳ</h1>
           <p className="text-[13px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>R1/R2 ва нишондиҳандаҳои фанҳо · {group?.name}</p>
         </div>
-        <Select value={subjectId} onValueChange={setSubjectId} disabled={subjects.length === 0}>
-          <SelectTrigger className="w-full sm:w-72 h-9 rounded-xl text-[12.5px]">
-            <SelectValue placeholder="Фанро интихоб кунед" />
-          </SelectTrigger>
-          <SelectContent>
-            {subjects.map((s) => <SelectItem key={s.id} value={s.id}>{s.name_tg}</SelectItem>)}
-          </SelectContent>
-        </Select>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5" style={{ color: "hsl(var(--muted-foreground))" }} />
+            <Input
+              placeholder="Номи донишҷӯ..."
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              className="pl-9 h-9 w-full sm:w-[200px] rounded-xl text-[13px]"
+            />
+          </div>
+          <Select value={tierFilter} onValueChange={(v) => setTierFilter(v as TierFilter)}>
+            <SelectTrigger className="w-full sm:w-48 h-9 rounded-xl text-[12.5px]">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {TIER_OPTIONS.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <Select value={subjectId} onValueChange={setSubjectId} disabled={subjects.length === 0}>
+            <SelectTrigger className="w-full sm:w-72 h-9 rounded-xl text-[12.5px]">
+              <SelectValue placeholder="Фанро интихоб кунед" />
+            </SelectTrigger>
+            <SelectContent>
+              {subjects.map((s) => <SelectItem key={s.id} value={s.id}>{s.name_tg}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div>
       </div>
 
       {error && (
@@ -237,6 +286,11 @@ export default function CuratorRatingsPage() {
             <Users className="h-10 w-10" style={{ color: "hsl(var(--muted-foreground))" }} />
             <p className="text-[13px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Донишҷӯ ёфт нашуд</p>
           </div>
+        ) : visibleRows.length === 0 ? (
+          <div className="py-16 flex flex-col items-center gap-3">
+            <Search className="h-10 w-10" style={{ color: "hsl(var(--muted-foreground))" }} />
+            <p className="text-[13px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Тибқи филтр донишҷӯ ёфт нашуд</p>
+          </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
@@ -249,14 +303,15 @@ export default function CuratorRatingsPage() {
                   <th className="text-center px-3 py-3 text-[10.5px] font-semibold uppercase tracking-widest" style={{ color: "hsl(var(--muted-foreground))" }}>Миёна</th>
                   <th className="text-center px-3 py-3 text-[10.5px] font-semibold uppercase tracking-widest" style={{ color: "hsl(var(--muted-foreground))" }}>Финалӣ</th>
                   <th className="text-center px-3 py-3 text-[10.5px] font-semibold uppercase tracking-widest" style={{ color: "hsl(var(--muted-foreground))" }}>Ҳолат</th>
+                  <th className="text-left px-3 py-3 text-[10.5px] font-semibold uppercase tracking-widest" style={{ color: "hsl(var(--muted-foreground))" }}>Транскрипт</th>
                 </tr>
               </thead>
               <tbody>
-                {rows.map((row, index) => (
+                {visibleRows.map((row, index) => (
                   <tr
                     key={row.student.id}
                     className="cursor-pointer transition-colors"
-                    style={{ borderBottom: index < rows.length - 1 ? "1px solid hsl(var(--border))" : "none" }}
+                    style={{ borderBottom: index < visibleRows.length - 1 ? "1px solid hsl(var(--border))" : "none" }}
                     onClick={() => navigate(`/shared/students/${row.student.id}`)}
                     onMouseEnter={(e) => { e.currentTarget.style.background = "hsl(var(--accent)/0.4)"; }}
                     onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
@@ -273,6 +328,11 @@ export default function CuratorRatingsPage() {
                     <td className="px-3 py-3.5 text-center">
                       <span className="text-[10.5px] font-bold px-2.5 py-1 rounded-lg inline-block" style={statusStyle(row.avg)}>
                         {row.status.label}
+                      </span>
+                    </td>
+                    <td className="px-3 py-3.5">
+                      <span className="inline-flex items-center gap-1 text-[11.5px] font-semibold" style={{ color: "hsl(258 76% 50%)" }}>
+                        <FileText className="h-3.5 w-3.5" />Дидан<ArrowUpRight className="h-3 w-3" />
                       </span>
                     </td>
                   </tr>

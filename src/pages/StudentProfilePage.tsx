@@ -83,6 +83,7 @@ export default function StudentProfilePage() {
   });
 
   const sid = student?.id;
+  const canEditInfo = canEdit || (hasAnyRole(["curator"]) && !!student?.group?.curator_id && student.group.curator_id === user?.id);
 
   const { data: attendance = [] } = useQuery({
     queryKey: ["s360-attendance", sid],
@@ -281,7 +282,7 @@ export default function StudentProfilePage() {
       <ProfileHero
         gradientFrom="hsl(255 55% 16%)" gradientTo="hsl(265 65% 32%)"
         avatarUrl={profile.avatar_url} firstName={profile.first_name} lastName={profile.last_name} middleName={profile.middle_name}
-        userId={targetUserId} canEdit={canEdit} onEditClick={openEdit} onDownloadPdf={handleDownloadPdf}
+        userId={targetUserId} canEdit={canEdit} canEditInfo={canEditInfo} onEditClick={openEdit} onDownloadPdf={handleDownloadPdf}
         onAvatarChange={() => qc.invalidateQueries({ queryKey: ["profile", targetUserId] })}
         subtitle={<>{student?.student_id_number && <span className="font-mono">{student.student_id_number}</span>} · {profile.email}</>}
         badges={<>

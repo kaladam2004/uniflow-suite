@@ -39,7 +39,7 @@ export default function CuratorSchedulePage() {
       const { data, error } = await supabase
         .from("schedule_lessons")
         .select(`
-          id, weekday, lesson_kind, time_slot_id,
+          id, weekday, lesson_kind, time_slot_id, subject_id,
           teacher_id, classroom_id,
           subject:subjects(name_tg),
           teacher:profiles!schedule_lessons_teacher_id_fkey(first_name, last_name),
@@ -55,32 +55,12 @@ export default function CuratorSchedulePage() {
   });
 
   const slots = slotsQuery.data ?? [];
-  const savedLessons = lessonsQuery.data ?? [];
+  const displayLessons = lessonsQuery.data ?? [];
 
-  const displayLessons = useMemo(() => {
-    if (savedLessons.length > 0 || slots.length === 0) return savedLessons as any[];
-    const generated: any[] = [];
-    let cursor = 0;
-    subjects.forEach((subject) => {
-      const sessions = Math.max(1, Math.min(Number(subject.hours_per_week ?? 2), 4));
-      for (let i = 0; i < sessions; i += 1) {
-        const day = WEEKDAYS[cursor % 5];
-        const slot = slots[Math.floor(cursor / 5) % slots.length];
-        generated.push({
-          id: `load-${subject.id}-${i}`,
-          weekday: day.key,
-          time_slot_id: slot.id,
-          lesson_kind: "practice",
-          subject: { name_tg: subject.name_tg },
-          teacher: subject.teacher,
-          classroom: null,
-          isDerived: true,
-        });
-        cursor += 1;
-      }
-    });
-    return generated;
-  }, [savedLessons, slots, subjects]);
+  const unscheduledSubjects = useMemo(() => {
+    const scheduledIds = new Set(displayLessons.map((l: any) => l.subject_id));
+    return subjects.filter((s: any) => !scheduledIds.has(s.id));
+  }, [displayLessons, subjects]);
 
   const days = useMemo(() => {
     const slotMap = new Map(slots.map((s: any) => [s.id, s]));
@@ -106,7 +86,6 @@ export default function CuratorSchedulePage() {
 
   const isLoading = loading || semesterQuery.isLoading || slotsQuery.isLoading || lessonsQuery.isLoading || subjectsQuery.isLoading;
   const error = semesterQuery.error || slotsQuery.error || lessonsQuery.error || subjectsQuery.error;
-  const isDerived = savedLessons.length === 0 && displayLessons.length > 0;
 
   if (loading) {
     return (
@@ -139,11 +118,6 @@ export default function CuratorSchedulePage() {
           <span className="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-lg" style={{ background: "hsl(258 83% 58% / 0.12)", color: "hsl(258 76% 50%)" }}>
             <BookOpen className="h-3 w-3" />{subjects.length} фан
           </span>
-          {isDerived && (
-            <span className="text-[11px] font-bold px-2.5 py-1 rounded-lg" style={{ background: "hsl(38 92% 50% / 0.12)", color: "hsl(38 84% 38%)", border: "1px solid hsl(38 84% 38% / 0.25)" }}>
-              Аз сарборӣ
-            </span>
-          )}
         </div>
       </div>
 
@@ -171,6 +145,15 @@ export default function CuratorSchedulePage() {
         </div>
       ) : (
         <InnovativeScheduleView days={days} />
+      )}
+
+      {!isLoading && unscheduledSubjects.length > 0 && (
+        <Alert>
+          <AlertTitle>Фанҳои бе вақти дарсии таъиншуда</AlertTitle>
+          <AlertDescription>
+            Барои ин фанҳо ҳанӯз рӯз/вақти дарсӣ дар ҷадвал сабт нашудааст: {unscheduledSubjects.map((s: any) => s.name_tg).join(", ")}.
+          </AlertDescription>
+        </Alert>
       )}
     </div>
   );

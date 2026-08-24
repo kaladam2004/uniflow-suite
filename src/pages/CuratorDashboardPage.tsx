@@ -274,6 +274,53 @@ export default function CuratorDashboardPage() {
           </div>
         </div>
       </div>
+
+      {/* ── Group roster ── */}
+      <div className="rounded-2xl overflow-hidden" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+        <div className="px-5 py-4 flex items-center justify-between" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
+          <div className="flex items-center gap-3">
+            <div className="h-9 w-9 rounded-xl flex items-center justify-center" style={{ background: "hsl(258 83% 58% / 0.12)" }}>
+              <Users className="h-4.5 w-4.5" style={{ color: "hsl(258 76% 50%)" }} />
+            </div>
+            <h3 className="text-[14px] font-bold" style={{ color: "hsl(var(--foreground))" }}>{t('curator.groupListBtn')}</h3>
+          </div>
+          <Button variant="ghost" className="text-[12px] font-semibold h-8" style={{ color: "hsl(258 76% 50%)" }} onClick={() => navigate("/curator/students")}>
+            {t('curator.allRiskList')}
+          </Button>
+        </div>
+        {stats.length === 0 ? (
+          <div className="py-14 text-center text-[13px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>
+            {t('curator.noGroupDesc')}
+          </div>
+        ) : (
+          <div className="p-3 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
+            {stats.slice(0, 12).map((s: any) => (
+              <div key={s.id} onClick={() => navigate(`/shared/students/${s.id}`)}
+                className="flex items-center gap-2.5 p-2.5 rounded-xl cursor-pointer transition-colors"
+                onMouseEnter={(e) => { e.currentTarget.style.background = "hsl(var(--accent)/0.4)"; }}
+                onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}>
+                <div className="h-9 w-9 rounded-xl overflow-hidden flex items-center justify-center font-bold text-[11px] flex-shrink-0" style={{ background: "hsl(258 83% 58% / 0.12)", color: "hsl(258 76% 50%)" }}>
+                  {s.profile?.avatar_url ? <img src={s.profile.avatar_url} className="h-full w-full object-cover" alt="" /> : <span>{(s.profile?.first_name?.[0] ?? "")}{(s.profile?.last_name?.[0] ?? "")}</span>}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[12.5px] font-semibold truncate" style={{ color: "hsl(var(--foreground))" }}>{s.profile?.last_name} {s.profile?.first_name}</p>
+                  <p className="text-[10px] font-semibold uppercase tracking-widest truncate" style={{ color: "hsl(var(--muted-foreground))" }}>ID: {s.student_id_number}</p>
+                </div>
+                {s.pct !== null && (
+                  <span className="text-[10.5px] font-bold flex-shrink-0" style={{ color: s.pct < 70 ? "hsl(0 72% 44%)" : "hsl(160 68% 30%)" }}>{s.pct}%</span>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+        {stats.length > 12 && (
+          <div className="px-2 pb-2">
+            <Button variant="ghost" className="w-full text-[12px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }} onClick={() => navigate("/curator/students")}>
+              {t('curator.viewAllStudents', { count: stats.length })}
+            </Button>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
