@@ -54,7 +54,7 @@ export default function DormitoryRoomsPage() {
   const [page,           setPage]           = useState(1);
   const [roomDialogOpen, setRoomDialogOpen] = useState(false);
   const [roomEditing,    setRoomEditing]    = useState<any | null>(null);
-  const [roomForm,       setRoomForm]       = useState({ dormitory_id: "", room_number: "", floor: "", capacity: "2", notes: "" });
+  const [roomForm,       setRoomForm]       = useState({ dormitory_id: "", room_number: "", floor: "", capacity: "2", notes: "", gender: "any" });
   const [bedDialogOpen,  setBedDialogOpen]  = useState(false);
   const [bedRoom,        setBedRoom]        = useState<any | null>(null);
   const [bedNumber,      setBedNumber]      = useState("");
@@ -68,7 +68,7 @@ export default function DormitoryRoomsPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("dorm_rooms")
-        .select(`id, room_number, floor, capacity, notes, dormitory_id, dormitories(name), dorm_beds(id, status)`)
+        .select(`id, room_number, floor, capacity, notes, dormitory_id, gender, dormitories(name), dorm_beds(id, status)`)
         .order("room_number");
       if (error) throw error;
       return (data ?? []) as any[];
@@ -133,7 +133,7 @@ export default function DormitoryRoomsPage() {
       if (!roomForm.room_number.trim()) throw new Error("Рақами ҳуҷра ҳатмист");
       const capacity = Number(roomForm.capacity);
       const floor    = roomForm.floor ? Number(roomForm.floor) : null;
-      const { data: newRoom, error } = await supabase.from("dorm_rooms").insert({ dormitory_id: roomForm.dormitory_id, room_number: roomForm.room_number.trim(), floor, capacity, notes: roomForm.notes.trim() || null } as any).select("id").single();
+      const { data: newRoom, error } = await supabase.from("dorm_rooms").insert({ dormitory_id: roomForm.dormitory_id, room_number: roomForm.room_number.trim(), floor, capacity, notes: roomForm.notes.trim() || null, gender: roomForm.gender } as any).select("id").single();
       if (error) throw error;
       const beds = Array.from({ length: capacity }, (_, i) => ({ room_id: newRoom.id, bed_number: String(i + 1), status: "free" as const }));
       const { error: bedError } = await supabase.from("dorm_beds").insert(beds as any);
@@ -149,7 +149,7 @@ export default function DormitoryRoomsPage() {
       const capacity = Number(roomForm.capacity);
       const floor    = roomForm.floor ? Number(roomForm.floor) : null;
       if (!roomForm.room_number.trim()) throw new Error("Рақами ҳуҷра ҳатмист");
-      const { error } = await supabase.from("dorm_rooms").update({ dormitory_id: roomForm.dormitory_id, room_number: roomForm.room_number.trim(), floor, capacity, notes: roomForm.notes.trim() || null } as any).eq("id", roomEditing.id);
+      const { error } = await supabase.from("dorm_rooms").update({ dormitory_id: roomForm.dormitory_id, room_number: roomForm.room_number.trim(), floor, capacity, notes: roomForm.notes.trim() || null, gender: roomForm.gender } as any).eq("id", roomEditing.id);
       if (error) throw error;
       const existingBeds = roomEditing.dorm_beds?.length ?? 0;
       if (existingBeds === 0) {
@@ -254,7 +254,7 @@ export default function DormitoryRoomsPage() {
             <Button
               className="h-9 px-4 rounded-xl gap-1.5 font-semibold text-[12.5px] text-white"
               style={{ background: "hsl(258 76% 50%)" }}
-              onClick={() => { setRoomEditing(null); setRoomForm({ dormitory_id: "", room_number: "", floor: "", capacity: "2", notes: "" }); setRoomDialogOpen(true); }}
+              onClick={() => { setRoomEditing(null); setRoomForm({ dormitory_id: "", room_number: "", floor: "", capacity: "2", notes: "", gender: "any" }); setRoomDialogOpen(true); }}
             >
               <Plus className="h-4 w-4" /> Ҳуҷраи нав
             </Button>
@@ -321,7 +321,7 @@ export default function DormitoryRoomsPage() {
             <Button
               className="mt-5 rounded-xl gap-1.5 font-semibold text-[12.5px] text-white"
               style={{ background: "hsl(258 76% 50%)" }}
-              onClick={() => { setRoomEditing(null); setRoomForm({ dormitory_id: "", room_number: "", floor: "", capacity: "2", notes: "" }); setRoomDialogOpen(true); }}
+              onClick={() => { setRoomEditing(null); setRoomForm({ dormitory_id: "", room_number: "", floor: "", capacity: "2", notes: "", gender: "any" }); setRoomDialogOpen(true); }}
             >
               <Plus className="h-4 w-4" /> Ҳуҷраи нав илова кун
             </Button>
@@ -363,6 +363,16 @@ export default function DormitoryRoomsPage() {
                           >
                             {r.capacity}-нафара
                           </span>
+                          {r.gender && r.gender !== "any" && (
+                            <span
+                              className="text-[10px] px-1.5 py-0.5 rounded font-semibold"
+                              style={r.gender === "male"
+                                ? { background: "hsl(217 91% 60% / 0.12)", color: "hsl(217 80% 48%)" }
+                                : { background: "hsl(346 74% 58% / 0.12)", color: "hsl(346 74% 48%)" }}
+                            >
+                              {r.gender === "male" ? "Мардона" : "Занона"}
+                            </span>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -405,7 +415,7 @@ export default function DormitoryRoomsPage() {
                     <Button size="sm" variant="outline" className="flex-1 h-8 text-[11.5px] rounded-xl font-semibold" onClick={() => { setBedRoom(r); setBedDialogOpen(true); setEditingBed(null); setBedNumber(""); setBedStatus("free"); }}>
                       <BedDouble className="h-3.5 w-3.5 mr-1" /> Катҳо
                     </Button>
-                    <Button size="sm" variant="outline" className="h-8 w-8 p-0 rounded-xl" onClick={() => { setRoomEditing(r); setRoomForm({ dormitory_id: r.dormitory_id, room_number: String(r.room_number ?? ""), floor: r.floor == null ? "" : String(r.floor), capacity: String(r.capacity ?? 2), notes: r.notes ?? "" }); setRoomDialogOpen(true); }}>
+                    <Button size="sm" variant="outline" className="h-8 w-8 p-0 rounded-xl" onClick={() => { setRoomEditing(r); setRoomForm({ dormitory_id: r.dormitory_id, room_number: String(r.room_number ?? ""), floor: r.floor == null ? "" : String(r.floor), capacity: String(r.capacity ?? 2), notes: r.notes ?? "", gender: r.gender ?? "any" }); setRoomDialogOpen(true); }}>
                       <Pencil className="h-3.5 w-3.5" />
                     </Button>
                     <Button
@@ -480,6 +490,17 @@ export default function DormitoryRoomsPage() {
                   </SelectContent>
                 </Select>
               </div>
+            </div>
+            <div>
+              <Label className="text-[12px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Ҷинс</Label>
+              <Select value={roomForm.gender} onValueChange={(v) => setRoomForm((p) => ({ ...p, gender: v }))}>
+                <SelectTrigger className="mt-1 h-9 rounded-lg"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="any">Аралаш</SelectItem>
+                  <SelectItem value="male">Мардона</SelectItem>
+                  <SelectItem value="female">Занона</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
             <div>
               <Label className="text-[12px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Изоҳ</Label>

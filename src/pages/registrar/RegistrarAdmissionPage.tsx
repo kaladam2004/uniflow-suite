@@ -43,6 +43,7 @@ export default function RegistrarAdmissionPage() {
     study_form: "full_time", funding_type: "budget",
     admission_year: new Date().getFullYear(), birth_date: "", passport_number: "",
     address: "", citizenship: "", pin: "", specialty: "", education_level: "bachelor", department_id: "",
+    gender: "",
   };
   const [form, setForm] = useState(emptyForm);
 
@@ -51,7 +52,7 @@ export default function RegistrarAdmissionPage() {
     queryFn: async () => {
       let q = supabase
         .from("students")
-        .select("id, user_id, student_id_number, course, status, created_at, study_form, funding_type, admission_year, birth_date, passport_number, address, citizenship, pin, specialty, education_level, department_id, profile:profiles(first_name, last_name, middle_name, phone, email), group:groups(id, name), faculty:faculties(id, name_tg)")
+        .select("id, user_id, student_id_number, course, status, created_at, study_form, funding_type, admission_year, birth_date, passport_number, address, citizenship, pin, specialty, education_level, department_id, gender, profile:profiles(first_name, last_name, middle_name, phone, email), group:groups(id, name), faculty:faculties(id, name_tg)")
         .order("created_at", { ascending: false });
       if (statusFilter) q = q.eq("status", statusFilter as any);
       const { data } = await q;
@@ -117,6 +118,7 @@ export default function RegistrarAdmissionPage() {
           citizenship: form.citizenship,
           pin: form.pin,
           specialty: form.specialty,
+          gender: form.gender || null,
         } as any).eq("id", editingId);
         if (studentErr) throw studentErr;
 
@@ -171,6 +173,7 @@ export default function RegistrarAdmissionPage() {
       citizenship: s.citizenship || "",
       pin: s.pin || "",
       specialty: s.specialty || "",
+      gender: s.gender || "",
     });
     setEditingId(s.id);
     setEditingUserId(s.user_id);
@@ -469,6 +472,18 @@ export default function RegistrarAdmissionPage() {
                 </div>
               </div>
             ))}
+            <div className="grid grid-cols-3 items-center gap-2">
+              <Label className="text-right text-xs font-bold text-slate-600">Ҷинс</Label>
+              <div className="col-span-2">
+                <Select value={form.gender} onValueChange={(v) => set("gender", v)}>
+                  <SelectTrigger className="h-9 text-sm rounded-xl border-slate-200"><SelectValue placeholder="Интихоб кунед" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="male">Мард</SelectItem>
+                    <SelectItem value="female">Зан</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
             <div className="grid grid-cols-3 items-center gap-2">
               <Label className="text-right text-xs font-bold text-slate-600">Дараҷаи таҳсилот</Label>
               <div className="col-span-2">

@@ -73,7 +73,7 @@ export default function DormitoryApplicationsPage() {
           id, reason, status, created_at, review_notes,
           preferred_room_type, desired_start_date, phone,
           student:students!dorm_applications_student_id_fkey(
-            student_id_number,
+            student_id_number, gender,
             profile:profiles!students_profile_fkey(first_name, last_name),
             group:groups(name)
           )
@@ -93,7 +93,7 @@ export default function DormitoryApplicationsPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("dorm_beds")
-        .select("id, bed_number, room:dorm_rooms!dorm_beds_room_id_fkey(room_number, dormitory:dormitories!dorm_rooms_dormitory_id_fkey(name))")
+        .select("id, bed_number, room:dorm_rooms!dorm_beds_room_id_fkey(room_number, gender, dormitory:dormitories!dorm_rooms_dormitory_id_fkey(name))")
         .eq("status", "free");
       if (error) throw error;
       return (data ?? []) as any[];
@@ -461,22 +461,40 @@ export default function DormitoryApplicationsPage() {
             </div>
             <div className="space-y-1.5">
               <Label className="text-[12px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Ҷойи холӣ *</Label>
-              <Select value={selectedBed} onValueChange={setSelectedBed}>
-                <SelectTrigger className="rounded-xl h-9">
-                  <SelectValue placeholder="Ҷойи холӣ интихоб кунед..." />
-                </SelectTrigger>
-                <SelectContent>
-                  {freeBeds.length === 0 ? (
-                    <div className="p-3 text-[12px] text-center" style={{ color: "hsl(var(--muted-foreground))" }}>Ҷойи холӣ нест</div>
-                  ) : (
-                    freeBeds.map((b: any) => (
-                      <SelectItem key={b.id} value={b.id}>
-                        {b.room?.dormitory?.name} — Ҳ.{b.room?.room_number}, Ҷ.{b.bed_number}
-                      </SelectItem>
-                    ))
-                  )}
-                </SelectContent>
-              </Select>
+              {(() => {
+                const studentGender = allocDialog?.student?.gender as string | null | undefined;
+                const genderMatched = studentGender
+                  ? freeBeds.filter((b: any) => !b.room?.gender || b.room.gender === "any" || b.room.gender === studentGender)
+                  : freeBeds;
+                const visibleBeds = genderMatched.length > 0 ? genderMatched : freeBeds;
+                const noMatchFallback = studentGender && genderMatched.length === 0 && freeBeds.length > 0;
+                return (
+                  <>
+                    {noMatchFallback && (
+                      <p className="text-[11px] font-semibold px-1" style={{ color: "hsl(38 84% 38%)" }}>
+                        Ҷои холии мувофиқ ба ҷинс ({studentGender === "male" ? "мардона" : "занона"}) нест — ҳамаи ҷойҳо нишон дода мешаванд.
+                      </p>
+                    )}
+                    <Select value={selectedBed} onValueChange={setSelectedBed}>
+                      <SelectTrigger className="rounded-xl h-9">
+                        <SelectValue placeholder="Ҷойи холӣ интихоб кунед..." />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {visibleBeds.length === 0 ? (
+                          <div className="p-3 text-[12px] text-center" style={{ color: "hsl(var(--muted-foreground))" }}>Ҷойи холӣ нест</div>
+                        ) : (
+                          visibleBeds.map((b: any) => (
+                            <SelectItem key={b.id} value={b.id}>
+                              {b.room?.dormitory?.name} — Ҳ.{b.room?.room_number}, Ҷ.{b.bed_number}
+                              {b.room?.gender && b.room.gender !== "any" ? ` (${b.room.gender === "male" ? "мардона" : "занона"})` : ""}
+                            </SelectItem>
+                          ))
+                        )}
+                      </SelectContent>
+                    </Select>
+                  </>
+                );
+              })()}
             </div>
             <div className="space-y-1.5">
               <Label className="text-[12px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Изоҳ (ихтиёрӣ)</Label>

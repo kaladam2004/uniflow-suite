@@ -4173,6 +4173,7 @@ export type Database = {
           education_level: Database["public"]["Enums"]["education_level"]
           faculty_id: string
           funding_type: Database["public"]["Enums"]["funding_type"]
+          gender: string | null
           gpa: number | null
           graduation_year: number | null
           group_id: string
@@ -4202,6 +4203,7 @@ export type Database = {
           education_level?: Database["public"]["Enums"]["education_level"]
           faculty_id: string
           funding_type?: Database["public"]["Enums"]["funding_type"]
+          gender?: string | null
           gpa?: number | null
           graduation_year?: number | null
           group_id: string
@@ -4231,6 +4233,7 @@ export type Database = {
           education_level?: Database["public"]["Enums"]["education_level"]
           faculty_id?: string
           funding_type?: Database["public"]["Enums"]["funding_type"]
+          gender?: string | null
           gpa?: number | null
           graduation_year?: number | null
           group_id?: string

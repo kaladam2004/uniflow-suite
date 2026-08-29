@@ -327,6 +327,7 @@ export default function StudentProfilePage() {
                   { icon: Phone, label: "Телефон", value: profile.phone },
                   { icon: MapPin, label: "Суроға", value: student?.address },
                   { icon: User, label: "Шаҳрвандӣ", value: student?.citizenship },
+                  { icon: User, label: "Ҷинс", value: student?.gender === "male" ? "Мард" : student?.gender === "female" ? "Зан" : null },
                   { icon: Cake, label: "Санаи таваллуд", value: student?.birth_date ? new Date(student.birth_date).toLocaleDateString("tg-TJ") : null },
                   { icon: IdCard, label: "Рақами шиноснома", value: student?.passport_number },
                   { icon: Fingerprint, label: "Рамзи шахсӣ (ПИН)", value: student?.pin },

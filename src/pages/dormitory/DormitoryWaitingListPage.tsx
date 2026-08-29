@@ -45,7 +45,7 @@ export default function DormitoryWaitingListPage() {
         .select(`
           id, created_at, reason,
           student:students!dorm_applications_student_id_fkey(
-            student_id_number,
+            student_id_number, gender,
             profile:profiles!students_profile_fkey(first_name, last_name),
             group:groups(name)
           )
@@ -63,7 +63,7 @@ export default function DormitoryWaitingListPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("dorm_beds")
-        .select("id, bed_number, room:dorm_rooms!dorm_beds_room_id_fkey(room_number, dormitory:dormitories!dorm_rooms_dormitory_id_fkey(name))")
+        .select("id, bed_number, room:dorm_rooms!dorm_beds_room_id_fkey(room_number, gender, dormitory:dormitories!dorm_rooms_dormitory_id_fkey(name))")
         .eq("status", "free");
       if (error) throw error;
       return (data ?? []) as any[];
@@ -302,18 +302,34 @@ export default function DormitoryWaitingListPage() {
               <Label className="text-[11px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Интихоби ҷой *</Label>
               {freeBeds.length === 0 ? (
                 <p className="mt-2 text-[13px] font-medium" style={{ color: "hsl(0 72% 44%)" }}>Ҷойи холӣ дар ҳеч як хобгоҳ нест</p>
-              ) : (
-                <Select value={selectedBed} onValueChange={setSelectedBed}>
-                  <SelectTrigger className="mt-1 rounded-lg"><SelectValue placeholder="Ҷой интихоб кунед..." /></SelectTrigger>
-                  <SelectContent>
-                    {freeBeds.map((b: any) => (
-                      <SelectItem key={b.id} value={b.id}>
-                        {b.room?.dormitory?.name} — Ҳ.{b.room?.room_number}, К.{b.bed_number}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
+              ) : (() => {
+                const studentGender = allocDialog?.student?.gender as string | null | undefined;
+                const genderMatched = studentGender
+                  ? freeBeds.filter((b: any) => !b.room?.gender || b.room.gender === "any" || b.room.gender === studentGender)
+                  : freeBeds;
+                const visibleBeds = genderMatched.length > 0 ? genderMatched : freeBeds;
+                const noMatchFallback = studentGender && genderMatched.length === 0;
+                return (
+                  <>
+                    {noMatchFallback && (
+                      <p className="mt-1 mb-1.5 text-[11px] font-semibold" style={{ color: "hsl(38 84% 38%)" }}>
+                        Ҷои холии мувофиқ ба ҷинс ({studentGender === "male" ? "мардона" : "занона"}) нест — ҳамаи ҷойҳо нишон дода мешаванд.
+                      </p>
+                    )}
+                    <Select value={selectedBed} onValueChange={setSelectedBed}>
+                      <SelectTrigger className="mt-1 rounded-lg"><SelectValue placeholder="Ҷой интихоб кунед..." /></SelectTrigger>
+                      <SelectContent>
+                        {visibleBeds.map((b: any) => (
+                          <SelectItem key={b.id} value={b.id}>
+                            {b.room?.dormitory?.name} — Ҳ.{b.room?.room_number}, К.{b.bed_number}
+                            {b.room?.gender && b.room.gender !== "any" ? ` (${b.room.gender === "male" ? "мардона" : "занона"})` : ""}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </>
+                );
+              })()}
             </div>
             <div>
               <Label className="text-[11px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Изоҳ (ихтиёрӣ)</Label>

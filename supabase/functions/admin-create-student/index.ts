@@ -37,6 +37,7 @@ interface CreateStudentBody {
   specialty?: string;
   education_level?: string;
   department_id?: string;
+  gender?: string;
 }
 
 function generateTempPassword(): string {
@@ -121,6 +122,7 @@ serve(async (req) => {
       specialty: body.specialty ?? null,
       education_level: body.education_level ?? null,
       department_id: body.department_id ?? null,
+      gender: body.gender || null,
     });
     if (studErr) {
       // rollback auth user
