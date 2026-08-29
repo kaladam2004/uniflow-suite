@@ -5,39 +5,17 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { initials } from "@/lib/utils";
 import {
-  Receipt, CheckCircle, AlertCircle, Search, History,
-  CreditCard, ChevronLeft, ChevronRight, Loader2, X, TrendingUp,
+  Receipt, Users, CheckCircle2, AlertCircle, Search, History,
+  CreditCard, ChevronLeft, ChevronRight, Loader2, TrendingUp,
 } from "lucide-react";
 import { format } from "date-fns";
 import { toast } from "sonner";
-import { cn } from "@/lib/utils";
-
-function StatCard({ label, value, icon: Icon, color, sub }: { label: string; value: number | string; icon: any; color: string; sub?: string }) {
-  return (
-    <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 flex items-center gap-4">
-      <div className={cn("w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0", color)}>
-        <Icon className="h-5 w-5 text-white" />
-      </div>
-      <div>
-        <p className="text-2xl font-bold text-gray-800 leading-none">{value}</p>
-        <p className="text-xs text-gray-400 mt-1 font-medium">{label}</p>
-        {sub && <p className="text-[10px] text-gray-300 mt-0.5">{sub}</p>}
-      </div>
-    </div>
-  );
-}
-
-function Avatar({ lastName, firstName }: { lastName?: string; firstName?: string }) {
-  const initials = `${lastName?.[0] ?? ""}${firstName?.[0] ?? ""}`.toUpperCase() || "?";
-  return (
-    <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#1e3a8a] to-[#3b82f6] flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
-      {initials}
-    </div>
-  );
-}
 
 const METHOD_LABEL: Record<string, string> = {
   cash: "Нақдӣ", card: "Карт", transfer: "Ҳавола", other: "Дигар",
@@ -155,6 +133,13 @@ export default function DormitoryPaymentsPage() {
   const totalPaid  = rows.reduce((s, r) => s + r.paidTotal, 0);
   const stats = { total: rows.length, paid: rows.filter(r => r.hasCurrentMonthPayment).length, unpaid: rows.filter(r => !r.hasCurrentMonthPayment).length };
 
+  const mainStats = [
+    { label: "Ҳамаи сокинон",        value: stats.total, icon: Users,        color: "hsl(217 80% 48%)", bg: "hsl(217 91% 60% / 0.12)" },
+    { label: "Пардохтшуда (ин моҳ)", value: stats.paid,  icon: CheckCircle2, color: "hsl(160 68% 30%)", bg: "hsl(160 70% 36% / 0.12)" },
+    { label: "Қарздор (ин моҳ)",     value: stats.unpaid, icon: AlertCircle, color: "hsl(0 72% 44%)",   bg: "hsl(0 78% 52% / 0.1)" },
+    { label: "Ҷамъи воридот (TJS)",  value: totalPaid.toLocaleString(), icon: TrendingUp, color: "hsl(258 76% 50%)", bg: "hsl(258 83% 58% / 0.12)" },
+  ];
+
   const recordPayment = useMutation({
     mutationFn: async () => {
       if (!dialogAllocation?.id) throw new Error("Ҷойгиркунии сокин интихоб нашудааст");
@@ -177,141 +162,150 @@ export default function DormitoryPaymentsPage() {
   });
 
   return (
-    <div className="space-y-6">
-
+    <div className="space-y-5 w-full">
       {/* Header */}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-        <div className="h-2 bg-gradient-to-r from-[#1e3a8a] to-[#3b82f6]" />
-        <div className="px-6 py-5 flex items-center gap-4">
-          <div className="w-10 h-10 rounded-xl bg-[#1e3a8a] flex items-center justify-center">
-            <Receipt className="h-5 w-5 text-white" />
-          </div>
-          <div>
-            <h1 className="text-xl font-bold text-gray-800">Пардохтҳои хобгоҳ</h1>
-            <p className="text-xs text-gray-400 mt-0.5">Назорати пардохтҳои моҳона</p>
-          </div>
-        </div>
+      <div>
+        <h1 className="text-[22px] font-bold tracking-tight" style={{ color: "hsl(var(--foreground))" }}>Пардохтҳои хобгоҳ</h1>
+        <p className="text-[13px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>Назорати пардохтҳои моҳонаи сокинон</p>
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard label="Ҳамаи сокинон"          value={stats.total}  icon={Receipt}     color="bg-[#1e3a8a]" />
-        <StatCard label="Пардохтшуда (ин моҳ)"   value={stats.paid}   icon={CheckCircle} color="bg-emerald-500" />
-        <StatCard label="Қарздор (ин моҳ)"       value={stats.unpaid} icon={AlertCircle} color="bg-rose-500" />
-        <StatCard label="Ҷамъи воридот (TJS)"    value={totalPaid.toLocaleString("tg-TJ")} icon={TrendingUp} color="bg-violet-500" />
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        {mainStats.map((s) => (
+          <div key={s.label} className="flex items-center gap-3 p-4 rounded-2xl" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+            <div className="h-9 w-9 flex items-center justify-center rounded-xl flex-shrink-0" style={{ background: s.bg }}>
+              <s.icon style={{ width: 16, height: 16, color: s.color }} strokeWidth={2} />
+            </div>
+            <div>
+              <p className="text-[20px] font-bold tabular-nums leading-none" style={{ color: "hsl(var(--foreground))" }}>{isLoading ? "—" : s.value}</p>
+              <p className="text-[11px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>{s.label}</p>
+            </div>
+          </div>
+        ))}
       </div>
 
-      {/* Filters */}
-      <div className="flex flex-col sm:flex-row gap-3">
-        <div className="relative flex-1 max-w-xs">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-          <Input className="pl-9 h-9 bg-white border-gray-200 rounded-xl" placeholder="Ном, ID ё гурӯҳ..."
-            value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
+      {/* List */}
+      <div className="rounded-2xl overflow-hidden" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+        <div className="px-5 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
+          <h3 className="text-[14px] font-bold flex items-center gap-2" style={{ color: "hsl(var(--foreground))" }}>
+            <Receipt className="h-4 w-4" style={{ color: "hsl(var(--muted-foreground))" }} />
+            Рӯйхати пардохтҳо
+            <span className="text-[10.5px] font-semibold px-2 py-0.5 rounded-lg" style={{ background: "hsl(var(--muted))", color: "hsl(var(--muted-foreground))" }}>{filtered.length}</span>
+          </h3>
+          <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5" style={{ color: "hsl(var(--muted-foreground))" }} />
+              <Input
+                placeholder="Ном, ID, гурӯҳ..."
+                value={search}
+                onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+                className="pl-9 h-9 w-full sm:w-[200px] rounded-xl text-[13px]"
+              />
+            </div>
+            <div className="flex gap-1.5">
+              {(["all", "paid", "unpaid"] as const).map((v) => (
+                <button
+                  key={v}
+                  onClick={() => { setStatusFilter(v); setPage(1); }}
+                  className="h-9 px-3.5 text-[12.5px] font-semibold rounded-xl transition-colors"
+                  style={statusFilter === v
+                    ? { background: "hsl(var(--primary))", color: "hsl(var(--primary-foreground))" }
+                    : { background: "hsl(var(--muted))", color: "hsl(var(--muted-foreground))" }}
+                >
+                  {v === "all" ? "Ҳама" : v === "paid" ? "Пардохтшуда" : "Қарздор"}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
-        <div className="flex gap-2">
-          {(["all", "paid", "unpaid"] as const).map((v) => (
-            <button key={v} onClick={() => { setStatusFilter(v); setPage(1); }}
-              className={cn("h-9 px-4 text-sm font-medium rounded-xl border transition-all",
-                statusFilter === v ? "bg-[#1e3a8a] text-white border-[#1e3a8a]" : "bg-white text-gray-500 border-gray-200 hover:border-gray-300")}>
-              {v === "all" ? "Ҳама" : v === "paid" ? "Пардохтшуда" : "Қарздор"}
-            </button>
-          ))}
-        </div>
-      </div>
 
-      {/* Table */}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
         {isLoading ? (
-          <div className="p-12 text-center">
-            <div className="w-8 h-8 border-2 border-[#1e3a8a] border-t-transparent rounded-full animate-spin mx-auto" />
-            <p className="text-sm text-gray-400 mt-3">Боргузорӣ...</p>
-          </div>
+          <div className="py-16 text-center text-[13px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Боргузорӣ...</div>
         ) : isError ? (
-          <div className="p-12 text-center">
-            <p className="text-sm font-medium text-rose-500">Хато: {(queryError as any)?.message ?? "Маълумот гирифта нашуд"}</p>
-          </div>
+          <div className="py-16 text-center text-[13px] font-semibold" style={{ color: "hsl(0 72% 44%)" }}>{(queryError as any)?.message ?? "Хато рух дод"}</div>
         ) : pagedRows.length === 0 ? (
-          <div className="p-16 text-center">
-            <Receipt className="h-12 w-12 text-gray-200 mx-auto mb-3" />
-            <p className="text-sm font-medium text-gray-400">Маълумот ёфт нашуд</p>
+          <div className="py-16 flex flex-col items-center gap-3">
+            <Receipt className="h-8 w-8" style={{ color: "hsl(var(--muted-foreground))" }} />
+            <p className="text-[13px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Маълумот ёфт нашуд</p>
           </div>
         ) : (
-          <table className="w-full">
-            <thead>
-              <tr className="border-b border-gray-100 bg-gray-50/60">
-                <th className="text-left px-5 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wide">Донишҷӯ</th>
-                <th className="text-left px-4 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wide hidden md:table-cell">Ҳуҷра</th>
-                <th className="text-left px-4 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wide hidden lg:table-cell">Охирин пардохт</th>
-                <th className="text-right px-4 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wide hidden sm:table-cell">Ҷамъ (TJS)</th>
-                <th className="text-center px-4 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wide">Ҳолат</th>
-                <th className="text-right px-5 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wide">Амал</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-50">
-              {pagedRows.map((r: any) => (
-                <tr key={r.id} className={cn("hover:bg-gray-50/50 transition-colors", !r.hasCurrentMonthPayment && "bg-rose-50/20")}>
-                  <td className="px-5 py-3.5">
-                    <div className="flex items-center gap-3">
-                      <Avatar lastName={r.student?.profile?.last_name} firstName={r.student?.profile?.first_name} />
-                      <div>
-                        <p className="text-sm font-semibold text-gray-800">
-                          {r.student?.profile?.last_name} {r.student?.profile?.first_name}
-                        </p>
-                        <p className="text-[11px] text-gray-400 font-mono">{r.student?.student_id_number}</p>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="px-4 py-3.5 hidden md:table-cell">
-                    <p className="text-xs font-medium text-gray-700">{r.bed?.room?.dormitory?.name}</p>
-                    <p className="text-[11px] text-gray-400">Ҳ.{r.bed?.room?.room_number} · К.{r.bed?.bed_number}</p>
-                  </td>
-                  <td className="px-4 py-3.5 hidden lg:table-cell">
-                    {r.lastPayment ? (
-                      <div>
-                        <p className="text-xs font-semibold text-emerald-600">{Number(r.lastPayment.amount).toLocaleString("tg-TJ")} {r.lastPayment.currency ?? "TJS"}</p>
-                        <p className="text-[11px] text-gray-400">{format(new Date(r.lastPayment.payment_date), "dd.MM.yyyy")}</p>
-                      </div>
-                    ) : (
-                      <span className="text-xs text-gray-300 italic">Пардохт нест</span>
-                    )}
-                  </td>
-                  <td className="px-4 py-3.5 text-right hidden sm:table-cell">
-                    <span className="font-mono text-sm font-bold text-gray-700">{Number(r.paidTotal).toLocaleString("tg-TJ")}</span>
-                  </td>
-                  <td className="px-4 py-3.5 text-center">
-                    <span className={cn("inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full",
-                      r.hasCurrentMonthPayment ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-600")}>
-                      <span className={cn("w-1.5 h-1.5 rounded-full", r.hasCurrentMonthPayment ? "bg-emerald-400" : "bg-rose-400")} />
-                      {r.hasCurrentMonthPayment ? "Пардохтшуда" : "Қарздор"}
-                    </span>
-                  </td>
-                  <td className="px-5 py-3.5 text-right">
-                    <div className="flex gap-2 justify-end">
-                      {canRecord && (
-                        <Button size="sm" className="h-7 px-3 text-xs rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white"
-                          onClick={() => { setDialogAllocation(r); setAmount(""); setMethod(""); setReferenceNo(""); setPaymentDate(format(new Date(), "yyyy-MM-dd")); }}>
-                          <CreditCard className="h-3 w-3 mr-1" /> Сабт
-                        </Button>
-                      )}
-                      <Button size="sm" variant="outline" className="h-7 px-3 text-xs rounded-lg"
-                        onClick={() => setHistoryAllocation(r)}>
-                        <History className="h-3 w-3 mr-1" /> Таърих
-                      </Button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="divide-y" style={{ borderColor: "hsl(var(--border))" }}>
+            {pagedRows.map((r: any) => (
+              <div
+                key={r.id}
+                className="flex items-center gap-3.5 px-5 py-3.5 flex-wrap transition-colors"
+                style={{ background: !r.hasCurrentMonthPayment ? "hsl(0 78% 52% / 0.04)" : "transparent" }}
+              >
+                <Avatar className="h-9 w-9 flex-shrink-0">
+                  <AvatarFallback className="text-[11px] font-bold" style={{ background: "hsl(258 83% 58% / 0.12)", color: "hsl(258 76% 50%)" }}>
+                    {initials(r.student?.profile?.first_name, r.student?.profile?.last_name)}
+                  </AvatarFallback>
+                </Avatar>
+                <div className="min-w-[140px]">
+                  <p className="text-[13px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>
+                    {r.student?.profile?.last_name} {r.student?.profile?.first_name}
+                  </p>
+                  <p className="text-[10.5px] font-semibold font-mono tracking-wide" style={{ color: "hsl(var(--muted-foreground))" }}>{r.student?.student_id_number ?? "—"}</p>
+                </div>
+
+                <div className="hidden md:block text-[12px] font-semibold min-w-[130px]" style={{ color: "hsl(var(--muted-foreground))" }}>
+                  <p>{r.bed?.room?.dormitory?.name}</p>
+                  <p className="text-[10.5px]">Ҳ.{r.bed?.room?.room_number} · К.{r.bed?.bed_number}</p>
+                </div>
+
+                <div className="hidden lg:block min-w-[110px]">
+                  {r.lastPayment ? (
+                    <>
+                      <p className="text-[12.5px] font-bold" style={{ color: "hsl(160 68% 30%)" }}>{Number(r.lastPayment.amount).toLocaleString()} {r.lastPayment.currency ?? "TJS"}</p>
+                      <p className="text-[10.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>{format(new Date(r.lastPayment.payment_date), "dd.MM.yyyy")}</p>
+                    </>
+                  ) : (
+                    <span className="text-[11.5px] italic" style={{ color: "hsl(var(--muted-foreground))" }}>Пардохт нест</span>
+                  )}
+                </div>
+
+                <div className="hidden sm:block text-right min-w-[80px]">
+                  <p className="text-[10px] font-semibold uppercase tracking-wider" style={{ color: "hsl(var(--muted-foreground))" }}>Ҷамъ</p>
+                  <p className="text-[13px] font-bold font-mono" style={{ color: "hsl(var(--foreground))" }}>{Number(r.paidTotal).toLocaleString()}</p>
+                </div>
+
+                <Badge
+                  className="rounded-lg text-[10px] font-bold border-0"
+                  style={r.hasCurrentMonthPayment
+                    ? { background: "hsl(160 70% 36% / 0.12)", color: "hsl(160 68% 30%)" }
+                    : { background: "hsl(0 78% 52% / 0.1)", color: "hsl(0 72% 44%)" }}
+                >
+                  {r.hasCurrentMonthPayment ? "Пардохтшуда" : "Қарздор"}
+                </Badge>
+
+                <div className="flex items-center gap-2 ml-auto">
+                  {canRecord && (
+                    <Button
+                      size="sm"
+                      className="h-8 px-3 rounded-xl text-[12px] font-bold gap-1 text-white hover:opacity-90"
+                      style={{ background: "hsl(160 84% 39%)" }}
+                      onClick={() => { setDialogAllocation(r); setAmount(""); setMethod(""); setReferenceNo(""); setPaymentDate(format(new Date(), "yyyy-MM-dd")); }}
+                    >
+                      <CreditCard className="h-3.5 w-3.5" /> Сабт
+                    </Button>
+                  )}
+                  <Button size="sm" variant="outline" className="h-8 px-3 rounded-xl text-[12px] font-bold gap-1" onClick={() => setHistoryAllocation(r)}>
+                    <History className="h-3.5 w-3.5" /> Таърих
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
         )}
+
         {totalPages > 1 && (
-          <div className="px-5 py-3 border-t border-gray-100 flex items-center justify-between">
-            <p className="text-xs text-gray-400">{filtered.length} сокин · Саҳифа {page} / {totalPages}</p>
+          <div className="px-5 py-3.5 flex items-center justify-between" style={{ borderTop: "1px solid hsl(var(--border))" }}>
+            <span className="text-[12px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>{filtered.length} сокин · Саҳифа {page} / {totalPages}</span>
             <div className="flex gap-2">
-              <Button size="sm" variant="outline" className="rounded-lg h-8 w-8 p-0" disabled={page === 1} onClick={() => setPage(p => Math.max(1, p - 1))}>
+              <Button size="sm" variant="outline" className="rounded-xl w-8 h-8 p-0" disabled={page === 1} onClick={() => setPage(p => Math.max(1, p - 1))}>
                 <ChevronLeft className="h-4 w-4" />
               </Button>
-              <Button size="sm" variant="outline" className="rounded-lg h-8 w-8 p-0" disabled={page >= totalPages} onClick={() => setPage(p => Math.min(totalPages, p + 1))}>
+              <Button size="sm" variant="outline" className="rounded-xl w-8 h-8 p-0" disabled={page >= totalPages} onClick={() => setPage(p => Math.min(totalPages, p + 1))}>
                 <ChevronRight className="h-4 w-4" />
               </Button>
             </div>
@@ -323,27 +317,27 @@ export default function DormitoryPaymentsPage() {
       <Dialog open={!!dialogAllocation} onOpenChange={() => setDialogAllocation(null)}>
         <DialogContent className="rounded-2xl max-w-md">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <CreditCard className="h-5 w-5 text-emerald-500" /> Сабти пардохт
+            <DialogTitle className="flex items-center gap-2" style={{ color: "hsl(var(--foreground))" }}>
+              <CreditCard className="h-5 w-5" style={{ color: "hsl(160 84% 39%)" }} /> Сабти пардохт
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-4 pt-1">
-            <div className="p-4 rounded-xl bg-gray-50 border border-gray-100">
-              <p className="font-semibold text-gray-800">{dialogAllocation?.student?.profile?.last_name} {dialogAllocation?.student?.profile?.first_name}</p>
-              <p className="text-xs text-gray-400 mt-0.5">{dialogAllocation?.bed?.room?.dormitories?.name} · Ҳ.{dialogAllocation?.bed?.room?.room_number} · К.{dialogAllocation?.bed?.bed_number}</p>
+            <div className="p-4 rounded-xl" style={{ background: "hsl(var(--muted))" }}>
+              <p className="font-semibold" style={{ color: "hsl(var(--foreground))" }}>{dialogAllocation?.student?.profile?.last_name} {dialogAllocation?.student?.profile?.first_name}</p>
+              <p className="text-[12px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>{dialogAllocation?.bed?.room?.dormitory?.name} · Ҳ.{dialogAllocation?.bed?.room?.room_number} · К.{dialogAllocation?.bed?.bed_number}</p>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <Label className="text-xs text-gray-500 font-semibold">Маблағ (TJS) *</Label>
+                <Label className="text-[11px] font-semibold uppercase tracking-wide" style={{ color: "hsl(var(--muted-foreground))" }}>Маблағ (TJS) *</Label>
                 <Input type="number" min={1} step="0.01" className="mt-1 h-9 rounded-lg" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0.00" />
               </div>
               <div>
-                <Label className="text-xs text-gray-500 font-semibold">Санаи пардохт</Label>
+                <Label className="text-[11px] font-semibold uppercase tracking-wide" style={{ color: "hsl(var(--muted-foreground))" }}>Санаи пардохт</Label>
                 <Input type="date" className="mt-1 h-9 rounded-lg" value={paymentDate} onChange={(e) => setPaymentDate(e.target.value)} />
               </div>
             </div>
             <div>
-              <Label className="text-xs text-gray-500 font-semibold">Усули пардохт</Label>
+              <Label className="text-[11px] font-semibold uppercase tracking-wide" style={{ color: "hsl(var(--muted-foreground))" }}>Усули пардохт</Label>
               <Select value={method} onValueChange={setMethod}>
                 <SelectTrigger className="mt-1 h-9 rounded-lg"><SelectValue placeholder="Интихоб кунед..." /></SelectTrigger>
                 <SelectContent>
@@ -355,13 +349,18 @@ export default function DormitoryPaymentsPage() {
               </Select>
             </div>
             <div>
-              <Label className="text-xs text-gray-500 font-semibold">Reference / Чек №</Label>
+              <Label className="text-[11px] font-semibold uppercase tracking-wide" style={{ color: "hsl(var(--muted-foreground))" }}>Reference / Чек №</Label>
               <Input className="mt-1 h-9 rounded-lg" value={referenceNo} onChange={(e) => setReferenceNo(e.target.value)} placeholder="REC-..." />
             </div>
           </div>
           <DialogFooter className="gap-2">
             <Button variant="outline" className="rounded-lg" onClick={() => setDialogAllocation(null)}>Бекор</Button>
-            <Button className="rounded-lg bg-emerald-500 hover:bg-emerald-600" onClick={() => recordPayment.mutate()} disabled={recordPayment.isPending || !amount.trim()}>
+            <Button
+              className="rounded-lg text-white hover:opacity-90"
+              style={{ background: "hsl(160 84% 39%)" }}
+              onClick={() => recordPayment.mutate()}
+              disabled={recordPayment.isPending || !amount.trim()}
+            >
               {recordPayment.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <CreditCard className="h-4 w-4 mr-1" />}
               Сабт кардан
             </Button>
@@ -373,37 +372,41 @@ export default function DormitoryPaymentsPage() {
       <Dialog open={!!historyAllocation} onOpenChange={() => setHistoryAllocation(null)}>
         <DialogContent className="rounded-2xl max-w-lg">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <History className="h-5 w-5 text-[#1e3a8a]" />
+            <DialogTitle className="flex items-center gap-2" style={{ color: "hsl(var(--foreground))" }}>
+              <History className="h-5 w-5" style={{ color: "hsl(258 76% 50%)" }} />
               Таърихи пардохт
             </DialogTitle>
           </DialogHeader>
-          <div className="p-3 rounded-xl bg-gray-50 border border-gray-100 mb-2">
-            <p className="font-semibold text-gray-800">{historyAllocation?.student?.profile?.last_name} {historyAllocation?.student?.profile?.first_name}</p>
-            <p className="text-xs text-gray-400">{historyAllocation?.bed?.room?.dormitories?.name} · Ҳ.{historyAllocation?.bed?.room?.room_number}</p>
+          <div className="p-3 rounded-xl mb-2" style={{ background: "hsl(var(--muted))" }}>
+            <p className="font-semibold" style={{ color: "hsl(var(--foreground))" }}>{historyAllocation?.student?.profile?.last_name} {historyAllocation?.student?.profile?.first_name}</p>
+            <p className="text-[12px]" style={{ color: "hsl(var(--muted-foreground))" }}>{historyAllocation?.bed?.room?.dormitory?.name} · Ҳ.{historyAllocation?.bed?.room?.room_number}</p>
           </div>
           <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
             {historyLoading ? (
-              <div className="py-8 text-center"><div className="w-6 h-6 border-2 border-[#1e3a8a] border-t-transparent rounded-full animate-spin mx-auto" /></div>
+              <div className="py-8 text-center">
+                <Loader2 className="h-5 w-5 animate-spin mx-auto" style={{ color: "hsl(var(--muted-foreground))" }} />
+              </div>
             ) : historyLogs.length === 0 ? (
-              <div className="py-8 text-center text-sm text-gray-400">Пардохт сабт нашудааст</div>
+              <div className="py-8 text-center text-[13px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Пардохт сабт нашудааст</div>
             ) : (
               historyLogs.map((log: any) => (
-                <div key={log.id} className="flex items-center justify-between p-3 rounded-xl bg-gray-50 border border-gray-100">
+                <div key={log.id} className="flex items-center justify-between p-3 rounded-xl" style={{ background: "hsl(var(--muted))" }}>
                   <div>
-                    <p className="text-xs font-semibold text-emerald-600">{Number(log.amount).toLocaleString("tg-TJ")} {log.currency ?? "TJS"}</p>
-                    <p className="text-[11px] text-gray-400">{format(new Date(log.payment_date), "dd.MM.yyyy")} · {METHOD_LABEL[log.method] ?? log.method ?? "—"}</p>
+                    <p className="text-[12.5px] font-bold" style={{ color: "hsl(160 68% 30%)" }}>{Number(log.amount).toLocaleString()} {log.currency ?? "TJS"}</p>
+                    <p className="text-[11px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>{format(new Date(log.payment_date), "dd.MM.yyyy")} · {METHOD_LABEL[log.method] ?? log.method ?? "—"}</p>
                   </div>
-                  {log.reference_no && <span className="text-[10px] text-gray-400 font-mono bg-gray-100 px-2 py-0.5 rounded">{log.reference_no}</span>}
+                  {log.reference_no && (
+                    <span className="text-[10px] font-mono px-2 py-0.5 rounded" style={{ background: "hsl(var(--accent))", color: "hsl(var(--muted-foreground))" }}>{log.reference_no}</span>
+                  )}
                 </div>
               ))
             )}
           </div>
           {historyLogs.length > 0 && (
-            <div className="flex justify-between items-center pt-2 border-t border-gray-100">
-              <span className="text-xs text-gray-400">{historyLogs.length} та пардохт</span>
-              <span className="text-sm font-bold text-gray-800">
-                Ҷамъ: {historyLogs.reduce((s: number, l: any) => s + Number(l.amount), 0).toLocaleString("tg-TJ")} TJS
+            <div className="flex justify-between items-center pt-2" style={{ borderTop: "1px solid hsl(var(--border))" }}>
+              <span className="text-[12px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>{historyLogs.length} та пардохт</span>
+              <span className="text-[13px] font-bold" style={{ color: "hsl(var(--foreground))" }}>
+                Ҷамъ: {historyLogs.reduce((s: number, l: any) => s + Number(l.amount), 0).toLocaleString()} TJS
               </span>
             </div>
           )}

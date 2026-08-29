@@ -10,6 +10,7 @@ const ParentSchedulePage = lazy(() => import("../pages/parent/ParentSchedulePage
 const ParentContractsPage = lazy(() => import("../pages/parent/ParentContractsPage"));
 const ParentContractDetailPage = lazy(() => import("../pages/dean/DeanContractDetailPage"));
 const ParentAnnouncementsPage = lazy(() => import("../pages/parent/ParentAnnouncementsPage"));
+const DormitoryAnnouncementsPage = lazy(() => import("../pages/dormitory/DormitoryAnnouncementsPage"));
 
 // Rector
 const RectorStrategicReportsPage = lazy(() => import("../pages/rector/RectorStrategicReportsPage"));
@@ -267,7 +268,7 @@ export const DormitoryRoutes = (
     <Route path="/dormitory-manager/applications"       element={<DormitoryApplicationsPage />} />
     <Route path="/dormitory-manager/waiting-list"       element={<DormitoryWaitingListPage />} />
     <Route path="/dormitory-manager/payments"           element={<DormitoryPaymentsPage />} />
-    <Route path="/dormitory-manager/announcements"      element={<AnnouncementsPage />} />
+    <Route path="/dormitory-manager/announcements"      element={<DormitoryAnnouncementsPage />} />
     <Route path="/dormitory-manager/notifications"      element={<NotificationsPage />} />
     <Route path="/dormitory-manager/profile"            element={<ProfilePage />} />
   </>

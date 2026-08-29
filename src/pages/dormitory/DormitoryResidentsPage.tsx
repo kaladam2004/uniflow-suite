@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
@@ -7,12 +8,10 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { PremiumCard } from "@/components/ui/PremiumCard";
-import { motion } from "framer-motion";
-import { cn, initials } from "@/lib/utils";
+import { initials } from "@/lib/utils";
 import {
   Users, UserMinus, Building2, Search,
-  BedDouble, ChevronLeft, ChevronRight, MapPin, CalendarDays, ArrowUpRight,
+  BedDouble, ChevronLeft, ChevronRight, MapPin, CalendarDays, ArrowRight,
 } from "lucide-react";
 import { format } from "date-fns";
 import { confirmDialog } from "@/lib/confirmDialog";
@@ -20,6 +19,7 @@ import { toast } from "sonner";
 
 export default function DormitoryResidentsPage() {
   const { hasAnyRole } = useAuth();
+  const navigate = useNavigate();
   const qc = useQueryClient();
   const canEvict = hasAnyRole(["super_admin", "rector", "dormitory_manager"]);
   const [search, setSearch] = useState("");
@@ -96,75 +96,55 @@ export default function DormitoryResidentsPage() {
   const todayCount = residents.filter((r: any) => format(new Date(r.start_date), "yyyy-MM-dd") === today).length;
 
   const mainStats = [
-    { label: "ҲАМАИ СОКИНОН", value: residents.length, icon: Users, color: "blue", sub: "Фаъол" },
-    { label: "ИМРӮЗ ВУРУД", value: todayCount, icon: CalendarDays, color: "emerald", sub: "Санаи имрӯз" },
-    { label: "БИНОҲО", value: dormitories.length, icon: Building2, color: "violet", sub: "Фаъол" },
-    { label: "ҶОЙҲО", value: residents.length, icon: BedDouble, color: "rose", sub: "Ишғолшуда" },
+    { label: "Ҳамаи сокинон", value: residents.length, icon: Users, color: "hsl(217 80% 48%)", bg: "hsl(217 91% 60% / 0.12)" },
+    { label: "Имрӯз вуруд", value: todayCount, icon: CalendarDays, color: "hsl(160 68% 30%)", bg: "hsl(160 70% 36% / 0.12)" },
+    { label: "Биноҳо", value: dormitories.length, icon: Building2, color: "hsl(258 76% 50%)", bg: "hsl(258 83% 58% / 0.12)" },
+    { label: "Ҷойҳои ишғолшуда", value: residents.length, icon: BedDouble, color: "hsl(346 74% 48%)", bg: "hsl(346 74% 58% / 0.12)" },
   ];
 
   return (
-    <div className="space-y-10 pb-20 animate-in fade-in duration-700">
+    <div className="space-y-5 w-full">
       {/* Header */}
-      <div className="space-y-3">
-        <div className="flex items-center gap-3">
-          <div className="h-1 w-10 bg-primary rounded-full" />
-          <span className="text-[10px] font-black text-primary uppercase tracking-[0.4em]">Идораи хобгоҳ</span>
-        </div>
-        <h1 className="text-4xl lg:text-5xl font-black text-slate-900 tracking-tight leading-none">
-          Сокинони хобгоҳ
-        </h1>
-        <p className="text-slate-400 font-bold text-lg">Рӯйхати ҷойгиршудагони фаъол</p>
+      <div>
+        <h1 className="text-[22px] font-bold tracking-tight" style={{ color: "hsl(var(--foreground))" }}>Сокинони хобгоҳ</h1>
+        <p className="text-[13px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>Рӯйхати ҷойгиршудагони фаъол</p>
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
-        {mainStats.map((s, i) => (
-          <motion.div key={s.label} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.1 }}>
-            <PremiumCard className="p-6 h-44 flex flex-col justify-between group hover:shadow-2xl transition-all border-none">
-              <div className="flex justify-between items-start">
-                <div className={cn(
-                  "w-12 h-12 rounded-2xl flex items-center justify-center shadow-lg transition-transform group-hover:scale-110 duration-500",
-                  s.color === "blue" ? "bg-blue-50 text-blue-600 shadow-blue-100" :
-                  s.color === "violet" ? "bg-violet-50 text-violet-600 shadow-violet-100" :
-                  s.color === "emerald" ? "bg-emerald-50 text-emerald-600 shadow-emerald-100" :
-                  "bg-rose-50 text-rose-600 shadow-rose-100"
-                )}>
-                  <s.icon className="h-6 w-6" />
-                </div>
-                <ArrowUpRight className="h-4 w-4 text-slate-200 group-hover:text-slate-400 transition-colors" />
-              </div>
-              <div>
-                <h3 className="text-4xl font-black text-slate-900 leading-none">{s.value}</h3>
-                <div className="mt-2 flex items-center justify-between">
-                  <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{s.label}</span>
-                  <span className="text-[9px] font-bold text-slate-300 uppercase tracking-tighter">{s.sub}</span>
-                </div>
-              </div>
-            </PremiumCard>
-          </motion.div>
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        {mainStats.map((s) => (
+          <div key={s.label} className="flex items-center gap-3 p-4 rounded-2xl" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+            <div className="h-9 w-9 flex items-center justify-center rounded-xl flex-shrink-0" style={{ background: s.bg }}>
+              <s.icon style={{ width: 16, height: 16, color: s.color }} strokeWidth={2} />
+            </div>
+            <div>
+              <p className="text-[20px] font-bold tabular-nums leading-none" style={{ color: "hsl(var(--foreground))" }}>{s.value}</p>
+              <p className="text-[11px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>{s.label}</p>
+            </div>
+          </div>
         ))}
       </div>
 
-      {/* Main Table Card */}
-      <PremiumCard className="p-0 overflow-hidden border-none shadow-2xl">
-        <div className="p-6 border-b bg-white/50 backdrop-blur-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <h3 className="text-xl font-black tracking-tight flex items-center gap-3">
-            <Users className="h-5 w-5 text-primary" />
+      {/* Residents List */}
+      <div className="rounded-2xl overflow-hidden" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+        <div className="px-5 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
+          <h3 className="text-[14px] font-bold flex items-center gap-2" style={{ color: "hsl(var(--foreground))" }}>
+            <Users className="h-4 w-4" style={{ color: "hsl(var(--muted-foreground))" }} />
             Рӯйхати сокинон
-            <Badge className="bg-primary text-white rounded-lg font-black">{residents.length}</Badge>
+            <span className="text-[10.5px] font-semibold px-2 py-0.5 rounded-lg" style={{ background: "hsl(var(--muted))", color: "hsl(var(--muted-foreground))" }}>{residents.length}</span>
           </h3>
-          <div className="flex flex-col sm:flex-row gap-3">
+          <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5" style={{ color: "hsl(var(--muted-foreground))" }} />
               <Input
-                className="pl-9 h-10 w-[220px] rounded-xl border-slate-200"
                 placeholder="Ном, ID, гурӯҳ..."
                 value={search}
                 onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+                className="pl-9 h-9 w-full sm:w-[220px] rounded-xl text-[13px]"
               />
             </div>
             <Select value={dormFilter} onValueChange={(v) => { setDormFilter(v); setPage(1); }}>
-              <SelectTrigger className="h-10 w-[180px] rounded-xl border-slate-200">
+              <SelectTrigger className="h-9 w-full sm:w-[180px] rounded-xl text-[13px]">
                 <SelectValue placeholder="Ҳамаи биноҳо" />
               </SelectTrigger>
               <SelectContent>
@@ -176,58 +156,64 @@ export default function DormitoryResidentsPage() {
         </div>
 
         {isLoading ? (
-          <div className="p-16 text-center text-slate-400 font-bold">Боргузорӣ...</div>
+          <div className="py-16 text-center text-[13px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Боргузорӣ...</div>
         ) : isError ? (
-          <div className="p-16 text-center text-destructive font-bold">{(queryError as any)?.message ?? "Хато рух дод"}</div>
+          <div className="py-16 text-center text-[13px] font-semibold" style={{ color: "hsl(0 72% 44%)" }}>{(queryError as any)?.message ?? "Хато рух дод"}</div>
         ) : pagedRows.length === 0 ? (
-          <div className="p-16 text-center">
-            <Users className="h-12 w-12 text-slate-200 mx-auto mb-4" />
-            <p className="text-slate-400 font-bold">Сокин ёфт нашуд</p>
+          <div className="py-16 flex flex-col items-center gap-3">
+            <Users className="h-8 w-8" style={{ color: "hsl(var(--muted-foreground))" }} />
+            <p className="text-[13px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Сокин ёфт нашуд</p>
           </div>
         ) : (
-          <div className="divide-y divide-slate-100">
+          <div className="divide-y" style={{ borderColor: "hsl(var(--border))" }}>
             {pagedRows.map((r: any) => (
-              <div key={r.id} className="flex items-center justify-between px-6 py-4 hover:bg-slate-50/50 transition-colors group">
-                <div className="flex items-center gap-4">
-                  <Avatar className="h-10 w-10 border-2 border-white shadow-sm">
-                    <AvatarFallback className="bg-primary/10 text-primary font-black text-xs">
-                      {initials(r.student?.profile?.first_name, r.student?.profile?.last_name)}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div>
-                    <p className="font-bold text-slate-900 text-sm">
-                      {r.student?.profile?.last_name} {r.student?.profile?.first_name}
-                    </p>
-                    <p className="text-[11px] font-black text-slate-400 font-mono">{r.student?.student_id_number}</p>
-                  </div>
+              <div
+                key={r.id}
+                onClick={() => navigate(`/shared/students/${r.student_id}`)}
+                className="group flex items-center gap-3.5 px-5 py-3.5 transition-colors cursor-pointer flex-wrap"
+                onMouseEnter={(e) => { e.currentTarget.style.background = "hsl(var(--accent)/0.4)"; }}
+                onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
+              >
+                <Avatar className="h-9 w-9 flex-shrink-0">
+                  <AvatarFallback className="text-[11px] font-bold" style={{ background: "hsl(258 83% 58% / 0.12)", color: "hsl(258 76% 50%)" }}>
+                    {initials(r.student?.profile?.first_name, r.student?.profile?.last_name)}
+                  </AvatarFallback>
+                </Avatar>
+                <div className="min-w-[140px]">
+                  <p className="text-[13px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>
+                    {r.student?.profile?.last_name} {r.student?.profile?.first_name}
+                  </p>
+                  <p className="text-[10.5px] font-semibold tracking-wide" style={{ color: "hsl(var(--muted-foreground))" }}>{r.student?.student_id_number ?? "—"}</p>
                 </div>
 
-                <div className="hidden sm:flex items-center gap-1 px-3 py-1 bg-slate-100 rounded-lg">
-                  <span className="text-xs font-bold text-slate-600">{r.student?.group?.name || "—"}</span>
+                <div className="hidden sm:flex items-center px-2.5 py-1 rounded-lg" style={{ background: "hsl(var(--muted))" }}>
+                  <span className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>{r.student?.group?.name || "—"}</span>
                 </div>
 
-                <div className="flex items-center gap-1.5 text-xs font-bold text-slate-500">
-                  <MapPin className="h-3.5 w-3.5 text-slate-400" />
+                <div className="hidden md:flex items-center gap-1.5 text-[12px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>
+                  <MapPin className="h-3.5 w-3.5" style={{ color: "hsl(var(--muted-foreground))" }} />
                   <span>{r.bed?.room?.dormitory?.name}</span>
-                  <span className="text-slate-300">·</span>
+                  <span>·</span>
                   <span>Ҳ.{r.bed?.room?.room_number} К.{r.bed?.bed_number}</span>
                 </div>
 
-                <div className="hidden md:block text-xs text-slate-400 font-bold">
+                <div className="hidden lg:block text-[12px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>
                   {r.start_date ? format(new Date(r.start_date), "dd.MM.yyyy") : "—"}
                 </div>
 
-                <div className="flex items-center gap-3">
-                  <Badge className="bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold rounded-lg text-[10px]">
+                <div className="flex items-center gap-3 ml-auto">
+                  <Badge className="font-semibold rounded-lg text-[10px] border-0" style={{ background: "hsl(160 70% 36% / 0.12)", color: "hsl(160 68% 30%)" }}>
                     Фаъол
                   </Badge>
                   {canEvict && (
                     <Button
                       size="sm"
                       variant="outline"
-                      className="rounded-xl gap-1 font-bold text-destructive hover:text-destructive border-destructive/20 hover:bg-destructive/5"
+                      className="rounded-xl gap-1 font-bold text-[12px] h-8"
+                      style={{ color: "hsl(0 72% 44%)", borderColor: "hsl(0 78% 52% / 0.25)" }}
                       disabled={evictResident.isPending}
-                      onClick={async () => {
+                      onClick={async (e) => {
+                        e.stopPropagation();
                         const ok = await confirmDialog({
                           title: "Кӯчонидани сокин",
                           description: `${r.student?.profile?.last_name} ${r.student?.profile?.first_name} — ин амал баргашта намешавад.`,
@@ -239,6 +225,9 @@ export default function DormitoryResidentsPage() {
                       Кӯчонидан
                     </Button>
                   )}
+                  <div className="hidden xl:inline-flex items-center gap-1 text-[12px] font-semibold" style={{ color: "hsl(var(--primary))" }}>
+                    Дидан <ArrowRight className="h-3 w-3" />
+                  </div>
                 </div>
               </div>
             ))}
@@ -246,19 +235,19 @@ export default function DormitoryResidentsPage() {
         )}
 
         {totalPages > 1 && (
-          <div className="px-6 py-4 border-t border-slate-100 flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-400">{filtered.length} сокин · Саҳифа {page} / {totalPages}</span>
+          <div className="px-5 py-3.5 flex items-center justify-between" style={{ borderTop: "1px solid hsl(var(--border))" }}>
+            <span className="text-[12px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>{filtered.length} сокин · Саҳифа {page} / {totalPages}</span>
             <div className="flex gap-2">
-              <Button size="sm" variant="outline" className="rounded-xl w-8 h-8 p-0 font-bold" disabled={page === 1} onClick={() => setPage(p => Math.max(1, p - 1))}>
+              <Button size="sm" variant="outline" className="rounded-xl w-8 h-8 p-0" disabled={page === 1} onClick={() => setPage(p => Math.max(1, p - 1))}>
                 <ChevronLeft className="h-4 w-4" />
               </Button>
-              <Button size="sm" variant="outline" className="rounded-xl w-8 h-8 p-0 font-bold" disabled={page >= totalPages} onClick={() => setPage(p => Math.min(totalPages, p + 1))}>
+              <Button size="sm" variant="outline" className="rounded-xl w-8 h-8 p-0" disabled={page >= totalPages} onClick={() => setPage(p => Math.min(totalPages, p + 1))}>
                 <ChevronRight className="h-4 w-4" />
               </Button>
             </div>
           </div>
         )}
-      </PremiumCard>
+      </div>
     </div>
   );
 }

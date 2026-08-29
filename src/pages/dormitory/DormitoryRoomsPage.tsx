@@ -2,9 +2,9 @@ import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import {
-  DoorOpen, BedDouble, Building2, UserCheck, Zap, Plus,
+  DoorOpen, BedDouble, UserCheck, Zap, Plus,
   Search, Pencil, Trash2, ChevronLeft, ChevronRight, Loader2,
-  X, Check, ArrowUpRight,
+  X, Check,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,35 +14,35 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useAuth } from "@/contexts/AuthContext";
 import { confirmDialog } from "@/lib/confirmDialog";
 import { toast } from "sonner";
-import { cn } from "@/lib/utils";
-import { PremiumCard } from "@/components/ui/PremiumCard";
-import { motion } from "framer-motion";
 
 /* ── Bed status config ──────────────────────────────────────── */
 const BED_STATUS: Record<string, { label: string; bg: string; text: string; dot: string }> = {
-  free:        { label: "Холӣ",   bg: "bg-emerald-50",  text: "text-emerald-700", dot: "bg-emerald-400" },
-  occupied:    { label: "Банд",   bg: "bg-rose-50",     text: "text-rose-700",    dot: "bg-rose-400"    },
-  reserved:    { label: "Захира", bg: "bg-amber-50",    text: "text-amber-700",   dot: "bg-amber-400"   },
-  maintenance: { label: "Таъмир", bg: "bg-gray-100",    text: "text-gray-600",    dot: "bg-gray-400"    },
+  free:        { label: "Холӣ",   bg: "hsl(160 70% 36% / 0.12)", text: "hsl(160 68% 30%)", dot: "hsl(160 84% 39%)" },
+  occupied:    { label: "Банд",   bg: "hsl(217 91% 60% / 0.12)", text: "hsl(217 80% 48%)", dot: "hsl(217 80% 48%)" },
+  reserved:    { label: "Захира", bg: "hsl(258 83% 58% / 0.12)", text: "hsl(258 76% 50%)", dot: "hsl(258 76% 50%)" },
+  maintenance: { label: "Таъмир", bg: "hsl(38 92% 50% / 0.12)",  text: "hsl(38 84% 38%)",  dot: "hsl(38 92% 50%)" },
 };
 
 function BedDot({ status }: { status: string }) {
   const cfg = BED_STATUS[status] ?? BED_STATUS.free;
   return (
-    <span title={cfg.label} className={cn("inline-block w-5 h-5 rounded-md border-2 border-white shadow-sm", cfg.dot)} />
+    <span
+      title={cfg.label}
+      className="inline-block w-5 h-5 rounded-md"
+      style={{ background: cfg.dot, border: "2px solid hsl(var(--card))", boxShadow: "0 1px 2px hsl(var(--foreground) / 0.1)" }}
+    />
   );
 }
 
 function StatusPill({ status }: { status: string }) {
   const cfg = BED_STATUS[status] ?? BED_STATUS.free;
   return (
-    <span className={cn("inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold", cfg.bg, cfg.text)}>
-      <span className={cn("w-1.5 h-1.5 rounded-full", cfg.dot)} />
+    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold" style={{ background: cfg.bg, color: cfg.text }}>
+      <span className="w-1.5 h-1.5 rounded-full" style={{ background: cfg.dot }} />
       {cfg.label}
     </span>
   );
 }
-
 
 export default function DormitoryRoomsPage() {
   const { hasAnyRole } = useAuth();
@@ -101,6 +101,13 @@ export default function DormitoryRoomsPage() {
     freeBeds:     rooms.reduce((a, r) => a + (r.dorm_beds?.filter((b: any) => b.status === "free").length || 0), 0),
     occupiedBeds: rooms.reduce((a, r) => a + (r.dorm_beds?.filter((b: any) => b.status === "occupied").length || 0), 0),
   };
+
+  const mainStats = [
+    { label: "Ҳуҷраҳо",   value: stats.totalRooms,   icon: DoorOpen,   color: "hsl(258 76% 50%)", bg: "hsl(258 83% 58% / 0.12)" },
+    { label: "Ҷойҳо",     value: stats.totalBeds,    icon: BedDouble,  color: "hsl(217 80% 48%)", bg: "hsl(217 91% 60% / 0.12)" },
+    { label: "Холӣ",      value: stats.freeBeds,     icon: BedDouble,  color: "hsl(160 68% 30%)", bg: "hsl(160 70% 36% / 0.12)" },
+    { label: "Ишғолшуда", value: stats.occupiedBeds, icon: UserCheck,  color: "hsl(0 72% 44%)",   bg: "hsl(0 78% 52% / 0.1)" },
+  ];
 
   /* ── Filter ──────────────────────────────────────────────── */
   const filtered = useMemo(() => {
@@ -218,82 +225,71 @@ export default function DormitoryRoomsPage() {
 
   /* ── UI ──────────────────────────────────────────────────── */
   return (
-    <div className="space-y-10 pb-20 animate-in fade-in duration-700">
+    <div className="space-y-5 w-full pb-6">
 
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-8">
-        <div className="space-y-3">
-          <div className="flex items-center gap-3">
-            <div className="h-1 w-10 bg-primary rounded-full" />
-            <span className="text-[10px] font-black text-primary uppercase tracking-[0.4em]">Идораи хобгоҳ</span>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <div className="inline-flex items-center gap-1.5 mb-1.5">
+            <div className="h-1 w-6 rounded-full" style={{ background: "hsl(258 76% 50%)" }} />
+            <span className="text-[10px] font-bold uppercase tracking-[0.25em]" style={{ color: "hsl(258 76% 50%)" }}>Идораи хобгоҳ</span>
           </div>
-          <h1 className="text-4xl lg:text-5xl font-black text-slate-900 tracking-tight leading-none">
-            Ҳуҷраҳои хобгоҳ
-          </h1>
-          <p className="text-slate-400 font-bold text-lg">Идоракунии ҳуҷраҳо ва ҷойҳо</p>
+          <h1 className="text-[22px] font-bold tracking-tight" style={{ color: "hsl(var(--foreground))" }}>Ҳуҷраҳои хобгоҳ</h1>
+          <p className="text-[13px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>Идоракунии ҳуҷраҳо ва ҷойҳо</p>
         </div>
         {canManage && (
-          <div className="flex gap-3 flex-wrap">
+          <div className="flex gap-2 flex-wrap">
             {hasIncomplete && (
-              <Button variant="outline" className="h-12 px-6 rounded-2xl gap-2 font-bold text-amber-600 border-amber-200 hover:bg-amber-50" onClick={() => autoFillAllBeds.mutate()} disabled={autoFillAllBeds.isPending}>
-                {autoFillAllBeds.isPending ? <Loader2 className="h-5 w-5 animate-spin" /> : <Zap className="h-5 w-5" />}
+              <Button
+                variant="outline"
+                className="h-9 px-4 rounded-xl gap-1.5 font-semibold text-[12.5px]"
+                style={{ color: "hsl(38 84% 38%)", borderColor: "hsl(38 92% 50% / 0.3)" }}
+                onClick={() => autoFillAllBeds.mutate()}
+                disabled={autoFillAllBeds.isPending}
+              >
+                {autoFillAllBeds.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Zap className="h-4 w-4" />}
                 Катҳоро пур кун
               </Button>
             )}
-            <Button className="h-12 px-8 rounded-2xl premium-shadow font-black gap-2" onClick={() => { setRoomEditing(null); setRoomForm({ dormitory_id: "", room_number: "", floor: "", capacity: "2", notes: "" }); setRoomDialogOpen(true); }}>
-              <Plus className="h-5 w-5" /> ҲУҶРАИ НАВ
+            <Button
+              className="h-9 px-4 rounded-xl gap-1.5 font-semibold text-[12.5px] text-white"
+              style={{ background: "hsl(258 76% 50%)" }}
+              onClick={() => { setRoomEditing(null); setRoomForm({ dormitory_id: "", room_number: "", floor: "", capacity: "2", notes: "" }); setRoomDialogOpen(true); }}
+            >
+              <Plus className="h-4 w-4" /> Ҳуҷраи нав
             </Button>
           </div>
         )}
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
-        {[
-          { label: "ҲУҶРАҲО", value: stats.totalRooms, icon: DoorOpen, color: "blue", sub: "Ҳамагӣ" },
-          { label: "ҶОЙҲО", value: stats.totalBeds, icon: BedDouble, color: "violet", sub: "Умумӣ" },
-          { label: "ХОЛӢ", value: stats.freeBeds, icon: BedDouble, color: "emerald", sub: "Озод" },
-          { label: "ИШҒОЛШУДА", value: stats.occupiedBeds, icon: UserCheck, color: "rose", sub: "Банд" },
-        ].map((s, i) => (
-          <motion.div key={s.label} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.1 }}>
-            <PremiumCard className="p-6 h-44 flex flex-col justify-between group hover:shadow-2xl transition-all border-none">
-              <div className="flex justify-between items-start">
-                <div className={cn(
-                  "w-12 h-12 rounded-2xl flex items-center justify-center shadow-lg transition-transform group-hover:scale-110 duration-500",
-                  s.color === "blue" ? "bg-blue-50 text-blue-600 shadow-blue-100" :
-                  s.color === "violet" ? "bg-violet-50 text-violet-600 shadow-violet-100" :
-                  s.color === "emerald" ? "bg-emerald-50 text-emerald-600 shadow-emerald-100" :
-                  "bg-rose-50 text-rose-600 shadow-rose-100"
-                )}>
-                  <s.icon className="h-6 w-6" />
-                </div>
-                <ArrowUpRight className="h-4 w-4 text-slate-200 group-hover:text-slate-400 transition-colors" />
-              </div>
-              <div>
-                <h3 className="text-4xl font-black text-slate-900 leading-none">{s.value}</h3>
-                <div className="mt-2 flex items-center justify-between">
-                  <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{s.label}</span>
-                  <span className="text-[9px] font-bold text-slate-300 uppercase tracking-tighter">{s.sub}</span>
-                </div>
-              </div>
-            </PremiumCard>
-          </motion.div>
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        {mainStats.map((s) => (
+          <div key={s.label} className="flex items-center gap-3 p-4 rounded-2xl" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+            <div className="h-9 w-9 flex items-center justify-center rounded-xl flex-shrink-0" style={{ background: s.bg }}>
+              <s.icon style={{ width: 16, height: 16, color: s.color }} strokeWidth={2} />
+            </div>
+            <div>
+              <p className="text-[20px] font-bold tabular-nums leading-none" style={{ color: "hsl(var(--foreground))" }}>{s.value}</p>
+              <p className="text-[11px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>{s.label}</p>
+            </div>
+          </div>
         ))}
       </div>
 
       {/* Filters */}
-      <div className="flex flex-col sm:flex-row gap-3">
+      <div className="flex flex-col sm:flex-row gap-2">
         <div className="relative flex-1 max-w-xs">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5" style={{ color: "hsl(var(--muted-foreground))" }} />
           <Input
-            className="pl-9 h-10 rounded-xl border-slate-200"
+            className="pl-9 h-9 rounded-xl text-[13px]"
             placeholder="Ҷустуҷӯи ҳуҷра..."
             value={search}
             onChange={(e) => { setSearch(e.target.value); setPage(1); }}
           />
         </div>
         <Select value={dormFilter} onValueChange={(v) => { setDormFilter(v); setPage(1); }}>
-          <SelectTrigger className="h-10 w-full sm:w-56 rounded-xl border-slate-200">
+          <SelectTrigger className="h-9 w-full sm:w-56 rounded-xl text-[13px]">
             <SelectValue placeholder="Ҳамаи хобгоҳҳо" />
           </SelectTrigger>
           <SelectContent>
@@ -309,24 +305,28 @@ export default function DormitoryRoomsPage() {
       {isLoading ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
           {Array.from({ length: 8 }).map((_, i) => (
-            <div key={i} className="bg-white rounded-2xl border border-slate-100 p-5 animate-pulse shadow-sm">
-              <div className="h-4 bg-slate-100 rounded w-1/2 mb-3" />
-              <div className="h-3 bg-slate-100 rounded w-3/4 mb-4" />
-              <div className="flex gap-2 mb-4">{Array.from({ length: 2 }).map((_, j) => <div key={j} className="w-6 h-6 bg-slate-100 rounded-md" />)}</div>
-              <div className="h-2 bg-slate-100 rounded w-full" />
+            <div key={i} className="rounded-2xl p-5 animate-pulse" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+              <div className="h-4 rounded w-1/2 mb-3" style={{ background: "hsl(var(--muted))" }} />
+              <div className="h-3 rounded w-3/4 mb-4" style={{ background: "hsl(var(--muted))" }} />
+              <div className="flex gap-2 mb-4">{Array.from({ length: 2 }).map((_, j) => <div key={j} className="w-6 h-6 rounded-md" style={{ background: "hsl(var(--muted))" }} />)}</div>
+              <div className="h-2 rounded w-full" style={{ background: "hsl(var(--muted))" }} />
             </div>
           ))}
         </div>
       ) : pagedRows.length === 0 ? (
-        <PremiumCard className="p-16 text-center border-none shadow-xl">
-          <DoorOpen className="h-12 w-12 text-slate-200 mx-auto mb-4" />
-          <p className="font-bold text-slate-400">Ҳуҷра ёфт нашуд</p>
+        <div className="rounded-2xl py-16 text-center" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+          <DoorOpen className="h-9 w-9 mx-auto mb-3" style={{ color: "hsl(var(--muted-foreground))" }} />
+          <p className="text-[13px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Ҳуҷра ёфт нашуд</p>
           {canManage && (
-            <Button className="mt-6 rounded-2xl font-bold gap-2" onClick={() => { setRoomEditing(null); setRoomForm({ dormitory_id: "", room_number: "", floor: "", capacity: "2", notes: "" }); setRoomDialogOpen(true); }}>
+            <Button
+              className="mt-5 rounded-xl gap-1.5 font-semibold text-[12.5px] text-white"
+              style={{ background: "hsl(258 76% 50%)" }}
+              onClick={() => { setRoomEditing(null); setRoomForm({ dormitory_id: "", room_number: "", floor: "", capacity: "2", notes: "" }); setRoomDialogOpen(true); }}
+            >
               <Plus className="h-4 w-4" /> Ҳуҷраи нав илова кун
             </Button>
           )}
-        </PremiumCard>
+        </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
           {pagedRows.map((r: any) => {
@@ -336,28 +336,44 @@ export default function DormitoryRoomsPage() {
             const occupied = beds.filter((b: any) => b.status === "occupied").length;
             const pct      = total > 0 ? Math.round((occupied / total) * 100) : 0;
             const isFullyOccupied = total > 0 && free === 0;
+            const barColor = pct > 90 ? "hsl(0 84% 60%)" : pct > 70 ? "hsl(38 92% 50%)" : "hsl(160 84% 39%)";
 
             return (
-              <div key={r.id} className="bg-white rounded-2xl border border-slate-100 shadow-sm hover:shadow-xl transition-all group flex flex-col">
-                <div className="px-5 pt-5 pb-3 border-b border-slate-50">
+              <div key={r.id} className="rounded-2xl flex flex-col transition-shadow hover:shadow-md" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+                <div className="px-5 pt-5 pb-3" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-2.5">
-                      <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold text-sm flex-shrink-0", isFullyOccupied ? "bg-rose-500" : "bg-primary")}>
+                      <div
+                        className="w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold text-sm flex-shrink-0"
+                        style={{ background: isFullyOccupied ? "hsl(0 72% 44%)" : "hsl(258 76% 50%)" }}
+                      >
                         {r.room_number}
                       </div>
                       <div>
-                        <p className="text-[11px] text-slate-400 font-bold">{r.dormitories?.name ?? "—"}</p>
+                        <p className="text-[11px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>{r.dormitories?.name ?? "—"}</p>
                         <div className="flex items-center gap-1.5 mt-0.5">
                           {r.floor != null && (
-                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 font-bold">{r.floor}-қ.</span>
+                            <span className="text-[10px] px-1.5 py-0.5 rounded font-semibold" style={{ background: "hsl(var(--muted))", color: "hsl(var(--muted-foreground))" }}>{r.floor}-қ.</span>
                           )}
-                          <span className={cn("text-[10px] px-1.5 py-0.5 rounded font-bold", r.capacity === 2 ? "bg-blue-50 text-blue-600" : "bg-violet-50 text-violet-600")}>
+                          <span
+                            className="text-[10px] px-1.5 py-0.5 rounded font-semibold"
+                            style={r.capacity === 2
+                              ? { background: "hsl(217 91% 60% / 0.12)", color: "hsl(217 80% 48%)" }
+                              : { background: "hsl(258 83% 58% / 0.12)", color: "hsl(258 76% 50%)" }}
+                          >
                             {r.capacity}-нафара
                           </span>
                         </div>
                       </div>
                     </div>
-                    <span className={cn("text-[11px] font-black px-2 py-0.5 rounded-full flex-shrink-0", isFullyOccupied ? "bg-rose-50 text-rose-600" : free > 0 ? "bg-emerald-50 text-emerald-600" : "bg-slate-100 text-slate-500")}>
+                    <span
+                      className="text-[11px] font-bold px-2 py-0.5 rounded-full flex-shrink-0"
+                      style={isFullyOccupied
+                        ? { background: "hsl(0 78% 52% / 0.1)", color: "hsl(0 72% 44%)" }
+                        : free > 0
+                          ? { background: "hsl(160 70% 36% / 0.12)", color: "hsl(160 68% 30%)" }
+                          : { background: "hsl(var(--muted))", color: "hsl(var(--muted-foreground))" }}
+                    >
                       {occupied}/{total}
                     </span>
                   </div>
@@ -366,38 +382,44 @@ export default function DormitoryRoomsPage() {
                 <div className="px-5 py-4 flex-1">
                   {total === 0 ? (
                     <div className="flex items-center gap-2 py-2">
-                      <div className="flex-1 h-px bg-slate-100" />
-                      <span className="text-[10px] text-slate-300 font-bold">Кат илова нашудааст</span>
-                      <div className="flex-1 h-px bg-slate-100" />
+                      <div className="flex-1 h-px" style={{ background: "hsl(var(--border))" }} />
+                      <span className="text-[10px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Кат илова нашудааст</span>
+                      <div className="flex-1 h-px" style={{ background: "hsl(var(--border))" }} />
                     </div>
                   ) : (
                     <div className="space-y-2">
                       <div className="flex gap-1.5 flex-wrap">
                         {beds.map((b: any) => <BedDot key={b.id} status={b.status} />)}
                       </div>
-                      <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                        <div className={cn("h-full rounded-full transition-all", pct === 100 ? "bg-rose-400" : pct > 60 ? "bg-amber-400" : "bg-emerald-400")} style={{ width: `${pct}%` }} />
+                      <div className="h-1.5 rounded-full overflow-hidden" style={{ background: "hsl(var(--muted))" }}>
+                        <div className="h-full rounded-full transition-all" style={{ width: `${pct}%`, background: barColor }} />
                       </div>
-                      <p className="text-[10px] text-slate-400 font-bold">{free} холӣ · {occupied} банд · {pct}% ишғол</p>
+                      <p className="text-[10px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>{free} холӣ · {occupied} банд · {pct}% ишғол</p>
                     </div>
                   )}
-                  {r.notes && <p className="mt-2 text-[10px] text-slate-400 italic line-clamp-1">{r.notes}</p>}
+                  {r.notes && <p className="mt-2 text-[10px] italic line-clamp-1" style={{ color: "hsl(var(--muted-foreground))" }}>{r.notes}</p>}
                 </div>
 
                 {canManage && (
-                  <div className="px-5 pb-4 flex gap-2 border-t border-slate-50 pt-3">
-                    <Button size="sm" variant="outline" className="flex-1 h-8 text-xs rounded-xl font-bold" onClick={() => { setBedRoom(r); setBedDialogOpen(true); setEditingBed(null); setBedNumber(""); setBedStatus("free"); }}>
+                  <div className="px-5 pb-4 flex gap-2 pt-3" style={{ borderTop: "1px solid hsl(var(--border))" }}>
+                    <Button size="sm" variant="outline" className="flex-1 h-8 text-[11.5px] rounded-xl font-semibold" onClick={() => { setBedRoom(r); setBedDialogOpen(true); setEditingBed(null); setBedNumber(""); setBedStatus("free"); }}>
                       <BedDouble className="h-3.5 w-3.5 mr-1" /> Катҳо
                     </Button>
                     <Button size="sm" variant="outline" className="h-8 w-8 p-0 rounded-xl" onClick={() => { setRoomEditing(r); setRoomForm({ dormitory_id: r.dormitory_id, room_number: String(r.room_number ?? ""), floor: r.floor == null ? "" : String(r.floor), capacity: String(r.capacity ?? 2), notes: r.notes ?? "" }); setRoomDialogOpen(true); }}>
                       <Pencil className="h-3.5 w-3.5" />
                     </Button>
-                    <Button size="sm" variant="outline" className="h-8 w-8 p-0 rounded-xl text-destructive hover:text-destructive hover:bg-destructive/5 hover:border-destructive/20" disabled={deleteRoom.isPending}
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="h-8 w-8 p-0 rounded-xl"
+                      style={{ color: "hsl(0 72% 44%)", borderColor: "hsl(0 78% 52% / 0.25)" }}
+                      disabled={deleteRoom.isPending}
                       onClick={async () => {
                         const occupiedBed = r.dorm_beds?.some((b: any) => b.status === "occupied");
                         if (occupiedBed) { toast.error("Ҳуҷрае, ки сокин дорад, нест карда намешавад"); return; }
                         if (await confirmDialog("Ин ҳуҷра нест карда шавад?")) deleteRoom.mutate(r.id);
-                      }}>
+                      }}
+                    >
                       <Trash2 className="h-3.5 w-3.5" />
                     </Button>
                   </div>
@@ -411,12 +433,12 @@ export default function DormitoryRoomsPage() {
       {/* Pagination */}
       {totalPages > 1 && (
         <div className="flex items-center justify-between">
-          <p className="text-xs font-bold text-slate-400">{filtered.length} та ҳуҷра · Саҳифа {page} / {totalPages}</p>
+          <p className="text-[12px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>{filtered.length} та ҳуҷра · Саҳифа {page} / {totalPages}</p>
           <div className="flex gap-2">
-            <Button size="sm" variant="outline" className="rounded-xl font-bold w-8 h-8 p-0" disabled={page === 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
+            <Button size="sm" variant="outline" className="rounded-xl w-8 h-8 p-0" disabled={page === 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
               <ChevronLeft className="h-4 w-4" />
             </Button>
-            <Button size="sm" variant="outline" className="rounded-xl font-bold w-8 h-8 p-0" disabled={page >= totalPages} onClick={() => setPage((p) => Math.min(totalPages, p + 1))}>
+            <Button size="sm" variant="outline" className="rounded-xl w-8 h-8 p-0" disabled={page >= totalPages} onClick={() => setPage((p) => Math.min(totalPages, p + 1))}>
               <ChevronRight className="h-4 w-4" />
             </Button>
           </div>
@@ -431,7 +453,7 @@ export default function DormitoryRoomsPage() {
           </DialogHeader>
           <div className="space-y-4 pt-1">
             <div>
-              <Label className="text-xs text-slate-500 font-bold">Хобгоҳ *</Label>
+              <Label className="text-[12px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Хобгоҳ *</Label>
               <Select value={roomForm.dormitory_id} onValueChange={(v) => setRoomForm((p) => ({ ...p, dormitory_id: v }))}>
                 <SelectTrigger className="mt-1 rounded-lg"><SelectValue placeholder="Хобгоҳро интихоб кунед" /></SelectTrigger>
                 <SelectContent>
@@ -441,15 +463,15 @@ export default function DormitoryRoomsPage() {
             </div>
             <div className="grid grid-cols-3 gap-3">
               <div>
-                <Label className="text-xs text-slate-500 font-bold">Рақам *</Label>
+                <Label className="text-[12px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Рақам *</Label>
                 <Input className="mt-1 h-9 rounded-lg" value={roomForm.room_number} onChange={(e) => setRoomForm((p) => ({ ...p, room_number: e.target.value }))} placeholder="101" />
               </div>
               <div>
-                <Label className="text-xs text-slate-500 font-bold">Қават</Label>
+                <Label className="text-[12px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Қават</Label>
                 <Input className="mt-1 h-9 rounded-lg" type="number" min={1} value={roomForm.floor} onChange={(e) => setRoomForm((p) => ({ ...p, floor: e.target.value }))} placeholder="1" />
               </div>
               <div>
-                <Label className="text-xs text-slate-500 font-bold">Иқтидор *</Label>
+                <Label className="text-[12px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Иқтидор *</Label>
                 <Select value={roomForm.capacity} onValueChange={(v) => setRoomForm((p) => ({ ...p, capacity: v }))}>
                   <SelectTrigger className="mt-1 h-9 rounded-lg"><SelectValue /></SelectTrigger>
                   <SelectContent>
@@ -460,13 +482,13 @@ export default function DormitoryRoomsPage() {
               </div>
             </div>
             <div>
-              <Label className="text-xs text-slate-500 font-bold">Изоҳ</Label>
+              <Label className="text-[12px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Изоҳ</Label>
               <Input className="mt-1 h-9 rounded-lg" value={roomForm.notes} onChange={(e) => setRoomForm((p) => ({ ...p, notes: e.target.value }))} placeholder="Иловагӣ..." />
             </div>
           </div>
           <DialogFooter className="gap-2">
             <Button variant="outline" className="rounded-lg" onClick={() => setRoomDialogOpen(false)}>Бекор</Button>
-            <Button className="rounded-lg bg-primary hover:bg-primary/90" onClick={() => roomEditing ? updateRoom.mutate() : createRoom.mutate()} disabled={createRoom.isPending || updateRoom.isPending}>
+            <Button className="rounded-lg text-white" style={{ background: "hsl(258 76% 50%)" }} onClick={() => roomEditing ? updateRoom.mutate() : createRoom.mutate()} disabled={createRoom.isPending || updateRoom.isPending}>
               {(createRoom.isPending || updateRoom.isPending) ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4 mr-1" />}
               Сабт
             </Button>
@@ -480,7 +502,7 @@ export default function DormitoryRoomsPage() {
           <DialogHeader>
             <DialogTitle>
               <span className="flex items-center gap-2">
-                <BedDouble className="h-5 w-5 text-[#1e3a8a]" />
+                <BedDouble className="h-5 w-5" style={{ color: "hsl(258 76% 50%)" }} />
                 Ҳуҷра №{bedRoom?.room_number} — катҳо
               </span>
             </DialogTitle>
@@ -493,9 +515,15 @@ export default function DormitoryRoomsPage() {
                 const cfg = BED_STATUS[b.status] ?? BED_STATUS.free;
                 const isEditing = editingBed?.id === b.id;
                 return (
-                  <div key={b.id} className={cn("flex items-center justify-between p-3 rounded-xl border-2 transition-all", isEditing ? "border-[#1e3a8a] bg-blue-50" : "border-gray-100 bg-gray-50 hover:border-gray-200")}>
+                  <div
+                    key={b.id}
+                    className="flex items-center justify-between p-3 rounded-xl transition-colors"
+                    style={isEditing
+                      ? { border: "2px solid hsl(258 76% 50%)", background: "hsl(258 83% 58% / 0.08)" }
+                      : { border: "2px solid hsl(var(--border))", background: "hsl(var(--muted) / 0.5)" }}
+                  >
                     <div className="flex items-center gap-2">
-                      <span className={cn("w-7 h-7 rounded-lg flex items-center justify-center text-white text-xs font-bold", cfg.dot)}>
+                      <span className="w-7 h-7 rounded-lg flex items-center justify-center text-white text-xs font-bold" style={{ background: cfg.dot }}>
                         {b.bed_number}
                       </span>
                       <StatusPill status={b.status} />
@@ -504,7 +532,8 @@ export default function DormitoryRoomsPage() {
                       <div className="flex gap-1">
                         <button
                           onClick={() => { setEditingBed(b); setBedNumber(b.bed_number); setBedStatus(b.status); }}
-                          className="w-6 h-6 rounded-md hover:bg-white flex items-center justify-center text-gray-400 hover:text-gray-600 transition-colors"
+                          className="w-6 h-6 rounded-md flex items-center justify-center transition-opacity hover:opacity-70"
+                          style={{ color: "hsl(var(--muted-foreground))" }}
                         >
                           <Pencil className="h-3 w-3" />
                         </button>
@@ -514,7 +543,8 @@ export default function DormitoryRoomsPage() {
                             if (b.status === "occupied") { toast.error("Кати банд буданро нест кардан мумкин нест"); return; }
                             if (await confirmDialog("Ин кат нест карда шавад?")) deleteBed.mutate(b);
                           }}
-                          className="w-6 h-6 rounded-md hover:bg-rose-50 flex items-center justify-center text-gray-300 hover:text-rose-500 transition-colors"
+                          className="w-6 h-6 rounded-md flex items-center justify-center transition-opacity hover:opacity-70"
+                          style={{ color: "hsl(0 72% 44%)" }}
                         >
                           <X className="h-3 w-3" />
                         </button>
@@ -528,14 +558,14 @@ export default function DormitoryRoomsPage() {
 
           {dialogBeds.length === 0 && (
             <div className="py-8 text-center">
-              <BedDouble className="h-10 w-10 text-gray-200 mx-auto mb-2" />
-              <p className="text-sm text-gray-400">Кате илова нашудааст</p>
+              <BedDouble className="h-9 w-9 mx-auto mb-2" style={{ color: "hsl(var(--muted-foreground))" }} />
+              <p className="text-[13px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Кате илова нашудааст</p>
             </div>
           )}
 
           {/* Add/edit form */}
           {canManage && (
-            <div className="flex gap-2 pt-2 border-t border-gray-100">
+            <div className="flex gap-2 pt-3" style={{ borderTop: "1px solid hsl(var(--border))" }}>
               <div className="flex-1">
                 <Input
                   className="h-9 rounded-lg text-sm"
@@ -553,7 +583,7 @@ export default function DormitoryRoomsPage() {
                   <SelectItem value="maintenance">Таъмир</SelectItem>
                 </SelectContent>
               </Select>
-              <Button className="h-9 px-3 rounded-lg bg-primary hover:bg-primary/90" onClick={() => saveBed.mutate()} disabled={saveBed.isPending || !bedNumber.trim()}>
+              <Button className="h-9 px-3 rounded-lg text-white" style={{ background: "hsl(258 76% 50%)" }} onClick={() => saveBed.mutate()} disabled={saveBed.isPending || !bedNumber.trim()}>
                 {saveBed.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : editingBed ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
               </Button>
               {editingBed && (

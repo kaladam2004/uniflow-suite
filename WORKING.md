@@ -12,9 +12,9 @@
 - **Rector** — 40+ файл: Dashboard, Performance (7 pillar), Contracts, Orders, Staff, Faculties/Departments/Groups (+detail), Curriculum, Announcements, Complaints, Document Center, Dormitory, Auditoriums, Library, Transcript, Communications, Strategic Reports, Rating Monitoring, Governance/Authority Delegations.
 - **Super Admin** — Dashboard + Journal мустақил, боқимонда тавассути composition аз Admin/Rector истифода мешавад (33 роут).
 - **Admin Document Operations Center** — ApprovalInboxPage-и кӯҳна бо системаи нав (list + viewer, 5 намуди ҳуҷҷат, RLS-и санҷидашуда) иваз шуд.
-- **Dean, Vice-Dean, Head of Department, Curator, Parent** — пурра сохта, real supabase CRUD, ва аз рӯи стандарти дизайни ягона (hsl-токенҳо, dark mode); Dean инчунин Curators, Attendance ва AI Assistant дорад.
+- **Dean, Vice-Dean, Head of Department, Curator, Parent, Dormitory** — пурра сохта, real supabase CRUD, ва аз рӯи стандарти дизайни ягона (hsl-токенҳо, dark mode); Dean инчунин Curators, Attendance ва AI Assistant дорад.
 - **Teacher, Student** — Quiz Builder, Badges, homework, ratings, Profile 360 (Hero/ActivityFeed/AIInsightCard/PrintView + PDF export).
-- **Exam-manager, Dormitory, Academic-council, Librarian, Test-center** — real data-driven, вале ҳанӯз design-и кӯҳна доранд (навбати ояндаи азнавсозии UI/UX).
+- **Exam-manager, Academic-council, Librarian, Test-center** — real data-driven, вале ҳанӯз design-и кӯҳна доранд (навбати ояндаи азнавсозии UI/UX).
 
 ## 🟡 Дар ҳоли анҷом / бояд назорат шавад
 
@@ -29,6 +29,16 @@
 ---
 
 ## 📝 Сабти тағйирот
+
+### 2026-08-24 (қисми 35 — Хобгоҳ: азнавсозии пурраи UI/UX барои ҳамаи 7 саҳифа)
+Навбати Хобгоҳ (баъд аз Rector/Admin → Dean → Vice-Dean → HOD → Curator → Parent). Аудити PremiumCard нишон дод: Хобгоҳ бадтарин ҳолат дошт (3-аз-6 файл ҳанӯз кӯҳна, дар баробари Китобхона).
+
+Ҳамаи 7 файл (Dashboard, Buildings, Rooms, Residents, Applications, Waiting-list, Payments) ба стандарти ягона гузаронида шуданд (тавассути 5 subagent-и параллелӣ + Dashboard, ки худам сохтам):
+- `DormitoryManagerDashboard.tsx`: aurora-hero (мисли Dean/HOD/Curator/Parent), корти комилан сохтаи "Назорати амният" (даъвои қалбакии "Системаи назорат фаъол аст" бе ягон backend воқеӣ, тугмаи "ГУЗОРИШ" бе onClick) бо `AIInsightCard`-и воқеӣ иваз шуд; калидҳои i18n-и марбут ҳазф шуданд.
+- `DormitoryResidentsPage.tsx`: сатрҳои сокинон click надоштанд (dead UI) — акнун ба `/shared/students/:id` мебаранд.
+- Ҳамаи FK-embed-ҳо (`students_profile_fkey`, `dorm_allocations_*_fkey`, `dorm_beds_room_id_fkey`, `dorm_rooms_dormitory_id_fkey` ва ғ.) тафтиш ва тасдиқ шуданд — ҳама воқеан вуҷуд доранд (баъзе бо номи возеҳ, баъзе auto-named аз `REFERENCES`), ҳеҷ бозсозии join лозим набуд.
+- Sidebar-и Хобгоҳ ба индигои Ректор гузашт (мисли Curator/Parent), "Огоҳиҳо" аз sidebar хориҷ шуд (topbar-и bell аллакай ба он мебарад).
+- `/dormitory-manager/announcements`: бо дарси Parent-и қисми 33 гирифташуда — рост ба саҳифаи содда-и хониш-танҳо (`DormitoryAnnouncementsPage.tsx`, рӯйхат + Sheet-и рости равшан) сохта шуд, на ба "Маркази Иртибот"-и торик — то такрори ҳамон хатогӣ пешгирӣ шавад.
 
 ### 2026-08-24 (қисми 34 — Эълонҳо: филтр аз ҳад зиёд танг буд)
 Корбар пурсид "чаро эълонҳои гузашта нест?" — филтри пешина танҳо `audience=all` ё (`audience=role` ва `target_role=parent`)-ро нишон медод, вале аксарияти эълонҳои воқеӣ (масалан аз куратор/декан барои як гурӯҳ ё факултети мушаххас) `audience=faculty` ё `audience=group` доранд — ин намудҳо тамоман нодида гирифта мешуданд. Ислоҳ: `parentData.ts`-и `ParentChild` акнун `faculty_id`-ро низ мегирад (қаблан танҳо номи факултет барои намоиш буд); `ParentAnnouncementsPage.tsx` акнун `faculty_id`/`group_id`-и ҳар фарзандро истифода бурда, эълонҳои ба факултет/гурӯҳи онҳо тааллуқдоштаро низ дар филтр илова мекунад.

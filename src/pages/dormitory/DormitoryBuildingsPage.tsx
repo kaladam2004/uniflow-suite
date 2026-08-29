@@ -10,12 +10,9 @@ import { useAuth } from "@/contexts/AuthContext";
 import { confirmDialog } from "@/lib/confirmDialog";
 import { toast } from "sonner";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { PremiumCard } from "@/components/ui/PremiumCard";
 import { Badge } from "@/components/ui/badge";
-import { motion } from "framer-motion";
-import { cn } from "@/lib/utils";
 import {
-  Building2, BedDouble, DoorOpen, Home, Search, Plus, ArrowUpRight,
+  Building2, BedDouble, DoorOpen, Home, Search, Plus,
   Pencil, Trash2, MapPin
 } from "lucide-react";
 
@@ -129,88 +126,69 @@ export default function DormitoryBuildingsPage() {
   });
 
   const mainStats = [
-    { label: "БИНОҲО", value: dormitories.length, icon: Building2, color: "blue", sub: "Ҳамагӣ" },
-    { label: "ҲУҶРАҲО", value: totalRooms, icon: DoorOpen, color: "violet", sub: "Умумӣ" },
-    { label: "ҶОЙҲО", value: bedStats?.total ?? 0, icon: BedDouble, color: "emerald", sub: "Ҷами ҷойҳо" },
-    { label: "ИШҒОЛШУДА", value: bedStats?.occupied ?? 0, icon: Home, color: "rose", sub: "Фаъол" },
+    { label: "Биноҳо", value: dormitories.length, icon: Building2, color: "hsl(217 80% 48%)", bg: "hsl(217 91% 60% / 0.12)" },
+    { label: "Ҳуҷраҳо", value: totalRooms, icon: DoorOpen, color: "hsl(258 76% 50%)", bg: "hsl(258 83% 58% / 0.12)" },
+    { label: "Ҷойҳо", value: bedStats?.total ?? 0, icon: BedDouble, color: "hsl(160 68% 30%)", bg: "hsl(160 70% 36% / 0.12)" },
+    { label: "Ишғолшуда", value: bedStats?.occupied ?? 0, icon: Home, color: "hsl(346 74% 48%)", bg: "hsl(346 74% 58% / 0.12)" },
   ];
 
   return (
-    <div className="space-y-10 pb-20 animate-in fade-in duration-700">
+    <div className="space-y-5 w-full pb-6">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-8">
-        <div className="space-y-3">
-          <div className="flex items-center gap-3">
-            <div className="h-1 w-10 bg-primary rounded-full" />
-            <span className="text-[10px] font-black text-primary uppercase tracking-[0.4em]">Идораи хобгоҳ</span>
-          </div>
-          <h1 className="text-4xl lg:text-5xl font-black text-slate-900 tracking-tight leading-none">
-            Биноҳои хобгоҳ
-          </h1>
-          <p className="text-slate-400 font-bold text-lg">Идоракунии биноҳо ва иқтидори ҷойҳо</p>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-[22px] font-bold tracking-tight" style={{ color: "hsl(var(--foreground))" }}>Биноҳои хобгоҳ</h1>
+          <p className="text-[13px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>Идоракунии биноҳо ва иқтидори ҷойҳо</p>
         </div>
         {canManage && (
           <Button
-            className="h-12 px-8 rounded-2xl premium-shadow font-black gap-2 text-sm"
+            className="h-10 px-5 rounded-xl font-semibold gap-2 text-[13px]"
             onClick={() => {
               setEditing(null);
               setForm({ name: "", address: "", rooms_2_bed: "0", rooms_4_bed: "0", is_active: true });
               setDialogOpen(true);
             }}
           >
-            <Plus className="h-5 w-5" />
-            БИНОИ НАВ
+            <Plus className="h-4 w-4" />
+            Бинои нав
           </Button>
         )}
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
-        {mainStats.map((s, i) => (
-          <motion.div key={s.label} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.1 }}>
-            <PremiumCard className="p-6 h-44 flex flex-col justify-between group hover:shadow-2xl transition-all border-none">
-              <div className="flex justify-between items-start">
-                <div className={cn(
-                  "w-12 h-12 rounded-2xl flex items-center justify-center shadow-lg transition-transform group-hover:scale-110 duration-500",
-                  s.color === "blue" ? "bg-blue-50 text-blue-600 shadow-blue-100" :
-                  s.color === "violet" ? "bg-violet-50 text-violet-600 shadow-violet-100" :
-                  s.color === "emerald" ? "bg-emerald-50 text-emerald-600 shadow-emerald-100" :
-                  "bg-rose-50 text-rose-600 shadow-rose-100"
-                )}>
-                  <s.icon className="h-6 w-6" />
-                </div>
-                <ArrowUpRight className="h-4 w-4 text-slate-200 group-hover:text-slate-400 transition-colors" />
-              </div>
-              <div>
-                <h3 className="text-4xl font-black text-slate-900 leading-none">{s.value}</h3>
-                <div className="mt-2 flex items-center justify-between">
-                  <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{s.label}</span>
-                  <span className="text-[9px] font-bold text-slate-300 uppercase tracking-tighter">{s.sub}</span>
-                </div>
-              </div>
-            </PremiumCard>
-          </motion.div>
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        {mainStats.map((s) => (
+          <div key={s.label} className="flex items-center gap-3 p-4 rounded-2xl" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+            <div className="h-9 w-9 flex items-center justify-center rounded-xl flex-shrink-0" style={{ background: s.bg }}>
+              <s.icon style={{ width: 16, height: 16, color: s.color }} strokeWidth={2} />
+            </div>
+            <div>
+              <p className="text-[20px] font-bold tabular-nums leading-none" style={{ color: "hsl(var(--foreground))" }}>{s.value}</p>
+              <p className="text-[11px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>{s.label}</p>
+            </div>
+          </div>
         ))}
       </div>
 
       {/* Table */}
-      <PremiumCard className="p-0 overflow-hidden border-none shadow-2xl">
-        <div className="p-6 border-b bg-white/50 backdrop-blur-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <h3 className="text-xl font-black tracking-tight flex items-center gap-3">
-            <Building2 className="h-5 w-5 text-primary" />
+      <div className="rounded-2xl overflow-hidden" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+        <div className="px-5 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
+          <h3 className="text-[14px] font-bold flex items-center gap-2" style={{ color: "hsl(var(--foreground))" }}>
+            <Building2 className="h-4 w-4" style={{ color: "hsl(var(--muted-foreground))" }} />
             Рӯйхати биноҳо
+            <span className="text-[10.5px] font-semibold px-2 py-0.5 rounded-lg" style={{ background: "hsl(var(--muted))", color: "hsl(var(--muted-foreground))" }}>{filtered.length}</span>
           </h3>
           <div className="flex items-center gap-3 flex-wrap">
             <div className="relative">
-              <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5" style={{ color: "hsl(var(--muted-foreground))" }} />
               <Input
-                className="h-10 pl-9 w-[220px] rounded-xl border-slate-200"
+                className="h-9 pl-9 w-[200px] rounded-xl text-[13px]"
                 placeholder="Ҷустуҷӯи бино..."
                 value={search}
                 onChange={(e) => { setSearch(e.target.value); setPage(1); }}
               />
             </div>
-            <label className="text-sm flex items-center gap-2 cursor-pointer font-bold text-slate-600">
+            <label className="text-[12.5px] flex items-center gap-2 cursor-pointer font-semibold" style={{ color: "hsl(var(--foreground))" }}>
               <Switch checked={activeOnly} onCheckedChange={(v) => { setActiveOnly(v); setPage(1); }} />
               Фаъол
             </label>
@@ -218,62 +196,62 @@ export default function DormitoryBuildingsPage() {
         </div>
 
         {loadingDorms ? (
-          <div className="p-16 text-center text-slate-400 font-bold">Боргузорӣ...</div>
+          <div className="py-16 text-center text-[13px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Боргузорӣ...</div>
         ) : dormitories.length === 0 ? (
-          <div className="p-16 text-center">
-            <Building2 className="h-12 w-12 text-slate-200 mx-auto mb-4" />
-            <p className="text-slate-400 font-bold">Биное ёфт нашуд</p>
+          <div className="py-16 flex flex-col items-center gap-3">
+            <Building2 className="h-8 w-8" style={{ color: "hsl(var(--muted-foreground))" }} />
+            <p className="text-[13px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Биное ёфт нашуд</p>
           </div>
         ) : (
           <Table>
             <TableHeader>
-              <TableRow className="bg-slate-50/50">
-                <TableHead className="font-black text-slate-600">Ном</TableHead>
-                <TableHead className="font-black text-slate-600">Суроға</TableHead>
-                <TableHead className="text-center font-black text-slate-600">Ҳуҷраҳо</TableHead>
-                <TableHead className="text-center font-black text-slate-600">2-нафара</TableHead>
-                <TableHead className="text-center font-black text-slate-600">4-нафара</TableHead>
-                <TableHead className="text-center font-black text-slate-600">Ҳолат</TableHead>
-                {canManage && <TableHead className="text-right font-black text-slate-600">Амал</TableHead>}
+              <TableRow>
+                <TableHead className="text-[11px] font-semibold uppercase tracking-wide">Ном</TableHead>
+                <TableHead className="text-[11px] font-semibold uppercase tracking-wide">Суроға</TableHead>
+                <TableHead className="text-center text-[11px] font-semibold uppercase tracking-wide">Ҳуҷраҳо</TableHead>
+                <TableHead className="text-center text-[11px] font-semibold uppercase tracking-wide">2-нафара</TableHead>
+                <TableHead className="text-center text-[11px] font-semibold uppercase tracking-wide">4-нафара</TableHead>
+                <TableHead className="text-center text-[11px] font-semibold uppercase tracking-wide">Ҳолат</TableHead>
+                {canManage && <TableHead className="text-right text-[11px] font-semibold uppercase tracking-wide">Амал</TableHead>}
               </TableRow>
             </TableHeader>
             <TableBody>
               {pagedRows.map((d: any) => (
-                <TableRow key={d.id} className="hover:bg-slate-50/50 transition-colors">
-                  <TableCell className="font-bold text-slate-900">
+                <TableRow key={d.id}>
+                  <TableCell className="font-semibold text-[13px]" style={{ color: "hsl(var(--foreground))" }}>
                     <div className="flex items-center gap-2">
-                      <Building2 className="h-4 w-4 text-primary/60" />
+                      <Building2 className="h-4 w-4" style={{ color: "hsl(258 76% 50%)" }} />
                       {d.name}
                     </div>
                   </TableCell>
-                  <TableCell className="text-slate-500 text-sm">
+                  <TableCell className="text-[12.5px]" style={{ color: "hsl(var(--muted-foreground))" }}>
                     {d.address ? (
                       <div className="flex items-center gap-1">
-                        <MapPin className="h-3 w-3 text-slate-400" />
+                        <MapPin className="h-3 w-3" />
                         {d.address}
                       </div>
                     ) : "—"}
                   </TableCell>
                   <TableCell className="text-center">
-                    <span className="font-black text-slate-900">{d.total_rooms ?? 0}</span>
+                    <span className="font-bold text-[13px]" style={{ color: "hsl(var(--foreground))" }}>{d.total_rooms ?? 0}</span>
                   </TableCell>
                   <TableCell className="text-center">
                     <div className="flex flex-col items-center">
-                      <span className="font-black text-blue-600">{d.rooms_2_bed ?? 0}</span>
-                      <span className="text-[10px] text-slate-400">{(d.rooms_2_bed ?? 0) * 2} ҷой</span>
+                      <span className="font-bold text-[13px]" style={{ color: "hsl(217 80% 48%)" }}>{d.rooms_2_bed ?? 0}</span>
+                      <span className="text-[10px]" style={{ color: "hsl(var(--muted-foreground))" }}>{(d.rooms_2_bed ?? 0) * 2} ҷой</span>
                     </div>
                   </TableCell>
                   <TableCell className="text-center">
                     <div className="flex flex-col items-center">
-                      <span className="font-black text-violet-600">{d.rooms_4_bed ?? 0}</span>
-                      <span className="text-[10px] text-slate-400">{(d.rooms_4_bed ?? 0) * 4} ҷой</span>
+                      <span className="font-bold text-[13px]" style={{ color: "hsl(258 76% 50%)" }}>{d.rooms_4_bed ?? 0}</span>
+                      <span className="text-[10px]" style={{ color: "hsl(var(--muted-foreground))" }}>{(d.rooms_4_bed ?? 0) * 4} ҷой</span>
                     </div>
                   </TableCell>
                   <TableCell className="text-center">
                     {d.is_active ? (
-                      <Badge className="bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold rounded-lg">Фаъол</Badge>
+                      <Badge className="font-semibold rounded-lg text-[10px] border-0" style={{ background: "hsl(160 70% 36% / 0.12)", color: "hsl(160 68% 30%)" }}>Фаъол</Badge>
                     ) : (
-                      <Badge variant="secondary" className="font-bold rounded-lg">Ғайрифаъол</Badge>
+                      <Badge className="font-semibold rounded-lg text-[10px] border-0" style={{ background: "hsl(var(--muted))", color: "hsl(var(--muted-foreground))" }}>Ғайрифаъол</Badge>
                     )}
                   </TableCell>
                   {canManage && (
@@ -282,7 +260,7 @@ export default function DormitoryBuildingsPage() {
                         <Button
                           size="sm"
                           variant="outline"
-                          className="rounded-xl gap-1 font-bold"
+                          className="rounded-xl gap-1 font-semibold text-[12px] h-8"
                           onClick={() => {
                             setEditing(d);
                             setForm({ name: d.name ?? "", address: d.address ?? "", rooms_2_bed: String(d.rooms_2_bed ?? 0), rooms_4_bed: String(d.rooms_4_bed ?? 0), is_active: Boolean(d.is_active) });
@@ -295,7 +273,7 @@ export default function DormitoryBuildingsPage() {
                         <Button
                           size="sm"
                           variant="outline"
-                          className="rounded-xl gap-1 font-bold text-destructive hover:text-destructive"
+                          className="rounded-xl gap-1 font-semibold text-[12px] h-8 text-destructive hover:text-destructive"
                           onClick={async () => {
                             const ok = await confirmDialog({ title: "Хориҷ кардани бино", description: `«${d.name}» — ин амал баргашта намешавад.` });
                             if (ok) deleteDormitory.mutate(d.id);
@@ -314,56 +292,58 @@ export default function DormitoryBuildingsPage() {
           </Table>
         )}
 
-        <div className="px-6 py-4 flex items-center justify-between border-t border-slate-100">
-          <span className="text-xs font-bold text-slate-400">Ҷамъ: {filtered.length} бино · Саҳифа {page} / {totalPages}</span>
+        <div className="px-5 py-3.5 flex items-center justify-between" style={{ borderTop: "1px solid hsl(var(--border))" }}>
+          <span className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Ҷамъ: {filtered.length} бино · Саҳифа {page} / {totalPages}</span>
           <div className="flex gap-2">
-            <Button size="sm" variant="outline" className="rounded-xl font-bold" disabled={page === 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>Пеш</Button>
-            <Button size="sm" variant="outline" className="rounded-xl font-bold" disabled={page >= totalPages} onClick={() => setPage((p) => Math.min(totalPages, p + 1))}>Баъд</Button>
+            <Button size="sm" variant="outline" className="rounded-xl font-semibold text-[12px] h-8" disabled={page === 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>Пеш</Button>
+            <Button size="sm" variant="outline" className="rounded-xl font-semibold text-[12px] h-8" disabled={page >= totalPages} onClick={() => setPage((p) => Math.min(totalPages, p + 1))}>Баъд</Button>
           </div>
         </div>
-      </PremiumCard>
+      </div>
 
       {/* Dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="rounded-2xl">
-          <DialogHeader>
-            <DialogTitle className="font-black">{editing ? "Таҳрири бино" : "Иловаи бино"}</DialogTitle>
+        <DialogContent className="max-w-lg rounded-2xl p-0 overflow-hidden">
+          <DialogHeader className="px-6 pt-6 pb-5" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
+            <DialogTitle className="text-[15px] font-bold">{editing ? "Таҳрири бино" : "Иловаи бино"}</DialogTitle>
           </DialogHeader>
-          <div className="space-y-4">
+          <div className="px-6 py-5 space-y-4">
             <div className="space-y-1.5">
-              <Label className="font-bold">Ном *</Label>
-              <Input className="rounded-xl" value={form.name} onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))} placeholder="масалан Хобгоҳи №1" />
+              <Label className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>
+                Ном <span style={{ color: "hsl(0 84% 50%)" }}>*</span>
+              </Label>
+              <Input className="h-10 rounded-xl text-[13px]" value={form.name} onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))} placeholder="масалан Хобгоҳи №1" />
             </div>
             <div className="space-y-1.5">
-              <Label className="font-bold">Суроға</Label>
-              <Input className="rounded-xl" value={form.address} onChange={(e) => setForm((p) => ({ ...p, address: e.target.value }))} placeholder="Суроғаи дақиқ..." />
+              <Label className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Суроға</Label>
+              <Input className="h-10 rounded-xl text-[13px]" value={form.address} onChange={(e) => setForm((p) => ({ ...p, address: e.target.value }))} placeholder="Суроғаи дақиқ..." />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label className="font-bold">Ҳуҷраи 2-нафара</Label>
-                <Input type="number" min={0} className="rounded-xl" value={form.rooms_2_bed} onChange={(e) => setForm((p) => ({ ...p, rooms_2_bed: e.target.value }))} />
-                <p className="text-[10px] text-slate-400 font-bold">{Number(form.rooms_2_bed) * 2} ҷой</p>
+                <Label className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Ҳуҷраи 2-нафара</Label>
+                <Input type="number" min={0} className="h-10 rounded-xl text-[13px]" value={form.rooms_2_bed} onChange={(e) => setForm((p) => ({ ...p, rooms_2_bed: e.target.value }))} />
+                <p className="text-[10.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>{Number(form.rooms_2_bed) * 2} ҷой</p>
               </div>
               <div className="space-y-1.5">
-                <Label className="font-bold">Ҳуҷраи 4-нафара</Label>
-                <Input type="number" min={0} className="rounded-xl" value={form.rooms_4_bed} onChange={(e) => setForm((p) => ({ ...p, rooms_4_bed: e.target.value }))} />
-                <p className="text-[10px] text-slate-400 font-bold">{Number(form.rooms_4_bed) * 4} ҷой</p>
+                <Label className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Ҳуҷраи 4-нафара</Label>
+                <Input type="number" min={0} className="h-10 rounded-xl text-[13px]" value={form.rooms_4_bed} onChange={(e) => setForm((p) => ({ ...p, rooms_4_bed: e.target.value }))} />
+                <p className="text-[10.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>{Number(form.rooms_4_bed) * 4} ҷой</p>
               </div>
             </div>
-            <div className="rounded-xl bg-slate-50 px-4 py-3 text-sm font-bold text-slate-600">
-              Ҷамъи ҳуҷраҳо: <span className="text-slate-900">{Number(form.rooms_2_bed) + Number(form.rooms_4_bed)}</span>
-              <span className="mx-3 text-slate-300">·</span>
-              Ҷамъи ҷойҳо: <span className="text-slate-900">{Number(form.rooms_2_bed) * 2 + Number(form.rooms_4_bed) * 4}</span>
+            <div className="rounded-xl px-4 py-3 text-[12.5px] font-semibold" style={{ background: "hsl(var(--muted))", color: "hsl(var(--muted-foreground))" }}>
+              Ҷамъи ҳуҷраҳо: <span style={{ color: "hsl(var(--foreground))" }}>{Number(form.rooms_2_bed) + Number(form.rooms_4_bed)}</span>
+              <span className="mx-3" style={{ color: "hsl(var(--border))" }}>·</span>
+              Ҷамъи ҷойҳо: <span style={{ color: "hsl(var(--foreground))" }}>{Number(form.rooms_2_bed) * 2 + Number(form.rooms_4_bed) * 4}</span>
             </div>
-            <label className="text-sm flex items-center gap-2 cursor-pointer font-bold text-slate-700">
+            <label className="text-[12.5px] flex items-center gap-2 cursor-pointer font-semibold" style={{ color: "hsl(var(--foreground))" }}>
               <Switch checked={form.is_active} onCheckedChange={(v) => setForm((p) => ({ ...p, is_active: v }))} />
               Фаъол
             </label>
           </div>
-          <DialogFooter>
-            <Button variant="outline" className="rounded-xl font-bold" onClick={() => setDialogOpen(false)}>Бекор</Button>
+          <DialogFooter className="px-6 pb-6 gap-2" style={{ borderTop: "1px solid hsl(var(--border))", paddingTop: "1.25rem" }}>
+            <Button variant="outline" className="rounded-xl font-semibold" onClick={() => setDialogOpen(false)}>Бекор</Button>
             <Button
-              className="rounded-xl font-bold"
+              className="rounded-xl font-semibold"
               onClick={() => editing ? updateDormitory.mutate() : createDormitory.mutate()}
               disabled={createDormitory.isPending || updateDormitory.isPending || !form.name.trim()}
             >

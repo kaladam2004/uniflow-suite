@@ -15,26 +15,12 @@ import {
 import { format } from "date-fns";
 import { confirmDialog } from "@/lib/confirmDialog";
 import { toast } from "sonner";
-import { cn } from "@/lib/utils";
-
-function StatCard({ label, value, icon: Icon, color }: { label: string; value: number; icon: any; color: string }) {
-  return (
-    <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 flex items-center gap-4">
-      <div className={cn("w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0", color)}>
-        <Icon className="h-5 w-5 text-white" />
-      </div>
-      <div>
-        <p className="text-2xl font-bold text-gray-800 leading-none">{value}</p>
-        <p className="text-xs text-gray-400 mt-1 font-medium">{label}</p>
-      </div>
-    </div>
-  );
-}
 
 function Avatar({ lastName, firstName }: { lastName?: string; firstName?: string }) {
   const initials = `${lastName?.[0] ?? ""}${firstName?.[0] ?? ""}`.toUpperCase() || "?";
   return (
-    <div className="w-9 h-9 rounded-full bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
+    <div className="h-9 w-9 rounded-full flex items-center justify-center text-[11px] font-bold flex-shrink-0"
+      style={{ background: "hsl(38 92% 50% / 0.15)", color: "hsl(38 84% 38%)" }}>
       {initials}
     </div>
   );
@@ -132,137 +118,160 @@ export default function DormitoryWaitingListPage() {
   const pagedRows  = filtered.slice((page - 1) * pageSize, page * pageSize);
   const canAllocate = Math.min(waitlisted.length, freeBeds.length);
 
-  return (
-    <div className="space-y-6">
+  const mainStats = [
+    { label: "Дар навбат", value: waitlisted.length, icon: Users, color: "hsl(38 84% 38%)", bg: "hsl(38 92% 50% / 0.12)" },
+    { label: "Ҷойҳои холӣ", value: freeBeds.length, icon: BedDouble, color: "hsl(160 68% 30%)", bg: "hsl(160 70% 36% / 0.12)" },
+    { label: "Метавонад таъин шавад", value: canAllocate, icon: UserCheck, color: "hsl(258 76% 50%)", bg: "hsl(258 83% 58% / 0.12)" },
+  ];
 
+  return (
+    <div className="space-y-5 w-full">
       {/* Header */}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-        <div className="h-2 bg-gradient-to-r from-amber-400 to-orange-500" />
-        <div className="px-6 py-5 flex items-center gap-4">
-          <div className="w-10 h-10 rounded-xl bg-amber-500 flex items-center justify-center">
-            <Clock className="h-5 w-5 text-white" />
-          </div>
-          <div>
-            <h1 className="text-xl font-bold text-gray-800">Рӯйхати интизорӣ</h1>
-            <p className="text-xs text-gray-400 mt-0.5">Дархостҳое, ки дар навбат ҳастанд</p>
-          </div>
-        </div>
+      <div>
+        <h1 className="text-[22px] font-bold tracking-tight" style={{ color: "hsl(var(--foreground))" }}>Рӯйхати интизорӣ</h1>
+        <p className="text-[13px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>Дархостҳое, ки дар навбат ҳастанд</p>
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-3 gap-4">
-        <StatCard label="Дар навбат"           value={waitlisted.length} icon={Users}     color="bg-amber-500" />
-        <StatCard label="Ҷойҳои холӣ"          value={freeBeds.length}   icon={BedDouble} color="bg-emerald-500" />
-        <StatCard label="Метавонад таъин шавад" value={canAllocate}       icon={UserCheck} color="bg-[#1e3a8a]" />
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        {mainStats.map((s) => (
+          <div key={s.label} className="flex items-center gap-3 p-4 rounded-2xl" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+            <div className="h-9 w-9 flex items-center justify-center rounded-xl flex-shrink-0" style={{ background: s.bg }}>
+              <s.icon style={{ width: 16, height: 16, color: s.color }} strokeWidth={2} />
+            </div>
+            <div>
+              <p className="text-[20px] font-bold tabular-nums leading-none" style={{ color: "hsl(var(--foreground))" }}>{s.value}</p>
+              <p className="text-[11px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>{s.label}</p>
+            </div>
+          </div>
+        ))}
       </div>
 
-      {/* Search */}
-      <div className="relative max-w-xs">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-        <Input className="pl-9 h-9 bg-white border-gray-200 rounded-xl" placeholder="Ном, ID, гурӯҳ..."
-          value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
-      </div>
+      {/* List */}
+      <div className="rounded-2xl overflow-hidden" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+        <div className="px-5 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
+          <h3 className="text-[14px] font-bold flex items-center gap-2" style={{ color: "hsl(var(--foreground))" }}>
+            <Clock className="h-4 w-4" style={{ color: "hsl(var(--muted-foreground))" }} />
+            Навбат
+            <span className="text-[10.5px] font-semibold px-2 py-0.5 rounded-lg" style={{ background: "hsl(var(--muted))", color: "hsl(var(--muted-foreground))" }}>{filtered.length}</span>
+          </h3>
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5" style={{ color: "hsl(var(--muted-foreground))" }} />
+            <Input
+              placeholder="Ном, ID, гурӯҳ..."
+              value={search}
+              onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+              className="pl-9 h-9 w-full sm:w-[220px] rounded-xl text-[13px]"
+            />
+          </div>
+        </div>
 
-      {/* Table */}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
         {isLoading ? (
-          <div className="p-12 text-center">
-            <div className="w-8 h-8 border-2 border-amber-400 border-t-transparent rounded-full animate-spin mx-auto" />
-            <p className="text-sm text-gray-400 mt-3">Боргузорӣ...</p>
+          <div className="py-16 flex flex-col items-center gap-3">
+            <div className="h-8 w-8 rounded-full border-2 animate-spin" style={{ borderColor: "hsl(38 92% 50%)", borderTopColor: "transparent" }} />
+            <p className="text-[13px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Боргузорӣ...</p>
           </div>
         ) : isError ? (
-          <div className="p-12 text-center">
-            <p className="text-sm font-medium text-rose-500">Хато: {(queryError as any)?.message ?? "Маълумот гирифта нашуд"}</p>
+          <div className="py-16 text-center">
+            <p className="text-[13px] font-semibold" style={{ color: "hsl(0 72% 44%)" }}>Хато: {(queryError as any)?.message ?? "Маълумот гирифта нашуд"}</p>
           </div>
         ) : pagedRows.length === 0 ? (
-          <div className="p-16 text-center">
-            <Clock className="h-12 w-12 text-gray-200 mx-auto mb-3" />
-            <p className="text-sm font-medium text-gray-400">
+          <div className="py-16 flex flex-col items-center gap-3">
+            <Clock className="h-8 w-8" style={{ color: "hsl(var(--muted-foreground))" }} />
+            <p className="text-[13px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>
               {search ? "Ёфт нашуд" : "Рӯйхати интизорӣ холист"}
             </p>
           </div>
         ) : (
-          <table className="w-full">
-            <thead>
-              <tr className="border-b border-gray-100 bg-gray-50/60">
-                <th className="text-center px-4 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wide w-12">#</th>
-                <th className="text-left px-5 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wide">Донишҷӯ</th>
-                <th className="text-left px-4 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wide hidden md:table-cell">Сабаб</th>
-                <th className="text-left px-4 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wide hidden sm:table-cell">Санаи дархост</th>
-                <th className="text-center px-4 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wide">Ҳолат</th>
-                {canManage && <th className="text-right px-5 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wide">Амал</th>}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-50">
-              {pagedRows.map((r: any, idx) => {
-                const pos = (page - 1) * pageSize + idx + 1;
-                return (
-                  <tr key={r.id} className="hover:bg-gray-50/50 transition-colors">
-                    <td className="px-4 py-3.5 text-center">
-                      <span className="w-7 h-7 rounded-full bg-amber-50 text-amber-600 text-xs font-bold inline-flex items-center justify-center border border-amber-100">
-                        {pos}
-                      </span>
-                    </td>
-                    <td className="px-5 py-3.5">
-                      <div className="flex items-center gap-3">
-                        <Avatar lastName={r.student?.profile?.last_name} firstName={r.student?.profile?.first_name} />
-                        <div>
-                          <p className="text-sm font-semibold text-gray-800">
-                            {r.student?.profile?.last_name} {r.student?.profile?.first_name}
-                          </p>
-                          <div className="flex items-center gap-2 mt-0.5">
-                            <span className="text-[11px] text-gray-400 font-mono">{r.student?.student_id_number}</span>
-                            {r.student?.group?.name && (
-                              <span className="text-[10px] bg-gray-100 text-gray-500 px-1.5 py-0.5 rounded-full font-medium">{r.student.group.name}</span>
-                            )}
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead>
+                <tr style={{ borderBottom: "1px solid hsl(var(--border))", background: "hsl(var(--muted)/0.4)" }}>
+                  <th className="text-center px-4 py-3 text-[10.5px] font-semibold uppercase tracking-wide w-12" style={{ color: "hsl(var(--muted-foreground))" }}>#</th>
+                  <th className="text-left px-5 py-3 text-[10.5px] font-semibold uppercase tracking-wide" style={{ color: "hsl(var(--muted-foreground))" }}>Донишҷӯ</th>
+                  <th className="text-left px-4 py-3 text-[10.5px] font-semibold uppercase tracking-wide hidden md:table-cell" style={{ color: "hsl(var(--muted-foreground))" }}>Сабаб</th>
+                  <th className="text-left px-4 py-3 text-[10.5px] font-semibold uppercase tracking-wide hidden sm:table-cell" style={{ color: "hsl(var(--muted-foreground))" }}>Санаи дархост</th>
+                  <th className="text-center px-4 py-3 text-[10.5px] font-semibold uppercase tracking-wide" style={{ color: "hsl(var(--muted-foreground))" }}>Ҳолат</th>
+                  {canManage && <th className="text-right px-5 py-3 text-[10.5px] font-semibold uppercase tracking-wide" style={{ color: "hsl(var(--muted-foreground))" }}>Амал</th>}
+                </tr>
+              </thead>
+              <tbody className="divide-y" style={{ borderColor: "hsl(var(--border))" }}>
+                {pagedRows.map((r: any, idx) => {
+                  const pos = (page - 1) * pageSize + idx + 1;
+                  return (
+                    <tr key={r.id} className="transition-colors"
+                      onMouseEnter={(e) => { e.currentTarget.style.background = "hsl(var(--accent)/0.4)"; }}
+                      onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}>
+                      <td className="px-4 py-3.5 text-center">
+                        <span className="h-7 w-7 rounded-full text-[11px] font-bold inline-flex items-center justify-center"
+                          style={{ background: "hsl(38 92% 50% / 0.12)", color: "hsl(38 84% 38%)", border: "1px solid hsl(38 92% 50% / 0.25)" }}>
+                          {pos}
+                        </span>
+                      </td>
+                      <td className="px-5 py-3.5">
+                        <div className="flex items-center gap-3">
+                          <Avatar lastName={r.student?.profile?.last_name} firstName={r.student?.profile?.first_name} />
+                          <div>
+                            <p className="text-[13px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>
+                              {r.student?.profile?.last_name} {r.student?.profile?.first_name}
+                            </p>
+                            <div className="flex items-center gap-2 mt-0.5">
+                              <span className="text-[10.5px] font-mono" style={{ color: "hsl(var(--muted-foreground))" }}>{r.student?.student_id_number}</span>
+                              {r.student?.group?.name && (
+                                <span className="text-[10px] px-1.5 py-0.5 rounded-full font-medium" style={{ background: "hsl(var(--muted))", color: "hsl(var(--muted-foreground))" }}>{r.student.group.name}</span>
+                              )}
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    </td>
-                    <td className="px-4 py-3.5 hidden md:table-cell">
-                      <p className="text-xs text-gray-500 line-clamp-2 max-w-xs">{r.reason ?? "—"}</p>
-                    </td>
-                    <td className="px-4 py-3.5 hidden sm:table-cell">
-                      <span className="text-xs text-gray-500">{format(new Date(r.created_at), "dd.MM.yyyy")}</span>
-                    </td>
-                    <td className="px-4 py-3.5 text-center">
-                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-amber-50 text-amber-700">
-                        <span className="w-1.5 h-1.5 rounded-full bg-amber-400" /> Интизорӣ
-                      </span>
-                    </td>
-                    {canManage && (
-                      <td className="px-5 py-3.5 text-right">
-                        <div className="flex gap-2 justify-end">
-                          <Button size="sm" className="h-7 px-3 text-xs rounded-lg bg-[#1e3a8a] hover:bg-[#1e4096] text-white"
-                            disabled={freeBeds.length === 0 || allocate.isPending}
-                            title={freeBeds.length === 0 ? "Ҷойи холӣ нест" : undefined}
-                            onClick={() => { setAllocDialog(r); setSelectedBed(""); setAllocNotes(""); }}>
-                            <BedDouble className="h-3 w-3 mr-1" /> Таъин
-                          </Button>
-                          <Button size="sm" variant="outline"
-                            className="h-7 px-3 text-xs rounded-lg text-rose-500 border-rose-100 hover:bg-rose-50"
-                            disabled={rejectApp.isPending}
-                            onClick={async () => {
-                              const ok = await confirmDialog({
-                                title: "Рад кардани дархост",
-                                description: `${r.student?.profile?.last_name} ${r.student?.profile?.first_name} — аз навбат хориҷ карда мешавад.`,
-                              });
-                              if (ok) rejectApp.mutate(r.id);
-                            }}>
-                            <X className="h-3 w-3 mr-1" /> Рад
-                          </Button>
-                        </div>
                       </td>
-                    )}
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                      <td className="px-4 py-3.5 hidden md:table-cell">
+                        <p className="text-[12px] line-clamp-2 max-w-xs" style={{ color: "hsl(var(--muted-foreground))" }}>{r.reason ?? "—"}</p>
+                      </td>
+                      <td className="px-4 py-3.5 hidden sm:table-cell">
+                        <span className="text-[12px]" style={{ color: "hsl(var(--muted-foreground))" }}>{format(new Date(r.created_at), "dd.MM.yyyy")}</span>
+                      </td>
+                      <td className="px-4 py-3.5 text-center">
+                        <span className="inline-flex items-center gap-1 text-[10.5px] font-semibold px-2.5 py-1 rounded-full"
+                          style={{ background: "hsl(38 92% 50% / 0.12)", color: "hsl(38 84% 38%)" }}>
+                          <span className="h-1.5 w-1.5 rounded-full" style={{ background: "hsl(38 92% 50%)" }} /> Интизорӣ
+                        </span>
+                      </td>
+                      {canManage && (
+                        <td className="px-5 py-3.5 text-right">
+                          <div className="flex gap-2 justify-end">
+                            <Button size="sm" className="h-7 px-3 text-[11px] rounded-lg text-white"
+                              style={{ background: "hsl(258 76% 50%)" }}
+                              disabled={freeBeds.length === 0 || allocate.isPending}
+                              title={freeBeds.length === 0 ? "Ҷойи холӣ нест" : undefined}
+                              onClick={() => { setAllocDialog(r); setSelectedBed(""); setAllocNotes(""); }}>
+                              <BedDouble className="h-3 w-3 mr-1" /> Таъин
+                            </Button>
+                            <Button size="sm" variant="outline"
+                              className="h-7 px-3 text-[11px] rounded-lg"
+                              style={{ color: "hsl(0 72% 44%)", borderColor: "hsl(0 78% 52% / 0.25)" }}
+                              disabled={rejectApp.isPending}
+                              onClick={async () => {
+                                const ok = await confirmDialog({
+                                  title: "Рад кардани дархост",
+                                  description: `${r.student?.profile?.last_name} ${r.student?.profile?.first_name} — аз навбат хориҷ карда мешавад.`,
+                                });
+                                if (ok) rejectApp.mutate(r.id);
+                              }}>
+                              <X className="h-3 w-3 mr-1" /> Рад
+                            </Button>
+                          </div>
+                        </td>
+                      )}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         )}
         {totalPages > 1 && (
-          <div className="px-5 py-3 border-t border-gray-100 flex items-center justify-between">
-            <p className="text-xs text-gray-400">{filtered.length} нафар · Саҳифа {page} / {totalPages}</p>
+          <div className="px-5 py-3 flex items-center justify-between" style={{ borderTop: "1px solid hsl(var(--border))" }}>
+            <p className="text-[12px]" style={{ color: "hsl(var(--muted-foreground))" }}>{filtered.length} нафар · Саҳифа {page} / {totalPages}</p>
             <div className="flex gap-2">
               <Button size="sm" variant="outline" className="rounded-lg h-8 w-8 p-0" disabled={page === 1} onClick={() => setPage(p => Math.max(1, p - 1))}>
                 <ChevronLeft className="h-4 w-4" />
@@ -279,20 +288,20 @@ export default function DormitoryWaitingListPage() {
       <Dialog open={!!allocDialog} onOpenChange={() => { setAllocDialog(null); setSelectedBed(""); }}>
         <DialogContent className="rounded-2xl max-w-md">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <BedDouble className="h-5 w-5 text-[#1e3a8a]" /> Таъин кардан ба хобгоҳ
+            <DialogTitle className="flex items-center gap-2" style={{ color: "hsl(var(--foreground))" }}>
+              <BedDouble className="h-5 w-5" style={{ color: "hsl(258 76% 50%)" }} /> Таъин кардан ба хобгоҳ
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-4 pt-1">
-            <div className="p-4 rounded-xl bg-amber-50 border border-amber-100">
-              <p className="font-semibold text-gray-800">{allocDialog?.student?.profile?.last_name} {allocDialog?.student?.profile?.first_name}</p>
-              <p className="text-xs text-gray-500">{allocDialog?.student?.student_id_number}</p>
-              {allocDialog?.reason && <p className="text-xs text-gray-400 mt-1 italic">"{allocDialog.reason}"</p>}
+            <div className="p-4 rounded-xl" style={{ background: "hsl(38 92% 50% / 0.08)", border: "1px solid hsl(38 92% 50% / 0.2)" }}>
+              <p className="font-semibold text-[13px]" style={{ color: "hsl(var(--foreground))" }}>{allocDialog?.student?.profile?.last_name} {allocDialog?.student?.profile?.first_name}</p>
+              <p className="text-[12px]" style={{ color: "hsl(var(--muted-foreground))" }}>{allocDialog?.student?.student_id_number}</p>
+              {allocDialog?.reason && <p className="text-[12px] mt-1 italic" style={{ color: "hsl(var(--muted-foreground))" }}>&ldquo;{allocDialog.reason}&rdquo;</p>}
             </div>
             <div>
-              <Label className="text-xs text-gray-500 font-semibold">Интихоби ҷой *</Label>
+              <Label className="text-[11px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Интихоби ҷой *</Label>
               {freeBeds.length === 0 ? (
-                <p className="mt-2 text-sm text-rose-500 font-medium">Ҷойи холӣ дар ҳеч як хобгоҳ нест</p>
+                <p className="mt-2 text-[13px] font-medium" style={{ color: "hsl(0 72% 44%)" }}>Ҷойи холӣ дар ҳеч як хобгоҳ нест</p>
               ) : (
                 <Select value={selectedBed} onValueChange={setSelectedBed}>
                   <SelectTrigger className="mt-1 rounded-lg"><SelectValue placeholder="Ҷой интихоб кунед..." /></SelectTrigger>
@@ -307,13 +316,13 @@ export default function DormitoryWaitingListPage() {
               )}
             </div>
             <div>
-              <Label className="text-xs text-gray-500 font-semibold">Изоҳ (ихтиёрӣ)</Label>
+              <Label className="text-[11px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Изоҳ (ихтиёрӣ)</Label>
               <Textarea className="mt-1 rounded-lg resize-none" value={allocNotes} onChange={(e) => setAllocNotes(e.target.value)} rows={2} placeholder="Шарҳи иловагӣ..." />
             </div>
           </div>
           <DialogFooter className="gap-2">
             <Button variant="outline" className="rounded-lg" onClick={() => setAllocDialog(null)}>Бекор</Button>
-            <Button className="rounded-lg bg-[#1e3a8a] hover:bg-[#1e4096]"
+            <Button className="rounded-lg text-white" style={{ background: "hsl(258 76% 50%)" }}
               disabled={!selectedBed || allocate.isPending || freeBeds.length === 0}
               onClick={() => allocate.mutate({ appId: allocDialog.id, bedId: selectedBed })}>
               {allocate.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <Check className="h-4 w-4 mr-1" />}
