@@ -41,10 +41,16 @@ export function CheckUploadDialog({ contract, open, onOpenChange }: CheckUploadD
       setUploading(true);
 
       try {
-        // Upload file to Supabase Storage
+        // Upload file to Supabase Storage.
+        // NOTE: the path passed to .upload() is relative to the bucket root —
+        // .from('check-uploads') already scopes to that bucket, so it must NOT
+        // be prefixed with the bucket name again. A leading 'check-uploads/'
+        // here used to shift the storage RLS ownership check
+        // (auth.uid() = (storage.foldername(name))[1]) onto the literal
+        // string "check-uploads" instead of the uploader's own id, which
+        // silently broke every owner-based SELECT/UPDATE/DELETE on the file.
         const fileExt = selectedFile.name.split('.').pop();
-        const fileName = `${user!.id}/${Date.now()}.${fileExt}`;
-        const filePath = `check-uploads/${fileName}`;
+        const filePath = `${user!.id}/${Date.now()}.${fileExt}`;
 
         const { error: uploadError } = await supabase.storage
           .from('check-uploads')

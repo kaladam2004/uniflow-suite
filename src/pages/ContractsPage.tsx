@@ -88,7 +88,8 @@ export function useContractsData(enabled: boolean = true) {
   const { data: currentYear } = useQuery({
     queryKey: ["current-year"],
     queryFn: async () => {
-      const { data } = await supabase.from("academic_years").select("*").eq("is_current", true).maybeSingle();
+      const { data, error } = await supabase.from("academic_years").select("*").eq("is_current", true).maybeSingle();
+      if (error) toast.error("Хатогӣ ҳангоми боргирии соли таҳсил: " + error.message);
       return data;
     },
   });
@@ -97,12 +98,13 @@ export function useContractsData(enabled: boolean = true) {
     queryKey: ["contracts", currentYear?.id],
     enabled: enabled && !!currentYear,
     queryFn: async () => {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("student_contracts")
         .select(`*, student:students(id, student_id_number, profile:profiles!students_profile_fkey(first_name, last_name), group:groups(name), faculty:faculties(name_tg))`)
         .is("deleted_at", null)
         .eq("academic_year_id", currentYear!.id)
         .order("updated_at", { ascending: false });
+      if (error) toast.error("Хатогӣ ҳангоми боргирии шартномаҳо: " + error.message);
       return data ?? [];
     },
   });
@@ -129,7 +131,8 @@ export default function ContractsPage() {
       const facultyIds = (roles ?? []).map((r: any) => r.faculty_id).filter(Boolean);
       let q = db.from("check_submissions").select(`*, student:students(id, student_id_number, profile:profiles!students_profile_fkey(first_name, last_name), faculty:faculties(name_tg)), contract:student_contracts(id, contract_number)`).in("status", ["submitted", "under_review"]).order("created_at", { ascending: false });
       if (facultyIds.length) q = q.in("student.faculty_id", facultyIds);
-      const { data } = await q;
+      const { data, error } = await q;
+      if (error) toast.error("Хатогӣ ҳангоми боргирии чекҳо: " + error.message);
       return data ?? [];
     },
   });
@@ -137,18 +140,27 @@ export default function ContractsPage() {
   /* ── Student ── */
   const { data: myStudent } = useQuery({
     queryKey: ["my-student", user?.id], enabled: isStudent && !!user,
-    queryFn: async () => { const { data } = await supabase.from("students").select("id").eq("user_id", user!.id).maybeSingle(); return data; },
+    queryFn: async () => {
+      const { data, error } = await supabase.from("students").select("id").eq("user_id", user!.id).maybeSingle();
+      if (error) toast.error("Хатогӣ ҳангоми боргирии маълумоти донишҷӯ: " + error.message);
+      return data;
+    },
   });
   const { data: myContract } = useQuery({
     queryKey: ["my-contract", myStudent?.id, currentYear?.id], enabled: isStudent && !!myStudent && !!currentYear,
     queryFn: async () => {
-      const { data } = await supabase.from("student_contracts").select("*, history:contract_status_history(*, changer:profiles!contract_status_history_changed_by_fkey(first_name,last_name))").eq("student_id", myStudent!.id).eq("academic_year_id", currentYear!.id).maybeSingle();
+      const { data, error } = await supabase.from("student_contracts").select("*, history:contract_status_history(*, changer:profiles!contract_status_history_changed_by_fkey(first_name,last_name))").eq("student_id", myStudent!.id).eq("academic_year_id", currentYear!.id).maybeSingle();
+      if (error) toast.error("Хатогӣ ҳангоми боргирии шартнома: " + error.message);
       return data;
     },
   });
   const { data: myCheckSubmissions = [] } = useQuery({
     queryKey: ["my-check-submissions", myStudent?.id], enabled: isStudent && !!myStudent,
-    queryFn: async () => { const { data } = await db.from("check_submissions").select(`*, contract:student_contracts(id, contract_number)`).eq("student_id", myStudent!.id).order("created_at", { ascending: false }); return data ?? []; },
+    queryFn: async () => {
+      const { data, error } = await db.from("check_submissions").select(`*, contract:student_contracts(id, contract_number)`).eq("student_id", myStudent!.id).order("created_at", { ascending: false });
+      if (error) toast.error("Хатогӣ ҳангоми боргирии чекҳо: " + error.message);
+      return data ?? [];
+    },
   });
 
   /* ── Status mutation ── */
@@ -226,8 +238,8 @@ function StudentPortal({ myContract, myCheckSubmissions, onUploadCheck, checkUpl
       {/* Student header */}
       <div className="flex-shrink-0 px-4 md:px-7 pt-5 pb-4 flex items-start justify-between gap-4 flex-wrap" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
         <div>
-          <p className="text-[10.5px] font-bold uppercase tracking-[0.15em] mb-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>Молия ва шартнома</p>
-          <h1 className="text-[22px] font-black leading-tight" style={{ color: "hsl(var(--foreground))" }}>Шартномаи таҳсил</h1>
+          <h1 className="text-[22px] font-bold tracking-tight" style={{ color: "hsl(var(--foreground))" }}>Шартномаи таҳсил</h1>
+          <p className="text-[13px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>Молия ва шартнома</p>
         </div>
         <div className="flex items-center gap-2">
           <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-bold" style={{ background: cfg.bg, color: cfg.color, border: `1px solid ${cfg.border}` }}>
@@ -359,7 +371,7 @@ export function ManagerCenter({ contracts, checkSubmissions = [], isLoading, cur
   onReview, onPayment, onCheckApproval, reviewDialog, setReviewDialog, newStatus, setNewStatus,
   reviewNote, setReviewNote, updateStatus, paymentDialogContract, setPaymentDialogContract,
   checkApprovalDialog, setCheckApprovalDialog, qc, onRefresh,
-  readOnly = false, title = "Financial Control Center", subtitle,
+  readOnly = false, title = "Маркази идоракунии молия", subtitle,
   showChecksTab = true, showAI = true, viewActionLabel = "Баррасӣ" }: any) {
 
   const [tab, setTab]               = useState<Tab>("dashboard");
@@ -459,8 +471,8 @@ export function ManagerCenter({ contracts, checkSubmissions = [], isLoading, cur
       {/* ── Header ── */}
       <div className="flex-shrink-0 px-4 md:px-8 pt-5 pb-0 flex items-start justify-between gap-4 flex-wrap" style={{ borderBottom: "1px solid hsl(var(--border))", backgroundColor: "hsl(var(--card))" }}>
         <div className="pb-4">
-          <p className="text-[10px] font-black uppercase tracking-[0.2em] mb-1" style={{ color: "hsl(var(--muted-foreground))" }}>{subtitle ?? `${currentYear?.name ?? "Соли таҳсил"} · Идоракунии молия`}</p>
-          <h1 className="text-[24px] font-black leading-tight" style={{ color: "hsl(var(--foreground))" }}>{title}</h1>
+          <h1 className="text-[22px] font-bold tracking-tight" style={{ color: "hsl(var(--foreground))" }}>{title}</h1>
+          <p className="text-[13px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>{subtitle ?? `${currentYear?.name ?? "Соли таҳсил"} · Идоракунии молия`}</p>
         </div>
         <div className="flex items-center gap-2 pb-4">
           <button onClick={() => onRefresh()} className="h-8 w-8 flex items-center justify-center rounded-xl hover:bg-muted transition-colors" style={{ border: "1px solid hsl(var(--border))", color: "hsl(var(--muted-foreground))" }}>
@@ -496,7 +508,7 @@ export function ManagerCenter({ contracts, checkSubmissions = [], isLoading, cur
           { icon: Target,           label: "Нархи ҷамъоварӣ", value: `${kpi.collRate.toFixed(1)}%`,          color: kpi.collRate >= 75 ? "hsl(142 71% 34%)" : "hsl(38 92% 32%)", bg: "hsl(262 83% 58% / 0.1)" },
           { icon: ShieldCheck,      label: "Тасдиқ шудааст",  value: `${kpi.verified} / ${kpi.total}`,      color: "hsl(262 83% 46%)",  bg: "hsl(262 83% 58% / 0.1)" },
         ].map((k, i) => (
-          <div key={i} className="flex items-center gap-2.5 rounded-xl px-3 py-2.5" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+          <div key={i} className="flex items-center gap-2.5 rounded-2xl px-3 py-2.5" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
             <div style={{ width: 30, height: 30, borderRadius: 9, background: k.bg, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
               <k.icon style={{ width: 13, height: 13, color: k.color }} />
             </div>
@@ -980,11 +992,10 @@ export function ManagerCenter({ contracts, checkSubmissions = [], isLoading, cur
       {/* Review dialog */}
       <Dialog open={!!reviewDialog} onOpenChange={() => setReviewDialog(null)}>
         <DialogContent className="[&>button]:hidden p-0 overflow-hidden" style={{ maxWidth: 420, borderRadius: 16, border: "1px solid hsl(var(--border))" }}>
-          {/* Сарлавҳаи торик */}
-          <DialogHeader style={{ backgroundColor: "hsl(222 47% 11%)", padding: "18px 22px" }}>
-            <DialogTitle className="flex items-center gap-2.5" style={{ color: "#fff", fontSize: 15, fontWeight: 800 }}>
-              <div style={{ padding: "5px 6px", borderRadius: 8, background: "hsl(221 83% 53% / 0.25)" }}>
-                <Eye style={{ width: 14, height: 14, color: "hsl(221 83% 80%)" }} />
+          <DialogHeader style={{ backgroundColor: "hsl(var(--card))", borderBottom: "1px solid hsl(var(--border))", padding: "18px 22px" }}>
+            <DialogTitle className="flex items-center gap-2.5" style={{ color: "hsl(var(--foreground))", fontSize: 15, fontWeight: 700 }}>
+              <div style={{ padding: "5px 6px", borderRadius: 8, background: "hsl(221 83% 53% / 0.1)" }}>
+                <Eye style={{ width: 14, height: 14, color: "hsl(221 83% 53%)" }} />
               </div>
               Баррасии шартнома
             </DialogTitle>

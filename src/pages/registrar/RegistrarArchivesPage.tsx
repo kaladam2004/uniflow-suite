@@ -1,15 +1,20 @@
 import { useState, useMemo } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { Archive, Search, Layers, Calendar, FileText, Hash, FileArchive } from "lucide-react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Archive, Search, Layers, Calendar, FileText, Hash, FileArchive, Plus, Pencil, Trash2 } from "lucide-react";
 import { format } from "date-fns";
+import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
+import { confirmDialog } from "@/lib/confirmDialog";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SmartBadge } from "@/components/smart";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { initials } from "@/lib/utils";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 const ARCHIVE_TYPE_LABELS: Record<string, string> = {
   graduated: "Хатмкарда",
@@ -32,10 +37,19 @@ const getTypeColor = (type: string) => ARCHIVE_TYPE_COLORS[type] || ARCHIVE_TYPE
 const getTypeBadgeVariant = (type: string) =>
   type === "graduated" ? "success" : type === "expelled" ? "danger" : "neutral";
 
+const emptyForm = { student_id: "", archive_type: "graduated", notes: "" };
+
 export default function RegistrarArchivesPage() {
+  const { user } = useAuth();
+  const qc = useQueryClient();
   const [search, setSearch] = useState("");
   const [filterType, setFilterType] = useState<string>("all");
   const [selectedRecord, setSelectedRecord] = useState<any>(null);
+
+  const [formOpen, setFormOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [form, setForm] = useState(emptyForm);
 
   const { data: records = [], isLoading } = useQuery({
     queryKey: ["registrar-archives"],
@@ -58,6 +72,87 @@ export default function RegistrarArchivesPage() {
       return data ?? [];
     },
   });
+
+  const { data: students = [] } = useQuery({
+    queryKey: ["reg-all-students-for-archives"],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("students")
+        .select("id, student_id_number, course, profile:profiles(first_name, last_name)")
+        .is("deleted_at", null)
+        .order("created_at", { ascending: false });
+      return data ?? [];
+    },
+  });
+
+  const openCreate = () => {
+    setEditingId(null);
+    setForm(emptyForm);
+    setFormOpen(true);
+  };
+
+  const openEdit = (record: any) => {
+    setEditingId(record.id);
+    setForm({
+      student_id: record.student_id,
+      archive_type: record.archive_type,
+      notes: record.notes || "",
+    });
+    setSelectedRecord(null);
+    setFormOpen(true);
+  };
+
+  const submit = async () => {
+    if (!form.student_id || !form.archive_type) {
+      toast.error("Майдонҳои ҳатмиро пур кунед");
+      return;
+    }
+    setSaving(true);
+    try {
+      if (editingId) {
+        const { error } = await supabase
+          .from("archive_records")
+          .update({
+            archive_type: form.archive_type,
+            notes: form.notes || null,
+          })
+          .eq("id", editingId);
+        if (error) throw error;
+        toast.success("Парванда навсозӣ шуд");
+      } else {
+        const { error } = await supabase.from("archive_records").insert({
+          student_id: form.student_id,
+          archive_type: form.archive_type,
+          notes: form.notes || null,
+          archived_by: user?.id,
+          archived_at: new Date().toISOString(),
+        } as any);
+        if (error) throw error;
+        toast.success("Парванда ба бойгонӣ илова шуд");
+      }
+      setFormOpen(false);
+      setEditingId(null);
+      setForm(emptyForm);
+      qc.invalidateQueries({ queryKey: ["registrar-archives"] });
+    } catch (e: any) {
+      toast.error(e.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = async (record: any) => {
+    if (!(await confirmDialog("Ин парвандаро аз бойгонӣ нест мекунед?"))) return;
+    try {
+      const { error } = await supabase.from("archive_records").delete().eq("id", record.id);
+      if (error) throw error;
+      toast.success("Парванда нест карда шуд");
+      setSelectedRecord(null);
+      qc.invalidateQueries({ queryKey: ["registrar-archives"] });
+    } catch (e: any) {
+      toast.error(e.message);
+    }
+  };
 
   const filtered = useMemo(() => {
     return records.filter((r) => {
@@ -129,6 +224,9 @@ export default function RegistrarArchivesPage() {
             {Object.entries(ARCHIVE_TYPE_LABELS).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}
           </SelectContent>
         </Select>
+        <Button onClick={openCreate} className="h-9 rounded-xl gap-1.5 text-[13px] flex-shrink-0">
+          <Plus className="h-4 w-4" /> Нав
+        </Button>
       </div>
 
       {/* Grid */}
@@ -243,13 +341,92 @@ export default function RegistrarArchivesPage() {
                 </div>
               </div>
 
-              <div className="px-6 pb-6 flex justify-center">
-                <Button variant="outline" onClick={() => setSelectedRecord(null)} className="h-9 px-8 rounded-xl text-[12px] font-semibold">
+              <div className="px-6 pb-6 flex items-center justify-center gap-2 flex-wrap">
+                <Button variant="outline" onClick={() => setSelectedRecord(null)} className="h-9 px-6 rounded-xl text-[12px] font-semibold">
                   Пӯшидан
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => openEdit(selectedRecord)}
+                  className="h-9 px-4 rounded-xl text-[12px] font-semibold gap-1.5"
+                >
+                  <Pencil className="h-3.5 w-3.5" /> Ислоҳ
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => handleDelete(selectedRecord)}
+                  className="h-9 px-4 rounded-xl text-[12px] font-semibold gap-1.5"
+                  style={{ color: "hsl(0 72% 44%)", borderColor: "hsl(0 78% 52% / 0.25)" }}
+                >
+                  <Trash2 className="h-3.5 w-3.5" /> Нест кардан
                 </Button>
               </div>
             </>
           )}
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={formOpen} onOpenChange={setFormOpen}>
+        <DialogContent className="rounded-2xl max-w-xl">
+          <DialogHeader>
+            <DialogTitle className="text-[15px] font-bold" style={{ color: "hsl(var(--foreground))" }}>
+              {editingId ? "Таҳрири парванда" : "Илова ба бойгонӣ"}
+            </DialogTitle>
+          </DialogHeader>
+
+          <div className="space-y-4 py-1">
+            <div className="space-y-1.5">
+              <Label className="text-[12px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Донишҷӯ *</Label>
+              <Select
+                value={form.student_id}
+                onValueChange={(v) => setForm({ ...form, student_id: v })}
+                disabled={!!editingId}
+              >
+                <SelectTrigger className="rounded-xl h-9">
+                  <SelectValue placeholder="Интихоб кунед" />
+                </SelectTrigger>
+                <SelectContent className="max-h-64">
+                  {students.map((s: any) => (
+                    <SelectItem key={s.id} value={s.id}>
+                      {s.profile?.last_name} {s.profile?.first_name} ({s.student_id_number}) - Курси {s.course}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label className="text-[12px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Намуди бойгонӣ *</Label>
+              <Select value={form.archive_type} onValueChange={(v) => setForm({ ...form, archive_type: v })}>
+                <SelectTrigger className="rounded-xl h-9">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {Object.entries(ARCHIVE_TYPE_LABELS).map(([k, v]) => (
+                    <SelectItem key={k} value={k}>{v}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label className="text-[12px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Тафсилот / Сабаб</Label>
+              <Textarea
+                value={form.notes}
+                onChange={(e) => setForm({ ...form, notes: e.target.value })}
+                rows={3}
+                className="rounded-xl resize-none text-[13px]"
+                placeholder="Масалан: Диплом бо аъло..."
+              />
+            </div>
+          </div>
+
+          <DialogFooter className="gap-2">
+            <Button variant="outline" className="rounded-xl" onClick={() => setFormOpen(false)}>Бекор</Button>
+            <Button className="rounded-xl" onClick={submit} disabled={saving}>
+              {saving ? "Дар ҳоли сабт..." : editingId ? "Захира кардан" : "Илова кардан"}
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

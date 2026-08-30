@@ -56,10 +56,8 @@ export default function GroupsPage() {
   const { confirm, dialog } = useConfirm();
   const navigate            = useNavigate();
   const location             = useLocation();
-  // Group-detail routes exist only under /rector and /super-admin —
-  // registrar has no detail page for this table, so the click-through is
-  // disabled there rather than pointed at a URL that doesn't exist.
-  const detailBase           = location.pathname.startsWith("/rector") ? "/rector" : location.pathname.startsWith("/super-admin") ? "/super-admin" : null;
+  // Group-detail routes exist under /rector, /super-admin, and /registrar.
+  const detailBase           = location.pathname.startsWith("/rector") ? "/rector" : location.pathname.startsWith("/super-admin") ? "/super-admin" : location.pathname.startsWith("/registrar") ? "/registrar" : null;
   const searchRef           = useRef<HTMLInputElement>(null);
 
   const [faculties,  setFaculties]  = useState<Faculty[]>([]);

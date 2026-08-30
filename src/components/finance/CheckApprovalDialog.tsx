@@ -99,16 +99,31 @@ export function CheckApprovalDialog({ submission, open, onOpenChange, onStatusCh
     }
   };
 
-  const viewFile = async () => {
-    try {
-      const { data } = await supabase.storage
-        .from('check-uploads')
-        .getPublicUrl(submission.file_path);
-
-      window.open(data.publicUrl, '_blank');
-    } catch (error: any) {
-      toast.error("Хатогӣ дар кушодан: " + error.message);
+  const viewFile = () => {
+    // 'check-uploads' is a private bucket, so getPublicUrl() never actually
+    // serves the file — it must be opened via a short-lived signed URL.
+    // The tab is opened synchronously (before the await) so browsers don't
+    // block it as a popup; its location is set once the signed URL resolves.
+    const win = window.open('', '_blank');
+    if (!win) {
+      toast.error("Браузер кушодани варақаи навро манъ кард. Иҷозати попапро фаъол кунед.");
+      return;
     }
+    supabase.storage
+      .from('check-uploads')
+      .createSignedUrl(submission.file_path, 300)
+      .then(({ data, error }) => {
+        if (error || !data?.signedUrl) {
+          win.close();
+          toast.error("Хатогӣ дар кушодани чек: " + (error?.message ?? "файл ёфт нашуд"));
+          return;
+        }
+        win.location.href = data.signedUrl;
+      })
+      .catch((error: any) => {
+        win.close();
+        toast.error("Хатогӣ дар кушодани чек: " + error.message);
+      });
   };
 
   const getStatusBadge = (status: string) => {

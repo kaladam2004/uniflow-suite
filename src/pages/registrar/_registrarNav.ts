@@ -19,4 +19,5 @@ export const REGISTRAR_NAV: SmartSidebarItem[] = [
   { to: "/registrar/faculties", label: "Факултетҳо", labelRu: "Факультеты", icon: Building2, group: "Сохтор", groupRu: "Структура" },
 
   { to: "/registrar/announcements", label: "Эълонҳо", labelRu: "Объявления", icon: Megaphone, group: "Иртибот", groupRu: "Связь" },
+  { to: "/registrar/notifications", label: "Огоҳиномаҳо", labelRu: "Уведомления", icon: Bell, group: "Иртибот", groupRu: "Связь" },
 ];

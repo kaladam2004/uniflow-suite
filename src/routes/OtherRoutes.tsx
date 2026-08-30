@@ -89,8 +89,12 @@ const RegistrarPage = lazy(() => import("../pages/RegistrarPage"));
 const RegistrarAdmissionPage = lazy(() => import("../pages/registrar/RegistrarAdmissionPage"));
 const RegistrarOrdersPage = lazy(() => import("../pages/registrar/RegistrarOrdersPage"));
 const RegistrarArchivesPage = lazy(() => import("../pages/registrar/RegistrarArchivesPage"));
+const RegistrarGroupDetailPage = lazy(() => import("../pages/registrar/RegistrarGroupDetailPage"));
+const RegistrarAnnouncementsPage = lazy(() => import("../pages/registrar/RegistrarAnnouncementsPage"));
+const RegistrarFacultiesPage = lazy(() => import("../pages/registrar/RegistrarFacultiesPage"));
+const RegistrarFacultyDetailPage = lazy(() => import("../pages/registrar/RegistrarFacultyDetailPage"));
+const RegistrarDepartmentDetailPage = lazy(() => import("../pages/registrar/RegistrarDepartmentDetailPage"));
 const StudentsPage = lazy(() => import("../pages/admin/StudentsPage"));
-const FacultiesPage = lazy(() => import("../pages/admin/FacultiesPage"));
 const GroupsPage = lazy(() => import("../pages/admin/GroupsPage"));
 const ContractsPage = lazy(() => import("../pages/ContractsPage"));
 
@@ -237,8 +241,12 @@ export const RegistrarRoutes = (
     <Route path="/registrar/transcripts"    element={<TranscriptPage />} />
     <Route path="/registrar/contracts"      element={<ContractsPage />} />
     <Route path="/registrar/groups"         element={<GroupsPage />} />
-    <Route path="/registrar/faculties"      element={<FacultiesPage />} />
-    <Route path="/registrar/announcements"  element={<AnnouncementsPage />} />
+    <Route path="/registrar/groups/:id"     element={<RegistrarGroupDetailPage />} />
+    <Route path="/registrar/faculties"      element={<RegistrarFacultiesPage />} />
+    <Route path="/registrar/faculties/:id"  element={<RegistrarFacultyDetailPage />} />
+    <Route path="/registrar/departments/:id" element={<RegistrarDepartmentDetailPage />} />
+    <Route path="/registrar/announcements"  element={<RegistrarAnnouncementsPage />} />
+    <Route path="/registrar/notifications"  element={<NotificationsPage />} />
     <Route path="/registrar/profile"        element={<ProfilePage />} />
     <Route path="/registrar/students/:studentId" element={<StudentProfilePage />} />
   </>
