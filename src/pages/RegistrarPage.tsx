@@ -6,7 +6,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import {
   Users, UserPlus, ClipboardList, FileCheck, Archive,
   ScrollText, ChevronRight, GraduationCap, Building2,
-  TrendingUp, ArrowUpRight, Target, Activity, Sparkles, AlertTriangle,
+  TrendingUp, ArrowUpRight, Target, Activity, AlertTriangle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AIInsightCard, type QuickInsight } from "@/components/profile360/AIInsightCard";
@@ -218,36 +218,40 @@ export default function RegistrarPage() {
             </div>
           </div>
 
-          {/* Registrar promo cards */}
+          {/* Registrar quick-feature cards */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            <div className="relative overflow-hidden rounded-2xl p-6 text-white"
+            <div className="relative overflow-hidden rounded-2xl p-6 text-white flex flex-col"
               style={{ background: "linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%)" }}>
               <div className="absolute top-0 right-0 w-32 h-32 rounded-full opacity-25 blur-3xl pointer-events-none" style={{ background: "radial-gradient(circle, #6366f1, transparent)" }} />
-              <div className="relative z-10 space-y-4">
+              <div className="relative z-10 space-y-4 flex-1">
                 <div className="flex items-center gap-3">
                   <div className="h-9 w-9 rounded-xl flex items-center justify-center bg-white/10">
                     <Target className="h-4.5 w-4.5" style={{ color: "#a5b4fc" }} />
                   </div>
-                  <h4 className="text-[15px] font-bold">AI Admission</h4>
+                  <h4 className="text-[15px] font-bold">{t('registrarPage.admissionCardTitle')}</h4>
                 </div>
-                <p className="text-white/60 text-[12.5px] leading-relaxed">{t('registrarPage.aiCardDesc')}</p>
-                <Button variant="outline" className="w-full border-white/15 hover:bg-white/10 text-white font-semibold rounded-xl h-9 text-[12.5px]">{t('registrarPage.aiStartBtn')}</Button>
+                <p className="text-white/60 text-[12.5px] leading-relaxed">{t('registrarPage.admissionCardDesc')}</p>
               </div>
+              <Button variant="outline" className="w-full border-white/15 hover:bg-white/10 text-white font-semibold rounded-xl h-9 text-[12.5px] mt-4" onClick={() => navigate("/registrar/admission")}>
+                {t('registrarPage.admissionCardBtn')}
+              </Button>
             </div>
 
-            <div className="relative overflow-hidden rounded-2xl p-6 text-white"
+            <div className="relative overflow-hidden rounded-2xl p-6 text-white flex flex-col"
               style={{ background: "linear-gradient(135deg, #6366f1, #8b5cf6)" }}>
               <div className="absolute bottom-0 left-0 w-32 h-32 rounded-full opacity-20 blur-3xl pointer-events-none" style={{ background: "radial-gradient(circle, #fff, transparent)" }} />
-              <div className="relative z-10 space-y-4">
+              <div className="relative z-10 space-y-4 flex-1">
                 <div className="flex items-center gap-3">
                   <div className="h-9 w-9 rounded-xl flex items-center justify-center bg-white/15">
-                    <Sparkles className="h-4.5 w-4.5 text-white" />
+                    <Archive className="h-4.5 w-4.5 text-white" />
                   </div>
-                  <h4 className="text-[15px] font-bold">{t('registrarPage.insightsTitle')}</h4>
+                  <h4 className="text-[15px] font-bold">{t('registrarPage.archiveCardTitle')}</h4>
                 </div>
-                <p className="text-white/80 text-[12.5px] leading-relaxed">{t('registrarPage.insightsDesc')}</p>
-                <Button className="w-full bg-white text-indigo-700 hover:bg-white/90 font-semibold rounded-xl h-9 text-[12.5px]">{t('registrarPage.analyzeBtn')}</Button>
+                <p className="text-white/80 text-[12.5px] leading-relaxed">{t('registrarPage.archiveCardDesc')}</p>
               </div>
+              <Button className="w-full bg-white text-indigo-700 hover:bg-white/90 font-semibold rounded-xl h-9 text-[12.5px] mt-4" onClick={() => navigate("/registrar/archives")}>
+                {t('registrarPage.archiveCardBtn')}
+              </Button>
             </div>
           </div>
         </div>
