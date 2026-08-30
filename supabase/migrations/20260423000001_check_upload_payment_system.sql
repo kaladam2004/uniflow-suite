@@ -48,6 +48,19 @@ ALTER TABLE public.check_submissions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.check_approval_history ENABLE ROW LEVEL SECURITY;
 
 -- RLS Policies for check_submissions
+DROP POLICY IF EXISTS check_submissions_select_student ON public.check_submissions;
+DROP POLICY IF EXISTS check_submissions_insert_student ON public.check_submissions;
+DROP POLICY IF EXISTS check_submissions_update_student ON public.check_submissions;
+DROP POLICY IF EXISTS check_submissions_select_vice_dean ON public.check_submissions;
+DROP POLICY IF EXISTS check_submissions_update_vice_dean ON public.check_submissions;
+DROP POLICY IF EXISTS check_submissions_admin ON public.check_submissions;
+DROP POLICY IF EXISTS check_approval_history_select ON public.check_approval_history;
+DROP POLICY IF EXISTS check_approval_history_insert ON public.check_approval_history;
+DROP POLICY IF EXISTS check_uploads_select ON storage.objects;
+DROP POLICY IF EXISTS check_uploads_insert ON storage.objects;
+DROP POLICY IF EXISTS check_uploads_update ON storage.objects;
+DROP POLICY IF EXISTS check_uploads_delete ON storage.objects;
+
 -- Students can view their own submissions
 CREATE POLICY check_submissions_select_student ON public.check_submissions
     FOR SELECT TO authenticated
@@ -100,7 +113,7 @@ CREATE POLICY check_submissions_admin ON public.check_submissions
         EXISTS (
             SELECT 1 FROM public.user_roles ur
             WHERE ur.user_id = auth.uid()
-            AND ur.role IN ('super_admin', 'admin')
+            AND ur.role IN ('super_admin')
             AND ur.revoked_at IS NULL
         )
     );
@@ -117,7 +130,7 @@ CREATE POLICY check_approval_history_select ON public.check_approval_history
                 EXISTS (
                     SELECT 1 FROM public.user_roles ur
                     WHERE ur.user_id = auth.uid()
-                    AND ur.role IN ('vice_dean', 'super_admin', 'admin')
+                    AND ur.role IN ('vice_dean', 'super_admin')
                     AND ur.faculty_id IN (
                         SELECT s.faculty_id FROM public.students s
                         JOIN public.check_submissions cs2 ON cs2.student_id = s.id
@@ -136,7 +149,7 @@ CREATE POLICY check_approval_history_insert ON public.check_approval_history
         EXISTS (
             SELECT 1 FROM public.user_roles ur
             WHERE ur.user_id = auth.uid()
-            AND ur.role IN ('vice_dean', 'super_admin', 'admin')
+            AND ur.role IN ('vice_dean', 'super_admin')
             AND ur.revoked_at IS NULL
         )
     );
@@ -160,7 +173,7 @@ CREATE POLICY check_uploads_select ON storage.objects
         EXISTS (
             SELECT 1 FROM public.user_roles ur
             WHERE ur.user_id = auth.uid()
-            AND ur.role IN ('vice_dean', 'super_admin', 'admin')
+            AND ur.role IN ('vice_dean', 'super_admin')
             AND ur.revoked_at IS NULL
         )
     ));
@@ -176,7 +189,7 @@ CREATE POLICY check_uploads_update ON storage.objects
         EXISTS (
             SELECT 1 FROM public.user_roles ur
             WHERE ur.user_id = auth.uid()
-            AND ur.role IN ('vice_dean', 'super_admin', 'admin')
+            AND ur.role IN ('vice_dean', 'super_admin')
             AND ur.revoked_at IS NULL
         )
     ));
@@ -213,6 +226,7 @@ END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
 
 -- Trigger to create ledger entry on check approval
+DROP TRIGGER IF EXISTS trigger_check_approval_ledger_entry ON public.check_submissions;
 CREATE TRIGGER trigger_check_approval_ledger_entry
     AFTER UPDATE ON public.check_submissions
     FOR EACH ROW
@@ -246,6 +260,7 @@ END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
 
 -- Trigger to log approval history
+DROP TRIGGER IF EXISTS trigger_check_approval_history ON public.check_submissions;
 CREATE TRIGGER trigger_check_approval_history
     AFTER UPDATE ON public.check_submissions
     FOR EACH ROW
@@ -267,6 +282,7 @@ END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
 
 -- Trigger for contract status update
+DROP TRIGGER IF EXISTS trigger_contract_status_on_check_approval ON public.check_submissions;
 CREATE TRIGGER trigger_contract_status_on_check_approval
     AFTER UPDATE ON public.check_submissions
     FOR EACH ROW

@@ -17,6 +17,12 @@
 -- faculty-scoped pattern used for vice_dean.
 
 -- ── check_submissions: let registrar/dean see and review every submission ──
+DROP POLICY IF EXISTS check_submissions_select_registrar_dean ON public.check_submissions;
+DROP POLICY IF EXISTS check_submissions_update_registrar_dean ON public.check_submissions;
+DROP POLICY IF EXISTS check_approval_history_select_registrar_dean ON public.check_approval_history;
+DROP POLICY IF EXISTS check_approval_history_insert_registrar_dean ON public.check_approval_history;
+DROP POLICY IF EXISTS check_uploads_select_registrar_dean ON storage.objects;
+
 CREATE POLICY check_submissions_select_registrar_dean ON public.check_submissions
     FOR SELECT TO authenticated
     USING (public.has_any_role(auth.uid(), ARRAY['registrar','dean']::public.app_role[]));
