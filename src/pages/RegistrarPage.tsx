@@ -232,7 +232,7 @@ export default function RegistrarPage() {
                 </div>
                 <p className="text-white/60 text-[12.5px] leading-relaxed">{t('registrarPage.admissionCardDesc')}</p>
               </div>
-              <Button variant="outline" className="w-full border-white/15 hover:bg-white/10 text-white font-semibold rounded-xl h-9 text-[12.5px] mt-4" onClick={() => navigate("/registrar/admission")}>
+              <Button variant="outline" className="w-full bg-white/5 border-white/15 hover:bg-white/15 text-white font-semibold rounded-xl h-9 text-[12.5px] mt-4" onClick={() => navigate("/registrar/admission")}>
                 {t('registrarPage.admissionCardBtn')}
               </Button>
             </div>
