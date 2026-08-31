@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, GanttChartSquare, CalendarDays, Award, ClipboardList,
-  Users, Presentation, Megaphone, Bell, ShieldCheck, RotateCcw, Archive,
+  Users, Presentation, Megaphone, ShieldCheck, RotateCcw, Archive,
 } from "lucide-react";
 import type { SmartSidebarItem } from "@/components/smart";
 
@@ -16,5 +16,4 @@ export const EXAM_MANAGER_NAV: SmartSidebarItem[] = [
   { to: "/exam-manager/reports", label: "Гузоришҳо", labelRu: "Отчёты", icon: ClipboardList },
   { to: "/exam-manager/archive", label: "Бойгонӣ", labelRu: "Архив", icon: Archive },
   { to: "/exam-manager/announcements", label: "Эълонҳо", labelRu: "Объявления", icon: Megaphone },
-  { to: "/exam-manager/notifications", label: "Огоҳиҳо", labelRu: "Уведомления", icon: Bell },
 ];

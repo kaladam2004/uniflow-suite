@@ -275,9 +275,22 @@ export default function ExamArchivePage() {
             ))}
           </div>
         ) : filtered.length === 0 ? (
-          <div className="py-16 flex flex-col items-center gap-3">
+          <div className="py-16 flex flex-col items-center gap-3 text-center px-6">
             <Archive className="h-8 w-8" style={{ color: "hsl(var(--muted-foreground))" }} />
-            <p className="text-[13px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Имтиҳони бойгонишуда ёфт нашуд</p>
+            <p className="text-[13px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>
+              {exams.length === 0
+                ? "Ҳанӯз ягон имтиҳон ба бойгонӣ нагузаштааст"
+                : "Аз рӯи филтр имтиҳон ёфт нашуд"}
+            </p>
+            {exams.length === 0 && (
+              <p className="text-[12px] max-w-md" style={{ color: "hsl(var(--muted-foreground))" }}>
+                Имтиҳон танҳо баъд аз он ки ҳолаташ то «Тамомшуда» расид ва сипас дастӣ ба «Бойгонӣ» гузаронида шуд, дар ин ҷо пайдо мешавад — дар{" "}
+                <button type="button" onClick={() => navigate("/exam-manager/sessions")} className="font-semibold underline underline-offset-2" style={{ color: "hsl(258 76% 50%)" }}>
+                  Сесияҳои имтиҳон
+                </button>{" "}
+                тугмаи «Бойгонӣ»-ро пас аз тамом шудани имтиҳон пахш кунед.
+              </p>
+            )}
           </div>
         ) : (
           <div className="divide-y" style={{ borderColor: "hsl(var(--border))" }}>

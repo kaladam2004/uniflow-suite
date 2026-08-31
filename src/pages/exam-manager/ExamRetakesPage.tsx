@@ -131,6 +131,60 @@ export default function ExamRetakesPage() {
     },
   });
 
+  // There's no stored link from a retake exam back to the original exam that
+  // produced it (the auto-retake trigger only copies subject/group/semester).
+  // But UNIQUE(semester_id, subject_id, group_id, session) means there's at
+  // most one exam per triple+session, so the "parent" is reconstructable:
+  // retake1's parent is the 'regular' exam with the same triple, retake2's
+  // parent is the 'retake1' exam with the same triple. This lets us show a
+  // real "N донишҷӯи қарздор" count per row instead of a bare session label.
+  const { data: parentFailCounts = new Map<string, number>() } = useQuery({
+    queryKey: ["exam-retake-parent-fails", (exams as any[]).map((e) => e.id).join(",")],
+    enabled: (exams as any[]).length > 0,
+    queryFn: async () => {
+      const triples = (exams as any[])
+        .filter((e) => e.session === "retake1" || e.session === "retake2")
+        .map((e) => ({ id: e.id, subject_id: e.subject_id, group_id: e.group_id, semester_id: e.semester_id, parentSession: e.session === "retake1" ? "regular" : "retake1" }));
+      if (!triples.length) return new Map<string, number>();
+
+      const { data: parents } = await supabase
+        .from("exams")
+        .select("id, subject_id, group_id, semester_id, session")
+        .in("session", ["regular", "retake1"]);
+
+      const parentIdByTriple = new Map<string, string>();
+      for (const p of (parents ?? []) as any[]) {
+        parentIdByTriple.set(`${p.subject_id}|${p.group_id}|${p.semester_id}|${p.session}`, p.id);
+      }
+
+      const parentIds = triples
+        .map((t) => parentIdByTriple.get(`${t.subject_id}|${t.group_id}|${t.semester_id}|${t.parentSession}`))
+        .filter((id): id is string => !!id);
+      if (!parentIds.length) return new Map<string, number>();
+
+      const { data: results } = await supabase
+        .from("exam_results")
+        .select("exam_id, score, is_absent")
+        .in("exam_id", [...new Set(parentIds)]);
+
+      const failCountByParent = new Map<string, number>();
+      for (const r of (results ?? []) as any[]) {
+        if (r.score != null && r.score < 50 && !r.is_absent) {
+          failCountByParent.set(r.exam_id, (failCountByParent.get(r.exam_id) ?? 0) + 1);
+        }
+      }
+
+      const out = new Map<string, number>();
+      for (const t of triples) {
+        const parentId = parentIdByTriple.get(`${t.subject_id}|${t.group_id}|${t.semester_id}|${t.parentSession}`);
+        if (parentId != null && failCountByParent.has(parentId)) {
+          out.set(t.id, failCountByParent.get(parentId)!);
+        }
+      }
+      return out;
+    },
+  });
+
   const { data: subjects = [] } = useQuery({
     queryKey: ["subjects-list"],
     queryFn: async () => {
@@ -309,6 +363,32 @@ export default function ExamRetakesPage() {
     setDialogOpen(true);
   };
 
+  // "Escalate" is the same edit flow as openEdit, but pre-sets the session one
+  // step further along the retake1 -> retake2 -> commission chain and makes
+  // the intent explicit via its own labeled button, instead of relying on the
+  // manager to notice a generic pencil icon opens a session dropdown.
+  const ESCALATE_TO: Record<string, string | undefined> = { retake1: "retake2", retake2: "commission" };
+  const openEscalate = (exam: any, e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!canManage) return;
+    const nextSession = ESCALATE_TO[exam.session];
+    if (!nextSession) return;
+    setEditRow(exam);
+    setForm({
+      subject_id: exam.subject_id ?? "",
+      group_id: exam.group_id ?? "",
+      semester_id: exam.semester_id ?? "",
+      examiner_id: exam.examiner_id ?? "",
+      classroom_id: exam.classroom_id ?? "",
+      exam_date: exam.exam_date ? format(new Date(exam.exam_date), "yyyy-MM-dd'T'HH:mm") : "",
+      duration_minutes: String(exam.duration_minutes ?? 90),
+      session: nextSession,
+      notes: exam.notes ?? "",
+    });
+    setConflictWarning(null);
+    setDialogOpen(true);
+  };
+
   const closeDialog = () => {
     setDialogOpen(false);
     setEditRow(null);
@@ -360,9 +440,33 @@ export default function ExamRetakesPage() {
         {canManage && (
           <Button onClick={openCreate} className="h-9 px-4 gap-1.5 text-[12.5px] rounded-xl">
             <Plus className="h-3.5 w-3.5" />
-            Имтиҳони нав
+            Сессияи дастӣ (Такрорӣ-2 / Комиссия)
           </Button>
         )}
+      </div>
+
+      {/* Workflow explainer */}
+      <div className="flex items-center gap-2 p-4 rounded-2xl flex-wrap" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+        {[
+          { label: "Имтиҳони асосӣ", desc: "бал < 50", tone: "neutral" },
+          { label: "Такрорӣ-1", desc: "худкор, +7 рӯз", tone: "info" },
+          { label: "Такрорӣ-2", desc: "дастӣ", tone: "warn" },
+          { label: "Комиссия", desc: "дастӣ", tone: "rose" },
+        ].map((step, i, arr) => {
+          const t = tone(step.tone);
+          return (
+            <div key={step.label} className="flex items-center gap-2">
+              <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl" style={{ background: t.bg }}>
+                <span className="text-[11.5px] font-bold" style={{ color: t.color }}>{step.label}</span>
+                <span className="text-[10px]" style={{ color: t.color }}>{step.desc}</span>
+              </div>
+              {i < arr.length - 1 && <ArrowRight className="h-3.5 w-3.5" style={{ color: "hsl(var(--muted-foreground))" }} />}
+            </div>
+          );
+        })}
+        <span className="text-[11.5px] ml-1" style={{ color: "hsl(var(--muted-foreground))" }}>
+          — агар донишҷӯ дар як зина боз ноком шавад, шуморо ба зинаи навбатӣ гузаронед (тугмаи «Ба …» дар рӯйхати поён).
+        </span>
       </div>
 
       {/* Stats */}
@@ -463,6 +567,8 @@ export default function ExamRetakesPage() {
               const stTone = tone(STATUS_TONES[exam.status]);
               const next = NEXT_STATUS[exam.status];
               const needsClassroom = exam.session === "retake1" && !exam.classroom_id;
+              const failCount = parentFailCounts.get(exam.id);
+              const escalateTarget = ESCALATE_TO[exam.session];
               return (
                 <div
                   key={exam.id}
@@ -476,8 +582,13 @@ export default function ExamRetakesPage() {
 
                   <div className="min-w-[160px]">
                     <p className="text-[13px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>{displayTitle(exam)}</p>
-                    <p className="text-[10.5px] font-semibold tracking-wide" style={{ color: "hsl(var(--muted-foreground))" }}>
+                    <p className="text-[10.5px] font-semibold tracking-wide flex items-center gap-1.5" style={{ color: "hsl(var(--muted-foreground))" }}>
                       {(exam.subject as any)?.code ?? "—"}
+                      {failCount != null && (
+                        <span className="inline-flex items-center gap-1" style={{ color: "hsl(346 72% 42%)" }}>
+                          · <Users className="h-2.5 w-2.5" /> {failCount} донишҷӯи қарздор
+                        </span>
+                      )}
                     </p>
                   </div>
 
@@ -515,6 +626,18 @@ export default function ExamRetakesPage() {
                     </Badge>
                     {canManage && (
                       <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                        {escalateTarget && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="h-7 rounded-lg text-[10.5px] px-2.5"
+                            style={{ color: "hsl(346 72% 42%)", borderColor: "hsl(346 78% 52% / 0.3)" }}
+                            onClick={(e) => openEscalate(exam, e)}
+                          >
+                            <ArrowRight className="h-3 w-3 mr-1" />
+                            Ба {SESSION_LABELS[escalateTarget]}
+                          </Button>
+                        )}
                         {next && (
                           <Button
                             size="sm"
