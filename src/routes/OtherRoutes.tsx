@@ -106,6 +106,7 @@ const LibrarianLoansPage = lazy(() => import("../pages/librarian/LibrarianLoansP
 const LibrarianReadersPage = lazy(() => import("../pages/librarian/LibrarianReadersPage"));
 const LibrarianReportsPage = lazy(() => import("../pages/librarian/LibrarianReportsPage"));
 const LibrarianBooksPage = lazy(() => import("../pages/librarian/LibrarianBooksPage"));
+const LibrarianAnnouncementsPage = lazy(() => import("../pages/librarian/LibrarianAnnouncementsPage"));
 const LibraryPage = lazy(() => import("../pages/LibraryPage"));
 
 // Dormitory
@@ -264,7 +265,7 @@ export const LibrarianRoutes = (
     <Route path="/librarian/loans"          element={<LibrarianLoansPage />} />
     <Route path="/librarian/readers"        element={<LibrarianReadersPage />} />
     <Route path="/librarian/reports"        element={<LibrarianReportsPage />} />
-    <Route path="/librarian/announcements"  element={<AnnouncementsPage />} />
+    <Route path="/librarian/announcements"  element={<LibrarianAnnouncementsPage />} />
     <Route path="/librarian/notifications"  element={<NotificationsPage />} />
     <Route path="/librarian/profile"        element={<ProfilePage />} />
   </>
