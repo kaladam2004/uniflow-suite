@@ -2,22 +2,30 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import {
-  ClipboardCheck, Search, ShieldCheck, ShieldAlert,
+  ClipboardCheck, Search, ShieldCheck, ShieldAlert, ShieldQuestion,
   User, ArrowRight, UserCheck, UserX, Layers, Info,
   ChevronLeft, ChevronRight, X,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { confirmDialog } from "@/lib/confirmDialog";
+import { logAudit } from "@/lib/auditLog";
+import { toast } from "sonner";
 import { initials } from "@/lib/utils";
 
 export default function ExamEligibilityPage() {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [subjectId, setSubjectId] = useState("");
+  const [semesterId, setSemesterId] = useState("");
   const [page, setPage] = useState(1);
   const pageSize = 12;
 
@@ -45,6 +53,53 @@ export default function ExamEligibilityPage() {
     },
   });
 
+  // Subject + semester pickers — nb_records is only meaningful scoped to a
+  // subject within a semester, so NB status can't be shown without them.
+  const { data: subjects = [] } = useQuery({
+    queryKey: ["exam-eligibility-subjects"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("subjects")
+        .select("id, name_tg, code")
+        .is("deleted_at", null)
+        .order("name_tg");
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+
+  const { data: semesters = [] } = useQuery({
+    queryKey: ["exam-eligibility-semesters"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("semesters")
+        .select("id, type, start_date, is_current")
+        .order("start_date", { ascending: false });
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+
+  const effectiveSemesterId = semesterId || (semesters as any[]).find((s) => s.is_current)?.id || "";
+
+  const studentIds = useMemo(() => (students as any[]).map((s) => s.id), [students]);
+
+  const { data: nbRecords = [] } = useQuery({
+    queryKey: ["exam-eligibility-nb", subjectId, effectiveSemesterId, studentIds],
+    enabled: !!subjectId && !!effectiveSemesterId && studentIds.length > 0,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("nb_records")
+        .select("student_id, is_nb")
+        .eq("subject_id", subjectId)
+        .eq("semester_id", effectiveSemesterId)
+        .in("student_id", studentIds);
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+
+  const nbScoped = !!subjectId && !!effectiveSemesterId;
   const isLoading = studentsLoading || contractsLoading;
 
   const allRows = useMemo(() => {
@@ -52,15 +107,17 @@ export default function ExamEligibilityPage() {
     for (const c of contracts as any[]) {
       if (!contractMap.has(c.student_id)) contractMap.set(c.student_id, c);
     }
+    const nbMap = new Map<string, boolean>((nbRecords as any[]).map((r) => [r.student_id, r.is_nb]));
     return (students as any[]).map((s) => {
       const contract = contractMap.get(s.id);
       const eligible =
         contract &&
         contract.status === "active" &&
         (contract.balance_amount ?? 0) <= 0;
-      return { ...s, contract, eligible: eligible ?? false };
+      const isNb = nbScoped ? nbMap.get(s.id) ?? false : null;
+      return { ...s, contract, eligible: eligible ?? false, isNb };
     });
-  }, [students, contracts]);
+  }, [students, contracts, nbRecords, nbScoped]);
 
   const filteredRows = useMemo(() => {
     return allRows.filter(row => {
@@ -79,6 +136,7 @@ export default function ExamEligibilityPage() {
 
   const eligibleCount = allRows.filter((r) => r.eligible).length;
   const notEligibleCount = allRows.length - eligibleCount;
+  const nbCount = allRows.filter((r) => r.isNb === true).length;
 
   const totalPages = Math.max(1, Math.ceil(filteredRows.length / pageSize));
   const pagedRows = filteredRows.slice((page - 1) * pageSize, page * pageSize);
@@ -87,6 +145,7 @@ export default function ExamEligibilityPage() {
     { label: "Иҷозат доранд", value: eligibleCount, icon: UserCheck, color: "hsl(160 68% 30%)", bg: "hsl(160 70% 36% / 0.12)" },
     { label: "Манъ шудаанд", value: notEligibleCount, icon: UserX, color: "hsl(0 72% 44%)", bg: "hsl(0 78% 52% / 0.12)" },
     { label: "Ҷамъи донишҷӯён", value: allRows.length, icon: Layers, color: "hsl(217 80% 48%)", bg: "hsl(217 91% 60% / 0.12)" },
+    ...(nbScoped ? [{ label: "Бо НБ (ин фан/семестр)", value: nbCount, icon: ShieldAlert, color: "hsl(38 84% 38%)", bg: "hsl(38 92% 50% / 0.12)" }] : []),
   ];
 
   const statusChips: { value: string; label: string; on: { bg: string; color: string; border: string } }[] = [
@@ -94,6 +153,32 @@ export default function ExamEligibilityPage() {
     { value: "eligible", label: "Иҷозатдор", on: { bg: "hsl(160 70% 36% / 0.12)", color: "hsl(160 68% 30%)", border: "hsl(160 70% 36% / 0.3)" } },
     { value: "blocked", label: "Манъшуда", on: { bg: "hsl(0 78% 52% / 0.12)", color: "hsl(0 72% 44%)", border: "hsl(0 78% 52% / 0.3)" } },
   ];
+
+  const handleAcknowledge = async (row: any) => {
+    const reasons: string[] = [];
+    if (!row.eligible) reasons.push("молиявӣ (шартнома/қарздорӣ)");
+    if (row.isNb) reasons.push("ҳузур (NB — ғоибияти зиёд)");
+    const ok = await confirmDialog({
+      title: "Донишҷӯ маҳдудият дорад",
+      description: `Ин донишҷӯ аз рӯи ${reasons.join(" ва ")} ба имтиҳон маҳдудият дорад. Оё мутмаинед, ки мехоҳед идома диҳед? Ин амал дар журнали аудит қайд карда мешавад.`,
+      confirmText: "Ҳа, идома медиҳам",
+      cancelText: "Бекор кардан",
+    });
+    if (!ok) return;
+    await logAudit({
+      action: "exam_eligibility.override_acknowledged",
+      resource_type: "students",
+      resource_id: row.id,
+      details: {
+        subject_id: subjectId || null,
+        semester_id: effectiveSemesterId || null,
+        is_nb: row.isNb === true,
+        contract_eligible: row.eligible,
+      },
+      user_id: user?.id,
+    });
+    toast.success("Огоҳӣ дар журнали аудит сабт шуд");
+  };
 
   return (
     <div className="space-y-5 w-full">
@@ -104,7 +189,7 @@ export default function ExamEligibilityPage() {
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div className={`grid grid-cols-1 sm:grid-cols-3 ${nbScoped ? "lg:grid-cols-4" : ""} gap-3`}>
         {mainStats.map((s) => (
           <div key={s.label} className="flex items-center gap-3 p-4 rounded-2xl" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
             <div className="h-9 w-9 flex items-center justify-center rounded-xl flex-shrink-0" style={{ background: s.bg }}>
@@ -162,6 +247,52 @@ export default function ExamEligibilityPage() {
             );
           })}
         </div>
+      </div>
+
+      {/* NB (attendance-based) scope pickers */}
+      <div className="flex items-center gap-2 flex-wrap p-3 rounded-2xl" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+        <div className="flex items-center gap-1.5 text-[11.5px] font-semibold mr-1" style={{ color: "hsl(var(--muted-foreground))" }}>
+          <ShieldAlert className="h-3.5 w-3.5" />
+          Ҳолати НБ барои:
+        </div>
+        <Select value={subjectId} onValueChange={(v) => { setSubjectId(v); setPage(1); }}>
+          <SelectTrigger className="h-9 w-full sm:w-[220px] rounded-xl text-[12.5px]">
+            <SelectValue placeholder="Фанро интихоб кунед" />
+          </SelectTrigger>
+          <SelectContent className="max-h-[300px]">
+            {(subjects as any[]).map((s) => (
+              <SelectItem key={s.id} value={s.id}>{s.name_tg}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Select value={effectiveSemesterId} onValueChange={(v) => { setSemesterId(v); setPage(1); }}>
+          <SelectTrigger className="h-9 w-full sm:w-[190px] rounded-xl text-[12.5px]">
+            <SelectValue placeholder="Семестр" />
+          </SelectTrigger>
+          <SelectContent>
+            {(semesters as any[]).map((s) => (
+              <SelectItem key={s.id} value={s.id}>
+                {s.type === "fall" ? "Тирамоҳ" : s.type === "spring" ? "Баҳор" : s.type} {new Date(s.start_date).getFullYear()}{s.is_current ? " · ҷорӣ" : ""}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        {subjectId && (
+          <button
+            type="button"
+            onClick={() => setSubjectId("")}
+            className="flex items-center gap-1 text-[11px] font-semibold px-2 py-1 rounded-lg hover:bg-[hsl(var(--accent))] transition-colors"
+            style={{ color: "hsl(var(--muted-foreground))" }}
+          >
+            <X className="h-3 w-3" />
+            Пок кардан
+          </button>
+        )}
+        {!nbScoped && (
+          <span className="text-[11px]" style={{ color: "hsl(var(--muted-foreground))" }}>
+            Барои дидани ҳолати НБ (ғоибияти зиёд), фанро интихоб кунед
+          </span>
+        )}
       </div>
 
       {/* List */}
@@ -242,7 +373,13 @@ export default function ExamEligibilityPage() {
                   )}
                 </div>
 
-                <div className="flex items-center gap-3 ml-auto">
+                <div className="flex items-center gap-2 ml-auto flex-wrap justify-end">
+                  {row.isNb === true && (
+                    <Badge className="font-semibold rounded-lg text-[10px] border-0 gap-1" style={{ background: "hsl(38 92% 50% / 0.12)", color: "hsl(38 84% 38%)" }}>
+                      <ShieldAlert className="h-3 w-3" />
+                      Бе иҷозат (NB)
+                    </Badge>
+                  )}
                   {row.eligible ? (
                     <Badge className="font-semibold rounded-lg text-[10px] border-0 gap-1" style={{ background: "hsl(160 70% 36% / 0.12)", color: "hsl(160 68% 30%)" }}>
                       <ShieldCheck className="h-3 w-3" />
@@ -253,6 +390,18 @@ export default function ExamEligibilityPage() {
                       <ShieldAlert className="h-3 w-3" />
                       Манъ
                     </Badge>
+                  )}
+                  {(!row.eligible || row.isNb === true) && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="h-7 rounded-lg text-[10.5px] gap-1 px-2"
+                      style={{ color: "hsl(38 84% 38%)", borderColor: "hsl(38 92% 50% / 0.3)" }}
+                      onClick={(e) => { e.stopPropagation(); handleAcknowledge(row); }}
+                    >
+                      <ShieldQuestion className="h-3 w-3" />
+                      Огоҳӣ
+                    </Button>
                   )}
                   <Button
                     variant="ghost"

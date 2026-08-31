@@ -1,5 +1,5 @@
 import { lazy } from "react";
-import { Route } from "react-router-dom";
+import { Route, Navigate } from "react-router-dom";
 
 // Parent
 const ParentDashboard = lazy(() => import("../pages/ParentDashboard"));
@@ -119,11 +119,12 @@ const DormitoryPaymentsPage = lazy(() => import("../pages/dormitory/DormitoryPay
 // Exam Manager
 const ExamManagerDashboard = lazy(() => import("../pages/ExamManagerDashboard"));
 const ExamSessionsPage = lazy(() => import("../pages/exam-manager/ExamSessionsPage"));
+const ExamSessionDetailPage = lazy(() => import("../pages/exam-manager/ExamSessionDetailPage"));
 const ExamSchedulePage = lazy(() => import("../pages/exam-manager/ExamSchedulePage"));
 const ExamEligibilityPage = lazy(() => import("../pages/exam-manager/ExamEligibilityPage"));
-const ExamOralEntryPage = lazy(() => import("../pages/exam-manager/ExamOralEntryPage"));
 const ExamRetakesPage = lazy(() => import("../pages/exam-manager/ExamRetakesPage"));
 const ExamExportsPage = lazy(() => import("../pages/exam-manager/ExamExportsPage"));
+const ExamArchivePage = lazy(() => import("../pages/exam-manager/ExamArchivePage"));
 const ClassroomsPage = lazy(() => import("../pages/admin/ClassroomsPage"));
 const ExamProctorsPage = lazy(() => import("../pages/exam-manager/ExamProctorsPage"));
 const ExamManagerAnnouncementsPage = lazy(() => import("../pages/exam-manager/ExamManagerAnnouncementsPage"));
@@ -287,15 +288,17 @@ export const ExamManagerRoutes = (
   <>
     <Route path="/exam-manager"                 element={<ExamManagerDashboard />} />
     <Route path="/exam-manager/sessions"        element={<ExamSessionsPage />} />
+    <Route path="/exam-manager/sessions/:id"    element={<ExamSessionDetailPage />} />
     <Route path="/exam-manager/schedule"        element={<ExamSchedulePage />} />
     <Route path="/exam-manager/results"         element={<ResultsPage />} />
     <Route path="/exam-manager/eligibility"     element={<ExamEligibilityPage />} />
-    <Route path="/exam-manager/oral-entry"      element={<ExamOralEntryPage />} />
+    <Route path="/exam-manager/oral-entry"      element={<Navigate to="/exam-manager/sessions" replace />} />
     <Route path="/exam-manager/retakes"         element={<ExamRetakesPage />} />
     <Route path="/exam-manager/exports"         element={<ExamExportsPage />} />
     <Route path="/exam-manager/proctors"        element={<ExamProctorsPage />} />
     <Route path="/exam-manager/halls"           element={<ClassroomsPage />} />
     <Route path="/exam-manager/reports"         element={<ExamExportsPage />} />
+    <Route path="/exam-manager/archive"         element={<ExamArchivePage />} />
     <Route path="/exam-manager/announcements"   element={<ExamManagerAnnouncementsPage />} />
     <Route path="/exam-manager/notifications"   element={<NotificationsPage />} />
     <Route path="/exam-manager/profile"         element={<ProfilePage />} />

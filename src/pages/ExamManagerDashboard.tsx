@@ -1,102 +1,198 @@
+import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { useTranslation } from "react-i18next";
-import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client";
-import {
-  TestTube, Calendar, CheckCircle, AlertCircle, ClipboardCheck, FileText,
-  RotateCcw, Download, BarChart3, Activity, ArrowUpRight, BookOpen,
-  TrendingUp, AlertTriangle, ChevronRight,
-} from "lucide-react";
 import { format } from "date-fns";
-import { cn } from "@/lib/utils";
-import { SmartBadge } from "@/components/smart";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
 import { AIInsightCard, type QuickInsight } from "@/components/profile360/AIInsightCard";
+import {
+  Activity, Calendar, GanttChartSquare, Users, Building2, ShieldAlert,
+  ClipboardCheck, RotateCcw, Archive, ArrowUpRight, ChevronRight, Clock,
+  AlertTriangle, CheckCircle2, UserX,
+} from "lucide-react";
+
+// Copied verbatim from ExamSessionsPage.tsx for visual consistency.
+const SESSION_LABELS: Record<string, string> = {
+  regular: "Асосӣ",
+  retake1: "Такрорӣ-1",
+  retake2: "Такрорӣ-2",
+  commission: "Комиссия",
+};
+
+const SESSION_TONES: Record<string, string> = {
+  regular: "violet",
+  retake1: "info",
+  retake2: "warn",
+  commission: "rose",
+};
+
+// Real exam_status enum values only — draft/scheduled/active/completed/archived.
+const STATUS_LABELS: Record<string, string> = {
+  draft: "Лоиҳа",
+  scheduled: "Банақша гирифташуда",
+  active: "Ҷараён дорад",
+  completed: "Тамомшуда",
+  archived: "Бойгонӣ",
+};
+
+const STATUS_TONES: Record<string, string> = {
+  draft: "neutral",
+  scheduled: "info",
+  active: "warn",
+  completed: "success",
+  archived: "neutral",
+};
+
+const TONE_STYLES: Record<string, { color: string; bg: string }> = {
+  info: { color: "hsl(217 80% 48%)", bg: "hsl(217 91% 60% / 0.12)" },
+  success: { color: "hsl(160 68% 30%)", bg: "hsl(160 70% 36% / 0.12)" },
+  warn: { color: "hsl(38 84% 38%)", bg: "hsl(38 92% 50% / 0.12)" },
+  rose: { color: "hsl(346 72% 42%)", bg: "hsl(346 78% 52% / 0.12)" },
+  violet: { color: "hsl(263 76% 52%)", bg: "hsl(263 80% 60% / 0.12)" },
+  neutral: { color: "hsl(var(--muted-foreground))", bg: "hsl(var(--muted))" },
+};
+
+const tone = (t: string) => TONE_STYLES[t] ?? TONE_STYLES.neutral;
+
+const displayTitle = (e: any) => `${e.subject?.name_tg ?? "—"} — ${e.group?.name ?? "—"}`;
 
 export default function ExamManagerDashboard() {
   const { profile } = useAuth();
   const navigate = useNavigate();
-  const { t } = useTranslation();
 
   const { data: stats, isLoading } = useQuery({
-    queryKey: ["exam-manager-stats"],
+    queryKey: ["exam-manager-dashboard"],
     queryFn: async () => {
+      const todayStr = new Date().toISOString().split("T")[0];
+      const weekEndDate = new Date();
+      weekEndDate.setDate(weekEndDate.getDate() + 7);
+      const weekEndStr = weekEndDate.toISOString().split("T")[0];
+
       const [
-        { count: totalExams },
-        { data: upcoming },
-        { count: totalResults },
-        { count: nbStudents },
-        { data: recentResults },
+        { data: upcoming, error: upcomingErr },
+        { count: activeCount },
+        { data: staffingExams, error: staffingErr },
+        { count: pendingClassroomCount },
+        { count: nbAlertCount },
       ] = await Promise.all([
-        supabase.from("exams").select("id", { count: "exact", head: true }),
+        // Same select shape as ExamSessionsPage.tsx, scoped to today .. +7 days.
         supabase
           .from("exams")
-          .select("id, title, exam_date, session, group:groups(name), subject:subjects(name_tg)")
-          .gte("exam_date", new Date().toISOString().split("T")[0])
-          .order("exam_date")
-          .limit(5),
-        supabase.from("exam_results").select("id", { count: "exact", head: true }),
+          .select(
+            "id, semester_id, subject_id, group_id, examiner_id, classroom_id, exam_date, duration_minutes, session, status, is_published, notes, group:groups(name), subject:subjects(name_tg, code), classroom:classrooms(building, number)"
+          )
+          .gte("exam_date", todayStr)
+          .lt("exam_date", weekEndStr)
+          .neq("status", "archived")
+          .order("exam_date", { ascending: true }),
+        supabase.from("exams").select("id", { count: "exact", head: true }).eq("status", "active"),
+        // Same staffing-gap candidate set as ExamProctorsPage.tsx: upcoming, scheduled/active exams.
         supabase
-          .from("nb_records")
-          .select("id", { count: "exact", head: true })
-          .eq("is_nb", true),
-        supabase
-          .from("exam_results")
-          .select("id, score, passed, created_at, student:students(student_id_number, profile:profiles(first_name, last_name)), exam:exams(title)")
-          .order("created_at", { ascending: false })
-          .limit(5),
+          .from("exams")
+          .select("id, exam_date, status")
+          .gte("exam_date", todayStr)
+          .in("status", ["scheduled", "active"]),
+        // Same signal as ExamRetakesPage.tsx's "Ниёз ба таъини толор" stat.
+        supabase.from("exams").select("id", { count: "exact", head: true }).eq("session", "retake1").is("classroom_id", null),
+        supabase.from("nb_records").select("id", { count: "exact", head: true }).eq("is_nb", true),
       ]);
+      if (upcomingErr) throw upcomingErr;
+      if (staffingErr) throw staffingErr;
+
+      const upcomingExams = upcoming ?? [];
+      const staffing = staffingExams ?? [];
+
+      // exam_proctors has no declared FK to profiles/exams-embedding here — a
+      // plain id-scoped fetch, same two-step pattern used across this module.
+      const idsNeedingProctorCheck = [...new Set([...upcomingExams.map((e: any) => e.id), ...staffing.map((e: any) => e.id)])];
+      let proctorRows: any[] = [];
+      if (idsNeedingProctorCheck.length) {
+        const { data, error } = await supabase.from("exam_proctors").select("exam_id").in("exam_id", idsNeedingProctorCheck);
+        if (error) throw error;
+        proctorRows = data ?? [];
+      }
+      const staffedIds = new Set(proctorRows.map((r: any) => r.exam_id));
+
+      const unassignedProctorCount = staffing.filter((e: any) => !staffedIds.has(e.id)).length;
+      const todayExams = upcomingExams.filter((e: any) => e.exam_date.slice(0, 10) === todayStr);
+
+      const alerts = upcomingExams
+        .map((e: any) => {
+          const missingClassroom = !e.classroom_id;
+          const missingProctor = ["scheduled", "active"].includes(e.status) && !staffedIds.has(e.id);
+          return { ...e, missingClassroom, missingProctor };
+        })
+        .filter((e: any) => e.missingClassroom || e.missingProctor);
 
       return {
-        totalExams: totalExams ?? 0,
-        upcomingExams: upcoming ?? [],
-        totalResults: totalResults ?? 0,
-        nbStudents: nbStudents ?? 0,
-        recentResults: recentResults ?? [],
+        upcomingExams,
+        todayCount: todayExams.length,
+        todayMissingClassroom: todayExams.filter((e: any) => !e.classroom_id).length,
+        weekCount: upcomingExams.length,
+        activeCount: activeCount ?? 0,
+        unassignedProctorCount,
+        pendingClassroomCount: pendingClassroomCount ?? 0,
+        nbAlertCount: nbAlertCount ?? 0,
+        alerts,
       };
     },
   });
 
-  const mainStats = [
-    { label: t('examManager.statTotal'), value: stats?.totalExams ?? 0, icon: TestTube, color: "hsl(217 80% 48%)", bg: "hsl(217 91% 60% / 0.12)" },
-    { label: t('examManager.statUpcoming'), value: stats?.upcomingExams?.length ?? 0, icon: Calendar, color: "hsl(38 84% 38%)", bg: "hsl(38 92% 50% / 0.12)" },
-    { label: t('examManager.statRecorded'), value: stats?.totalResults ?? 0, icon: CheckCircle, color: "hsl(160 68% 30%)", bg: "hsl(160 70% 36% / 0.12)" },
-    { label: t('examManager.statNb'), value: stats?.nbStudents ?? 0, icon: AlertCircle, color: "hsl(346 74% 48%)", bg: "hsl(346 74% 58% / 0.12)" },
+  const statCards = [
+    { label: "Имрӯз", value: stats?.todayCount ?? 0, icon: Calendar, color: "hsl(217 80% 48%)", bg: "hsl(217 91% 60% / 0.12)" },
+    { label: "Ин ҳафта", value: stats?.weekCount ?? 0, icon: GanttChartSquare, color: "hsl(263 76% 52%)", bg: "hsl(263 80% 60% / 0.12)" },
+    { label: "Бе назоратчӣ", value: stats?.unassignedProctorCount ?? 0, icon: UserX, color: "hsl(346 72% 42%)", bg: "hsl(346 78% 52% / 0.12)" },
+    { label: "Ниёз ба толор", value: stats?.pendingClassroomCount ?? 0, icon: Building2, color: "hsl(38 84% 38%)", bg: "hsl(38 92% 50% / 0.12)" },
+    { label: "Донишҷӯёни НБ", value: stats?.nbAlertCount ?? 0, icon: ShieldAlert, color: "hsl(0 72% 44%)", bg: "hsl(0 78% 52% / 0.12)" },
   ];
-
-  const SESSION_LABEL: Record<string, string> = {
-    regular: t('examManager.sessionRegular'),
-    retake1: t('examManager.sessionRetake1'),
-    retake2: t('examManager.sessionRetake2'),
-    commission: t('examManager.sessionCommission'),
-  };
 
   const quickLinks = [
-    { title: t('examManager.navSessions'), desc: t('examManager.navSessionsDesc'), path: "/exam-manager/sessions", icon: TestTube },
-    { title: t('examManager.navEligibility'), desc: t('examManager.navEligibilityDesc'), path: "/exam-manager/eligibility", icon: ClipboardCheck },
-    { title: t('examManager.navOralEntry'), desc: t('examManager.navOralEntryDesc'), path: "/exam-manager/oral-entry", icon: FileText },
-    { title: t('examManager.navRetakes'), desc: t('examManager.navRetakesDesc'), path: "/exam-manager/retakes", icon: RotateCcw },
-    { title: t('examManager.navExports'), desc: t('examManager.navExportsDesc'), path: "/exam-manager/exports", icon: Download },
-    { title: t('examManager.navSchedule'), desc: t('examManager.navScheduleDesc'), path: "/exam-manager/schedule", icon: BarChart3 },
+    { title: "Сесияҳои имтиҳон", desc: "Ҷадвал ва идоракунии ҳамаи имтиҳонҳо", path: "/exam-manager/sessions", icon: GanttChartSquare },
+    { title: "Ҷадвали умумӣ", desc: "Нақшаи имтиҳонот аз рӯи вақт", path: "/exam-manager/schedule", icon: Calendar },
+    { title: "Роҳёбӣ (НБ)", desc: "Донишҷӯёни манъшуда ба имтиҳон", path: "/exam-manager/eligibility", icon: ClipboardCheck },
+    { title: "Имтиҳонҳои такрорӣ", desc: "Такрорӣ-1/2 ва комиссия", path: "/exam-manager/retakes", icon: RotateCcw },
+    { title: "Назоратчиён", desc: "Таъини ҳайати комиссия", path: "/exam-manager/proctors", icon: Users },
+    { title: "Бойгонӣ", desc: "Имтиҳонҳои бойгонишуда", path: "/exam-manager/archive", icon: Archive },
   ];
 
-  const recentFailedCount = (stats?.recentResults ?? []).filter((r: any) => r.passed === false).length;
+  const alertLink = (e: any): { path: string; text: string; icon: typeof Building2 } => {
+    if (e.session === "retake1" && e.missingClassroom) {
+      return { path: "/exam-manager/retakes", text: "Толор таъин нашуд (такрорӣ-1)", icon: Building2 };
+    }
+    if (e.missingProctor) {
+      return { path: "/exam-manager/proctors", text: "Назоратчӣ таъин нашудааст", icon: Users };
+    }
+    return { path: `/exam-manager/sessions/${e.id}`, text: "Толор таъин нашуд", icon: Building2 };
+  };
 
-  const quickInsights: QuickInsight[] = [];
-  if (stats) {
-    if (stats.upcomingExams.length > 0) {
-      quickInsights.push({ text: `${stats.upcomingExams.length} имтиҳон дар наздиктарин рӯзҳо баргузор мешавад`, tone: stats.upcomingExams.length > 3 ? "warning" : "neutral" });
+  const quickInsights: QuickInsight[] = useMemo(() => {
+    const list: QuickInsight[] = [];
+    if (!stats) return list;
+    if (stats.todayCount > 0) {
+      list.push({
+        text: stats.todayMissingClassroom > 0
+          ? `${stats.todayCount} сессия имрӯз баргузор мешавад, аз онҳо ${stats.todayMissingClassroom} толор надоранд`
+          : `${stats.todayCount} сессия имрӯз баргузор мешавад`,
+        tone: stats.todayMissingClassroom > 0 ? "warning" : "neutral",
+      });
     }
-    if (stats.nbStudents > 0) {
-      quickInsights.push({ text: `${stats.nbStudents} донишҷӯ бе иҷозат ба имтиҳон (НБ) мондаанд`, tone: stats.nbStudents > 5 ? "critical" : "warning" });
+    if (stats.unassignedProctorCount > 0) {
+      list.push({ text: `${stats.unassignedProctorCount} имтиҳони наздик бе назоратчии таъиншуда мондааст`, tone: stats.unassignedProctorCount > 3 ? "critical" : "warning" });
     }
-    if (stats.recentResults.length > 0 && recentFailedCount > 0) {
-      quickInsights.push({ text: `${recentFailedCount} аз ${stats.recentResults.length} натиҷаи охирин "Нагузашт" аст`, tone: recentFailedCount >= stats.recentResults.length / 2 ? "critical" : "warning" });
+    if (stats.pendingClassroomCount > 0) {
+      list.push({ text: `${stats.pendingClassroomCount} имтиҳони такрорӣ (Такрорӣ-1) ба толор ниёз дорад`, tone: "warning" });
     }
-  }
+    if (stats.nbAlertCount > 0) {
+      list.push({ text: `${stats.nbAlertCount} донишҷӯ дар рӯйхати НБ (манъи роҳёбӣ ба имтиҳон) қарор дорад`, tone: stats.nbAlertCount > 10 ? "critical" : "warning" });
+    }
+    return list;
+  }, [stats]);
+
   const aiPrompt = stats
-    ? `Ту ёрдамчии идоракунии имтиҳонот ҳастӣ. Дар асоси ин рақамҳо дар 2 ҷумлаи кӯтоҳи тоҷикӣ як маслиҳати амалӣ пешниҳод кун: ${stats.totalExams} имтиҳони умумӣ, ${stats.upcomingExams.length} имтиҳони наздикшаванда, ${stats.totalResults} натиҷаи сабтшуда, ${stats.nbStudents} донишҷӯи НБ. Танҳо матн, бе рӯйхат.`
+    ? `Ту ёрдамчии маркази имтиҳонот ҳастӣ. Дар асоси ин рақамҳо дар 2 ҷумлаи кӯтоҳи тоҷикӣ як маслиҳати амалӣ пешниҳод кун: ${stats.todayCount} сессия имрӯз, ${stats.weekCount} сессия дар 7 рӯзи оянда, ${stats.unassignedProctorCount} имтиҳон бе назоратчӣ, ${stats.pendingClassroomCount} имтиҳони такрорӣ бе толор, ${stats.nbAlertCount} донишҷӯи НБ. Танҳо матн, бе рӯйхат.`
     : null;
 
   return (
@@ -112,19 +208,23 @@ export default function ExamManagerDashboard() {
           <div className="space-y-4">
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-indigo-500/30 bg-indigo-500/10">
               <Activity className="h-3.5 w-3.5 text-emerald-400 animate-pulse" />
-              <span className="text-[11px] font-black text-indigo-300 uppercase tracking-[0.25em]">{t('examManager.portal')}</span>
+              <span className="text-[11px] font-black text-indigo-300 uppercase tracking-[0.25em]">Маркази имтиҳонот</span>
             </div>
             <h1 className="text-3xl xl:text-4xl font-black tracking-tight leading-none">
-              {profile?.first_name ? t('examManager.welcome', { name: profile.first_name }) : t('dashboard.welcome')}
+              {profile?.first_name ? `Хуш омадед, ${profile.first_name}` : "Идоракунии имтиҳонот"}
             </h1>
-            <p className="text-slate-400 text-sm">{t('examManager.subtitle')}</p>
+            <p className="text-slate-400 text-sm">Назорати сесияҳо, толорҳо, ҳайати назоратчиён ва роҳёбии донишҷӯён</p>
             <div className="flex flex-wrap gap-3 pt-1">
-              {mainStats.map((s, i) => (
+              {[
+                { label: "Имрӯз", value: stats?.todayCount ?? 0 },
+                { label: "Ин ҳафта", value: stats?.weekCount ?? 0 },
+                { label: "Ҳозир ҷараён дорад", value: stats?.activeCount ?? 0 },
+              ].map((s, i) => (
                 <div key={s.label} className="flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-white/5 border border-white/10">
-                  <div className="w-2 h-2 rounded-full animate-pulse" style={{ backgroundColor: ["#818cf8", "#fbbf24", "#34d399", "#f87171"][i] }} />
+                  <div className="w-2 h-2 rounded-full animate-pulse" style={{ backgroundColor: ["#818cf8", "#34d399", "#fbbf24"][i] }} />
                   <div>
                     <div className="text-[9px] font-black uppercase tracking-widest text-white/40">{s.label}</div>
-                    <span className="text-lg font-black leading-none" style={{ color: ["#818cf8", "#fbbf24", "#34d399", "#f87171"][i] }}>{isLoading ? "—" : s.value}</span>
+                    <span className="text-lg font-black leading-none" style={{ color: ["#818cf8", "#34d399", "#fbbf24"][i] }}>{isLoading ? "—" : s.value}</span>
                   </div>
                 </div>
               ))}
@@ -133,20 +233,22 @@ export default function ExamManagerDashboard() {
           <button onClick={() => navigate("/exam-manager/sessions")}
             className="h-12 px-8 rounded-2xl font-black gap-2 flex items-center justify-center text-sm flex-shrink-0"
             style={{ background: "linear-gradient(135deg, #6366f1, #8b5cf6)" }}>
-            <TestTube className="h-4 w-4" />{t('examManager.heroCta')}
+            <GanttChartSquare className="h-4 w-4" />Сесияҳои имтиҳон
           </button>
         </div>
       </div>
 
       {/* ── Stats ── */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        {mainStats.map((s) => (
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+        {statCards.map((s) => (
           <div key={s.label} className="flex items-center gap-3 p-4 rounded-2xl" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
             <div className="h-9 w-9 flex items-center justify-center rounded-xl flex-shrink-0" style={{ background: s.bg }}>
               <s.icon style={{ width: 16, height: 16, color: s.color }} strokeWidth={2} />
             </div>
             <div>
-              <p className="text-[20px] font-bold tabular-nums leading-none" style={{ color: "hsl(var(--foreground))" }}>{isLoading ? "—" : s.value}</p>
+              <p className="text-[20px] font-bold tabular-nums leading-none" style={{ color: "hsl(var(--foreground))" }}>
+                {isLoading ? <Skeleton className="h-5 w-8" /> : s.value}
+              </p>
               <p className="text-[11px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>{s.label}</p>
             </div>
           </div>
@@ -159,103 +261,130 @@ export default function ExamManagerDashboard() {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         <div className="lg:col-span-2 space-y-5">
-          {/* Upcoming exams */}
+          {/* Upcoming sessions */}
           <div className="rounded-2xl overflow-hidden" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
             <div className="px-5 py-4 flex items-center justify-between" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
               <div className="flex items-center gap-3">
-                <div className="h-9 w-9 rounded-xl flex items-center justify-center" style={{ background: "hsl(258 83% 58% / 0.12)" }}>
-                  <Calendar className="h-4.5 w-4.5" style={{ color: "hsl(258 76% 50%)" }} />
+                <div className="h-9 w-9 rounded-xl flex items-center justify-center" style={{ background: "hsl(263 80% 60% / 0.12)" }}>
+                  <Calendar className="h-4.5 w-4.5" style={{ color: "hsl(263 76% 52%)" }} />
                 </div>
-                <h3 className="text-[14px] font-bold" style={{ color: "hsl(var(--foreground))" }}>{t('examManager.upcomingExams')}</h3>
+                <h3 className="text-[14px] font-bold" style={{ color: "hsl(var(--foreground))" }}>Сесияҳои имрӯз ва ҳафтаи оянда</h3>
               </div>
-              <Button variant="ghost" className="text-[12px] font-semibold h-8" style={{ color: "hsl(258 76% 50%)" }} onClick={() => navigate("/exam-manager/sessions")}>
-                {t('examManager.viewAll')} <ChevronRight className="h-3.5 w-3.5 ml-1" />
+              <Button variant="ghost" className="text-[12px] font-semibold h-8" style={{ color: "hsl(263 76% 52%)" }} onClick={() => navigate("/exam-manager/sessions")}>
+                Ҳама <ChevronRight className="h-3.5 w-3.5 ml-1" />
               </Button>
             </div>
             <div className="p-2">
               {isLoading ? (
                 <div className="p-3 space-y-2">
-                  {Array.from({ length: 3 }).map((_, i) => <div key={i} className="h-14 rounded-xl animate-pulse" style={{ background: "hsl(var(--muted))" }} />)}
+                  {Array.from({ length: 4 }).map((_, i) => <div key={i} className="h-14 rounded-xl animate-pulse" style={{ background: "hsl(var(--muted))" }} />)}
                 </div>
-              ) : stats?.upcomingExams?.length === 0 ? (
-                <p className="text-center py-10 text-[13px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>{t('examManager.noUpcomingExams')}</p>
+              ) : (stats?.upcomingExams?.length ?? 0) === 0 ? (
+                <div className="py-14 flex flex-col items-center gap-3">
+                  <GanttChartSquare className="h-8 w-8" style={{ color: "hsl(var(--muted-foreground))" }} />
+                  <p className="text-[13px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Дар 7 рӯзи оянда сессия нест</p>
+                </div>
               ) : (
                 <div className="space-y-1">
-                  {stats?.upcomingExams.map((e: any) => (
-                    <div key={e.id} className="flex items-center justify-between p-3 rounded-xl transition-colors hover:bg-[hsl(var(--accent)/0.4)]">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div className="h-9 w-9 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: "hsl(var(--muted))" }}>
-                          <BookOpen className="h-4 w-4" style={{ color: "hsl(var(--muted-foreground))" }} />
-                        </div>
-                        <div className="min-w-0">
-                          <p className="text-[13px] font-semibold truncate" style={{ color: "hsl(var(--foreground))" }}>{e.title || (e.subject as any)?.name_tg || "—"}</p>
-                          <p className="text-[11px]" style={{ color: "hsl(var(--muted-foreground))" }}>{(e.group as any)?.name ?? "—"}</p>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-3 flex-shrink-0">
-                        <SmartBadge variant={e.session === 'regular' ? 'info' : 'warn'} className="text-[9px] uppercase">
-                          {SESSION_LABEL[e.session] ?? e.session}
-                        </SmartBadge>
-                        <div className="text-right">
-                          <p className="text-[12px] font-bold tabular-nums" style={{ color: "hsl(var(--foreground))" }}>
-                            {e.exam_date ? format(new Date(e.exam_date), "dd.MM.yyyy") : "—"}
-                          </p>
-                          <p className="text-[9px] font-semibold uppercase tracking-wide" style={{ color: "hsl(var(--muted-foreground))" }}>{t('examManager.examDate')}</p>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Recent results */}
-          {!!stats?.recentResults?.length && (
-            <div className="rounded-2xl overflow-hidden" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
-              <div className="px-5 py-4 flex items-center gap-3" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
-                <div className="h-9 w-9 rounded-xl flex items-center justify-center" style={{ background: "hsl(160 70% 36% / 0.12)" }}>
-                  <TrendingUp className="h-4.5 w-4.5" style={{ color: "hsl(160 68% 30%)" }} />
-                </div>
-                <h3 className="text-[14px] font-bold" style={{ color: "hsl(var(--foreground))" }}>{t('examManager.recentResults')}</h3>
-              </div>
-              <div className="p-2">
-                <div className="space-y-1">
-                  {stats.recentResults.map((r: any) => {
-                    const p = (r.student as any)?.profile as any;
+                  {(stats?.upcomingExams ?? []).map((e: any) => {
+                    const sTone = tone(SESSION_TONES[e.session]);
+                    const stTone = tone(STATUS_TONES[e.status]);
                     return (
-                      <div key={r.id} className="flex items-center justify-between p-3 rounded-xl transition-colors hover:bg-[hsl(var(--accent)/0.4)]">
-                        <div className="flex items-center gap-3">
-                          <div className={cn("w-8 h-8 rounded-full flex items-center justify-center text-white font-bold text-[10px] flex-shrink-0")}
-                            style={{ background: r.passed ? "hsl(160 84% 39%)" : "hsl(0 72% 51%)" }}>
-                            {r.score}
+                      <div
+                        key={e.id}
+                        className="flex items-center justify-between gap-3 p-3 rounded-xl transition-colors cursor-pointer hover:bg-[hsl(var(--accent)/0.4)]"
+                        onClick={() => navigate(`/exam-manager/sessions/${e.id}`)}
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="h-9 w-9 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: sTone.bg }}>
+                            <GanttChartSquare className="h-4 w-4" style={{ color: sTone.color }} />
                           </div>
-                          <div>
-                            <p className="text-[13px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>{p?.last_name} {p?.first_name}</p>
-                            <p className="text-[11px]" style={{ color: "hsl(var(--muted-foreground))" }}>{(r.exam as any)?.title ?? "—"}</p>
+                          <div className="min-w-0">
+                            <p className="text-[13px] font-semibold truncate" style={{ color: "hsl(var(--foreground))" }}>{displayTitle(e)}</p>
+                            <p className="text-[11px] flex items-center gap-1" style={{ color: "hsl(var(--muted-foreground))" }}>
+                              <Building2 className="h-3 w-3" />
+                              {e.classroom ? `${(e.classroom as any).building}-${(e.classroom as any).number}` : "Толор нест"}
+                            </p>
                           </div>
                         </div>
-                        <div className="flex items-center gap-3">
-                          <SmartBadge variant={r.passed ? "success" : "rose"} className="text-[8px] uppercase px-2">
-                            {r.passed ? t('examManager.passed') : t('examManager.failed')}
-                          </SmartBadge>
-                          <span className="text-[10px] font-medium tabular-nums" style={{ color: "hsl(var(--muted-foreground))" }}>
-                            {format(new Date(r.created_at), "HH:mm")}
-                          </span>
+                        <div className="flex items-center gap-2 flex-shrink-0">
+                          <Badge className="font-semibold rounded-lg text-[9px] border-0" style={{ background: sTone.bg, color: sTone.color }}>
+                            {SESSION_LABELS[e.session] ?? e.session}
+                          </Badge>
+                          <Badge className="font-semibold rounded-lg text-[9px] border-0" style={{ background: stTone.bg, color: stTone.color }}>
+                            {STATUS_LABELS[e.status] ?? e.status}
+                          </Badge>
+                          <div className="text-right">
+                            <p className="text-[12px] font-bold tabular-nums" style={{ color: "hsl(var(--foreground))" }}>
+                              {e.exam_date ? format(new Date(e.exam_date), "dd.MM HH:mm") : "—"}
+                            </p>
+                          </div>
                         </div>
                       </div>
                     );
                   })}
                 </div>
-              </div>
+              )}
             </div>
-          )}
+          </div>
+
+          {/* Conflict / alert panel */}
+          <div className="rounded-2xl overflow-hidden" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+            <div className="px-5 py-4 flex items-center gap-3" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
+              <div className="h-9 w-9 rounded-xl flex items-center justify-center" style={{ background: "hsl(0 78% 52% / 0.12)" }}>
+                <AlertTriangle className="h-4.5 w-4.5" style={{ color: "hsl(0 72% 44%)" }} />
+              </div>
+              <h3 className="text-[14px] font-bold" style={{ color: "hsl(var(--foreground))" }}>Проблемаҳои фаврӣ (7 рӯзи оянда)</h3>
+              <span className="text-[10.5px] font-semibold px-2 py-0.5 rounded-lg ml-auto" style={{ background: "hsl(var(--muted))", color: "hsl(var(--muted-foreground))" }}>
+                {stats?.alerts?.length ?? 0}
+              </span>
+            </div>
+            <div className="p-2">
+              {isLoading ? (
+                <div className="p-3 space-y-2">
+                  {Array.from({ length: 2 }).map((_, i) => <div key={i} className="h-12 rounded-xl animate-pulse" style={{ background: "hsl(var(--muted))" }} />)}
+                </div>
+              ) : (stats?.alerts?.length ?? 0) === 0 ? (
+                <div className="py-10 flex flex-col items-center gap-2.5">
+                  <CheckCircle2 className="h-7 w-7" style={{ color: "hsl(160 68% 30%)" }} />
+                  <p className="text-[13px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Проблемаи фаврӣ нест — ҳама сессияҳо тайёранд</p>
+                </div>
+              ) : (
+                <div className="space-y-1">
+                  {(stats?.alerts ?? []).map((e: any) => {
+                    const link = alertLink(e);
+                    return (
+                      <div
+                        key={e.id}
+                        className="flex items-center justify-between gap-3 p-3 rounded-xl transition-colors cursor-pointer hover:bg-[hsl(var(--accent)/0.4)]"
+                        onClick={() => navigate(link.path)}
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="h-8 w-8 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: "hsl(0 78% 52% / 0.1)" }}>
+                            <link.icon className="h-3.5 w-3.5" style={{ color: "hsl(0 72% 44%)" }} />
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-[12.5px] font-semibold truncate" style={{ color: "hsl(var(--foreground))" }}>{displayTitle(e)}</p>
+                            <p className="text-[11px] flex items-center gap-1" style={{ color: "hsl(0 72% 44%)" }}>
+                              <Clock className="h-3 w-3" />
+                              {e.exam_date ? format(new Date(e.exam_date), "dd.MM.yyyy HH:mm") : "—"} · {link.text}
+                            </p>
+                          </div>
+                        </div>
+                        <ArrowUpRight className="h-3.5 w-3.5 flex-shrink-0" style={{ color: "hsl(var(--muted-foreground))" }} />
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
         </div>
 
         {/* ── Side panel ── */}
         <div className="space-y-3">
           <div className="rounded-2xl p-4" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
-            <p className="text-[11px] font-semibold uppercase tracking-widest mb-3" style={{ color: "hsl(var(--muted-foreground))" }}>{t('examManager.quickAccess')}</p>
+            <p className="text-[11px] font-semibold uppercase tracking-widest mb-3" style={{ color: "hsl(var(--muted-foreground))" }}>Дастрасии зуд</p>
             <div className="space-y-1.5">
               {quickLinks.map((l) => (
                 <button key={l.path} type="button" onClick={() => navigate(l.path)}
@@ -264,7 +393,7 @@ export default function ExamManagerDashboard() {
                   onMouseEnter={(e) => { e.currentTarget.style.background = "hsl(var(--accent)/0.6)"; }}
                   onMouseLeave={(e) => { e.currentTarget.style.background = "hsl(var(--muted)/0.5)"; }}>
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <l.icon className="h-4 w-4 flex-shrink-0" style={{ color: "hsl(258 76% 50%)" }} />
+                    <l.icon className="h-4 w-4 flex-shrink-0" style={{ color: "hsl(263 76% 52%)" }} />
                     <div className="min-w-0 text-left">
                       <span className="block text-[12.5px] font-semibold truncate" style={{ color: "hsl(var(--foreground))" }}>{l.title}</span>
                       <span className="block text-[10px] truncate" style={{ color: "hsl(var(--muted-foreground))" }}>{l.desc}</span>
@@ -278,23 +407,23 @@ export default function ExamManagerDashboard() {
 
           <div className="rounded-2xl p-4" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
             <div className="flex items-center justify-between mb-3">
-              <h4 className="text-[12.5px] font-bold" style={{ color: "hsl(var(--foreground))" }}>{t('examManager.nbAlertTitle')}</h4>
-              <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-lg" style={{ background: (stats?.nbStudents ?? 0) > 0 ? "hsl(0 78% 52% / 0.1)" : "hsl(var(--muted))", color: (stats?.nbStudents ?? 0) > 0 ? "hsl(0 72% 44%)" : "hsl(var(--muted-foreground))" }}>
-                {stats?.nbStudents ?? 0}
+              <h4 className="text-[12.5px] font-bold" style={{ color: "hsl(var(--foreground))" }}>Ҳушдори НБ</h4>
+              <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-lg" style={{ background: (stats?.nbAlertCount ?? 0) > 0 ? "hsl(0 78% 52% / 0.1)" : "hsl(var(--muted))", color: (stats?.nbAlertCount ?? 0) > 0 ? "hsl(0 72% 44%)" : "hsl(var(--muted-foreground))" }}>
+                {stats?.nbAlertCount ?? 0}
               </span>
             </div>
             {isLoading ? (
               <div className="space-y-2">{[1, 2].map((i) => <div key={i} className="h-10 rounded-xl animate-pulse" style={{ background: "hsl(var(--muted))" }} />)}</div>
-            ) : !stats?.nbStudents ? (
-              <p className="text-center py-4 text-[12px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>{t('examManager.noNbStudents')}</p>
+            ) : !stats?.nbAlertCount ? (
+              <p className="text-center py-4 text-[12px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Донишҷӯи НБ нест</p>
             ) : (
               <div className="flex items-center gap-3 p-3 rounded-xl" style={{ background: "hsl(0 78% 52% / 0.08)", border: "1px solid hsl(0 78% 52% / 0.2)" }}>
-                <AlertTriangle className="h-4 w-4 flex-shrink-0" style={{ color: "hsl(0 72% 44%)" }} />
-                <span className="text-[12px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>{t('examManager.statNbDesc')} ({stats.nbStudents})</span>
+                <ShieldAlert className="h-4 w-4 flex-shrink-0" style={{ color: "hsl(0 72% 44%)" }} />
+                <span className="text-[12px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>{stats.nbAlertCount} донишҷӯ бе иҷозат ба имтиҳон мондаанд</span>
               </div>
             )}
             <Button variant="ghost" className="w-full mt-3 text-[12px] font-semibold h-8" style={{ color: "hsl(var(--muted-foreground))" }} onClick={() => navigate("/exam-manager/eligibility")}>
-              {t('examManager.nbAlertCta')}
+              Дидани рӯйхати роҳёбӣ
             </Button>
           </div>
         </div>

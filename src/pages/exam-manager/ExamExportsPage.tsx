@@ -2,15 +2,17 @@ import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   Users, GanttChartSquare, Download,
-  FileSpreadsheet, FileJson, Share2, TrendingUp,
+  FileSpreadsheet, TrendingUp,
   Target, Info,
   ArrowDownToLine, Activity, PieChart, ShieldCheck
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
+import { logAudit } from "@/lib/auditLog";
 
 const SESSION_LABELS: Record<string, string> = {
   regular: "Асосӣ",
@@ -27,6 +29,15 @@ const SESSION_PAL: Record<string, { bg: string; color: string; border: string }>
 };
 const sessionPal = (s: string) => SESSION_PAL[s] ?? { bg: "hsl(var(--muted))", color: "hsl(var(--muted-foreground))", border: "hsl(var(--border))" };
 
+// No "passed" column exists on exam_results — a result counts as passing when
+// the student was present and scored at/above the 60-point threshold used
+// consistently elsewhere in this app (see StudentProfilePage.tsx).
+const isPass = (r: any) => !r.is_absent && r.score != null && r.score >= 60;
+
+// exams has no "title" column — the display title is always derived from the
+// joined subject + group, same as ExamSessionsPage.tsx's displayTitle().
+const displayTitle = (e: any) => `${e?.subject?.name_tg ?? "—"} — ${e?.group?.name ?? "—"}`;
+
 function exportCsv(rows: any[], filename: string) {
   if (!rows.length) { toast.error("Маълумот барои содирот нест"); return; }
   const headers = Object.keys(rows[0]);
@@ -39,7 +50,7 @@ function exportCsv(rows: any[], filename: string) {
       }).join(",")
     ),
   ].join("\n");
-  const blob = new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8;" });
+  const blob = new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
@@ -50,12 +61,14 @@ function exportCsv(rows: any[], filename: string) {
 }
 
 export default function ExamExportsPage() {
+  const { user } = useAuth();
+
   const { data: exams = [], isLoading: examsLoading } = useQuery({
     queryKey: ["exam-exports-exams"],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("exams")
-        .select("id, session, title, exam_date, subject:subjects(name_tg), group:groups(name)");
+        .select("id, session, exam_date, subject:subjects(name_tg), group:groups(name)");
       if (error) throw error;
       return data ?? [];
     },
@@ -67,9 +80,9 @@ export default function ExamExportsPage() {
       const { data, error } = await supabase
         .from("exam_results")
         .select(`
-          id, exam_id, score, passed, created_at, student_id,
+          id, exam_id, score, is_absent, created_at, student_id,
           student:students(student_id_number, profile:profiles!students_profile_fkey(first_name, last_name)),
-          exam:exams(title, exam_date, session, subject:subjects(name_tg), group:groups(name))
+          exam:exams(exam_date, session, subject:subjects(name_tg), group:groups(name))
         `)
         .order("created_at", { ascending: false });
       if (error) throw error;
@@ -82,7 +95,7 @@ export default function ExamExportsPage() {
   const stats = useMemo(() => {
     const totalExams = (exams as any[]).length;
     const totalStudents = new Set((results as any[]).map((r) => r.student_id)).size;
-    const passed = (results as any[]).filter((r) => r.passed).length;
+    const passed = (results as any[]).filter(isPass).length;
     const passRate = results.length > 0 ? Math.round((passed / results.length) * 100) : 0;
     return { totalExams, totalStudents, passed, passRate, totalResults: results.length };
   }, [exams, results]);
@@ -95,7 +108,7 @@ export default function ExamExportsPage() {
       const session = examSessionMap.get(r.exam_id) ?? "unknown";
       if (!sessionStats[session]) sessionStats[session] = { total: 0, passed: 0 };
       sessionStats[session].total += 1;
-      if (r.passed) sessionStats[session].passed += 1;
+      if (isPass(r)) sessionStats[session].passed += 1;
     }
     return Object.entries(sessionStats).map(([session, data]) => ({
       session,
@@ -105,21 +118,27 @@ export default function ExamExportsPage() {
     }));
   }, [exams, results]);
 
-  const handleExportResults = () => {
+  const handleExportResults = async () => {
     const rows = (results as any[]).map((r) => ({
       "Донишҷӯ": `${(r.student as any)?.profile?.last_name ?? ""} ${(r.student as any)?.profile?.first_name ?? ""}`,
       "ID": (r.student as any)?.student_id_number ?? "",
-      "Имтиҳон": (r.exam as any)?.title ?? (r.exam as any)?.subject?.name_tg ?? "",
+      "Имтиҳон": displayTitle(r.exam),
       "Гурӯҳ": (r.exam as any)?.group?.name ?? "",
       "Сесия": SESSION_LABELS[(r.exam as any)?.session] ?? (r.exam as any)?.session ?? "",
       "Сана": (r.exam as any)?.exam_date ?? "",
       "Бал": r.score ?? "",
-      "Натиҷа": r.passed ? "Гузашт" : "Нагузашт",
+      "Натиҷа": r.is_absent ? "Ғоиб" : (isPass(r) ? "Гузашт" : "Нагузашт"),
     }));
+    await logAudit({
+      action: "exam_report.exported",
+      resource_type: "exams",
+      details: { format: "csv", filters: { report: "results", count: rows.length } },
+      user_id: user?.id,
+    });
     exportCsv(rows, `exam_results_${new Date().toISOString().slice(0,10)}.csv`);
   };
 
-  const handleExportSummary = () => {
+  const handleExportSummary = async () => {
     const rows = bySession.map((s) => ({
       "Навъи сесия": s.label,
       "Иштирок": s.total,
@@ -127,6 +146,12 @@ export default function ExamExportsPage() {
       "Нагузашт": s.total - s.passed,
       "Гузашт %": `${s.passRate}%`,
     }));
+    await logAudit({
+      action: "exam_report.exported",
+      resource_type: "exams",
+      details: { format: "csv", filters: { report: "summary", sessions: rows.length } },
+      user_id: user?.id,
+    });
     exportCsv(rows, `exam_summary_${new Date().toISOString().slice(0,10)}.csv`);
   };
 
@@ -294,22 +319,6 @@ export default function ExamExportsPage() {
               </div>
               <Download className="h-4 w-4" style={{ color: "hsl(var(--muted-foreground))" }} />
             </button>
-
-            <div
-              className="w-full h-14 rounded-xl flex items-center justify-between px-4 opacity-50 cursor-not-allowed"
-              style={{ background: "hsl(var(--muted)/0.3)", border: "1px solid hsl(var(--border))" }}
-            >
-              <div className="flex items-center gap-3">
-                <div className="h-8 w-8 rounded-lg flex items-center justify-center" style={{ background: "hsl(var(--muted))" }}>
-                  <FileJson className="h-4 w-4" style={{ color: "hsl(var(--muted-foreground))" }} />
-                </div>
-                <div className="text-left">
-                  <p className="text-[12.5px] font-bold italic" style={{ color: "hsl(var(--foreground))" }}>JSON API Export</p>
-                  <p className="text-[10.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Навсозӣ мешавад</p>
-                </div>
-              </div>
-              <Share2 className="h-4 w-4" style={{ color: "hsl(var(--muted-foreground))" }} />
-            </div>
           </div>
 
           <div className="pt-3.5" style={{ borderTop: "1px solid hsl(var(--border))" }}>

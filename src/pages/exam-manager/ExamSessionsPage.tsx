@@ -1,8 +1,9 @@
 import { useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
-  GanttChartSquare, Plus, Pencil, Trash2, Search, X,
-  Calendar, Clock, MapPin, Loader2, Check, Target,
+  GanttChartSquare, Plus, Pencil, Search, X,
+  Calendar, Clock, Building2, Loader2, Check, Target, AlertTriangle, Archive, ChevronRight,
 } from "lucide-react";
 import { format } from "date-fns";
 import { supabase } from "@/integrations/supabase/client";
@@ -16,6 +17,8 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { confirmDialog } from "@/lib/confirmDialog";
 import { toast } from "sonner";
 import { Skeleton } from "@/components/ui/skeleton";
+import { logAudit } from "@/lib/auditLog";
+import { initials } from "@/lib/utils";
 
 const SESSION_LABELS: Record<string, string> = {
   regular: "Асосӣ",
@@ -24,25 +27,30 @@ const SESSION_LABELS: Record<string, string> = {
   commission: "Комиссия",
 };
 
-const SESSION_TONES: Record<string, "info" | "success" | "warn" | "rose" | "violet"> = {
+const SESSION_TONES: Record<string, string> = {
   regular: "violet",
   retake1: "info",
   retake2: "warn",
   commission: "rose",
 };
 
-const EXAM_STATUS_LABELS: Record<string, string> = {
-  scheduled: "Банақша",
-  in_progress: "Ҷараён дорад",
+// Real exam_status enum values only — draft/scheduled/active/completed/archived.
+// 'retake' is a legacy enum member unused by any current workflow (retake-ness
+// is conveyed by `session`, not `status`) and is intentionally not offered here.
+const STATUS_LABELS: Record<string, string> = {
+  draft: "Лоиҳа",
+  scheduled: "Банақша гирифташуда",
+  active: "Ҷараён дорад",
   completed: "Тамомшуда",
-  cancelled: "Бекоршуда",
+  archived: "Бойгонӣ",
 };
 
-const STATUS_TONES: Record<string, "info" | "success" | "warn" | "rose" | "neutral"> = {
-  scheduled: "neutral",
-  in_progress: "info",
+const STATUS_TONES: Record<string, string> = {
+  draft: "neutral",
+  scheduled: "info",
+  active: "warn",
   completed: "success",
-  cancelled: "rose",
+  archived: "neutral",
 };
 
 const TONE_STYLES: Record<string, { color: string; bg: string }> = {
@@ -56,49 +64,59 @@ const TONE_STYLES: Record<string, { color: string; bg: string }> = {
 
 const tone = (t: string) => TONE_STYLES[t] ?? TONE_STYLES.neutral;
 
+// Next status a manager can move an exam to, in order.
+const NEXT_STATUS: Record<string, string | null> = {
+  draft: "scheduled",
+  scheduled: "active",
+  active: "completed",
+  completed: "archived",
+  archived: null,
+};
+
 type ExamForm = {
-  title: string;
   subject_id: string;
   group_id: string;
-  exam_date: string;
-  start_time: string;
-  end_time: string;
-  location: string;
+  semester_id: string;
+  examiner_id: string;
+  classroom_id: string;
+  exam_date: string; // yyyy-MM-ddTHH:mm (datetime-local)
+  duration_minutes: string;
   session: string;
-  status: string;
-  max_score: string;
+  notes: string;
 };
 
 const EMPTY_FORM: ExamForm = {
-  title: "",
   subject_id: "",
   group_id: "",
+  semester_id: "",
+  examiner_id: "",
+  classroom_id: "",
   exam_date: "",
-  start_time: "",
-  end_time: "",
-  location: "",
+  duration_minutes: "90",
   session: "regular",
-  status: "scheduled",
-  max_score: "100",
+  notes: "",
 };
 
 export default function ExamSessionsPage() {
-  const { hasAnyRole } = useAuth();
+  const { hasAnyRole, user } = useAuth();
   const canManage = hasAnyRole(["super_admin", "exam_manager"]);
   const qc = useQueryClient();
+  const navigate = useNavigate();
 
   const [search, setSearch] = useState("");
   const [sessionFilter, setSessionFilter] = useState("all");
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editRow, setEditRow] = useState<any | null>(null);
   const [form, setForm] = useState<ExamForm>(EMPTY_FORM);
+  const [conflictWarning, setConflictWarning] = useState<string | null>(null);
+  const [checkingConflict, setCheckingConflict] = useState(false);
 
   const { data: exams = [], isLoading } = useQuery({
     queryKey: ["exam-sessions", sessionFilter],
     queryFn: async () => {
       let q = supabase
         .from("exams")
-        .select("id, title, exam_date, start_time, end_time, location, session, status, max_score, group:groups(name), subject:subjects(name_tg, code)")
+        .select("id, semester_id, subject_id, group_id, examiner_id, classroom_id, exam_date, duration_minutes, session, status, is_published, notes, group:groups(name), subject:subjects(name_tg, code), classroom:classrooms(building, number)")
         .order("exam_date", { ascending: false });
       if (sessionFilter !== "all") q = q.eq("session", sessionFilter as any);
       const { data, error } = await q;
@@ -123,26 +141,110 @@ export default function ExamSessionsPage() {
     },
   });
 
+  const { data: semesters = [] } = useQuery({
+    queryKey: ["semesters-list"],
+    queryFn: async () => {
+      const { data } = await supabase.from("semesters").select("id, type, start_date, end_date, is_current, exam_start, exam_end").order("start_date", { ascending: false });
+      return data ?? [];
+    },
+  });
+
+  const { data: classrooms = [] } = useQuery({
+    queryKey: ["classrooms-list-exam"],
+    queryFn: async () => {
+      const { data } = await supabase.from("classrooms").select("id, building, number, capacity").is("deleted_at", null).eq("is_active", true).order("building").order("number");
+      return data ?? [];
+    },
+  });
+
+  // Examiner candidates: teachers with a real teacher_loads assignment for the
+  // chosen subject+group+semester (the correct source of truth for "who
+  // actually teaches this"). Falls back to the full teacher roster if the
+  // combination has no load assignment yet (e.g. commission/retake exams).
+  const { data: loadTeachers = [] } = useQuery({
+    queryKey: ["teacher-loads-for-exam", form.subject_id, form.group_id, form.semester_id],
+    enabled: !!form.subject_id && !!form.group_id,
+    queryFn: async () => {
+      // teacher_loads.teacher_id has no declared FK (raw "profiles.user_id" by
+      // convention only), so an embedded profiles(...) select would fail —
+      // resolved as a separate query, same pattern used elsewhere in this codebase.
+      let q = supabase
+        .from("teacher_loads")
+        .select("teacher_id")
+        .eq("subject_id", form.subject_id)
+        .eq("group_id", form.group_id)
+        .is("deleted_at", null);
+      if (form.semester_id) q = q.eq("semester_id", form.semester_id);
+      const { data, error } = await q;
+      if (error) return [];
+      const teacherIds = [...new Set((data ?? []).map((r: any) => r.teacher_id))];
+      if (!teacherIds.length) return [];
+      const { data: profs } = await supabase.from("profiles").select("user_id, first_name, last_name").in("user_id", teacherIds);
+      const profMap = new Map((profs ?? []).map((p: any) => [p.user_id, p]));
+      return teacherIds.map((id) => ({ teacher_id: id, profile: profMap.get(id) ?? null }));
+    },
+  });
+
+  const { data: allTeachers = [] } = useQuery({
+    queryKey: ["all-teachers-for-exam"],
+    queryFn: async () => {
+      const { data: roleRows } = await supabase.from("user_roles").select("user_id").eq("role", "teacher").is("revoked_at", null);
+      const userIds = [...new Set((roleRows ?? []).map((r: any) => r.user_id).filter(Boolean))];
+      if (!userIds.length) return [];
+      const { data } = await supabase.from("profiles").select("user_id, first_name, last_name").in("user_id", userIds);
+      return (data ?? []).map((p: any) => ({ teacher_id: p.user_id, profile: p }));
+    },
+  });
+
+  const examinerOptions = loadTeachers.length > 0 ? loadTeachers : allTeachers;
+
+  const checkConflict = async (f: ExamForm, excludeId?: string): Promise<string | null> => {
+    if (!f.exam_date || !f.duration_minutes) return null;
+    const start = new Date(f.exam_date);
+    const end = new Date(start.getTime() + Number(f.duration_minutes) * 60000);
+    let q = supabase
+      .from("exams")
+      .select("id, exam_date, duration_minutes, classroom_id, examiner_id, status")
+      .neq("status", "archived");
+    if (excludeId) q = q.neq("id", excludeId);
+    const { data } = await q;
+    for (const e of (data ?? []) as any[]) {
+      const eStart = new Date(e.exam_date);
+      const eEnd = new Date(eStart.getTime() + e.duration_minutes * 60000);
+      const overlaps = start < eEnd && eStart < end;
+      if (!overlaps) continue;
+      if (f.classroom_id && e.classroom_id === f.classroom_id) {
+        return `Ин толор дар ${format(eStart, "dd.MM.yyyy HH:mm")} аллакай банд аст`;
+      }
+      if (f.examiner_id && e.examiner_id === f.examiner_id) {
+        return `Ин имтиҳонсанҷ дар ${format(eStart, "dd.MM.yyyy HH:mm")} дар имтиҳони дигар банд аст`;
+      }
+    }
+    return null;
+  };
+
   const upsert = useMutation({
     mutationFn: async (f: ExamForm & { id?: string }) => {
       const payload: any = {
-        title: f.title || null,
-        subject_id: f.subject_id || null,
-        group_id: f.group_id || null,
-        exam_date: f.exam_date || null,
-        start_time: f.start_time || null,
-        end_time: f.end_time || null,
-        location: f.location || null,
+        subject_id: f.subject_id,
+        group_id: f.group_id,
+        semester_id: f.semester_id,
+        examiner_id: f.examiner_id,
+        classroom_id: f.classroom_id || null,
+        exam_date: f.exam_date ? new Date(f.exam_date).toISOString() : null,
+        duration_minutes: Number(f.duration_minutes) || 90,
         session: f.session as any,
-        status: f.status as any,
-        max_score: f.max_score ? Number(f.max_score) : 100,
+        notes: f.notes || null,
       };
       if (f.id) {
         const { error } = await supabase.from("exams").update(payload).eq("id", f.id);
         if (error) throw error;
+        await logAudit({ action: "exam.updated", resource_type: "exams", resource_id: f.id, details: payload, user_id: user?.id });
       } else {
-        const { error } = await supabase.from("exams").insert(payload);
+        payload.status = "draft";
+        const { data, error } = await supabase.from("exams").insert(payload).select("id").single();
         if (error) throw error;
+        await logAudit({ action: "exam.created", resource_type: "exams", resource_id: data?.id, details: payload, user_id: user?.id });
       }
     },
     onSuccess: () => {
@@ -150,41 +252,62 @@ export default function ExamSessionsPage() {
       toast.success(editRow ? "Имтиҳон навсозӣ шуд" : "Имтиҳон илова шуд");
       closeDialog();
     },
-    onError: (e: any) => toast.error(e.message),
+    onError: (e: any) => {
+      if (e?.code === "23P01" || /банд аст/.test(e?.message ?? "")) {
+        toast.error(e.message);
+      } else {
+        toast.error(e.message ?? "Хатои номаълум");
+      }
+    },
   });
 
-  const remove = useMutation({
-    mutationFn: async (id: string) => {
-      const { error } = await supabase.from("exams").delete().eq("id", id);
+  const changeStatus = useMutation({
+    mutationFn: async ({ id, status }: { id: string; status: string }) => {
+      const { error } = await supabase.from("exams").update({ status: status as any }).eq("id", id);
       if (error) throw error;
+      await logAudit({ action: `exam.status.${status}`, resource_type: "exams", resource_id: id, details: { status }, user_id: user?.id });
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["exam-sessions"] });
-      toast.success("Имтиҳон нест карда шуд");
+      toast.success("Ҳолат иваз шуд");
+    },
+    onError: (e: any) => toast.error(e.message),
+  });
+
+  const togglePublish = useMutation({
+    mutationFn: async ({ id, is_published }: { id: string; is_published: boolean }) => {
+      const { error } = await supabase.from("exams").update({ is_published }).eq("id", id);
+      if (error) throw error;
+      await logAudit({ action: is_published ? "exam.published" : "exam.unpublished", resource_type: "exams", resource_id: id, user_id: user?.id });
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["exam-sessions"] });
     },
     onError: (e: any) => toast.error(e.message),
   });
 
   const openCreate = () => {
     setEditRow(null);
-    setForm(EMPTY_FORM);
+    setForm({ ...EMPTY_FORM, semester_id: (semesters as any[]).find((s) => s.is_current)?.id ?? "" });
+    setConflictWarning(null);
     setDialogOpen(true);
   };
 
-  const openEdit = (exam: any) => {
+  const openEdit = (exam: any, e: React.MouseEvent) => {
+    e.stopPropagation();
     setEditRow(exam);
     setForm({
-      title: exam.title ?? "",
       subject_id: exam.subject_id ?? "",
       group_id: exam.group_id ?? "",
-      exam_date: exam.exam_date ?? "",
-      start_time: exam.start_time ?? "",
-      end_time: exam.end_time ?? "",
-      location: exam.location ?? "",
+      semester_id: exam.semester_id ?? "",
+      examiner_id: exam.examiner_id ?? "",
+      classroom_id: exam.classroom_id ?? "",
+      exam_date: exam.exam_date ? format(new Date(exam.exam_date), "yyyy-MM-dd'T'HH:mm") : "",
+      duration_minutes: String(exam.duration_minutes ?? 90),
       session: exam.session ?? "regular",
-      status: exam.status ?? "scheduled",
-      max_score: String(exam.max_score ?? 100),
+      notes: exam.notes ?? "",
     });
+    setConflictWarning(null);
     setDialogOpen(true);
   };
 
@@ -192,23 +315,25 @@ export default function ExamSessionsPage() {
     setDialogOpen(false);
     setEditRow(null);
     setForm(EMPTY_FORM);
-  };
-
-  const handleDelete = async (id: string) => {
-    const ok = await confirmDialog({
-      title: "Нест кардан?",
-      description: "Имтиҳони интихобшуда нест карда мешавад. Оё мутмаинед?",
-    });
-    if (ok) remove.mutate(id);
+    setConflictWarning(null);
   };
 
   const setF = (k: keyof ExamForm, v: string) => setForm((p) => ({ ...p, [k]: v }));
+
+  const handleSubmit = async () => {
+    setCheckingConflict(true);
+    const warning = await checkConflict(form, editRow?.id);
+    setCheckingConflict(false);
+    setConflictWarning(warning);
+    if (warning) return; // block submit on a detected conflict; the DB trigger is the hard backstop either way
+    upsert.mutate({ ...form, id: editRow?.id });
+  };
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     if (!q) return exams as any[];
     return (exams as any[]).filter((e) =>
-      `${e.title ?? ""} ${(e.subject as any)?.name_tg ?? ""} ${(e.group as any)?.name ?? ""}`.toLowerCase().includes(q)
+      `${(e.subject as any)?.name_tg ?? ""} ${(e.group as any)?.name ?? ""}`.toLowerCase().includes(q)
     );
   }, [exams, search]);
 
@@ -217,6 +342,8 @@ export default function ExamSessionsPage() {
     for (const e of exams as any[]) counts[e.session] = (counts[e.session] ?? 0) + 1;
     return counts;
   }, [exams]);
+
+  const displayTitle = (e: any) => `${e.subject?.name_tg ?? "—"} — ${e.group?.name ?? "—"}`;
 
   return (
     <div className="space-y-5 w-full">
@@ -267,7 +394,7 @@ export default function ExamSessionsPage() {
               <Search className="h-3.5 w-3.5 flex-shrink-0" style={{ color: "hsl(var(--muted-foreground))" }} />
               <input
                 type="text"
-                placeholder="Имтиҳон, фан, гурӯҳ..."
+                placeholder="Фан, гурӯҳ..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className="w-full h-6 text-[12.5px] bg-transparent border-0 outline-none"
@@ -311,10 +438,12 @@ export default function ExamSessionsPage() {
             {filtered.map((exam: any) => {
               const sTone = tone(SESSION_TONES[exam.session]);
               const stTone = tone(STATUS_TONES[exam.status]);
+              const next = NEXT_STATUS[exam.status];
               return (
                 <div
                   key={exam.id}
-                  className="group flex items-center gap-3.5 px-5 py-3.5 transition-colors flex-wrap"
+                  className="group flex items-center gap-3.5 px-5 py-3.5 transition-colors flex-wrap cursor-pointer"
+                  onClick={() => navigate(`/exam-manager/sessions/${exam.id}`)}
                   onMouseEnter={(e) => { e.currentTarget.style.background = "hsl(var(--accent)/0.4)"; }}
                   onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
                 >
@@ -323,32 +452,26 @@ export default function ExamSessionsPage() {
                   </div>
 
                   <div className="min-w-[160px]">
-                    <p className="text-[13px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>
-                      {exam.title || (exam.subject as any)?.name_tg || "—"}
-                    </p>
+                    <p className="text-[13px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>{displayTitle(exam)}</p>
                     <p className="text-[10.5px] font-semibold tracking-wide" style={{ color: "hsl(var(--muted-foreground))" }}>
-                      {exam.title ? `${(exam.subject as any)?.name_tg ?? ""} (${(exam.subject as any)?.code ?? ""})` : (exam.subject as any)?.code ?? "—"}
+                      {(exam.subject as any)?.code ?? "—"}
                     </p>
-                  </div>
-
-                  <div className="hidden sm:flex items-center px-2.5 py-1 rounded-lg" style={{ background: "hsl(var(--muted))" }}>
-                    <span className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>{(exam.group as any)?.name ?? "—"}</span>
                   </div>
 
                   <div className="hidden md:flex flex-col">
                     <div className="flex items-center gap-1.5 text-[12px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>
                       <Calendar className="h-3.5 w-3.5" style={{ color: "hsl(var(--muted-foreground))" }} />
-                      {exam.exam_date ? format(new Date(exam.exam_date), "dd.MM.yyyy") : "—"}
+                      {exam.exam_date ? format(new Date(exam.exam_date), "dd.MM.yyyy HH:mm") : "—"}
                     </div>
                     <div className="flex items-center gap-1.5 text-[10.5px] font-medium mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>
                       <Clock className="h-2.5 w-2.5" />
-                      {exam.start_time ? `${exam.start_time}${exam.end_time ? ` – ${exam.end_time}` : ""}` : "—"}
+                      {exam.duration_minutes} дақ.
                     </div>
                   </div>
 
                   <div className="hidden lg:flex items-center gap-1.5 text-[12px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>
-                    <MapPin className="h-3.5 w-3.5" style={{ color: "hsl(var(--muted-foreground))" }} />
-                    {exam.location ?? "—"}
+                    <Building2 className="h-3.5 w-3.5" style={{ color: "hsl(var(--muted-foreground))" }} />
+                    {exam.classroom ? `${(exam.classroom as any).building}-${(exam.classroom as any).number}` : "Толор таъин нашуд"}
                   </div>
 
                   <div className="flex items-center gap-2 ml-auto">
@@ -356,21 +479,24 @@ export default function ExamSessionsPage() {
                       {SESSION_LABELS[exam.session] ?? exam.session}
                     </Badge>
                     <Badge className="font-semibold rounded-lg text-[10px] border-0" style={{ background: stTone.bg, color: stTone.color }}>
-                      {EXAM_STATUS_LABELS[exam.status] ?? exam.status}
+                      {STATUS_LABELS[exam.status] ?? exam.status}
                     </Badge>
                     {canManage && (
-                      <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                        <Button size="icon" variant="ghost" onClick={() => openEdit(exam)} className="h-8 w-8 rounded-lg">
+                      <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity" onClick={(e) => e.stopPropagation()}>
+                        {next && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="h-7 rounded-lg text-[10.5px] px-2.5"
+                            disabled={changeStatus.isPending}
+                            onClick={() => changeStatus.mutate({ id: exam.id, status: next })}
+                          >
+                            {next === "archived" ? <Archive className="h-3 w-3 mr-1" /> : <ChevronRight className="h-3 w-3 mr-1" />}
+                            {STATUS_LABELS[next]}
+                          </Button>
+                        )}
+                        <Button size="icon" variant="ghost" onClick={(e) => openEdit(exam, e)} className="h-8 w-8 rounded-lg">
                           <Pencil className="h-3.5 w-3.5" />
-                        </Button>
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          onClick={() => handleDelete(exam.id)}
-                          className="h-8 w-8 rounded-lg"
-                          style={{ color: "hsl(0 72% 44%)" }}
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
                         </Button>
                       </div>
                     )}
@@ -395,16 +521,6 @@ export default function ExamSessionsPage() {
           </DialogHeader>
 
           <div className="p-6 space-y-4 max-h-[70vh] overflow-y-auto">
-            <div className="space-y-1.5">
-              <Label className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Номи имтиҳон (ихтиёрӣ)</Label>
-              <Input
-                value={form.title}
-                onChange={(e) => setF("title", e.target.value)}
-                className="h-10 rounded-xl text-[13px]"
-                placeholder="Масалан: Имтиҳони ҷамъбастии алгоритмҳо"
-              />
-            </div>
-
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <Label className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>
@@ -436,6 +552,21 @@ export default function ExamSessionsPage() {
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
+                <Label className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>
+                  Семестр <span style={{ color: "hsl(0 84% 50%)" }}>*</span>
+                </Label>
+                <Select value={form.semester_id} onValueChange={(v) => setF("semester_id", v)}>
+                  <SelectTrigger className="h-10 rounded-xl text-[13px]"><SelectValue placeholder="Интихоб…" /></SelectTrigger>
+                  <SelectContent>
+                    {(semesters as any[]).map((s) => (
+                      <SelectItem key={s.id} value={s.id}>
+                        {s.type === "fall" ? "Тирамоҳ" : s.type === "spring" ? "Баҳор" : s.type} {new Date(s.start_date).getFullYear()}{s.is_current ? " · ҷорӣ" : ""}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
                 <Label className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Навъи сесия</Label>
                 <Select value={form.session} onValueChange={(v) => setF("session", v)}>
                   <SelectTrigger className="h-10 rounded-xl text-[13px]"><SelectValue /></SelectTrigger>
@@ -446,72 +577,72 @@ export default function ExamSessionsPage() {
                   </SelectContent>
                 </Select>
               </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Ҳолат</Label>
-                <Select value={form.status} onValueChange={(v) => setF("status", v)}>
-                  <SelectTrigger className="h-10 rounded-xl text-[13px]"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    {Object.entries(EXAM_STATUS_LABELS).map(([k, v]) => (
-                      <SelectItem key={k} value={k}>{v}</SelectItem>
+                <Label className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>
+                  Имтиҳонсанҷ <span style={{ color: "hsl(0 84% 50%)" }}>*</span>
+                </Label>
+                <Select value={form.examiner_id} onValueChange={(v) => setF("examiner_id", v)} disabled={!form.subject_id || !form.group_id}>
+                  <SelectTrigger className="h-10 rounded-xl text-[13px]"><SelectValue placeholder={!form.subject_id || !form.group_id ? "Аввал фан ва гурӯҳ" : "Интихоб…"} /></SelectTrigger>
+                  <SelectContent className="max-h-[300px]">
+                    {(examinerOptions as any[]).map((t) => (
+                      <SelectItem key={t.teacher_id} value={t.teacher_id}>
+                        {t.profile?.last_name} {t.profile?.first_name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {form.subject_id && form.group_id && loadTeachers.length === 0 && (
+                  <p className="text-[10.5px]" style={{ color: "hsl(38 84% 38%)" }}>Барои ин фан/гурӯҳ сарбории муаллим ёфт нашуд — рӯйхати пурраи омӯзгорон нишон дода мешавад</p>
+                )}
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Толор</Label>
+                <Select value={form.classroom_id} onValueChange={(v) => setF("classroom_id", v)}>
+                  <SelectTrigger className="h-10 rounded-xl text-[13px]"><SelectValue placeholder="Интихоб…" /></SelectTrigger>
+                  <SelectContent className="max-h-[300px]">
+                    {(classrooms as any[]).map((c) => (
+                      <SelectItem key={c.id} value={c.id}>{c.building}-{c.number} ({c.capacity} ҷой)</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div className="space-y-1.5">
-                <Label className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Сана</Label>
-                <Input type="date" value={form.exam_date} onChange={(e) => setF("exam_date", e.target.value)} className="h-10 rounded-xl text-[13px]" />
-              </div>
-              <div className="space-y-1.5">
-                <Label className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Оғоз</Label>
-                <Input type="time" value={form.start_time} onChange={(e) => setF("start_time", e.target.value)} className="h-10 rounded-xl text-[13px]" />
-              </div>
-              <div className="space-y-1.5">
-                <Label className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Анҷом</Label>
-                <Input type="time" value={form.end_time} onChange={(e) => setF("end_time", e.target.value)} className="h-10 rounded-xl text-[13px]" />
-              </div>
-            </div>
-
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Ҷои имтиҳон</Label>
-                <Input
-                  value={form.location}
-                  onChange={(e) => setF("location", e.target.value)}
-                  className="h-10 rounded-xl text-[13px]"
-                  placeholder="Аудитория №…"
-                />
+                <Label className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Сана ва вақт</Label>
+                <Input type="datetime-local" value={form.exam_date} onChange={(e) => setF("exam_date", e.target.value)} className="h-10 rounded-xl text-[13px]" />
               </div>
               <div className="space-y-1.5">
-                <Label className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Максимум бал</Label>
-                <Input
-                  type="number"
-                  value={form.max_score}
-                  onChange={(e) => setF("max_score", e.target.value)}
-                  className="h-10 rounded-xl text-[13px]"
-                  min={0} max={100}
-                />
+                <Label className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Давомнокӣ (дақиқа)</Label>
+                <Input type="number" min={15} step={15} value={form.duration_minutes} onChange={(e) => setF("duration_minutes", e.target.value)} className="h-10 rounded-xl text-[13px]" />
               </div>
             </div>
 
-            <div className="px-4 py-3 rounded-xl flex gap-2.5" style={{ background: "hsl(var(--muted)/0.5)", border: "1px solid hsl(var(--border))" }}>
-              <GanttChartSquare className="h-4 w-4 flex-shrink-0 mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }} />
-              <p className="text-[12px] leading-relaxed" style={{ color: "hsl(var(--muted-foreground))" }}>
-                Имтиҳон ба ҷадвали умумии сессия илова мешавад. Донишҷӯён дар панели худ сана ва вақтро мебинанд.
-              </p>
+            <div className="space-y-1.5">
+              <Label className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Қайд (ихтиёрӣ)</Label>
+              <Input value={form.notes} onChange={(e) => setF("notes", e.target.value)} className="h-10 rounded-xl text-[13px]" placeholder="Масалан: Комиссия аз 3 нафар" />
             </div>
+
+            {conflictWarning && (
+              <div className="px-4 py-3 rounded-xl flex gap-2.5" style={{ background: "hsl(0 78% 52% / 0.08)", border: "1px solid hsl(0 78% 52% / 0.25)" }}>
+                <AlertTriangle className="h-4 w-4 flex-shrink-0 mt-0.5" style={{ color: "hsl(0 72% 44%)" }} />
+                <p className="text-[12px] leading-relaxed font-semibold" style={{ color: "hsl(0 72% 44%)" }}>{conflictWarning}</p>
+              </div>
+            )}
           </div>
 
           <DialogFooter className="px-6 pb-6 gap-2" style={{ borderTop: "1px solid hsl(var(--border))", paddingTop: "1.25rem" }}>
             <Button variant="ghost" onClick={closeDialog} className="rounded-xl text-[13px]">Бекор</Button>
             <Button
-              disabled={!form.subject_id || !form.group_id || upsert.isPending}
-              onClick={() => upsert.mutate({ ...form, id: editRow?.id })}
+              disabled={!form.subject_id || !form.group_id || !form.semester_id || !form.examiner_id || !form.exam_date || upsert.isPending || checkingConflict}
+              onClick={handleSubmit}
               className="flex-1 rounded-xl text-[13px] gap-1.5"
             >
-              {upsert.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
+              {(upsert.isPending || checkingConflict) ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
               {editRow ? "Навсозӣ" : "Илова кардан"}
             </Button>
           </DialogFooter>
