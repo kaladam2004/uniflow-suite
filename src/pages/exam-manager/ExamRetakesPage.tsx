@@ -739,7 +739,7 @@ export default function ExamRetakesPage() {
                   <SelectContent>
                     {(semesters as any[]).map((s) => (
                       <SelectItem key={s.id} value={s.id}>
-                        {s.type === "fall" ? "Тирамоҳ" : s.type === "spring" ? "Баҳор" : s.type} {new Date(s.start_date).getFullYear()}{s.is_current ? " · ҷорӣ" : ""}
+                        {s.type === "autumn" ? "Тирамоҳ" : s.type === "spring" ? "Баҳор" : s.type} {new Date(s.start_date).getFullYear()}{s.is_current ? " · ҷорӣ" : ""}
                       </SelectItem>
                     ))}
                   </SelectContent>

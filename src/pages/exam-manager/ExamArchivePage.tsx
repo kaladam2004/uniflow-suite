@@ -129,7 +129,7 @@ export default function ExamArchivePage() {
 
   const semesterLabel = (s: any) => {
     if (!s) return "—";
-    const typeLabel = s.type === "fall" ? "Тирамоҳ" : s.type === "spring" ? "Баҳор" : s.type;
+    const typeLabel = s.type === "autumn" ? "Тирамоҳ" : s.type === "spring" ? "Баҳор" : s.type;
     return `${typeLabel} ${new Date(s.start_date).getFullYear()}${s.is_current ? " · ҷорӣ" : ""}`;
   };
 

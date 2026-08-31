@@ -56,6 +56,7 @@ const AcademicCouncilSubjectsPage = lazy(() => import("../pages/academic-council
 const AcademicCouncilSchedulePage = lazy(() => import("../pages/academic-council/AcademicCouncilSchedulePage"));
 const AcademicCouncilSyllabiPage = lazy(() => import("../pages/academic-council/AcademicCouncilSyllabiPage"));
 const AcademicCouncilExamsPage = lazy(() => import("../pages/academic-council/AcademicCouncilExamsPage"));
+const AcademicCouncilAnnouncementsPage = lazy(() => import("../pages/academic-council/AcademicCouncilAnnouncementsPage"));
 const ResultsPage = lazy(() => import("../pages/ResultsPage"));
 const NotificationsPage = lazy(() => import("../pages/NotificationsPage"));
 
@@ -193,7 +194,7 @@ export const AcademicCouncilRoutes = (
     <Route path="/academic-council/exams"             element={<AcademicCouncilExamsPage />} />
     <Route path="/academic-council/results"           element={<ResultsPage />} />
     <Route path="/academic-council/calendar"          element={<AcademicCouncilSchedulePage />} />
-    <Route path="/academic-council/announcements"     element={<AnnouncementsPage />} />
+    <Route path="/academic-council/announcements"     element={<AcademicCouncilAnnouncementsPage />} />
     <Route path="/academic-council/notifications"     element={<NotificationsPage />} />
     <Route path="/academic-council/profile"           element={<ProfilePage />} />
   </>

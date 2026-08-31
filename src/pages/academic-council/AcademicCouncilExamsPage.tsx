@@ -2,14 +2,17 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import {
   ShieldCheck, Calendar, Clock, Search, X,
-  CheckCircle, MapPin, User, BookOpen, Users,
+  CheckCircle, MapPin, User, BookOpen, Users, AlertTriangle,
 } from "lucide-react";
 import { format } from "date-fns";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useState, useMemo } from "react";
+
+const SEMESTER_LABEL: Record<string, string> = { autumn: "Тирамоҳ", spring: "Баҳор", summer: "Тобистон" };
 
 const SESSION_LABELS: Record<string, string> = {
   regular: "Асосӣ",
@@ -38,6 +41,7 @@ const tone = (t: string) => TONE_STYLES[t] ?? TONE_STYLES.neutral;
 
 interface ExamRow {
   id: string;
+  semester_id: string;
   exam_date: string;
   duration_minutes: number;
   session: string;
@@ -58,6 +62,18 @@ export default function AcademicCouncilExamsPage() {
   const qc = useQueryClient();
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<"all" | "pending" | "approved">("pending");
+  const [semesterFilter, setSemesterFilter] = useState<string>("all");
+
+  const { data: semesters = [] } = useQuery({
+    queryKey: ["ac-exams-semesters"],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("semesters")
+        .select("id, type, is_current, start_date, exam_start, exam_end, academic_year:academic_years(name)")
+        .order("start_date", { ascending: false });
+      return data ?? [];
+    },
+  });
 
   const { data, isLoading } = useQuery({
     queryKey: ["council-exams"],
@@ -65,7 +81,7 @@ export default function AcademicCouncilExamsPage() {
       const { data, error } = await supabase
         .from("exams")
         .select(`
-          id, exam_date, duration_minutes, session, status, is_published, examiner_id,
+          id, semester_id, exam_date, duration_minutes, session, status, is_published, examiner_id,
           subject:subjects(name_tg, code),
           group:groups!inner(name, faculty:faculties(name_tg)),
           classroom:classrooms(building, number)
@@ -100,9 +116,10 @@ export default function AcademicCouncilExamsPage() {
     return exams.filter((e) => {
       const matchesSearch = !q || e.subject.name_tg.toLowerCase().includes(q) || e.group.name.toLowerCase().includes(q);
       const matchesFilter = filter === "all" || (filter === "pending" && !e.is_published) || (filter === "approved" && e.is_published);
-      return matchesSearch && matchesFilter;
+      const matchesSemester = semesterFilter === "all" || e.semester_id === semesterFilter;
+      return matchesSearch && matchesFilter && matchesSemester;
     });
-  }, [exams, search, filter]);
+  }, [exams, search, filter, semesterFilter]);
 
   const counts = useMemo(() => ({
     pending: exams.filter((e) => !e.is_published).length,
@@ -182,6 +199,20 @@ export default function AcademicCouncilExamsPage() {
           )}
         </div>
 
+        <Select value={semesterFilter} onValueChange={setSemesterFilter}>
+          <SelectTrigger className="h-9 w-full sm:w-[200px] rounded-xl text-[12.5px]">
+            <SelectValue placeholder="Ҳама семестр" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Ҳама семестр</SelectItem>
+            {(semesters as any[]).map((s) => (
+              <SelectItem key={s.id} value={s.id}>
+                {s.academic_year?.name ?? ""} · {SEMESTER_LABEL[s.type] ?? s.type}{s.is_current ? " · ҷорӣ" : ""}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+
         <div className="flex items-center gap-1.5 flex-wrap">
           {([
             { key: "pending" as const, label: "Дар интизор" },
@@ -216,7 +247,14 @@ export default function AcademicCouncilExamsPage() {
           <div className="h-16 w-16 rounded-3xl flex items-center justify-center" style={{ background: "hsl(var(--muted))" }}>
             <ShieldCheck className="h-8 w-8" style={{ color: "hsl(var(--muted-foreground))" }} />
           </div>
-          <p className="text-[15px] font-bold" style={{ color: "hsl(var(--foreground))" }}>Ягон дархост барои тасдиқ нест</p>
+          <p className="text-[15px] font-bold" style={{ color: "hsl(var(--foreground))" }}>
+            {filter === "pending" && exams.length > 0 ? "Дар интизор ягон имтиҳон нест" : "Имтиҳон ёфт нашуд"}
+          </p>
+          {filter === "pending" && exams.length > 0 && (
+            <p className="text-[12px]" style={{ color: "hsl(var(--muted-foreground))" }}>
+              Ҳамаи имтиҳонҳои мавҷуда аллакай тасдиқ шудаанд — филтри «Ҳама»-ро санҷед.
+            </p>
+          )}
         </div>
       ) : (
         <div className="space-y-3">

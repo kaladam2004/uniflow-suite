@@ -2,11 +2,13 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import {
   CalendarDays, Search, RefreshCw, ChevronDown, ChevronRight, Building2,
-  Users2, BookOpen, AlertTriangle, CheckCircle2, X,
+  Users2, BookOpen, AlertTriangle, CheckCircle2, X, GraduationCap, FileCheck2, RotateCcw,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useState, useMemo, useRef } from "react";
+import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 
 const KIND_LABEL: Record<string, string> = {
@@ -19,16 +21,27 @@ export default function AcademicCouncilSchedulePage() {
   const qc = useQueryClient();
   const [search, setSearch] = useState("");
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [semesterFilter, setSemesterFilter] = useState<string>("");
   const searchRef = useRef<HTMLInputElement>(null);
 
-  const { data: semesters = [] } = useQuery({
-    queryKey: ["ac-sched", "semester"],
+  // Full semester history (not just is_current) plus the real calendar
+  // fields — start/end, exam window, retake windows — so this page actually
+  // shows an academic calendar, not just a lesson-load monitor.
+  const { data: allSemesters = [] } = useQuery({
+    queryKey: ["ac-sched", "semesters-all"],
     queryFn: async () => {
-      const { data } = await supabase.from("semesters").select("id, type, is_current").eq("is_current", true);
+      const { data } = await supabase
+        .from("semesters")
+        .select("id, type, is_current, start_date, end_date, exam_start, exam_end, r1_start, r1_end, r2_start, r2_end, academic_year:academic_years(name)")
+        .order("start_date", { ascending: false });
       return data ?? [];
     },
   });
-  const currentSemester = semesters[0] as any;
+
+  const currentSemester = useMemo(
+    () => (allSemesters as any[]).find((s) => s.id === semesterFilter) ?? (allSemesters as any[]).find((s) => s.is_current) ?? (allSemesters as any[])[0],
+    [allSemesters, semesterFilter],
+  );
   const semesterId = currentSemester?.id;
 
   const { data: faculties = [], isLoading: facLoading } = useQuery({
@@ -163,11 +176,57 @@ export default function AcademicCouncilSchedulePage() {
           </p>
         </div>
         <div className="flex items-center gap-2">
+          <Select value={semesterId ?? ""} onValueChange={setSemesterFilter}>
+            <SelectTrigger className="h-9 w-[200px] rounded-xl text-[12.5px]">
+              <SelectValue placeholder="Семестр" />
+            </SelectTrigger>
+            <SelectContent>
+              {(allSemesters as any[]).map((s) => (
+                <SelectItem key={s.id} value={s.id}>
+                  {s.academic_year?.name ?? ""} · {SEMESTER_LABEL[s.type] ?? s.type}{s.is_current ? " · ҷорӣ" : ""}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
           <Button variant="outline" size="icon" onClick={refreshAll} className="h-9 w-9 rounded-xl" disabled={isLoading}>
             <RefreshCw className={cn("h-4 w-4", isLoading && "animate-spin")} />
           </Button>
         </div>
       </div>
+
+      {/* Academic calendar timeline — the actual "calendar" this page is named for */}
+      {currentSemester && (
+        <div className="rounded-2xl p-5" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+          <h3 className="text-[13px] font-bold flex items-center gap-2 mb-4" style={{ color: "hsl(var(--foreground))" }}>
+            <GraduationCap className="h-4 w-4" style={{ color: "hsl(var(--primary))" }} />
+            Тақвими семестр — {currentSemester.academic_year?.name} ({SEMESTER_LABEL[currentSemester.type] ?? currentSemester.type})
+          </h3>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            {[
+              { icon: CalendarDays, label: "Давомнокии семестр", from: currentSemester.start_date, to: currentSemester.end_date, color: "hsl(217 80% 48%)", bg: "hsl(217 91% 60% / 0.12)" },
+              { icon: FileCheck2, label: "Сессияи имтиҳонот", from: currentSemester.exam_start, to: currentSemester.exam_end, color: "hsl(263 76% 52%)", bg: "hsl(263 80% 60% / 0.12)" },
+              { icon: RotateCcw, label: "Такрории 1", from: currentSemester.r1_start, to: currentSemester.r1_end, color: "hsl(38 84% 38%)", bg: "hsl(38 92% 50% / 0.12)" },
+              { icon: RotateCcw, label: "Такрории 2", from: currentSemester.r2_start, to: currentSemester.r2_end, color: "hsl(346 72% 42%)", bg: "hsl(346 78% 52% / 0.12)" },
+            ].map((p) => (
+              <div key={p.label} className="flex items-start gap-3 p-3 rounded-xl" style={{ background: "hsl(var(--muted)/0.4)" }}>
+                <div className="h-9 w-9 flex items-center justify-center rounded-xl flex-shrink-0" style={{ background: p.bg }}>
+                  <p.icon style={{ width: 16, height: 16, color: p.color }} strokeWidth={2} />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-[11px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>{p.label}</p>
+                  {p.from && p.to ? (
+                    <p className="text-[12.5px] font-bold" style={{ color: "hsl(var(--foreground))" }}>
+                      {format(new Date(p.from), "dd.MM")} – {format(new Date(p.to), "dd.MM.yyyy")}
+                    </p>
+                  ) : (
+                    <p className="text-[12.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Танзим нашудааст</p>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Summary */}
       {!isLoading && (
