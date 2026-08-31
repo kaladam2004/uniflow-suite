@@ -1,17 +1,15 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { SmartBadge } from "@/components/smart";
 import {
-  ScrollText, CheckCircle, XCircle, RotateCcw, Eye,
-  Search, Filter, Clock, User, BookOpen, Loader2,
-  X, ChevronRight, FileText,
+  ScrollText, CheckCircle, XCircle, Eye,
+  Search, Clock, User, BookOpen, Loader2,
+  X, FileText, Building2, RefreshCw,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { useState } from "react";
@@ -19,18 +17,36 @@ import { toast } from "sonner";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 
-const STATUS_LABELS: Record<string, string> = {
+// ─── Types ──────────────────────────────────────────────────────────────────
+
+type SyllabusStatus = "draft" | "submitted" | "approved" | "rejected" | "archived";
+
+interface Syllabus {
+  id: string;
+  status: SyllabusStatus;
+  description: string | null;
+  review_notes: string | null;
+  created_at: string;
+  subject?: { name_tg: string; code: string; department?: { name_tg: string } | null } | null;
+  teacher?: { first_name: string; last_name: string } | null;
+  semester?: { type: string; academic_year?: { name: string } | null } | null;
+}
+
+// ─── Status labels & tones (real syllabus_status enum only) ───────────────────
+
+const STATUS_LABELS: Record<SyllabusStatus, string> = {
   draft: "Лоиҳа",
   submitted: "Барои тасдиқ ирсол шуд",
-  hod_approved: "Мудир тасдиқ кард",
-  hod_rejected: "Мудир рад кард",
   approved: "Тасдиқ шуд",
   rejected: "Рад шуд",
-  revision: "Ба ислоҳ баргашт",
+  archived: "Бойгонишуда",
 };
-const STATUS_VARIANT: Record<string, "success" | "rose" | "warn" | "info" | "neutral"> = {
-  draft: "neutral", submitted: "info", hod_approved: "info",
-  hod_rejected: "rose", approved: "success", rejected: "rose", revision: "warn",
+const STATUS_TONE: Record<SyllabusStatus, { bg: string; color: string }> = {
+  draft:     { bg: "hsl(var(--muted))",       color: "hsl(var(--muted-foreground))" },
+  submitted: { bg: "hsl(217 91% 60% / 0.12)", color: "hsl(217 80% 48%)" },
+  approved:  { bg: "hsl(160 70% 36% / 0.12)", color: "hsl(160 68% 30%)" },
+  rejected:  { bg: "hsl(346 78% 52% / 0.12)", color: "hsl(346 72% 42%)" },
+  archived:  { bg: "hsl(var(--muted))",       color: "hsl(var(--muted-foreground))" },
 };
 
 export default function AcademicCouncilSyllabiPage() {
@@ -38,22 +54,23 @@ export default function AcademicCouncilSyllabiPage() {
   const qc = useQueryClient();
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
-  const [viewing, setViewing] = useState<any | null>(null);
+  const [viewing, setViewing] = useState<Syllabus | null>(null);
   const [notes, setNotes] = useState("");
   const [processing, setProcessing] = useState(false);
 
-  const { data: syllabi = [], isLoading } = useQuery({
+  const { data: syllabi = [], isLoading, refetch, isRefetching } = useQuery({
     queryKey: ["ac-syllabi-all"],
     queryFn: async () => {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("syllabi")
-        .select("*, subject:subjects(name_tg, code), teacher:profiles!syllabi_teacher_id_fkey(first_name, last_name), semester:semesters(type, academic_year:academic_years(name)), department:departments(name_tg)")
+        .select("*, subject:subjects(name_tg, code, department:departments(name_tg)), teacher:profiles!syllabi_teacher_id_fkey(first_name, last_name), semester:semesters(type, academic_year:academic_years(name))")
         .order("created_at", { ascending: false });
-      return data ?? [];
+      if (error) throw error;
+      return (data ?? []) as unknown as Syllabus[];
     },
   });
 
-  const filtered = (syllabi as any[]).filter((s) => {
+  const filtered = syllabi.filter((s) => {
     const q = search.toLowerCase();
     const matchSearch = (s.subject?.name_tg ?? "").toLowerCase().includes(q) ||
       `${s.teacher?.last_name ?? ""} ${s.teacher?.first_name ?? ""}`.toLowerCase().includes(q);
@@ -62,202 +79,259 @@ export default function AcademicCouncilSyllabiPage() {
   });
 
   const stats = {
-    pending: (syllabi as any[]).filter((s) => s.status === "hod_approved").length,
-    approved: (syllabi as any[]).filter((s) => s.status === "approved").length,
-    rejected: (syllabi as any[]).filter((s) => s.status === "rejected").length,
-    revision: (syllabi as any[]).filter((s) => s.status === "revision").length,
+    pending: syllabi.filter((s) => s.status === "submitted").length,
+    approved: syllabi.filter((s) => s.status === "approved").length,
+    rejected: syllabi.filter((s) => s.status === "rejected").length,
+    archived: syllabi.filter((s) => s.status === "archived").length,
   };
 
-  const doAction = async (action: "approved" | "rejected" | "revision") => {
+  const doAction = async (action: "approved" | "rejected") => {
     if (!viewing) return;
     setProcessing(true);
     try {
-      const update: any = { status: action, reviewed_by: user?.id, reviewed_at: new Date().toISOString() };
+      const update: {
+        status: "approved" | "rejected";
+        reviewed_by?: string;
+        reviewed_at: string;
+        review_notes?: string;
+        approved_by?: string;
+        approved_at?: string;
+      } = {
+        status: action, reviewed_by: user?.id, reviewed_at: new Date().toISOString(),
+      };
       if (notes) update.review_notes = notes;
       if (action === "approved") { update.approved_by = user?.id; update.approved_at = new Date().toISOString(); }
       const { error } = await supabase.from("syllabi").update(update).eq("id", viewing.id);
       if (error) throw error;
-      toast.success(action === "approved" ? "Силлабус тасдиқ шуд" : action === "rejected" ? "Силлабус рад шуд" : "Ба ислоҳ баргашт");
+      toast.success(action === "approved" ? "Силлабус тасдиқ шуд" : "Силлабус рад шуд");
       setViewing(null);
       setNotes("");
       qc.invalidateQueries({ queryKey: ["ac-syllabi-all"] });
-    } catch (e: any) { toast.error(e.message); }
+    } catch (e: any) { toast.error(e.message || "Хато"); }
     finally { setProcessing(false); }
   };
 
   return (
-    <div className="premium-page animate-in fade-in slide-in-from-bottom-4 duration-700">
-      <div className="premium-page-narrow space-y-8">
+    <div className="space-y-5 w-full">
 
-        <div className="premium-header">
-          <div>
-            <div className="premium-eyebrow"><ScrollText className="h-3 w-3 mr-1" />Тасдиқи силлабус</div>
-            <h1 className="premium-h1">Силлабусҳои донишгоҳ</h1>
-            <p className="premium-subtitle">Тасдиқ ва назорати силлабусҳои ҳамаи кафедраҳо аз тарафи Шӯрои олимон.</p>
+      {/* Header */}
+      <div className="flex items-center justify-between gap-4 flex-wrap">
+        <div>
+          <div className="flex items-center gap-2.5">
+            <h1 className="text-[22px] font-bold tracking-tight" style={{ color: "hsl(var(--foreground))" }}>
+              Силлабусҳои донишгоҳ
+            </h1>
+            {!isLoading && (
+              <span className="text-[13px] tabular-nums" style={{ color: "hsl(var(--muted-foreground))" }}>
+                {syllabi.length} силлабус
+              </span>
+            )}
           </div>
+          <p className="text-[13px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>
+            Тасдиқ ва назорати силлабусҳои ҳамаи кафедраҳо аз тарафи Шӯрои олимон.
+          </p>
+        </div>
+        <Button variant="outline" size="icon" onClick={() => void refetch()} className="h-9 w-9 rounded-xl" disabled={isLoading || isRefetching}>
+          <RefreshCw className={cn("h-4 w-4", isRefetching && "animate-spin")} />
+        </Button>
+      </div>
 
-          <div className="flex flex-wrap items-center gap-3 bg-white/40 backdrop-blur-md p-2 rounded-2xl border border-white/40 shadow-sm">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input placeholder="Ҷустуҷӯи силлабус..." className="h-10 pl-10 w-[220px] bg-white/60 border-none"
-                value={search} onChange={(e) => setSearch(e.target.value)} />
+      {/* Stats */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        {[
+          { icon: Clock,       label: "Интизори баррасӣ", value: stats.pending,  color: "hsl(217 80% 48%)", bg: "hsl(217 91% 60% / 0.12)" },
+          { icon: CheckCircle, label: "Тасдиқ шуд",       value: stats.approved, color: "hsl(160 68% 30%)", bg: "hsl(160 70% 36% / 0.12)" },
+          { icon: XCircle,     label: "Рад шуд",          value: stats.rejected, color: "hsl(346 72% 42%)", bg: "hsl(346 78% 52% / 0.12)" },
+          { icon: FileText,    label: "Бойгонишуда",      value: stats.archived, color: "hsl(var(--muted-foreground))", bg: "hsl(var(--muted))" },
+        ].map((s) => (
+          <div key={s.label} className="flex items-center gap-3 p-4 rounded-2xl"
+            style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+            <div className="h-9 w-9 flex items-center justify-center rounded-xl flex-shrink-0" style={{ background: s.bg }}>
+              <s.icon style={{ width: 16, height: 16, color: s.color }} strokeWidth={2} />
             </div>
-            <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className="h-10 w-[180px] bg-white/60 border-none rounded-xl text-xs font-bold">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Ҳама ҳолатҳо</SelectItem>
-                {Object.entries(STATUS_LABELS).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}
-              </SelectContent>
-            </Select>
+            <div>
+              <p className="text-[20px] font-bold tabular-nums leading-none" style={{ color: "hsl(var(--foreground))" }}>
+                {isLoading ? "—" : s.value}
+              </p>
+              <p className="text-[11px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>{s.label}</p>
+            </div>
           </div>
+        ))}
+      </div>
+
+      {/* Filters */}
+      <div className="flex items-center gap-2 flex-wrap">
+        <div className="flex items-center gap-2 p-1.5 rounded-xl flex-1 min-w-[200px]"
+          style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 pointer-events-none" style={{ color: "hsl(var(--muted-foreground))" }} />
+            <input type="text" placeholder="Ҷустуҷӯи фан ё омӯзгор..."
+              value={search} onChange={(e) => setSearch(e.target.value)}
+              className="w-full h-8 pl-8 pr-3 text-[12.5px] bg-transparent border-0 outline-none"
+              style={{ color: "hsl(var(--foreground))" }} />
+          </div>
+          {search && (
+            <button type="button" onClick={() => setSearch("")}
+              className="flex items-center text-[11px] px-2 py-1 rounded-lg hover:bg-[hsl(var(--accent))] transition-colors"
+              style={{ color: "hsl(var(--muted-foreground))" }}>
+              <X className="h-3 w-3" />
+            </button>
+          )}
         </div>
 
-        {/* Stats */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-          {[
-            { label: "Интизори тасдиқ", value: stats.pending, color: "text-blue-600" },
-            { label: "Тасдиқ шуд", value: stats.approved, color: "text-emerald-600" },
-            { label: "Рад шуд", value: stats.rejected, color: "text-rose-600" },
-            { label: "Ба ислоҳ баргашт", value: stats.revision, color: "text-amber-600" },
-          ].map((s) => (
-            <div key={s.label} className="premium-card p-5">
-              <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{s.label}</p>
-              <p className={cn("text-3xl font-black mt-1", s.color)}>{isLoading ? "—" : s.value}</p>
-            </div>
-          ))}
+        <Select value={statusFilter} onValueChange={setStatusFilter}>
+          <SelectTrigger className="h-9 w-[220px] rounded-xl text-[12.5px]">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Ҳама ҳолатҳо</SelectItem>
+            {(Object.keys(STATUS_LABELS) as SyllabusStatus[]).map((k) => (
+              <SelectItem key={k} value={k}>{STATUS_LABELS[k]}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      {/* Table */}
+      <div className="rounded-2xl overflow-hidden" style={{ border: "1px solid hsl(var(--border))" }}>
+        <div className="px-5 py-3.5 flex items-center gap-2" style={{ background: "hsl(var(--card))", borderBottom: "1px solid hsl(var(--border))" }}>
+          <ScrollText className="h-3.5 w-3.5" style={{ color: "hsl(var(--muted-foreground))" }} />
+          <p className="text-[12.5px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>
+            Рӯйхати силлабусҳо ({filtered.length})
+          </p>
         </div>
 
-        {/* Table */}
-        <div className="premium-card overflow-hidden">
-          <div className="p-5 border-b bg-white/50">
-            <h3 className="font-bold text-sm">Рӯйхати силлабусҳо ({filtered.length})</h3>
+        {isLoading ? (
+          <div className="p-4 space-y-2">
+            {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-12 w-full rounded-xl" />)}
           </div>
+        ) : filtered.length === 0 ? (
+          <div className="py-16 text-center text-[13px]" style={{ color: "hsl(var(--muted-foreground))" }}>
+            Силлабус ёфт нашуд
+          </div>
+        ) : (
           <div className="overflow-x-auto">
-            <table className="smart-table w-full">
+            <table className="w-full">
               <thead>
-                <tr>
-                  <th>Фан ва омӯзгор</th>
-                  <th>Кафедра</th>
-                  <th>Семестр</th>
-                  <th>Ҳолат</th>
-                  <th>Санаи ирсол</th>
-                  <th className="text-right">Амалҳо</th>
+                <tr style={{ background: "hsl(var(--muted)/0.4)" }}>
+                  {["Фан ва омӯзгор", "Кафедра", "Семестр", "Ҳолат", "Санаи ирсол", ""].map((h, i) => (
+                    <th key={i} className={cn("text-[10.5px] font-semibold uppercase tracking-wide py-2.5 px-4", i === 5 ? "text-right" : "text-left")}
+                      style={{ color: "hsl(var(--muted-foreground))" }}>
+                      {h}
+                    </th>
+                  ))}
                 </tr>
               </thead>
               <tbody>
-                {isLoading ? (
-                  Array.from({ length: 6 }).map((_, i) => (
-                    <tr key={i}><td colSpan={6}><Skeleton className="h-12 w-full" /></td></tr>
-                  ))
-                ) : filtered.length === 0 ? (
-                  <tr><td colSpan={6} className="py-20 text-center text-muted-foreground italic">Силлабус ёфт нашуд</td></tr>
-                ) : (
-                  filtered.map((s: any) => (
-                    <tr key={s.id} className="group hover:bg-slate-50/50 transition-colors">
-                      <td>
+                {filtered.map((s) => {
+                  const tone = STATUS_TONE[s.status] ?? STATUS_TONE.draft;
+                  return (
+                    <tr key={s.id} className="transition-colors hover:bg-[hsl(var(--accent)/0.3)]" style={{ borderTop: "1px solid hsl(var(--border)/0.5)" }}>
+                      <td className="px-4 py-3">
                         <div className="flex items-center gap-3">
-                          <div className="w-9 h-9 rounded-xl bg-primary/5 flex items-center justify-center shrink-0">
-                            <FileText className="h-4 w-4 text-primary" />
+                          <div className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0" style={{ background: "hsl(var(--primary)/0.08)" }}>
+                            <FileText className="h-4 w-4" style={{ color: "hsl(var(--primary))" }} />
                           </div>
-                          <div>
-                            <p className="font-bold text-sm group-hover:text-primary transition-colors">
+                          <div className="min-w-0">
+                            <p className="text-[13px] font-semibold truncate" style={{ color: "hsl(var(--foreground))" }}>
                               {s.subject?.name_tg ?? "—"}
                             </p>
-                            <p className="text-[10px] text-muted-foreground flex items-center gap-1">
+                            <p className="text-[10.5px] flex items-center gap-1" style={{ color: "hsl(var(--muted-foreground))" }}>
                               <User className="h-2.5 w-2.5" />
                               {s.teacher ? `${s.teacher.last_name} ${s.teacher.first_name}` : "—"}
                             </p>
                           </div>
                         </div>
                       </td>
-                      <td className="text-xs text-muted-foreground">{s.department?.name_tg ?? "—"}</td>
-                      <td>
-                        <SmartBadge variant={s.semester?.type === "autumn" ? "info" : "warn"} className="text-[9px]">
+                      <td className="px-4 py-3 text-[12px]" style={{ color: "hsl(var(--muted-foreground))" }}>
+                        {s.subject?.department?.name_tg ?? "—"}
+                      </td>
+                      <td className="px-4 py-3">
+                        <p className="text-[12px] font-medium" style={{ color: "hsl(var(--foreground))" }}>
                           {s.semester?.type === "autumn" ? "Тирамоҳ" : s.semester?.type === "spring" ? "Баҳор" : "—"}
-                        </SmartBadge>
-                        <p className="text-[10px] text-muted-foreground mt-0.5">{s.semester?.academic_year?.name ?? ""}</p>
+                        </p>
+                        <p className="text-[10.5px]" style={{ color: "hsl(var(--muted-foreground))" }}>
+                          {s.semester?.academic_year?.name ?? ""}
+                        </p>
                       </td>
-                      <td>
-                        <SmartBadge variant={STATUS_VARIANT[s.status] ?? "neutral"} className="text-[9px]">
+                      <td className="px-4 py-3">
+                        <span className="inline-flex items-center text-[10.5px] font-semibold px-2.5 py-1 rounded-lg"
+                          style={{ background: tone.bg, color: tone.color }}>
                           {STATUS_LABELS[s.status] ?? s.status}
-                        </SmartBadge>
+                        </span>
                       </td>
-                      <td className="text-xs text-muted-foreground tabular-nums">
+                      <td className="px-4 py-3 text-[12px] tabular-nums" style={{ color: "hsl(var(--muted-foreground))" }}>
                         {s.created_at ? format(new Date(s.created_at), "dd.MM.yyyy") : "—"}
                       </td>
-                      <td className="text-right">
+                      <td className="px-4 py-3 text-right">
                         <Button
                           variant="ghost" size="sm"
                           onClick={() => { setViewing(s); setNotes(s.review_notes ?? ""); }}
-                          className="h-8 gap-1.5 text-xs rounded-lg hover:bg-primary/10 hover:text-primary"
+                          className="h-8 gap-1.5 text-[12px] rounded-lg"
                         >
                           <Eye className="h-3.5 w-3.5" />
-                          Бинед
+                          Дидан
                         </Button>
                       </td>
                     </tr>
-                  ))
-                )}
+                  );
+                })}
               </tbody>
             </table>
           </div>
-        </div>
-
+        )}
       </div>
 
       {/* ── Review Dialog ──────────────────────────────────── */}
       <Dialog open={!!viewing} onOpenChange={(o) => !o && setViewing(null)}>
-        <DialogContent className="max-w-2xl premium-glass border-white/40 overflow-hidden p-0">
-          <div className="p-6 bg-primary/5 border-b border-primary/10 flex items-center justify-between">
+        <DialogContent className="max-w-2xl rounded-2xl p-0 overflow-hidden">
+          <DialogHeader className="px-6 pt-6 pb-5" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-primary text-white flex items-center justify-center shadow-lg shadow-primary/20">
-                <ScrollText className="h-5 w-5" />
+              <div className="h-10 w-10 flex items-center justify-center rounded-xl" style={{ background: "hsl(var(--primary))" }}>
+                <ScrollText className="h-5 w-5" style={{ color: "hsl(var(--primary-foreground))" }} />
               </div>
               <div>
-                <DialogTitle className="text-lg font-black tracking-tight">Баррасии силлабус</DialogTitle>
-                <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest mt-0.5">Шӯрои олимон</p>
+                <DialogTitle className="text-[15px] font-bold">Баррасии силлабус</DialogTitle>
+                <p className="text-[11px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>Шӯрои олимон</p>
               </div>
             </div>
-            <Button variant="ghost" size="icon" onClick={() => setViewing(null)} className="rounded-full h-8 w-8">
-              <X className="h-4 w-4" />
-            </Button>
-          </div>
+          </DialogHeader>
 
           {viewing && (
             <div className="p-6 space-y-5 max-h-[60vh] overflow-y-auto">
               {/* Subject info */}
-              <div className="p-4 bg-slate-50 rounded-2xl space-y-3">
+              <div className="p-4 rounded-2xl space-y-3" style={{ background: "hsl(var(--muted)/0.4)" }}>
                 <div className="flex items-center gap-3">
-                  <BookOpen className="h-4 w-4 text-primary" />
+                  <BookOpen className="h-4 w-4" style={{ color: "hsl(var(--primary))" }} />
                   <div>
-                    <p className="font-black text-sm">{viewing.subject?.name_tg ?? "—"}</p>
+                    <p className="font-bold text-[13.5px]" style={{ color: "hsl(var(--foreground))" }}>{viewing.subject?.name_tg ?? "—"}</p>
                     {viewing.subject?.code && (
-                      <span className="font-mono text-[10px] text-slate-500">{viewing.subject.code}</span>
+                      <span className="font-mono text-[10.5px]" style={{ color: "hsl(var(--muted-foreground))" }}>{viewing.subject.code}</span>
                     )}
                   </div>
                 </div>
-                <div className="grid grid-cols-2 gap-3 text-xs">
+                <div className="grid grid-cols-2 gap-3 text-[12.5px]">
                   <div>
-                    <span className="text-muted-foreground">Омӯзгор: </span>
-                    <span className="font-bold">
+                    <span style={{ color: "hsl(var(--muted-foreground))" }}>Омӯзгор: </span>
+                    <span className="font-semibold" style={{ color: "hsl(var(--foreground))" }}>
                       {viewing.teacher ? `${viewing.teacher.last_name} ${viewing.teacher.first_name}` : "—"}
                     </span>
                   </div>
-                  <div>
-                    <span className="text-muted-foreground">Кафедра: </span>
-                    <span className="font-bold">{viewing.department?.name_tg ?? "—"}</span>
+                  <div className="flex items-center gap-1">
+                    <Building2 className="h-3 w-3" style={{ color: "hsl(var(--muted-foreground))" }} />
+                    <span style={{ color: "hsl(var(--muted-foreground))" }}>Кафедра: </span>
+                    <span className="font-semibold" style={{ color: "hsl(var(--foreground))" }}>{viewing.subject?.department?.name_tg ?? "—"}</span>
                   </div>
                   <div>
-                    <span className="text-muted-foreground">Ҳолат: </span>
-                    <SmartBadge variant={STATUS_VARIANT[viewing.status] ?? "neutral"} className="text-[9px] ml-1">
+                    <span style={{ color: "hsl(var(--muted-foreground))" }}>Ҳолат: </span>
+                    <span className="inline-flex items-center text-[10.5px] font-semibold px-2 py-0.5 rounded-lg ml-1"
+                      style={{ background: (STATUS_TONE[viewing.status] ?? STATUS_TONE.draft).bg, color: (STATUS_TONE[viewing.status] ?? STATUS_TONE.draft).color }}>
                       {STATUS_LABELS[viewing.status] ?? viewing.status}
-                    </SmartBadge>
+                    </span>
                   </div>
                   <div>
-                    <span className="text-muted-foreground">Сана: </span>
-                    <span className="font-bold tabular-nums">
+                    <span style={{ color: "hsl(var(--muted-foreground))" }}>Сана: </span>
+                    <span className="font-semibold tabular-nums" style={{ color: "hsl(var(--foreground))" }}>
                       {viewing.created_at ? format(new Date(viewing.created_at), "dd.MM.yyyy") : "—"}
                     </span>
                   </div>
@@ -267,8 +341,8 @@ export default function AcademicCouncilSyllabiPage() {
               {/* Syllabus content preview */}
               {viewing.description && (
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Тавсифи фан</Label>
-                  <div className="p-4 bg-white rounded-xl border border-slate-100 text-sm leading-relaxed text-slate-700">
+                  <Label className="text-[11px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Тавсифи фан</Label>
+                  <div className="p-4 rounded-xl text-[13px] leading-relaxed" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", color: "hsl(var(--foreground))" }}>
                     {viewing.description}
                   </div>
                 </div>
@@ -276,13 +350,13 @@ export default function AcademicCouncilSyllabiPage() {
 
               {/* Notes */}
               <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">
+                <Label className="text-[11px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>
                   Эзоҳи Шӯрои олимон
                 </Label>
                 <Textarea
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  className="rounded-xl bg-white border-slate-200 resize-none"
+                  className="rounded-xl resize-none"
                   rows={3}
                   placeholder="Эзоҳ барои омӯзгор..."
                 />
@@ -290,25 +364,17 @@ export default function AcademicCouncilSyllabiPage() {
             </div>
           )}
 
-          <div className="p-6 bg-slate-50/50 border-t border-slate-100 flex items-center gap-3 justify-between">
-            <Button variant="outline" onClick={() => setViewing(null)} className="h-11 px-5 rounded-xl font-black text-xs">
+          <DialogFooter className="px-6 pb-6 gap-2 flex-row items-center justify-between sm:justify-between" style={{ borderTop: "1px solid hsl(var(--border))", paddingTop: "1.25rem" }}>
+            <Button variant="ghost" onClick={() => setViewing(null)} className="h-10 px-4 rounded-xl text-[13px]">
               Бекор
             </Button>
             <div className="flex items-center gap-2">
               <Button
                 variant="outline"
-                onClick={() => doAction("revision")}
-                disabled={processing}
-                className="h-11 px-5 rounded-xl font-black text-xs border-amber-200 text-amber-700 hover:bg-amber-50 gap-2"
-              >
-                <RotateCcw className="h-4 w-4" />
-                Ба ислоҳ
-              </Button>
-              <Button
-                variant="outline"
                 onClick={() => doAction("rejected")}
                 disabled={processing}
-                className="h-11 px-5 rounded-xl font-black text-xs border-rose-200 text-rose-700 hover:bg-rose-50 gap-2"
+                className="h-10 px-4 rounded-xl text-[13px] gap-2"
+                style={{ borderColor: "hsl(346 78% 52% / 0.35)", color: "hsl(346 72% 42%)" }}
               >
                 {processing ? <Loader2 className="h-4 w-4 animate-spin" /> : <XCircle className="h-4 w-4" />}
                 Рад кун
@@ -316,13 +382,14 @@ export default function AcademicCouncilSyllabiPage() {
               <Button
                 onClick={() => doAction("approved")}
                 disabled={processing}
-                className="h-11 px-6 rounded-xl premium-shadow font-black text-xs gap-2 bg-emerald-600 hover:bg-emerald-700"
+                className="h-10 px-5 rounded-xl text-[13px] gap-2"
+                style={{ background: "hsl(160 68% 30%)", color: "#fff" }}
               >
                 {processing ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle className="h-4 w-4" />}
                 Тасдиқ кун
               </Button>
             </div>
-          </div>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

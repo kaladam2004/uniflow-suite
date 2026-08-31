@@ -1,28 +1,19 @@
 import { useTranslation } from "react-i18next";
-import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
-import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
-  BookOpen, Users, Award, TrendingUp,
-  FileText, Calculator, BarChart3,
-  CheckCircle, ShieldCheck, Zap, Globe, Sparkles,
-  ChevronRight, Calendar, ArrowUpRight, Plus, Settings,
-  ClipboardList
+  BookOpen, ClipboardList, ShieldCheck, Zap, Activity, ArrowUpRight,
+  CheckCircle, FileText, BarChart3, Sparkles,
 } from "lucide-react";
-import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
-import { PremiumCard } from "@/components/ui/PremiumCard";
-import { cn } from "@/lib/utils";
+import { AIInsightCard, type QuickInsight } from "@/components/profile360/AIInsightCard";
 
 export default function AcademicCouncilDashboard() {
   const { t } = useTranslation();
-  const { profile } = useAuth();
   const navigate = useNavigate();
 
-  const { data: stats } = useQuery({
+  const { data: stats, isLoading } = useQuery({
     queryKey: ["academic-council-stats-premium"],
     queryFn: async () => {
       const [
@@ -49,191 +40,248 @@ export default function AcademicCouncilDashboard() {
     }
   });
 
-  const cards = [
-    { title: t('academicCouncil.statSubjects'), value: stats?.totalSubjects, icon: BookOpen, color: "from-indigo-600 to-violet-600", path: "/academic-council/subjects", subtitle: t('academicCouncil.statSubjectsSub') },
-    { title: t('academicCouncil.statCurriculum'), value: stats?.totalCurriculum, icon: ClipboardList, color: "from-emerald-500 to-teal-600", path: "/academic-council/curriculum", subtitle: t('academicCouncil.statCurriculumSub') },
-    { title: t('academicCouncil.statSyllabi'), value: stats?.pendingSyllabi, icon: ShieldCheck, color: "from-amber-500 to-orange-600", path: "/academic-council/syllabi", subtitle: t('academicCouncil.statSyllabiSub'), badge: stats?.pendingSyllabi > 0 ? stats.pendingSyllabi : null },
-    { title: t('academicCouncil.statQuality'), value: `${stats?.avgRating ?? 0}%`, icon: Zap, color: "from-rose-500 to-pink-600", path: "/academic-council/results", subtitle: t('academicCouncil.statQualitySub') },
+  const mainStats = [
+    { label: t('academicCouncil.statSubjects'), value: stats?.totalSubjects ?? 0, icon: BookOpen, color: "hsl(243 70% 52%)", bg: "hsl(243 75% 59% / 0.12)" },
+    { label: t('academicCouncil.statCurriculum'), value: stats?.totalCurriculum ?? 0, icon: ClipboardList, color: "hsl(160 68% 30%)", bg: "hsl(160 70% 36% / 0.12)" },
+    { label: t('academicCouncil.statSyllabi'), value: stats?.pendingSyllabi ?? 0, icon: ShieldCheck, color: "hsl(38 84% 38%)", bg: "hsl(38 92% 50% / 0.12)" },
+    { label: t('academicCouncil.statQuality'), value: `${stats?.avgRating ?? 0}%`, icon: Zap, color: "hsl(346 74% 48%)", bg: "hsl(346 74% 58% / 0.12)" },
   ];
 
+  const quickLinks = [
+    { label: t('academicCouncil.statSubjects'), icon: BookOpen, path: "/academic-council/subjects" },
+    { label: t('academicCouncil.opCurriculum'), icon: FileText, path: "/academic-council/curriculum" },
+    { label: t('academicCouncil.opSyllabus'), icon: CheckCircle, path: "/academic-council/syllabi" },
+    { label: t('academicCouncil.opDeptRating'), icon: BarChart3, path: "/academic-council/results" },
+    { label: t('academicCouncil.opAiSchedule'), icon: Sparkles, path: "/academic-council/calendar" },
+  ];
+
+  const quickInsights: QuickInsight[] = [];
+  if (stats) {
+    quickInsights.push({
+      text: `${stats.totalSubjects} фан ва ${stats.totalCurriculum} нақшаи таълимӣ дар низом сабт шудаанд`,
+      tone: "neutral",
+    });
+    if (stats.pendingSyllabi > 0) {
+      quickInsights.push({
+        text: `${stats.pendingSyllabi} силлабус интизори тасдиқ аст`,
+        tone: stats.pendingSyllabi > 10 ? "critical" : "warning",
+      });
+    }
+    const ratingNum = Number(stats.avgRating);
+    quickInsights.push({
+      text: `Сифати миёнаи таълим: ${stats.avgRating}%`,
+      tone: ratingNum >= 80 ? "good" : ratingNum >= 60 ? "warning" : "critical",
+    });
+  }
+  const aiPrompt = stats
+    ? `Ту ёрдамчии Шӯрои Олимон ҳастӣ. Дар асоси ин рақамҳо дар 2 ҷумлаи кӯтоҳи тоҷикӣ як маслиҳати амалӣ пешниҳод кун: ${stats.totalSubjects} фан, ${stats.totalCurriculum} нақшаи таълимӣ, ${stats.pendingSyllabi} силлабуси интизори тасдиқ, сифати миёнаи таълим ${stats.avgRating}%. Танҳо матн, бе рӯйхат.`
+    : null;
+
   return (
-    <div className="space-y-10 pb-20">
-      {/* ── Header Section ── */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-        <div className="space-y-2">
-          <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.3em] text-indigo-500">
-             <div className="w-8 h-[2px] bg-indigo-500" />
-             {t('academicCouncil.portal')}
-          </div>
-          <h1 className="text-5xl font-black text-slate-900 tracking-tight leading-none">
-            {t('academicCouncil.title')}
-          </h1>
-          <p className="text-slate-400 font-medium text-lg">
-            {t('academicCouncil.subtitle')}
-          </p>
-        </div>
-
-        <div className="flex items-center gap-4 bg-white/40 backdrop-blur-xl p-3 rounded-[30px] border border-white shadow-2xl shadow-slate-200/50">
-          <div className="text-right px-4 border-r border-slate-100">
-            <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{t('academicCouncil.activeSession')}</p>
-            <p className="text-sm font-black text-slate-800">{t('academicCouncil.currentSemester')}</p>
-          </div>
-          <Button onClick={() => navigate("/academic-council/calendar")} className="h-12 w-12 rounded-2xl bg-indigo-600 hover:bg-indigo-700 shadow-lg shadow-indigo-500/20 p-0">
-            <Calendar className="h-5 w-5 text-white" />
-          </Button>
-        </div>
-      </div>
-
-      {/* ── Stats Grid ── */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        {cards.map((card, i) => {
-          const Icon = card.icon;
-          return (
-            <motion.div
-              key={card.title}
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.1, duration: 0.6 }}
-            >
-              <PremiumCard
-                className="group h-56 cursor-pointer overflow-hidden border-none shadow-2xl shadow-slate-200/40"
-                onClick={() => card.path && navigate(card.path)}
-              >
-                <div className={`absolute top-0 right-0 w-32 h-32 bg-gradient-to-br ${card.color} opacity-0 group-hover:opacity-10 transition-all duration-700 rounded-full -mr-16 -mt-16 group-hover:scale-150`} />
-
-                <div className="flex justify-between items-start mb-auto">
-                  <div className="w-14 h-14 rounded-2xl bg-slate-50 flex items-center justify-center group-hover:scale-110 transition-transform duration-500">
-                    <Icon className="h-6 w-6 text-slate-600 group-hover:text-indigo-600 transition-colors" />
+    <div className="space-y-5 w-full pb-6">
+      {/* ── Aurora Hero ── */}
+      <div className="relative overflow-hidden rounded-3xl p-7 text-white"
+        style={{ background: "linear-gradient(135deg, #0f172a 0%, #1e1b4b 40%, #1e0a3c 70%, #0f172a 100%)" }}>
+        <div className="absolute top-0 left-1/4 w-96 h-96 rounded-full opacity-20 blur-3xl pointer-events-none"
+          style={{ background: "radial-gradient(circle, #6366f1, transparent)" }} />
+        <div className="absolute bottom-0 right-1/4 w-64 h-64 rounded-full opacity-15 blur-3xl pointer-events-none"
+          style={{ background: "radial-gradient(circle, #8b5cf6, transparent)" }} />
+        <div className="relative z-10 flex flex-col xl:flex-row justify-between items-start xl:items-end gap-8">
+          <div className="space-y-4">
+            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-indigo-500/30 bg-indigo-500/10">
+              <Activity className="h-3.5 w-3.5 text-emerald-400 animate-pulse" />
+              <span className="text-[11px] font-black text-indigo-300 uppercase tracking-[0.25em]">{t('academicCouncil.portal')}</span>
+            </div>
+            <h1 className="text-3xl xl:text-4xl font-black tracking-tight leading-none">{t('academicCouncil.title')}</h1>
+            <p className="text-slate-400 text-sm">{t('academicCouncil.subtitle')}</p>
+            <div className="flex flex-wrap gap-3 pt-1">
+              {mainStats.map((s, i) => (
+                <div key={s.label} className="flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-white/5 border border-white/10">
+                  <div className="w-2 h-2 rounded-full animate-pulse" style={{ backgroundColor: ["#818cf8", "#34d399", "#fbbf24", "#f87171"][i] }} />
+                  <div>
+                    <div className="text-[9px] font-black uppercase tracking-widest text-white/40">{s.label}</div>
+                    <span className="text-lg font-black leading-none" style={{ color: ["#818cf8", "#34d399", "#fbbf24", "#f87171"][i] }}>{isLoading ? "—" : s.value}</span>
                   </div>
-                  {card.badge && (
-                    <Badge className="bg-rose-500 text-white border-none rounded-full px-3 py-1 font-black animate-pulse">
-                      {card.badge} {t('academicCouncil.newBadge')}
-                    </Badge>
-                  )}
                 </div>
-
-                <div className="space-y-1">
-                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">{card.subtitle}</p>
-                  <h3 className="text-4xl font-black text-slate-900 leading-none">{card.value ?? "..."}</h3>
-                  <p className="text-sm font-bold text-slate-600 group-hover:text-indigo-600 transition-colors flex items-center gap-2">
-                    {card.title}
-                    <ArrowUpRight className="h-3 w-3 opacity-0 group-hover:opacity-100 transition-all" />
-                  </p>
-                </div>
-              </PremiumCard>
-            </motion.div>
-          );
-        })}
+              ))}
+            </div>
+          </div>
+          <button onClick={() => navigate("/academic-council/syllabi")}
+            className="h-12 px-8 rounded-2xl font-black gap-2 flex items-center justify-center text-sm flex-shrink-0"
+            style={{ background: "linear-gradient(135deg, #6366f1, #8b5cf6)" }}>
+            <CheckCircle className="h-4 w-4" />{t('academicCouncil.opSyllabus')}
+          </button>
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* ── Main Operations ── */}
-        <Card className="lg:col-span-2 p-10 rounded-[50px] border-white/60 bg-white/40 backdrop-blur-xl shadow-2xl shadow-slate-200/50 space-y-10">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              <div className="w-12 h-12 rounded-2xl bg-indigo-50 flex items-center justify-center">
-                <Settings className="h-6 w-6 text-indigo-600" />
-              </div>
-              <h3 className="text-2xl font-black text-slate-900">{t('academicCouncil.educationMgmt')}</h3>
+      {/* ── Stats ── */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        {mainStats.map((s) => (
+          <div key={s.label} className="flex items-center gap-3 p-4 rounded-2xl" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+            <div className="h-9 w-9 flex items-center justify-center rounded-xl flex-shrink-0" style={{ background: s.bg }}>
+              <s.icon style={{ width: 16, height: 16, color: s.color }} strokeWidth={2} />
             </div>
-            <Button variant="ghost" className="rounded-2xl font-bold text-indigo-600 hover:bg-indigo-50">
-              {t('academicCouncil.allActions')} <ChevronRight className="ml-2 h-4 w-4" />
-            </Button>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-            <OperationItem
-              title={t('academicCouncil.opSyllabus')}
-              desc={t('academicCouncil.opSyllabusDesc')}
-              icon={CheckCircle}
-              color="indigo"
-              onClick={() => navigate("/academic-council/syllabi")}
-            />
-            <OperationItem
-              title={t('academicCouncil.opCurriculum')}
-              desc={t('academicCouncil.opCurriculumDesc')}
-              icon={FileText}
-              color="emerald"
-              onClick={() => navigate("/academic-council/curriculum")}
-            />
-            <OperationItem
-              title={t('academicCouncil.opDeptRating')}
-              desc={t('academicCouncil.opDeptRatingDesc')}
-              icon={BarChart3}
-              color="amber"
-              onClick={() => navigate("/academic-council/results")}
-            />
-            <OperationItem
-              title={t('academicCouncil.opAiSchedule')}
-              desc={t('academicCouncil.opAiScheduleDesc')}
-              icon={Sparkles}
-              color="violet"
-              onClick={() => navigate("/academic-council/calendar")}
-            />
-          </div>
-        </Card>
-
-        {/* ── AI Insights Panel ── */}
-        <motion.div
-          initial={{ opacity: 0, x: 20 }}
-          animate={{ opacity: 1, x: 0 }}
-          className="p-10 rounded-[50px] bg-gradient-to-br from-slate-900 to-indigo-950 text-white shadow-2xl relative overflow-hidden flex flex-col"
-        >
-          <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-500/10 rounded-full -mr-32 -mt-32 blur-3xl" />
-          <div className="relative z-10 flex-1">
-            <div className="flex items-center gap-3 mb-8">
-              <div className="w-10 h-10 rounded-xl bg-white/10 backdrop-blur-md flex items-center justify-center border border-white/10">
-                <Sparkles className="h-5 w-5 text-indigo-400" />
-              </div>
-              <span className="text-[10px] font-black uppercase tracking-[0.3em] text-indigo-300">{t('academicCouncil.aiAnalysisLabel')}</span>
+            <div>
+              <p className="text-[20px] font-bold tabular-nums leading-none" style={{ color: "hsl(var(--foreground))" }}>{isLoading ? "—" : s.value}</p>
+              <p className="text-[11px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>{s.label}</p>
             </div>
+          </div>
+        ))}
+      </div>
 
-            <h3 className="text-3xl font-black mb-6 leading-tight">{t('academicCouncil.qualityReport')}</h3>
+      {quickInsights.length > 0 && (
+        <AIInsightCard prompt={aiPrompt} insights={quickInsights} gradientFrom="#4338ca" gradientTo="#7c3aed" />
+      )}
 
-            <div className="space-y-6">
-              <div className="space-y-2">
-                <div className="flex justify-between text-xs font-bold text-indigo-200">
-                  <span>{t('academicCouncil.subjectMastery')}</span>
-                  <span>{stats?.avgRating ?? 0}%</span>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        {/* ── Main column ── */}
+        <div className="lg:col-span-2 space-y-5">
+          {/* Education management operations */}
+          <div className="rounded-2xl p-5" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-3">
+                <div className="h-9 w-9 rounded-xl flex items-center justify-center" style={{ background: "hsl(243 75% 59% / 0.12)" }}>
+                  <Sparkles className="h-4.5 w-4.5" style={{ color: "hsl(243 70% 52%)" }} />
                 </div>
-                <div className="h-1.5 bg-white/10 rounded-full overflow-hidden">
-                  <div className="h-full bg-indigo-500" style={{ width: `${stats?.avgRating ?? 0}%` }} />
-                </div>
+                <h3 className="text-[14px] font-bold" style={{ color: "hsl(var(--foreground))" }}>{t('academicCouncil.educationMgmt')}</h3>
               </div>
+              <Button variant="ghost" className="text-[12px] font-semibold h-8" style={{ color: "hsl(258 76% 50%)" }} onClick={() => navigate("/academic-council/syllabi")}>
+                {t('academicCouncil.allActions')}
+              </Button>
+            </div>
 
-              <p className="text-indigo-100/60 text-sm leading-relaxed">
-                {t('academicCouncil.aiInsightText')}
-              </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <OperationItem
+                title={t('academicCouncil.opSyllabus')}
+                desc={t('academicCouncil.opSyllabusDesc')}
+                icon={CheckCircle}
+                color="hsl(243 70% 52%)"
+                bg="hsl(243 75% 59% / 0.12)"
+                onClick={() => navigate("/academic-council/syllabi")}
+              />
+              <OperationItem
+                title={t('academicCouncil.opCurriculum')}
+                desc={t('academicCouncil.opCurriculumDesc')}
+                icon={FileText}
+                color="hsl(160 68% 30%)"
+                bg="hsl(160 70% 36% / 0.12)"
+                onClick={() => navigate("/academic-council/curriculum")}
+              />
+              <OperationItem
+                title={t('academicCouncil.opDeptRating')}
+                desc={t('academicCouncil.opDeptRatingDesc')}
+                icon={BarChart3}
+                color="hsl(38 84% 38%)"
+                bg="hsl(38 92% 50% / 0.12)"
+                onClick={() => navigate("/academic-council/results")}
+              />
+              <OperationItem
+                title={t('academicCouncil.opAiSchedule')}
+                desc={t('academicCouncil.opAiScheduleDesc')}
+                icon={Sparkles}
+                color="hsl(346 74% 48%)"
+                bg="hsl(346 74% 58% / 0.12)"
+                onClick={() => navigate("/academic-council/calendar")}
+              />
             </div>
           </div>
 
-          <Button className="w-full h-14 bg-white text-slate-900 hover:bg-slate-50 font-black rounded-[25px] shadow-xl relative z-10 mt-10">
-             {t('academicCouncil.fullReport')} <ArrowUpRight className="ml-2 h-4 w-4" />
-          </Button>
-        </motion.div>
+          {/* Pending syllabi */}
+          <div className="rounded-2xl overflow-hidden" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+            <div className="px-5 py-4 flex items-center justify-between" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
+              <div className="flex items-center gap-3">
+                <div className="h-9 w-9 rounded-xl flex items-center justify-center" style={{ background: "hsl(38 92% 50% / 0.12)" }}>
+                  <ShieldCheck className="h-4.5 w-4.5" style={{ color: "hsl(38 84% 38%)" }} />
+                </div>
+                <h3 className="text-[14px] font-bold" style={{ color: "hsl(var(--foreground))" }}>{t('academicCouncil.statSyllabi')}</h3>
+              </div>
+              {(stats?.pendingSyllabi ?? 0) > 0 && (
+                <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-lg" style={{ background: "hsl(0 78% 52% / 0.1)", color: "hsl(0 72% 44%)" }}>
+                  {stats?.pendingSyllabi} {t('academicCouncil.newBadge')}
+                </span>
+              )}
+            </div>
+            <div className="p-4">
+              {isLoading ? (
+                <div className="h-14 rounded-xl animate-pulse" style={{ background: "hsl(var(--muted))" }} />
+              ) : (stats?.pendingSyllabi ?? 0) === 0 ? (
+                <div className="py-8 text-center text-[13px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>{t('academicCouncil.statSyllabiSub')}</div>
+              ) : (
+                <div className="flex items-center gap-3 p-4 rounded-xl" style={{ background: "hsl(38 92% 50% / 0.08)", border: "1px solid hsl(38 92% 50% / 0.2)" }}>
+                  <div className="h-9 w-9 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: "hsl(38 92% 50% / 0.15)" }}>
+                    <ShieldCheck className="h-4.5 w-4.5" style={{ color: "hsl(38 84% 38%)" }} />
+                  </div>
+                  <div>
+                    <p className="text-[13px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>{stats?.pendingSyllabi} {t('academicCouncil.statSyllabi')}</p>
+                    <p className="text-[10.5px] font-semibold uppercase tracking-wide" style={{ color: "hsl(var(--muted-foreground))" }}>{t('academicCouncil.statSyllabiSub')}</p>
+                  </div>
+                </div>
+              )}
+              <Button variant="ghost" className="w-full mt-3 text-[12px] font-semibold h-8" style={{ color: "hsl(var(--muted-foreground))" }} onClick={() => navigate("/academic-council/syllabi")}>
+                {t('academicCouncil.fullReport')}
+              </Button>
+            </div>
+          </div>
+        </div>
+
+        {/* ── Side panel ── */}
+        <div className="space-y-3">
+          <div className="rounded-2xl p-4" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+            <p className="text-[11px] font-semibold uppercase tracking-widest mb-3" style={{ color: "hsl(var(--muted-foreground))" }}>{t('academicCouncil.allActions')}</p>
+            <div className="space-y-1.5">
+              {quickLinks.map((l) => (
+                <button key={l.path} type="button" onClick={() => navigate(l.path)}
+                  className="w-full flex items-center justify-between p-3 rounded-xl transition-colors"
+                  style={{ background: "hsl(var(--muted)/0.5)" }}
+                  onMouseEnter={(e) => { e.currentTarget.style.background = "hsl(var(--accent)/0.6)"; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.background = "hsl(var(--muted)/0.5)"; }}>
+                  <div className="flex items-center gap-2.5">
+                    <l.icon className="h-4 w-4" style={{ color: "hsl(258 76% 50%)" }} />
+                    <span className="text-[12.5px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>{l.label}</span>
+                  </div>
+                  <ArrowUpRight className="h-3.5 w-3.5" style={{ color: "hsl(var(--muted-foreground))" }} />
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="rounded-2xl p-4" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+            <div className="flex items-center gap-3 mb-3">
+              <div className="h-9 w-9 rounded-xl flex items-center justify-center" style={{ background: "hsl(346 74% 58% / 0.12)" }}>
+                <Zap className="h-4.5 w-4.5" style={{ color: "hsl(346 74% 48%)" }} />
+              </div>
+              <h4 className="text-[12.5px] font-bold" style={{ color: "hsl(var(--foreground))" }}>{t('academicCouncil.statQuality')}</h4>
+            </div>
+            <div className="flex justify-between text-[11px] font-semibold uppercase mb-1.5" style={{ color: "hsl(var(--muted-foreground))" }}>
+              <span>{t('academicCouncil.statQualitySub')}</span>
+              <span>{stats?.avgRating ?? 0}%</span>
+            </div>
+            <div className="h-2 rounded-full overflow-hidden" style={{ background: "hsl(var(--muted))" }}>
+              <div className="h-full rounded-full" style={{ width: `${stats?.avgRating ?? 0}%`, background: "linear-gradient(135deg, #6366f1, #8b5cf6)" }} />
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   );
 }
 
-function OperationItem({ title, desc, icon: Icon, color, onClick }: any) {
-  const colors: any = {
-    indigo: "bg-indigo-50 text-indigo-600 hover:bg-indigo-600 hover:text-white",
-    emerald: "bg-emerald-50 text-emerald-600 hover:bg-emerald-600 hover:text-white",
-    amber: "bg-amber-50 text-amber-600 hover:bg-amber-600 hover:text-white",
-    violet: "bg-violet-50 text-violet-600 hover:bg-violet-600 hover:text-white",
-  };
-
+function OperationItem({ title, desc, icon: Icon, color, bg, onClick }: {
+  title: string; desc: string; icon: any; color: string; bg: string; onClick: () => void;
+}) {
   return (
     <div
       onClick={onClick}
-      className="group p-6 rounded-[35px] bg-slate-50 border border-slate-100 hover:border-white hover:bg-white hover:shadow-2xl hover:shadow-slate-200/50 transition-all cursor-pointer"
+      className="group p-4 rounded-xl cursor-pointer transition-colors"
+      style={{ background: "hsl(var(--muted)/0.4)" }}
+      onMouseEnter={(e) => { e.currentTarget.style.background = "hsl(var(--accent)/0.6)"; }}
+      onMouseLeave={(e) => { e.currentTarget.style.background = "hsl(var(--muted)/0.4)"; }}
     >
-      <div className={cn("w-12 h-12 rounded-2xl flex items-center justify-center mb-6 transition-all duration-500", colors[color])}>
-        <Icon className="h-6 w-6" />
+      <div className="w-9 h-9 rounded-xl flex items-center justify-center mb-3" style={{ background: bg }}>
+        <Icon className="h-4.5 w-4.5" style={{ color }} />
       </div>
-      <h4 className="text-lg font-black text-slate-800 mb-2 group-hover:text-indigo-600 transition-colors">{title}</h4>
-      <p className="text-xs font-medium text-slate-400 leading-relaxed">{desc}</p>
+      <h4 className="text-[13px] font-bold mb-1" style={{ color: "hsl(var(--foreground))" }}>{title}</h4>
+      <p className="text-[11px] font-medium leading-relaxed" style={{ color: "hsl(var(--muted-foreground))" }}>{desc}</p>
     </div>
   );
 }
