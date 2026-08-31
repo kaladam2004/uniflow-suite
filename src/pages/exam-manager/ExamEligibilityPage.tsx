@@ -1,27 +1,25 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { 
-  ClipboardCheck, Search, Filter, ShieldCheck, ShieldAlert, 
-  User, CreditCard, ChevronRight, ArrowRight, UserCheck, 
-  UserX, Sparkles, Layers, Info
+import { useNavigate } from "react-router-dom";
+import {
+  ClipboardCheck, Search, ShieldCheck, ShieldAlert,
+  User, ArrowRight, UserCheck, UserX, Layers, Info,
+  ChevronLeft, ChevronRight, X,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { SmartBadge } from "@/components/smart";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
-import { cn } from "@/lib/utils";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { initials } from "@/lib/utils";
 
 export default function ExamEligibilityPage() {
+  const navigate = useNavigate();
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [page, setPage] = useState(1);
+  const pageSize = 12;
 
   const { data: students = [], isLoading: studentsLoading } = useQuery({
     queryKey: ["exam-eligibility-students"],
@@ -66,12 +64,12 @@ export default function ExamEligibilityPage() {
 
   const filteredRows = useMemo(() => {
     return allRows.filter(row => {
-      const matchesSearch = 
+      const matchesSearch =
         `${(row.profile as any)?.first_name} ${(row.profile as any)?.last_name} ${row.student_id_number}`
         .toLowerCase().includes(search.toLowerCase());
-      
-      const matchesStatus = 
-        statusFilter === "all" || 
+
+      const matchesStatus =
+        statusFilter === "all" ||
         (statusFilter === "eligible" && row.eligible) ||
         (statusFilter === "blocked" && !row.eligible);
 
@@ -82,204 +80,221 @@ export default function ExamEligibilityPage() {
   const eligibleCount = allRows.filter((r) => r.eligible).length;
   const notEligibleCount = allRows.length - eligibleCount;
 
+  const totalPages = Math.max(1, Math.ceil(filteredRows.length / pageSize));
+  const pagedRows = filteredRows.slice((page - 1) * pageSize, page * pageSize);
+
+  const mainStats = [
+    { label: "Иҷозат доранд", value: eligibleCount, icon: UserCheck, color: "hsl(160 68% 30%)", bg: "hsl(160 70% 36% / 0.12)" },
+    { label: "Манъ шудаанд", value: notEligibleCount, icon: UserX, color: "hsl(0 72% 44%)", bg: "hsl(0 78% 52% / 0.12)" },
+    { label: "Ҷамъи донишҷӯён", value: allRows.length, icon: Layers, color: "hsl(217 80% 48%)", bg: "hsl(217 91% 60% / 0.12)" },
+  ];
+
+  const statusChips: { value: string; label: string; on: { bg: string; color: string; border: string } }[] = [
+    { value: "all", label: "Ҳама", on: { bg: "hsl(var(--muted))", color: "hsl(var(--foreground))", border: "hsl(var(--border))" } },
+    { value: "eligible", label: "Иҷозатдор", on: { bg: "hsl(160 70% 36% / 0.12)", color: "hsl(160 68% 30%)", border: "hsl(160 70% 36% / 0.3)" } },
+    { value: "blocked", label: "Манъшуда", on: { bg: "hsl(0 78% 52% / 0.12)", color: "hsl(0 72% 44%)", border: "hsl(0 78% 52% / 0.3)" } },
+  ];
+
   return (
-    <div className="premium-page animate-in fade-in slide-in-from-bottom-4 duration-700">
-      <div className="premium-page-narrow space-y-8">
-        
-        {/* ── Header ─────────────────────────────────────────── */}
-        <div className="premium-header">
-          <div>
-            <div className="premium-eyebrow">
-              <ClipboardCheck className="h-3 w-3 mr-1" />
-              Назорати дастрасӣ
+    <div className="space-y-5 w-full">
+      {/* Header */}
+      <div>
+        <h1 className="text-[22px] font-bold tracking-tight" style={{ color: "hsl(var(--foreground))" }}>Санҷиши иҷозат</h1>
+        <p className="text-[13px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>Рӯйхати донишҷӯёне, ки ба имтиҳонҳо роҳ дода мешаванд (дар асоси шартнома)</p>
+      </div>
+
+      {/* Stats */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        {mainStats.map((s) => (
+          <div key={s.label} className="flex items-center gap-3 p-4 rounded-2xl" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+            <div className="h-9 w-9 flex items-center justify-center rounded-xl flex-shrink-0" style={{ background: s.bg }}>
+              <s.icon style={{ width: 16, height: 16, color: s.color }} strokeWidth={2} />
             </div>
-            <h1 className="premium-h1">Санҷиши иҷозат</h1>
-            <p className="premium-subtitle">Рӯйхати донишҷӯёне, ки ба имтиҳонҳо роҳ дода мешаванд (дар асоси шартнома).</p>
-          </div>
-          
-          <div className="flex items-center gap-3 p-1.5 bg-white/40 backdrop-blur-md rounded-2xl border border-white/40 shadow-sm shrink-0">
-             <div className="flex items-center gap-2 px-4 py-2 bg-white/60 rounded-xl text-[10px] font-black uppercase tracking-widest text-slate-500">
-                <ShieldCheck className="h-3.5 w-3.5 text-emerald-500" />
-                Системаи автоматикӣ
-             </div>
-          </div>
-        </div>
-
-        {/* ── Stats ─────────────────────────────────────────── */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-           <div className="premium-card p-6 flex items-center gap-5 group hover:border-emerald-200 transition-all">
-              <div className="w-14 h-14 rounded-2xl bg-emerald-500 text-white flex items-center justify-center shadow-lg shadow-emerald-500/20 group-hover:scale-110 transition-transform">
-                 <UserCheck className="h-7 w-7" />
-              </div>
-              <div>
-                 <p className="text-3xl font-black tracking-tight text-slate-800">{isLoading ? <Skeleton className="h-8 w-12" /> : eligibleCount}</p>
-                 <p className="text-[10px] font-black uppercase tracking-widest text-emerald-600 mt-1">Иҷозат доранд</p>
-              </div>
-           </div>
-
-           <div className="premium-card p-6 flex items-center gap-5 group hover:border-rose-200 transition-all">
-              <div className="w-14 h-14 rounded-2xl bg-rose-500 text-white flex items-center justify-center shadow-lg shadow-rose-500/20 group-hover:scale-110 transition-transform">
-                 <UserX className="h-7 w-7" />
-              </div>
-              <div>
-                 <p className="text-3xl font-black tracking-tight text-slate-800">{isLoading ? <Skeleton className="h-8 w-12" /> : notEligibleCount}</p>
-                 <p className="text-[10px] font-black uppercase tracking-widest text-rose-600 mt-1">Манъ шудаанд</p>
-              </div>
-           </div>
-
-           <div className="premium-card p-6 flex items-center gap-5 group hover:border-primary/20 transition-all">
-              <div className="w-14 h-14 rounded-2xl bg-primary text-white flex items-center justify-center shadow-lg shadow-primary/20 group-hover:scale-110 transition-transform">
-                 <Layers className="h-7 w-7" />
-              </div>
-              <div>
-                 <p className="text-3xl font-black tracking-tight text-slate-800">{isLoading ? <Skeleton className="h-8 w-12" /> : allRows.length}</p>
-                 <p className="text-[10px] font-black uppercase tracking-widest text-primary mt-1">Ҷамъи донишҷӯён</p>
-              </div>
-           </div>
-        </div>
-
-        {/* ── Filters ───────────────────────────────────────── */}
-        <div className="flex flex-col sm:flex-row items-center gap-4 bg-white/40 backdrop-blur-md p-2 rounded-2xl border border-white/40 shadow-sm">
-           <div className="relative flex-1 w-full">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input 
-                placeholder="Ҷустуҷӯ бо ном ё ID..."
-                className="h-11 pl-10 bg-white/60 border-none focus-visible:ring-1 focus-visible:ring-primary/20 transition-all rounded-xl"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-           </div>
-           <div className="h-6 w-px bg-slate-200 hidden sm:block" />
-           <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className="h-11 w-full sm:w-52 bg-white/60 border-none rounded-xl font-bold text-xs">
-                 <SelectValue placeholder="Ҳама ҳолатҳо" />
-              </SelectTrigger>
-              <SelectContent className="rounded-xl shadow-2xl">
-                 <SelectItem value="all" className="font-bold">Ҳама ҳолатҳо</SelectItem>
-                 <SelectItem value="eligible">Танҳо иҷозатдор</SelectItem>
-                 <SelectItem value="blocked">Танҳо манъшуда</SelectItem>
-              </SelectContent>
-           </Select>
-        </div>
-
-        {/* ── Data Table ────────────────────────────────────── */}
-        <div className="premium-card overflow-hidden">
-           <div className="p-5 border-b bg-white/50 flex items-center justify-between">
-              <h3 className="font-bold text-sm">Рӯйхати донишҷӯён ({filteredRows.length})</h3>
-              <div className="flex items-center gap-2">
-                 <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                 <span className="text-[10px] font-black uppercase tracking-tighter text-slate-400">Маълумоти ҷорӣ</span>
-              </div>
-           </div>
-
-           <div className="overflow-x-auto">
-              <table className="smart-table w-full">
-                 <thead>
-                    <tr>
-                       <th>Донишҷӯ</th>
-                       <th>ID-и донишҷӯ</th>
-                       <th>Гурӯҳ ва Курс</th>
-                       <th>Ҳолати шартнома</th>
-                       <th>Иҷозат</th>
-                       <th className="text-right">Амал</th>
-                    </tr>
-                 </thead>
-                 <tbody>
-                    {isLoading ? (
-                       Array.from({ length: 8 }).map((_, i) => (
-                          <tr key={i}><td colSpan={6}><Skeleton className="h-14 w-full" /></td></tr>
-                       ))
-                    ) : filteredRows.length === 0 ? (
-                       <tr><td colSpan={6} className="py-20 text-center text-muted-foreground italic">Донишҷӯён ёфт нашуданд</td></tr>
-                    ) : (
-                       filteredRows.map((row) => (
-                          <tr key={row.id} className="group hover:bg-slate-50/50 transition-colors">
-                             <td>
-                                <div className="flex items-center gap-3">
-                                   <div className="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center overflow-hidden border border-slate-200 shrink-0">
-                                      {(row.profile as any)?.avatar_url ? (
-                                         <img src={(row.profile as any).avatar_url} alt="" className="w-full h-full object-cover" />
-                                      ) : (
-                                         <User className="h-5 w-5 text-slate-400" />
-                                      )}
-                                   </div>
-                                   <div className="flex flex-col min-w-0">
-                                      <span className="font-bold text-sm text-slate-800 truncate">
-                                         {(row.profile as any)?.last_name} {(row.profile as any)?.first_name}
-                                      </span>
-                                      <span className="text-[10px] text-muted-foreground italic font-medium">Донишҷӯ</span>
-                                   </div>
-                                </div>
-                             </td>
-                             <td>
-                                <span className="font-mono text-xs text-slate-600 font-bold bg-slate-50 px-2 py-1 rounded-md border border-slate-100">
-                                   {row.student_id_number}
-                                </span>
-                             </td>
-                             <td>
-                                <div className="flex flex-col">
-                                   <span className="text-xs font-bold text-slate-700">{(row.group as any)?.name ?? "—"}</span>
-                                   <span className="text-[10px] text-muted-foreground">{row.course}-ум курс</span>
-                                </div>
-                             </td>
-                             <td>
-                                {row.contract ? (
-                                   <div className="flex items-center gap-2">
-                                      <SmartBadge variant={row.contract.status === "active" ? "success" : "rose"} className="text-[8px] uppercase px-2">
-                                         {row.contract.status === "active" ? "Фаъол" : "Манъ"}
-                                      </SmartBadge>
-                                      {row.contract.balance_amount > 0 && (
-                                         <span className="text-[10px] font-black text-rose-500 tabular-nums">
-                                            -{row.contract.balance_amount}
-                                         </span>
-                                      )}
-                                   </div>
-                                ) : (
-                                   <SmartBadge variant="neutral" className="text-[8px] uppercase px-2">Шартнома нест</SmartBadge>
-                                )}
-                             </td>
-                             <td>
-                                <div className="flex items-center gap-1.5">
-                                   {row.eligible ? (
-                                      <div className="flex items-center gap-1.5 text-emerald-600 font-black text-[10px] uppercase tracking-tighter">
-                                         <ShieldCheck className="h-3.5 w-3.5" />
-                                         Иҷозат
-                                      </div>
-                                   ) : (
-                                      <div className="flex items-center gap-1.5 text-rose-500 font-black text-[10px] uppercase tracking-tighter">
-                                         <ShieldAlert className="h-3.5 w-3.5" />
-                                         Манъ
-                                      </div>
-                                   )}
-                                </div>
-                             </td>
-                             <td className="text-right">
-                                <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity">
-                                   <ArrowRight className="h-4 w-4 text-slate-300 group-hover:text-primary transition-colors" />
-                                </Button>
-                             </td>
-                          </tr>
-                       ))
-                    )}
-                 </tbody>
-              </table>
-           </div>
-        </div>
-
-        {/* ── Help Note ─────────────────────────────────────── */}
-        <div className="p-6 bg-amber-50 rounded-[32px] border border-amber-100/50 flex gap-4">
-           <div className="w-12 h-12 rounded-2xl bg-white flex items-center justify-center text-amber-500 shadow-sm shrink-0">
-              <Info className="h-6 w-6" />
-           </div>
-           <div>
-              <h4 className="font-black text-sm text-amber-900 uppercase tracking-widest mb-1">Маълумот барои мудир</h4>
-              <p className="text-xs text-amber-800/80 leading-relaxed font-medium">
-                 Иҷозат ба имтиҳон ба таври автоматикӣ дар асоси ҳолати шартнома ва қарздории донишҷӯ муайян карда мешавад. 
-                 Агар донишҷӯ дар рӯйхати "Манъ" бошад, ӯ наметавонад дар имтиҳонҳои сессия иштирок кунад.
+            <div>
+              <p className="text-[20px] font-bold tabular-nums leading-none" style={{ color: "hsl(var(--foreground))" }}>
+                {isLoading ? <Skeleton className="h-5 w-10" /> : s.value}
               </p>
-           </div>
+              <p className="text-[11px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>{s.label}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Filters */}
+      <div className="flex items-center gap-2 flex-wrap">
+        <div className="flex items-center gap-2 p-1.5 rounded-xl flex-1 min-w-[200px]"
+          style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 pointer-events-none" style={{ color: "hsl(var(--muted-foreground))" }} />
+            <input
+              type="text"
+              placeholder="Ҷустуҷӯ бо ном ё ID..."
+              value={search}
+              onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+              className="w-full h-8 pl-8 pr-3 text-[12.5px] bg-transparent border-0 outline-none"
+              style={{ color: "hsl(var(--foreground))" }}
+            />
+          </div>
+          {search && (
+            <button type="button" onClick={() => { setSearch(""); setPage(1); }}
+              className="flex items-center text-[11px] px-2 py-1 rounded-lg hover:bg-[hsl(var(--accent))] transition-colors"
+              style={{ color: "hsl(var(--muted-foreground))" }}>
+              <X className="h-3 w-3" />
+            </button>
+          )}
         </div>
 
+        <div className="flex items-center gap-1.5 flex-wrap">
+          {statusChips.map((chip) => {
+            const isOn = statusFilter === chip.value;
+            return (
+              <button
+                key={chip.value}
+                type="button"
+                onClick={() => { setStatusFilter(chip.value); setPage(1); }}
+                className="text-[11.5px] font-semibold px-3 py-1.5 rounded-lg transition-colors"
+                style={isOn
+                  ? { background: chip.on.bg, color: chip.on.color, border: `1px solid ${chip.on.border}` }
+                  : { background: "hsl(var(--card))", color: "hsl(var(--muted-foreground))", border: "1px solid hsl(var(--border))" }}
+              >
+                {chip.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* List */}
+      <div className="rounded-2xl overflow-hidden" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+        <div className="px-5 py-4 flex items-center justify-between" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
+          <h3 className="text-[14px] font-bold flex items-center gap-2" style={{ color: "hsl(var(--foreground))" }}>
+            <ClipboardCheck className="h-4 w-4" style={{ color: "hsl(var(--muted-foreground))" }} />
+            Рӯйхати донишҷӯён
+            <span className="text-[10.5px] font-semibold px-2 py-0.5 rounded-lg" style={{ background: "hsl(var(--muted))", color: "hsl(var(--muted-foreground))" }}>{filteredRows.length}</span>
+          </h3>
+        </div>
+
+        {isLoading ? (
+          <div className="divide-y" style={{ borderColor: "hsl(var(--border))" }}>
+            {Array.from({ length: 6 }).map((_, i) => (
+              <div key={i} className="px-5 py-3.5">
+                <Skeleton className="h-9 w-full rounded-xl" />
+              </div>
+            ))}
+          </div>
+        ) : pagedRows.length === 0 ? (
+          <div className="py-16 flex flex-col items-center gap-3">
+            <ClipboardCheck className="h-8 w-8" style={{ color: "hsl(var(--muted-foreground))" }} />
+            <p className="text-[13px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Донишҷӯён ёфт нашуданд</p>
+          </div>
+        ) : (
+          <div className="divide-y" style={{ borderColor: "hsl(var(--border))" }}>
+            {pagedRows.map((row) => (
+              <div
+                key={row.id}
+                onClick={() => navigate(`/shared/students/${row.id}`)}
+                className="group flex items-center gap-3.5 px-5 py-3.5 transition-colors cursor-pointer flex-wrap"
+                onMouseEnter={(e) => { e.currentTarget.style.background = "hsl(var(--accent)/0.4)"; }}
+                onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
+              >
+                <Avatar className="h-9 w-9 flex-shrink-0">
+                  {(row.profile as any)?.avatar_url && <AvatarImage src={(row.profile as any).avatar_url} alt="" />}
+                  <AvatarFallback className="text-[11px] font-bold" style={{ background: "hsl(217 91% 60% / 0.12)", color: "hsl(217 80% 48%)" }}>
+                    {(row.profile as any)?.first_name || (row.profile as any)?.last_name
+                      ? initials((row.profile as any)?.first_name, (row.profile as any)?.last_name)
+                      : <User className="h-4 w-4" />}
+                  </AvatarFallback>
+                </Avatar>
+
+                <div className="min-w-[160px]">
+                  <p className="text-[13px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>
+                    {(row.profile as any)?.last_name} {(row.profile as any)?.first_name}
+                  </p>
+                  <p className="text-[10.5px] font-semibold tracking-wide" style={{ color: "hsl(var(--muted-foreground))" }}>{row.student_id_number}</p>
+                </div>
+
+                <div className="hidden sm:flex items-center px-2.5 py-1 rounded-lg" style={{ background: "hsl(var(--muted))" }}>
+                  <span className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>{(row.group as any)?.name ?? "—"}</span>
+                </div>
+
+                <div className="hidden md:block text-[12px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>
+                  {row.course}-ум курс
+                </div>
+
+                <div className="hidden lg:flex items-center gap-2">
+                  {row.contract ? (
+                    <>
+                      <Badge className="font-semibold rounded-lg text-[10px] border-0" style={row.contract.status === "active"
+                        ? { background: "hsl(160 70% 36% / 0.12)", color: "hsl(160 68% 30%)" }
+                        : { background: "hsl(0 78% 52% / 0.12)", color: "hsl(0 72% 44%)" }}>
+                        {row.contract.status === "active" ? "Фаъол" : "Манъ"}
+                      </Badge>
+                      {row.contract.balance_amount > 0 && (
+                        <span className="text-[10.5px] font-bold tabular-nums" style={{ color: "hsl(0 72% 44%)" }}>
+                          -{row.contract.balance_amount}
+                        </span>
+                      )}
+                    </>
+                  ) : (
+                    <Badge className="font-semibold rounded-lg text-[10px] border-0" style={{ background: "hsl(var(--muted))", color: "hsl(var(--muted-foreground))" }}>
+                      Шартнома нест
+                    </Badge>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-3 ml-auto">
+                  {row.eligible ? (
+                    <Badge className="font-semibold rounded-lg text-[10px] border-0 gap-1" style={{ background: "hsl(160 70% 36% / 0.12)", color: "hsl(160 68% 30%)" }}>
+                      <ShieldCheck className="h-3 w-3" />
+                      Иҷозат
+                    </Badge>
+                  ) : (
+                    <Badge className="font-semibold rounded-lg text-[10px] border-0 gap-1" style={{ background: "hsl(0 78% 52% / 0.12)", color: "hsl(0 72% 44%)" }}>
+                      <ShieldAlert className="h-3 w-3" />
+                      Манъ
+                    </Badge>
+                  )}
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity"
+                    onClick={(e) => { e.stopPropagation(); navigate(`/shared/students/${row.id}`); }}
+                  >
+                    <ArrowRight className="h-4 w-4" style={{ color: "hsl(var(--primary))" }} />
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {totalPages > 1 && (
+          <div className="px-5 py-3.5 flex items-center justify-between" style={{ borderTop: "1px solid hsl(var(--border))" }}>
+            <span className="text-[12px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>{filteredRows.length} донишҷӯ · Саҳифа {page} / {totalPages}</span>
+            <div className="flex gap-2">
+              <Button size="sm" variant="outline" className="rounded-xl w-8 h-8 p-0" disabled={page === 1} onClick={() => setPage(p => Math.max(1, p - 1))}>
+                <ChevronLeft className="h-4 w-4" />
+              </Button>
+              <Button size="sm" variant="outline" className="rounded-xl w-8 h-8 p-0" disabled={page >= totalPages} onClick={() => setPage(p => Math.min(totalPages, p + 1))}>
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Help note */}
+      <div className="flex items-start gap-3 p-4 rounded-2xl" style={{ background: "hsl(38 92% 50% / 0.08)", border: "1px solid hsl(38 92% 50% / 0.25)" }}>
+        <div className="h-8 w-8 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: "hsl(38 92% 50% / 0.15)" }}>
+          <Info className="h-4 w-4" style={{ color: "hsl(38 92% 40%)" }} />
+        </div>
+        <div>
+          <p className="text-[12.5px] font-bold" style={{ color: "hsl(38 92% 30%)" }}>Маълумот барои мудир</p>
+          <p className="text-[12px] mt-0.5 leading-relaxed" style={{ color: "hsl(var(--muted-foreground))" }}>
+            Иҷозат ба имтиҳон ба таври автоматикӣ дар асоси ҳолати шартнома ва қарздории донишҷӯ муайян карда мешавад.
+            Агар донишҷӯ дар рӯйхати "Манъ" бошад, ӯ наметавонад дар имтиҳонҳои сессия иштирок кунад.
+          </p>
+        </div>
       </div>
     </div>
   );

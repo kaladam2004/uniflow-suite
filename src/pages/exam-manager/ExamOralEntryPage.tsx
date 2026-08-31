@@ -1,24 +1,24 @@
 import { useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { 
-  Award, Plus, Search, Pencil, CheckCircle2, XCircle, 
-  ChevronRight, Filter, Target, TrendingUp, User, 
-  Sparkles, Layers, Loader2, X, Info, BookOpen
+import {
+  Award, Plus, Search, Pencil, CheckCircle2, Target, TrendingUp,
+  Loader2, X, Info, Layers,
 } from "lucide-react";
 import { format } from "date-fns";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { SmartBadge } from "@/components/smart";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { Skeleton } from "@/components/ui/skeleton";
-import { cn } from "@/lib/utils";
+import { initials } from "@/lib/utils";
 
 export default function ExamOralEntryPage() {
   const { hasAnyRole } = useAuth();
@@ -156,304 +156,282 @@ export default function ExamOralEntryPage() {
   };
 
   return (
-    <div className="premium-page animate-in fade-in slide-in-from-bottom-4 duration-700">
-      <div className="premium-page-narrow space-y-8">
-        
-        {/* ── Header ─────────────────────────────────────────── */}
-        <div className="premium-header">
-          <div>
-            <div className="premium-eyebrow">
-              <Award className="h-3 w-3 mr-1" />
-              Баҳодиҳӣ
-            </div>
-            <h1 className="premium-h1">Воридкунии натиҷаҳо</h1>
-            <p className="premium-subtitle">Сабти ва навсозии натиҷаҳои имтиҳонҳои шифоҳӣ ва хаттӣ.</p>
-          </div>
+    <div className="space-y-5 w-full">
 
-          {canManage && (
-             <Button onClick={openCreate} className="h-11 px-8 rounded-xl premium-shadow gap-2 font-black text-xs uppercase tracking-widest">
-                <Plus className="h-4 w-4" />
-                Натиҷаи нав
-             </Button>
-          )}
+      {/* Header */}
+      <div className="flex items-center justify-between gap-4 flex-wrap">
+        <div>
+          <h1 className="text-[22px] font-bold tracking-tight" style={{ color: "hsl(var(--foreground))" }}>Воридкунии натиҷаҳо</h1>
+          <p className="text-[13px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>Сабти ва навсозии натиҷаҳои имтиҳонҳои шифоҳӣ ва хаттӣ</p>
         </div>
-
-        {/* ── Stats ─────────────────────────────────────────── */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-           <div className="premium-card p-6 group hover:border-primary/20 transition-all relative overflow-hidden">
-              <div className="absolute top-0 right-0 p-3 opacity-5 group-hover:opacity-10 transition-opacity">
-                 <Layers className="h-12 w-12 text-primary" />
-              </div>
-              <p className="text-3xl font-black tracking-tight text-slate-800">{isLoading ? <Skeleton className="h-8 w-12" /> : results.length}</p>
-              <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-1">Ҷамъи натиҷаҳо</p>
-           </div>
-
-           <div className="premium-card p-6 group hover:border-emerald-200 transition-all relative overflow-hidden">
-              <div className="absolute top-0 right-0 p-3 opacity-5 group-hover:opacity-10 transition-opacity">
-                 <CheckCircle2 className="h-12 w-12 text-emerald-500" />
-              </div>
-              <p className="text-3xl font-black tracking-tight text-emerald-600">{isLoading ? <Skeleton className="h-8 w-12" /> : passedCount}</p>
-              <p className="text-[10px] font-black uppercase tracking-widest text-emerald-500 mt-1">Муваффақона</p>
-           </div>
-
-           <div className="premium-card p-6 group hover:border-violet-200 transition-all relative overflow-hidden">
-              <div className="absolute top-0 right-0 p-3 opacity-5 group-hover:opacity-10 transition-opacity">
-                 <TrendingUp className="h-12 w-12 text-violet-500" />
-              </div>
-              <p className="text-3xl font-black tracking-tight text-violet-600">{isLoading ? <Skeleton className="h-8 w-12" /> : `${avgScore}%`}</p>
-              <p className="text-[10px] font-black uppercase tracking-widest text-violet-500 mt-1">Миёна бал</p>
-           </div>
-        </div>
-
-        {/* ── Filters ───────────────────────────────────────── */}
-        <div className="flex flex-col sm:flex-row items-center gap-4 bg-white/40 backdrop-blur-md p-2 rounded-2xl border border-white/40 shadow-sm">
-           <div className="relative flex-1 w-full">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input 
-                placeholder="Ҷустуҷӯи донишҷӯ ё имтиҳон..."
-                className="h-11 pl-10 bg-white/60 border-none focus-visible:ring-1 focus-visible:ring-primary/20 transition-all rounded-xl"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-           </div>
-           <div className="h-6 w-px bg-slate-200 hidden sm:block" />
-           <Select value={examFilter} onValueChange={setExamFilter}>
-              <SelectTrigger className="h-11 w-full sm:w-72 bg-white/60 border-none rounded-xl font-bold text-xs">
-                 <SelectValue placeholder="Ҳама имтиҳонҳо" />
-              </SelectTrigger>
-              <SelectContent className="rounded-xl shadow-2xl max-h-[300px]">
-                 <SelectItem value="all" className="font-bold">Ҳама имтиҳонҳо</SelectItem>
-                 {(exams as any[]).map((e) => (
-                    <SelectItem key={e.id} value={e.id} className="py-2">
-                       {e.title ?? (e.subject as any)?.name_tg ?? "—"} · {(e.group as any)?.name ?? "—"}
-                    </SelectItem>
-                 ))}
-              </SelectContent>
-           </Select>
-           <Button variant="ghost" size="icon" className="h-11 w-11 rounded-xl bg-white/60 hover:bg-white text-slate-500">
-              <Filter className="h-4 w-4" />
-           </Button>
-        </div>
-
-        {/* ── Data Table ────────────────────────────────────── */}
-        <div className="premium-card overflow-hidden">
-           <div className="p-5 border-b bg-white/50 flex items-center justify-between">
-              <h3 className="font-bold text-sm">Протоколи натиҷаҳо ({filtered.length})</h3>
-              <SmartBadge variant="violet" className="text-[9px]">Сессия 2024</SmartBadge>
-           </div>
-
-           <div className="overflow-x-auto">
-              <table className="smart-table w-full">
-                 <thead>
-                    <tr>
-                       <th>Донишҷӯ</th>
-                       <th>Имтиҳон ва Навъ</th>
-                       <th>Санаи сабт</th>
-                       <th className="text-right">Бал</th>
-                       <th>Натиҷа</th>
-                       {canManage && <th className="text-right">Амал</th>}
-                    </tr>
-                 </thead>
-                 <tbody>
-                    {isLoading ? (
-                       Array.from({ length: 8 }).map((_, i) => (
-                          <tr key={i}><td colSpan={6}><Skeleton className="h-14 w-full" /></td></tr>
-                       ))
-                    ) : filtered.length === 0 ? (
-                       <tr><td colSpan={6} className="py-20 text-center text-muted-foreground italic">Натиҷаҳо ёфт нашуданд</td></tr>
-                    ) : (
-                       filtered.map((r: any) => {
-                          const profile = (r.student as any)?.profile;
-                          const exam = r.exam as any;
-                          return (
-                             <tr key={r.id} className="group hover:bg-slate-50/50 transition-colors">
-                                <td>
-                                   <div className="flex items-center gap-3">
-                                      <div className="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center overflow-hidden border border-slate-200">
-                                         {profile?.avatar_url ? (
-                                            <img src={profile.avatar_url} alt="" className="w-full h-full object-cover" />
-                                         ) : (
-                                            <User className="h-5 w-5 text-slate-400" />
-                                         )}
-                                      </div>
-                                      <div className="flex flex-col">
-                                         <span className="font-bold text-sm text-slate-800">
-                                            {profile?.last_name} {profile?.first_name}
-                                         </span>
-                                         <span className="text-[10px] text-muted-foreground font-mono">
-                                            {(r.student as any)?.student_id_number}
-                                         </span>
-                                      </div>
-                                   </div>
-                                </td>
-                                <td>
-                                   <div className="flex flex-col">
-                                      <span className="font-bold text-xs text-slate-700">
-                                         {exam?.title ?? exam?.subject?.name_tg ?? "—"}
-                                      </span>
-                                      <div className="flex items-center gap-2 mt-0.5">
-                                         <span className="text-[10px] font-medium text-slate-400">{exam?.group?.name}</span>
-                                         <div className="w-1 h-1 rounded-full bg-slate-200" />
-                                         <span className="text-[10px] font-black text-primary uppercase tracking-tighter">
-                                            {SESSION_LABEL[exam?.session] ?? exam?.session}
-                                         </span>
-                                      </div>
-                                   </div>
-                                </td>
-                                <td>
-                                   <span className="text-xs font-medium text-slate-500 tabular-nums">
-                                      {r.created_at ? format(new Date(r.created_at), "dd.MM.yyyy") : "—"}
-                                   </span>
-                                </td>
-                                <td className="text-right">
-                                   <div className="flex flex-col items-end">
-                                      <span className="font-black text-sm text-slate-800 tabular-nums">
-                                         {r.score ?? "—"}
-                                      </span>
-                                      {exam?.max_score && r.score != null && (
-                                         <span className="text-[10px] text-muted-foreground font-bold italic">
-                                            /{exam.max_score}
-                                         </span>
-                                      )}
-                                   </div>
-                                </td>
-                                <td>
-                                   <SmartBadge variant={r.passed ? "success" : "rose"} className="text-[9px] uppercase px-2">
-                                      {r.passed ? "Гузашт" : "Нагузашт"}
-                                   </SmartBadge>
-                                </td>
-                                {canManage && (
-                                   <td className="text-right">
-                                      <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                                         <Button size="icon" variant="ghost" onClick={() => openEdit(r)} className="h-8 w-8 rounded-lg hover:bg-primary/10 hover:text-primary">
-                                            <Pencil className="h-3.5 w-3.5" />
-                                         </Button>
-                                         <div className="w-8 h-8 rounded-lg bg-slate-50 flex items-center justify-center group-hover:bg-primary group-hover:text-white transition-all cursor-pointer">
-                                            <ChevronRight className="h-4 w-4" />
-                                         </div>
-                                      </div>
-                                   </td>
-                                )}
-                             </tr>
-                          )
-                       })
-                    )}
-                 </tbody>
-              </table>
-           </div>
-        </div>
-
+        {canManage && (
+          <Button size="sm" onClick={openCreate} className="h-9 px-4 gap-1.5 text-[12.5px] rounded-xl">
+            <Plus className="h-3.5 w-3.5" /> Натиҷаи нав
+          </Button>
+        )}
       </div>
 
-      {/* ── Entry Dialog ─────────────────────────────────── */}
-      <Dialog open={dialogOpen} onOpenChange={(v) => !v && closeDialog()}>
-        <DialogContent className="max-w-md premium-glass border-white/40 overflow-hidden p-0">
-          <div className="p-6 bg-primary/5 border-b border-primary/10 flex items-center justify-between">
-             <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-primary text-white flex items-center justify-center shadow-lg shadow-primary/20">
-                   <Target className="h-5 w-5" />
-                </div>
-                <div>
-                   <DialogTitle className="text-lg font-black tracking-tight">{editRow ? "Таҳрири натиҷа" : "Сабти бал"}</DialogTitle>
-                   <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest mt-0.5">Натиҷаҳои имтиҳон</p>
-                </div>
-             </div>
-             <Button variant="ghost" size="icon" onClick={closeDialog} className="rounded-full h-8 w-8">
-                <X className="h-4 w-4" />
-             </Button>
+      {/* Stats */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+        {[
+          { icon: Layers, label: "Ҷамъи натиҷаҳо", value: results.length, color: "hsl(217 80% 48%)", bg: "hsl(217 91% 60% / 0.12)" },
+          { icon: CheckCircle2, label: "Муваффақона", value: passedCount, color: "hsl(160 68% 30%)", bg: "hsl(160 70% 36% / 0.12)" },
+          { icon: TrendingUp, label: "Миёна бал", value: `${avgScore}%`, color: "hsl(258 76% 50%)", bg: "hsl(258 83% 58% / 0.12)" },
+        ].map((s) => (
+          <div key={s.label} className="flex items-center gap-3 p-4 rounded-2xl" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+            <div className="h-9 w-9 flex items-center justify-center rounded-xl flex-shrink-0" style={{ background: s.bg }}>
+              <s.icon style={{ width: 16, height: 16, color: s.color }} strokeWidth={2} />
+            </div>
+            <div>
+              {isLoading ? (
+                <Skeleton className="h-5 w-10" />
+              ) : (
+                <p className="text-[20px] font-bold tabular-nums leading-none" style={{ color: "hsl(var(--foreground))" }}>{s.value}</p>
+              )}
+              <p className="text-[11px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>{s.label}</p>
+            </div>
           </div>
-          
-          <div className="p-8 space-y-6">
-             {!editRow && (
-                <div className="space-y-4">
-                   <div className="space-y-2">
-                      <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Имтиҳон *</Label>
-                      <Select value={form.exam_id} onValueChange={(v) => setForm((p) => ({ ...p, exam_id: v, student_id: "" }))}>
-                         <SelectTrigger className="h-12 rounded-xl bg-white/80 border-slate-200 font-bold"><SelectValue placeholder="Имтиҳонро интихоб кунед…" /></SelectTrigger>
-                         <SelectContent className="rounded-xl shadow-2xl max-h-[260px]">
-                            {(exams as any[]).map((e) => (
-                               <SelectItem key={e.id} value={e.id} className="py-2">
-                                  {e.title ?? (e.subject as any)?.name_tg ?? "—"} — {(e.group as any)?.name}
-                               </SelectItem>
-                            ))}
-                         </SelectContent>
-                      </Select>
-                   </div>
-                   <div className="space-y-2">
-                      <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Донишҷӯ *</Label>
-                      <Select
-                         value={form.student_id}
-                         onValueChange={(v) => setForm((p) => ({ ...p, student_id: v }))}
-                         disabled={!form.exam_id}
+        ))}
+      </div>
+
+      {/* List */}
+      <div className="rounded-2xl overflow-hidden" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+        <div className="px-5 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
+          <h3 className="text-[14px] font-bold flex items-center gap-2" style={{ color: "hsl(var(--foreground))" }}>
+            <Award className="h-4 w-4" style={{ color: "hsl(var(--muted-foreground))" }} />
+            Протоколи натиҷаҳо
+            <span className="text-[10.5px] font-semibold px-2 py-0.5 rounded-lg" style={{ background: "hsl(var(--muted))", color: "hsl(var(--muted-foreground))" }}>{filtered.length}</span>
+          </h3>
+          <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+            <div className="flex items-center gap-2 p-1.5 rounded-xl" style={{ background: "hsl(var(--background))", border: "1px solid hsl(var(--border))" }}>
+              <Search className="h-3.5 w-3.5 ml-1.5 flex-shrink-0" style={{ color: "hsl(var(--muted-foreground))" }} />
+              <input
+                type="text"
+                placeholder="Ҷустуҷӯи донишҷӯ ё имтиҳон..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="w-full sm:w-[220px] h-7 px-1 text-[12.5px] bg-transparent border-0 outline-none"
+                style={{ color: "hsl(var(--foreground))" }}
+              />
+              {search && (
+                <button type="button" onClick={() => setSearch("")}
+                  className="flex items-center text-[11px] px-1.5 py-1 rounded-lg transition-colors flex-shrink-0"
+                  style={{ color: "hsl(var(--muted-foreground))" }}>
+                  <X className="h-3 w-3" />
+                </button>
+              )}
+            </div>
+            <Select value={examFilter} onValueChange={setExamFilter}>
+              <SelectTrigger className="h-9 w-full sm:w-[220px] rounded-xl text-[12.5px]">
+                <SelectValue placeholder="Ҳама имтиҳонҳо" />
+              </SelectTrigger>
+              <SelectContent className="max-h-[300px]">
+                <SelectItem value="all">Ҳама имтиҳонҳо</SelectItem>
+                {(exams as any[]).map((e) => (
+                  <SelectItem key={e.id} value={e.id}>
+                    {e.title ?? (e.subject as any)?.name_tg ?? "—"} · {(e.group as any)?.name ?? "—"}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+
+        {isLoading ? (
+          <div className="py-16 text-center text-[13px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Боргузорӣ...</div>
+        ) : filtered.length === 0 ? (
+          <div className="py-16 flex flex-col items-center gap-3">
+            <Award className="h-8 w-8" style={{ color: "hsl(var(--muted-foreground))" }} />
+            <p className="text-[13px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Натиҷаҳо ёфт нашуданд</p>
+          </div>
+        ) : (
+          <div className="divide-y" style={{ borderColor: "hsl(var(--border))" }}>
+            {filtered.map((r: any) => {
+              const profile = (r.student as any)?.profile;
+              const exam = r.exam as any;
+              return (
+                <div
+                  key={r.id}
+                  className="group flex items-center gap-3.5 px-5 py-3.5 transition-colors flex-wrap"
+                  onMouseEnter={(e) => { e.currentTarget.style.background = "hsl(var(--accent)/0.4)"; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
+                >
+                  <Avatar className="h-9 w-9 flex-shrink-0">
+                    {profile?.avatar_url && <AvatarImage src={profile.avatar_url} alt="" />}
+                    <AvatarFallback className="text-[11px] font-bold" style={{ background: "hsl(217 91% 60% / 0.12)", color: "hsl(217 80% 48%)" }}>
+                      {initials(profile?.first_name, profile?.last_name)}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className="min-w-[140px]">
+                    <p className="text-[13px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>
+                      {profile?.last_name} {profile?.first_name}
+                    </p>
+                    <p className="text-[10.5px] font-semibold font-mono" style={{ color: "hsl(var(--muted-foreground))" }}>
+                      {(r.student as any)?.student_id_number}
+                    </p>
+                  </div>
+
+                  <div className="hidden sm:flex flex-col min-w-[160px]">
+                    <span className="text-[12px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>
+                      {exam?.title ?? exam?.subject?.name_tg ?? "—"}
+                    </span>
+                    <span className="text-[10.5px] font-semibold flex items-center gap-1.5" style={{ color: "hsl(var(--muted-foreground))" }}>
+                      {exam?.group?.name}
+                      <span>·</span>
+                      <span style={{ color: "hsl(var(--primary))" }}>{SESSION_LABEL[exam?.session] ?? exam?.session}</span>
+                    </span>
+                  </div>
+
+                  <div className="hidden md:block text-[12px] font-semibold tabular-nums" style={{ color: "hsl(var(--muted-foreground))" }}>
+                    {r.created_at ? format(new Date(r.created_at), "dd.MM.yyyy") : "—"}
+                  </div>
+
+                  <div className="hidden lg:flex items-baseline gap-1 min-w-[50px] justify-end">
+                    <span className="text-[14px] font-bold tabular-nums" style={{ color: "hsl(var(--foreground))" }}>
+                      {r.score ?? "—"}
+                    </span>
+                    {exam?.max_score && r.score != null && (
+                      <span className="text-[10.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>
+                        /{exam.max_score}
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-2 ml-auto">
+                    <Badge
+                      className="font-semibold rounded-lg text-[10px] border-0"
+                      style={r.passed
+                        ? { background: "hsl(160 70% 36% / 0.12)", color: "hsl(160 68% 30%)" }
+                        : { background: "hsl(0 78% 52% / 0.12)", color: "hsl(0 72% 44%)" }}
+                    >
+                      {r.passed ? "Гузашт" : "Нагузашт"}
+                    </Badge>
+                    {canManage && (
+                      <Button
+                        variant="ghost" size="sm"
+                        onClick={() => openEdit(r)}
+                        className="h-8 w-8 p-0 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity"
+                        style={{ color: "hsl(var(--muted-foreground))" }}
                       >
-                         <SelectTrigger className="h-12 rounded-xl bg-white/80 border-slate-200 font-bold">
-                            <SelectValue placeholder={form.exam_id ? "Интихоб кунед…" : "Аввал имтиҳон интихоб кунед"} />
-                         </SelectTrigger>
-                         <SelectContent className="rounded-xl shadow-2xl">
-                            {(groupStudents as any[]).map((s) => (
-                               <SelectItem key={s.id} value={s.id} className="py-2">
-                                  {(s.profile as any)?.last_name} {(s.profile as any)?.first_name} ({s.student_id_number})
-                               </SelectItem>
-                            ))}
-                         </SelectContent>
-                      </Select>
-                   </div>
+                        <Pencil className="h-3.5 w-3.5" />
+                      </Button>
+                    )}
+                  </div>
                 </div>
-             )}
+              );
+            })}
+          </div>
+        )}
+      </div>
 
-             <div className="grid grid-cols-2 gap-4 items-end">
-                <div className="space-y-2">
-                   <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">
-                      Бал {selectedExam?.max_score ? `(max: ${selectedExam.max_score})` : ""}
-                   </Label>
-                   <Input 
-                      type="number" 
-                      value={form.score} 
-                      onChange={(e) => setForm((p) => ({ ...p, score: e.target.value }))}
-                      className="h-12 rounded-xl bg-white/80 border-slate-200 font-black text-lg"
-                      placeholder="0"
-                      min={0}
-                      max={selectedExam?.max_score ?? 100}
-                   />
-                </div>
-                <div className="h-12 flex items-center gap-3 px-4 bg-slate-50 rounded-xl border border-slate-100">
-                   <Switch
-                      checked={form.passed}
-                      onCheckedChange={(v) => setForm((p) => ({ ...p, passed: v }))}
-                   />
-                   <Label className="text-xs font-bold">{form.passed ? "Гузашт" : "Нагузашт"}</Label>
-                </div>
-             </div>
+      {/* Entry Dialog */}
+      <Dialog open={dialogOpen} onOpenChange={(v) => !v && closeDialog()}>
+        <DialogContent className="max-w-md rounded-2xl p-0 overflow-hidden">
+          <DialogHeader className="px-6 pt-6 pb-5" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
+            <div className="flex items-center gap-3">
+              <div className="h-10 w-10 flex items-center justify-center rounded-xl" style={{ background: "hsl(var(--primary)/0.12)" }}>
+                <Target className="h-5 w-5" style={{ color: "hsl(var(--primary))" }} />
+              </div>
+              <DialogTitle className="text-[15px] font-bold">{editRow ? "Таҳрири натиҷа" : "Сабти бал"}</DialogTitle>
+            </div>
+          </DialogHeader>
 
-             <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Изоҳ (ихтиёрӣ)</Label>
-                <Textarea 
-                   value={form.notes} 
-                   onChange={(e) => setForm((p) => ({ ...p, notes: e.target.value }))}
-                   className="rounded-xl bg-white/80 border-slate-200"
-                   rows={2} 
-                   placeholder="Шарҳи иловагӣ…" 
+          <div className="p-6 space-y-4 max-h-[70vh] overflow-y-auto">
+            {!editRow && (
+              <>
+                <div className="space-y-1.5">
+                  <Label className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>
+                    Имтиҳон <span style={{ color: "hsl(0 84% 50%)" }}>*</span>
+                  </Label>
+                  <Select value={form.exam_id} onValueChange={(v) => setForm((p) => ({ ...p, exam_id: v, student_id: "" }))}>
+                    <SelectTrigger className="h-10 rounded-xl text-[13px]"><SelectValue placeholder="Имтиҳонро интихоб кунед…" /></SelectTrigger>
+                    <SelectContent className="max-h-[260px]">
+                      {(exams as any[]).map((e) => (
+                        <SelectItem key={e.id} value={e.id}>
+                          {e.title ?? (e.subject as any)?.name_tg ?? "—"} — {(e.group as any)?.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>
+                    Донишҷӯ <span style={{ color: "hsl(0 84% 50%)" }}>*</span>
+                  </Label>
+                  <Select
+                    value={form.student_id}
+                    onValueChange={(v) => setForm((p) => ({ ...p, student_id: v }))}
+                    disabled={!form.exam_id}
+                  >
+                    <SelectTrigger className="h-10 rounded-xl text-[13px]">
+                      <SelectValue placeholder={form.exam_id ? "Интихоб кунед…" : "Аввал имтиҳон интихоб кунед"} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {(groupStudents as any[]).map((s) => (
+                        <SelectItem key={s.id} value={s.id}>
+                          {(s.profile as any)?.last_name} {(s.profile as any)?.first_name} ({s.student_id_number})
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </>
+            )}
+
+            <div className="grid grid-cols-2 gap-3 items-end">
+              <div className="space-y-1.5">
+                <Label className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>
+                  Бал {selectedExam?.max_score ? `(max: ${selectedExam.max_score})` : ""}
+                </Label>
+                <Input
+                  type="number"
+                  value={form.score}
+                  onChange={(e) => setForm((p) => ({ ...p, score: e.target.value }))}
+                  className="h-10 rounded-xl text-[13px] font-bold"
+                  placeholder="0"
+                  min={0}
+                  max={selectedExam?.max_score ?? 100}
                 />
-             </div>
+              </div>
+              <div className="h-10 flex items-center gap-2.5 px-3 rounded-xl" style={{ background: "hsl(var(--muted)/0.5)", border: "1px solid hsl(var(--border))" }}>
+                <Switch
+                  checked={form.passed}
+                  onCheckedChange={(v) => setForm((p) => ({ ...p, passed: v }))}
+                />
+                <Label className="text-[12.5px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>{form.passed ? "Гузашт" : "Нагузашт"}</Label>
+              </div>
+            </div>
 
-             <div className="p-4 bg-amber-50 rounded-2xl border border-amber-100/50 flex gap-3">
-                <Info className="h-4 w-4 text-amber-500 shrink-0 mt-0.5" />
-                <p className="text-[10px] text-amber-800 leading-relaxed font-medium">
-                   Диққат! Натиҷаҳо баъди сабт фавран дар протоколи донишҷӯ ва гурӯҳ пайдо мешаванд.
-                </p>
-             </div>
+            <div className="space-y-1.5">
+              <Label className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Изоҳ (ихтиёрӣ)</Label>
+              <Textarea
+                value={form.notes}
+                onChange={(e) => setForm((p) => ({ ...p, notes: e.target.value }))}
+                className="rounded-xl text-[13px]"
+                rows={2}
+                placeholder="Шарҳи иловагӣ…"
+              />
+            </div>
+
+            <div className="flex gap-3 p-3.5 rounded-xl" style={{ background: "hsl(38 92% 50% / 0.08)", border: "1px solid hsl(38 92% 50% / 0.2)" }}>
+              <Info className="h-4 w-4 flex-shrink-0 mt-0.5" style={{ color: "hsl(38 84% 38%)" }} />
+              <p className="text-[11.5px] leading-relaxed font-medium" style={{ color: "hsl(38 84% 30%)" }}>
+                Диққат! Натиҷаҳо баъди сабт фавран дар протоколи донишҷӯ ва гурӯҳ пайдо мешаванд.
+              </p>
+            </div>
           </div>
 
-          <DialogFooter className="p-6 bg-slate-50/50 border-t border-slate-100 flex items-center gap-3 sm:justify-end">
-            <Button variant="outline" onClick={closeDialog} className="h-11 px-6 rounded-xl font-black text-xs uppercase tracking-widest">
-               Бекор
+          <DialogFooter className="px-6 pb-6 gap-2" style={{ borderTop: "1px solid hsl(var(--border))", paddingTop: "1.25rem" }}>
+            <Button variant="ghost" onClick={closeDialog} className="rounded-xl text-[13px]">
+              Бекор
             </Button>
             <Button
               disabled={(!editRow && (!form.exam_id || !form.student_id)) || upsert.isPending}
               onClick={() => upsert.mutate()}
-              className="h-11 px-8 rounded-xl premium-shadow font-black text-xs uppercase tracking-widest gap-2"
+              className="flex-1 rounded-xl text-[13px] gap-1.5"
             >
-              {upsert.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : editRow ? "Навсозӣ" : "Сабт кардан"}
+              {upsert.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
+              {editRow ? "Навсозӣ" : "Сабт кардан"}
             </Button>
           </DialogFooter>
         </DialogContent>

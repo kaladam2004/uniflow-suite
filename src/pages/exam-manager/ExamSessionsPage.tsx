@@ -1,23 +1,21 @@
 import { useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { 
-  GanttChartSquare, Plus, Pencil, Trash2, Search, Filter, 
-  ChevronRight, Calendar, Clock, MapPin, Layers, Sparkles, 
-  Loader2, X, Info, Target, AlertCircle
+import {
+  GanttChartSquare, Plus, Pencil, Trash2, Search, X,
+  Calendar, Clock, MapPin, Loader2, Check, Target,
 } from "lucide-react";
 import { format } from "date-fns";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { SmartBadge } from "@/components/smart";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { confirmDialog } from "@/lib/confirmDialog";
 import { toast } from "sonner";
 import { Skeleton } from "@/components/ui/skeleton";
-import { cn } from "@/lib/utils";
 
 const SESSION_LABELS: Record<string, string> = {
   regular: "Асосӣ",
@@ -46,6 +44,17 @@ const STATUS_TONES: Record<string, "info" | "success" | "warn" | "rose" | "neutr
   completed: "success",
   cancelled: "rose",
 };
+
+const TONE_STYLES: Record<string, { color: string; bg: string }> = {
+  info: { color: "hsl(217 80% 48%)", bg: "hsl(217 91% 60% / 0.12)" },
+  success: { color: "hsl(160 68% 30%)", bg: "hsl(160 70% 36% / 0.12)" },
+  warn: { color: "hsl(38 84% 38%)", bg: "hsl(38 92% 50% / 0.12)" },
+  rose: { color: "hsl(346 72% 42%)", bg: "hsl(346 78% 52% / 0.12)" },
+  violet: { color: "hsl(263 76% 52%)", bg: "hsl(263 80% 60% / 0.12)" },
+  neutral: { color: "hsl(var(--muted-foreground))", bg: "hsl(var(--muted))" },
+};
+
+const tone = (t: string) => TONE_STYLES[t] ?? TONE_STYLES.neutral;
 
 type ExamForm = {
   title: string;
@@ -77,7 +86,7 @@ export default function ExamSessionsPage() {
   const { hasAnyRole } = useAuth();
   const canManage = hasAnyRole(["super_admin", "exam_manager"]);
   const qc = useQueryClient();
-  
+
   const [search, setSearch] = useState("");
   const [sessionFilter, setSessionFilter] = useState("all");
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -186,9 +195,9 @@ export default function ExamSessionsPage() {
   };
 
   const handleDelete = async (id: string) => {
-    const ok = await confirmDialog({ 
-       title: "Нест кардан?", 
-       description: "Имтиҳони интихобшуда нест карда мешавад. Оё мутмаинед?" 
+    const ok = await confirmDialog({
+      title: "Нест кардан?",
+      description: "Имтиҳони интихобшуда нест карда мешавад. Оё мутмаинед?",
     });
     if (ok) remove.mutate(id);
   };
@@ -210,305 +219,300 @@ export default function ExamSessionsPage() {
   }, [exams]);
 
   return (
-    <div className="premium-page animate-in fade-in slide-in-from-bottom-4 duration-700">
-      <div className="premium-page-narrow space-y-8">
-        
-        {/* ── Header ─────────────────────────────────────────── */}
-        <div className="premium-header">
-          <div>
-            <div className="premium-eyebrow">
-              <GanttChartSquare className="h-3 w-3 mr-1" />
-              Назорати сессия
-            </div>
-            <h1 className="premium-h1">Сесияҳои имтиҳон</h1>
-            <p className="premium-subtitle">Ҷадвалбандӣ ва идоракунии ҳамаи марҳилаҳои имтиҳонии семестр.</p>
-          </div>
-
-          {canManage && (
-             <Button onClick={openCreate} className="h-11 px-8 rounded-xl premium-shadow gap-2 font-black text-xs uppercase tracking-widest">
-                <Plus className="h-4 w-4" />
-                Имтиҳони нав
-             </Button>
-          )}
+    <div className="space-y-5 w-full">
+      {/* Header */}
+      <div className="flex items-center justify-between gap-4 flex-wrap">
+        <div>
+          <h1 className="text-[22px] font-bold tracking-tight" style={{ color: "hsl(var(--foreground))" }}>Сесияҳои имтиҳон</h1>
+          <p className="text-[13px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>Ҷадвалбандӣ ва идоракунии ҳамаи марҳилаҳои имтиҳонии семестр</p>
         </div>
-
-        {/* ── Stats Row ─────────────────────────────────────── */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
-           {Object.entries(SESSION_LABELS).map(([key, label]) => (
-              <div key={key} className="premium-card p-6 group hover:border-primary/20 transition-all relative overflow-hidden">
-                 <div className="absolute top-0 right-0 p-3 opacity-5 group-hover:opacity-10 transition-opacity">
-                    <Target className="h-12 w-12 text-primary" />
-                 </div>
-                 <p className="text-3xl font-black tracking-tight text-slate-800">{isLoading ? <Skeleton className="h-8 w-12" /> : stats[key] ?? 0}</p>
-                 <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-1">{label}</p>
-              </div>
-           ))}
-        </div>
-
-        {/* ── Filters ───────────────────────────────────────── */}
-        <div className="flex flex-col sm:flex-row items-center gap-4 bg-white/40 backdrop-blur-md p-2 rounded-2xl border border-white/40 shadow-sm">
-           <div className="relative flex-1 w-full">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input 
-                placeholder="Ҷустуҷӯи имтиҳон, фан, гурӯҳ..."
-                className="h-11 pl-10 bg-white/60 border-none focus-visible:ring-1 focus-visible:ring-primary/20 transition-all rounded-xl"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-           </div>
-           <div className="h-6 w-px bg-slate-200 hidden sm:block" />
-           <Select value={sessionFilter} onValueChange={setSessionFilter}>
-              <SelectTrigger className="h-11 w-full sm:w-52 bg-white/60 border-none rounded-xl font-bold text-xs">
-                 <SelectValue placeholder="Ҳама навъ" />
-              </SelectTrigger>
-              <SelectContent className="rounded-xl shadow-2xl">
-                 <SelectItem value="all" className="font-bold">Ҳама навъ</SelectItem>
-                 {Object.entries(SESSION_LABELS).map(([k, v]) => (
-                    <SelectItem key={k} value={k}>{v}</SelectItem>
-                 ))}
-              </SelectContent>
-           </Select>
-           <Button variant="ghost" size="icon" className="h-11 w-11 rounded-xl bg-white/60 hover:bg-white text-slate-500">
-              <Filter className="h-4 w-4" />
-           </Button>
-        </div>
-
-        {/* ── Data Table ────────────────────────────────────── */}
-        <div className="premium-card overflow-hidden">
-           <div className="p-5 border-b bg-white/50 flex items-center justify-between">
-              <h3 className="font-bold text-sm">Нақшаи имтиҳонҳо ({filtered.length})</h3>
-              <SmartBadge variant="info" className="text-[9px]">Семестри ҷорӣ</SmartBadge>
-           </div>
-
-           <div className="overflow-x-auto">
-              <table className="smart-table w-full">
-                 <thead>
-                    <tr>
-                       <th>Имтиҳон / Фан</th>
-                       <th>Гурӯҳ</th>
-                       <th>Вақт ва Сана</th>
-                       <th>Ҷой</th>
-                       <th>Навъ</th>
-                       <th>Ҳолат</th>
-                       {canManage && <th className="text-right">Амал</th>}
-                    </tr>
-                 </thead>
-                 <tbody>
-                    {isLoading ? (
-                       Array.from({ length: 8 }).map((_, i) => (
-                          <tr key={i}><td colSpan={7}><Skeleton className="h-14 w-full" /></td></tr>
-                       ))
-                    ) : filtered.length === 0 ? (
-                       <tr><td colSpan={7} className="py-20 text-center text-muted-foreground italic">Имтиҳонҳо ёфт нашуданд</td></tr>
-                    ) : (
-                       filtered.map((exam: any) => (
-                          <tr key={exam.id} className="group hover:bg-slate-50/50 transition-colors">
-                             <td>
-                                <div className="flex flex-col">
-                                   <span className="font-bold text-sm group-hover:text-primary transition-colors">
-                                      {exam.title || (exam.subject as any)?.name_tg || "—"}
-                                   </span>
-                                   {exam.title && (
-                                      <span className="text-[10px] text-muted-foreground italic">
-                                         {(exam.subject as any)?.name_tg} ({(exam.subject as any)?.code})
-                                      </span>
-                                   )}
-                                </div>
-                             </td>
-                             <td>
-                                <span className="px-2 py-1 rounded-lg bg-slate-100 text-slate-600 font-bold text-[10px] border border-slate-200">
-                                   {(exam.group as any)?.name ?? "—"}
-                                </span>
-                             </td>
-                             <td>
-                                <div className="flex flex-col">
-                                   <div className="flex items-center gap-1.5 text-xs font-black text-slate-700">
-                                      <Calendar className="h-3 w-3 text-primary" />
-                                      {exam.exam_date ? format(new Date(exam.exam_date), "dd.MM.yyyy") : "—"}
-                                   </div>
-                                   <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground font-medium mt-0.5">
-                                      <Clock className="h-2.5 w-2.5" />
-                                      {exam.start_time ? `${exam.start_time}${exam.end_time ? ` – ${exam.end_time}` : ""}` : "—"}
-                                   </div>
-                                </div>
-                             </td>
-                             <td>
-                                <div className="flex items-center gap-1.5 text-xs font-medium text-slate-600">
-                                   <MapPin className="h-3 w-3 text-slate-400" />
-                                   {exam.location ?? "—"}
-                                </div>
-                             </td>
-                             <td>
-                                <SmartBadge variant={SESSION_TONES[exam.session]} className="text-[9px] uppercase px-2">
-                                   {SESSION_LABELS[exam.session] ?? exam.session}
-                                </SmartBadge>
-                             </td>
-                             <td>
-                                <SmartBadge variant={STATUS_TONES[exam.status]} className="text-[9px] uppercase px-2">
-                                   {EXAM_STATUS_LABELS[exam.status] ?? exam.status}
-                                </SmartBadge>
-                             </td>
-                             {canManage && (
-                                <td className="text-right">
-                                   <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                                      <Button size="icon" variant="ghost" onClick={() => openEdit(exam)} className="h-8 w-8 rounded-lg hover:bg-primary/10 hover:text-primary">
-                                         <Pencil className="h-3.5 w-3.5" />
-                                      </Button>
-                                      <Button size="icon" variant="ghost" onClick={() => handleDelete(exam.id)} className="h-8 w-8 rounded-lg hover:bg-rose-50 hover:text-rose-600">
-                                         <Trash2 className="h-3.5 w-3.5" />
-                                      </Button>
-                                      <div className="w-8 h-8 rounded-lg bg-slate-50 flex items-center justify-center group-hover:bg-primary group-hover:text-white transition-all cursor-pointer">
-                                         <ChevronRight className="h-4 w-4" />
-                                      </div>
-                                   </div>
-                                </td>
-                             )}
-                          </tr>
-                       ))
-                    )}
-                 </tbody>
-              </table>
-           </div>
-        </div>
-
+        {canManage && (
+          <Button onClick={openCreate} className="h-9 px-4 gap-1.5 text-[12.5px] rounded-xl">
+            <Plus className="h-3.5 w-3.5" />
+            Имтиҳони нав
+          </Button>
+        )}
       </div>
 
-      {/* ── Create / Edit Dialog ──────────────────────────── */}
-      <Dialog open={dialogOpen} onOpenChange={(v) => !v && closeDialog()}>
-        <DialogContent className="max-w-xl premium-glass border-white/40 overflow-hidden p-0">
-          <div className="p-6 bg-primary/5 border-b border-primary/10 flex items-center justify-between">
-             <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-primary text-white flex items-center justify-center shadow-lg shadow-primary/20">
-                   {editRow ? <Pencil className="h-5 w-5" /> : <Plus className="h-5 w-5" />}
-                </div>
-                <div>
-                   <DialogTitle className="text-lg font-black tracking-tight">{editRow ? "Таҳрири имтиҳон" : "Имтиҳони нав"}</DialogTitle>
-                   <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest mt-0.5">Марҳилаи сессия</p>
-                </div>
-             </div>
-             <Button variant="ghost" size="icon" onClick={closeDialog} className="rounded-full h-8 w-8">
-                <X className="h-4 w-4" />
-             </Button>
-          </div>
-          
-          <div className="p-8 space-y-6 max-h-[70vh] overflow-y-auto">
-             <div className="space-y-5">
-                <div className="space-y-2">
-                   <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Номи имтиҳон (ихтиёрӣ)</Label>
-                   <Input 
-                      value={form.title} 
-                      onChange={(e) => setF("title", e.target.value)} 
-                      className="h-12 rounded-xl bg-white/80 border-slate-200 font-bold"
-                      placeholder="Масалан: Имтиҳони ҷамъбастии алгоритмҳо"
-                   />
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                   <div className="space-y-2">
-                      <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Фан *</Label>
-                      <Select value={form.subject_id} onValueChange={(v) => setF("subject_id", v)}>
-                         <SelectTrigger className="h-12 rounded-xl bg-white/80 border-slate-200 font-bold"><SelectValue placeholder="Интихоб…" /></SelectTrigger>
-                         <SelectContent className="rounded-xl shadow-2xl max-h-[300px]">
-                            {(subjects as any[]).map((s) => (
-                               <SelectItem key={s.id} value={s.id} className="py-2">{s.name_tg}</SelectItem>
-                            ))}
-                         </SelectContent>
-                      </Select>
-                   </div>
-                   <div className="space-y-2">
-                      <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Гурӯҳ *</Label>
-                      <Select value={form.group_id} onValueChange={(v) => setF("group_id", v)}>
-                         <SelectTrigger className="h-12 rounded-xl bg-white/80 border-slate-200 font-bold"><SelectValue placeholder="Интихоб…" /></SelectTrigger>
-                         <SelectContent className="rounded-xl shadow-2xl">
-                            {(groups as any[]).map((g) => (
-                               <SelectItem key={g.id} value={g.id} className="py-2">{g.name}</SelectItem>
-                            ))}
-                         </SelectContent>
-                      </Select>
-                   </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                   <div className="space-y-2">
-                      <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Навъи сесия</Label>
-                      <Select value={form.session} onValueChange={(v) => setF("session", v)}>
-                         <SelectTrigger className="h-12 rounded-xl bg-white/80 border-slate-200 font-bold"><SelectValue /></SelectTrigger>
-                         <SelectContent className="rounded-xl shadow-2xl">
-                            {Object.entries(SESSION_LABELS).map(([k, v]) => (
-                               <SelectItem key={k} value={k} className="py-2">{v}</SelectItem>
-                            ))}
-                         </SelectContent>
-                      </Select>
-                   </div>
-                   <div className="space-y-2">
-                      <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Ҳолат</Label>
-                      <Select value={form.status} onValueChange={(v) => setF("status", v)}>
-                         <SelectTrigger className="h-12 rounded-xl bg-white/80 border-slate-200 font-bold"><SelectValue /></SelectTrigger>
-                         <SelectContent className="rounded-xl shadow-2xl">
-                            {Object.entries(EXAM_STATUS_LABELS).map(([k, v]) => (
-                               <SelectItem key={k} value={k} className="py-2">{v}</SelectItem>
-                            ))}
-                         </SelectContent>
-                      </Select>
-                   </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                   <div className="space-y-2">
-                      <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Сана</Label>
-                      <Input type="date" value={form.exam_date} onChange={(e) => setF("exam_date", e.target.value)} className="h-12 rounded-xl bg-white/80 border-slate-200 font-black" />
-                   </div>
-                   <div className="space-y-2">
-                      <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Оғоз</Label>
-                      <Input type="time" value={form.start_time} onChange={(e) => setF("start_time", e.target.value)} className="h-12 rounded-xl bg-white/80 border-slate-200 font-black" />
-                   </div>
-                   <div className="space-y-2">
-                      <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Анҷом</Label>
-                      <Input type="time" value={form.end_time} onChange={(e) => setF("end_time", e.target.value)} className="h-12 rounded-xl bg-white/80 border-slate-200 font-black" />
-                   </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                   <div className="space-y-2">
-                      <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Ҷои имтиҳон</Label>
-                      <Input 
-                         value={form.location} 
-                         onChange={(e) => setF("location", e.target.value)} 
-                         className="h-12 rounded-xl bg-white/80 border-slate-200 font-bold"
-                         placeholder="Аудитория №…" 
-                      />
-                   </div>
-                   <div className="space-y-2">
-                      <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Максимум бал</Label>
-                      <Input 
-                         type="number" 
-                         value={form.max_score} 
-                         onChange={(e) => setF("max_score", e.target.value)} 
-                         className="h-12 rounded-xl bg-white/80 border-slate-200 font-black" 
-                         min={0} max={100} 
-                      />
-                   </div>
-                </div>
-             </div>
-
-             <div className="p-4 bg-primary/5 rounded-2xl border border-primary/10 flex gap-3">
-                <Info className="h-4 w-4 text-primary shrink-0 mt-0.5" />
-                <p className="text-[10px] text-slate-600 leading-relaxed font-medium">
-                   Имтиҳон ба ҷадвали умумии сессия илова мешавад. Донишҷӯён дар панели худ сана ва вақтро мебинанд.
+      {/* Stats */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        {Object.entries(SESSION_LABELS).map(([key, label]) => {
+          const t = tone(SESSION_TONES[key]);
+          return (
+            <div key={key} className="flex items-center gap-3 p-4 rounded-2xl" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+              <div className="h-9 w-9 flex items-center justify-center rounded-xl flex-shrink-0" style={{ background: t.bg }}>
+                <Target style={{ width: 16, height: 16, color: t.color }} strokeWidth={2} />
+              </div>
+              <div>
+                <p className="text-[20px] font-bold tabular-nums leading-none" style={{ color: "hsl(var(--foreground))" }}>
+                  {isLoading ? <Skeleton className="h-5 w-8" /> : stats[key] ?? 0}
                 </p>
-             </div>
+                <p className="text-[11px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>{label}</p>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* List */}
+      <div className="rounded-2xl overflow-hidden" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+        <div className="px-5 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
+          <h3 className="text-[14px] font-bold flex items-center gap-2" style={{ color: "hsl(var(--foreground))" }}>
+            <GanttChartSquare className="h-4 w-4" style={{ color: "hsl(var(--muted-foreground))" }} />
+            Нақшаи имтиҳонҳо
+            <span className="text-[10.5px] font-semibold px-2 py-0.5 rounded-lg" style={{ background: "hsl(var(--muted))", color: "hsl(var(--muted-foreground))" }}>{filtered.length}</span>
+          </h3>
+          <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+            <div className="flex items-center gap-2 p-1.5 rounded-xl w-full sm:w-[220px]" style={{ background: "hsl(var(--muted)/0.4)", border: "1px solid hsl(var(--border))" }}>
+              <Search className="h-3.5 w-3.5 flex-shrink-0" style={{ color: "hsl(var(--muted-foreground))" }} />
+              <input
+                type="text"
+                placeholder="Имтиҳон, фан, гурӯҳ..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="w-full h-6 text-[12.5px] bg-transparent border-0 outline-none"
+                style={{ color: "hsl(var(--foreground))" }}
+              />
+              {search && (
+                <button type="button" onClick={() => setSearch("")} className="flex items-center flex-shrink-0" style={{ color: "hsl(var(--muted-foreground))" }}>
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
+            <Select value={sessionFilter} onValueChange={setSessionFilter}>
+              <SelectTrigger className="h-9 w-full sm:w-[170px] rounded-xl text-[12.5px]">
+                <SelectValue placeholder="Ҳама навъ" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Ҳама навъ</SelectItem>
+                {Object.entries(SESSION_LABELS).map(([k, v]) => (
+                  <SelectItem key={k} value={k}>{v}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+
+        {isLoading ? (
+          <div className="divide-y" style={{ borderColor: "hsl(var(--border))" }}>
+            {Array.from({ length: 6 }).map((_, i) => (
+              <div key={i} className="px-5 py-3.5">
+                <Skeleton className="h-10 w-full" />
+              </div>
+            ))}
+          </div>
+        ) : filtered.length === 0 ? (
+          <div className="py-16 flex flex-col items-center gap-3">
+            <GanttChartSquare className="h-8 w-8" style={{ color: "hsl(var(--muted-foreground))" }} />
+            <p className="text-[13px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Имтиҳонҳо ёфт нашуданд</p>
+          </div>
+        ) : (
+          <div className="divide-y" style={{ borderColor: "hsl(var(--border))" }}>
+            {filtered.map((exam: any) => {
+              const sTone = tone(SESSION_TONES[exam.session]);
+              const stTone = tone(STATUS_TONES[exam.status]);
+              return (
+                <div
+                  key={exam.id}
+                  className="group flex items-center gap-3.5 px-5 py-3.5 transition-colors flex-wrap"
+                  onMouseEnter={(e) => { e.currentTarget.style.background = "hsl(var(--accent)/0.4)"; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
+                >
+                  <div className="h-9 w-9 flex items-center justify-center rounded-xl flex-shrink-0" style={{ background: sTone.bg }}>
+                    <GanttChartSquare style={{ width: 16, height: 16, color: sTone.color }} strokeWidth={2} />
+                  </div>
+
+                  <div className="min-w-[160px]">
+                    <p className="text-[13px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>
+                      {exam.title || (exam.subject as any)?.name_tg || "—"}
+                    </p>
+                    <p className="text-[10.5px] font-semibold tracking-wide" style={{ color: "hsl(var(--muted-foreground))" }}>
+                      {exam.title ? `${(exam.subject as any)?.name_tg ?? ""} (${(exam.subject as any)?.code ?? ""})` : (exam.subject as any)?.code ?? "—"}
+                    </p>
+                  </div>
+
+                  <div className="hidden sm:flex items-center px-2.5 py-1 rounded-lg" style={{ background: "hsl(var(--muted))" }}>
+                    <span className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>{(exam.group as any)?.name ?? "—"}</span>
+                  </div>
+
+                  <div className="hidden md:flex flex-col">
+                    <div className="flex items-center gap-1.5 text-[12px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>
+                      <Calendar className="h-3.5 w-3.5" style={{ color: "hsl(var(--muted-foreground))" }} />
+                      {exam.exam_date ? format(new Date(exam.exam_date), "dd.MM.yyyy") : "—"}
+                    </div>
+                    <div className="flex items-center gap-1.5 text-[10.5px] font-medium mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>
+                      <Clock className="h-2.5 w-2.5" />
+                      {exam.start_time ? `${exam.start_time}${exam.end_time ? ` – ${exam.end_time}` : ""}` : "—"}
+                    </div>
+                  </div>
+
+                  <div className="hidden lg:flex items-center gap-1.5 text-[12px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>
+                    <MapPin className="h-3.5 w-3.5" style={{ color: "hsl(var(--muted-foreground))" }} />
+                    {exam.location ?? "—"}
+                  </div>
+
+                  <div className="flex items-center gap-2 ml-auto">
+                    <Badge className="font-semibold rounded-lg text-[10px] border-0" style={{ background: sTone.bg, color: sTone.color }}>
+                      {SESSION_LABELS[exam.session] ?? exam.session}
+                    </Badge>
+                    <Badge className="font-semibold rounded-lg text-[10px] border-0" style={{ background: stTone.bg, color: stTone.color }}>
+                      {EXAM_STATUS_LABELS[exam.status] ?? exam.status}
+                    </Badge>
+                    {canManage && (
+                      <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <Button size="icon" variant="ghost" onClick={() => openEdit(exam)} className="h-8 w-8 rounded-lg">
+                          <Pencil className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          onClick={() => handleDelete(exam.id)}
+                          className="h-8 w-8 rounded-lg"
+                          style={{ color: "hsl(0 72% 44%)" }}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* Create / Edit Dialog */}
+      <Dialog open={dialogOpen} onOpenChange={(v) => !v && closeDialog()}>
+        <DialogContent className="max-w-xl rounded-2xl p-0 overflow-hidden">
+          <DialogHeader className="px-6 pt-6 pb-5" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
+            <div className="flex items-center gap-3">
+              <div className="h-10 w-10 flex items-center justify-center rounded-xl" style={{ background: "hsl(263 80% 60% / 0.12)" }}>
+                {editRow ? <Pencil className="h-5 w-5" style={{ color: "hsl(263 76% 52%)" }} /> : <Plus className="h-5 w-5" style={{ color: "hsl(263 76% 52%)" }} />}
+              </div>
+              <DialogTitle className="text-[15px] font-bold">{editRow ? "Таҳрири имтиҳон" : "Имтиҳони нав"}</DialogTitle>
+            </div>
+          </DialogHeader>
+
+          <div className="p-6 space-y-4 max-h-[70vh] overflow-y-auto">
+            <div className="space-y-1.5">
+              <Label className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Номи имтиҳон (ихтиёрӣ)</Label>
+              <Input
+                value={form.title}
+                onChange={(e) => setF("title", e.target.value)}
+                className="h-10 rounded-xl text-[13px]"
+                placeholder="Масалан: Имтиҳони ҷамъбастии алгоритмҳо"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>
+                  Фан <span style={{ color: "hsl(0 84% 50%)" }}>*</span>
+                </Label>
+                <Select value={form.subject_id} onValueChange={(v) => setF("subject_id", v)}>
+                  <SelectTrigger className="h-10 rounded-xl text-[13px]"><SelectValue placeholder="Интихоб…" /></SelectTrigger>
+                  <SelectContent className="max-h-[300px]">
+                    {(subjects as any[]).map((s) => (
+                      <SelectItem key={s.id} value={s.id}>{s.name_tg}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>
+                  Гурӯҳ <span style={{ color: "hsl(0 84% 50%)" }}>*</span>
+                </Label>
+                <Select value={form.group_id} onValueChange={(v) => setF("group_id", v)}>
+                  <SelectTrigger className="h-10 rounded-xl text-[13px]"><SelectValue placeholder="Интихоб…" /></SelectTrigger>
+                  <SelectContent>
+                    {(groups as any[]).map((g) => (
+                      <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Навъи сесия</Label>
+                <Select value={form.session} onValueChange={(v) => setF("session", v)}>
+                  <SelectTrigger className="h-10 rounded-xl text-[13px]"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {Object.entries(SESSION_LABELS).map(([k, v]) => (
+                      <SelectItem key={k} value={k}>{v}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Ҳолат</Label>
+                <Select value={form.status} onValueChange={(v) => setF("status", v)}>
+                  <SelectTrigger className="h-10 rounded-xl text-[13px]"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {Object.entries(EXAM_STATUS_LABELS).map(([k, v]) => (
+                      <SelectItem key={k} value={k}>{v}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="space-y-1.5">
+                <Label className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Сана</Label>
+                <Input type="date" value={form.exam_date} onChange={(e) => setF("exam_date", e.target.value)} className="h-10 rounded-xl text-[13px]" />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Оғоз</Label>
+                <Input type="time" value={form.start_time} onChange={(e) => setF("start_time", e.target.value)} className="h-10 rounded-xl text-[13px]" />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Анҷом</Label>
+                <Input type="time" value={form.end_time} onChange={(e) => setF("end_time", e.target.value)} className="h-10 rounded-xl text-[13px]" />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Ҷои имтиҳон</Label>
+                <Input
+                  value={form.location}
+                  onChange={(e) => setF("location", e.target.value)}
+                  className="h-10 rounded-xl text-[13px]"
+                  placeholder="Аудитория №…"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Максимум бал</Label>
+                <Input
+                  type="number"
+                  value={form.max_score}
+                  onChange={(e) => setF("max_score", e.target.value)}
+                  className="h-10 rounded-xl text-[13px]"
+                  min={0} max={100}
+                />
+              </div>
+            </div>
+
+            <div className="px-4 py-3 rounded-xl flex gap-2.5" style={{ background: "hsl(var(--muted)/0.5)", border: "1px solid hsl(var(--border))" }}>
+              <GanttChartSquare className="h-4 w-4 flex-shrink-0 mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }} />
+              <p className="text-[12px] leading-relaxed" style={{ color: "hsl(var(--muted-foreground))" }}>
+                Имтиҳон ба ҷадвали умумии сессия илова мешавад. Донишҷӯён дар панели худ сана ва вақтро мебинанд.
+              </p>
+            </div>
           </div>
 
-          <DialogFooter className="p-6 bg-slate-50/50 border-t border-slate-100 flex items-center gap-3 sm:justify-end">
-            <Button variant="outline" onClick={closeDialog} className="h-11 px-6 rounded-xl font-black text-xs uppercase tracking-widest">
-               Бекор
-            </Button>
+          <DialogFooter className="px-6 pb-6 gap-2" style={{ borderTop: "1px solid hsl(var(--border))", paddingTop: "1.25rem" }}>
+            <Button variant="ghost" onClick={closeDialog} className="rounded-xl text-[13px]">Бекор</Button>
             <Button
               disabled={!form.subject_id || !form.group_id || upsert.isPending}
               onClick={() => upsert.mutate({ ...form, id: editRow?.id })}
-              className="h-11 px-8 rounded-xl premium-shadow font-black text-xs uppercase tracking-widest gap-2"
+              className="flex-1 rounded-xl text-[13px] gap-1.5"
             >
-              {upsert.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : editRow ? "Навсозӣ" : "Илова кардан"}
+              {upsert.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
+              {editRow ? "Навсозӣ" : "Илова кардан"}
             </Button>
           </DialogFooter>
         </DialogContent>

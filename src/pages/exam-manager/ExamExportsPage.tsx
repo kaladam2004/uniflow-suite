@@ -1,17 +1,16 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { 
-  BarChart3, Users, Award, GanttChartSquare, Download, 
-  FileSpreadsheet, FileJson, Share2, TrendingUp, 
-  Target, Activity, Sparkles, Layers, Info, 
-  ArrowDownToLine, PieChart, ShieldCheck
+import {
+  Users, GanttChartSquare, Download,
+  FileSpreadsheet, FileJson, Share2, TrendingUp,
+  Target, Info,
+  ArrowDownToLine, Activity, PieChart, ShieldCheck
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
-import { cn } from "@/lib/utils";
 
 const SESSION_LABELS: Record<string, string> = {
   regular: "Асосӣ",
@@ -19,6 +18,14 @@ const SESSION_LABELS: Record<string, string> = {
   retake2: "Такрорӣ-2",
   commission: "Комиссия",
 };
+
+const SESSION_PAL: Record<string, { bg: string; color: string; border: string }> = {
+  regular: { bg: "hsl(217 91% 60% / 0.12)", color: "hsl(217 80% 48%)", border: "hsl(217 80% 48% / 0.3)" },
+  retake1: { bg: "hsl(38 92% 50% / 0.12)", color: "hsl(38 84% 38%)", border: "hsl(38 84% 38% / 0.3)" },
+  retake2: { bg: "hsl(346 78% 52% / 0.12)", color: "hsl(346 72% 42%)", border: "hsl(346 72% 42% / 0.3)" },
+  commission: { bg: "hsl(258 83% 58% / 0.12)", color: "hsl(258 76% 50%)", border: "hsl(258 76% 50% / 0.3)" },
+};
+const sessionPal = (s: string) => SESSION_PAL[s] ?? { bg: "hsl(var(--muted))", color: "hsl(var(--muted-foreground))", border: "hsl(var(--border))" };
 
 function exportCsv(rows: any[], filename: string) {
   if (!rows.length) { toast.error("Маълумот барои содирот нест"); return; }
@@ -124,222 +131,200 @@ export default function ExamExportsPage() {
   };
 
   return (
-    <div className="premium-page animate-in fade-in slide-in-from-bottom-4 duration-700">
-      <div className="premium-page-narrow space-y-8">
-        
-        {/* ── Header ─────────────────────────────────────────── */}
-        <div className="premium-header">
-          <div>
-            <div className="premium-eyebrow">
-              <BarChart3 className="h-3 w-3 mr-1" />
-              Таҳлил ва содирот
-            </div>
-            <h1 className="premium-h1">Омори имтиҳонот</h1>
-            <p className="premium-subtitle">Натиҷаҳои ҷамъбастӣ, таҳлили нишондиҳандаҳо ва содироти маълумот.</p>
-          </div>
-          
-          <div className="flex items-center gap-3">
-             <Button variant="outline" onClick={handleExportSummary} disabled={isLoading} className="h-11 px-6 rounded-xl border-slate-200 hover:bg-slate-50 transition-all font-black text-[10px] uppercase tracking-widest gap-2">
-                <FileSpreadsheet className="h-4 w-4 text-emerald-500" />
-                Омор
-             </Button>
-             <Button onClick={handleExportResults} disabled={isLoading} className="h-11 px-8 rounded-xl premium-shadow transition-all font-black text-[10px] uppercase tracking-widest gap-2">
-                <Download className="h-4 w-4" />
-                Натиҷаҳо (CSV)
-             </Button>
-          </div>
+    <div className="space-y-5 w-full">
+
+      {/* ── Header ─────────────────────────────────────────── */}
+      <div className="flex items-center justify-between gap-4 flex-wrap">
+        <div>
+          <h1 className="text-[22px] font-bold tracking-tight" style={{ color: "hsl(var(--foreground))" }}>Омори имтиҳонот</h1>
+          <p className="text-[13px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>Натиҷаҳои ҷамъбастӣ, таҳлили нишондиҳандаҳо ва содироти маълумот</p>
         </div>
 
-        {/* ── Stats ─────────────────────────────────────────── */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-           <div className="premium-card p-6 flex flex-col gap-4 group hover:border-blue-200 transition-all">
-              <div className="w-10 h-10 rounded-xl bg-blue-500 text-white flex items-center justify-center shadow-lg shadow-blue-500/20">
-                 <GanttChartSquare className="h-5 w-5" />
-              </div>
-              <div>
-                 <p className="text-2xl font-black tracking-tight text-slate-800 tabular-nums">{isLoading ? <Skeleton className="h-8 w-12" /> : stats.totalExams}</p>
-                 <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-0.5 italic">Ҷамъи имтиҳонҳо</p>
-              </div>
-           </div>
-
-           <div className="premium-card p-6 flex flex-col gap-4 group hover:border-violet-200 transition-all">
-              <div className="w-10 h-10 rounded-xl bg-violet-500 text-white flex items-center justify-center shadow-lg shadow-violet-500/20">
-                 <Users className="h-5 w-5" />
-              </div>
-              <div>
-                 <p className="text-2xl font-black tracking-tight text-slate-800 tabular-nums">{isLoading ? <Skeleton className="h-8 w-12" /> : stats.totalStudents}</p>
-                 <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-0.5 italic">Донишҷӯён</p>
-              </div>
-           </div>
-
-           <div className="premium-card p-6 flex flex-col gap-4 group hover:border-amber-200 transition-all">
-              <div className="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shadow-lg shadow-amber-500/20">
-                 <Target className="h-5 w-5" />
-              </div>
-              <div>
-                 <p className="text-2xl font-black tracking-tight text-slate-800 tabular-nums">{isLoading ? <Skeleton className="h-8 w-12" /> : stats.totalResults}</p>
-                 <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-0.5 italic">Иштирок</p>
-              </div>
-           </div>
-
-           <div className="premium-card p-6 flex flex-col gap-4 group hover:border-emerald-200 transition-all border-l-4 border-l-emerald-500">
-              <div className="w-10 h-10 rounded-xl bg-emerald-500 text-white flex items-center justify-center shadow-lg shadow-emerald-500/20">
-                 <TrendingUp className="h-5 w-5" />
-              </div>
-              <div>
-                 <p className="text-2xl font-black tracking-tight text-emerald-600 tabular-nums">{isLoading ? <Skeleton className="h-8 w-12" /> : `${stats.passRate}%`}</p>
-                 <p className="text-[10px] font-black uppercase tracking-widest text-emerald-600 mt-0.5 italic">Нишондиҳанда</p>
-              </div>
-           </div>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" onClick={handleExportSummary} disabled={isLoading} className="h-9 px-4 gap-1.5 text-[12.5px] rounded-xl">
+            <FileSpreadsheet className="h-3.5 w-3.5" style={{ color: "hsl(160 68% 30%)" }} />
+            Омор
+          </Button>
+          <Button onClick={handleExportResults} disabled={isLoading} className="h-9 px-4 gap-1.5 text-[12.5px] rounded-xl">
+            <Download className="h-3.5 w-3.5" />
+            Натиҷаҳо (CSV)
+          </Button>
         </div>
-
-        {/* ── Analytics Table ───────────────────────────────── */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-           <div className="lg:col-span-2 space-y-6">
-              <div className="premium-card overflow-hidden">
-                 <div className="p-5 border-b bg-white/50 flex items-center justify-between">
-                    <h3 className="font-bold text-sm flex items-center gap-2 text-slate-700">
-                       <PieChart className="h-4 w-4 text-primary" />
-                       Таҳлил аз рӯи навъи сессия
-                    </h3>
-                    <Badge className="bg-violet-50 text-violet-700 border border-violet-200 font-black rounded-lg text-[8px]">СЕМЕСТРИ 2</Badge>
-                 </div>
-
-                 <div className="overflow-x-auto">
-                    <table className="smart-table w-full">
-                       <thead>
-                          <tr>
-                             <th>Навъи сессия</th>
-                             <th className="text-right">Иштирок</th>
-                             <th className="text-right">Гузашт</th>
-                             <th className="text-right">Нагузашт</th>
-                             <th className="text-right">Нишондиҳанда %</th>
-                          </tr>
-                       </thead>
-                       <tbody>
-                          {isLoading ? (
-                             Array.from({ length: 4 }).map((_, i) => (
-                                <tr key={i}><td colSpan={5}><Skeleton className="h-12 w-full" /></td></tr>
-                             ))
-                          ) : bySession.length === 0 ? (
-                             <tr><td colSpan={5} className="py-12 text-center text-muted-foreground italic">Маълумот мавҷуд нест</td></tr>
-                          ) : (
-                             bySession.map((row) => (
-                                <tr key={row.session} className="group hover:bg-slate-50/50 transition-colors">
-                                   <td>
-                                      <Badge className={cn(
-                                        "font-black rounded-lg text-[9px] uppercase border",
-                                        row.session === "commission" ? "bg-rose-50 text-rose-700 border-rose-200" :
-                                        row.session === "regular" ? "bg-indigo-50 text-indigo-700 border-indigo-200" :
-                                        "bg-amber-50 text-amber-700 border-amber-200"
-                                      )}>
-                                        {row.label}
-                                      </Badge>
-                                   </td>
-                                   <td className="text-right font-mono text-slate-600 font-bold">{row.total}</td>
-                                   <td className="text-right font-mono text-emerald-600 font-bold">{row.passed}</td>
-                                   <td className="text-right font-mono text-rose-500 font-bold">{row.total - row.passed}</td>
-                                   <td className="text-right font-black">
-                                      <div className="flex items-center justify-end gap-2">
-                                         <span className={cn(
-                                            "text-xs tabular-nums",
-                                            row.passRate >= 70 ? "text-emerald-600" : row.passRate >= 40 ? "text-amber-600" : "text-rose-500"
-                                         )}>
-                                            {row.passRate}%
-                                         </span>
-                                         <div className="w-12 h-1 bg-slate-100 rounded-full overflow-hidden">
-                                            <div 
-                                               className={cn(
-                                                  "h-full transition-all duration-1000",
-                                                  row.passRate >= 70 ? "bg-emerald-500" : row.passRate >= 40 ? "bg-amber-500" : "bg-rose-500"
-                                               )}
-                                               style={{ width: `${row.passRate}%` }}
-                                            />
-                                         </div>
-                                      </div>
-                                   </td>
-                                </tr>
-                             ))
-                          )}
-                       </tbody>
-                    </table>
-                 </div>
-              </div>
-
-              <div className="p-6 bg-slate-50 rounded-[32px] border border-slate-200/50 flex gap-4">
-                 <div className="w-12 h-12 rounded-2xl bg-white flex items-center justify-center text-primary shadow-sm shrink-0 border border-slate-100">
-                    <Info className="h-6 w-6" />
-                 </div>
-                 <div>
-                    <h4 className="font-black text-xs text-slate-800 uppercase tracking-widest mb-1">Маслиҳат барои содирот</h4>
-                    <p className="text-[11px] text-slate-500 leading-relaxed font-medium">
-                       Файлҳои CSV-ро дар Microsoft Excel ё Google Sheets барои таҳлили амиқтар кушоед. 
-                       Барои чопи натиҷаҳо, аввал содирот кунед ва баъд аз барномаи ҷадвалӣ чоп намоед.
-                    </p>
-                 </div>
-              </div>
-           </div>
-
-           <div className="space-y-6">
-              <div className="premium-card p-6 space-y-6">
-                 <h3 className="font-black text-xs uppercase tracking-widest text-slate-400">Амалҳои фаврӣ</h3>
-                 
-                 <div className="space-y-3">
-                    <Button onClick={handleExportResults} className="w-full h-14 rounded-2xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 hover:border-primary/20 shadow-none transition-all flex items-center justify-between px-5 group">
-                       <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center group-hover:scale-110 transition-transform">
-                             <ArrowDownToLine className="h-4 w-4" />
-                          </div>
-                          <div className="text-left">
-                             <p className="font-bold text-xs">Протоколи пурра</p>
-                             <p className="text-[9px] text-muted-foreground uppercase font-black">ФОРМАТИ CSV</p>
-                          </div>
-                       </div>
-                       <Download className="h-4 w-4 text-slate-300" />
-                    </Button>
-
-                    <Button onClick={handleExportSummary} className="w-full h-14 rounded-2xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 hover:border-emerald-200 shadow-none transition-all flex items-center justify-between px-5 group">
-                       <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center group-hover:scale-110 transition-transform">
-                             <Activity className="h-4 w-4" />
-                          </div>
-                          <div className="text-left">
-                             <p className="font-bold text-xs">Ҳисоботи ҷамъбастӣ</p>
-                             <p className="text-[9px] text-muted-foreground uppercase font-black">БАРОИ EXCEL</p>
-                          </div>
-                       </div>
-                       <Download className="h-4 w-4 text-slate-300" />
-                    </Button>
-
-                    <Button variant="outline" className="w-full h-14 rounded-2xl bg-white border border-slate-200 text-slate-400 hover:bg-slate-50 shadow-none transition-all flex items-center justify-between px-5 cursor-not-allowed grayscale">
-                       <div className="flex items-center gap-3 opacity-50">
-                          <div className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center">
-                             <FileJson className="h-4 w-4" />
-                          </div>
-                          <div className="text-left">
-                             <p className="font-bold text-xs italic">JSON API Export</p>
-                             <p className="text-[9px] uppercase font-black tracking-tighter">Навсозӣ мешавад</p>
-                          </div>
-                       </div>
-                       <Share2 className="h-4 w-4" />
-                    </Button>
-                 </div>
-
-                 <div className="pt-4 border-t border-slate-100">
-                    <div className="flex items-center gap-2 mb-3">
-                       <ShieldCheck className="h-4 w-4 text-emerald-500" />
-                       <span className="text-[10px] font-black uppercase tracking-widest text-slate-500">Системаи амният</span>
-                    </div>
-                    <p className="text-[10px] text-muted-foreground leading-relaxed italic">
-                       Ҳамаи маълумоти содиротшаванда танҳо барои истифодаи дохилӣ мебошанд. 
-                       Аз паҳн кардани онҳо ба шахсони бегона худдорӣ намоед.
-                    </p>
-                 </div>
-              </div>
-           </div>
-        </div>
-
       </div>
+
+      {/* ── Stats ─────────────────────────────────────────── */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        {[
+          { icon: GanttChartSquare, label: "Ҷамъи имтиҳонҳо", value: isLoading ? null : stats.totalExams, color: "hsl(217 80% 48%)", bg: "hsl(217 91% 60% / 0.12)" },
+          { icon: Users, label: "Донишҷӯён", value: isLoading ? null : stats.totalStudents, color: "hsl(258 76% 50%)", bg: "hsl(258 83% 58% / 0.12)" },
+          { icon: Target, label: "Иштирок", value: isLoading ? null : stats.totalResults, color: "hsl(38 84% 38%)", bg: "hsl(38 92% 50% / 0.12)" },
+          { icon: TrendingUp, label: "Нишондиҳанда", value: isLoading ? null : `${stats.passRate}%`, color: "hsl(160 68% 30%)", bg: "hsl(160 70% 36% / 0.12)" },
+        ].map((s) => (
+          <div key={s.label} className="flex items-center gap-3 p-4 rounded-2xl" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+            <div className="h-9 w-9 flex items-center justify-center rounded-xl flex-shrink-0" style={{ background: s.bg }}>
+              <s.icon style={{ width: 16, height: 16, color: s.color }} strokeWidth={2} />
+            </div>
+            <div>
+              {s.value === null ? (
+                <Skeleton className="h-6 w-10" />
+              ) : (
+                <p className="text-[20px] font-bold tabular-nums leading-none" style={{ color: "hsl(var(--foreground))" }}>{s.value}</p>
+              )}
+              <p className="text-[11px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>{s.label}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* ── Analytics ─────────────────────────────────────── */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div className="lg:col-span-2 space-y-4">
+          <div className="rounded-2xl overflow-hidden" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+            <div className="px-5 py-4 flex items-center justify-between" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
+              <h3 className="text-[14px] font-bold flex items-center gap-2" style={{ color: "hsl(var(--foreground))" }}>
+                <PieChart className="h-4 w-4" style={{ color: "hsl(var(--muted-foreground))" }} />
+                Таҳлил аз рӯи навъи сессия
+              </h3>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-[12.5px]">
+                <thead>
+                  <tr style={{ borderBottom: "1px solid hsl(var(--border))" }}>
+                    <th className="text-left px-5 py-2.5 font-semibold text-[11px]" style={{ color: "hsl(var(--muted-foreground))" }}>Навъи сессия</th>
+                    <th className="text-right px-5 py-2.5 font-semibold text-[11px]" style={{ color: "hsl(var(--muted-foreground))" }}>Иштирок</th>
+                    <th className="text-right px-5 py-2.5 font-semibold text-[11px]" style={{ color: "hsl(var(--muted-foreground))" }}>Гузашт</th>
+                    <th className="text-right px-5 py-2.5 font-semibold text-[11px]" style={{ color: "hsl(var(--muted-foreground))" }}>Нагузашт</th>
+                    <th className="text-right px-5 py-2.5 font-semibold text-[11px]" style={{ color: "hsl(var(--muted-foreground))" }}>Нишондиҳанда %</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y" style={{ borderColor: "hsl(var(--border))" }}>
+                  {isLoading ? (
+                    Array.from({ length: 4 }).map((_, i) => (
+                      <tr key={i}><td colSpan={5} className="px-5 py-3"><Skeleton className="h-8 w-full" /></td></tr>
+                    ))
+                  ) : bySession.length === 0 ? (
+                    <tr><td colSpan={5} className="py-12 text-center text-[13px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Маълумот мавҷуд нест</td></tr>
+                  ) : (
+                    bySession.map((row) => {
+                      const pal = sessionPal(row.session);
+                      const rateColor = row.passRate >= 70 ? "hsl(160 68% 30%)" : row.passRate >= 40 ? "hsl(38 84% 38%)" : "hsl(346 72% 42%)";
+                      const rateBar = row.passRate >= 70 ? "hsl(160 70% 36%)" : row.passRate >= 40 ? "hsl(38 92% 50%)" : "hsl(346 78% 52%)";
+                      return (
+                        <tr key={row.session}>
+                          <td className="px-5 py-3">
+                            <Badge className="font-semibold rounded-lg text-[10px] border-0" style={{ background: pal.bg, color: pal.color }}>
+                              {row.label}
+                            </Badge>
+                          </td>
+                          <td className="text-right px-5 py-3 font-semibold tabular-nums" style={{ color: "hsl(var(--foreground))" }}>{row.total}</td>
+                          <td className="text-right px-5 py-3 font-semibold tabular-nums" style={{ color: "hsl(160 68% 30%)" }}>{row.passed}</td>
+                          <td className="text-right px-5 py-3 font-semibold tabular-nums" style={{ color: "hsl(346 72% 42%)" }}>{row.total - row.passed}</td>
+                          <td className="text-right px-5 py-3">
+                            <div className="flex items-center justify-end gap-2">
+                              <span className="text-[12px] font-bold tabular-nums" style={{ color: rateColor }}>{row.passRate}%</span>
+                              <div className="w-12 h-1 rounded-full overflow-hidden" style={{ background: "hsl(var(--muted))" }}>
+                                <div className="h-full transition-all duration-700" style={{ width: `${row.passRate}%`, background: rateBar }} />
+                              </div>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div className="p-5 rounded-2xl flex gap-3.5" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+            <div className="h-9 w-9 flex items-center justify-center rounded-xl flex-shrink-0" style={{ background: "hsl(217 91% 60% / 0.12)" }}>
+              <Info className="h-4 w-4" style={{ color: "hsl(217 80% 48%)" }} />
+            </div>
+            <div>
+              <h4 className="text-[13px] font-bold" style={{ color: "hsl(var(--foreground))" }}>Маслиҳат барои содирот</h4>
+              <p className="text-[12px] mt-0.5 leading-relaxed" style={{ color: "hsl(var(--muted-foreground))" }}>
+                Файлҳои CSV-ро дар Microsoft Excel ё Google Sheets барои таҳлили амиқтар кушоед.
+                Барои чопи натиҷаҳо, аввал содирот кунед ва баъд аз барномаи ҷадвалӣ чоп намоед.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="rounded-2xl p-5 space-y-4 h-fit" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+          <h3 className="text-[12px] font-bold uppercase tracking-wide" style={{ color: "hsl(var(--muted-foreground))" }}>Амалҳои фаврӣ</h3>
+
+          <div className="space-y-2">
+            <button
+              type="button"
+              onClick={handleExportResults}
+              className="w-full h-14 rounded-xl transition-colors flex items-center justify-between px-4 group"
+              style={{ background: "hsl(var(--muted)/0.4)", border: "1px solid hsl(var(--border))" }}
+              onMouseEnter={(e) => { e.currentTarget.style.background = "hsl(var(--accent)/0.5)"; }}
+              onMouseLeave={(e) => { e.currentTarget.style.background = "hsl(var(--muted)/0.4)"; }}
+            >
+              <div className="flex items-center gap-3">
+                <div className="h-8 w-8 rounded-lg flex items-center justify-center" style={{ background: "hsl(var(--primary)/0.12)", color: "hsl(var(--primary))" }}>
+                  <ArrowDownToLine className="h-4 w-4" />
+                </div>
+                <div className="text-left">
+                  <p className="text-[12.5px] font-bold" style={{ color: "hsl(var(--foreground))" }}>Протоколи пурра</p>
+                  <p className="text-[10.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>ФОРМАТИ CSV</p>
+                </div>
+              </div>
+              <Download className="h-4 w-4" style={{ color: "hsl(var(--muted-foreground))" }} />
+            </button>
+
+            <button
+              type="button"
+              onClick={handleExportSummary}
+              className="w-full h-14 rounded-xl transition-colors flex items-center justify-between px-4 group"
+              style={{ background: "hsl(var(--muted)/0.4)", border: "1px solid hsl(var(--border))" }}
+              onMouseEnter={(e) => { e.currentTarget.style.background = "hsl(var(--accent)/0.5)"; }}
+              onMouseLeave={(e) => { e.currentTarget.style.background = "hsl(var(--muted)/0.4)"; }}
+            >
+              <div className="flex items-center gap-3">
+                <div className="h-8 w-8 rounded-lg flex items-center justify-center" style={{ background: "hsl(160 70% 36% / 0.12)", color: "hsl(160 68% 30%)" }}>
+                  <Activity className="h-4 w-4" />
+                </div>
+                <div className="text-left">
+                  <p className="text-[12.5px] font-bold" style={{ color: "hsl(var(--foreground))" }}>Ҳисоботи ҷамъбастӣ</p>
+                  <p className="text-[10.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>БАРОИ EXCEL</p>
+                </div>
+              </div>
+              <Download className="h-4 w-4" style={{ color: "hsl(var(--muted-foreground))" }} />
+            </button>
+
+            <div
+              className="w-full h-14 rounded-xl flex items-center justify-between px-4 opacity-50 cursor-not-allowed"
+              style={{ background: "hsl(var(--muted)/0.3)", border: "1px solid hsl(var(--border))" }}
+            >
+              <div className="flex items-center gap-3">
+                <div className="h-8 w-8 rounded-lg flex items-center justify-center" style={{ background: "hsl(var(--muted))" }}>
+                  <FileJson className="h-4 w-4" style={{ color: "hsl(var(--muted-foreground))" }} />
+                </div>
+                <div className="text-left">
+                  <p className="text-[12.5px] font-bold italic" style={{ color: "hsl(var(--foreground))" }}>JSON API Export</p>
+                  <p className="text-[10.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Навсозӣ мешавад</p>
+                </div>
+              </div>
+              <Share2 className="h-4 w-4" style={{ color: "hsl(var(--muted-foreground))" }} />
+            </div>
+          </div>
+
+          <div className="pt-3.5" style={{ borderTop: "1px solid hsl(var(--border))" }}>
+            <div className="flex items-center gap-2 mb-2">
+              <ShieldCheck className="h-4 w-4" style={{ color: "hsl(160 68% 30%)" }} />
+              <span className="text-[11px] font-bold uppercase tracking-wide" style={{ color: "hsl(var(--muted-foreground))" }}>Системаи амният</span>
+            </div>
+            <p className="text-[11px] leading-relaxed" style={{ color: "hsl(var(--muted-foreground))" }}>
+              Ҳамаи маълумоти содиротшаванда танҳо барои истифодаи дохилӣ мебошанд.
+              Аз паҳн кардани онҳо ба шахсони бегона худдорӣ намоед.
+            </p>
+          </div>
+        </div>
+      </div>
+
     </div>
   );
 }

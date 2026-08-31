@@ -1,18 +1,13 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { SmartBadge } from "@/components/smart";
-import { PremiumCard } from "@/components/ui/PremiumCard";
-import { motion } from "framer-motion";
-import { cn } from "@/lib/utils";
 import {
   Users, Search, GraduationCap, Calendar, ShieldCheck, Building2,
-  ChevronRight, Filter, UserCheck, Clock, Layers, ArrowUpRight
+  ChevronRight, UserCheck, Clock, Layers,
 } from "lucide-react";
 import { format } from "date-fns";
 import { initials } from "@/lib/utils";
@@ -82,6 +77,13 @@ export default function ExamProctorsPage() {
     commission: "Комиссия",
   };
 
+  const SESSION_COLORS: Record<string, { bg: string; color: string }> = {
+    regular: { bg: "hsl(258 83% 58% / 0.12)", color: "hsl(258 76% 50%)" },
+    retake1: { bg: "hsl(217 91% 60% / 0.12)", color: "hsl(217 80% 48%)" },
+    retake2: { bg: "hsl(38 92% 50% / 0.12)", color: "hsl(38 84% 38%)" },
+    commission: { bg: "hsl(346 78% 52% / 0.12)", color: "hsl(346 72% 42%)" },
+  };
+
   const filteredTeachers = useMemo(() => {
     const q = search.trim().toLowerCase();
     return teachers.filter((t) => {
@@ -104,199 +106,171 @@ export default function ExamProctorsPage() {
   }, [upcomingExams, examSearch]);
 
   const stats = [
-    { label: "НАЗОРАТЧИЁН", value: teachers.length, icon: Users, color: "blue", sub: "Омодаанд" },
-    { label: "ИМТИҲОНҲОИ НАВ", value: upcomingExams.length, icon: Calendar, color: "violet", sub: "Оянда" },
-    { label: "КАФЕДРАҲО", value: departments.length, icon: Building2, color: "emerald", sub: "Ҳамагӣ" },
-    { label: "ҲОЗИРӢ 100%", value: teachers.filter((t) => t.tp?.is_full_time).length, icon: ShieldCheck, color: "rose", sub: "Штат" },
+    { label: "Назоратчиён", value: teachers.length, icon: Users, color: "hsl(217 80% 48%)", bg: "hsl(217 91% 60% / 0.12)" },
+    { label: "Имтиҳонҳои наздик", value: upcomingExams.length, icon: Calendar, color: "hsl(258 76% 50%)", bg: "hsl(258 83% 58% / 0.12)" },
+    { label: "Кафедраҳо", value: departments.length, icon: Building2, color: "hsl(160 68% 30%)", bg: "hsl(160 70% 36% / 0.12)" },
+    { label: "Дар штат", value: teachers.filter((t) => t.tp?.is_full_time).length, icon: ShieldCheck, color: "hsl(346 72% 42%)", bg: "hsl(346 78% 52% / 0.12)" },
   ];
 
   return (
-    <div className="space-y-10 pb-20 animate-in fade-in duration-700">
+    <div className="space-y-5 w-full">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-8">
-        <div className="space-y-3">
-          <div className="flex items-center gap-3">
-            <div className="h-1 w-10 bg-primary rounded-full" />
-            <span className="text-[10px] font-black text-primary uppercase tracking-[0.4em]">Идораи имтиҳонот</span>
-          </div>
-          <h1 className="text-4xl lg:text-5xl font-black text-slate-900 tracking-tight leading-none">
-            Назоратчиёни имтиҳонот
-          </h1>
-          <p className="text-slate-400 font-bold text-lg">
-            Рӯйхати омӯзгоронe, ки ҳамчун назоратчӣ таъин мешаванд
-          </p>
-        </div>
+      <div>
+        <h1 className="text-[22px] font-bold tracking-tight" style={{ color: "hsl(var(--foreground))" }}>Назоратчиёни имтиҳонот</h1>
+        <p className="text-[13px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>Рӯйхати омӯзгороне, ки ҳамчун назоратчӣ таъин мешаванд</p>
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
-        {stats.map((s, i) => (
-          <motion.div key={s.label} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.1 }}>
-            <PremiumCard className="p-6 h-44 flex flex-col justify-between group hover:shadow-2xl transition-all border-none">
-              <div className="flex justify-between items-start">
-                <div className={cn(
-                  "w-12 h-12 rounded-2xl flex items-center justify-center shadow-lg transition-transform group-hover:scale-110 duration-500",
-                  s.color === "blue" ? "bg-blue-50 text-blue-600 shadow-blue-100" :
-                  s.color === "violet" ? "bg-violet-50 text-violet-600 shadow-violet-100" :
-                  s.color === "emerald" ? "bg-emerald-50 text-emerald-600 shadow-emerald-100" :
-                  "bg-rose-50 text-rose-600 shadow-rose-100"
-                )}>
-                  <s.icon className="h-6 w-6" />
-                </div>
-                <ArrowUpRight className="h-4 w-4 text-slate-200 group-hover:text-slate-400 transition-colors" />
-              </div>
-              <div>
-                <h3 className="text-4xl font-black text-slate-900 leading-none">{s.value}</h3>
-                <div className="mt-2 flex items-center justify-between">
-                  <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{s.label}</span>
-                  <span className="text-[9px] font-bold text-slate-300 uppercase tracking-tighter">{s.sub}</span>
-                </div>
-              </div>
-            </PremiumCard>
-          </motion.div>
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        {stats.map((s) => (
+          <div key={s.label} className="flex items-center gap-3 p-4 rounded-2xl" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+            <div className="h-9 w-9 flex items-center justify-center rounded-xl flex-shrink-0" style={{ background: s.bg }}>
+              <s.icon style={{ width: 16, height: 16, color: s.color }} strokeWidth={2} />
+            </div>
+            <div>
+              <p className="text-[20px] font-bold tabular-nums leading-none" style={{ color: "hsl(var(--foreground))" }}>{s.value}</p>
+              <p className="text-[11px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>{s.label}</p>
+            </div>
+          </div>
         ))}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
         {/* Teachers list */}
-        <div className="lg:col-span-2">
-          <PremiumCard className="p-0 overflow-hidden border-none shadow-2xl">
-            <div className="p-6 border-b bg-white/50 backdrop-blur-sm">
-              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                <div className="flex items-center gap-4">
-                  <div className="w-10 h-10 rounded-xl bg-primary text-white flex items-center justify-center shadow-lg shadow-primary/20">
-                    <UserCheck className="h-5 w-5" />
-                  </div>
-                  <h3 className="text-xl font-black tracking-tight">Рӯйхати назоратчиён</h3>
-                </div>
-                <Badge className="bg-primary text-white rounded-lg font-black px-3 py-1">
-                  {filteredTeachers.length} нафар
-                </Badge>
-              </div>
-              <div className="flex flex-col sm:flex-row gap-3 mt-4">
-                <div className="relative flex-1">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                  <Input
-                    className="pl-9 h-10 rounded-xl border-slate-200"
-                    placeholder="Ҷустуҷӯ бо ном ё вазифа..."
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                  />
-                </div>
-                <Select value={deptFilter} onValueChange={setDeptFilter}>
-                  <SelectTrigger className="w-full sm:w-[220px] h-10 rounded-xl border-slate-200">
-                    <Filter className="h-4 w-4 mr-2 text-slate-400" />
-                    <SelectValue placeholder="Кафедра" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">Ҳамаи кафедраҳо</SelectItem>
-                    {(departments as any[]).map((d) => (
-                      <SelectItem key={d.id} value={d.id}>{d.name_tg}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+        <div className="lg:col-span-2 rounded-2xl overflow-hidden" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+          <div className="px-5 py-4" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+              <h3 className="text-[14px] font-bold flex items-center gap-2" style={{ color: "hsl(var(--foreground))" }}>
+                <UserCheck className="h-4 w-4" style={{ color: "hsl(var(--muted-foreground))" }} />
+                Рӯйхати назоратчиён
+                <span className="text-[10.5px] font-semibold px-2 py-0.5 rounded-lg" style={{ background: "hsl(var(--muted))", color: "hsl(var(--muted-foreground))" }}>{filteredTeachers.length}</span>
+              </h3>
             </div>
-            <div className="divide-y divide-slate-100 max-h-[520px] overflow-y-auto">
-              {loadingTeachers ? (
-                Array.from({ length: 6 }).map((_, i) => (
-                  <div key={i} className="flex items-center gap-4 p-5">
-                    <div className="w-10 h-10 rounded-xl bg-slate-100 animate-pulse" />
-                    <div className="flex-1 space-y-2">
-                      <div className="h-4 bg-slate-100 rounded animate-pulse w-2/3" />
-                      <div className="h-3 bg-slate-100 rounded animate-pulse w-1/3" />
-                    </div>
-                  </div>
-                ))
-              ) : filteredTeachers.length === 0 ? (
-                <div className="p-16 text-center">
-                  <Users className="h-12 w-12 text-slate-200 mx-auto mb-4" />
-                  <p className="text-slate-400 font-bold">Назоратчӣ ёфт нашуд</p>
-                </div>
-              ) : (
-                filteredTeachers.map((t) => (
-                  <div
-                    key={t.user_id}
-                    className="flex items-center justify-between p-5 hover:bg-slate-50 transition-colors group"
-                  >
-                    <div className="flex items-center gap-4">
-                      <Avatar className="h-10 w-10 border-2 border-white shadow-sm">
-                        <AvatarFallback className="bg-primary/10 text-primary font-black text-xs">
-                          {initials(t.profile?.first_name, t.profile?.last_name)}
-                        </AvatarFallback>
-                      </Avatar>
-                      <div>
-                        <p className="font-bold text-slate-900 text-sm">
-                          {t.profile?.last_name} {t.profile?.first_name}
-                        </p>
-                        <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-                          {t.tp?.position ?? "Омӯзгор"}
-                          {t.tp?.academic_degree ? ` · ${t.tp.academic_degree}` : ""}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <SmartBadge
-                        variant={t.tp?.is_full_time ? "success" : "neutral"}
-                        className="text-[10px]"
-                      >
-                        {t.tp?.is_full_time ? "Штат" : "Ширкатӣ"}
-                      </SmartBadge>
-                      <ChevronRight className="h-4 w-4 text-slate-200 group-hover:text-primary transition-colors" />
-                    </div>
-                  </div>
-                ))
-              )}
+            <div className="flex flex-col sm:flex-row gap-2 mt-3">
+              <div className="relative flex-1">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5" style={{ color: "hsl(var(--muted-foreground))" }} />
+                <Input
+                  className="pl-9 h-9 rounded-xl text-[13px]"
+                  placeholder="Ҷустуҷӯ бо ном ё вазифа..."
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+              </div>
+              <Select value={deptFilter} onValueChange={setDeptFilter}>
+                <SelectTrigger className="w-full sm:w-[220px] h-9 rounded-xl text-[13px]">
+                  <SelectValue placeholder="Кафедра" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Ҳамаи кафедраҳо</SelectItem>
+                  {(departments as any[]).map((d) => (
+                    <SelectItem key={d.id} value={d.id}>{d.name_tg}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
-          </PremiumCard>
+          </div>
+          <div className="divide-y max-h-[520px] overflow-y-auto" style={{ borderColor: "hsl(var(--border))" }}>
+            {loadingTeachers ? (
+              Array.from({ length: 6 }).map((_, i) => (
+                <div key={i} className="flex items-center gap-3.5 px-5 py-3.5">
+                  <div className="w-9 h-9 rounded-full animate-pulse" style={{ background: "hsl(var(--muted))" }} />
+                  <div className="flex-1 space-y-2">
+                    <div className="h-3.5 rounded animate-pulse w-2/3" style={{ background: "hsl(var(--muted))" }} />
+                    <div className="h-3 rounded animate-pulse w-1/3" style={{ background: "hsl(var(--muted))" }} />
+                  </div>
+                </div>
+              ))
+            ) : filteredTeachers.length === 0 ? (
+              <div className="py-16 flex flex-col items-center gap-3">
+                <Users className="h-8 w-8" style={{ color: "hsl(var(--muted-foreground))" }} />
+                <p className="text-[13px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Назоратчӣ ёфт нашуд</p>
+              </div>
+            ) : (
+              filteredTeachers.map((t) => (
+                <div
+                  key={t.user_id}
+                  className="group flex items-center justify-between gap-3.5 px-5 py-3.5 transition-colors"
+                  onMouseEnter={(e) => { e.currentTarget.style.background = "hsl(var(--accent)/0.4)"; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
+                >
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <Avatar className="h-9 w-9 flex-shrink-0">
+                      <AvatarFallback className="text-[11px] font-bold" style={{ background: "hsl(217 91% 60% / 0.12)", color: "hsl(217 80% 48%)" }}>
+                        {initials(t.profile?.first_name, t.profile?.last_name)}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div className="min-w-0">
+                      <p className="text-[13px] font-semibold truncate" style={{ color: "hsl(var(--foreground))" }}>
+                        {t.profile?.last_name} {t.profile?.first_name}
+                      </p>
+                      <p className="text-[11px] font-medium truncate" style={{ color: "hsl(var(--muted-foreground))" }}>
+                        {t.tp?.position ?? "Омӯзгор"}
+                        {t.tp?.academic_degree ? ` · ${t.tp.academic_degree}` : ""}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3 flex-shrink-0">
+                    <Badge
+                      className="font-semibold rounded-lg text-[10px] border-0"
+                      style={t.tp?.is_full_time
+                        ? { background: "hsl(160 70% 36% / 0.12)", color: "hsl(160 68% 30%)" }
+                        : { background: "hsl(var(--muted))", color: "hsl(var(--muted-foreground))" }}
+                    >
+                      {t.tp?.is_full_time ? "Штат" : "Ширкатӣ"}
+                    </Badge>
+                    <ChevronRight className="h-4 w-4 opacity-0 group-hover:opacity-100 transition-opacity" style={{ color: "hsl(var(--primary))" }} />
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
         </div>
 
         {/* Upcoming exams needing proctors */}
-        <div>
-          <PremiumCard className="p-0 overflow-hidden border-none shadow-2xl">
-            <div className="p-6 border-b bg-white/50 backdrop-blur-sm">
-              <div className="flex items-center gap-4 mb-4">
-                <div className="w-10 h-10 rounded-xl bg-violet-500 text-white flex items-center justify-center shadow-lg shadow-violet-500/20">
-                  <Layers className="h-5 w-5" />
-                </div>
-                <h3 className="text-xl font-black tracking-tight">Имтиҳонҳои наздик</h3>
-              </div>
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                <Input
-                  className="pl-9 h-10 rounded-xl border-slate-200"
-                  placeholder="Ҷустуҷӯи имтиҳон..."
-                  value={examSearch}
-                  onChange={(e) => setExamSearch(e.target.value)}
-                />
-              </div>
+        <div className="rounded-2xl overflow-hidden" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+          <div className="px-5 py-4" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
+            <h3 className="text-[14px] font-bold flex items-center gap-2" style={{ color: "hsl(var(--foreground))" }}>
+              <Layers className="h-4 w-4" style={{ color: "hsl(var(--muted-foreground))" }} />
+              Имтиҳонҳои наздик
+            </h3>
+            <div className="relative mt-3">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5" style={{ color: "hsl(var(--muted-foreground))" }} />
+              <Input
+                className="pl-9 h-9 rounded-xl text-[13px]"
+                placeholder="Ҷустуҷӯи имтиҳон..."
+                value={examSearch}
+                onChange={(e) => setExamSearch(e.target.value)}
+              />
             </div>
-            <div className="divide-y divide-slate-100 max-h-[480px] overflow-y-auto">
-              {loadingExams ? (
-                Array.from({ length: 4 }).map((_, i) => (
-                  <div key={i} className="p-4 space-y-2">
-                    <div className="h-4 bg-slate-100 rounded animate-pulse w-3/4" />
-                    <div className="h-3 bg-slate-100 rounded animate-pulse w-1/2" />
-                  </div>
-                ))
-              ) : filteredExams.length === 0 ? (
-                <div className="p-12 text-center">
-                  <Calendar className="h-10 w-10 text-slate-200 mx-auto mb-3" />
-                  <p className="text-slate-400 font-bold text-sm">Имтиҳон нест</p>
+          </div>
+          <div className="divide-y max-h-[480px] overflow-y-auto" style={{ borderColor: "hsl(var(--border))" }}>
+            {loadingExams ? (
+              Array.from({ length: 4 }).map((_, i) => (
+                <div key={i} className="p-4 space-y-2">
+                  <div className="h-3.5 rounded animate-pulse w-3/4" style={{ background: "hsl(var(--muted))" }} />
+                  <div className="h-3 rounded animate-pulse w-1/2" style={{ background: "hsl(var(--muted))" }} />
                 </div>
-              ) : (
-                (filteredExams as any[]).map((exam) => (
-                  <div key={exam.id} className="p-4 hover:bg-slate-50 transition-colors">
+              ))
+            ) : filteredExams.length === 0 ? (
+              <div className="py-14 flex flex-col items-center gap-3">
+                <Calendar className="h-8 w-8" style={{ color: "hsl(var(--muted-foreground))" }} />
+                <p className="text-[13px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Имтиҳон нест</p>
+              </div>
+            ) : (
+              (filteredExams as any[]).map((exam) => {
+                const sc = SESSION_COLORS[exam.session] ?? SESSION_COLORS.regular;
+                return (
+                  <div key={exam.id} className="p-4 transition-colors"
+                    onMouseEnter={(e) => { e.currentTarget.style.background = "hsl(var(--accent)/0.4)"; }}
+                    onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
+                  >
                     <div className="flex items-start justify-between gap-2 mb-2">
-                      <p className="font-bold text-slate-900 text-sm leading-tight">{exam.subject?.name_tg ?? exam.title}</p>
-                      <SmartBadge
-                        variant={exam.session === "regular" ? "violet" : exam.session === "retake1" ? "info" : "warn"}
-                        className="text-[10px]"
-                      >
+                      <p className="text-[13px] font-semibold leading-tight" style={{ color: "hsl(var(--foreground))" }}>{exam.subject?.name_tg ?? exam.title}</p>
+                      <Badge className="font-semibold rounded-lg text-[10px] border-0 flex-shrink-0" style={{ background: sc.bg, color: sc.color }}>
                         {SESSION_LABELS[exam.session] ?? exam.session}
-                      </SmartBadge>
+                      </Badge>
                     </div>
-                    <div className="flex items-center gap-4 text-[11px] font-bold text-slate-400 uppercase">
+                    <div className="flex items-center gap-3 text-[11px] font-medium" style={{ color: "hsl(var(--muted-foreground))" }}>
                       <span className="flex items-center gap-1">
                         <GraduationCap className="h-3 w-3" />
                         {exam.group?.name ?? "—"}
@@ -306,18 +280,18 @@ export default function ExamProctorsPage() {
                         {exam.start_time?.slice(0, 5)} – {exam.end_time?.slice(0, 5)}
                       </span>
                     </div>
-                    <div className="mt-1 flex items-center gap-1 text-[11px] font-black text-primary">
+                    <div className="mt-1.5 flex items-center gap-1 text-[11px] font-semibold" style={{ color: "hsl(var(--primary))" }}>
                       <Calendar className="h-3 w-3" />
                       {format(new Date(exam.exam_date), "dd.MM.yyyy")}
                       {exam.location && (
-                        <span className="text-slate-400 font-bold ml-2">· {exam.location}</span>
+                        <span className="font-medium ml-1" style={{ color: "hsl(var(--muted-foreground))" }}>· {exam.location}</span>
                       )}
                     </div>
                   </div>
-                ))
-              )}
-            </div>
-          </PremiumCard>
+                );
+              })
+            )}
+          </div>
         </div>
       </div>
     </div>

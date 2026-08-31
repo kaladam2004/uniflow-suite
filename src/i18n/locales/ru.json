@@ -897,7 +897,11 @@
     "navExports": "Отчётность",
     "navExportsDesc": "Экспорт результатов и статистики",
     "navSchedule": "Общее расписание",
-    "navScheduleDesc": "План экзаменов факультета"
+    "navScheduleDesc": "План экзаменов факультета",
+    "heroCta": "Просмотр сессий",
+    "nbAlertTitle": "Студенты без допуска",
+    "nbAlertCta": "К проверке допуска",
+    "noNbStudents": "Все студенты имеют допуск"
   },
   "academicCouncil": {
     "portal": "Стратегический надзор",

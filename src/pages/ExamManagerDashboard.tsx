@@ -1,19 +1,18 @@
+import { useQuery } from "@tanstack/react-query";
+import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
-import { useQuery } from "@tanstack/react-query";
-import { Link, useNavigate } from "react-router-dom";
 import {
-  TestTube, Users, FileText, AlertCircle, CheckCircle,
-  BarChart3, Calendar, Award, ChevronRight, RotateCcw,
-  ClipboardCheck, Download, Sparkles, Clock, ArrowUpRight,
-  TrendingUp, Search, Filter, ShieldCheck, BookOpen
+  TestTube, Calendar, CheckCircle, AlertCircle, ClipboardCheck, FileText,
+  RotateCcw, Download, BarChart3, Activity, ArrowUpRight, BookOpen,
+  TrendingUp, AlertTriangle, ChevronRight,
 } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
-import { Skeleton } from "@/components/ui/skeleton";
 import { SmartBadge } from "@/components/smart";
 import { Button } from "@/components/ui/button";
-import { useTranslation } from "react-i18next";
+import { AIInsightCard, type QuickInsight } from "@/components/profile360/AIInsightCard";
 
 export default function ExamManagerDashboard() {
   const { profile } = useAuth();
@@ -59,11 +58,11 @@ export default function ExamManagerDashboard() {
     },
   });
 
-  const statCards = [
-    { label: t('examManager.statTotal'), value: stats?.totalExams ?? 0, icon: TestTube, tone: "blue", desc: t('examManager.statTotalDesc') },
-    { label: t('examManager.statUpcoming'), value: stats?.upcomingExams?.length ?? 0, icon: Calendar, tone: "amber", desc: t('examManager.statUpcomingDesc') },
-    { label: t('examManager.statRecorded'), value: stats?.totalResults ?? 0, icon: CheckCircle, tone: "green", desc: t('examManager.statRecordedDesc') },
-    { label: t('examManager.statNb'), value: stats?.nbStudents ?? 0, icon: AlertCircle, tone: "rose", desc: t('examManager.statNbDesc') },
+  const mainStats = [
+    { label: t('examManager.statTotal'), value: stats?.totalExams ?? 0, icon: TestTube, color: "hsl(217 80% 48%)", bg: "hsl(217 91% 60% / 0.12)" },
+    { label: t('examManager.statUpcoming'), value: stats?.upcomingExams?.length ?? 0, icon: Calendar, color: "hsl(38 84% 38%)", bg: "hsl(38 92% 50% / 0.12)" },
+    { label: t('examManager.statRecorded'), value: stats?.totalResults ?? 0, icon: CheckCircle, color: "hsl(160 68% 30%)", bg: "hsl(160 70% 36% / 0.12)" },
+    { label: t('examManager.statNb'), value: stats?.nbStudents ?? 0, icon: AlertCircle, color: "hsl(346 74% 48%)", bg: "hsl(346 74% 58% / 0.12)" },
   ];
 
   const SESSION_LABEL: Record<string, string> = {
@@ -73,201 +72,232 @@ export default function ExamManagerDashboard() {
     commission: t('examManager.sessionCommission'),
   };
 
-  const navCards = [
-    { title: t('examManager.navSessions'), desc: t('examManager.navSessionsDesc'), path: "/exam-manager/sessions", icon: TestTube, tone: "blue" },
-    { title: t('examManager.navEligibility'), desc: t('examManager.navEligibilityDesc'), path: "/exam-manager/eligibility", icon: ClipboardCheck, tone: "green" },
-    { title: t('examManager.navOralEntry'), desc: t('examManager.navOralEntryDesc'), path: "/exam-manager/oral-entry", icon: FileText, tone: "violet" },
-    { title: t('examManager.navRetakes'), desc: t('examManager.navRetakesDesc'), path: "/exam-manager/retakes", icon: RotateCcw, tone: "amber" },
-    { title: t('examManager.navExports'), desc: t('examManager.navExportsDesc'), path: "/exam-manager/exports", icon: Download, tone: "indigo" },
-    { title: t('examManager.navSchedule'), desc: t('examManager.navScheduleDesc'), path: "/exam-manager/schedule", icon: BarChart3, tone: "slate" },
+  const quickLinks = [
+    { title: t('examManager.navSessions'), desc: t('examManager.navSessionsDesc'), path: "/exam-manager/sessions", icon: TestTube },
+    { title: t('examManager.navEligibility'), desc: t('examManager.navEligibilityDesc'), path: "/exam-manager/eligibility", icon: ClipboardCheck },
+    { title: t('examManager.navOralEntry'), desc: t('examManager.navOralEntryDesc'), path: "/exam-manager/oral-entry", icon: FileText },
+    { title: t('examManager.navRetakes'), desc: t('examManager.navRetakesDesc'), path: "/exam-manager/retakes", icon: RotateCcw },
+    { title: t('examManager.navExports'), desc: t('examManager.navExportsDesc'), path: "/exam-manager/exports", icon: Download },
+    { title: t('examManager.navSchedule'), desc: t('examManager.navScheduleDesc'), path: "/exam-manager/schedule", icon: BarChart3 },
   ];
 
+  const recentFailedCount = (stats?.recentResults ?? []).filter((r: any) => r.passed === false).length;
+
+  const quickInsights: QuickInsight[] = [];
+  if (stats) {
+    if (stats.upcomingExams.length > 0) {
+      quickInsights.push({ text: `${stats.upcomingExams.length} имтиҳон дар наздиктарин рӯзҳо баргузор мешавад`, tone: stats.upcomingExams.length > 3 ? "warning" : "neutral" });
+    }
+    if (stats.nbStudents > 0) {
+      quickInsights.push({ text: `${stats.nbStudents} донишҷӯ бе иҷозат ба имтиҳон (НБ) мондаанд`, tone: stats.nbStudents > 5 ? "critical" : "warning" });
+    }
+    if (stats.recentResults.length > 0 && recentFailedCount > 0) {
+      quickInsights.push({ text: `${recentFailedCount} аз ${stats.recentResults.length} натиҷаи охирин "Нагузашт" аст`, tone: recentFailedCount >= stats.recentResults.length / 2 ? "critical" : "warning" });
+    }
+  }
+  const aiPrompt = stats
+    ? `Ту ёрдамчии идоракунии имтиҳонот ҳастӣ. Дар асоси ин рақамҳо дар 2 ҷумлаи кӯтоҳи тоҷикӣ як маслиҳати амалӣ пешниҳод кун: ${stats.totalExams} имтиҳони умумӣ, ${stats.upcomingExams.length} имтиҳони наздикшаванда, ${stats.totalResults} натиҷаи сабтшуда, ${stats.nbStudents} донишҷӯи НБ. Танҳо матн, бе рӯйхат.`
+    : null;
+
   return (
-    <div className="premium-page animate-in fade-in slide-in-from-bottom-4 duration-700">
-      <div className="premium-page-narrow space-y-10">
-
-        {/* ── Welcome Header ─────────────────────────────────── */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
-           <div className="space-y-2">
-              <div className="premium-eyebrow">
-                 <ShieldCheck className="h-3 w-3 mr-1 text-primary" />
-                 {t('examManager.portal')}
-              </div>
-              <h1 className="premium-h1">{profile?.first_name ? t('examManager.welcome', { name: profile.first_name }) : t('dashboard.welcome')}</h1>
-              <p className="premium-subtitle">{t('examManager.subtitle')}</p>
-           </div>
-
-           <div className="flex items-center gap-2 p-1.5 bg-white/40 backdrop-blur-md rounded-2xl border border-white/40 shadow-sm shrink-0">
-              <div className="flex items-center gap-2 px-4 py-2 bg-white/60 rounded-xl text-xs font-black text-slate-600">
-                 <Clock className="h-3.5 w-3.5 text-primary" />
-                 {t('examManager.currentSession')}
-              </div>
-           </div>
+    <div className="space-y-5 w-full pb-6">
+      {/* ── Aurora Hero ── */}
+      <div className="relative overflow-hidden rounded-3xl p-7 text-white"
+        style={{ background: "linear-gradient(135deg, #0f172a 0%, #1e1b4b 40%, #1e0a3c 70%, #0f172a 100%)" }}>
+        <div className="absolute top-0 left-1/4 w-96 h-96 rounded-full opacity-20 blur-3xl pointer-events-none"
+          style={{ background: "radial-gradient(circle, #6366f1, transparent)" }} />
+        <div className="absolute bottom-0 right-1/4 w-64 h-64 rounded-full opacity-15 blur-3xl pointer-events-none"
+          style={{ background: "radial-gradient(circle, #8b5cf6, transparent)" }} />
+        <div className="relative z-10 flex flex-col xl:flex-row justify-between items-start xl:items-end gap-8">
+          <div className="space-y-4">
+            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-indigo-500/30 bg-indigo-500/10">
+              <Activity className="h-3.5 w-3.5 text-emerald-400 animate-pulse" />
+              <span className="text-[11px] font-black text-indigo-300 uppercase tracking-[0.25em]">{t('examManager.portal')}</span>
+            </div>
+            <h1 className="text-3xl xl:text-4xl font-black tracking-tight leading-none">
+              {profile?.first_name ? t('examManager.welcome', { name: profile.first_name }) : t('dashboard.welcome')}
+            </h1>
+            <p className="text-slate-400 text-sm">{t('examManager.subtitle')}</p>
+            <div className="flex flex-wrap gap-3 pt-1">
+              {mainStats.map((s, i) => (
+                <div key={s.label} className="flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-white/5 border border-white/10">
+                  <div className="w-2 h-2 rounded-full animate-pulse" style={{ backgroundColor: ["#818cf8", "#fbbf24", "#34d399", "#f87171"][i] }} />
+                  <div>
+                    <div className="text-[9px] font-black uppercase tracking-widest text-white/40">{s.label}</div>
+                    <span className="text-lg font-black leading-none" style={{ color: ["#818cf8", "#fbbf24", "#34d399", "#f87171"][i] }}>{isLoading ? "—" : s.value}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+          <button onClick={() => navigate("/exam-manager/sessions")}
+            className="h-12 px-8 rounded-2xl font-black gap-2 flex items-center justify-center text-sm flex-shrink-0"
+            style={{ background: "linear-gradient(135deg, #6366f1, #8b5cf6)" }}>
+            <TestTube className="h-4 w-4" />{t('examManager.heroCta')}
+          </button>
         </div>
+      </div>
 
-        {/* ── Stats Grid ─────────────────────────────────────── */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-           {statCards.map((stat) => (
-              <div key={stat.label} className="premium-card p-6 group hover:border-primary/20 hover:shadow-2xl transition-all hover:-translate-y-1 relative overflow-hidden">
-                 <div className="absolute top-0 right-0 p-4 opacity-5 group-hover:opacity-10 transition-opacity">
-                    <stat.icon className="h-16 w-16 text-primary" />
-                 </div>
+      {/* ── Stats ── */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        {mainStats.map((s) => (
+          <div key={s.label} className="flex items-center gap-3 p-4 rounded-2xl" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+            <div className="h-9 w-9 flex items-center justify-center rounded-xl flex-shrink-0" style={{ background: s.bg }}>
+              <s.icon style={{ width: 16, height: 16, color: s.color }} strokeWidth={2} />
+            </div>
+            <div>
+              <p className="text-[20px] font-bold tabular-nums leading-none" style={{ color: "hsl(var(--foreground))" }}>{isLoading ? "—" : s.value}</p>
+              <p className="text-[11px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>{s.label}</p>
+            </div>
+          </div>
+        ))}
+      </div>
 
-                 <div className={cn(
-                    "w-12 h-12 rounded-2xl flex items-center justify-center mb-5 shadow-lg",
-                    stat.tone === "blue" ? "bg-blue-500 text-white shadow-blue-500/20" :
-                    stat.tone === "green" ? "bg-emerald-500 text-white shadow-emerald-500/20" :
-                    stat.tone === "amber" ? "bg-amber-500 text-white shadow-amber-500/20" :
-                    "bg-rose-500 text-white shadow-rose-500/20"
-                 )}>
-                    <stat.icon className="h-6 w-6" />
-                 </div>
+      {quickInsights.length > 0 && (
+        <AIInsightCard prompt={aiPrompt} insights={quickInsights} gradientFrom="#4338ca" gradientTo="#7c3aed" />
+      )}
 
-                 <div className="space-y-1">
-                    <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">{stat.label}</p>
-                    <div className="flex items-baseline gap-2">
-                       <h3 className="text-3xl font-black tracking-tight">{isLoading ? <Skeleton className="h-8 w-16" /> : stat.value}</h3>
-                       <ArrowUpRight className="h-4 w-4 text-emerald-500 opacity-0 group-hover:opacity-100 transition-all" />
-                    </div>
-                    <p className="text-[11px] font-medium text-slate-400">{stat.desc}</p>
-                 </div>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div className="lg:col-span-2 space-y-5">
+          {/* Upcoming exams */}
+          <div className="rounded-2xl overflow-hidden" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+            <div className="px-5 py-4 flex items-center justify-between" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
+              <div className="flex items-center gap-3">
+                <div className="h-9 w-9 rounded-xl flex items-center justify-center" style={{ background: "hsl(258 83% 58% / 0.12)" }}>
+                  <Calendar className="h-4.5 w-4.5" style={{ color: "hsl(258 76% 50%)" }} />
+                </div>
+                <h3 className="text-[14px] font-bold" style={{ color: "hsl(var(--foreground))" }}>{t('examManager.upcomingExams')}</h3>
               </div>
-           ))}
-        </div>
-
-        {/* ── Main Layout Grid ───────────────────────────────── */}
-        <div className="grid lg:grid-cols-3 gap-8">
-
-           {/* Upcoming Exams Section */}
-           <div className="lg:col-span-2 space-y-6">
-              <div className="flex items-center justify-between px-2">
-                 <h3 className="font-black text-sm uppercase tracking-widest text-slate-700 flex items-center gap-2">
-                    <Calendar className="h-4 w-4 text-primary" />
-                    {t('examManager.upcomingExams')}
-                 </h3>
-                 <Button variant="ghost" size="sm" onClick={() => navigate("/exam-manager/sessions")} className="text-[10px] font-black uppercase tracking-tighter text-primary">
-                    {t('examManager.viewAll')} <ChevronRight className="h-3 w-3 ml-1" />
-                 </Button>
-              </div>
-
-              <div className="premium-card overflow-hidden">
-                 {isLoading ? (
-                    <div className="p-6 space-y-4">
-                       {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-16 w-full rounded-2xl" />)}
+              <Button variant="ghost" className="text-[12px] font-semibold h-8" style={{ color: "hsl(258 76% 50%)" }} onClick={() => navigate("/exam-manager/sessions")}>
+                {t('examManager.viewAll')} <ChevronRight className="h-3.5 w-3.5 ml-1" />
+              </Button>
+            </div>
+            <div className="p-2">
+              {isLoading ? (
+                <div className="p-3 space-y-2">
+                  {Array.from({ length: 3 }).map((_, i) => <div key={i} className="h-14 rounded-xl animate-pulse" style={{ background: "hsl(var(--muted))" }} />)}
+                </div>
+              ) : stats?.upcomingExams?.length === 0 ? (
+                <p className="text-center py-10 text-[13px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>{t('examManager.noUpcomingExams')}</p>
+              ) : (
+                <div className="space-y-1">
+                  {stats?.upcomingExams.map((e: any) => (
+                    <div key={e.id} className="flex items-center justify-between p-3 rounded-xl transition-colors hover:bg-[hsl(var(--accent)/0.4)]">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="h-9 w-9 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: "hsl(var(--muted))" }}>
+                          <BookOpen className="h-4 w-4" style={{ color: "hsl(var(--muted-foreground))" }} />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-[13px] font-semibold truncate" style={{ color: "hsl(var(--foreground))" }}>{e.title || (e.subject as any)?.name_tg || "—"}</p>
+                          <p className="text-[11px]" style={{ color: "hsl(var(--muted-foreground))" }}>{(e.group as any)?.name ?? "—"}</p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-3 flex-shrink-0">
+                        <SmartBadge variant={e.session === 'regular' ? 'info' : 'warn'} className="text-[9px] uppercase">
+                          {SESSION_LABEL[e.session] ?? e.session}
+                        </SmartBadge>
+                        <div className="text-right">
+                          <p className="text-[12px] font-bold tabular-nums" style={{ color: "hsl(var(--foreground))" }}>
+                            {e.exam_date ? format(new Date(e.exam_date), "dd.MM.yyyy") : "—"}
+                          </p>
+                          <p className="text-[9px] font-semibold uppercase tracking-wide" style={{ color: "hsl(var(--muted-foreground))" }}>{t('examManager.examDate')}</p>
+                        </div>
+                      </div>
                     </div>
-                 ) : stats?.upcomingExams?.length === 0 ? (
-                    <div className="py-20 text-center">
-                       <p className="text-sm text-muted-foreground italic">{t('examManager.noUpcomingExams')}</p>
-                    </div>
-                 ) : (
-                    <div className="divide-y divide-slate-50">
-                       {stats?.upcomingExams.map((e: any) => (
-                          <div key={e.id} className="p-6 flex items-center justify-between hover:bg-slate-50/50 transition-colors group">
-                             <div className="flex items-center gap-4 min-w-0">
-                                <div className="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center text-slate-400 group-hover:bg-primary/10 group-hover:text-primary transition-colors">
-                                   <BookOpen className="h-5 w-5" />
-                                </div>
-                                <div className="min-w-0">
-                                   <p className="font-bold text-sm text-slate-800 truncate">{e.title || (e.subject as any)?.name_tg || "—"}</p>
-                                   <p className="text-[11px] font-medium text-slate-400">{(e.group as any)?.name ?? "—"}</p>
-                                </div>
-                             </div>
-                             <div className="flex items-center gap-4">
-                                <SmartBadge variant={e.session === 'regular' ? 'info' : 'warn'} className="text-[9px] uppercase">
-                                   {SESSION_LABEL[e.session] ?? e.session}
-                                </SmartBadge>
-                                <div className="text-right">
-                                   <p className="text-xs font-black text-slate-700 tabular-nums">
-                                      {e.exam_date ? format(new Date(e.exam_date), "dd.MM.yyyy") : "—"}
-                                   </p>
-                                   <p className="text-[9px] font-black uppercase tracking-tighter text-slate-400">{t('examManager.examDate')}</p>
-                                </div>
-                             </div>
-                          </div>
-                       ))}
-                    </div>
-                 )}
-              </div>
-
-              {/* Recent Activity */}
-              {!!stats?.recentResults?.length && (
-                 <div className="space-y-6 pt-4">
-                    <h3 className="font-black text-sm uppercase tracking-widest text-slate-700 flex items-center gap-2 px-2">
-                       <TrendingUp className="h-4 w-4 text-primary" />
-                       {t('examManager.recentResults')}
-                    </h3>
-                    <div className="premium-card p-2">
-                       <div className="space-y-1">
-                          {stats.recentResults.map((r: any) => {
-                             const p = (r.student as any)?.profile as any;
-                             return (
-                                <div key={r.id} className="flex items-center justify-between p-4 rounded-2xl hover:bg-slate-50 transition-colors group">
-                                   <div className="flex items-center gap-3">
-                                      <div className={cn(
-                                         "w-8 h-8 rounded-full flex items-center justify-center text-white font-black text-[10px]",
-                                         r.passed ? "bg-emerald-500" : "bg-rose-500"
-                                      )}>
-                                         {r.score}
-                                      </div>
-                                      <div>
-                                         <p className="text-xs font-bold text-slate-800">{p?.last_name} {p?.first_name}</p>
-                                         <p className="text-[10px] text-muted-foreground">{(r.exam as any)?.title ?? "—"}</p>
-                                      </div>
-                                   </div>
-                                   <div className="flex items-center gap-3">
-                                      <SmartBadge variant={r.passed ? "success" : "rose"} className="text-[8px] uppercase px-2">
-                                         {r.passed ? t('examManager.passed') : t('examManager.failed')}
-                                      </SmartBadge>
-                                      <span className="text-[10px] font-medium text-slate-400 tabular-nums">
-                                         {format(new Date(r.created_at), "HH:mm")}
-                                      </span>
-                                   </div>
-                                </div>
-                             );
-                          })}
-                       </div>
-                    </div>
-                 </div>
+                  ))}
+                </div>
               )}
-           </div>
+            </div>
+          </div>
 
-           {/* Quick Actions Sidebar */}
-           <div className="space-y-6">
-              <h3 className="font-black text-sm uppercase tracking-widest text-slate-700 flex items-center gap-2 px-2">
-                 <Sparkles className="h-4 w-4 text-primary" />
-                 {t('examManager.quickAccess')}
-              </h3>
-
-              <div className="grid grid-cols-1 gap-4">
-                 {navCards.map((nav) => (
-                    <button
-                       key={nav.path}
-                       onClick={() => navigate(nav.path)}
-                       className="premium-card p-5 text-left group hover:border-primary/40 hover:shadow-xl transition-all active:scale-[0.98] flex items-center gap-4"
-                    >
-                       <div className={cn(
-                          "w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 transition-transform group-hover:scale-110",
-                          nav.tone === "blue" ? "bg-blue-50 text-blue-600" :
-                          nav.tone === "green" ? "bg-emerald-50 text-emerald-600" :
-                          nav.tone === "violet" ? "bg-violet-50 text-violet-600" :
-                          nav.tone === "amber" ? "bg-amber-50 text-amber-600" :
-                          nav.tone === "indigo" ? "bg-indigo-50 text-indigo-600" :
-                          "bg-slate-50 text-slate-600"
-                       )}>
-                          <nav.icon className="h-6 w-6" />
-                       </div>
-                       <div className="flex-1 min-w-0">
-                          <h4 className="font-bold text-sm group-hover:text-primary transition-colors">{nav.title}</h4>
-                          <p className="text-[10px] text-muted-foreground font-medium leading-tight">{nav.desc}</p>
-                       </div>
-                       <ChevronRight className="h-4 w-4 text-slate-300 group-hover:text-primary group-hover:translate-x-1 transition-all" />
-                    </button>
-                 ))}
+          {/* Recent results */}
+          {!!stats?.recentResults?.length && (
+            <div className="rounded-2xl overflow-hidden" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+              <div className="px-5 py-4 flex items-center gap-3" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
+                <div className="h-9 w-9 rounded-xl flex items-center justify-center" style={{ background: "hsl(160 70% 36% / 0.12)" }}>
+                  <TrendingUp className="h-4.5 w-4.5" style={{ color: "hsl(160 68% 30%)" }} />
+                </div>
+                <h3 className="text-[14px] font-bold" style={{ color: "hsl(var(--foreground))" }}>{t('examManager.recentResults')}</h3>
               </div>
-           </div>
-
+              <div className="p-2">
+                <div className="space-y-1">
+                  {stats.recentResults.map((r: any) => {
+                    const p = (r.student as any)?.profile as any;
+                    return (
+                      <div key={r.id} className="flex items-center justify-between p-3 rounded-xl transition-colors hover:bg-[hsl(var(--accent)/0.4)]">
+                        <div className="flex items-center gap-3">
+                          <div className={cn("w-8 h-8 rounded-full flex items-center justify-center text-white font-bold text-[10px] flex-shrink-0")}
+                            style={{ background: r.passed ? "hsl(160 84% 39%)" : "hsl(0 72% 51%)" }}>
+                            {r.score}
+                          </div>
+                          <div>
+                            <p className="text-[13px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>{p?.last_name} {p?.first_name}</p>
+                            <p className="text-[11px]" style={{ color: "hsl(var(--muted-foreground))" }}>{(r.exam as any)?.title ?? "—"}</p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-3">
+                          <SmartBadge variant={r.passed ? "success" : "rose"} className="text-[8px] uppercase px-2">
+                            {r.passed ? t('examManager.passed') : t('examManager.failed')}
+                          </SmartBadge>
+                          <span className="text-[10px] font-medium tabular-nums" style={{ color: "hsl(var(--muted-foreground))" }}>
+                            {format(new Date(r.created_at), "HH:mm")}
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          )}
         </div>
 
+        {/* ── Side panel ── */}
+        <div className="space-y-3">
+          <div className="rounded-2xl p-4" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+            <p className="text-[11px] font-semibold uppercase tracking-widest mb-3" style={{ color: "hsl(var(--muted-foreground))" }}>{t('examManager.quickAccess')}</p>
+            <div className="space-y-1.5">
+              {quickLinks.map((l) => (
+                <button key={l.path} type="button" onClick={() => navigate(l.path)}
+                  className="w-full flex items-center justify-between p-3 rounded-xl transition-colors"
+                  style={{ background: "hsl(var(--muted)/0.5)" }}
+                  onMouseEnter={(e) => { e.currentTarget.style.background = "hsl(var(--accent)/0.6)"; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.background = "hsl(var(--muted)/0.5)"; }}>
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <l.icon className="h-4 w-4 flex-shrink-0" style={{ color: "hsl(258 76% 50%)" }} />
+                    <div className="min-w-0 text-left">
+                      <span className="block text-[12.5px] font-semibold truncate" style={{ color: "hsl(var(--foreground))" }}>{l.title}</span>
+                      <span className="block text-[10px] truncate" style={{ color: "hsl(var(--muted-foreground))" }}>{l.desc}</span>
+                    </div>
+                  </div>
+                  <ArrowUpRight className="h-3.5 w-3.5 flex-shrink-0" style={{ color: "hsl(var(--muted-foreground))" }} />
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="rounded-2xl p-4" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+            <div className="flex items-center justify-between mb-3">
+              <h4 className="text-[12.5px] font-bold" style={{ color: "hsl(var(--foreground))" }}>{t('examManager.nbAlertTitle')}</h4>
+              <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-lg" style={{ background: (stats?.nbStudents ?? 0) > 0 ? "hsl(0 78% 52% / 0.1)" : "hsl(var(--muted))", color: (stats?.nbStudents ?? 0) > 0 ? "hsl(0 72% 44%)" : "hsl(var(--muted-foreground))" }}>
+                {stats?.nbStudents ?? 0}
+              </span>
+            </div>
+            {isLoading ? (
+              <div className="space-y-2">{[1, 2].map((i) => <div key={i} className="h-10 rounded-xl animate-pulse" style={{ background: "hsl(var(--muted))" }} />)}</div>
+            ) : !stats?.nbStudents ? (
+              <p className="text-center py-4 text-[12px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>{t('examManager.noNbStudents')}</p>
+            ) : (
+              <div className="flex items-center gap-3 p-3 rounded-xl" style={{ background: "hsl(0 78% 52% / 0.08)", border: "1px solid hsl(0 78% 52% / 0.2)" }}>
+                <AlertTriangle className="h-4 w-4 flex-shrink-0" style={{ color: "hsl(0 72% 44%)" }} />
+                <span className="text-[12px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>{t('examManager.statNbDesc')} ({stats.nbStudents})</span>
+              </div>
+            )}
+            <Button variant="ghost" className="w-full mt-3 text-[12px] font-semibold h-8" style={{ color: "hsl(var(--muted-foreground))" }} onClick={() => navigate("/exam-manager/eligibility")}>
+              {t('examManager.nbAlertCta')}
+            </Button>
+          </div>
+        </div>
       </div>
     </div>
   );

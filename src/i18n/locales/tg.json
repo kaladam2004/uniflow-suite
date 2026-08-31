@@ -897,7 +897,11 @@
     "navExports": "Гузоришот",
     "navExportsDesc": "Содироти натиҷаҳо ва омор",
     "navSchedule": "Ҷадвали умумӣ",
-    "navScheduleDesc": "Нақшаи имтиҳонҳои факултет"
+    "navScheduleDesc": "Нақшаи имтиҳонҳои факултет",
+    "heroCta": "Дидани сессияҳо",
+    "nbAlertTitle": "Донишҷӯёни бе иҷозат",
+    "nbAlertCta": "Ба санҷиши иҷозат",
+    "noNbStudents": "Ҳама донишҷӯён иҷозат доранд"
   },
   "academicCouncil": {
     "portal": "Стратегии назорат",
