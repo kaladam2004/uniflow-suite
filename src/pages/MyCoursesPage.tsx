@@ -1,16 +1,24 @@
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { BookOpen, Search, User, ChevronRight, GraduationCap } from "lucide-react";
+import { BookOpen, Search, User, ChevronRight, GraduationCap, X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useState } from "react";
-import { PremiumCard } from "@/components/ui/PremiumCard";
 import { useTranslation } from "react-i18next";
+
+// ─── Course palette ─────────────────────────────────────────────────────────
+
+const PAL = [
+  { bg: "hsl(217 91% 60% / 0.12)", color: "hsl(217 80% 48%)", border: "hsl(217 80% 48% / 0.3)" },
+  { bg: "hsl(160 70% 36% / 0.12)", color: "hsl(160 68% 30%)", border: "hsl(160 68% 30% / 0.3)" },
+  { bg: "hsl(263 80% 60% / 0.12)", color: "hsl(263 76% 52%)", border: "hsl(263 76% 52% / 0.3)" },
+  { bg: "hsl(38  92% 50% / 0.12)", color: "hsl(38  84% 38%)", border: "hsl(38  84% 38% / 0.3)"  },
+  { bg: "hsl(346 78% 52% / 0.12)", color: "hsl(346 72% 42%)", border: "hsl(346 72% 42% / 0.3)" },
+  { bg: "hsl(187 70% 42% / 0.12)", color: "hsl(187 68% 32%)", border: "hsl(187 68% 32% / 0.3)" },
+];
+const palAt = (i: number) => PAL[i % PAL.length];
 
 export default function MyCoursesPage() {
   const { t } = useTranslation();
@@ -101,122 +109,148 @@ export default function MyCoursesPage() {
   );
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-700 max-w-7xl mx-auto pb-10">
-      {/* Premium Header */}
-      <div className="relative group">
-        <div className="absolute -inset-1 bg-gradient-to-r from-primary/20 to-blue-500/20 rounded-[32px] blur-xl opacity-50 group-hover:opacity-70 transition duration-1000"></div>
-        <div className="relative flex flex-col lg:flex-row lg:items-center justify-between gap-6 bg-background/60 backdrop-blur-xl p-8 rounded-[32px] border border-primary/10">
-          <div className="flex items-center gap-6">
-            <div className="h-16 w-16 rounded-2xl bg-primary/10 flex items-center justify-center border border-primary/20 shadow-inner">
-              <BookOpen className="h-8 w-8 text-primary" />
-            </div>
-            <div>
-              <h1 className="text-3xl font-black tracking-tight text-foreground">
-                {t('myCourses.title')}
-              </h1>
-              <div className="flex flex-wrap items-center gap-2 mt-1">
-                <Badge variant="outline" className="bg-primary/5 border-primary/10 text-primary font-bold">
-                  {t('myCourses.group')}: {(student?.group as any)?.name || "..."}
-                </Badge>
-                <Badge variant="outline" className="bg-muted/50 border-primary/5 text-muted-foreground font-bold">
-                  {t('myCourses.course')}: {student?.course || "—"}
-                </Badge>
-                <span className="text-[10px] font-black text-muted-foreground uppercase tracking-widest ml-2">
-                  {t('myCourses.total', { count: courses.length })}
-                </span>
-              </div>
-            </div>
-          </div>
+    <div className="space-y-5 w-full">
 
-          <div className="relative w-full lg:max-w-md">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-primary opacity-50" />
-            <Input
-              placeholder={t('myCourses.searchPlaceholder')}
-              className="pl-12 h-14 bg-background/50 border-primary/10 rounded-2xl font-bold focus:ring-primary/20 shadow-inner"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
+      {/* Header */}
+      <div className="flex items-center justify-between gap-4 flex-wrap">
+        <div>
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <h1 className="text-[22px] font-bold tracking-tight" style={{ color: "hsl(var(--foreground))" }}>
+              {t('myCourses.title')}
+            </h1>
+            {!isLoading && (
+              <span className="text-[13px] tabular-nums" style={{ color: "hsl(var(--muted-foreground))" }}>
+                {t('myCourses.total', { count: courses.length })}
+              </span>
+            )}
           </div>
+          <div className="flex flex-wrap items-center gap-2 mt-1.5">
+            <span className="text-[11px] font-semibold px-2 py-0.5 rounded-lg"
+              style={{ background: "hsl(var(--primary)/0.1)", color: "hsl(var(--primary))" }}>
+              {t('myCourses.group')}: {(student?.group as any)?.name || "..."}
+            </span>
+            <span className="text-[11px] font-semibold px-2 py-0.5 rounded-lg"
+              style={{ background: "hsl(var(--muted)/0.6)", color: "hsl(var(--muted-foreground))" }}>
+              {t('myCourses.course')}: {student?.course || "—"}
+            </span>
+          </div>
+        </div>
+
+        {/* Search */}
+        <div className="relative w-full sm:w-[280px]">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 pointer-events-none" style={{ color: "hsl(var(--muted-foreground))" }} />
+          <input
+            type="text"
+            placeholder={t('myCourses.searchPlaceholder')}
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="w-full h-9 pl-8 pr-8 text-[12.5px] rounded-xl outline-none"
+            style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", color: "hsl(var(--foreground))" }}
+          />
+          {searchTerm && (
+            <button type="button" onClick={() => setSearchTerm("")}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center justify-center h-4 w-4 rounded-full hover:bg-[hsl(var(--accent))] transition-colors"
+              style={{ color: "hsl(var(--muted-foreground))" }}>
+              <X className="h-3 w-3" />
+            </button>
+          )}
         </div>
       </div>
 
+      {/* Grid */}
       {isLoading ? (
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {[1, 2, 3, 4, 5, 6].map((i) => (
-            <Skeleton key={i} className="h-64 w-full rounded-[32px]" />
+            <Skeleton key={i} className="h-52 w-full rounded-2xl" />
           ))}
         </div>
       ) : filteredCourses.length === 0 ? (
-        <PremiumCard className="p-20 text-center border-primary/5 bg-muted/5 rounded-[40px] flex flex-col items-center justify-center">
-          <div className="h-24 w-24 bg-muted/50 rounded-full flex items-center justify-center mb-6">
-            <BookOpen className="h-12 w-12 text-muted-foreground/30" />
+        <div className="py-20 flex flex-col items-center gap-4">
+          <div className="h-16 w-16 rounded-3xl flex items-center justify-center" style={{ background: "hsl(var(--muted))" }}>
+            <BookOpen className="h-8 w-8" style={{ color: "hsl(var(--muted-foreground))" }} />
           </div>
-          <h3 className="text-2xl font-black text-foreground">{t('myCourses.notFound')}</h3>
-          <p className="text-muted-foreground mt-4 max-w-sm leading-relaxed font-medium">
+          <p className="text-[15px] font-bold" style={{ color: "hsl(var(--foreground))" }}>
+            {t('myCourses.notFound')}
+          </p>
+          <p className="text-[13px] max-w-sm text-center leading-relaxed" style={{ color: "hsl(var(--muted-foreground))" }}>
             {searchTerm ? t('myCourses.notFoundSearch') : t('myCourses.notFoundEmpty')}
           </p>
-        </PremiumCard>
+        </div>
       ) : (
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredCourses.map((course: any) => (
-            <PremiumCard
-              key={course.id}
-              className="p-0 overflow-hidden group hover:shadow-2xl hover:shadow-primary/10 transition-all duration-500 border-primary/5 rounded-[32px] flex flex-col h-full cursor-pointer"
-              onClick={() => navigate(`/course-detail/${course.id}`)}
-            >
-              <div className="p-8 flex-1">
-                <div className="flex justify-between items-start mb-6">
-                  <Badge variant="outline" className="bg-primary/5 text-primary border-primary/10 font-black uppercase tracking-widest text-[9px] py-1 px-3 rounded-lg">
-                    {course.code || "SC-001"}
-                  </Badge>
-                  {course.credits != null && (
-                    <div className="flex items-center gap-1 text-[10px] font-black text-muted-foreground">
-                      <GraduationCap className="h-3 w-3 text-primary" />
-                      {course.credits} {t('myCourses.credits')}
-                    </div>
-                  )}
-                </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          {filteredCourses.map((course: any, i: number) => {
+            const a = palAt(i);
+            return (
+              <div
+                key={course.id}
+                className="group/card relative flex flex-col rounded-2xl overflow-hidden transition-all duration-200 cursor-pointer"
+                style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}
+                onMouseEnter={(e) => { e.currentTarget.style.borderColor = a.border; e.currentTarget.style.boxShadow = `0 8px 24px ${a.bg}`; e.currentTarget.style.transform = "translateY(-1px)"; }}
+                onMouseLeave={(e) => { e.currentTarget.style.borderColor = "hsl(var(--border))"; e.currentTarget.style.boxShadow = ""; e.currentTarget.style.transform = ""; }}
+                onClick={() => navigate(`/course-detail/${course.id}`)}
+              >
+                {/* Accent strip */}
+                <div style={{ height: "3px", background: a.color }} />
 
-                <h3 className="text-xl font-black text-foreground group-hover:text-primary transition-colors leading-tight mb-6 line-clamp-2 min-h-[3.5rem]">
-                  {course.name}
-                </h3>
-
-                <div className="flex items-center gap-3 p-3 rounded-2xl bg-muted/30 border border-primary/5">
-                  <div className="h-10 w-10 rounded-xl bg-background border border-primary/5 flex items-center justify-center overflow-hidden">
-                    {course.avatar ? (
-                      <img src={course.avatar} alt={course.teacher} className="h-full w-full object-cover" />
-                    ) : (
-                      <User className="h-5 w-5 text-muted-foreground/30" />
+                <div className="flex flex-col gap-3 p-4 flex-1">
+                  {/* Top row */}
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="inline-flex items-center text-[10px] font-bold uppercase tracking-widest px-2 py-1 rounded-lg"
+                      style={{ background: a.bg, color: a.color }}>
+                      {course.code || "SC-001"}
+                    </span>
+                    {course.credits != null && (
+                      <span className="inline-flex items-center gap-1 text-[10.5px] font-semibold flex-shrink-0"
+                        style={{ color: "hsl(var(--muted-foreground))" }}>
+                        <GraduationCap className="h-3 w-3" style={{ color: a.color }} />
+                        {course.credits} {t('myCourses.credits')}
+                      </span>
                     )}
                   </div>
-                  <div className="min-w-0">
-                    <p className="text-[9px] font-black text-muted-foreground uppercase tracking-widest leading-none mb-1">{t('myCourses.teacher')}</p>
-                    <p className="text-xs font-black text-foreground truncate">{course.teacher}</p>
+
+                  <h3 className="text-[15px] font-bold leading-snug line-clamp-2 min-h-[2.5rem]"
+                    style={{ color: "hsl(var(--foreground))" }}>
+                    {course.name}
+                  </h3>
+
+                  {/* Teacher */}
+                  <div className="flex items-center gap-2.5 p-2.5 rounded-xl mt-auto"
+                    style={{ background: "hsl(var(--muted)/0.4)" }}>
+                    <div className="h-8 w-8 rounded-lg flex items-center justify-center overflow-hidden flex-shrink-0"
+                      style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+                      {course.avatar ? (
+                        <img src={course.avatar} alt={course.teacher} className="h-full w-full object-cover" />
+                      ) : (
+                        <User className="h-4 w-4" style={{ color: "hsl(var(--muted-foreground))" }} />
+                      )}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-[9.5px] font-semibold uppercase tracking-widest leading-none mb-0.5"
+                        style={{ color: "hsl(var(--muted-foreground))" }}>{t('myCourses.teacher')}</p>
+                      <p className="text-[12px] font-semibold truncate" style={{ color: "hsl(var(--foreground))" }}>{course.teacher}</p>
+                    </div>
                   </div>
                 </div>
-              </div>
 
-              <div className="px-8 py-6 bg-muted/20 border-t border-primary/5 space-y-4">
-                <div className="space-y-2">
+                {/* Progress footer */}
+                <div className="px-4 py-3 space-y-2" style={{ borderTop: "1px solid hsl(var(--border))" }}>
                   <div className="flex justify-between items-end">
-                    <span className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">{t('myCourses.progress')}</span>
-                    <span className="text-sm font-black text-primary">{course.progress}%</span>
+                    <span className="text-[10px] font-semibold uppercase tracking-widest" style={{ color: "hsl(var(--muted-foreground))" }}>
+                      {t('myCourses.progress')}
+                    </span>
+                    <span className="text-[13px] font-bold" style={{ color: a.color }}>{course.progress}%</span>
                   </div>
-                  <Progress value={course.progress} className="h-1.5 bg-primary/10 shadow-inner" />
-                </div>
-
-                <div className="flex justify-end pt-2">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-9 px-4 rounded-xl text-primary hover:text-primary hover:bg-primary/5 font-black text-[10px] uppercase tracking-widest"
-                  >
-                    {t('myCourses.view')} <ChevronRight className="h-4 w-4 ml-1.5 group-hover:translate-x-1 transition-transform" />
-                  </Button>
+                  <Progress value={course.progress} className="h-1.5" />
+                  <div className="flex justify-end pt-1">
+                    <span className="text-[11px] font-semibold flex items-center gap-0.5 opacity-0 group-hover/card:opacity-100 transition-opacity"
+                      style={{ color: a.color }}>
+                      {t('myCourses.view')} <ChevronRight className="h-3.5 w-3.5" />
+                    </span>
+                  </div>
                 </div>
               </div>
-            </PremiumCard>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>

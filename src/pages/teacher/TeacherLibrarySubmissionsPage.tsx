@@ -2,9 +2,6 @@ import { useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { SmartCard, SmartStatCard, SmartBadge } from "@/components/smart";
-import { SmartEmptyState } from "@/components/smart/SmartEmptyState";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -15,9 +12,6 @@ import {
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
 } from "@/components/ui/dialog";
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from "@/components/ui/table";
 import { confirmDialog } from "@/lib/confirmDialog";
 import { Library, Plus, Trash2, FileText, CheckCircle2, Clock, XCircle } from "lucide-react";
 import { toast } from "sonner";
@@ -37,16 +31,18 @@ type Sub = {
   category?: { name_tg: string } | null;
 };
 
-const STATUS: Record<string, { label: string; variant: "info" | "success" | "warn" | "danger" | "neutral" }> = {
-  pending:  { label: "Дар навбат", variant: "warn" },
-  approved: { label: "Тасдиқшуда",  variant: "success" },
-  rejected: { label: "Радшуда",     variant: "danger" },
+const STATUS_MAP: Record<string, { label: string; color: string; bg: string }> = {
+  pending:  { label: "Дар навбат", color: "hsl(38 84% 38%)",  bg: "hsl(38 92% 50% / 0.12)" },
+  approved: { label: "Тасдиқшуда", color: "hsl(160 68% 30%)", bg: "hsl(160 70% 36% / 0.12)" },
+  rejected: { label: "Радшуда",    color: "hsl(346 72% 42%)", bg: "hsl(346 78% 52% / 0.12)" },
 };
+const DEFAULT_STATUS = { label: "—", color: "hsl(var(--muted-foreground))", bg: "hsl(var(--muted))" };
 
 export default function TeacherLibrarySubmissionsPage() {
   const { user } = useAuth();
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
+  const [hoveredRow, setHoveredRow] = useState<string | null>(null);
   const [form, setForm] = useState({
     title: "",
     author: "",
@@ -128,136 +124,183 @@ export default function TeacherLibrarySubmissionsPage() {
   }), [subs]);
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-300">
-      <div className="flex items-start justify-between gap-4">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-bold tracking-tight">Ирсоли китоб ба китобхона</h1>
-          <p className="text-sm text-muted-foreground">
+    <div className="space-y-5 w-full">
+
+      {/* Header */}
+      <div className="flex items-center justify-between gap-4 flex-wrap">
+        <div>
+          <h1 className="text-[22px] font-bold tracking-tight" style={{ color: "hsl(var(--foreground))" }}>
+            Ирсоли китоб ба китобхона
+          </h1>
+          <p className="text-[13px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>
             Дархостҳои китобҳои пешниҳодшудаи шумо барои китобхонаи донишгоҳ
           </p>
         </div>
-        <Button onClick={() => setOpen(true)}>
-          <Plus className="h-4 w-4 mr-2" /> Дархости нав
+        <Button onClick={() => setOpen(true)} className="h-9 px-4 gap-1.5 text-[12.5px] rounded-xl">
+          <Plus className="h-3.5 w-3.5" /> Дархости нав
         </Button>
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <SmartStatCard label="Ҳамагӣ" value={stats.total} icon={FileText} tone="indigo" />
-        <SmartStatCard label="Дар навбат" value={stats.pending} icon={Clock} tone="amber" />
-        <SmartStatCard label="Тасдиқ" value={stats.approved} icon={CheckCircle2} tone="emerald" />
-        <SmartStatCard label="Радшуда" value={stats.rejected} icon={XCircle} tone="amber" />
+      {/* Stat grid */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        {[
+          { icon: FileText,     label: "Ҳамагӣ",      value: stats.total,    color: "hsl(217 80% 48%)", bg: "hsl(217 91% 60% / 0.12)" },
+          { icon: Clock,        label: "Дар навбат",   value: stats.pending,  color: "hsl(38 84% 38%)",  bg: "hsl(38 92% 50% / 0.12)" },
+          { icon: CheckCircle2, label: "Тасдиқ",       value: stats.approved, color: "hsl(160 68% 30%)", bg: "hsl(160 70% 36% / 0.12)" },
+          { icon: XCircle,      label: "Радшуда",      value: stats.rejected, color: "hsl(346 72% 42%)", bg: "hsl(346 78% 52% / 0.12)" },
+        ].map((s) => (
+          <div key={s.label} className="flex items-center gap-3 p-4 rounded-2xl"
+            style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+            <div className="h-9 w-9 flex items-center justify-center rounded-xl flex-shrink-0" style={{ background: s.bg }}>
+              <s.icon style={{ width: 16, height: 16, color: s.color }} strokeWidth={2} />
+            </div>
+            <div>
+              <p className="text-[20px] font-bold tabular-nums leading-none" style={{ color: "hsl(var(--foreground))" }}>{s.value}</p>
+              <p className="text-[11px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>{s.label}</p>
+            </div>
+          </div>
+        ))}
       </div>
 
-      <SmartCard title="Дархостҳо" icon={Library} tone="indigo" flush>
+      {/* List */}
+      <div className="rounded-2xl overflow-hidden" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
         {isLoading ? (
-          <div className="p-4 space-y-2">
-            {Array.from({ length: 4 }).map((_, i) => (
-              <Skeleton key={i} className="h-12 w-full" />
-            ))}
-          </div>
+          <div className="py-10 text-center text-[12.5px]" style={{ color: "hsl(var(--muted-foreground))" }}>Боркунӣ...</div>
         ) : subs.length === 0 ? (
-          <SmartEmptyState
-            icon={Library}
-            title="Ҳанӯз дархост нест"
-            description="Аввалин китобатонро барои китобхона пешниҳод кунед"
-            action={
-              <Button onClick={() => setOpen(true)}>
-                <Plus className="h-4 w-4 mr-2" /> Дархости нав
-              </Button>
-            }
-          />
+          <div className="flex flex-col items-center justify-center gap-3 py-14 px-4 text-center">
+            <div className="h-12 w-12 flex items-center justify-center rounded-2xl" style={{ background: "hsl(var(--muted))" }}>
+              <Library className="h-5 w-5" style={{ color: "hsl(var(--muted-foreground))" }} />
+            </div>
+            <div>
+              <p className="text-[13.5px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>Ҳанӯз дархост нест</p>
+              <p className="text-[12px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>
+                Аввалин китобатонро барои китобхона пешниҳод кунед
+              </p>
+            </div>
+            <Button onClick={() => setOpen(true)} className="h-9 px-4 gap-1.5 text-[12.5px] rounded-xl mt-1">
+              <Plus className="h-3.5 w-3.5" /> Дархости нав
+            </Button>
+          </div>
         ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Унвон</TableHead>
-                <TableHead className="hidden md:table-cell">Муаллиф</TableHead>
-                <TableHead className="hidden lg:table-cell">Категория</TableHead>
-                <TableHead className="hidden md:table-cell">Сана</TableHead>
-                <TableHead>Статус</TableHead>
-                <TableHead className="text-right w-16"></TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {subs.map((s) => (
-                <TableRow key={s.id} className="hover:bg-muted/50">
-                  <TableCell>
-                    <div className="font-medium text-sm">{s.title}</div>
-                    {s.review_notes && (
-                      <div className="text-[10px] text-muted-foreground mt-0.5 line-clamp-1">
-                        Эзоҳ: {s.review_notes}
-                      </div>
-                    )}
-                  </TableCell>
-                  <TableCell className="hidden md:table-cell text-sm text-muted-foreground">
-                    {s.author || "—"}
-                  </TableCell>
-                  <TableCell className="hidden lg:table-cell text-xs text-muted-foreground">
-                    {s.category?.name_tg || "—"}
-                  </TableCell>
-                  <TableCell className="hidden md:table-cell text-xs text-muted-foreground">
-                    {format(new Date(s.created_at), "dd.MM.yyyy")}
-                  </TableCell>
-                  <TableCell>
-                    <SmartBadge variant={STATUS[s.status]?.variant ?? "neutral"}>
-                      {STATUS[s.status]?.label ?? s.status}
-                    </SmartBadge>
-                  </TableCell>
-                  <TableCell className="text-right">
-                    {s.status === "pending" && (
-                      <Button
-                        size="icon"
-                        variant="ghost"
-                        className="h-7 w-7 text-destructive"
-                        onClick={async () => {
-                          const ok = await confirmDialog({
-                            title: "Нест кардан?",
-                            description: "Дархост нест карда мешавад. Ин амал бекор нест.",
-                          });
-                          if (ok) deleteMut.mutate(s.id);
-                        }}
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </Button>
-                    )}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        )}
-      </SmartCard>
+          <div className="overflow-x-auto">
+            <div className="min-w-[680px]">
+              {/* Header row */}
+              <div className="grid items-center gap-3 px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wide"
+                style={{ gridTemplateColumns: "minmax(0,1fr) 160px 160px 110px 96px 56px", borderBottom: "1px solid hsl(var(--border))", color: "hsl(var(--muted-foreground))" }}>
+                <div>Унвон</div>
+                <div>Муаллиф</div>
+                <div>Категория</div>
+                <div>Ҳолат</div>
+                <div>Сана</div>
+                <div className="text-right">Амал</div>
+              </div>
 
+              {/* Rows */}
+              <div className="divide-y" style={{ borderColor: "hsl(var(--border))" }}>
+                {subs.map((s) => {
+                  const st = STATUS_MAP[s.status] ?? DEFAULT_STATUS;
+                  return (
+                    <div key={s.id}
+                      className="grid items-center gap-3 px-4 py-3 text-[13px] transition-colors"
+                      style={{
+                        gridTemplateColumns: "minmax(0,1fr) 160px 160px 110px 96px 56px",
+                        background: hoveredRow === s.id ? "hsl(var(--accent)/0.4)" : "transparent",
+                      }}
+                      onMouseEnter={() => setHoveredRow(s.id)}
+                      onMouseLeave={() => setHoveredRow(null)}
+                    >
+                      <div className="min-w-0">
+                        <div className="font-medium truncate" style={{ color: "hsl(var(--foreground))" }}>{s.title}</div>
+                        {s.review_notes && (
+                          <div className="text-[11px] truncate mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>
+                            Эзоҳ: {s.review_notes}
+                          </div>
+                        )}
+                      </div>
+                      <div className="truncate" style={{ color: "hsl(var(--muted-foreground))" }}>{s.author || "—"}</div>
+                      <div className="truncate text-[12px]" style={{ color: "hsl(var(--muted-foreground))" }}>{s.category?.name_tg || "—"}</div>
+                      <div>
+                        <span className="inline-flex items-center text-[10.5px] font-semibold px-2 py-0.5 rounded-lg"
+                          style={{ background: st.bg, color: st.color }}>
+                          {st.label}
+                        </span>
+                      </div>
+                      <div className="text-[11.5px]" style={{ color: "hsl(var(--muted-foreground))" }}>
+                        {format(new Date(s.created_at), "dd.MM.yyyy")}
+                      </div>
+                      <div className="flex items-center justify-end">
+                        {s.status === "pending" && (
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            className="h-7 w-7 rounded-lg"
+                            style={{ color: "hsl(346 72% 42%)" }}
+                            onClick={async () => {
+                              const ok = await confirmDialog({
+                                title: "Нест кардан?",
+                                description: "Дархост нест карда мешавад. Ин амал бекор нест.",
+                              });
+                              if (ok) deleteMut.mutate(s.id);
+                            }}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Create dialog */}
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="sm:max-w-[520px]">
-          <DialogHeader>
-            <DialogTitle>Дархости нав</DialogTitle>
+        <DialogContent className="sm:max-w-[520px] rounded-2xl p-0 overflow-hidden">
+          <DialogHeader className="px-6 pt-6 pb-5" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
+            <div className="flex items-center gap-3">
+              <div className="h-10 w-10 flex items-center justify-center rounded-xl"
+                style={{ background: "hsl(217 91% 60% / 0.12)" }}>
+                <Library className="h-5 w-5" style={{ color: "hsl(217 80% 48%)" }} />
+              </div>
+              <DialogTitle className="text-[15px] font-bold">Дархости нав</DialogTitle>
+            </div>
           </DialogHeader>
-          <div className="space-y-4 py-2">
-            <div className="space-y-2">
-              <Label htmlFor="t-title">Унвон *</Label>
+          <div className="p-6 space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="t-title" className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>
+                Унвон <span style={{ color: "hsl(0 84% 50%)" }}>*</span>
+              </Label>
               <Input
                 id="t-title"
                 value={form.title}
                 onChange={(e) => setForm({ ...form, title: e.target.value })}
                 placeholder="Унвони китоб"
+                className="h-10 rounded-xl text-[13px]"
               />
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="t-author">Муаллиф</Label>
+            <div className="space-y-1.5">
+              <Label htmlFor="t-author" className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>
+                Муаллиф
+              </Label>
               <Input
                 id="t-author"
                 value={form.author}
                 onChange={(e) => setForm({ ...form, author: e.target.value })}
+                className="h-10 rounded-xl text-[13px]"
               />
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="t-cat">Категория</Label>
+            <div className="space-y-1.5">
+              <Label htmlFor="t-cat" className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>
+                Категория
+              </Label>
               <Select
                 value={form.category_id}
                 onValueChange={(v) => setForm({ ...form, category_id: v })}
               >
-                <SelectTrigger id="t-cat">
+                <SelectTrigger id="t-cat" className="h-10 rounded-xl text-[13px]">
                   <SelectValue placeholder="Интихоб кунед" />
                 </SelectTrigger>
                 <SelectContent>
@@ -269,34 +312,41 @@ export default function TeacherLibrarySubmissionsPage() {
                 </SelectContent>
               </Select>
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="t-url">Истинод (URL)</Label>
+            <div className="space-y-1.5">
+              <Label htmlFor="t-url" className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>
+                Истинод (URL)
+              </Label>
               <Input
                 id="t-url"
                 value={form.file_url}
                 onChange={(e) => setForm({ ...form, file_url: e.target.value })}
                 placeholder="https://..."
+                className="h-10 rounded-xl text-[13px]"
               />
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="t-desc">Тавсиф</Label>
+            <div className="space-y-1.5">
+              <Label htmlFor="t-desc" className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>
+                Тавсиф
+              </Label>
               <Textarea
                 id="t-desc"
                 value={form.description}
                 onChange={(e) => setForm({ ...form, description: e.target.value })}
                 rows={3}
+                className="rounded-xl text-[13px]"
               />
             </div>
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setOpen(false)}>
+          <DialogFooter className="px-6 pb-6 gap-2" style={{ borderTop: "1px solid hsl(var(--border))", paddingTop: "1.25rem" }}>
+            <Button variant="ghost" onClick={() => setOpen(false)} className="rounded-xl text-[13px]">
               Бекор
             </Button>
             <Button
               onClick={() => createMut.mutate()}
               disabled={createMut.isPending || !form.title.trim()}
+              className="flex-1 rounded-xl text-[13px] gap-1.5"
             >
-              Фиристодан
+              <Plus className="h-4 w-4" /> Фиристодан
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -1,29 +1,25 @@
-import { useState } from "react";
+import { useMemo } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useConfirm } from "@/components/smart/ConfirmDialog";
-import { PremiumCard } from "@/components/ui/PremiumCard";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { 
-  Plus, FileText, Sparkles, Clock, Loader2, Trash2, 
-  ArrowUpRight, Target, BrainCircuit, PlayCircle, Edit3
+import {
+  Plus, FileText, Sparkles, Clock, Trash2,
+  ArrowUpRight, Target, BrainCircuit, PlayCircle, Edit3, ListChecks,
 } from "lucide-react";
 import { toast } from "sonner";
 import { formatDistanceToNow } from "date-fns";
-import { cn } from "@/lib/utils";
-import { motion } from "framer-motion";
 
-const STATUS_VARIANTS: Record<string, { label: string; color: string }> = {
-  draft: { label: "Сиёҳнавис", color: "slate" },
-  generating: { label: "Дар ҳоли тавлид", color: "amber" },
-  ready: { label: "Тайёр", color: "emerald" },
-  published: { label: "Нашршуда", color: "blue" },
-  archived: { label: "Бойгонӣ", color: "slate" },
-  failed: { label: "Хатогӣ", color: "rose" },
+const STATUS_VARIANTS: Record<string, { label: string; color: string; bg: string; border: string }> = {
+  draft:      { label: "Сиёҳнавис",     color: "hsl(215 16% 47%)", bg: "hsl(215 16% 47% / 0.12)", border: "hsl(215 16% 47% / 0.3)" },
+  generating: { label: "Дар ҳоли тавлид", color: "hsl(38 84% 38%)",  bg: "hsl(38 92% 50% / 0.12)",  border: "hsl(38 92% 50% / 0.3)"  },
+  ready:      { label: "Тайёр",          color: "hsl(160 68% 30%)", bg: "hsl(160 70% 36% / 0.12)", border: "hsl(160 70% 36% / 0.3)" },
+  published:  { label: "Нашршуда",       color: "hsl(217 80% 48%)", bg: "hsl(217 91% 60% / 0.12)", border: "hsl(217 91% 60% / 0.3)" },
+  archived:   { label: "Бойгонӣ",        color: "hsl(215 16% 47%)", bg: "hsl(215 16% 47% / 0.12)", border: "hsl(215 16% 47% / 0.3)" },
+  failed:     { label: "Хатогӣ",         color: "hsl(346 72% 42%)", bg: "hsl(346 78% 52% / 0.12)", border: "hsl(346 78% 52% / 0.3)" },
 };
 
 export default function TeacherQuizListPage() {
@@ -79,152 +75,177 @@ export default function TeacherQuizListPage() {
     }
   };
 
-  return (
-    <div className="premium-page animate-in fade-in duration-500">
-      {confirmDialogElement}
-      <div className="max-w-[1440px] mx-auto space-y-10 px-6 pb-20">
+  const totals = useMemo(() => {
+    const list = quizzes ?? [];
+    return {
+      total: list.length,
+      ready: list.filter((q: any) => q.status === "ready" || q.status === "published").length,
+      draft: list.filter((q: any) => q.status === "draft" || q.status === "generating").length,
+      questions: list.reduce((a: number, q: any) => a + (q.total_questions ?? 0), 0),
+    };
+  }, [quizzes]);
 
-        {/* ── Light Clean Header ─────────────────────────────────────── */}
-        <div className="relative overflow-hidden rounded-[2.5rem] bg-white border border-slate-200 p-8 md:p-10 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-8">
-          <div className="absolute top-0 right-0 w-64 h-64 bg-violet-50 rounded-full blur-3xl pointer-events-none transform translate-x-1/2 -translate-y-1/2" />
-          
-          <div className="relative z-10 space-y-3">
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-violet-50 border border-violet-100">
-              <BrainCircuit className="h-4 w-4 text-violet-600" />
-              <span className="text-xs font-bold text-violet-700 uppercase tracking-widest">AI Assessment Studio</span>
+  return (
+    <div className="space-y-5 w-full">
+      {confirmDialogElement}
+
+      {/* Header */}
+      <div className="flex items-center justify-between gap-4 flex-wrap">
+        <div>
+          <div className="flex items-center gap-2.5">
+            <h1 className="text-[22px] font-bold tracking-tight" style={{ color: "hsl(var(--foreground))" }}>Санҷишҳои ман</h1>
+            {!isLoading && (
+              <span className="text-[13px] tabular-nums" style={{ color: "hsl(var(--muted-foreground))" }}>{totals.total} тест</span>
+            )}
+          </div>
+          <p className="text-[13px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>
+            Аз маводҳои таълимии худ (PDF) бо ёрии зеҳни сунъӣ тестҳои худкор омода кунед
+          </p>
+        </div>
+        <Button onClick={() => navigate(newQuizPath)} className="h-9 px-4 gap-1.5 text-[12.5px] rounded-xl">
+          <Plus className="h-3.5 w-3.5" /> Санҷиши нав
+        </Button>
+      </div>
+
+      {/* Summary */}
+      {!isLoading && !!quizzes?.length && (
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          {[
+            { icon: Target,      label: "Ҷамъ тестҳо",  value: totals.total,     color: "hsl(263 76% 52%)", bg: "hsl(263 80% 60% / 0.12)" },
+            { icon: PlayCircle,  label: "Тайёр/нашршуда", value: totals.ready,   color: "hsl(160 68% 30%)", bg: "hsl(160 70% 36% / 0.12)" },
+            { icon: Sparkles,    label: "Дар кор",       value: totals.draft,    color: "hsl(38 84% 38%)",  bg: "hsl(38 92% 50% / 0.12)"  },
+            { icon: ListChecks,  label: "Саволҳо",       value: totals.questions, color: "hsl(217 80% 48%)", bg: "hsl(217 91% 60% / 0.12)" },
+          ].map((s) => (
+            <div key={s.label} className="flex items-center gap-3 p-4 rounded-2xl"
+              style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+              <div className="h-9 w-9 flex items-center justify-center rounded-xl flex-shrink-0" style={{ background: s.bg }}>
+                <s.icon style={{ width: 16, height: 16, color: s.color }} strokeWidth={2} />
+              </div>
+              <div>
+                <p className="text-[20px] font-bold tabular-nums leading-none" style={{ color: "hsl(var(--foreground))" }}>{s.value}</p>
+                <p className="text-[11px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>{s.label}</p>
+              </div>
             </div>
-            <h1 className="text-3xl md:text-4xl font-bold text-slate-900 tracking-tight">
-              Тестҳои Интерактивӣ
-            </h1>
-            <p className="text-slate-500 text-sm max-w-lg leading-relaxed">
-              Аз маводҳои таълимии худ (PDF) бо ёрии зеҳни сунъӣ тестҳои худкор омода кунед.
+          ))}
+        </div>
+      )}
+
+      {/* List */}
+      {isLoading ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <Skeleton key={i} className="h-44 rounded-2xl" />
+          ))}
+        </div>
+      ) : !quizzes?.length ? (
+        <div className="py-20 flex flex-col items-center gap-4">
+          <div className="h-16 w-16 rounded-3xl flex items-center justify-center" style={{ background: "hsl(var(--muted))" }}>
+            <Sparkles className="h-8 w-8" style={{ color: "hsl(var(--muted-foreground))" }} />
+          </div>
+          <div className="text-center">
+            <p className="text-[15px] font-bold" style={{ color: "hsl(var(--foreground))" }}>Ҳанӯз тест нест</p>
+            <p className="text-[13px] mt-1 max-w-sm" style={{ color: "hsl(var(--muted-foreground))" }}>
+              Шумо метавонед маводи лексияи худро (PDF) бор кунед ва AI ба таври худкор саволҳо месозад
             </p>
           </div>
-
-          <div className="relative z-10">
-            <Button onClick={() => navigate(newQuizPath)} className="h-12 px-6 rounded-xl font-bold gap-2 bg-violet-600 hover:bg-violet-700 text-white shadow-md shadow-violet-500/20">
-              <Plus className="h-5 w-5" />
-              ТЕСТИ НАВ СОЗЕД
-            </Button>
-          </div>
+          <Button size="sm" onClick={() => navigate(newQuizPath)} className="h-9 px-4 gap-1.5 text-[12.5px] rounded-xl">
+            <Plus className="h-3.5 w-3.5" /> Оғоз кардан
+          </Button>
         </div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          {quizzes.map((q: any) => {
+            const sv = STATUS_VARIANTS[q.status] ?? STATUS_VARIANTS.draft;
+            const isActionable = q.status === "ready" || q.status === "published";
+            return (
+              <Link key={q.id} to={`${basePath}/quizzes/${q.id}`} className="block">
+                <div
+                  className="group/card relative flex flex-col rounded-2xl overflow-hidden transition-all duration-200 h-full cursor-pointer"
+                  style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}
+                  onMouseEnter={(e) => { e.currentTarget.style.borderColor = sv.border; e.currentTarget.style.boxShadow = `0 8px 24px ${sv.bg}`; e.currentTarget.style.transform = "translateY(-1px)"; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.borderColor = "hsl(var(--border))"; e.currentTarget.style.boxShadow = ""; e.currentTarget.style.transform = ""; }}
+                >
+                  {/* Accent strip */}
+                  <div style={{ height: "3px", background: sv.color }} />
 
-        {/* ── Content ─────────────────────────────────────── */}
-        <div className="space-y-6">
-          <div className="flex items-center justify-between">
-            <h2 className="text-xl font-bold text-slate-800 tracking-tight flex items-center gap-2">
-              <Target className="h-5 w-5 text-violet-500" />
-              Базаи тестҳои ман
-            </h2>
-            <Badge variant="secondary" className="rounded-lg font-bold text-xs px-3 py-1 bg-slate-100 text-slate-500">
-              {quizzes?.length || 0} ТЕСТ
-            </Badge>
-          </div>
+                  <div className="flex flex-col gap-3 p-4 flex-1">
+                    {/* Top row */}
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="text-[10.5px] font-bold px-2.5 py-1 rounded-lg" style={{ background: sv.bg, color: sv.color }}>
+                        {sv.label}
+                      </span>
+                      <div className="flex items-center gap-1 opacity-0 group-hover/card:opacity-100 transition-opacity">
+                        <Button variant="ghost" size="icon"
+                          onClick={(e) => { e.preventDefault(); e.stopPropagation(); navigate(`${basePath}/quizzes/${q.id}/edit`); }}
+                          className="h-7 w-7 rounded-lg" style={{ color: "hsl(var(--muted-foreground))" }}>
+                          <Edit3 className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button variant="ghost" size="icon"
+                          onClick={(e) => handleDelete(q.id, e)}
+                          className="h-7 w-7 rounded-lg" style={{ color: "hsl(0 72% 44%)" }}>
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
+                      </div>
+                    </div>
 
-          {isLoading ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {Array.from({ length: 6 }).map((_, i) => (
-                <Skeleton key={i} className="h-48 rounded-[2rem]" />
-              ))}
-            </div>
-          ) : !quizzes?.length ? (
-            <div className="flex flex-col items-center justify-center py-24 text-center border border-dashed border-slate-200 bg-white rounded-[2rem]">
-              <div className="w-16 h-16 rounded-full bg-violet-50 flex items-center justify-center mb-6">
-                <Sparkles className="h-8 w-8 text-violet-500" />
-              </div>
-              <h3 className="text-xl font-bold text-slate-800 mb-2">Ҳанӯз тест нест</h3>
-              <p className="text-sm text-slate-500 max-w-sm mb-6 leading-relaxed">
-                Шумо метавонед маводи лексияи худро (PDF) бор кунед ва AI ба таври худкор саволҳо месозад.
-              </p>
-              <Button onClick={() => navigate(newQuizPath)} className="h-10 px-6 rounded-xl font-semibold gap-2 bg-slate-900 text-white">
-                <Plus className="h-4 w-4" />
-                Оғоз кардан
-              </Button>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {quizzes.map((q: any, i: number) => {
-                const sv = STATUS_VARIANTS[q.status] ?? STATUS_VARIANTS.draft;
-                return (
-                  <motion.div key={q.id} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}>
-                    <Link to={`${basePath}/quizzes/${q.id}`}>
-                      <PremiumCard className="p-6 h-full flex flex-col group cursor-pointer border border-slate-100 hover:border-violet-200 transition-all duration-300 relative overflow-hidden">
-                        
-                        {/* Decorative background element */}
-                        <div className={cn(
-                          "absolute -top-10 -right-10 w-32 h-32 rounded-full opacity-[0.03] group-hover:opacity-[0.08] transition-opacity duration-500",
-                          sv.color === "emerald" ? "bg-emerald-600" :
-                          sv.color === "amber" ? "bg-amber-600" :
-                          sv.color === "blue" ? "bg-blue-600" :
-                          sv.color === "rose" ? "bg-rose-600" :
-                          "bg-slate-600"
-                        )} />
+                    <div className="flex-1">
+                      <h3 className="text-[14px] font-bold leading-snug line-clamp-2" style={{ color: "hsl(var(--foreground))" }}>
+                        {q.title}
+                      </h3>
 
-                        <div className="flex items-start justify-between mb-4 relative z-10">
-                          <Badge className={cn(
-                            "font-bold text-xs border-none px-2.5 py-0.5",
-                            sv.color === "emerald" ? "bg-emerald-50 text-emerald-600" :
-                            sv.color === "amber" ? "bg-amber-50 text-amber-600" :
-                            sv.color === "blue" ? "bg-blue-50 text-blue-600" :
-                            sv.color === "rose" ? "bg-rose-50 text-rose-600" :
-                            "bg-slate-100 text-slate-600"
-                          )}>
-                            {sv.label}
-                          </Badge>
-                          <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                            <Button variant="ghost" size="icon" onClick={(e) => { e.preventDefault(); navigate(`${basePath}/quizzes/${q.id}/edit`); }} className="h-8 w-8 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50 z-20">
-                              <Edit3 className="h-4 w-4" />
-                            </Button>
-                            <Button variant="ghost" size="icon" onClick={(e) => handleDelete(q.id, e)} className="h-8 w-8 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 z-20">
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                          </div>
+                      <div className="flex items-center gap-1.5 text-[11.5px] font-semibold mt-2.5" style={{ color: "hsl(var(--muted-foreground))" }}>
+                        <FileText className="h-3.5 w-3.5" />
+                        {q.total_questions} савол
+                        <span style={{ color: "hsl(var(--border))" }}>•</span>
+                        <Clock className="h-3.5 w-3.5" />
+                        {q.time_limit_min} дақ.
+                      </div>
+
+                      {(q.subjects?.code || q.groups?.code) && (
+                        <div className="flex items-center gap-1.5 flex-wrap mt-2">
+                          {q.subjects?.code && (
+                            <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-lg"
+                              style={{ background: "hsl(var(--muted)/0.6)", color: "hsl(var(--muted-foreground))" }}>
+                              {q.subjects.code}
+                            </span>
+                          )}
+                          {q.groups?.code && (
+                            <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-lg"
+                              style={{ background: "hsl(var(--muted)/0.6)", color: "hsl(var(--muted-foreground))" }}>
+                              {q.groups.code}
+                            </span>
+                          )}
                         </div>
+                      )}
+                    </div>
 
-                        <div className="flex-1 relative z-10">
-                          <h3 className="text-lg font-bold text-slate-800 leading-snug mb-3 group-hover:text-violet-600 transition-colors line-clamp-2">
-                            {q.title}
-                          </h3>
-                          
-                          <div className="space-y-2.5">
-                            <div className="flex items-center text-xs font-bold text-slate-500 gap-2">
-                              <FileText className="h-3.5 w-3.5 text-slate-400" />
-                              {q.total_questions} савол
-                              <span className="text-slate-300 mx-1">•</span>
-                              <Clock className="h-3.5 w-3.5 text-slate-400" />
-                              {q.time_limit_min} дақ.
-                            </div>
-                            {(q.subjects?.code || q.groups?.code) && (
-                              <div className="flex items-center gap-2">
-                                {q.subjects?.code && <Badge variant="secondary" className="bg-slate-100 text-slate-600 border-none font-bold text-[9px] uppercase">{q.subjects.code}</Badge>}
-                                {q.groups?.code && <Badge variant="secondary" className="bg-slate-100 text-slate-600 border-none font-bold text-[9px] uppercase">{q.groups.code}</Badge>}
-                              </div>
-                            )}
-                          </div>
-                        </div>
+                    <div className="flex items-center justify-between pt-3" style={{ borderTop: "1px solid hsl(var(--border))" }}>
+                      <span className="text-[11px]" style={{ color: "hsl(var(--muted-foreground))" }}>
+                        {formatDistanceToNow(new Date(q.created_at), { addSuffix: true })}
+                      </span>
+                      <span className="inline-flex items-center gap-1 text-[11.5px] font-bold" style={{ color: sv.color }}>
+                        {isActionable ? (<><PlayCircle className="h-3.5 w-3.5" /> Оғоз кардан</>) : (<><ArrowUpRight className="h-3.5 w-3.5" /> Дидан</>)}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </Link>
+            );
+          })}
 
-                        <div className="pt-4 mt-4 border-t border-slate-100 flex items-center justify-between relative z-10">
-                          <span className="text-xs text-slate-500 font-medium">
-                            {formatDistanceToNow(new Date(q.created_at), { addSuffix: true })}
-                          </span>
-                          <div className="flex items-center gap-1.5 text-xs font-bold text-violet-600 group-hover:translate-x-1 transition-transform">
-                            {sv.label === "Тайёр" || sv.label === "Нашршуда" ? (
-                              <><PlayCircle className="h-4 w-4" /> Оғоз кардан</>
-                            ) : (
-                              <><ArrowUpRight className="h-4 w-4" /> Дидан</>
-                            )}
-                          </div>
-                        </div>
-
-                      </PremiumCard>
-                    </Link>
-                  </motion.div>
-                );
-              })}
+          {/* Add tile */}
+          <button type="button" onClick={() => navigate(newQuizPath)}
+            className="flex flex-col items-center justify-center gap-3 p-6 rounded-2xl transition-all duration-200"
+            style={{ border: "2px dashed hsl(var(--border))", color: "hsl(var(--muted-foreground))" }}
+            onMouseEnter={(e) => { e.currentTarget.style.borderColor = "hsl(var(--primary)/0.4)"; e.currentTarget.style.background = "hsl(var(--primary)/0.03)"; }}
+            onMouseLeave={(e) => { e.currentTarget.style.borderColor = "hsl(var(--border))"; e.currentTarget.style.background = ""; }}>
+            <div className="h-10 w-10 flex items-center justify-center rounded-2xl" style={{ background: "hsl(var(--muted))" }}>
+              <BrainCircuit className="h-5 w-5" />
             </div>
-          )}
+            <p className="text-[13px] font-semibold">Санҷиши нав</p>
+          </button>
         </div>
-      </div>
+      )}
     </div>
   );
 }

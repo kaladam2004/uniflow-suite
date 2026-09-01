@@ -25,19 +25,19 @@ const STATUS_META: Record<AttStatus, {
   color: string; bg: string;
 }> = {
   present: {
-    label: "On time", short: "Ҳ",
+    label: "Ҳозир", short: "Ҳ",
     color: "hsl(142 71% 45%)", bg: "hsl(142 71% 95%)",
   },
   absent: {
-    label: "Absent", short: "Ғ",
+    label: "Ғоиб", short: "Ғ",
     color: "hsl(0 84% 60%)", bg: "hsl(0 84% 95%)",
   },
   late: {
-    label: "Late", short: "Д",
+    label: "Дер монд", short: "Д",
     color: "hsl(38 92% 50%)", bg: "hsl(38 92% 95%)",
   },
   excused: {
-    label: "Excused", short: "У",
+    label: "Узрнок", short: "У",
     color: "hsl(217 91% 60%)", bg: "hsl(217 91% 95%)",
   },
 };
@@ -260,7 +260,7 @@ export default function TeacherJournalPage() {
     setIsSaving(true);
     try {
       const instId = await ensureInstance(today);
-      if (!instId) throw new Error("Could not create lesson instance");
+      if (!instId) throw new Error("Дарс сохта нашуд");
 
       // 1) Update Topic
       await supabase.from("lesson_instances").update({ topic: topics[today] || null }).eq("id", instId);
@@ -343,36 +343,48 @@ export default function TeacherJournalPage() {
 
   /* ══════════════════════════ RENDER ══════════════════════════ */
   return (
-    <div className="min-h-screen bg-[#fcfcfd] p-4 md:p-6 lg:p-8 space-y-8" onKeyDown={onKey} tabIndex={0} style={{ outline: "none" }}>
-      
+    <div className="space-y-5 w-full" onKeyDown={onKey} tabIndex={0} style={{ outline: "none" }}>
+
+      {/* ── Header ── */}
+      <div>
+        <h1 className="text-[22px] font-bold tracking-tight" style={{ color: "hsl(var(--foreground))" }}>Журнали ҳузур</h1>
+        <p className="text-[13px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>
+          Қайди ҳузуру ғоиботи донишҷӯён барои дарси имрӯза
+        </p>
+      </div>
 
       {/* ── Filter Bar ── */}
       <div className="flex flex-wrap items-center justify-between gap-4 py-2">
         <div className="flex items-center gap-3">
-          <div className="flex items-center gap-1 bg-white border border-slate-200 rounded-full p-1 shadow-sm">
-            <button 
+          <div className="flex items-center gap-1 rounded-full p-1"
+            style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+            <button
               onClick={() => setMonthDate(subMonths(monthDate, 1))}
-              className="p-2 hover:bg-slate-50 rounded-full transition-colors text-slate-400"
+              className="p-2 rounded-full transition-colors"
+              style={{ color: "hsl(var(--muted-foreground))" }}
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
-            <div className="flex items-center h-8 px-4 rounded-full bg-slate-900 text-white shadow-lg shadow-slate-900/10 cursor-pointer">
+            <div className="flex items-center h-8 px-4 rounded-full cursor-pointer"
+              style={{ background: "hsl(var(--foreground))", color: "hsl(var(--background))" }}>
               <Calendar className="w-4 h-4 mr-2 opacity-70" />
               <span className="text-xs font-bold tabular-nums">
                 {format(monthDate, "MMMM yyyy")}
               </span>
             </div>
-            <button 
+            <button
               onClick={() => setMonthDate(addMonths(monthDate, 1))}
-              className="p-2 hover:bg-slate-50 rounded-full transition-colors text-slate-400"
+              className="p-2 rounded-full transition-colors"
+              style={{ color: "hsl(var(--muted-foreground))" }}
             >
               <ChevronRight className="w-4 h-4" />
             </button>
           </div>
 
           <Select value={loadId} onValueChange={setLoadId}>
-            <SelectTrigger className="h-10 px-4 rounded-full bg-white border border-slate-200 text-xs font-bold text-slate-700 min-w-[200px]">
-              <SelectValue placeholder="Course & Group" />
+            <SelectTrigger className="h-10 px-4 rounded-full text-xs font-bold min-w-[200px]"
+              style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", color: "hsl(var(--foreground))" }}>
+              <SelectValue placeholder="Фан ва гурӯҳ" />
             </SelectTrigger>
             <SelectContent>
               {(loads as any[]).map((l) => (
@@ -387,65 +399,68 @@ export default function TeacherJournalPage() {
         <div className="flex items-center gap-6">
            <div className="flex items-center gap-4">
               <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-slate-400" />
-                <span className="text-xs font-bold text-slate-500">Holiday</span>
+                <span className="w-2.5 h-2.5 rounded-full" style={{ background: "hsl(var(--muted-foreground))" }} />
+                <span className="text-xs font-bold" style={{ color: "hsl(var(--muted-foreground))" }}>Рухсатӣ</span>
               </div>
               <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-green-500" />
-                <span className="text-xs font-bold text-slate-500">On time {globalStats.p}%</span>
+                <span className="w-2.5 h-2.5 rounded-full" style={{ background: STATUS_META.present.color }} />
+                <span className="text-xs font-bold" style={{ color: "hsl(var(--muted-foreground))" }}>Дар вақт {globalStats.p}%</span>
               </div>
               <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-yellow-400" />
-                <span className="text-xs font-bold text-slate-500">Late {globalStats.l}%</span>
+                <span className="w-2.5 h-2.5 rounded-full" style={{ background: STATUS_META.late.color }} />
+                <span className="text-xs font-bold" style={{ color: "hsl(var(--muted-foreground))" }}>Дер {globalStats.l}%</span>
               </div>
               <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-red-500" />
-                <span className="text-xs font-bold text-slate-500">Absent {globalStats.a}%</span>
+                <span className="w-2.5 h-2.5 rounded-full" style={{ background: STATUS_META.absent.color }} />
+                <span className="text-xs font-bold" style={{ color: "hsl(var(--muted-foreground))" }}>Ғоиб {globalStats.a}%</span>
               </div>
            </div>
-           
-           <button 
+
+           <button
              onClick={saveAllToday}
              disabled={isSaving}
              className="flex items-center gap-2 h-10 px-6 rounded-full bg-primary text-white shadow-lg shadow-primary/20 hover:bg-primary/90 transition-all active:scale-95 disabled:opacity-50"
            >
              {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-             <span className="text-xs font-bold uppercase tracking-wider">Save Today</span>
+             <span className="text-xs font-bold uppercase tracking-wider">Захираи имрӯз</span>
            </button>
         </div>
       </div>
 
       {/* ── Table Container ── */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+      <div className="rounded-xl overflow-hidden" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
         <div className="overflow-x-auto">
           <table className="w-full border-collapse">
             <thead>
-              <tr className="bg-slate-50/50">
-                <th className="sticky left-0 z-40 bg-slate-50 border-b border-r border-slate-200 p-4 text-left min-w-[250px]">
-                   <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Student Name</span>
+              <tr>
+                <th className="sticky left-0 z-40 p-4 text-left min-w-[250px]"
+                  style={{ background: "hsl(var(--muted)/0.5)", borderBottom: "1px solid hsl(var(--border))", borderRight: "1px solid hsl(var(--border))" }}>
+                   <span className="text-xs font-bold uppercase tracking-wider" style={{ color: "hsl(var(--muted-foreground))" }}>Номи донишҷӯ</span>
                 </th>
-                
+
                 {lessonDates.map((date) => {
                   const k = format(date, "yyyy-MM-dd");
                   return (
-                    <th key={k} className="bg-slate-50 border-b border-r border-slate-200 p-4 min-w-[140px] text-center">
-                       <p className="text-xs font-bold text-slate-900">{format(date, "d MMM")}</p>
-                       <p className="text-[10px] text-slate-400 font-medium">{format(date, "EEEE")}</p>
+                    <th key={k} className="p-4 min-w-[140px] text-center"
+                      style={{ background: "hsl(var(--muted)/0.5)", borderBottom: "1px solid hsl(var(--border))", borderRight: "1px solid hsl(var(--border))" }}>
+                       <p className="text-xs font-bold" style={{ color: "hsl(var(--foreground))" }}>{format(date, "d MMM")}</p>
+                       <p className="text-[10px] font-medium" style={{ color: "hsl(var(--muted-foreground))" }}>{format(date, "EEEE")}</p>
                        
                        <div className="mt-2">
                          {isToday(k) ? (
-                           <textarea 
+                           <textarea
                              placeholder="Мавзӯъ..."
-                             className="w-full text-[10px] font-medium bg-white border border-slate-200 rounded p-1.5 outline-none focus:ring-2 focus:ring-primary/20 resize-none h-12"
+                             className="w-full text-[10px] font-medium rounded p-1.5 outline-none focus:ring-2 focus:ring-primary/20 resize-none h-12"
+                             style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", color: "hsl(var(--foreground))" }}
                              value={topics[k] || ""}
                              onChange={(e) => setTopics(p => ({ ...p, [k]: e.target.value }))}
                            />
                          ) : (
                            <div className="flex items-center justify-center gap-1 opacity-60">
-                             <p className="text-[9px] text-slate-400 italic line-clamp-1">
-                               {topics[k] || "No topic"}
+                             <p className="text-[9px] italic line-clamp-1" style={{ color: "hsl(var(--muted-foreground))" }}>
+                               {topics[k] || "Мавзӯъ нест"}
                              </p>
-                             <Lock className="w-2.5 h-2.5 text-slate-300" />
+                             <Lock className="w-2.5 h-2.5" style={{ color: "hsl(var(--muted-foreground))" }} />
                            </div>
                          )}
                        </div>
@@ -454,25 +469,26 @@ export default function TeacherJournalPage() {
                 })}
               </tr>
             </thead>
-            
+
             <tbody>
               {filteredStudents.map((student) => (
-                <tr key={student.id} className="hover:bg-slate-50/50 transition-colors">
-                  <td className="sticky left-0 z-30 bg-white border-b border-r border-slate-200 p-4">
+                <tr key={student.id} className="transition-colors" style={{ background: "hsl(var(--card))" }}>
+                  <td className="sticky left-0 z-30 p-4"
+                    style={{ background: "hsl(var(--card))", borderBottom: "1px solid hsl(var(--border))", borderRight: "1px solid hsl(var(--border))" }}>
                      <div className="flex items-center gap-3">
                         <Avatar className="w-8 h-8 rounded-lg">
                           <AvatarImage src={student.avatar_url} />
-                          <AvatarFallback className="bg-slate-100 text-slate-400 text-xs font-bold">
+                          <AvatarFallback className="text-xs font-bold" style={{ background: "hsl(var(--muted))", color: "hsl(var(--muted-foreground))" }}>
                             {initials(student.last_name, student.first_name)}
                           </AvatarFallback>
                         </Avatar>
                         <div>
-                          <p className="text-xs font-bold text-slate-900">{student.last_name} {student.first_name}</p>
-                          <p className="text-[10px] text-slate-400">{student.student_id_number}</p>
+                          <p className="text-xs font-bold" style={{ color: "hsl(var(--foreground))" }}>{student.last_name} {student.first_name}</p>
+                          <p className="text-[10px]" style={{ color: "hsl(var(--muted-foreground))" }}>{student.student_id_number}</p>
                         </div>
                      </div>
                   </td>
-                  
+
                   {dateKeys.map((date) => {
                     const key = `${student.id}|${date}`;
                     const status = att[key];
@@ -481,45 +497,47 @@ export default function TeacherJournalPage() {
                     const isFocus = focus?.studentId === student.id && focus?.date === date;
 
                     return (
-                      <td 
-                        key={date} 
-                        className={cn(
-                          "border-b border-r border-slate-200 p-0 relative group/cell",
-                          isFocus && "bg-primary/5"
-                        )}
+                      <td
+                        key={date}
+                        className="p-0 relative group/cell"
+                        style={{
+                          borderBottom: "1px solid hsl(var(--border))",
+                          borderRight: "1px solid hsl(var(--border))",
+                          background: isFocus ? "hsl(var(--primary)/0.05)" : undefined,
+                        }}
                       >
-                         <div 
+                         <div
                            className={cn(
                              "w-full h-16 flex flex-col items-center justify-center gap-1 cursor-pointer transition-all",
                              !isToday(date) && "cursor-default"
                            )}
-                           onClick={() => { 
+                           onClick={() => {
                              if (isToday(date)) {
-                               setFocus({ studentId: student.id, date }); 
-                               cycle(student.id, date); 
+                               setFocus({ studentId: student.id, date });
+                               cycle(student.id, date);
                              }
                            }}
                          >
                             {status ? (
-                              <div 
+                              <div
                                 className="px-2 py-1 rounded-md text-[11px] font-bold"
                                 style={{ color: meta?.color, backgroundColor: meta?.bg }}
                               >
                                 {meta?.label}
                               </div>
                             ) : (
-                              <span className="text-slate-300 text-xs">---</span>
+                              <span className="text-xs" style={{ color: "hsl(var(--muted-foreground))" }}>---</span>
                             )}
-                            
+
                             {note && (
-                              <p className="text-[9px] text-slate-400 font-medium px-2 truncate max-w-full italic">
+                              <p className="text-[9px] font-medium px-2 truncate max-w-full italic" style={{ color: "hsl(var(--muted-foreground))" }}>
                                 "{note}"
                               </p>
                             )}
 
                             {/* Comment Trigger */}
                             {isToday(date) && (
-                              <Popover 
+                              <Popover
                                 open={openComment === key}
                                 onOpenChange={(o) => {
                                   setOpenComment(o ? key : null);
@@ -527,20 +545,22 @@ export default function TeacherJournalPage() {
                                 }}
                               >
                                 <PopoverTrigger asChild>
-                                  <button 
+                                  <button
                                     className={cn(
-                                      "absolute top-1 right-1 p-1 rounded hover:bg-slate-100 text-slate-400 transition-all",
+                                      "absolute top-1 right-1 p-1 rounded transition-all hover:bg-[hsl(var(--accent))]",
                                       note ? "opacity-100" : "opacity-0 group-hover/cell:opacity-100"
                                     )}
+                                    style={{ color: "hsl(var(--muted-foreground))" }}
                                     onClick={(e) => { e.stopPropagation(); setOpenComment(key); }}
                                   >
                                     <MessageSquare className="w-3 h-3" />
                                   </button>
                                 </PopoverTrigger>
-                                <PopoverContent className="p-3 w-64 rounded-lg shadow-xl border-slate-200">
-                                   <textarea 
+                                <PopoverContent className="p-3 w-64 rounded-lg shadow-xl" style={{ borderColor: "hsl(var(--border))" }}>
+                                   <textarea
                                      ref={commentInputRef}
                                      className="w-full h-20 p-2 text-xs border rounded-md focus:ring-2 focus:ring-primary/20 outline-none resize-none"
+                                     style={{ background: "hsl(var(--card))", borderColor: "hsl(var(--border))", color: "hsl(var(--foreground))" }}
                                      placeholder="Изоҳ..."
                                      defaultValue={note}
                                      onBlur={(e) => {

@@ -3,7 +3,6 @@ import { useNavigate, useParams, useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { PremiumCard } from "@/components/ui/PremiumCard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -61,6 +60,14 @@ const GEN_PHASES: { key: GenPhase; label: string; sub: string }[] = [
   { key: "done",       label: "Омода!",                       sub: "Саволҳо бомуваффақият тавлид шуд"  },
   { key: "error",      label: "Хатогӣ",                       sub: ""                                 },
 ];
+
+/* ─── Presentational token palette (visual only — mirrors DIFFICULTY_META.color) ── */
+const TONE: Record<string, { color: string; bg: string; border: string }> = {
+  violet:  { color: "hsl(263 76% 52%)", bg: "hsl(263 80% 60% / 0.12)", border: "hsl(263 76% 52% / 0.3)" },
+  emerald: { color: "hsl(160 68% 30%)", bg: "hsl(160 70% 36% / 0.12)", border: "hsl(160 70% 36% / 0.3)" },
+  amber:   { color: "hsl(38 84% 38%)",  bg: "hsl(38 92% 50% / 0.12)",  border: "hsl(38 92% 50% / 0.3)"  },
+  rose:    { color: "hsl(346 72% 42%)", bg: "hsl(346 78% 52% / 0.12)", border: "hsl(346 78% 52% / 0.3)" },
+};
 
 /* ─── Component ──────────────────────────────────────────────── */
 export default function TeacherQuizBuilderPage() {
@@ -295,8 +302,8 @@ export default function TeacherQuizBuilderPage() {
   if (!loaded) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4">
-        <Loader2 className="h-10 w-10 animate-spin text-violet-500" />
-        <p className="text-sm text-slate-500 font-semibold">Маълумот бор карда мешавад...</p>
+        <Loader2 className="h-8 w-8 animate-spin" style={{ color: "hsl(263 76% 52%)" }} />
+        <p className="text-[13px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Маълумот бор карда мешавад...</p>
       </div>
     );
   }
@@ -310,40 +317,38 @@ export default function TeacherQuizBuilderPage() {
     const isDone  = genPhase === "done";
     const isError = genPhase === "error";
     const phaseInfo = GEN_PHASES.find(p => p.key === genPhase)!;
+    const iconTone = isDone ? TONE.emerald : isError ? TONE.rose : TONE.violet;
 
     return (
       <div className="flex items-center justify-center min-h-[calc(100vh-140px)] px-4">
         <div className="w-full max-w-md">
-          <PremiumCard className="p-10 text-center border border-slate-100">
+          <div className="rounded-2xl p-10 text-center" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
 
             {/* Animated icon */}
-            <div className={cn(
-              "w-24 h-24 rounded-full mx-auto mb-8 flex items-center justify-center shadow-lg",
-              isDone ? "bg-emerald-100" : isError ? "bg-rose-100" : "bg-violet-100"
-            )}>
-              {isDone  ? <CheckCircle2 className="h-12 w-12 text-emerald-600" /> :
-               isError ? <XCircle      className="h-12 w-12 text-rose-600"    /> : (
+            <div
+              className="w-20 h-20 rounded-full mx-auto mb-8 flex items-center justify-center"
+              style={{ background: iconTone.bg }}
+            >
+              {isDone  ? <CheckCircle2 className="h-10 w-10" style={{ color: iconTone.color }} /> :
+               isError ? <XCircle      className="h-10 w-10" style={{ color: iconTone.color }} /> : (
                 <div className="animate-spin">
-                  <BrainCircuit className="h-12 w-12 text-violet-600" />
+                  <BrainCircuit className="h-10 w-10" style={{ color: iconTone.color }} />
                 </div>
               )}
             </div>
 
-            <h2 className={cn(
-              "text-2xl font-black mb-2",
-              isDone ? "text-emerald-700" : isError ? "text-rose-700" : "text-slate-900"
-            )}>
+            <h2 className="text-[19px] font-bold mb-2" style={{ color: isDone || isError ? iconTone.color : "hsl(var(--foreground))" }}>
               {phaseInfo.label}
             </h2>
-            <p className="text-slate-500 text-sm mb-8 min-h-[1.25rem]">
+            <p className="text-[13px] mb-8 min-h-[1.25rem]" style={{ color: "hsl(var(--muted-foreground))" }}>
               {isError ? "" : phaseInfo.sub}
             </p>
 
             {/* Error detail */}
             {isError && genError && (
-              <div className="text-left bg-rose-50 border border-rose-100 rounded-xl p-4 mb-6">
-                <p className="text-xs font-black text-rose-700 uppercase tracking-wider mb-1">Хатогӣ</p>
-                <p className="text-sm text-rose-800 leading-relaxed">{genError}</p>
+              <div className="text-left rounded-xl p-4 mb-6" style={{ background: TONE.rose.bg, border: `1px solid ${TONE.rose.border}` }}>
+                <p className="text-[10.5px] font-bold uppercase tracking-wider mb-1" style={{ color: TONE.rose.color }}>Хатогӣ</p>
+                <p className="text-[13px] leading-relaxed" style={{ color: TONE.rose.color }}>{genError}</p>
               </div>
             )}
 
@@ -354,33 +359,34 @@ export default function TeacherQuizBuilderPage() {
                   const isComplete = isDone || i < curIdx;
                   const isCurrent  = !isDone && i === curIdx;
                   const label      = GEN_PHASES.find(p => p.key === phase)?.label ?? "";
+                  const rowTone    = isComplete ? TONE.emerald : TONE.violet;
 
                   return (
                     <div
                       key={phase}
-                      className={cn(
-                        "flex items-center gap-3 px-4 py-3 rounded-xl border transition-all duration-500",
-                        isComplete ? "bg-emerald-50 border-emerald-100" :
-                        isCurrent  ? "bg-violet-50 border-violet-200 shadow-sm" :
-                        "bg-slate-50 border-transparent opacity-40"
-                      )}
+                      className="flex items-center gap-3 px-4 py-3 rounded-xl border transition-all duration-500"
+                      style={
+                        isComplete ? { background: TONE.emerald.bg, borderColor: TONE.emerald.border } :
+                        isCurrent  ? { background: TONE.violet.bg, borderColor: TONE.violet.border } :
+                        { background: "hsl(var(--muted)/0.5)", borderColor: "transparent", opacity: 0.5 }
+                      }
                     >
-                      <div className={cn(
-                        "w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0",
-                        isComplete ? "bg-emerald-500" : isCurrent ? "bg-violet-600" : "bg-slate-300"
-                      )}>
+                      <div
+                        className="w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0"
+                        style={{ background: isComplete || isCurrent ? rowTone.color : "hsl(var(--muted-foreground)/0.3)" }}
+                      >
                         {isComplete ? (
                           <Check className="h-3.5 w-3.5 text-white" />
                         ) : isCurrent ? (
                           <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
                         ) : (
-                          <span className="text-[10px] font-black text-white">{i + 1}</span>
+                          <span className="text-[10px] font-bold text-white">{i + 1}</span>
                         )}
                       </div>
-                      <span className={cn(
-                        "text-sm font-bold",
-                        isComplete ? "text-emerald-700" : isCurrent ? "text-violet-700" : "text-slate-400"
-                      )}>
+                      <span
+                        className="text-[13px] font-semibold"
+                        style={{ color: isComplete ? TONE.emerald.color : isCurrent ? TONE.violet.color : "hsl(var(--muted-foreground))" }}
+                      >
                         {label}
                       </span>
                     </div>
@@ -391,10 +397,10 @@ export default function TeacherQuizBuilderPage() {
 
             {/* Progress bar */}
             {!isDone && !isError && (
-              <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden mb-6">
+              <div className="h-1.5 rounded-full overflow-hidden mb-6" style={{ background: "hsl(var(--muted))" }}>
                 <div
-                  className="h-full bg-gradient-to-r from-violet-500 to-purple-600 rounded-full transition-all duration-1000"
-                  style={{ width: curIdx === 0 ? "15%" : curIdx === 1 ? "50%" : "80%" }}
+                  className="h-full rounded-full transition-all duration-1000"
+                  style={{ width: curIdx === 0 ? "15%" : curIdx === 1 ? "50%" : "80%", background: TONE.violet.color }}
                 />
               </div>
             )}
@@ -402,15 +408,16 @@ export default function TeacherQuizBuilderPage() {
             {/* Done CTA */}
             {isDone && (
               <div className="space-y-3">
-                <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-emerald-50 border border-emerald-100 mb-2">
-                  <Zap className="h-4 w-4 text-emerald-600" />
-                  <span className="text-sm font-black text-emerald-700">{genCount} савол тавлид шуд!</span>
+                <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full mb-2" style={{ background: TONE.emerald.bg, border: `1px solid ${TONE.emerald.border}` }}>
+                  <Zap className="h-4 w-4" style={{ color: TONE.emerald.color }} />
+                  <span className="text-[13px] font-bold" style={{ color: TONE.emerald.color }}>{genCount} савол тавлид шуд!</span>
                 </div>
                 <Button
                   onClick={() => navigate(`${basePath}/quizzes/${genId}`)}
-                  className="w-full h-14 rounded-xl font-black gap-2 bg-emerald-600 hover:bg-emerald-700 text-white text-base"
+                  className="w-full h-12 rounded-xl font-semibold gap-2 text-white text-[14px] hover:opacity-90 transition-opacity"
+                  style={{ background: TONE.emerald.color }}
                 >
-                  <ArrowRight className="h-5 w-5" /> Тестро дидан
+                  <ArrowRight className="h-4.5 w-4.5" /> Тестро дидан
                 </Button>
               </div>
             )}
@@ -421,21 +428,21 @@ export default function TeacherQuizBuilderPage() {
                 <Button
                   variant="outline"
                   onClick={() => { setGenPhase(null); setBusy(false); setGenError(null); }}
-                  className="flex-1 h-12 rounded-xl font-bold"
+                  className="flex-1 h-11 rounded-xl font-semibold text-[13px]"
                 >
                   <ChevronLeft className="h-4 w-4 mr-1" /> Бозгашт
                 </Button>
                 {genId && (
                   <Button
                     onClick={() => navigate(`${basePath}/quizzes/${genId}`)}
-                    className="flex-1 h-12 rounded-xl font-bold bg-slate-800 text-white"
+                    className="flex-1 h-11 rounded-xl font-semibold text-[13px]"
                   >
                     Тестро дидан
                   </Button>
                 )}
               </div>
             )}
-          </PremiumCard>
+          </div>
         </div>
       </div>
     );
@@ -445,21 +452,21 @@ export default function TeacherQuizBuilderPage() {
      MAIN FORM
   ──────────────────────────────────────────────────────────────*/
   return (
-    <div className="max-w-3xl mx-auto px-4 sm:px-6 pb-24 pt-2 space-y-6 animate-in fade-in duration-300">
+    <div className="space-y-5 w-full max-w-3xl mx-auto pb-10">
 
       {/* ── Page title ── */}
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-3">
         <div
-          className="w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0"
-          style={{ background: "var(--gradient-primary)" }}
+          className="w-11 h-11 rounded-2xl flex items-center justify-center flex-shrink-0"
+          style={{ background: TONE.violet.bg }}
         >
-          {isEdit ? <Pencil className="h-6 w-6 text-white" /> : <BrainCircuit className="h-6 w-6 text-white" />}
+          {isEdit ? <Pencil className="h-5 w-5" style={{ color: TONE.violet.color }} /> : <BrainCircuit className="h-5 w-5" style={{ color: TONE.violet.color }} />}
         </div>
         <div>
-          <h1 className="text-2xl font-black text-slate-900 tracking-tight">
+          <h1 className="text-[22px] font-bold tracking-tight" style={{ color: "hsl(var(--foreground))" }}>
             {isEdit ? "Таҳрири тест" : "Тавлиди тест бо AI"}
           </h1>
-          <p className="text-sm text-slate-500 mt-0.5">
+          <p className="text-[13px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>
             {isEdit
               ? "Танзимотро навсозӣ кунед ва захира кунед"
               : "PDF бор кунед — AI дар 3 қадам саволҳоро худкор месозад"}
@@ -477,28 +484,31 @@ export default function TeacherQuizBuilderPage() {
                 onClick={() => step > s.num && setStep(s.num)}
                 className={cn(
                   "flex items-center gap-2 rounded-xl px-3 py-2 transition-all select-none",
-                  step === s.num ? "bg-violet-50" : step < s.num ? "opacity-40 cursor-default" : "hover:bg-slate-50 cursor-pointer"
+                  step < s.num ? "cursor-default" : step > s.num ? "cursor-pointer hover:bg-[hsl(var(--accent))]" : ""
                 )}
+                style={{ background: step === s.num ? TONE.violet.bg : "transparent", opacity: step < s.num ? 0.4 : 1 }}
               >
-                <div className={cn(
-                  "w-7 h-7 rounded-full flex items-center justify-center text-xs font-black flex-shrink-0",
-                  step > s.num  ? "bg-emerald-500 text-white" :
-                  step === s.num ? "text-white" : "bg-slate-200 text-slate-400"
-                )} style={step === s.num ? { background: "var(--gradient-primary)" } : {}}>
+                <div
+                  className="w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-bold flex-shrink-0"
+                  style={{
+                    background: step > s.num ? TONE.emerald.color : step === s.num ? TONE.violet.color : "hsl(var(--muted))",
+                    color: step >= s.num ? "#fff" : "hsl(var(--muted-foreground))",
+                  }}
+                >
                   {step > s.num ? <Check className="h-3.5 w-3.5" /> : s.num}
                 </div>
                 <div className="hidden sm:block">
-                  <p className={cn("text-sm font-black leading-tight", step === s.num ? "text-violet-700" : "text-slate-500")}>
+                  <p className="text-[13px] font-bold leading-tight" style={{ color: step === s.num ? TONE.violet.color : "hsl(var(--muted-foreground))" }}>
                     {s.label}
                   </p>
-                  <p className="text-[10px] text-slate-400">{s.desc}</p>
+                  <p className="text-[10px]" style={{ color: "hsl(var(--muted-foreground))" }}>{s.desc}</p>
                 </div>
               </button>
               {i < STEPS.length - 1 && (
-                <div className={cn(
-                  "h-px flex-1 mx-1 transition-colors duration-500",
-                  step > s.num ? "bg-emerald-400" : "bg-slate-200"
-                )} />
+                <div
+                  className="h-px flex-1 mx-1 transition-colors duration-500"
+                  style={{ background: step > s.num ? TONE.emerald.color : "hsl(var(--border))" }}
+                />
               )}
             </div>
           ))}
@@ -509,50 +519,50 @@ export default function TeacherQuizBuilderPage() {
           STEP 1  —  Basic Info   (also shown in edit mode)
       ════════════════════════════════════════════════════════════*/}
       {(step === 1 || isEdit) && (
-        <PremiumCard className="p-6 md:p-8 border border-slate-100 space-y-5">
-          <div className="flex items-center gap-3 pb-4 border-b border-slate-100">
-            <div className="w-8 h-8 rounded-xl bg-violet-100 flex items-center justify-center">
-              <BookOpen className="h-4 w-4 text-violet-600" />
+        <div className="rounded-2xl p-6 md:p-8 space-y-5" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+          <div className="flex items-center gap-3 pb-4" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
+            <div className="w-8 h-8 rounded-xl flex items-center justify-center" style={{ background: TONE.violet.bg }}>
+              <BookOpen className="h-4 w-4" style={{ color: TONE.violet.color }} />
             </div>
-            <h3 className="text-base font-black text-slate-800">Маълумоти асосӣ</h3>
+            <h3 className="text-[15px] font-bold" style={{ color: "hsl(var(--foreground))" }}>Маълумоти асосӣ</h3>
           </div>
 
           {/* Title */}
           <div>
-            <Label className="font-bold text-sm text-slate-700">
-              Тест номи <span className="text-rose-500">*</span>
+            <Label className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>
+              Номи тест <span style={{ color: "hsl(0 84% 50%)" }}>*</span>
             </Label>
             <Input
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Масалан: Физика — Кинематика (боби 3) аз рӯи тест"
               maxLength={200}
-              className="mt-1.5 h-12 bg-slate-50 border-slate-200 focus-visible:ring-violet-400 rounded-xl"
+              className="mt-1.5 h-11 rounded-xl text-[13px]"
             />
-            <p className="text-[11px] text-slate-400 mt-1">{title.length}/200</p>
+            <p className="text-[11px] mt-1" style={{ color: "hsl(var(--muted-foreground))" }}>{title.length}/200</p>
           </div>
 
           {/* Description */}
           <div>
-            <Label className="font-bold text-sm text-slate-700">Тавсиф</Label>
+            <Label className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Тавсиф</Label>
             <Textarea
               value={desc}
               onChange={(e) => setDesc(e.target.value)}
               rows={3}
               maxLength={500}
               placeholder="Мақсади тест ё маълумоти иловагӣ..."
-              className="mt-1.5 bg-slate-50 border-slate-200 focus-visible:ring-violet-400 rounded-xl resize-none"
+              className="mt-1.5 rounded-xl text-[13px] resize-none"
             />
           </div>
 
           {/* Subject + Group */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <Label className="font-bold text-sm text-slate-700 flex items-center gap-1.5">
-                <BookOpen className="h-3.5 w-3.5 text-violet-400" /> Фан
+              <Label className="text-[11.5px] font-semibold flex items-center gap-1.5" style={{ color: "hsl(var(--muted-foreground))" }}>
+                <BookOpen className="h-3.5 w-3.5" /> Фан
               </Label>
               <Select value={subjId ?? "none"} onValueChange={(v) => setSubjId(v === "none" ? null : v)}>
-                <SelectTrigger className="mt-1.5 h-12 bg-slate-50 border-slate-200 rounded-xl">
+                <SelectTrigger className="mt-1.5 h-11 rounded-xl text-[13px]">
                   <SelectValue placeholder="Танланг…" />
                 </SelectTrigger>
                 <SelectContent>
@@ -564,11 +574,11 @@ export default function TeacherQuizBuilderPage() {
               </Select>
             </div>
             <div>
-              <Label className="font-bold text-sm text-slate-700 flex items-center gap-1.5">
-                <Users className="h-3.5 w-3.5 text-violet-400" /> Гуруҳ
+              <Label className="text-[11.5px] font-semibold flex items-center gap-1.5" style={{ color: "hsl(var(--muted-foreground))" }}>
+                <Users className="h-3.5 w-3.5" /> Гурӯҳ
               </Label>
               <Select value={grpId ?? "none"} onValueChange={(v) => setGrpId(v === "none" ? null : v)}>
-                <SelectTrigger className="mt-1.5 h-12 bg-slate-50 border-slate-200 rounded-xl">
+                <SelectTrigger className="mt-1.5 h-11 rounded-xl text-[13px]">
                   <SelectValue placeholder="Танланг…" />
                 </SelectTrigger>
                 <SelectContent>
@@ -586,90 +596,82 @@ export default function TeacherQuizBuilderPage() {
               <Button
                 onClick={() => setStep(2)}
                 disabled={!step1OK}
-                className="h-11 px-7 rounded-xl font-black gap-2 bg-slate-900 hover:bg-slate-800 text-white disabled:opacity-40"
+                className="h-10 px-6 rounded-xl text-[13px] gap-1.5"
               >
                 Давом <ChevronRight className="h-4 w-4" />
               </Button>
             </div>
           )}
-        </PremiumCard>
+        </div>
       )}
 
       {/* ══════════════════════════════════════════════════════════
           STEP 2  —  Settings   (also shown in edit mode)
       ════════════════════════════════════════════════════════════*/}
       {(step === 2 || isEdit) && (
-        <PremiumCard className="p-6 md:p-8 border border-slate-100 space-y-6">
-          <div className="flex items-center gap-3 pb-4 border-b border-slate-100">
-            <div className="w-8 h-8 rounded-xl bg-violet-100 flex items-center justify-center">
-              <Gauge className="h-4 w-4 text-violet-600" />
+        <div className="rounded-2xl p-6 md:p-8 space-y-6" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+          <div className="flex items-center gap-3 pb-4" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
+            <div className="w-8 h-8 rounded-xl flex items-center justify-center" style={{ background: TONE.violet.bg }}>
+              <Gauge className="h-4 w-4" style={{ color: TONE.violet.color }} />
             </div>
-            <h3 className="text-base font-black text-slate-800">Танзимоти тест</h3>
+            <h3 className="text-[15px] font-bold" style={{ color: "hsl(var(--foreground))" }}>Танзимоти тест</h3>
           </div>
 
           {/* Language */}
           <div>
-            <Label className="font-bold text-sm text-slate-700 flex items-center gap-1.5 mb-3">
-              <Globe className="h-3.5 w-3.5 text-violet-400" /> Забони саволҳо
+            <Label className="text-[11.5px] font-semibold flex items-center gap-1.5 mb-3" style={{ color: "hsl(var(--muted-foreground))" }}>
+              <Globe className="h-3.5 w-3.5" /> Забони саволҳо
             </Label>
             <div className="flex gap-2">
-              {LANG_META.map((l) => (
-                <button
-                  key={l.id}
-                  type="button"
-                  onClick={() => setLang(l.id)}
-                  className={cn(
-                    "flex-1 flex flex-col items-center gap-1 p-3 rounded-xl border-2 font-bold text-sm transition-all",
-                    lang === l.id
-                      ? "border-violet-500 bg-violet-50 text-violet-700"
-                      : "border-slate-200 bg-white text-slate-500 hover:border-slate-300"
-                  )}
-                >
-                  <span className="text-lg">{l.flag}</span>
-                  <span className="text-xs">{l.label}</span>
-                </button>
-              ))}
+              {LANG_META.map((l) => {
+                const active = lang === l.id;
+                return (
+                  <button
+                    key={l.id}
+                    type="button"
+                    onClick={() => setLang(l.id)}
+                    className="flex-1 flex flex-col items-center gap-1 p-3 rounded-xl border-2 font-semibold text-[13px] transition-all"
+                    style={active
+                      ? { borderColor: TONE.violet.color, background: TONE.violet.bg, color: TONE.violet.color }
+                      : { borderColor: "hsl(var(--border))", background: "hsl(var(--card))", color: "hsl(var(--muted-foreground))" }}
+                  >
+                    <span className="text-lg">{l.flag}</span>
+                    <span className="text-[12px]">{l.label}</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
           {/* Difficulty */}
           <div>
-            <Label className="font-bold text-sm text-slate-700 mb-3 block">Дараҷаи мушкилӣ</Label>
+            <Label className="text-[11.5px] font-semibold mb-3 block" style={{ color: "hsl(var(--muted-foreground))" }}>Дараҷаи мушкилӣ</Label>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              {DIFFICULTY_META.map((d) => (
-                <button
-                  key={d.id}
-                  type="button"
-                  onClick={() => setDiff(d.id)}
-                  className={cn(
-                    "p-3 rounded-xl border-2 text-sm font-bold transition-all text-left",
-                    diff === d.id
-                      ? d.color === "emerald" ? "border-emerald-500 bg-emerald-50 text-emerald-700"
-                      : d.color === "amber"   ? "border-amber-500 bg-amber-50 text-amber-700"
-                      : d.color === "rose"    ? "border-rose-500 bg-rose-50 text-rose-700"
-                      :                         "border-violet-500 bg-violet-50 text-violet-700"
-                      : "border-slate-200 bg-white text-slate-500 hover:border-slate-300"
-                  )}
-                >
-                  <div className={cn(
-                    "h-1 rounded-full mb-2",
-                    diff === d.id
-                      ? d.color === "emerald" ? "bg-emerald-400"
-                      : d.color === "amber"   ? "bg-amber-400"
-                      : d.color === "rose"    ? "bg-rose-400"
-                      :                         "bg-violet-400"
-                      : "bg-slate-200"
-                  )} style={{ width: d.width }} />
-                  {d.label}
-                </button>
-              ))}
+              {DIFFICULTY_META.map((d) => {
+                const active = diff === d.id;
+                const t = TONE[d.color];
+                return (
+                  <button
+                    key={d.id}
+                    type="button"
+                    onClick={() => setDiff(d.id)}
+                    className="p-3 rounded-xl border-2 text-[13px] font-semibold transition-all text-left"
+                    style={active
+                      ? { borderColor: t.color, background: t.bg, color: t.color }
+                      : { borderColor: "hsl(var(--border))", background: "hsl(var(--card))", color: "hsl(var(--muted-foreground))" }}
+                  >
+                    <div className="h-1 rounded-full mb-2" style={{ width: d.width, background: active ? t.color : "hsl(var(--muted))" }} />
+                    {d.label}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
           {/* Question types */}
           <div>
-            <Label className="font-bold text-sm text-slate-700 mb-3 block">
-              Навъи саволҳо <span className="text-rose-500">*</span>
+            <Label className="text-[11.5px] font-semibold mb-3 block" style={{ color: "hsl(var(--muted-foreground))" }}>
+              Навъи саволҳо <span style={{ color: "hsl(0 84% 50%)" }}>*</span>
             </Label>
             <div className="grid grid-cols-2 gap-2">
               {QTYPE_META.map((t) => {
@@ -679,20 +681,20 @@ export default function TeacherQuizBuilderPage() {
                     key={t.id}
                     type="button"
                     onClick={() => toggleQType(t.id)}
-                    className={cn(
-                      "flex items-center gap-3 p-4 rounded-xl border-2 font-semibold text-sm transition-all text-left",
-                      active ? "border-violet-500 bg-violet-50 text-violet-800" : "border-slate-200 bg-white text-slate-500 hover:border-slate-300"
-                    )}
+                    className="flex items-center gap-3 p-4 rounded-xl border-2 font-semibold text-[13px] transition-all text-left"
+                    style={active
+                      ? { borderColor: TONE.violet.color, background: TONE.violet.bg, color: TONE.violet.color }
+                      : { borderColor: "hsl(var(--border))", background: "hsl(var(--card))", color: "hsl(var(--muted-foreground))" }}
                   >
-                    <div className={cn(
-                      "w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0",
-                      active ? "bg-violet-600 text-white" : "bg-slate-100 text-slate-400"
-                    )}>
-                      {active ? <Check className="h-4 w-4" /> : <span className="text-xs font-black">{t.id === "mcq" ? "A" : t.id === "true_false" ? "T/F" : t.id === "short_answer" ? "SA" : "D&D"}</span>}
+                    <div
+                      className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0"
+                      style={{ background: active ? TONE.violet.color : "hsl(var(--muted))", color: active ? "#fff" : "hsl(var(--muted-foreground))" }}
+                    >
+                      {active ? <Check className="h-4 w-4" /> : <span className="text-[11px] font-bold">{t.id === "mcq" ? "A" : t.id === "true_false" ? "T/F" : t.id === "short_answer" ? "SA" : "D&D"}</span>}
                     </div>
                     <div className="min-w-0">
-                      <p className="font-black text-[13px] truncate">{t.label}</p>
-                      <p className="text-[11px] text-slate-400">{t.desc}</p>
+                      <p className="font-bold text-[13px] truncate">{t.label}</p>
+                      <p className="text-[11px]" style={{ color: "hsl(var(--muted-foreground))" }}>{t.desc}</p>
                     </div>
                   </button>
                 );
@@ -702,39 +704,40 @@ export default function TeacherQuizBuilderPage() {
 
           {/* Question count */}
           <div>
-            <Label className="font-bold text-sm text-slate-700 mb-3 flex items-center gap-1.5">
-              <Hash className="h-3.5 w-3.5 text-violet-400" /> Шумораи саволҳо
+            <Label className="text-[11.5px] font-semibold mb-3 flex items-center gap-1.5" style={{ color: "hsl(var(--muted-foreground))" }}>
+              <Hash className="h-3.5 w-3.5" /> Шумораи саволҳо
             </Label>
             <div className="grid grid-cols-4 gap-2">
-              {[20, 50, 100, 150].map((n) => (
-                <button
-                  key={n}
-                  type="button"
-                  onClick={() => setTotalQ(n)}
-                  className={cn(
-                    "h-11 rounded-xl font-black text-base border-2 transition-all",
-                    totalQ === n
-                      ? "border-violet-500 bg-violet-600 text-white shadow-md shadow-violet-500/20"
-                      : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
-                  )}
-                >
-                  {n}
-                </button>
-              ))}
+              {[20, 50, 100, 150].map((n) => {
+                const active = totalQ === n;
+                return (
+                  <button
+                    key={n}
+                    type="button"
+                    onClick={() => setTotalQ(n)}
+                    className="h-11 rounded-xl font-bold text-[15px] border-2 transition-all"
+                    style={active
+                      ? { borderColor: TONE.violet.color, background: TONE.violet.color, color: "#fff" }
+                      : { borderColor: "hsl(var(--border))", background: "hsl(var(--card))", color: "hsl(var(--muted-foreground))" }}
+                  >
+                    {n}
+                  </button>
+                );
+              })}
             </div>
             <div className="flex items-center gap-2 mt-2">
-              <AlertCircle className="h-3.5 w-3.5 text-amber-500 flex-shrink-0" />
-              <p className="text-xs text-slate-400">Саволҳои зиёд → вақти бештар лозим аст</p>
+              <AlertCircle className="h-3.5 w-3.5 flex-shrink-0" style={{ color: TONE.amber.color }} />
+              <p className="text-[12px]" style={{ color: "hsl(var(--muted-foreground))" }}>Саволҳои зиёд → вақти бештар лозим аст</p>
             </div>
           </div>
 
           {/* Time limit */}
           <div>
             <div className="flex justify-between items-center mb-3">
-              <Label className="font-bold text-sm text-slate-700 flex items-center gap-1.5">
-                <Clock className="h-3.5 w-3.5 text-violet-400" /> Ҳадди вақт
+              <Label className="text-[11.5px] font-semibold flex items-center gap-1.5" style={{ color: "hsl(var(--muted-foreground))" }}>
+                <Clock className="h-3.5 w-3.5" /> Ҳадди вақт
               </Label>
-              <span className="text-sm font-black text-violet-700 bg-violet-50 border border-violet-100 px-3 py-0.5 rounded-full">
+              <span className="text-[13px] font-bold px-3 py-0.5 rounded-full" style={{ color: TONE.violet.color, background: TONE.violet.bg, border: `1px solid ${TONE.violet.border}` }}>
                 {timeLim} дақ.
               </span>
             </div>
@@ -743,7 +746,7 @@ export default function TeacherQuizBuilderPage() {
               onValueChange={([v]) => setTimeLim(v)}
               min={10} max={240} step={10}
             />
-            <div className="flex justify-between text-[10px] text-slate-400 mt-1 font-bold">
+            <div className="flex justify-between text-[10px] mt-1 font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>
               <span>10 дақ.</span><span>240 дақ.</span>
             </div>
           </div>
@@ -751,17 +754,17 @@ export default function TeacherQuizBuilderPage() {
           {/* Passing score */}
           <div>
             <div className="flex justify-between items-center mb-3">
-              <Label className="font-bold text-sm text-slate-700 flex items-center gap-1.5">
-                <Target className="h-3.5 w-3.5 text-violet-400" /> Балли гузариш
+              <Label className="text-[11.5px] font-semibold flex items-center gap-1.5" style={{ color: "hsl(var(--muted-foreground))" }}>
+                <Target className="h-3.5 w-3.5" /> Балли гузариш
               </Label>
-              <span className={cn(
-                "text-sm font-black px-3 py-0.5 rounded-full border",
-                passing >= 70 ? "text-emerald-700 bg-emerald-50 border-emerald-100" :
-                passing >= 50 ? "text-amber-700 bg-amber-50 border-amber-100" :
-                                "text-rose-700 bg-rose-50 border-rose-100"
-              )}>
-                {passing}%
-              </span>
+              {(() => {
+                const t = passing >= 70 ? TONE.emerald : passing >= 50 ? TONE.amber : TONE.rose;
+                return (
+                  <span className="text-[13px] font-bold px-3 py-0.5 rounded-full" style={{ color: t.color, background: t.bg, border: `1px solid ${t.border}` }}>
+                    {passing}%
+                  </span>
+                );
+              })()}
             </div>
             <Slider
               value={[passing]}
@@ -772,28 +775,31 @@ export default function TeacherQuizBuilderPage() {
 
           {/* Max attempts */}
           <div>
-            <Label className="font-bold text-sm text-slate-700 mb-3 flex items-center gap-1.5">
-              <RefreshCcw className="h-3.5 w-3.5 text-violet-400" /> Шумораи кӯшишҳо
+            <Label className="text-[11.5px] font-semibold mb-3 flex items-center gap-1.5" style={{ color: "hsl(var(--muted-foreground))" }}>
+              <RefreshCcw className="h-3.5 w-3.5" /> Шумораи кӯшишҳо
             </Label>
             <div className="flex gap-2">
-              {[1, 2, 3, 5].map((n) => (
-                <button
-                  key={n}
-                  type="button"
-                  onClick={() => setMaxAtt(n)}
-                  className={cn(
-                    "w-12 h-10 rounded-xl font-black text-sm border-2 transition-all",
-                    maxAtt === n ? "border-violet-500 bg-violet-600 text-white" : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
-                  )}
-                >
-                  {n}
-                </button>
-              ))}
+              {[1, 2, 3, 5].map((n) => {
+                const active = maxAtt === n;
+                return (
+                  <button
+                    key={n}
+                    type="button"
+                    onClick={() => setMaxAtt(n)}
+                    className="w-12 h-10 rounded-xl font-bold text-[13px] border-2 transition-all"
+                    style={active
+                      ? { borderColor: TONE.violet.color, background: TONE.violet.color, color: "#fff" }
+                      : { borderColor: "hsl(var(--border))", background: "hsl(var(--card))", color: "hsl(var(--muted-foreground))" }}
+                  >
+                    {n}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
           {/* Toggle switches */}
-          <div className="space-y-3 pt-4 border-t border-slate-100">
+          <div className="space-y-3 pt-4" style={{ borderTop: "1px solid hsl(var(--border))" }}>
             {[
               { icon: Shuffle,  label: "Омехтани саволҳо",           val: shuffQ,   set: setShuffQ   },
               { icon: Shuffle,  label: "Омехтани вариантҳо",          val: shuffO,   set: setShuffO   },
@@ -801,8 +807,8 @@ export default function TeacherQuizBuilderPage() {
             ].map(({ icon: Icon, label, val, set }, i) => (
               <div key={i} className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
-                  <Icon className="h-4 w-4 text-slate-400" />
-                  <span className="text-sm font-semibold text-slate-700">{label}</span>
+                  <Icon className="h-4 w-4" style={{ color: "hsl(var(--muted-foreground))" }} />
+                  <span className="text-[13px] font-medium" style={{ color: "hsl(var(--foreground))" }}>{label}</span>
                 </div>
                 <Switch checked={val} onCheckedChange={set} />
               </div>
@@ -811,19 +817,19 @@ export default function TeacherQuizBuilderPage() {
 
           {!isEdit && (
             <div className="flex justify-between pt-2">
-              <Button variant="outline" onClick={() => setStep(1)} className="h-11 px-5 rounded-xl font-bold gap-2">
+              <Button variant="outline" onClick={() => setStep(1)} className="h-10 px-5 rounded-xl text-[13px] gap-1.5">
                 <ChevronLeft className="h-4 w-4" /> Бозгашт
               </Button>
               <Button
                 onClick={() => setStep(3)}
                 disabled={!step2OK}
-                className="h-11 px-7 rounded-xl font-black gap-2 bg-slate-900 hover:bg-slate-800 text-white disabled:opacity-40"
+                className="h-10 px-6 rounded-xl text-[13px] gap-1.5"
               >
                 Давом <ChevronRight className="h-4 w-4" />
               </Button>
             </div>
           )}
-        </PremiumCard>
+        </div>
       )}
 
       {/* ══════════════════════════════════════════════════════════
@@ -832,14 +838,14 @@ export default function TeacherQuizBuilderPage() {
       {step === 3 && !isEdit && (
         <div className="space-y-5">
           {/* PDF Card */}
-          <PremiumCard className="p-6 md:p-8 border border-slate-100">
-            <div className="flex items-center gap-3 mb-5 pb-4 border-b border-slate-100">
-              <div className="w-8 h-8 rounded-xl bg-violet-100 flex items-center justify-center">
-                <FileText className="h-4 w-4 text-violet-600" />
+          <div className="rounded-2xl p-6 md:p-8" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+            <div className="flex items-center gap-3 mb-5 pb-4" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
+              <div className="w-8 h-8 rounded-xl flex items-center justify-center" style={{ background: TONE.violet.bg }}>
+                <FileText className="h-4 w-4" style={{ color: TONE.violet.color }} />
               </div>
               <div>
-                <h3 className="text-base font-black text-slate-800">PDF Манба</h3>
-                <p className="text-xs text-slate-500">AI аз ин мавод саволҳо месозад</p>
+                <h3 className="text-[15px] font-bold" style={{ color: "hsl(var(--foreground))" }}>PDF Манба</h3>
+                <p className="text-[12px]" style={{ color: "hsl(var(--muted-foreground))" }}>AI аз ин мавод саволҳо месозад</p>
               </div>
             </div>
 
@@ -849,12 +855,17 @@ export default function TeacherQuizBuilderPage() {
               onDragLeave={() => setDragOver(false)}
               onDrop={handleDrop}
               onClick={() => !pdfFile && fileRef.current?.click()}
+              onMouseEnter={(e) => { if (!pdfFile && !dragOver) e.currentTarget.style.borderColor = TONE.violet.border; }}
+              onMouseLeave={(e) => { if (!pdfFile && !dragOver) e.currentTarget.style.borderColor = "hsl(var(--border))"; }}
               className={cn(
                 "flex flex-col items-center justify-center min-h-[200px] rounded-2xl border-2 border-dashed transition-all duration-200",
-                dragOver      ? "border-violet-500 bg-violet-50 scale-[1.01]" :
-                pdfFile       ? "border-emerald-400 bg-emerald-50/40 cursor-default" :
-                                "border-slate-200 hover:border-violet-400 hover:bg-violet-50/10 bg-slate-50/30 cursor-pointer"
+                pdfFile ? "cursor-default" : "cursor-pointer",
+                dragOver && "scale-[1.01]"
               )}
+              style={{
+                borderColor: dragOver ? TONE.violet.color : pdfFile ? TONE.emerald.border : "hsl(var(--border))",
+                background: dragOver ? TONE.violet.bg : pdfFile ? TONE.emerald.bg : "hsl(var(--muted)/0.3)",
+              }}
             >
               <input
                 ref={fileRef}
@@ -866,40 +877,45 @@ export default function TeacherQuizBuilderPage() {
 
               {pdfFile ? (
                 <div className="flex flex-col items-center text-center p-8 gap-3">
-                  <div className="w-14 h-14 rounded-2xl bg-emerald-100 flex items-center justify-center">
-                    <FileText className="h-7 w-7 text-emerald-600" />
+                  <div className="w-14 h-14 rounded-2xl flex items-center justify-center" style={{ background: TONE.emerald.bg }}>
+                    <FileText className="h-7 w-7" style={{ color: TONE.emerald.color }} />
                   </div>
                   <div>
-                    <p className="font-black text-slate-800 text-base truncate max-w-[260px]">{pdfFile.name}</p>
+                    <p className="font-bold text-[15px] truncate max-w-[260px]" style={{ color: "hsl(var(--foreground))" }}>{pdfFile.name}</p>
                     <div className="flex items-center justify-center gap-2 mt-1.5">
-                      <Badge className="bg-emerald-50 text-emerald-700 border-none font-bold text-xs">
+                      <Badge className="border-none font-semibold text-[11px]" style={{ background: TONE.emerald.bg, color: TONE.emerald.color }}>
                         {(pdfFile.size / 1024 / 1024).toFixed(2)} MB
                       </Badge>
-                      <Badge className="bg-slate-100 text-slate-600 border-none font-bold text-xs">PDF</Badge>
+                      <Badge className="border-none font-semibold text-[11px]" style={{ background: "hsl(var(--muted))", color: "hsl(var(--muted-foreground))" }}>PDF</Badge>
                     </div>
                   </div>
                   <button
                     onClick={(e) => { e.stopPropagation(); setPdfFile(null); }}
-                    className="flex items-center gap-1.5 text-xs font-bold text-slate-400 hover:text-rose-500 transition-colors"
+                    className="flex items-center gap-1.5 text-[12px] font-semibold transition-colors"
+                    style={{ color: "hsl(var(--muted-foreground))" }}
+                    onMouseEnter={(e) => { e.currentTarget.style.color = TONE.rose.color; }}
+                    onMouseLeave={(e) => { e.currentTarget.style.color = "hsl(var(--muted-foreground))"; }}
                   >
                     <X className="h-3.5 w-3.5" /> Файлро иваз кунед
                   </button>
                 </div>
               ) : (
                 <div className="flex flex-col items-center text-center p-10 gap-4">
-                  <div className={cn(
-                    "w-16 h-16 rounded-full flex items-center justify-center transition-all duration-200",
-                    dragOver ? "bg-violet-200 scale-110" : "bg-white border border-slate-200 shadow-sm"
-                  )}>
-                    <UploadCloud className={cn("h-8 w-8 transition-colors", dragOver ? "text-violet-600" : "text-slate-400")} />
+                  <div
+                    className="w-16 h-16 rounded-full flex items-center justify-center transition-all duration-200"
+                    style={dragOver
+                      ? { background: TONE.violet.bg, transform: "scale(1.1)" }
+                      : { background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}
+                  >
+                    <UploadCloud className="h-8 w-8 transition-colors" style={{ color: dragOver ? TONE.violet.color : "hsl(var(--muted-foreground))" }} />
                   </div>
                   <div>
-                    <p className="font-black text-slate-700 text-base">PDF файлро ин ҷо партоед</p>
-                    <p className="text-sm text-slate-500 mt-1">
-                      ё <span className="text-violet-600 font-bold underline underline-offset-2">барои интихоб пахш кунед</span>
+                    <p className="font-bold text-[15px]" style={{ color: "hsl(var(--foreground))" }}>PDF файлро ин ҷо партоед</p>
+                    <p className="text-[13px] mt-1" style={{ color: "hsl(var(--muted-foreground))" }}>
+                      ё <span className="font-semibold underline underline-offset-2" style={{ color: TONE.violet.color }}>барои интихоб пахш кунед</span>
                     </p>
                   </div>
-                  <div className="flex items-center gap-3 text-xs text-slate-400 font-semibold">
+                  <div className="flex items-center gap-3 text-[12px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>
                     <span>📄 Ҳадди аксар 250 саҳифа</span>
                     <span>•</span>
                     <span>💾 То 30 MB</span>
@@ -907,12 +923,12 @@ export default function TeacherQuizBuilderPage() {
                 </div>
               )}
             </div>
-          </PremiumCard>
+          </div>
 
           {/* Summary */}
-          <PremiumCard className="p-5 border border-violet-100 bg-violet-50/20">
-            <p className="font-black text-slate-700 mb-3 flex items-center gap-2 text-sm">
-              <Sparkles className="h-4 w-4 text-violet-500" /> Хулосаи тест
+          <div className="rounded-2xl p-5" style={{ background: TONE.violet.bg, border: `1px solid ${TONE.violet.border}` }}>
+            <p className="font-bold mb-3 flex items-center gap-2 text-[13px]" style={{ color: "hsl(var(--foreground))" }}>
+              <Sparkles className="h-4 w-4" style={{ color: TONE.violet.color }} /> Хулосаи тест
             </p>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
               {[
@@ -923,28 +939,28 @@ export default function TeacherQuizBuilderPage() {
                 { label: "Вақт",            value: `${timeLim} дақ.` },
                 { label: "Балли гузариш",   value: `${passing}%` },
               ].map(({ label, value }) => (
-                <div key={label} className="rounded-xl bg-white border border-slate-100 px-3 py-2">
-                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-wider">{label}</p>
-                  <p className="text-sm font-bold text-slate-700 truncate mt-0.5">{value}</p>
+                <div key={label} className="rounded-xl px-3 py-2" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+                  <p className="text-[10px] font-bold uppercase tracking-wider" style={{ color: "hsl(var(--muted-foreground))" }}>{label}</p>
+                  <p className="text-[13px] font-semibold truncate mt-0.5" style={{ color: "hsl(var(--foreground))" }}>{value}</p>
                 </div>
               ))}
             </div>
-          </PremiumCard>
+          </div>
 
           {/* Nav */}
           <div className="flex justify-between">
-            <Button variant="outline" onClick={() => setStep(2)} className="h-14 px-6 rounded-xl font-bold gap-2">
+            <Button variant="outline" onClick={() => setStep(2)} className="h-12 px-6 rounded-xl text-[13px] gap-1.5">
               <ChevronLeft className="h-4 w-4" /> Бозгашт
             </Button>
             <Button
               onClick={handleSubmit}
               disabled={busy || !step3OK}
-              className="h-14 px-10 rounded-xl font-black gap-2 text-white text-base disabled:opacity-40 shadow-xl shadow-violet-500/20"
-              style={{ background: "var(--gradient-primary)" }}
+              className="h-12 px-8 rounded-xl font-semibold gap-2 text-white text-[14px] hover:opacity-90 transition-opacity disabled:opacity-40"
+              style={{ background: TONE.violet.color }}
             >
               {busy
-                ? <><Loader2 className="h-5 w-5 animate-spin" /> Тавлид мешавад...</>
-                : <><Sparkles className="h-5 w-5" /> Бо AI тавлид кунед</>}
+                ? <><Loader2 className="h-4.5 w-4.5 animate-spin" /> Тавлид мешавад...</>
+                : <><Sparkles className="h-4.5 w-4.5" /> Бо AI тавлид кунед</>}
             </Button>
           </div>
         </div>
@@ -958,18 +974,18 @@ export default function TeacherQuizBuilderPage() {
           <Button
             variant="outline"
             onClick={() => navigate(`${basePath}/quizzes/${editId}`)}
-            className="h-14 px-6 rounded-xl font-bold gap-2 border-slate-200"
+            className="h-11 px-6 rounded-xl text-[13px] gap-1.5"
           >
             Бекор кардан
           </Button>
           <Button
             onClick={handleSubmit}
             disabled={busy || !step1OK || !step2OK}
-            className="h-14 px-10 rounded-xl font-black gap-2 bg-violet-600 hover:bg-violet-700 text-white shadow-lg shadow-violet-500/20 disabled:opacity-40"
+            className="h-11 px-6 rounded-xl text-[13px] gap-1.5"
           >
             {busy
-              ? <><Loader2 className="h-5 w-5 animate-spin" /> Захира мешавад...</>
-              : <><Check className="h-5 w-5" /> Тағйиротро захира кунед</>}
+              ? <><Loader2 className="h-4 w-4 animate-spin" /> Захира мешавад...</>
+              : <><Check className="h-4 w-4" /> Тағйиротро захира кунед</>}
           </Button>
         </div>
       )}

@@ -1,15 +1,27 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { BookOpen, Users, Clock, BarChart3, CalendarDays, ArrowUpRight, FileSpreadsheet } from "lucide-react";
+import { BookOpen, Users, Clock, BarChart3, CalendarDays, FileSpreadsheet } from "lucide-react";
 import * as XLSX from "xlsx";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { PremiumCard } from "@/components/ui/PremiumCard";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { motion } from "framer-motion";
-import { cn } from "@/lib/utils";
+
+// ─── Palettes ─────────────────────────────────────────────────────────────────
+
+const STAT_PAL: Record<string, { bg: string; color: string }> = {
+  blue:    { bg: "hsl(217 91% 60% / 0.12)", color: "hsl(217 80% 48%)" },
+  violet:  { bg: "hsl(263 80% 60% / 0.12)", color: "hsl(263 76% 52%)" },
+  emerald: { bg: "hsl(160 70% 36% / 0.12)", color: "hsl(160 68% 30%)" },
+  rose:    { bg: "hsl(346 78% 52% / 0.12)", color: "hsl(346 72% 42%)" },
+};
+
+const STATUS_PAL: Record<string, { bg: string; color: string }> = {
+  active:  { bg: "hsl(160 70% 36% / 0.12)", color: "hsl(160 68% 30%)" },
+  pending: { bg: "hsl(38 92% 50% / 0.12)",  color: "hsl(38 84% 38%)" },
+};
+const statusPal = (s: string) => STATUS_PAL[s] ?? { bg: "hsl(var(--muted))", color: "hsl(var(--muted-foreground))" };
+const statusLabel = (s: string) => s === "active" ? "Фаъол" : s === "pending" ? "Интизорӣ" : s;
 
 export default function TeacherReportsPage() {
   const { user } = useAuth();
@@ -54,18 +66,11 @@ export default function TeacherReportsPage() {
     semester?.type === "spring" ? "Семестри баҳор" :
     "Семестри тобистон";
 
-  const statusStyle = (s: string) => {
-    if (s === "active") return "bg-emerald-50 text-emerald-700 border border-emerald-200";
-    if (s === "pending") return "bg-amber-50 text-amber-700 border border-amber-200";
-    return "bg-slate-100 text-slate-600 border border-slate-200";
-  };
-  const statusLabel = (s: string) => s === "active" ? "Фаъол" : s === "pending" ? "Интизорӣ" : s;
-
   const mainStats = [
-    { label: "ФАНҲО", value: stats.subjects, icon: BookOpen, color: "blue", sub: "Предмет" },
-    { label: "ГУРӮҲҲО", value: stats.groups, icon: Users, color: "violet", sub: "Синфҳо" },
-    { label: "СОАТ / ҲАФТА", value: stats.hours, icon: Clock, color: "emerald", sub: "Юк" },
-    { label: "ТАЪИНОТҲО", value: stats.loads, icon: CalendarDays, color: "rose", sub: "Умумӣ" },
+    { label: "Фанҳо", value: stats.subjects, icon: BookOpen, color: "blue" },
+    { label: "Гурӯҳҳо", value: stats.groups, icon: Users, color: "violet" },
+    { label: "Соат/ҳафта", value: stats.hours, icon: Clock, color: "emerald" },
+    { label: "Таъинотҳо", value: stats.loads, icon: CalendarDays, color: "rose" },
   ];
 
   const uniqueGroups = Array.from(
@@ -102,153 +107,156 @@ export default function TeacherReportsPage() {
   };
 
   return (
-    <div className="space-y-10 pb-20 animate-in fade-in duration-700">
+    <div className="space-y-5 w-full">
+
       {/* Header */}
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="space-y-3">
-          <div className="flex items-center gap-3">
-            <div className="h-1 w-10 bg-primary rounded-full" />
-            <span className="text-[10px] font-black text-primary uppercase tracking-[0.4em]">
-              Омӯзгор {semester ? `· ${semesterLabel}` : ""}
-            </span>
+      <div className="flex items-center justify-between gap-4 flex-wrap">
+        <div>
+          <div className="flex items-center gap-2.5">
+            <h1 className="text-[22px] font-bold tracking-tight" style={{ color: "hsl(var(--foreground))" }}>
+              Гузоришҳои таълимӣ
+            </h1>
+            {semester && (
+              <span className="text-[13px] tabular-nums" style={{ color: "hsl(var(--muted-foreground))" }}>
+                {semesterLabel}
+              </span>
+            )}
           </div>
-          <h1 className="text-4xl lg:text-5xl font-black text-slate-900 tracking-tight leading-none">
-            Гузоришҳои таълимӣ
-          </h1>
-          <p className="text-slate-400 font-bold text-lg">Фанҳо ва гурӯҳҳои ҷорӣ</p>
+          <p className="text-[13px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>
+            Фанҳо ва гурӯҳҳои таълимии шумо дар семестри ҷорӣ
+          </p>
         </div>
         <Button
           onClick={handleExport}
           disabled={isLoading || loads.length === 0}
-          className="h-11 px-6 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs uppercase tracking-widest gap-2 shadow-lg shadow-emerald-100"
+          className="h-9 px-4 gap-1.5 text-[12.5px] rounded-xl"
         >
-          <FileSpreadsheet className="h-4 w-4" />
+          <FileSpreadsheet className="h-3.5 w-3.5" />
           Содирот ба Excel
         </Button>
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
-        {mainStats.map((s, i) => (
-          <motion.div key={s.label} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.1 }}>
-            <PremiumCard className="p-6 h-44 flex flex-col justify-between group hover:shadow-2xl transition-all border-none">
-              <div className="flex justify-between items-start">
-                <div className={cn(
-                  "w-12 h-12 rounded-2xl flex items-center justify-center shadow-lg transition-transform group-hover:scale-110 duration-500",
-                  s.color === "blue" ? "bg-blue-50 text-blue-600 shadow-blue-100" :
-                  s.color === "violet" ? "bg-violet-50 text-violet-600 shadow-violet-100" :
-                  s.color === "emerald" ? "bg-emerald-50 text-emerald-600 shadow-emerald-100" :
-                  "bg-rose-50 text-rose-600 shadow-rose-100"
-                )}>
-                  <s.icon className="h-6 w-6" />
-                </div>
-                <ArrowUpRight className="h-4 w-4 text-slate-200 group-hover:text-slate-400 transition-colors" />
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        {mainStats.map((s) => {
+          const p = STAT_PAL[s.color];
+          return (
+            <div key={s.label} className="flex items-center gap-3 p-4 rounded-2xl"
+              style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+              <div className="h-9 w-9 flex items-center justify-center rounded-xl flex-shrink-0" style={{ background: p.bg }}>
+                <s.icon style={{ width: 16, height: 16, color: p.color }} strokeWidth={2} />
               </div>
               <div>
-                <h3 className="text-4xl font-black text-slate-900 leading-none">
+                <p className="text-[20px] font-bold tabular-nums leading-none" style={{ color: "hsl(var(--foreground))" }}>
                   {isLoading ? "—" : s.value}
-                </h3>
-                <div className="mt-2 flex items-center justify-between">
-                  <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{s.label}</span>
-                  <span className="text-[9px] font-bold text-slate-300 uppercase tracking-tighter">{s.sub}</span>
-                </div>
+                </p>
+                <p className="text-[11px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>{s.label}</p>
               </div>
-            </PremiumCard>
-          </motion.div>
-        ))}
+            </div>
+          );
+        })}
       </div>
 
       {/* Loads Table */}
-      <PremiumCard className="p-0 overflow-hidden border-none shadow-2xl">
-        <div className="p-6 border-b bg-white/50 backdrop-blur-sm">
-          <h3 className="text-xl font-black tracking-tight flex items-center gap-3">
-            <BarChart3 className="h-5 w-5 text-primary" />
+      <div className="rounded-2xl overflow-hidden" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+        <div className="p-4 flex items-center justify-between" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
+          <h3 className="text-[14px] font-bold flex items-center gap-2" style={{ color: "hsl(var(--foreground))" }}>
+            <BarChart3 className="h-4 w-4" style={{ color: "hsl(var(--primary))" }} />
             Таъинотҳои дарсӣ
-            <Badge className="bg-primary text-white rounded-lg font-black">{loads.length}</Badge>
           </h3>
+          <span className="text-[11px] font-semibold px-2 py-0.5 rounded-lg"
+            style={{ background: "hsl(var(--muted))", color: "hsl(var(--muted-foreground))" }}>
+            {loads.length}
+          </span>
         </div>
 
         {isLoading ? (
-          <div className="p-16 text-center text-slate-400 font-bold">Боргузорӣ...</div>
+          <div className="p-16 text-center text-[13px]" style={{ color: "hsl(var(--muted-foreground))" }}>Боргузорӣ...</div>
         ) : loads.length === 0 ? (
           <div className="p-16 text-center">
-            <BarChart3 className="h-12 w-12 text-slate-200 mx-auto mb-4" />
-            <p className="text-slate-400 font-bold">Дар ин семестр таъинот нест</p>
+            <BarChart3 className="h-10 w-10 mx-auto mb-3" style={{ color: "hsl(var(--muted-foreground)/0.5)" }} />
+            <p className="text-[13px]" style={{ color: "hsl(var(--muted-foreground))" }}>Дар ин семестр таъинот нест</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="w-full text-[13px]">
               <thead>
-                <tr className="border-b border-slate-100 bg-slate-50/50">
-                  <th className="text-left px-6 py-3 text-[10px] font-black text-slate-400 uppercase tracking-widest">Фан</th>
-                  <th className="text-left px-4 py-3 text-[10px] font-black text-slate-400 uppercase tracking-widest">Рамз</th>
-                  <th className="text-left px-4 py-3 text-[10px] font-black text-slate-400 uppercase tracking-widest">Гурӯҳ</th>
-                  <th className="text-right px-4 py-3 text-[10px] font-black text-slate-400 uppercase tracking-widest">Соат/ҳ</th>
-                  <th className="text-right px-4 py-3 text-[10px] font-black text-slate-400 uppercase tracking-widest">Маъруза</th>
-                  <th className="text-right px-4 py-3 text-[10px] font-black text-slate-400 uppercase tracking-widest">Семинар</th>
-                  <th className="text-right px-4 py-3 text-[10px] font-black text-slate-400 uppercase tracking-widest">Амалӣ</th>
-                  <th className="text-left px-6 py-3 text-[10px] font-black text-slate-400 uppercase tracking-widest">Ҳолат</th>
+                <tr style={{ borderBottom: "1px solid hsl(var(--border))", background: "hsl(var(--muted)/0.4)" }}>
+                  <th className="text-left px-4 py-2.5 text-[10px] font-bold uppercase tracking-widest" style={{ color: "hsl(var(--muted-foreground))" }}>Фан</th>
+                  <th className="text-left px-3 py-2.5 text-[10px] font-bold uppercase tracking-widest" style={{ color: "hsl(var(--muted-foreground))" }}>Рамз</th>
+                  <th className="text-left px-3 py-2.5 text-[10px] font-bold uppercase tracking-widest" style={{ color: "hsl(var(--muted-foreground))" }}>Гурӯҳ</th>
+                  <th className="text-right px-3 py-2.5 text-[10px] font-bold uppercase tracking-widest" style={{ color: "hsl(var(--muted-foreground))" }}>Соат/ҳ</th>
+                  <th className="text-right px-3 py-2.5 text-[10px] font-bold uppercase tracking-widest" style={{ color: "hsl(var(--muted-foreground))" }}>Маъруза</th>
+                  <th className="text-right px-3 py-2.5 text-[10px] font-bold uppercase tracking-widest" style={{ color: "hsl(var(--muted-foreground))" }}>Семинар</th>
+                  <th className="text-right px-3 py-2.5 text-[10px] font-bold uppercase tracking-widest" style={{ color: "hsl(var(--muted-foreground))" }}>Амалӣ</th>
+                  <th className="text-left px-4 py-2.5 text-[10px] font-bold uppercase tracking-widest" style={{ color: "hsl(var(--muted-foreground))" }}>Ҳолат</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
-                {(loads as any[]).map((load) => (
-                  <tr key={load.id} className="hover:bg-slate-50/50 transition-colors">
-                    <td className="px-6 py-4 font-bold text-slate-900">
-                      {load.subject?.name_tg ?? load.subject?.name_ru ?? "—"}
-                    </td>
-                    <td className="px-4 py-4 font-mono text-xs font-black text-slate-400">
-                      {load.subject?.code ?? "—"}
-                    </td>
-                    <td className="px-4 py-4 font-bold text-slate-600">{load.group?.name ?? "—"}</td>
-                    <td className="px-4 py-4 text-right font-black text-slate-900">{load.hours_per_week}</td>
-                    <td className="px-4 py-4 text-right font-bold text-slate-500">{load.lecture_hours}</td>
-                    <td className="px-4 py-4 text-right font-bold text-slate-500">{load.seminar_hours}</td>
-                    <td className="px-4 py-4 text-right font-bold text-slate-500">{load.lab_hours}</td>
-                    <td className="px-6 py-4">
-                      <Badge className={cn("font-bold rounded-lg text-[10px]", statusStyle(load.status))}>
-                        {statusLabel(load.status)}
-                      </Badge>
-                    </td>
-                  </tr>
-                ))}
+              <tbody>
+                {(loads as any[]).map((load) => {
+                  const sp = statusPal(load.status);
+                  return (
+                    <tr key={load.id} style={{ borderBottom: "1px solid hsl(var(--border))" }}>
+                      <td className="px-4 py-3 font-semibold" style={{ color: "hsl(var(--foreground))" }}>
+                        {load.subject?.name_tg ?? load.subject?.name_ru ?? "—"}
+                      </td>
+                      <td className="px-3 py-3 font-mono text-[11px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>
+                        {load.subject?.code ?? "—"}
+                      </td>
+                      <td className="px-3 py-3 font-medium" style={{ color: "hsl(var(--foreground))" }}>{load.group?.name ?? "—"}</td>
+                      <td className="px-3 py-3 text-right font-bold tabular-nums" style={{ color: "hsl(var(--foreground))" }}>{load.hours_per_week}</td>
+                      <td className="px-3 py-3 text-right tabular-nums" style={{ color: "hsl(var(--muted-foreground))" }}>{load.lecture_hours}</td>
+                      <td className="px-3 py-3 text-right tabular-nums" style={{ color: "hsl(var(--muted-foreground))" }}>{load.seminar_hours}</td>
+                      <td className="px-3 py-3 text-right tabular-nums" style={{ color: "hsl(var(--muted-foreground))" }}>{load.lab_hours}</td>
+                      <td className="px-4 py-3">
+                        <span className="inline-flex text-[10.5px] font-semibold px-2 py-0.5 rounded-lg"
+                          style={{ background: sp.bg, color: sp.color }}>
+                          {statusLabel(load.status)}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
         )}
-      </PremiumCard>
+      </div>
 
       {/* Hours by Group */}
       {uniqueGroups.length > 0 && (
         <div>
-          <h3 className="text-lg font-black text-slate-900 mb-4 flex items-center gap-2">
-            <Users className="h-5 w-5 text-primary" />
+          <h3 className="text-[14px] font-bold mb-3 flex items-center gap-2" style={{ color: "hsl(var(--foreground))" }}>
+            <Users className="h-4 w-4" style={{ color: "hsl(var(--primary))" }} />
             Соатҳо аз рӯи гурӯҳ
           </h3>
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
             {uniqueGroups.map((group: any) => {
               const groupLoads = (loads as any[]).filter((l) => l.group?.id === group.id);
               const totalH = groupLoads.reduce((acc: number, l: any) => acc + (l.hours_per_week ?? 0), 0);
               return (
-                <PremiumCard key={group.id} className="p-5 border-none shadow-md hover:shadow-xl transition-all">
-                  <div className="flex items-center justify-between mb-4">
-                    <span className="font-black text-slate-900 text-sm">{group.name}</span>
-                    <Badge className="bg-primary/10 text-primary border-none font-black text-xs">
+                <div key={group.id} className="p-4 rounded-2xl"
+                  style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+                  <div className="flex items-center justify-between mb-3">
+                    <span className="font-bold text-[13px]" style={{ color: "hsl(var(--foreground))" }}>{group.name}</span>
+                    <span className="text-[11px] font-semibold px-2 py-0.5 rounded-lg"
+                      style={{ background: "hsl(var(--primary)/0.1)", color: "hsl(var(--primary))" }}>
                       {totalH} с/ҳ
-                    </Badge>
+                    </span>
                   </div>
-                  <div className="space-y-2">
+                  <div className="space-y-1.5">
                     {groupLoads.map((l: any) => (
-                      <div key={l.id} className="flex items-center justify-between text-xs">
-                        <span className="truncate max-w-[160px] font-bold text-slate-600">
+                      <div key={l.id} className="flex items-center justify-between text-[12px]">
+                        <span className="truncate max-w-[160px] font-medium" style={{ color: "hsl(var(--muted-foreground))" }}>
                           {l.subject?.name_tg ?? l.subject?.name_ru ?? "—"}
                         </span>
-                        <span className="font-black text-slate-400 font-mono shrink-0 ml-2">
+                        <span className="font-mono font-semibold shrink-0 ml-2" style={{ color: "hsl(var(--muted-foreground))" }}>
                           {l.hours_per_week}с/ҳ
                         </span>
                       </div>
                     ))}
                   </div>
-                </PremiumCard>
+                </div>
               );
             })}
           </div>

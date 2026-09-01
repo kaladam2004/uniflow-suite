@@ -7,7 +7,7 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { addWeeks, subWeeks, startOfWeek, addDays, format, isToday, isSameDay } from "date-fns";
 import {
-  CalendarDays, ChevronLeft, ChevronRight, Clock, MapPin, Users, BookOpen, GraduationCap, FlaskConical,
+  ChevronLeft, ChevronRight, Clock, MapPin, Users, BookOpen, GraduationCap, FlaskConical,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -27,11 +27,11 @@ const WEEKDAYS = [
 ];
 const DOW_TO_KEY = ["sun","mon","tue","wed","thu","fri","sat"];
 
-const KIND: Record<string, { label: string; bar: string; bg: string; text: string; icon: any }> = {
-  lecture:  { label: "Лексия",      bar: "bg-blue-500",    bg: "bg-blue-50",    text: "text-blue-700",    icon: BookOpen },
-  seminar:  { label: "Семинар",     bar: "bg-emerald-500", bg: "bg-emerald-50", text: "text-emerald-700", icon: GraduationCap },
-  lab:      { label: "Лаборатория", bar: "bg-rose-500",    bg: "bg-rose-50",    text: "text-rose-700",    icon: FlaskConical },
-  practice: { label: "Амалӣ",       bar: "bg-violet-500",  bg: "bg-violet-50",  text: "text-violet-700",  icon: GraduationCap },
+const KIND: Record<string, { label: string; color: string; bg: string; icon: any }> = {
+  lecture:  { label: "Лексия",      color: "hsl(217 80% 48%)", bg: "hsl(217 91% 60% / 0.12)", icon: BookOpen },
+  seminar:  { label: "Семинар",     color: "hsl(160 68% 30%)", bg: "hsl(160 70% 36% / 0.12)", icon: GraduationCap },
+  lab:      { label: "Лаборатория", color: "hsl(346 72% 42%)", bg: "hsl(346 78% 52% / 0.12)", icon: FlaskConical },
+  practice: { label: "Амалӣ",       color: "hsl(263 76% 52%)", bg: "hsl(263 80% 60% / 0.12)", icon: GraduationCap },
 };
 
 export default function TeacherSchedulePage() {
@@ -78,34 +78,32 @@ export default function TeacherSchedulePage() {
     : WEEKDAYS;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 w-full">
       {/* Header */}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
-          <div className="flex items-center gap-2">
-            <CalendarDays className="h-5 w-5 text-primary" />
-            <h1 className="text-2xl font-semibold tracking-tight">Ҷадвали ҳафтавӣ</h1>
-          </div>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <h1 className="text-[22px] font-bold tracking-tight" style={{ color: "hsl(var(--foreground))" }}>Ҷадвали ҳафтавӣ</h1>
+          <p className="text-[13px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>
             {format(weekStart, "d MMM")} – {format(addDays(weekStart, 5), "d MMM yyyy")} · {lessons.length} дарс дар ҳафта
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <Tabs value={view} onValueChange={(v) => setView(v as any)}>
-            <TabsList className="h-9">
-              <TabsTrigger value="day" className="text-xs">Рӯз</TabsTrigger>
-              <TabsTrigger value="week" className="text-xs">Ҳафта</TabsTrigger>
+            <TabsList className="h-9 rounded-xl">
+              <TabsTrigger value="day" className="text-xs rounded-lg">Рӯз</TabsTrigger>
+              <TabsTrigger value="week" className="text-xs rounded-lg">Ҳафта</TabsTrigger>
             </TabsList>
           </Tabs>
-          <div className="flex items-center rounded-lg border border-border bg-card">
-            <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => setAnchor(view === "day" ? addDays(anchor, -1) : subWeeks(anchor, 1))}>
+          <div className="flex items-center rounded-xl"
+            style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+            <Button variant="ghost" size="icon" className="h-9 w-9 rounded-xl" onClick={() => setAnchor(view === "day" ? addDays(anchor, -1) : subWeeks(anchor, 1))}>
               <ChevronLeft className="h-4 w-4" />
             </Button>
-            <Button variant="ghost" size="sm" className="h-9 px-3 text-xs font-semibold" onClick={() => setAnchor(new Date())}>
+            <Button variant="ghost" size="sm" className="h-9 px-3 text-xs font-semibold rounded-xl" onClick={() => setAnchor(new Date())}>
               Имрӯз
             </Button>
-            <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => setAnchor(view === "day" ? addDays(anchor, 1) : addWeeks(anchor, 1))}>
+            <Button variant="ghost" size="icon" className="h-9 w-9 rounded-xl" onClick={() => setAnchor(view === "day" ? addDays(anchor, 1) : addWeeks(anchor, 1))}>
               <ChevronRight className="h-4 w-4" />
             </Button>
           </div>
@@ -113,25 +111,27 @@ export default function TeacherSchedulePage() {
       </div>
 
       {/* Calendar grid */}
-      <div className="overflow-hidden rounded-xl border border-border bg-card">
+      <div className="overflow-hidden rounded-2xl" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
         {/* Day header */}
         <div className={cn(
-          "grid border-b border-border bg-muted/40",
+          "grid",
           view === "day" ? "grid-cols-[80px_1fr]" : "grid-cols-[80px_repeat(6,1fr)]"
-        )}>
-          <div className="px-3 py-3 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Вақт</div>
+        )} style={{ borderBottom: "1px solid hsl(var(--border))", background: "hsl(var(--muted)/0.4)" }}>
+          <div className="px-3 py-3 text-[10px] font-semibold uppercase tracking-wider" style={{ color: "hsl(var(--muted-foreground))" }}>Вақт</div>
           {visibleDays.map((d, i) => {
             const date = view === "day" ? anchor : weekDays[i];
             const isCurrent = isSameDay(date, today);
             return (
-              <div key={d.key} className={cn("px-3 py-3 text-center border-l border-border", isCurrent && "bg-primary/5")}>
-                <div className={cn("text-[10px] font-semibold uppercase tracking-wider", isCurrent ? "text-primary" : "text-muted-foreground")}>
+              <div key={d.key} className="px-3 py-3 text-center"
+                style={{ borderLeft: "1px solid hsl(var(--border))", background: isCurrent ? "hsl(var(--primary)/0.05)" : undefined }}>
+                <div className="text-[10px] font-semibold uppercase tracking-wider"
+                  style={{ color: isCurrent ? "hsl(var(--primary))" : "hsl(var(--muted-foreground))" }}>
                   {d.label}
                 </div>
-                <div className={cn(
-                  "mt-1 inline-flex h-7 min-w-7 items-center justify-center rounded-full px-2 text-sm font-bold tabular-nums",
-                  isCurrent ? "bg-primary text-primary-foreground" : "text-foreground"
-                )}>
+                <div className="mt-1 inline-flex h-7 min-w-7 items-center justify-center rounded-full px-2 text-sm font-bold tabular-nums"
+                  style={isCurrent
+                    ? { background: "hsl(var(--primary))", color: "hsl(var(--primary-foreground))" }
+                    : { color: "hsl(var(--foreground))" }}>
                   {format(date, "d")}
                 </div>
               </div>
@@ -141,28 +141,29 @@ export default function TeacherSchedulePage() {
 
         {/* Slot rows */}
         {isLoading ? (
-          <div className="flex h-[400px] items-center justify-center text-sm text-muted-foreground">Боргузорӣ…</div>
+          <div className="flex h-[400px] items-center justify-center text-sm" style={{ color: "hsl(var(--muted-foreground))" }}>Боргузорӣ…</div>
         ) : slots.length === 0 ? (
-          <div className="flex h-[300px] items-center justify-center text-sm text-muted-foreground">Слотҳои вақт сабт нашудаанд</div>
+          <div className="flex h-[300px] items-center justify-center text-sm" style={{ color: "hsl(var(--muted-foreground))" }}>Слотҳои вақт сабт нашудаанд</div>
         ) : (
           <div>
-            {slots.map((slot: any) => (
+            {slots.map((slot: any, i: number) => (
               <div
                 key={slot.id}
                 className={cn(
-                  "grid border-b border-border last:border-b-0 hover:bg-muted/20",
+                  "grid transition-colors hover:bg-[hsl(var(--muted)/0.2)]",
                   view === "day" ? "grid-cols-[80px_1fr]" : "grid-cols-[80px_repeat(6,1fr)]"
                 )}
+                style={{ borderBottom: i === slots.length - 1 ? undefined : "1px solid hsl(var(--border))" }}
               >
-                <div className="flex flex-col items-center justify-center border-r border-border px-2 py-3">
-                  <span className="text-[10px] font-semibold uppercase text-muted-foreground">№{slot.slot_number}</span>
-                  <span className="mt-0.5 text-xs font-bold tabular-nums text-foreground">{slot.start_time?.slice(0, 5)}</span>
-                  <span className="text-[10px] tabular-nums text-muted-foreground">{slot.end_time?.slice(0, 5)}</span>
+                <div className="flex flex-col items-center justify-center px-2 py-3" style={{ borderRight: "1px solid hsl(var(--border))" }}>
+                  <span className="text-[10px] font-semibold uppercase" style={{ color: "hsl(var(--muted-foreground))" }}>№{slot.slot_number}</span>
+                  <span className="mt-0.5 text-xs font-bold tabular-nums" style={{ color: "hsl(var(--foreground))" }}>{slot.start_time?.slice(0, 5)}</span>
+                  <span className="text-[10px] tabular-nums" style={{ color: "hsl(var(--muted-foreground))" }}>{slot.end_time?.slice(0, 5)}</span>
                 </div>
                 {visibleDays.map((d) => {
                   const items = cell(d.key, slot.id);
                   return (
-                    <div key={d.key} className="min-h-[80px] border-l border-border p-1.5">
+                    <div key={d.key} className="min-h-[80px] p-1.5" style={{ borderLeft: "1px solid hsl(var(--border))" }}>
                       {items.length === 0 ? (
                         <div className="h-full" />
                       ) : (
@@ -180,10 +181,10 @@ export default function TeacherSchedulePage() {
       </div>
 
       {/* Legend */}
-      <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+      <div className="flex flex-wrap items-center gap-3 text-xs">
         {Object.entries(KIND).map(([k, v]) => (
-          <span key={k} className="inline-flex items-center gap-1.5">
-            <span className={cn("h-2.5 w-2.5 rounded-sm", v.bar)} /> {v.label}
+          <span key={k} className="inline-flex items-center gap-1.5" style={{ color: "hsl(var(--muted-foreground))" }}>
+            <span className="h-2.5 w-2.5 rounded-sm" style={{ background: v.color }} /> {v.label}
           </span>
         ))}
       </div>
@@ -197,18 +198,17 @@ function LessonCard({ lesson }: { lesson: any }) {
   return (
     <HoverCard openDelay={150} closeDelay={80}>
       <HoverCardTrigger asChild>
-        <div className={cn(
-          "group relative h-full cursor-pointer overflow-hidden rounded-md border border-border bg-card p-2 transition-all hover:shadow-md hover:-translate-y-0.5"
-        )}>
-          <span className={cn("absolute left-0 top-0 h-full w-1", meta.bar)} />
+        <div className="group relative h-full cursor-pointer overflow-hidden rounded-xl p-2 transition-all hover:shadow-md hover:-translate-y-0.5"
+          style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+          <span className="absolute left-0 top-0 h-full w-1" style={{ background: meta.color }} />
           <div className="pl-1.5">
-            <div className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+            <div className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider" style={{ color: "hsl(var(--muted-foreground))" }}>
               <Icon className="h-3 w-3" /> {meta.label}
             </div>
-            <div className="mt-0.5 line-clamp-2 text-xs font-bold leading-tight text-foreground">
+            <div className="mt-0.5 line-clamp-2 text-xs font-bold leading-tight" style={{ color: "hsl(var(--foreground))" }}>
               {lesson.subject?.name_tg}
             </div>
-            <div className="mt-1 flex items-center gap-2 text-[10px] text-muted-foreground">
+            <div className="mt-1 flex items-center gap-2 text-[10px]" style={{ color: "hsl(var(--muted-foreground))" }}>
               <span className="inline-flex items-center gap-0.5"><Users className="h-2.5 w-2.5" />{lesson.group?.name}</span>
               {lesson.classroom && (
                 <span className="inline-flex items-center gap-0.5"><MapPin className="h-2.5 w-2.5" />{lesson.classroom.building} {lesson.classroom.number}</span>
@@ -217,16 +217,16 @@ function LessonCard({ lesson }: { lesson: any }) {
           </div>
         </div>
       </HoverCardTrigger>
-      <HoverCardContent side="right" sideOffset={10} className="w-72 p-0 overflow-hidden">
-        <div className={cn("h-1 w-full", meta.bar)} />
+      <HoverCardContent side="right" sideOffset={10} className="w-72 p-0 overflow-hidden rounded-2xl">
+        <div className="h-1 w-full" style={{ background: meta.color }} />
         <div className="space-y-3 p-4">
           <div className="flex items-start justify-between">
             <div>
-              <Badge className={cn("mb-1", meta.bg, meta.text, "border-0")}>
+              <Badge className="mb-1 border-0" style={{ background: meta.bg, color: meta.color }}>
                 <Icon className="mr-1 h-3 w-3" /> {meta.label}
               </Badge>
-              <h4 className="text-sm font-bold leading-tight">{lesson.subject?.name_tg}</h4>
-              {lesson.subject?.code && <p className="text-[11px] text-muted-foreground">{lesson.subject.code}</p>}
+              <h4 className="text-sm font-bold leading-tight" style={{ color: "hsl(var(--foreground))" }}>{lesson.subject?.name_tg}</h4>
+              {lesson.subject?.code && <p className="text-[11px]" style={{ color: "hsl(var(--muted-foreground))" }}>{lesson.subject.code}</p>}
             </div>
           </div>
           <div className="space-y-2 text-xs">
@@ -243,9 +243,9 @@ function LessonCard({ lesson }: { lesson: any }) {
 function Row({ icon: Icon, label, value }: any) {
   return (
     <div className="flex items-center gap-2">
-      <Icon className="h-3.5 w-3.5 text-muted-foreground" />
-      <span className="text-muted-foreground">{label}:</span>
-      <span className="ml-auto font-semibold text-foreground">{value}</span>
+      <Icon className="h-3.5 w-3.5" style={{ color: "hsl(var(--muted-foreground))" }} />
+      <span style={{ color: "hsl(var(--muted-foreground))" }}>{label}:</span>
+      <span className="ml-auto font-semibold" style={{ color: "hsl(var(--foreground))" }}>{value}</span>
     </div>
   );
 }
