@@ -11,7 +11,6 @@ const SyllabusPage = lazy(() => import("../pages/SyllabusPage"));
 const ExamsPage = lazy(() => import("../pages/ExamsPage"));
 const ResultsPage = lazy(() => import("../pages/ResultsPage"));
 const RatingsPage = lazy(() => import("../pages/RatingsPage"));
-const AnnouncementsPage = lazy(() => import("../pages/AnnouncementsPage"));
 const ProfilePage = lazy(() => import("../pages/ProfilePage"));
 
 // Dedicated teacher pages (richer)
@@ -24,6 +23,7 @@ const TeacherQuizListPage    = lazy(() => import("../pages/teacher/TeacherQuizLi
 const TeacherQuizBuilderPage = lazy(() => import("../pages/teacher/TeacherQuizBuilderPage"));
 const TeacherQuizDetailPage  = lazy(() => import("../pages/teacher/TeacherQuizDetailPage"));
 const TeacherLibrarySubmissionsPage = lazy(() => import("../pages/teacher/TeacherLibrarySubmissionsPage"));
+const TeacherAnnouncementsPage = lazy(() => import("../pages/teacher/TeacherAnnouncementsPage"));
 
 export const TeacherRoutes = (
   <>
@@ -45,7 +45,7 @@ export const TeacherRoutes = (
     <Route path="/teacher/quizzes/new"           element={<TeacherQuizBuilderPage />} />
     <Route path="/teacher/quizzes/:id"           element={<TeacherQuizDetailPage />} />
     <Route path="/teacher/quizzes/:id/edit"      element={<TeacherQuizBuilderPage />} />
-    <Route path="/teacher/announcements" element={<AnnouncementsPage />} />
+    <Route path="/teacher/announcements" element={<TeacherAnnouncementsPage />} />
     <Route path="/teacher/profile"       element={<ProfilePage />} />
   </>
 );

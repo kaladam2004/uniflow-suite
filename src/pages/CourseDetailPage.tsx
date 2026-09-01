@@ -21,17 +21,23 @@ export default function CourseDetailPage() {
   const { data: course } = useQuery({
     queryKey: ["course-detail", id],
     queryFn: async () => {
-      const { data } = await supabase
+      const { data: subject } = await supabase
         .from("subjects")
-        .select(`
-          *,
-          teacher_loads:teacher_loads(
-            teacher:profiles!teacher_loads_teacher_id_fkey(first_name, last_name, avatar_url)
-          )
-        `)
+        .select(`*, teacher_loads:teacher_loads(teacher_id)`)
         .eq("id", id!)
         .maybeSingle();
-      return data;
+      if (!subject) return null;
+
+      const teacherIds = [...new Set((subject.teacher_loads ?? []).map((l: any) => l.teacher_id).filter(Boolean))];
+      let teacherProfile: any = null;
+      if (teacherIds.length) {
+        const { data: profs } = await supabase
+          .from("profiles")
+          .select("user_id, first_name, last_name, avatar_url")
+          .in("user_id", teacherIds);
+        teacherProfile = profs?.[0] ?? null;
+      }
+      return { ...subject, teacherProfile };
     },
     enabled: !!id,
   });
@@ -52,26 +58,9 @@ export default function CourseDetailPage() {
   });
 
   // 3. Get Materials from syllabus topics with file attachments
-  const { data: materials = [] } = useQuery({
-    queryKey: ["course-materials", id],
-    queryFn: async () => {
-      const { data } = await supabase
-        .from("syllabi")
-        .select("id, topics:syllabus_topics(id, topic_tg, topic_ru, attachment_url, week_number)")
-        .eq("subject_id", id!)
-        .maybeSingle();
-      const topics = data?.topics ?? [];
-      return topics
-        .filter((t: any) => !!t.attachment_url)
-        .map((t: any) => ({
-          id: t.id,
-          name: t.topic_tg || t.topic_ru || "Файл",
-          url: t.attachment_url,
-          week_number: t.week_number,
-        }));
-    },
-    enabled: !!id,
-  });
+  // Note: syllabus_topics has no attachment column in the schema yet — this
+  // tab has no real data source to read from, so it always renders empty.
+  const materials: { id: string; name: string; url: string; week_number: number }[] = [];
 
   // 4. Get Related Homework
   const { data: homework = [] } = useQuery({
@@ -95,8 +84,7 @@ export default function CourseDetailPage() {
     );
   }
 
-  const teacherRaw = course.teacher_loads?.[0]?.teacher as any;
-  const teacher = Array.isArray(teacherRaw) ? teacherRaw[0] : teacherRaw;
+  const teacher = (course as any).teacherProfile;
   const teacherName = teacher ? `${teacher.last_name ?? ""} ${teacher.first_name ?? ""}`.trim() || "Номаълум" : "Номаълум";
 
   return (
@@ -279,7 +267,7 @@ export default function CourseDetailPage() {
                           {sub.score !== null && <p className="text-[12px] font-bold" style={{ color: "hsl(160 68% 30%)" }}>{sub.score} бал</p>}
                         </div>
                       ) : (
-                        <Button variant="outline" size="sm" className="rounded-lg" onClick={() => navigate('/homework')}>
+                        <Button variant="outline" size="sm" className="rounded-lg" onClick={() => navigate('/student/homework')}>
                           Супоридан <ExternalLink className="h-3 w-3 ml-2" />
                         </Button>
                       )}

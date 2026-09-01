@@ -22,16 +22,20 @@ import { useTranslation } from "react-i18next";
 
 const STATUS_STYLE: Record<string, { bg: string; color: string }> = {
   pending: { bg: "hsl(var(--muted)/0.6)", color: "hsl(var(--muted-foreground))" },
+  not_submitted: { bg: "hsl(var(--muted)/0.6)", color: "hsl(var(--muted-foreground))" },
   submitted: { bg: "hsl(217 91% 60% / 0.12)", color: "hsl(217 80% 48%)" },
   graded: { bg: "hsl(160 70% 36% / 0.12)", color: "hsl(160 68% 30%)" },
   late: { bg: "hsl(0 78% 52% / 0.12)", color: "hsl(0 72% 44%)" },
+  rejected: { bg: "hsl(0 78% 52% / 0.12)", color: "hsl(0 72% 44%)" },
 };
 
 const STATUS_LABEL: Record<string, string> = {
   pending: "Ирсол нашуд",
+  not_submitted: "Ирсол нашуд",
   submitted: "Ирсол шуд",
   graded: "Баҳогузорӣ шуд",
   late: "Дер",
+  rejected: "Рад шуд",
 };
 
 const ACCEPT = ".doc,.docx,.xls,.xlsx,.ppt,.pptx,.png,.jpg,.jpeg,.pdf";
@@ -150,6 +154,20 @@ export default function HomeworkPage() {
       return data ?? [];
     },
     enabled: !!myStudent?.id,
+  });
+
+  const homeworkIds = useMemo(() => (homeworks as any[]).map((h) => h.id), [homeworks]);
+  const { data: allSubmissions = [] } = useQuery({
+    queryKey: ["hw-all-submissions", homeworkIds],
+    queryFn: async () => {
+      if (!homeworkIds.length) return [];
+      const { data } = await supabase
+        .from("homework_submissions")
+        .select("homework_id, status")
+        .in("homework_id", homeworkIds);
+      return data ?? [];
+    },
+    enabled: isTeacher && homeworkIds.length > 0,
   });
 
   const [selectedHw, setSelectedHw] = useState<string | null>(null);
@@ -287,8 +305,8 @@ export default function HomeworkPage() {
 
     const stats = [
       { icon: ClipboardList, label: "Ҳамаи вазифаҳо", value: homeworks.length, color: "hsl(217 80% 48%)", bg: "hsl(217 91% 60% / 0.12)" },
-      { icon: Send, label: "Ирсолот", value: homeworks.reduce((acc, h: any) => acc + (h.submissions_count || 0), 0), color: "hsl(38 84% 38%)", bg: "hsl(38 92% 50% / 0.12)" },
-      { icon: CheckCircle, label: "Баҳогузорӣ шуд", value: homeworks.reduce((acc, h: any) => acc + (h.graded_count || 0), 0), color: "hsl(160 68% 30%)", bg: "hsl(160 70% 36% / 0.12)" },
+      { icon: Send, label: "Ирсолот", value: allSubmissions.length, color: "hsl(38 84% 38%)", bg: "hsl(38 92% 50% / 0.12)" },
+      { icon: CheckCircle, label: "Баҳогузорӣ шуд", value: (allSubmissions as any[]).filter((s) => s.status === "graded").length, color: "hsl(160 68% 30%)", bg: "hsl(160 70% 36% / 0.12)" },
       { icon: Clock, label: "Мӯҳлат гузашт", value: homeworks.filter(h => h.due_date && new Date(h.due_date) < new Date()).length, color: "hsl(0 72% 44%)", bg: "hsl(0 78% 52% / 0.12)" },
     ];
 

@@ -76,7 +76,8 @@ export default function TeacherQuizBuilderPage() {
   const location  = useLocation();
   // Shared with /test-center/ai-builder and /test-center/quizzes/:id/edit
   // (test_center_admin) — keep post-save navigation within the current prefix.
-  const basePath  = location.pathname.startsWith("/test-center") ? "/test-center" : "/teacher";
+  const isTestCenter = location.pathname.startsWith("/test-center");
+  const basePath  = isTestCenter ? "/test-center" : "/teacher";
   const { id: editId } = useParams<{ id?: string }>();
   const isEdit    = !!editId;
   const fileRef   = useRef<HTMLInputElement>(null);
@@ -137,11 +138,22 @@ export default function TeacherQuizBuilderPage() {
       });
   }, [editId, isEdit]);
 
-  /* ── Supabase queries ── */
+  /* ── Supabase queries ──
+     test_center_admin has no teacher_loads rows of their own, so at
+     /test-center/ai-builder these pickers must source the full subject/group
+     lists directly instead of scoping to the current user's load. */
   const { data: subjects = [] } = useQuery({
-    queryKey: ["teacher-subjects", user?.id],
+    queryKey: ["teacher-subjects", user?.id, isTestCenter],
     enabled: !!user,
     queryFn: async () => {
+      if (isTestCenter) {
+        const { data } = await supabase
+          .from("subjects")
+          .select("id, code, name_tg, name_ru")
+          .is("deleted_at", null)
+          .order("name_tg");
+        return data ?? [];
+      }
       const { data } = await supabase
         .from("teacher_loads")
         .select("subject_id, subjects(id, code, name_tg, name_ru)")
@@ -154,9 +166,18 @@ export default function TeacherQuizBuilderPage() {
   });
 
   const { data: groups = [] } = useQuery({
-    queryKey: ["teacher-groups", user?.id],
+    queryKey: ["teacher-groups", user?.id, isTestCenter],
     enabled: !!user,
     queryFn: async () => {
+      if (isTestCenter) {
+        const { data } = await supabase
+          .from("groups")
+          .select("id, code, name")
+          .is("deleted_at", null)
+          .eq("is_active", true)
+          .order("name");
+        return data ?? [];
+      }
       const { data } = await supabase
         .from("teacher_loads")
         .select("group_id, groups(id, code, name)")

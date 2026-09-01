@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
-import { BookOpen, Search, User, ChevronRight, GraduationCap, X } from "lucide-react";
+import { BookOpen, Search, User, ChevronRight, X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -47,29 +47,34 @@ export default function MyCoursesPage() {
       const { data: loads } = await supabase
         .from("teacher_loads")
         .select(`
-          id,
-          subject:subjects(id, name_tg, code, credits),
-          teacher:profiles!teacher_loads_teacher_id_fkey(first_name, last_name, avatar_url)
+          id, teacher_id,
+          subject:subjects(id, name_tg, code)
         `)
         .eq("group_id", student.group_id)
         .is("deleted_at", null);
 
       if (!loads) return [];
 
-      const [{ data: attendance }, { data: ratings }] = await Promise.all([
+      const teacherIds = [...new Set(loads.map((l: any) => l.teacher_id).filter(Boolean))];
+
+      const [{ data: attendance }, { data: ratings }, { data: teacherProfiles }] = await Promise.all([
         supabase
           .from("attendance")
           .select(`status, lesson_instance:lesson_instances!inner(schedule_lesson:schedule_lessons!inner(subject_id))`)
           .eq("student_id", student.id),
         supabase.from("ratings").select("score, subject_id").eq("student_id", student.id),
+        teacherIds.length
+          ? supabase.from("profiles").select("user_id, first_name, last_name, avatar_url").in("user_id", teacherIds)
+          : Promise.resolve({ data: [] as any[] }),
       ]);
+      const teacherMap = new Map((teacherProfiles ?? []).map((p: any) => [p.user_id, p]));
 
       const seen = new Set<string>();
       const result: any[] = [];
 
       for (const load of loads) {
         const subject = (Array.isArray(load.subject) ? load.subject[0] : load.subject) as any;
-        const teacher = (Array.isArray(load.teacher) ? load.teacher[0] : load.teacher) as any;
+        const teacher = teacherMap.get((load as any).teacher_id);
         const subId = subject?.id;
         if (!subId || seen.has(subId)) continue;
         seen.add(subId);
@@ -90,7 +95,6 @@ export default function MyCoursesPage() {
           id: subId,
           name: subject?.name_tg,
           code: subject?.code,
-          credits: subject?.credits,
           teacher: teacher ? `${teacher.last_name ?? ""} ${teacher.first_name ?? ""}`.trim() : t('common.unknown'),
           avatar: teacher?.avatar_url,
           progress: Math.min(progress, 100),
@@ -187,7 +191,7 @@ export default function MyCoursesPage() {
                 style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}
                 onMouseEnter={(e) => { e.currentTarget.style.borderColor = a.border; e.currentTarget.style.boxShadow = `0 8px 24px ${a.bg}`; e.currentTarget.style.transform = "translateY(-1px)"; }}
                 onMouseLeave={(e) => { e.currentTarget.style.borderColor = "hsl(var(--border))"; e.currentTarget.style.boxShadow = ""; e.currentTarget.style.transform = ""; }}
-                onClick={() => navigate(`/course-detail/${course.id}`)}
+                onClick={() => navigate(`/student/courses/${course.id}`)}
               >
                 {/* Accent strip */}
                 <div style={{ height: "3px", background: a.color }} />
@@ -195,15 +199,10 @@ export default function MyCoursesPage() {
                 <div className="flex flex-col gap-3 p-4 flex-1">
                   {/* Top row */}
                   <div className="flex items-start justify-between gap-2">
-                    <span className="inline-flex items-center text-[10px] font-bold uppercase tracking-widest px-2 py-1 rounded-lg"
-                      style={{ background: a.bg, color: a.color }}>
-                      {course.code || "SC-001"}
-                    </span>
-                    {course.credits != null && (
-                      <span className="inline-flex items-center gap-1 text-[10.5px] font-semibold flex-shrink-0"
-                        style={{ color: "hsl(var(--muted-foreground))" }}>
-                        <GraduationCap className="h-3 w-3" style={{ color: a.color }} />
-                        {course.credits} {t('myCourses.credits')}
+                    {course.code && (
+                      <span className="inline-flex items-center text-[10px] font-bold uppercase tracking-widest px-2 py-1 rounded-lg"
+                        style={{ background: a.bg, color: a.color }}>
+                        {course.code}
                       </span>
                     )}
                   </div>

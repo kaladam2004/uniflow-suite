@@ -1,4 +1,4 @@
-import { useParams, useNavigate, Link } from "react-router-dom";
+import { useParams, useNavigate, useLocation, Link } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -27,7 +27,12 @@ const typeA = (t: string) => TYPE_PAL[t] ?? TYPE_PAL.mcq;
 export default function TeacherQuizDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
   const qc = useQueryClient();
+  // Shared with /test-center/quizzes/:id (test_center_admin) — keep the
+  // back link within the current prefix, matching TeacherQuizListPage /
+  // TeacherQuizBuilderPage.
+  const basePath = location.pathname.startsWith("/test-center") ? "/test-center" : "/teacher";
 
   const { data: quiz, isLoading } = useQuery({
     queryKey: ["quiz-set", id],
@@ -121,7 +126,7 @@ export default function TeacherQuizDetailPage() {
 
       {/* Back link */}
       <Link
-        to="/teacher/quizzes"
+        to={`${basePath}/quizzes`}
         className="inline-flex items-center gap-1.5 text-[12.5px] font-medium rounded-xl px-2 py-1 -ml-2 transition-colors hover:bg-[hsl(var(--accent))]"
         style={{ color: "hsl(var(--muted-foreground))" }}
       >

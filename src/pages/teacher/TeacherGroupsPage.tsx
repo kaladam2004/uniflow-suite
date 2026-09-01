@@ -194,7 +194,7 @@ export default function TeacherGroupsPage() {
                   {/* Semester line */}
                   {l.semester && (
                     <p className="text-[10.5px] -mt-1.5" style={{ color: "hsl(var(--muted-foreground))" }}>
-                      {l.semester.academic_year?.name} · {l.semester.type === "autumn" ? "Тирамоҳ" : "Баҳор"}
+                      {l.semester.academic_year?.name} · {l.semester.type === "autumn" ? "Тирамоҳ" : l.semester.type === "summer" ? "Тобистон" : "Баҳор"}
                     </p>
                   )}
 

@@ -127,7 +127,7 @@ export default function TeacherSubjectsPage() {
                   </span>
 
                   <span className="flex-1 min-w-0 hidden sm:block text-[12px] font-medium truncate" style={{ color: "hsl(var(--muted-foreground))" }}>
-                    {r.semester?.academic_year?.name} · {r.semester?.type === "autumn" ? "Тирамоҳ" : "Баҳор"}
+                    {r.semester?.academic_year?.name} · {r.semester?.type === "autumn" ? "Тирамоҳ" : r.semester?.type === "summer" ? "Тобистон" : "Баҳор"}
                   </span>
 
                   <div className="w-16 flex-shrink-0 flex justify-center">

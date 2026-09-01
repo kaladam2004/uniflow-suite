@@ -87,7 +87,7 @@ export default function TeacherDashboard() {
   const quickLinks = [
     { label: t('teacher.journalLink'), icon: ClipboardList, path: "/teacher/journal" },
     { label: t('teacher.scheduleLink'), icon: CalendarDays, path: "/teacher/schedule" },
-    { label: "Курсҳои ман", icon: BookOpen, path: "/teacher/courses" },
+    { label: "Фанҳои ман", icon: BookOpen, path: "/teacher/subjects" },
     { label: t('dashboard.groups'), icon: Users, path: "/teacher/groups" },
     { label: "Тестҳо", icon: GraduationCap, path: "/teacher/quizzes" },
     { label: "Ирсол ба китобхона", icon: Library, path: "/teacher/library" },
@@ -326,7 +326,7 @@ export default function TeacherDashboard() {
                 <div className="h-9 w-9 rounded-xl flex items-center justify-center bg-white/15">
                   <Sparkles className="h-4.5 w-4.5 text-white" />
                 </div>
-                <h4 className="text-[14px] font-bold">AI Quiz</h4>
+                <h4 className="text-[14px] font-bold">Тести AI</h4>
               </div>
               <p className="text-[12px] text-white/80 leading-relaxed">{t('dashboard.aiQuizDesc')}</p>
               <Button className="w-full bg-white text-indigo-700 hover:bg-white/90 font-black text-[12px] h-9 rounded-xl" onClick={() => navigate("/teacher/quizzes/new")}>

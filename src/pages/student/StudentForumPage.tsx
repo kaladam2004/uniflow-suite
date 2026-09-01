@@ -23,9 +23,9 @@ export default function StudentForumPage() {
   const { data: posts = [], isLoading } = useQuery({
     queryKey: ["forum-posts", groupId],
     queryFn: async () => {
-      const { data } = await supabase
+      const { data: rows } = await supabase
         .from("announcements")
-        .select("id, title, body, created_at, is_pinned, author:profiles!announcements_author_id_fkey(first_name, last_name)")
+        .select("id, title, body, created_at, is_pinned, author_id")
         .eq("is_published", true)
         .is("deleted_at", null)
         .or(
@@ -34,7 +34,17 @@ export default function StudentForumPage() {
         .order("is_pinned", { ascending: false })
         .order("created_at", { ascending: false })
         .limit(100);
-      return (data ?? []) as any[];
+
+      // announcements.author_id has no declared FK to profiles, so an
+      // embedded profiles(...) select fails — resolved as a separate query.
+      const authorIds = [...new Set((rows ?? []).map((r: any) => r.author_id).filter(Boolean))];
+      let authorMap = new Map<string, { first_name: string; last_name: string }>();
+      if (authorIds.length) {
+        const { data: profs } = await supabase.from("profiles").select("user_id, first_name, last_name").in("user_id", authorIds);
+        authorMap = new Map((profs ?? []).map((p: any) => [p.user_id, p]));
+      }
+
+      return (rows ?? []).map((r: any) => ({ ...r, author: authorMap.get(r.author_id) ?? null }));
     },
   });
 

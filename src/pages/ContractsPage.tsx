@@ -306,7 +306,7 @@ function StudentPortal({ myContract, myCheckSubmissions, onUploadCheck, checkUpl
               ) : (
                 <div style={{ background: "hsl(var(--background))" }}>
                   {myContract.history.map((h: any, idx: number) => {
-                    const hc = scfg(h.new_status); const HI = hc.icon;
+                    const hc = scfg(h.to_status); const HI = hc.icon;
                     return (
                       <div key={h.id} className="px-5 py-3 flex items-center gap-3" style={{ borderBottom: idx < myContract.history.length - 1 ? "1px solid hsl(var(--border)/0.4)" : "none" }}>
                         <div style={{ width: 30, height: 30, borderRadius: 10, background: hc.bg, border: `1px solid ${hc.border}`, display: "flex", alignItems: "center", justifyContent: "center" }}>
@@ -316,7 +316,7 @@ function StudentPortal({ myContract, myCheckSubmissions, onUploadCheck, checkUpl
                           <p style={{ fontSize: 12, fontWeight: 700, color: hc.color }}>{hc.label}</p>
                           {h.notes && <p style={{ fontSize: 11, color: "hsl(var(--muted-foreground))", marginTop: 1 }}>{h.notes}</p>}
                         </div>
-                        <p style={{ fontSize: 10, fontFamily: "monospace", color: "hsl(var(--muted-foreground))" }}>{new Date(h.changed_at).toLocaleDateString("ru-RU")}</p>
+                        <p style={{ fontSize: 10, fontFamily: "monospace", color: "hsl(var(--muted-foreground))" }}>{new Date(h.created_at).toLocaleDateString("ru-RU")}</p>
                       </div>
                     );
                   })}

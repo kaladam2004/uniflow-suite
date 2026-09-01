@@ -18,11 +18,11 @@ const LibraryPage = lazy(() => import("../pages/LibraryPage"));
 const DormitoryPage = lazy(() => import("../pages/DormitoryPage"));
 const StudentForumPage = lazy(() => import("../pages/student/StudentForumPage"));
 const StudentBadgesPage = lazy(() => import("../pages/student/StudentBadgesPage"));
-const AnnouncementsPage = lazy(() => import("../pages/AnnouncementsPage"));
 const NotificationsPage = lazy(() => import("../pages/NotificationsPage"));
 const StudentProfilePage = lazy(() => import("../pages/StudentProfilePage"));
 const StudentComplaintsPage = lazy(() => import("../pages/student/StudentComplaintsPage"));
 const LibraryAIChatPage = lazy(() => import("../pages/library/LibraryAIChatPage"));
+const StudentAnnouncementsPage = lazy(() => import("../pages/student/StudentAnnouncementsPage"));
 
 export const StudentRoutes = (
   <>
@@ -45,7 +45,7 @@ export const StudentRoutes = (
     <Route path="/student/complaints"           element={<StudentComplaintsPage />} />
     <Route path="/student/forum"                element={<StudentForumPage />} />
     <Route path="/student/badges"               element={<StudentBadgesPage />} />
-    <Route path="/student/announcements"        element={<AnnouncementsPage />} />
+    <Route path="/student/announcements"        element={<StudentAnnouncementsPage />} />
     <Route path="/student/notifications"        element={<NotificationsPage />} />
     <Route path="/student/profile"              element={<StudentProfilePage />} />
   </>

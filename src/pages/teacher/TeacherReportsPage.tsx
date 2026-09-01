@@ -17,11 +17,12 @@ const STAT_PAL: Record<string, { bg: string; color: string }> = {
 };
 
 const STATUS_PAL: Record<string, { bg: string; color: string }> = {
-  active:  { bg: "hsl(160 70% 36% / 0.12)", color: "hsl(160 68% 30%)" },
-  pending: { bg: "hsl(38 92% 50% / 0.12)",  color: "hsl(38 84% 38%)" },
+  confirmed: { bg: "hsl(160 70% 36% / 0.12)", color: "hsl(160 68% 30%)" },
+  draft:     { bg: "hsl(38 92% 50% / 0.12)",  color: "hsl(38 84% 38%)" },
+  archived:  { bg: "hsl(var(--muted))",       color: "hsl(var(--muted-foreground))" },
 };
 const statusPal = (s: string) => STATUS_PAL[s] ?? { bg: "hsl(var(--muted))", color: "hsl(var(--muted-foreground))" };
-const statusLabel = (s: string) => s === "active" ? "Фаъол" : s === "pending" ? "Интизорӣ" : s;
+const statusLabel = (s: string) => s === "confirmed" ? "Тасдиқшуда" : s === "draft" ? "Лоиҳа" : s === "archived" ? "Бойгонӣ" : s;
 
 export default function TeacherReportsPage() {
   const { user } = useAuth();
