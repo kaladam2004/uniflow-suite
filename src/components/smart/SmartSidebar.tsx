@@ -40,7 +40,7 @@ const ROLE_ACCENTS: Record<string, string> = {
   librarian:            "hsl(239 84% 67%)", // indigo (matches Rector — the confirmed reference standard)
   dormitory_manager:    "hsl(239 84% 67%)", // indigo (matches Rector — the confirmed reference standard)
   exam_manager:         "hsl(239 84% 67%)", // indigo (matches Rector — the confirmed reference standard)
-  test_center_admin:    "hsl(187 82% 46%)", // cyan
+  test_center_admin:    "hsl(239 84% 67%)", // indigo (matches Rector — the confirmed reference standard)
   academic_council:     "hsl(239 84% 67%)", // indigo (matches Rector — the confirmed reference standard)
 };
 

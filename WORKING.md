@@ -14,7 +14,8 @@
 - **Admin Document Operations Center** — ApprovalInboxPage-и кӯҳна бо системаи нав (list + viewer, 5 намуди ҳуҷҷат, RLS-и санҷидашуда) иваз шуд.
 - **Dean, Vice-Dean, Head of Department, Curator, Parent, Dormitory** — пурра сохта, real supabase CRUD, ва аз рӯи стандарти дизайни ягона (hsl-токенҳо, dark mode); Dean инчунин Curators, Attendance ва AI Assistant дорад.
 - **Teacher, Student** — Quiz Builder, Badges, homework, ratings, Profile 360 (Hero/ActivityFeed/AIInsightCard/PrintView + PDF export).
-- **Exam-manager, Academic-council, Librarian, Test-center** — real data-driven, вале ҳанӯз design-и кӯҳна доранд (навбати ояндаи азнавсозии UI/UX).
+- **Exam-manager, Academic-council, Librarian** — real data-driven, стандарти hsl(var(--...)) татбиқ шудааст.
+- **Test-center** — азнавсозии пурра ва ислоҳи схема анҷом ёфт (нигаред ба қисми 47). Ин нишонаи охирини рӯйхати нақшҳо буд — ҳамаи нақшҳо (ба ҷуз Super Admin, ки аз ибтидо мутобиқ буд) акнун ба стандарти ягона мувофиқанд.
 
 ## 🟡 Дар ҳоли анҷом / бояд назорат шавад
 
@@ -29,6 +30,18 @@
 ---
 
 ## 📝 Сабти тағйирот
+
+### 2026-09-01 (қисми 47 — Мудири маркази санҷиш: азнавсозии пурра + бозсозии Панели асосӣ аз рӯи ҷадвали воқеан истифодашаванда)
+Тафтиши схема ошкор кард, ки `TestCenterDashboard.tsx` ба ҷадвали `tests` такя мекард — ҷадвале, ки дар ҳеҷ ҷои дигари барнома INSERT намешавад (ҳеҷ саҳифае барои сохтани қатори нав дар он вуҷуд надорад) ва ҳеҷ ҷадвали натиҷа/кӯшиш ба он алоқаманд нест. Ин мисли bug-и "schedule_approvals"-и Шӯрои илмӣ буд: саҳифаи пурра дар атрофи чизи вуҷуднадошта сохта шуда буд. Ба ҷои сохтани CRUD-и нав барои ин ҷадвали "мурда", Панели асосӣ пурра аз нав навишта шуд, то системаи воқеан фаъол — `quiz_sets`/`quiz_attempts` (ҳамон AI Quiz Builder, ки Сесияҳо/Иштирокчиён/Таҳлилҳо аллакай истифода мебаранд) — нишон диҳад. Се тугмаи "мурда" (Имтиҳони нав, Ҳисоботи умумӣ, экспорти ҳарсатра) низ бо ин бозсозӣ ҳал шуданд.
+- **Bug-и воқеӣ ёфт ва ислоҳ шуд**: `TestCenterAnalyticsPage.tsx` сутуни вуҷуднадоштаи `passed`-ро аз `quiz_attempts` мехост (сутуни воқеӣ `is_passed` аст) — тамоми омори фоизи гузаштан вайрон буд. Ислоҳ шуд.
+- `TestCenterDashboard.tsx` — пурра бозсозӣ (aurora hero, stat-ҳои воқеӣ аз quiz_sets/quiz_attempts, рӯйхати тестҳои охирин, quick-links).
+- `TestCenterSessionsPage.tsx`, `TestCenterStudentsPage.tsx` — аз стандарти кӯҳнаи `bg-white`/`text-gray-*`/hex-ҳардкод ба `hsl(var(--card))` гузаронида шуданд; арзиши гумшудаи enum `archived` ба `QuizStatus` илова шуд.
+- `TestCenterAnalyticsPage.tsx` — вобастагӣ аз системаи сеюми дизайни кӯҳна (`@/components/smart`, `smart-card`/`sm-navy`) комилан нест карда шуд, ба стандарти token гузаронида шуд.
+- **Нав**: `TestCenterAnnouncementsPage.tsx` — саҳифаи сабуки хондан-танҳо (`test_center_admin` дар рӯйхати `canCreate`-и `AnnouncementsPage.tsx` нест), мувофиқи стандарти `LibrarianAnnouncementsPage.tsx`.
+- `_testCenterNav.ts`: "Огоҳиҳо" аз меню хориҷ шуд (роут монд), мисли Мудири имтиҳонот/Шӯрои илмӣ.
+- `SmartSidebar.tsx`: акценти `test_center_admin` аз cyan ба индиго иваз шуд.
+- Тафтиш: tsc тоза (танҳо хатоҳои қаблан-мавҷуда дар файлҳои дигар: ClassroomsPage, FacultiesPage, DeanExamsPage, DeanSchedulePage, RectorStaffPage — ҳеҷ кадоме ба ин кор алоқаманд нест), build муваффақ.
+- **Ин нишонаи охирини азнавсозии UI/UX буд**: ҳамаи 14 рол (ба ҷуз Super Admin, ки аз аввал мутобиқ буд) акнун ба стандарти ягона мувофиқанд.
 
 ### 2026-08-31 (қисми 46 — Донишҷӯ: пуррагии NEXUS + ислоҳи хатои FK, стандарти муштарак барои саҳифаҳои дукарата)
 Пеш аз кор маълум шуд, ки ин система ду забони дизайн дорад: **NEXUS** (торик, синфҳои `nx-*`, `hsl(var(--nx-*))`) махсуси Донишҷӯ, ва стандарти умумии `hsl(var(--card))` барои ҳамаи нақшҳои дигар — ин аз хотираи лоиҳа тасдиқ шуд. Аз 20 роути Донишҷӯ, 8-тояш аллакай ба NEXUS буданд (Имтиҳонҳо, Натиҷаҳо, Рейтинг, Санҷишҳо, Нишонҳо, Форум ва ғ.). 6 файл боқӣ монда буд:

@@ -136,6 +136,7 @@ const TestCenterDashboard = lazy(() => import("../pages/TestCenterDashboard"));
 const TestCenterSessionsPage = lazy(() => import("../pages/test-center/TestCenterSessionsPage"));
 const TestCenterStudentsPage = lazy(() => import("../pages/test-center/TestCenterStudentsPage"));
 const TestCenterAnalyticsPage = lazy(() => import("../pages/test-center/TestCenterAnalyticsPage"));
+const TestCenterAnnouncementsPage = lazy(() => import("../pages/test-center/TestCenterAnnouncementsPage"));
 const TeacherQuizListPage = lazy(() => import("../pages/teacher/TeacherQuizListPage"));
 const TeacherQuizBuilderPage = lazy(() => import("../pages/teacher/TeacherQuizBuilderPage"));
 const TeacherQuizDetailPage = lazy(() => import("../pages/teacher/TeacherQuizDetailPage"));
@@ -317,7 +318,7 @@ export const TestCenterRoutes = (
     <Route path="/test-center/sessions"         element={<TestCenterSessionsPage />} />
     <Route path="/test-center/students"         element={<TestCenterStudentsPage />} />
     <Route path="/test-center/analytics"        element={<TestCenterAnalyticsPage />} />
-    <Route path="/test-center/announcements"    element={<AnnouncementsPage />} />
+    <Route path="/test-center/announcements"    element={<TestCenterAnnouncementsPage />} />
     <Route path="/test-center/notifications"    element={<NotificationsPage />} />
     <Route path="/test-center/profile"          element={<ProfilePage />} />
   </>
