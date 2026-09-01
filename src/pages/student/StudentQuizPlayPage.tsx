@@ -5,12 +5,9 @@ import { useParams, useNavigate, Link } from "react-router-dom";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Progress } from "@/components/ui/progress";
 import { ArrowLeft, ArrowRight, Loader2, Send, Clock, CheckCircle2, XCircle } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import {
   DndContext,
@@ -175,105 +172,121 @@ export default function StudentQuizPlayPage() {
   if (!quiz || !questions) {
     return (
       <div className="flex items-center justify-center py-20">
-        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+        <Loader2 className="h-6 w-6 animate-spin" style={{ color: "hsl(var(--nx-t3))" }} />
       </div>
     );
   }
 
   if (result) {
+    const passed = !!result.is_passed;
     return (
-      <div className="max-w-2xl mx-auto">
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              {result.is_passed ? (
-                <CheckCircle2 className="h-6 w-6 text-emerald-600" />
-              ) : (
-                <XCircle className="h-6 w-6 text-red-600" />
-              )}
-              {result.is_passed ? "Қабул шуд!" : "Қабул нашуд"}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid grid-cols-3 gap-4 text-center">
-              <div className="p-4 bg-muted rounded">
-                <p className="text-xs text-muted-foreground">Балл</p>
-                <p className="text-2xl font-bold">{result.score} / {result.max_score}</p>
-              </div>
-              <div className="p-4 bg-muted rounded">
-                <p className="text-xs text-muted-foreground">Фоиз</p>
-                <p className="text-2xl font-bold">{result.percent}%</p>
-              </div>
-              <div className="p-4 bg-muted rounded">
-                <p className="text-xs text-muted-foreground">Дараҷа</p>
-                <p className="text-2xl font-bold">{result.is_passed ? "✓" : "✗"}</p>
-              </div>
+      <div className="max-w-2xl mx-auto space-y-5">
+        <div className="nx-card p-6 nx-fade-up">
+          <div className="flex items-center gap-3 mb-5">
+            <div className={cn("w-11 h-11 rounded-2xl flex items-center justify-center", passed ? "nx-accent-emerald" : "nx-accent-rose")}>
+              {passed ? <CheckCircle2 className="h-5 w-5" /> : <XCircle className="h-5 w-5" />}
             </div>
-            <Button className="w-full" onClick={() => navigate("/student/quizzes")}>
-              Бозгашт ба тестҳо
-            </Button>
-          </CardContent>
-        </Card>
+            <p className="text-fluid-lg font-black tracking-tight" style={{ color: passed ? "hsl(var(--nx-emerald))" : "hsl(var(--nx-rose))" }}>
+              {passed ? "Қабул шуд!" : "Қабул нашуд"}
+            </p>
+          </div>
+          <div className="grid grid-cols-3 gap-3 text-center">
+            <div className="p-4 rounded-xl" style={{ background: "hsl(var(--nx-overlay))", border: "1px solid hsl(var(--nx-line))" }}>
+              <p className="text-[11px]" style={{ color: "hsl(var(--nx-t4))" }}>Балл</p>
+              <p className="text-2xl font-black mt-1" style={{ color: "hsl(var(--nx-t1))" }}>{result.score} / {result.max_score}</p>
+            </div>
+            <div className="p-4 rounded-xl" style={{ background: "hsl(var(--nx-overlay))", border: "1px solid hsl(var(--nx-line))" }}>
+              <p className="text-[11px]" style={{ color: "hsl(var(--nx-t4))" }}>Фоиз</p>
+              <p className="text-2xl font-black mt-1" style={{ color: passed ? "hsl(var(--nx-emerald))" : "hsl(var(--nx-rose))" }}>{result.percent}%</p>
+            </div>
+            <div className="p-4 rounded-xl" style={{ background: "hsl(var(--nx-overlay))", border: "1px solid hsl(var(--nx-line))" }}>
+              <p className="text-[11px]" style={{ color: "hsl(var(--nx-t4))" }}>Дараҷа</p>
+              <p className="text-2xl font-black mt-1" style={{ color: passed ? "hsl(var(--nx-emerald))" : "hsl(var(--nx-rose))" }}>{passed ? "✓" : "✗"}</p>
+            </div>
+          </div>
+          <button
+            className="nx-btn-primary w-full justify-center mt-5"
+            onClick={() => navigate("/student/quizzes")}
+          >
+            Бозгашт ба тестҳо
+          </button>
+        </div>
       </div>
     );
   }
 
   const current = questions[currentIdx];
+  const answeredCount = Object.keys(answers).length;
+  const timeUrgent = timeLeft !== null && timeLeft < 60;
 
   return (
     <div className="max-w-3xl mx-auto space-y-4">
-      <div className="flex items-center justify-between">
-        <Button variant="ghost" size="sm" asChild>
-          <Link to="/student/quizzes"><ArrowLeft className="h-4 w-4 mr-2" />Баргардон</Link>
-        </Button>
+      <div className="flex items-center justify-between nx-fade-up">
+        <Link
+          to="/student/quizzes"
+          className="flex items-center gap-2 text-[12px] font-semibold transition-colors"
+          style={{ color: "hsl(var(--nx-t3))" }}
+        >
+          <ArrowLeft className="h-4 w-4" />Баргардон
+        </Link>
         {timeLeft !== null && (
-          <Badge variant={timeLeft < 60 ? "destructive" : "secondary"} className="gap-1">
+          <span
+            className={cn("nx-badge gap-1", timeUrgent ? "nx-badge-rose" : "nx-badge-indigo")}
+          >
             <Clock className="h-3 w-3" />
             {Math.floor(timeLeft / 60)}:{String(timeLeft % 60).padStart(2, "0")}
-          </Badge>
+          </span>
         )}
       </div>
 
-      <div>
-        <div className="flex justify-between text-xs text-muted-foreground mb-1">
+      <div className="nx-fade-up">
+        <div className="flex justify-between text-[11px] mb-1.5" style={{ color: "hsl(var(--nx-t4))" }}>
           <span>Савол {currentIdx + 1} аз {questions.length}</span>
-          <span>{Object.keys(answers).length} ҷавобшуда</span>
+          <span>{answeredCount} ҷавобшуда</span>
         </div>
-        <Progress value={((currentIdx + 1) / questions.length) * 100} />
+        <div className="nx-progress-track">
+          <div
+            className="nx-progress-fill"
+            style={{ width: `${((currentIdx + 1) / questions.length) * 100}%` }}
+          />
+        </div>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base font-semibold leading-relaxed">
-            {current.question_text}
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <QuestionInput
-            question={current}
-            value={answers[current.id]}
-            onChange={(v) => setAnswer(current.id, v)}
-          />
-        </CardContent>
-      </Card>
+      <div className="nx-card p-5 nx-fade-up">
+        <p className="text-[15px] font-bold leading-relaxed mb-4" style={{ color: "hsl(var(--nx-t1))" }}>
+          {current.question_text}
+        </p>
+        <QuestionInput
+          question={current}
+          value={answers[current.id]}
+          onChange={(v) => setAnswer(current.id, v)}
+        />
+      </div>
 
-      <div className="flex justify-between">
-        <Button
-          variant="outline"
+      <div className="flex justify-between nx-fade-up">
+        <button
+          className="nx-btn-ghost disabled:opacity-40 disabled:cursor-not-allowed"
           onClick={() => setCurrentIdx((i) => Math.max(0, i - 1))}
           disabled={currentIdx === 0}
         >
-          <ArrowLeft className="h-4 w-4 mr-2" />Қаблӣ
-        </Button>
+          <ArrowLeft className="h-4 w-4" />Қаблӣ
+        </button>
         {currentIdx < questions.length - 1 ? (
-          <Button onClick={() => setCurrentIdx((i) => Math.min(questions.length - 1, i + 1))}>
-            Навбатӣ<ArrowRight className="h-4 w-4 ml-2" />
-          </Button>
+          <button
+            className="nx-btn-primary"
+            onClick={() => setCurrentIdx((i) => Math.min(questions.length - 1, i + 1))}
+          >
+            Навбатӣ<ArrowRight className="h-4 w-4" />
+          </button>
         ) : (
-          <Button onClick={() => handleSubmit(false)} disabled={submitting}>
-            {submitting ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Send className="h-4 w-4 mr-2" />}
+          <button
+            className="nx-btn-primary disabled:opacity-50 disabled:cursor-not-allowed"
+            onClick={() => handleSubmit(false)}
+            disabled={submitting}
+          >
+            {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
             Супоридан
-          </Button>
+          </button>
         )}
       </div>
     </div>
@@ -298,18 +311,26 @@ function QuestionInput({
         {opts.map((o, i) => (
           <label
             key={i}
-            className={`flex items-center gap-3 p-3 rounded border cursor-pointer transition ${
-              sel === i ? "border-primary bg-primary/5" : "border-border hover:bg-muted/50"
-            }`}
+            className="flex items-center gap-3 p-3 rounded-xl cursor-pointer transition-all duration-200"
+            style={
+              sel === i
+                ? { border: "1px solid hsl(var(--nx-indigo) / 0.5)", background: "hsl(var(--nx-indigo) / 0.08)" }
+                : { border: "1px solid hsl(var(--nx-line))", background: "transparent" }
+            }
           >
             <input
               type="radio"
               name={`q-${question.id}`}
               checked={sel === i}
               onChange={() => onChange({ selected_index: i })}
-              className="h-4 w-4"
+              className="h-4 w-4 accent-[hsl(239,84%,60%)]"
             />
-            <span className="text-sm">{String.fromCharCode(65 + i)}. {o}</span>
+            <span
+              className="text-[13px] font-medium"
+              style={{ color: sel === i ? "hsl(var(--nx-indigo))" : "hsl(var(--nx-t2))" }}
+            >
+              {String.fromCharCode(65 + i)}. {o}
+            </span>
           </label>
         ))}
       </div>
@@ -326,9 +347,12 @@ function QuestionInput({
         ].map((o) => (
           <label
             key={String(o.val)}
-            className={`flex items-center justify-center gap-2 p-4 rounded border cursor-pointer transition ${
-              sel === o.val ? "border-primary bg-primary/5 font-medium" : "border-border hover:bg-muted/50"
-            }`}
+            className="flex items-center justify-center gap-2 p-4 rounded-xl cursor-pointer transition-all duration-200 font-semibold"
+            style={
+              sel === o.val
+                ? { border: "1px solid hsl(var(--nx-indigo) / 0.5)", background: "hsl(var(--nx-indigo) / 0.08)", color: "hsl(var(--nx-indigo))" }
+                : { border: "1px solid hsl(var(--nx-line))", background: "transparent", color: "hsl(var(--nx-t2))" }
+            }
           >
             <input
               type="radio"
@@ -338,7 +362,7 @@ function QuestionInput({
               className="sr-only"
             />
             <span className="text-lg">{o.icon}</span>
-            <span>{o.label}</span>
+            <span className="text-[13px]">{o.label}</span>
           </label>
         ))}
       </div>
@@ -352,6 +376,8 @@ function QuestionInput({
         value={value?.text ?? ""}
         onChange={(e) => onChange({ text: e.target.value })}
         autoFocus
+        className="bg-transparent"
+        style={{ borderColor: "hsl(var(--nx-line))", color: "hsl(var(--nx-t1))" }}
       />
     );
   }
@@ -393,7 +419,7 @@ function OrderingInput({ question, value, onChange }: any) {
 
   return (
     <div>
-      <p className="text-xs text-muted-foreground mb-2">Ҷузъҳоро бо тартиби дуруст ҷобаҷо кунед:</p>
+      <p className="text-[11px] mb-2" style={{ color: "hsl(var(--nx-t4))" }}>Ҷузъҳоро бо тартиби дуруст ҷобаҷо кунед:</p>
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
         <SortableContext items={items} strategy={verticalListSortingStrategy}>
           <div className="space-y-2">
@@ -416,10 +442,13 @@ function SortableItem({ id, label }: { id: string; label: string }) {
         transform: CSS.Transform.toString(transform),
         transition,
         opacity: isDragging ? 0.5 : 1,
+        background: "hsl(var(--nx-overlay))",
+        border: "1px solid hsl(var(--nx-line))",
+        color: "hsl(var(--nx-t2))",
       }}
       {...attributes}
       {...listeners}
-      className="p-3 bg-card border rounded cursor-grab active:cursor-grabbing select-none text-sm hover:border-primary"
+      className="p-3 rounded-xl cursor-grab active:cursor-grabbing select-none text-[13px] font-medium transition-colors"
     >
       ⋮⋮ {label}
     </div>
@@ -448,13 +477,19 @@ function MatchingInput({ question, value, onChange }: any) {
 
   return (
     <div className="space-y-3">
-      <p className="text-xs text-muted-foreground">Барои ҳар чап ҷонибро як рост интихоб кунед:</p>
+      <p className="text-[11px]" style={{ color: "hsl(var(--nx-t4))" }}>Барои ҳар чап ҷонибро як рост интихоб кунед:</p>
       {lefts.map((l) => (
         <div key={l} className="flex items-center gap-2">
-          <div className="flex-1 p-2 bg-muted rounded text-sm">{l}</div>
-          <span className="text-muted-foreground">→</span>
+          <div
+            className="flex-1 p-2 rounded-xl text-[13px] font-medium"
+            style={{ background: "hsl(var(--nx-overlay))", color: "hsl(var(--nx-t2))" }}
+          >
+            {l}
+          </div>
+          <span style={{ color: "hsl(var(--nx-t4))" }}>→</span>
           <select
-            className="flex-1 p-2 border rounded text-sm bg-background"
+            className="flex-1 p-2 rounded-xl text-[13px] bg-transparent"
+            style={{ border: "1px solid hsl(var(--nx-line))", color: "hsl(var(--nx-t1))" }}
             value={assignment[l] ?? ""}
             onChange={(e) => setAssignment((p) => ({ ...p, [l]: e.target.value }))}
           >

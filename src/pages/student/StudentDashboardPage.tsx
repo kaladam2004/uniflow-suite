@@ -2,42 +2,29 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router-dom";
-import { format } from "date-fns";
 import {
   BookOpen,
   CalendarDays,
   CheckCircle2,
   CreditCard,
   TrendingUp,
-  Sparkles,
   Bell,
   GraduationCap,
   Clock,
-  ArrowRight,
-  UserCheck,
-  Zap,
-  Brain,
   ChevronRight,
   AlertTriangle,
   ScrollText,
   FileSpreadsheet,
-  ArrowUpRight,
-  Activity,
-  Target,
-  History,
-  Star,
-  MapPin
+  UserCheck,
+  Zap,
+  Brain,
+  MapPin,
 } from "lucide-react";
-import { motion } from "framer-motion";
-import { PremiumCard } from "@/components/ui/PremiumCard";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { useTranslation } from "react-i18next";
 
 export default function StudentDashboardPage() {
-  const { profile, user } = useAuth();
+  const { profile } = useAuth();
   const navigate = useNavigate();
   const { t } = useTranslation();
 
@@ -92,282 +79,297 @@ export default function StudentDashboardPage() {
     enabled: !!profile?.id,
   });
 
+  const gpaNum = parseFloat(d?.gpa || "0");
+  const gpaAccent = gpaNum >= 90 ? "nx-accent-emerald" : gpaNum >= 70 ? "nx-accent-cyan" : gpaNum >= 50 ? "nx-accent-amber" : "nx-accent-rose";
+  const gpaBadgeClass = gpaNum >= 90 ? "nx-badge-emerald" : gpaNum >= 50 ? (gpaNum >= 70 ? "" : "nx-badge-amber") : "nx-badge-rose";
+  const gpaBadgeStyle = gpaNum >= 70 && gpaNum < 90
+    ? { background: "hsl(187 70% 42% / 0.10)", color: "hsl(187 70% 26%)", borderColor: "hsl(187 70% 42% / 0.20)" }
+    : undefined;
+
+  const attRate = d?.attRate ?? 100;
+  const attAccent = attRate >= 90 ? "nx-accent-emerald" : attRate >= 75 ? "nx-accent-amber" : "nx-accent-rose";
+
+  const notifCount = d?.notifications.length ?? 0;
+
   const mainStats = [
-    { label: t('student.statGpa'), value: d?.gpa || "0.0", icon: TrendingUp, color: "blue", sub: t('student.statGpaSub') },
-    { label: t('student.statAttendance'), value: `${d?.attRate ?? 100}%`, icon: UserCheck, color: "violet", sub: t('student.statAttendanceSub') },
-    { label: t('student.statCredits'), value: d?.student?.total_credits_earned ?? 0, icon: GraduationCap, color: "emerald", sub: t('student.statCreditsSub') },
-    { label: t('student.statNotifs'), value: d?.notifications.length ?? 0, icon: Bell, color: "rose", sub: t('student.statNotifsSub') },
+    { label: t('student.statGpa'), value: d?.gpa || "0.0", icon: TrendingUp, accent: gpaAccent, sub: t('student.statGpaSub') },
+    { label: t('student.statAttendance'), value: `${attRate}%`, icon: UserCheck, accent: attAccent, sub: t('student.statAttendanceSub') },
+    { label: t('student.statCredits'), value: d?.student?.total_credits_earned ?? 0, icon: GraduationCap, accent: "nx-accent-violet", sub: t('student.statCreditsSub') },
+    { label: t('student.statNotifs'), value: notifCount, icon: Bell, accent: notifCount > 0 ? "nx-accent-rose" : "nx-accent-indigo", sub: t('student.statNotifsSub') },
   ];
 
   const quickActions = [
-    { label: t('student.scheduleLink'), icon: CalendarDays, href: "/student/schedule", color: "blue" },
-    { label: t('student.homeworkLink'), icon: BookOpen, href: "/student/homework", color: "violet" },
-    { label: t('student.gradesLink'), icon: FileSpreadsheet, href: "/student/results", color: "emerald" },
-    { label: t('student.contractLink'), icon: CreditCard, href: "/student/contracts", color: "rose" },
-    { label: t('student.transcriptLink'), icon: ScrollText, href: "/student/transcript", color: "amber" },
-    { label: t('student.journalLink'), icon: CheckCircle2, href: "/student/journal", color: "slate" },
+    { label: t('student.scheduleLink'), icon: CalendarDays, href: "/student/schedule", accent: "nx-accent-indigo" },
+    { label: t('student.homeworkLink'), icon: BookOpen, href: "/student/homework", accent: "nx-accent-violet" },
+    { label: t('student.gradesLink'), icon: FileSpreadsheet, href: "/student/results", accent: "nx-accent-emerald" },
+    { label: t('student.contractLink'), icon: CreditCard, href: "/student/contracts", accent: "nx-accent-rose" },
+    { label: t('student.transcriptLink'), icon: ScrollText, href: "/student/transcript", accent: "nx-accent-amber" },
+    { label: t('student.journalLink'), icon: CheckCircle2, href: "/student/journal", accent: "nx-accent-cyan" },
   ];
 
-  const paidPct = d?.contract?.amount > 0 ? Math.min(100, Math.round((d.contract.paid_amount / d.contract.amount) * 100)) : 0;
+  const contract = d?.contract as { balance_amount: number; paid_amount: number; amount: number; status: string } | null | undefined;
+  const paidPct = contract?.amount > 0 ? Math.min(100, Math.round((contract.paid_amount / contract.amount) * 100)) : 0;
+
+  const hwUrgency = (dueDate: string | null) => {
+    if (!dueDate) return { accent: "nx-accent-indigo", badge: "nx-badge-indigo", color: "hsl(var(--nx-indigo))" };
+    const days = Math.ceil((new Date(dueDate).getTime() - Date.now()) / 86400000);
+    if (days <= 0) return { accent: "nx-accent-rose", badge: "nx-badge-rose", color: "hsl(var(--nx-rose))", days };
+    if (days <= 2) return { accent: "nx-accent-amber", badge: "nx-badge-amber", color: "hsl(var(--nx-amber))", days };
+    return { accent: "nx-accent-indigo", badge: "nx-badge-indigo", color: "hsl(var(--nx-indigo))", days };
+  };
 
   return (
-    <div className="space-y-10 pb-20 animate-in fade-in duration-700">
+    <div className="space-y-5 max-w-7xl">
       {/* ── Header ─────────────────────────────────────────── */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-8">
-        <div className="space-y-3">
-          <div className="flex items-center gap-3">
-             <div className="h-1 w-10 bg-primary rounded-full" />
-             <span className="text-[10px] font-black text-primary uppercase tracking-[0.4em]">{t('student.portal')}</span>
+      <div className="flex items-center justify-between gap-3 flex-wrap nx-fade-up">
+        <div className="flex items-center gap-3">
+          <div className="w-11 h-11 rounded-2xl nx-accent-indigo flex items-center justify-center">
+            <GraduationCap className="h-5 w-5" />
           </div>
-          <h1 className="text-4xl lg:text-5xl font-black text-slate-900 tracking-tight leading-none">
-            {profile?.first_name ? t('common.greeting', { name: profile.first_name }) : t('dashboard.welcome')}
-          </h1>
-          <div className="flex items-center gap-3 text-slate-400 font-bold text-lg">
-             <span className="px-3 py-1 bg-slate-100 rounded-lg text-slate-600 text-xs font-black uppercase tracking-widest">{d?.student?.group?.name || t('students.group')}</span>
-             <span className="truncate max-w-[400px]">{d?.student?.group?.faculty?.name_tg || t('roles.student')}</span>
+          <div>
+            <p className="text-fluid-lg font-black tracking-tight" style={{ color: "hsl(var(--foreground))" }}>
+              {profile?.first_name ? t('common.greeting', { name: profile.first_name }) : t('dashboard.welcome')}
+            </p>
+            <p className="text-[12px]" style={{ color: "hsl(var(--muted-foreground))" }}>
+              {d?.student?.group?.name || t('students.group')} · {d?.student?.group?.faculty?.name_tg || t('roles.student')}
+            </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-4">
-           {d?.risks && d.risks.length > 0 && (
-             <Badge variant="destructive" className="h-10 px-4 rounded-xl font-black gap-2 animate-pulse">
-               <AlertTriangle className="h-4 w-4" />
-               {t('student.riskAlert', { count: d.risks.length })}
-             </Badge>
-           )}
-           <Button asChild className="h-14 px-8 rounded-2xl premium-shadow font-black gap-3 text-sm">
-             <Link to="/student/schedule">
-                <CalendarDays className="h-5 w-5" />
-                {t('dashboard.scheduleButton')}
-             </Link>
-           </Button>
+        <div className="flex items-center gap-2">
+          {d?.risks && d.risks.length > 0 && (
+            <span className="nx-badge nx-badge-rose animate-pulse flex items-center gap-1">
+              <AlertTriangle className="h-3 w-3" />
+              {t('student.riskAlert', { count: d.risks.length })}
+            </span>
+          )}
+          <Link
+            to="/student/schedule"
+            className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-[12px] font-bold text-white transition-transform hover:scale-[1.02]"
+            style={{ background: "var(--gradient-primary)", boxShadow: "0 2px 10px hsl(262 83% 58% / 0.3)" }}
+          >
+            <CalendarDays className="h-4 w-4" />
+            {t('dashboard.scheduleButton')}
+          </Link>
         </div>
       </div>
 
       {/* ── Stats ──────────────────────────────────────────── */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {mainStats.map((s, i) => (
-          <motion.div key={s.label} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.1 }}>
-             <PremiumCard className="p-6 h-48 flex flex-col justify-between group hover:shadow-2xl transition-all border-none">
-                <div className="flex justify-between items-start">
-                   <div className={cn(
-                      "w-12 h-12 rounded-2xl flex items-center justify-center shadow-lg transition-transform group-hover:scale-110 duration-500",
-                      s.color === "blue" ? "bg-blue-50 text-blue-600 shadow-blue-100" :
-                      s.color === "violet" ? "bg-violet-50 text-violet-600 shadow-violet-100" :
-                      s.color === "emerald" ? "bg-emerald-50 text-emerald-600 shadow-emerald-100" :
-                      "bg-rose-50 text-rose-600 shadow-rose-100"
-                   )}>
-                      <s.icon className="h-6 w-6" />
-                   </div>
-                   <ArrowUpRight className="h-4 w-4 text-slate-200 group-hover:text-slate-400 transition-colors" />
-                </div>
-                <div>
-                   <h3 className="text-4xl font-black text-slate-900 leading-none">
-                      {isLoading ? <Skeleton className="h-10 w-20" /> : s.value}
-                   </h3>
-                   <div className="mt-2 flex items-center justify-between">
-                      <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{s.label}</span>
-                      <span className="text-[9px] font-bold text-slate-300 uppercase tracking-tighter">{s.sub}</span>
-                   </div>
-                </div>
-             </PremiumCard>
-          </motion.div>
+          <div key={s.label} className="nx-card nx-stat p-5 nx-fade-up" style={{ animationDelay: `${i * 60}ms` }}>
+            <div className="flex items-start justify-between mb-4">
+              <div className={cn("nx-stat-icon", s.accent)}>
+                <s.icon className="h-5 w-5" />
+              </div>
+            </div>
+            <div className="nx-stat-value mb-1">{isLoading ? "—" : s.value}</div>
+            <div className="flex items-center justify-between">
+              <div className="nx-stat-label">{s.label}</div>
+              <span className="text-[9px] font-semibold uppercase tracking-tighter" style={{ color: "hsl(var(--nx-t4))" }}>{s.sub}</span>
+            </div>
+          </div>
         ))}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <div className="lg:col-span-2 space-y-8">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div className="lg:col-span-2 space-y-4">
           {/* Today's Lessons */}
-          <PremiumCard className="p-0 overflow-hidden border-none shadow-2xl">
-             <div className="p-8 border-b bg-white/50 backdrop-blur-sm flex items-center justify-between">
-                <div className="flex items-center gap-4">
-                   <div className="w-10 h-10 rounded-xl bg-primary text-white flex items-center justify-center shadow-lg shadow-primary/20">
-                      <Clock className="h-5 w-5" />
-                   </div>
-                   <h3 className="text-xl font-black tracking-tight">{t('dashboard.todaySchedule')}</h3>
+          <div className="nx-card overflow-hidden nx-fade-up" style={{ animationDelay: "120ms" }}>
+            <div
+              className="px-5 py-3.5 flex items-center justify-between"
+              style={{ borderBottom: "1px solid hsl(var(--nx-line))", background: "hsl(var(--nx-overlay) / 0.4)" }}
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 rounded-lg nx-accent-indigo flex items-center justify-center">
+                  <Clock className="h-4 w-4" />
                 </div>
-                <Button variant="ghost" asChild className="font-black text-xs uppercase tracking-widest text-primary hover:bg-primary/5 px-6 rounded-xl">
-                   <Link to="/student/schedule">{t('dashboard.viewAll')} <ChevronRight className="ml-2 h-4 w-4" /></Link>
-                </Button>
-             </div>
-             <div className="overflow-x-auto">
-                {isLoading ? (
-                  <div className="p-8 space-y-4">
-                    <Skeleton className="h-16 w-full rounded-2xl" />
-                    <Skeleton className="h-16 w-full rounded-2xl" />
-                  </div>
-                ) : !d?.todayLessons?.length ? (
-                  <div className="p-20 text-center space-y-4">
-                    <div className="w-16 h-16 bg-slate-50 rounded-2xl flex items-center justify-center mx-auto text-slate-300">
-                      <CalendarDays className="h-8 w-8" />
+                <p className="text-[13px] font-bold" style={{ color: "hsl(var(--nx-t1))" }}>{t('dashboard.todaySchedule')}</p>
+              </div>
+              <Link to="/student/schedule" className="flex items-center gap-1 text-[11px] font-bold" style={{ color: "hsl(var(--nx-indigo))" }}>
+                {t('dashboard.viewAll')} <ChevronRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+
+            {isLoading ? (
+              <div className="p-5 space-y-3">
+                <div className="h-16 w-full rounded-xl animate-pulse" style={{ background: "hsl(var(--nx-overlay) / 0.5)" }} />
+                <div className="h-16 w-full rounded-xl animate-pulse" style={{ background: "hsl(var(--nx-overlay) / 0.5)" }} />
+              </div>
+            ) : !d?.todayLessons?.length ? (
+              <div className="p-14 flex flex-col items-center justify-center gap-3">
+                <CalendarDays className="h-10 w-10 opacity-20" style={{ color: "hsl(var(--nx-t3))" }} />
+                <p className="text-sm font-semibold" style={{ color: "hsl(var(--nx-t2))" }}>{t('dashboard.noLessonsToday')}</p>
+              </div>
+            ) : (
+              <div className="divide-y" style={{ borderColor: "hsl(var(--nx-line))" }}>
+                {d.todayLessons.map((lesson: any, i: number) => (
+                  <div
+                    key={lesson.id}
+                    className="flex items-center gap-4 p-4 cursor-pointer hover:bg-[hsl(var(--nx-overlay)/0.3)] transition-colors"
+                    onClick={() => navigate("/student/schedule")}
+                    style={{ borderColor: "hsl(var(--nx-line))" }}
+                  >
+                    <div className="flex flex-col items-center flex-shrink-0 w-12">
+                      <span className="font-black text-[13px]" style={{ color: "hsl(var(--nx-t1))" }}>{lesson.slot?.start_time?.slice(0, 5)}</span>
+                      <span className="text-[9px] font-bold" style={{ color: "hsl(var(--nx-t4))" }}>{lesson.slot?.end_time?.slice(0, 5)}</span>
                     </div>
-                    <p className="text-slate-400 font-bold uppercase tracking-widest text-xs">{t('dashboard.noLessonsToday')}</p>
+
+                    <div className="min-w-0 flex-1">
+                      <p className="font-bold text-[13px] truncate" style={{ color: "hsl(var(--nx-t1))" }}>{lesson.subject?.name_tg}</p>
+                      <p className="text-[11px] truncate" style={{ color: "hsl(var(--nx-t3))" }}>{lesson.teacher?.last_name} {lesson.teacher?.first_name}</p>
+                    </div>
+
+                    <span className={cn("nx-badge flex-shrink-0", lesson.lesson_kind === "lab" ? "nx-badge-rose" : lesson.lesson_kind === "seminar" ? "nx-badge-emerald" : "nx-badge-indigo")}>
+                      {lesson.lesson_kind === "lab" ? t('dashboard.lessonLab') : lesson.lesson_kind === "seminar" ? t('dashboard.lessonSeminar') : t('dashboard.lessonLecture')}
+                    </span>
+
+                    <div className="hidden sm:flex items-center gap-1 text-[11px] font-semibold flex-shrink-0" style={{ color: "hsl(var(--nx-t3))" }}>
+                      <MapPin className="h-3 w-3" />
+                      {lesson.classroom?.building}-{lesson.classroom?.number}
+                    </div>
                   </div>
-                ) : (
-                  <table className="w-full">
-                    <thead>
-                        <tr className="bg-slate-50/50">
-                          <th className="py-5 px-8 text-left text-[10px] font-black uppercase tracking-widest text-slate-400">{t('dashboard.tableTime')}</th>
-                          <th className="py-5 text-left text-[10px] font-black uppercase tracking-widest text-slate-400">{t('dashboard.tableSubjectTeacher')}</th>
-                          <th className="py-5 text-center text-[10px] font-black uppercase tracking-widest text-slate-400">{t('dashboard.tableType')}</th>
-                          <th className="py-5 px-8 text-right text-[10px] font-black uppercase tracking-widest text-slate-400">{t('dashboard.tableClassroom')}</th>
-                        </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-50">
-                        {d.todayLessons.map((lesson: any) => (
-                            <tr key={lesson.id} className="group hover:bg-slate-50/80 transition-all cursor-pointer" onClick={() => navigate("/student/schedule")}>
-                              <td className="py-5 px-8">
-                                <div className="flex flex-col">
-                                  <span className="font-black text-sm text-slate-900">{lesson.slot?.start_time?.slice(0, 5)}</span>
-                                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter">{lesson.slot?.end_time?.slice(0, 5)}</span>
-                                </div>
-                              </td>
-                              <td className="py-5">
-                                <div className="flex flex-col">
-                                  <span className="font-bold text-slate-800 text-sm group-hover:text-primary transition-colors">{lesson.subject?.name_tg}</span>
-                                  <span className="text-xs font-black text-primary/60">{lesson.teacher?.last_name} {lesson.teacher?.first_name}</span>
-                                </div>
-                              </td>
-                              <td className="py-5 text-center">
-                                  <Badge variant="secondary" className={cn(
-                                    "border-none font-black text-[10px] px-3 py-1 uppercase tracking-widest",
-                                    lesson.lesson_kind === "lab" ? "bg-rose-50 text-rose-600" :
-                                    lesson.lesson_kind === "seminar" ? "bg-emerald-50 text-emerald-600" :
-                                    "bg-blue-50 text-blue-600"
-                                  )}>
-                                    {lesson.lesson_kind === "lab" ? t('dashboard.lessonLab') : lesson.lesson_kind === "seminar" ? t('dashboard.lessonSeminar') : t('dashboard.lessonLecture')}
-                                  </Badge>
-                              </td>
-                              <td className="py-5 px-8 text-right">
-                                  <div className="inline-flex items-center gap-2 px-3 py-1 bg-slate-100 rounded-lg text-slate-600 text-[11px] font-black uppercase">
-                                    <MapPin className="h-3 w-3" />
-                                    {lesson.classroom?.building}-{lesson.classroom?.number}
-                                  </div>
-                              </td>
-                            </tr>
-                        ))}
-                    </tbody>
-                  </table>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Insight & Contract */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="nx-card p-5 nx-fade-up" style={{ animationDelay: "180ms" }}>
+              <div className="flex items-center gap-3 mb-4">
+                <div className="w-9 h-9 rounded-xl nx-accent-indigo flex items-center justify-center">
+                  <Brain className="h-4.5 w-4.5" />
+                </div>
+                <p className="text-[13px] font-bold" style={{ color: "hsl(var(--nx-t1))" }}>AI Coach</p>
+              </div>
+              <p className="text-[12px] leading-relaxed mb-4" style={{ color: "hsl(var(--nx-t2))" }}>
+                {t('student.aiCoachDesc', { gpa: d?.gpa ?? "0.0" })}
+              </p>
+              <div className="flex flex-wrap gap-2 mb-4">
+                <span className={cn("nx-badge", gpaBadgeClass)} style={gpaBadgeStyle}>
+                  GPA {d?.gpa ?? "0.0"}
+                </span>
+                <span className={cn("nx-badge", attAccent === "nx-accent-emerald" ? "nx-badge-emerald" : attAccent === "nx-accent-amber" ? "nx-badge-amber" : "nx-badge-rose")}>
+                  {t('student.statAttendance')} {attRate}%
+                </span>
+                {d?.risks && d.risks.length > 0 && (
+                  <span className="nx-badge nx-badge-rose">{t('student.riskAlert', { count: d.risks.length })}</span>
                 )}
-             </div>
-          </PremiumCard>
+              </div>
+              <Link to="/student/results" className="flex items-center gap-1 text-[11px] font-bold" style={{ color: "hsl(var(--nx-indigo))" }}>
+                {t('dashboard.fullAnalysis')} <ChevronRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
 
-          {/* AI Coach & Contract Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-             <PremiumCard className="p-8 border-none shadow-xl bg-slate-900 text-white overflow-hidden relative group">
-                <div className="absolute top-0 right-0 w-32 h-32 bg-primary/20 rounded-full blur-3xl" />
-                <div className="relative z-10 space-y-6">
-                   <div className="flex items-center gap-4">
-                      <div className="p-3 bg-white/10 rounded-2xl">
-                         <Brain className="h-6 w-6 text-primary" />
-                      </div>
-                      <h4 className="text-xl font-black">AI Coach</h4>
-                   </div>
-                   <p className="text-white/60 text-sm leading-relaxed">
-                      {t('student.aiCoachDesc', { gpa: d?.gpa ?? "0.0" })}
-                   </p>
-                   <Button variant="outline" className="w-full border-white/10 hover:bg-white/10 text-white font-black rounded-xl">{t('dashboard.fullAnalysis')}</Button>
+            <div className="nx-card p-5 nx-fade-up" style={{ animationDelay: "240ms" }}>
+              <div className="flex items-center gap-3 mb-4">
+                <div className="w-9 h-9 rounded-xl nx-accent-rose flex items-center justify-center">
+                  <CreditCard className="h-4.5 w-4.5" />
                 </div>
-             </PremiumCard>
-
-             <PremiumCard className="p-8 border-none shadow-xl bg-primary text-white overflow-hidden relative group">
-                <div className="absolute bottom-0 left-0 w-32 h-32 bg-white/10 rounded-full blur-3xl" />
-                <div className="relative z-10 space-y-6">
-                   <div className="flex items-center gap-4">
-                      <div className="p-3 bg-white/10 rounded-2xl">
-                         <CreditCard className="h-6 w-6 text-white" />
-                      </div>
-                      <h4 className="text-xl font-black">{t('student.contractLink')}</h4>
-                   </div>
-                   <div className="space-y-2">
-                     <div className="flex justify-between text-xs font-black uppercase tracking-widest text-white/60">
-                       <span>{t('dashboard.payment')}</span>
-                       <span>{paidPct}%</span>
-                     </div>
-                     <div className="h-2 bg-white/10 rounded-full overflow-hidden">
-                       <div className="h-full bg-white transition-all duration-1000" style={{ width: `${paidPct}%` }} />
-                     </div>
-                   </div>
-                   <Button className="w-full bg-white text-primary hover:bg-white/90 font-black rounded-xl">{t('dashboard.makePayment')}</Button>
+                <p className="text-[13px] font-bold" style={{ color: "hsl(var(--nx-t1))" }}>{t('student.contractLink')}</p>
+              </div>
+              <div className="mb-4">
+                <div className="flex justify-between items-center mb-1.5">
+                  <span className="text-[10px] font-semibold uppercase tracking-widest" style={{ color: "hsl(var(--nx-t4))" }}>{t('dashboard.payment')}</span>
+                  <span className="text-[12px] font-bold" style={{ color: "hsl(var(--nx-t1))" }}>{contract ? `${paidPct}%` : "—"}</span>
                 </div>
-             </PremiumCard>
+                <div className="nx-progress-track">
+                  <div className="h-full rounded-full transition-all duration-700" style={{ width: `${paidPct}%`, background: "var(--nx-grad-indigo)" }} />
+                </div>
+              </div>
+              <Link
+                to="/student/contracts"
+                className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl text-[12px] font-bold text-white"
+                style={{ background: "var(--gradient-primary)" }}
+              >
+                {t('dashboard.makePayment')}
+              </Link>
+            </div>
           </div>
         </div>
 
         {/* ── Side panel ─────────────────────────────────────── */}
-        <div className="space-y-8">
-           <PremiumCard className="p-8 border-none shadow-2xl space-y-8">
-              <div className="flex items-center gap-4">
-                 <div className="w-10 h-10 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center">
-                    <Zap className="h-5 w-5" />
-                 </div>
-                 <h3 className="text-xl font-black tracking-tight">{t('dashboard.quickActions')}</h3>
+        <div className="space-y-4">
+          <div className="nx-card p-5 nx-fade-up" style={{ animationDelay: "120ms" }}>
+            <div className="flex items-center gap-3 mb-4">
+              <div className="w-9 h-9 rounded-xl nx-accent-violet flex items-center justify-center">
+                <Zap className="h-4.5 w-4.5" />
               </div>
-              <div className="space-y-3">
-                 {quickActions.map((a) => (
-                    <QuickLink key={a.label} label={a.label} icon={a.icon} href={a.href} color={a.color} />
-                 ))}
-              </div>
-           </PremiumCard>
+              <p className="text-[13px] font-bold" style={{ color: "hsl(var(--nx-t1))" }}>{t('dashboard.quickActions')}</p>
+            </div>
+            <div className="space-y-2">
+              {quickActions.map((a) => (
+                <QuickLink key={a.label} label={a.label} icon={a.icon} href={a.href} accent={a.accent} />
+              ))}
+            </div>
+          </div>
 
-           <PremiumCard className="p-8 border-none shadow-2xl bg-gradient-to-br from-indigo-50 to-white">
-              <div className="flex items-center justify-between mb-6">
-                 <h4 className="font-black text-slate-900">{t('student.homeworkLink')}</h4>
-                 <Badge className="bg-primary text-white rounded-lg font-black">{d?.homework?.length || 0}</Badge>
-              </div>
-              <div className="space-y-4">
-                 {isLoading ? (
-                   Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-12 w-full rounded-xl" />)
-                 ) : !d?.homework?.length ? (
-                   <p className="text-center py-4 text-xs font-bold text-slate-400 italic">{t('dashboard.noActiveHomework')}</p>
-                 ) : (
-                   d.homework.map((hw: any) => (
-                     <div key={hw.id} className="flex items-center justify-between p-3 rounded-xl hover:bg-white transition-all group cursor-pointer border border-transparent hover:border-slate-100 hover:shadow-sm" onClick={() => navigate("/student/homework")}>
-                        <div className="flex items-center gap-3">
-                           <div className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center text-slate-400 group-hover:bg-primary/10 group-hover:text-primary transition-colors">
-                              <BookOpen className="h-4 w-4" />
-                           </div>
-                           <div className="flex flex-col">
-                             <span className="font-bold text-xs text-slate-700 truncate max-w-[120px]">{hw.title}</span>
-                             <span className="text-[9px] font-black text-slate-400 uppercase">{hw.subject?.name_tg}</span>
-                           </div>
-                        </div>
-                        <ArrowUpRight className="h-3 w-3 text-slate-300 group-hover:text-primary" />
-                     </div>
-                   ))
-                 )}
-              </div>
-              <Button variant="ghost" className="w-full mt-6 font-black text-xs uppercase tracking-widest text-slate-400 hover:text-primary" onClick={() => navigate("/student/homework")}>
-                 {t('dashboard.allHomework')}
-              </Button>
-           </PremiumCard>
+          <div className="nx-card p-5 nx-fade-up" style={{ animationDelay: "180ms" }}>
+            <div className="flex items-center justify-between mb-4">
+              <p className="text-[13px] font-bold" style={{ color: "hsl(var(--nx-t1))" }}>{t('student.homeworkLink')}</p>
+              <span className="nx-badge nx-badge-indigo">{d?.homework?.length || 0}</span>
+            </div>
+            <div className="space-y-2">
+              {isLoading ? (
+                Array.from({ length: 3 }).map((_, i) => (
+                  <div key={i} className="h-12 w-full rounded-xl animate-pulse" style={{ background: "hsl(var(--nx-overlay) / 0.5)" }} />
+                ))
+              ) : !d?.homework?.length ? (
+                <p className="text-center py-4 text-[11px] font-semibold" style={{ color: "hsl(var(--nx-t4))" }}>{t('dashboard.noActiveHomework')}</p>
+              ) : (
+                d.homework.map((hw: any) => {
+                  const urgency = hwUrgency(hw.due_date);
+                  return (
+                    <div
+                      key={hw.id}
+                      className="flex items-center gap-3 p-2.5 rounded-xl cursor-pointer hover:bg-[hsl(var(--nx-overlay)/0.4)] transition-colors"
+                      onClick={() => navigate("/student/homework")}
+                    >
+                      <div className={cn("w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0", urgency.accent)}>
+                        <BookOpen className="h-4 w-4" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="font-semibold text-[12px] truncate" style={{ color: "hsl(var(--nx-t1))" }}>{hw.title}</p>
+                        <p className="text-[10px] truncate" style={{ color: "hsl(var(--nx-t4))" }}>{hw.subject?.name_tg}</p>
+                      </div>
+                      {hw.due_date && (
+                        <span className="text-[10px] font-bold flex-shrink-0" style={{ color: urgency.color }}>
+                          {new Date(hw.due_date).toLocaleDateString("tg-TJ", { day: "2-digit", month: "2-digit" })}
+                        </span>
+                      )}
+                    </div>
+                  );
+                })
+              )}
+            </div>
+            <Link
+              to="/student/homework"
+              className="flex items-center justify-center gap-1 mt-4 text-[11px] font-bold"
+              style={{ color: "hsl(var(--nx-t3))" }}
+            >
+              {t('dashboard.allHomework')}
+            </Link>
+          </div>
         </div>
       </div>
     </div>
   );
 }
 
-function QuickLink({ label, icon: Icon, href, color }: any) {
+function QuickLink({ label, icon: Icon, href, accent }: { label: string; icon: any; href: string; accent: string }) {
   return (
     <Link
       to={href}
-      className="w-full flex items-center justify-between p-4 rounded-2xl bg-slate-50 hover:bg-white hover:shadow-xl hover:shadow-slate-200/50 transition-all group border border-transparent hover:border-slate-100"
+      className="flex items-center justify-between p-3 rounded-xl transition-colors group hover:bg-[hsl(var(--nx-overlay)/0.4)]"
     >
-      <div className="flex items-center gap-4">
-        <div className={cn(
-          "w-10 h-10 rounded-xl flex items-center justify-center transition-colors",
-          color === "blue" ? "bg-blue-50 text-blue-600" :
-          color === "violet" ? "bg-violet-50 text-violet-600" :
-          color === "emerald" ? "bg-emerald-50 text-emerald-600" :
-          color === "rose" ? "bg-rose-50 text-rose-600" :
-          color === "amber" ? "bg-amber-50 text-amber-600" :
-          "bg-slate-100 text-slate-600"
-        )}>
-          <Icon className="h-5 w-5" />
+      <div className="flex items-center gap-3">
+        <div className={cn("w-9 h-9 rounded-xl flex items-center justify-center", accent)}>
+          <Icon className="h-4.5 w-4.5" />
         </div>
-        <span className="text-sm font-black text-slate-700">{label}</span>
+        <span className="text-[12px] font-bold" style={{ color: "hsl(var(--nx-t2))" }}>{label}</span>
       </div>
-      <ChevronRight className="h-4 w-4 text-slate-300 group-hover:text-primary transition-colors" />
+      <ChevronRight className="h-4 w-4" style={{ color: "hsl(var(--nx-t4))" }} />
     </Link>
   );
 }

@@ -1,13 +1,36 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, addMonths, subMonths } from "date-fns";
-import { BookOpen } from "lucide-react";
+import { BookOpen, ChevronLeft, ChevronRight, Eye, CalendarX2 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
-import { JournalGrid, AttStatus, JournalStudent } from "@/components/journal/JournalGrid";
+import { AttStatus, JournalStudent } from "@/components/journal/JournalGrid";
+import { cn, initials } from "@/lib/utils";
 import { useTranslation } from "react-i18next";
 
 const WEEKDAY_KEYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const;
+const MONTHS_TG = ["Январ", "Феврал", "Март", "Апрел", "Май", "Июн", "Июл", "Август", "Сентябр", "Октябр", "Ноябр", "Декабр"];
+const WEEKDAY_TG = ["Якшанбе", "Душанбе", "Сешанбе", "Чоршанбе", "Панҷшанбе", "Ҷумъа", "Шанбе"];
+
+const STATUS_META: Record<AttStatus, { label: string; badge: string }> = {
+  present: { label: "Ҳозир", badge: "nx-badge-emerald" },
+  absent: { label: "Ғоиб", badge: "nx-badge-rose" },
+  late: { label: "Дер", badge: "nx-badge-amber" },
+  excused: { label: "Узр", badge: "nx-badge-amber" },
+};
+
+function pctColor(pct: number, total: number) {
+  if (!total) return "hsl(var(--nx-t4))";
+  if (pct >= 90) return "hsl(var(--nx-emerald))";
+  if (pct >= 75) return "hsl(var(--nx-amber))";
+  return "hsl(var(--nx-rose))";
+}
+function pctBadge(pct: number, total: number) {
+  if (!total) return "nx-badge-indigo";
+  if (pct >= 90) return "nx-badge-emerald";
+  if (pct >= 75) return "nx-badge-amber";
+  return "nx-badge-rose";
+}
 
 export default function JournalPage() {
   const { user, primaryRole } = useAuth();
@@ -156,54 +179,282 @@ export default function JournalPage() {
 
   const isLoading = studentsLoading || attLoading;
 
+  // Per-student attendance breakdown for the visible month
+  const rowStats = useMemo(() => {
+    const out: Record<string, { p: number; a: number; l: number; e: number; total: number; pct: number }> = {};
+    (students as JournalStudent[]).forEach((s) => {
+      let p = 0, a = 0, l = 0, e = 0;
+      dateKeys.forEach((d) => {
+        const v = attData.att[`${s.id}|${d}`];
+        if (v === "present") p++;
+        else if (v === "absent") a++;
+        else if (v === "late") l++;
+        else if (v === "excused") e++;
+      });
+      const total = p + a + l + e;
+      out[s.id] = { p, a, l, e, total, pct: total ? Math.round(((p + l + e) / total) * 100) : 0 };
+    });
+    return out;
+  }, [students, dateKeys, attData]);
+
+  // Whole-group breakdown for the visible month
+  const groupStats = useMemo(() => {
+    let p = 0, a = 0, l = 0, e = 0;
+    Object.values(attData.att).forEach((v) => {
+      if (v === "present") p++;
+      else if (v === "absent") a++;
+      else if (v === "late") l++;
+      else if (v === "excused") e++;
+    });
+    const total = p + a + l + e;
+    return { p, a, l, e, total, pct: total ? Math.round(((p + l + e) / total) * 100) : 0 };
+  }, [attData]);
+
+  const emptyMessage = !groupId
+    ? t('journal.selectGroup')
+    : !subjectId
+    ? t('journal.selectSubject')
+    : t('journal.noLessons');
+  const showTable = !isLoading && groupId && subjectId && students.length > 0 && lessonDates.length > 0;
+  const isTodayKey = (d: string) => d === format(new Date(), "yyyy-MM-dd");
+
   return (
-    <div className="space-y-6 p-4 md:p-6 animate-in fade-in duration-300">
-      <div className="flex items-center gap-3">
-        <div className="w-10 h-10 rounded-xl bg-primary text-primary-foreground flex items-center justify-center shadow-sm">
+    <div className="space-y-5 max-w-6xl">
+      {/* Header */}
+      <div className="flex items-center gap-3 nx-fade-up">
+        <div className="w-11 h-11 rounded-2xl nx-accent-indigo flex items-center justify-center">
           <BookOpen className="h-5 w-5" />
         </div>
         <div>
-          <h1 className="text-2xl font-black text-foreground tracking-tight">{t('journal.title')}</h1>
-          <p className="text-xs text-muted-foreground font-medium">{t('journal.subtitle')}</p>
+          <p className="text-fluid-lg font-black tracking-tight" style={{ color: "hsl(var(--foreground))" }}>
+            {t('journal.title')}
+          </p>
+          <p className="text-[12px]" style={{ color: "hsl(var(--muted-foreground))" }}>
+            {t('journal.subtitle')}
+          </p>
         </div>
       </div>
 
-      <JournalGrid
-        mode="view"
-        monthDate={monthDate}
-        onPrevMonth={() => setMonthDate((d) => subMonths(d, 1))}
-        onNextMonth={() => setMonthDate((d) => addMonths(d, 1))}
-        primarySelect={
-          isStudent
-            ? undefined
-            : {
-                value: groupId,
-                onChange: (v) => { setGroupId(v); setSubjectId(""); },
-                placeholder: t('journal.selectGroup'),
-                options: (groups as any[]).map((g) => ({ value: g.id, label: g.name })),
-              }
-        }
-        secondarySelect={{
-          value: subjectId,
-          onChange: setSubjectId,
-          placeholder: t('journal.selectSubject'),
-          options: (subjects as any[]).map((s) => ({ value: s.id, label: s.name_tg })),
-          disabled: !subjects.length,
-        }}
-        students={students}
-        lessonDates={lessonDates}
-        attendance={attData.att}
-        topics={attData.topics}
-        loading={isLoading}
-        emptyHint={
-          !groupId
-            ? t('journal.selectGroup')
-            : !subjectId
-            ? t('journal.selectSubject')
-            : t('journal.noLessons')
-        }
-        badgeLabel={t('journal.viewOnly')}
-      />
+      {/* Filter bar: month nav + group select (managers only) + view-only badge */}
+      <div className="flex flex-wrap items-center justify-between gap-3 nx-fade-up">
+        <div className="flex flex-wrap items-center gap-3">
+          <div
+            className="flex items-center gap-1 p-1 rounded-xl"
+            style={{ background: "hsl(var(--nx-overlay) / 0.6)", border: "1px solid hsl(var(--nx-line))" }}
+          >
+            <button
+              onClick={() => setMonthDate((d) => subMonths(d, 1))}
+              className="p-2 rounded-lg transition-colors hover:opacity-80"
+              style={{ color: "hsl(var(--nx-t3))" }}
+              aria-label="Моҳи гузашта"
+            >
+              <ChevronLeft className="h-3.5 w-3.5" />
+            </button>
+            <div
+              className="flex items-center h-8 px-4 rounded-lg text-[12px] font-bold text-white"
+              style={{ background: "var(--gradient-primary)" }}
+            >
+              {MONTHS_TG[monthDate.getMonth()]} {monthDate.getFullYear()}
+            </div>
+            <button
+              onClick={() => setMonthDate((d) => addMonths(d, 1))}
+              className="p-2 rounded-lg transition-colors hover:opacity-80"
+              style={{ color: "hsl(var(--nx-t3))" }}
+              aria-label="Моҳи оянда"
+            >
+              <ChevronRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
+
+          {!isStudent && (
+            <select
+              value={groupId}
+              onChange={(e) => { setGroupId(e.target.value); setSubjectId(""); }}
+              className="h-10 px-4 rounded-xl text-[12px] font-bold outline-none"
+              style={{ background: "hsl(var(--nx-overlay) / 0.6)", border: "1px solid hsl(var(--nx-line))", color: "hsl(var(--nx-t2))" }}
+            >
+              <option value="">{t('journal.selectGroup')}</option>
+              {(groups as any[]).map((g) => (
+                <option key={g.id} value={g.id}>{g.name}</option>
+              ))}
+            </select>
+          )}
+        </div>
+
+        <div className="nx-badge nx-badge-indigo gap-1.5">
+          <Eye className="h-3 w-3" />
+          {t('journal.viewOnly')}
+        </div>
+      </div>
+
+      {/* Subject tabs */}
+      {subjects.length > 0 && (
+        <div
+          className="flex flex-wrap gap-1 p-1 rounded-xl nx-fade-up w-fit"
+          style={{ background: "hsl(var(--nx-overlay) / 0.6)", border: "1px solid hsl(var(--nx-line))" }}
+        >
+          {(subjects as any[]).map((s) => (
+            <button
+              key={s.id}
+              onClick={() => setSubjectId(s.id)}
+              className={cn(
+                "px-4 py-2 rounded-lg text-[12px] font-bold transition-all duration-200",
+                subjectId === s.id ? "text-white" : "text-[hsl(var(--nx-t3))] hover:text-[hsl(var(--nx-t2))]"
+              )}
+              style={subjectId === s.id ? { background: "var(--gradient-primary)", boxShadow: "0 2px 10px hsl(262 83% 58% / 0.3)" } : {}}
+            >
+              {s.name_tg}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* Attendance stats for the visible month */}
+      {showTable && (
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="nx-card nx-stat p-5 nx-fade-up">
+            <div className="nx-stat-value mb-1" style={{ color: pctColor(groupStats.pct, groupStats.total) }}>
+              {groupStats.total ? `${groupStats.pct}%` : "—"}
+            </div>
+            <div className="nx-stat-label">Ҳозирии умумӣ</div>
+          </div>
+          <div className="nx-card nx-stat p-5 nx-fade-up" style={{ animationDelay: "60ms" }}>
+            <div className="nx-stat-value mb-1" style={{ color: "hsl(var(--nx-emerald))" }}>{groupStats.p}</div>
+            <div className="nx-stat-label">Ҳозир</div>
+          </div>
+          <div className="nx-card nx-stat p-5 nx-fade-up" style={{ animationDelay: "120ms" }}>
+            <div className="nx-stat-value mb-1" style={{ color: "hsl(var(--nx-rose))" }}>{groupStats.a}</div>
+            <div className="nx-stat-label">Ғоиб</div>
+          </div>
+          <div className="nx-card nx-stat p-5 nx-fade-up" style={{ animationDelay: "180ms" }}>
+            <div className="nx-stat-value mb-1" style={{ color: "hsl(var(--nx-amber))" }}>{groupStats.l + groupStats.e}</div>
+            <div className="nx-stat-label">Дер / Узр</div>
+          </div>
+        </div>
+      )}
+
+      {/* Journal grid */}
+      {isLoading ? (
+        <div className="nx-card p-8 flex items-center justify-center">
+          <div className="w-8 h-8 rounded-xl nx-accent-indigo animate-pulse" />
+        </div>
+      ) : !showTable ? (
+        <div className="nx-card p-14 flex flex-col items-center justify-center gap-3">
+          <CalendarX2 className="h-10 w-10 opacity-20" style={{ color: "hsl(var(--nx-t3))" }} />
+          <p className="text-sm font-semibold" style={{ color: "hsl(var(--nx-t2))" }}>{emptyMessage}</p>
+        </div>
+      ) : (
+        <div className="nx-card overflow-hidden nx-fade-up" style={{ animationDelay: "240ms" }}>
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse">
+              <thead>
+                <tr>
+                  <th
+                    className="sticky left-0 z-10 p-3 text-left min-w-[220px]"
+                    style={{ background: "var(--nx-glass-bright)", borderBottom: "1px solid hsl(var(--nx-line))", borderRight: "1px solid hsl(var(--nx-line))" }}
+                  >
+                    <span className="text-[10px] font-black uppercase tracking-widest" style={{ color: "hsl(var(--nx-t4))" }}>
+                      Донишҷӯ ({students.length})
+                    </span>
+                  </th>
+                  {lessonDates.map((date) => {
+                    const k = format(date, "yyyy-MM-dd");
+                    const today = isTodayKey(k);
+                    return (
+                      <th
+                        key={k}
+                        className="p-3 text-center min-w-[110px]"
+                        style={{
+                          borderBottom: "1px solid hsl(var(--nx-line))",
+                          borderRight: "1px solid hsl(var(--nx-line))",
+                          background: today ? "hsl(var(--nx-indigo) / 0.08)" : "transparent",
+                        }}
+                      >
+                        <p className="text-[11px] font-bold" style={{ color: today ? "hsl(var(--nx-indigo))" : "hsl(var(--nx-t2))" }}>
+                          {format(date, "d")} {MONTHS_TG[date.getMonth()].slice(0, 3)}
+                        </p>
+                        <p className="text-[9px] font-medium" style={{ color: "hsl(var(--nx-t4))" }}>{WEEKDAY_TG[date.getDay()]}</p>
+                        {attData.topics[k] && (
+                          <p className="text-[9px] italic mt-1 truncate max-w-[110px] mx-auto" style={{ color: "hsl(var(--nx-t4))" }} title={attData.topics[k]}>
+                            {attData.topics[k]}
+                          </p>
+                        )}
+                      </th>
+                    );
+                  })}
+                  <th
+                    className="sticky right-0 z-10 p-3 text-center min-w-[70px]"
+                    style={{ background: "var(--nx-glass-bright)", borderBottom: "1px solid hsl(var(--nx-line))", borderLeft: "1px solid hsl(var(--nx-line))" }}
+                  >
+                    <span className="text-[10px] font-black uppercase tracking-widest" style={{ color: "hsl(var(--nx-t4))" }}>%</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {(students as JournalStudent[]).map((student, idx) => {
+                  const rs = rowStats[student.id];
+                  return (
+                    <tr key={student.id} className="hover:bg-[hsl(var(--nx-overlay)/0.3)] transition-colors">
+                      <td
+                        className="sticky left-0 z-10 p-3"
+                        style={{ background: "var(--nx-glass-bright)", borderBottom: "1px solid hsl(var(--nx-line))", borderRight: "1px solid hsl(var(--nx-line))" }}
+                      >
+                        <div className="flex items-center gap-2.5">
+                          <span className="text-[10px] font-bold tabular-nums w-4 text-right flex-shrink-0" style={{ color: "hsl(var(--nx-t4))" }}>
+                            {idx + 1}
+                          </span>
+                          {student.avatar_url ? (
+                            <img src={student.avatar_url} alt="" className="w-8 h-8 rounded-lg object-cover flex-shrink-0" />
+                          ) : (
+                            <div className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 text-[10px] font-bold nx-accent-indigo">
+                              {initials(student.first_name, student.last_name)}
+                            </div>
+                          )}
+                          <div className="min-w-0">
+                            <p className="text-[12px] font-bold truncate" style={{ color: "hsl(var(--nx-t1))" }}>
+                              {student.last_name} {student.first_name}
+                            </p>
+                            <p className="text-[10px] font-mono" style={{ color: "hsl(var(--nx-t4))" }}>
+                              {student.student_id_number ?? "—"}
+                            </p>
+                          </div>
+                        </div>
+                      </td>
+
+                      {dateKeys.map((date) => {
+                        const status = attData.att[`${student.id}|${date}`];
+                        const meta = status ? STATUS_META[status] : null;
+                        return (
+                          <td
+                            key={date}
+                            className="p-2 text-center"
+                            style={{ borderBottom: "1px solid hsl(var(--nx-line))", borderRight: "1px solid hsl(var(--nx-line))" }}
+                          >
+                            {meta ? (
+                              <span className={cn("nx-badge", meta.badge)}>{meta.label}</span>
+                            ) : (
+                              <span className="text-xs" style={{ color: "hsl(var(--nx-t4))" }}>—</span>
+                            )}
+                          </td>
+                        );
+                      })}
+
+                      <td
+                        className="sticky right-0 z-10 p-2 text-center"
+                        style={{ background: "var(--nx-glass-bright)", borderBottom: "1px solid hsl(var(--nx-line))", borderLeft: "1px solid hsl(var(--nx-line))" }}
+                      >
+                        <span className={cn("nx-badge", pctBadge(rs?.pct ?? 0, rs?.total ?? 0))}>
+                          {rs?.total ? `${rs.pct}%` : "—"}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

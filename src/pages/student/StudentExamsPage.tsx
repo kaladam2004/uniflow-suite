@@ -33,10 +33,9 @@ export default function StudentExamsPage() {
       const { data: rows } = await supabase
         .from("exams")
         .select(`
-          id, exam_date, duration_minutes, session, is_published, status,
+          id, exam_date, duration_minutes, session, is_published, status, examiner_id,
           subject:subjects(id, name_tg, code, credits),
-          classroom:classrooms(building, number),
-          examiner:profiles!exams_examiner_id_fkey(first_name, last_name)
+          classroom:classrooms(building, number)
         `)
         .eq("group_id", student.group_id)
         .eq("is_published", true)
@@ -47,8 +46,19 @@ export default function StudentExamsPage() {
         ? await supabase.from("exam_results").select("exam_id, score, is_absent").eq("student_id", student.id).in("exam_id", ids)
         : { data: [] };
 
+      // exams.examiner_id has no declared FK (raw "profiles.user_id" by
+      // convention only), so an embedded profiles(...) select fails —
+      // resolved as a separate query, same pattern used elsewhere in this codebase.
+      const examinerIds = [...new Set((rows ?? []).map((e: any) => e.examiner_id).filter(Boolean))];
+      let examinerMap = new Map<string, { first_name: string; last_name: string }>();
+      if (examinerIds.length) {
+        const { data: profs } = await supabase.from("profiles").select("user_id, first_name, last_name").in("user_id", examinerIds);
+        examinerMap = new Map((profs ?? []).map((p: any) => [p.user_id, p]));
+      }
+
       return (rows ?? []).map((e: any) => ({
         ...e,
+        examiner: examinerMap.get(e.examiner_id) ?? null,
         result: (results ?? []).find((r: any) => r.exam_id === e.id),
       }));
     },
