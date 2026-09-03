@@ -3,9 +3,10 @@ import { useNavigate, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Skeleton } from "@/components/ui/skeleton";
+import { AIInsightCard } from "@/components/profile360/AIInsightCard";
 import {
   Building2, Users, GraduationCap, AlertTriangle, Megaphone, FileText,
-  ChevronRight, Sparkles, Activity, ScrollText, Wallet, UserCheck,
+  ChevronRight, Activity, ScrollText, Wallet, UserCheck,
   ArrowUpRight, ArrowDownRight, Minus, ShieldAlert, BarChart3, TrendingUp, Package,
   Home, BookMarked, MessageSquareWarning, DoorOpen, ClipboardList,
 } from "lucide-react";
@@ -91,8 +92,6 @@ export default function RectorDashboard() {
   const [classroomCount, setClassroomCount] = useState(0);
   const [complaintsStats, setComplaintsStats] = useState({ unresolved: 0, overdue: 0 });
 
-  const [aiNarrative, setAiNarrative] = useState<string | null>(null);
-  const [aiLoading, setAiLoading] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -310,10 +309,9 @@ export default function RectorDashboard() {
     return out.slice(0, 5);
   }, [loading, faculties, prevPoint, totalAvgScore, highRisk, pendingExpulsions, collectionRate, admissions, dormStats.capacity, dormRate, complaintsStats.overdue, pendingCurricula]);
 
-  /* ── Тавзеҳи AI (даъвати воқеии ai-assistant, беошиб — агар ноком шавад чизе намоён намешавад) ── */
-  useEffect(() => {
-    if (loading || insights.length === 0 || aiNarrative || aiLoading) return;
-    setAiLoading(true);
+  /* ── Prompt барои корти AI (даъват воқеан аз AIInsightCard иҷро мешавад) ── */
+  const aiPrompt = useMemo(() => {
+    if (loading || insights.length === 0) return null;
     const dataSummary = [
       `Балли миёнаи умумидонишгоҳӣ: ${totalAvgScore} аз 100`,
       `Фоизи муваффақият: ${overallPassRate}%`,
@@ -322,15 +320,8 @@ export default function RectorDashboard() {
       `Фоизи ситонии маблағи шартномавӣ: ${collectionRate}%`,
       `Фармонҳои хориҷкунии дар интизор: ${pendingExpulsions}`,
     ].join("\n");
-    const prompt = `Ту ёрдамчии таҳлилии ректори донишгоҳ ҳастӣ. Бе даъвати ягон tool, танҳо дар асоси рақамҳои зерин 2-3 ҷумлаи кӯтоҳи хулосавӣ бо забони тоҷикӣ бинавис — муҳимтарин масъала ва як тавсияи амалӣ. Бе сарлавҳа, бе рӯйхат, танҳо матни равон:\n\n${dataSummary}`;
-    const timeout = new Promise<null>(resolve => setTimeout(() => resolve(null), 9000));
-    Promise.race([
-      supabase.functions.invoke("ai-assistant", { body: { messages: [{ role: "user", content: prompt }] } }).then(r => r.data?.reply ?? null),
-      timeout,
-    ]).then(reply => { if (typeof reply === "string" && reply.trim()) setAiNarrative(reply.trim()); })
-      .catch(() => {})
-      .finally(() => setAiLoading(false));
-  }, [loading, insights.length, aiNarrative, aiLoading, totalAvgScore, overallPassRate, faculties, highRisk, collectionRate, pendingExpulsions]);
+    return `Ту ёрдамчии таҳлилии ректори донишгоҳ ҳастӣ. Бе даъвати ягон tool, танҳо дар асоси рақамҳои зерин 2-3 ҷумлаи кӯтоҳи хулосавӣ бо забони тоҷикӣ бинавис — муҳимтарин масъала ва як тавсияи амалӣ. Бе сарлавҳа, бе рӯйхат, танҳо матни равон:\n\n${dataSummary}`;
+  }, [loading, insights.length, totalAvgScore, overallPassRate, faculties, highRisk, collectionRate, pendingExpulsions]);
 
   const maxFacultyScore = Math.max(1, ...faculties.map(f => f.avgScore ?? 0));
   const primaryColor = "hsl(258 83% 58%)";
@@ -557,34 +548,7 @@ export default function RectorDashboard() {
         <div className="space-y-5">
 
           {/* AI Insight */}
-          <div className="rounded-2xl p-6 text-white relative overflow-hidden" style={{ background: "linear-gradient(135deg, #4338ca, #7c3aed)" }}>
-            <div className="absolute bottom-0 right-0 w-32 h-32 bg-white/10 rounded-full blur-3xl" />
-            <div className="relative z-10 space-y-4">
-              <div className="flex items-center gap-3">
-                <div className="p-2.5 bg-white/15 rounded-xl"><Sparkles className="h-5 w-5" /></div>
-                <h3 className="text-[15px] font-black">Хулосаи таҳлилӣ</h3>
-              </div>
-              {aiLoading && !aiNarrative && (
-                <div className="space-y-2">
-                  <div className="h-3 w-full rounded-full bg-white/15 animate-pulse" />
-                  <div className="h-3 w-4/5 rounded-full bg-white/15 animate-pulse" />
-                </div>
-              )}
-              {aiNarrative && (
-                <p className="text-[12.5px] leading-relaxed text-white/90 border-l-2 border-white/30 pl-3">{aiNarrative}</p>
-              )}
-              <div className="space-y-2.5 pt-1">
-                {insights.map((ins, i) => (
-                  <div key={i} className="flex items-start gap-2 text-[12px] leading-snug text-white/85">
-                    <span className="h-1.5 w-1.5 rounded-full mt-1.5 flex-shrink-0" style={{
-                      background: ins.tone === "critical" ? "#f87171" : ins.tone === "warning" ? "#fbbf24" : "#34d399",
-                    }} />
-                    {ins.text}
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
+          <AIInsightCard prompt={aiPrompt} insights={insights} gradientFrom="#4338ca" gradientTo="#7c3aed" />
 
           {/* Молия */}
           <div className="rounded-2xl overflow-hidden" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>

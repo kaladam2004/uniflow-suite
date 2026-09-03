@@ -7,6 +7,7 @@ import {
   Activity, ArrowUpRight, CheckCircle, Timer,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { AIInsightCard, type QuickInsight } from "@/components/profile360/AIInsightCard";
 
 type QuizStatus = "draft" | "generating" | "ready" | "published" | "archived" | "failed";
 
@@ -98,6 +99,27 @@ export default function TestCenterDashboard() {
     { label: "Иштирокчиён", icon: Users, path: "/test-center/students" },
     { label: "Таҳлилҳо", icon: BarChart3, path: "/test-center/analytics" },
   ];
+
+  const aiPrompt = useMemo(() => {
+    if (isLoading) return null;
+    const dataSummary = [
+      `Ҳамаи тестҳо: ${stats.total}`,
+      `Нашршуда: ${stats.published}`,
+      `Умумии кӯшишҳо: ${stats.attempts}`,
+      `Фоизи гузаштан: ${stats.passRate}%`,
+    ].join("\n");
+    return `Ту ёрдамчии таҳлилии маркази тестии донишгоҳ ҳастӣ. Бе даъвати ягон tool, танҳо дар асоси рақамҳои зерин 2-3 ҷумлаи кӯтоҳи хулосавӣ бо забони тоҷикӣ бинавис — муҳимтарин масъала ва як тавсияи амалӣ. Бе сарлавҳа, бе рӯйхат, танҳо матни равон:\n\n${dataSummary}`;
+  }, [isLoading, stats]);
+
+  const quickInsights: QuickInsight[] = useMemo(() => {
+    if (isLoading) return [];
+    const out: QuickInsight[] = [];
+    if (stats.total > 0 && stats.published === 0) out.push({ text: "Ягон тест то ҳол нашр нашудааст.", tone: "warning" });
+    if (stats.attempts > 0 && stats.passRate < 50) out.push({ text: `Фоизи гузаштан танҳо ${stats.passRate}% аст — тестҳо шояд душвор бошанд.`, tone: "warning" });
+    if (stats.attempts === 0 && stats.published > 0) out.push({ text: "Тестҳо нашр шудаанд, вале ҳанӯз ягон кӯшиш сабт нашудааст.", tone: "neutral" });
+    if (out.length === 0 && stats.total > 0) out.push({ text: "Нишондиҳандаҳои маркази тестӣ дар доираи мӯътадил қарор доранд.", tone: "good" });
+    return out;
+  }, [isLoading, stats]);
 
   return (
     <div className="space-y-5 w-full pb-6">
@@ -230,6 +252,8 @@ export default function TestCenterDashboard() {
               ))}
             </div>
           </div>
+
+          <AIInsightCard prompt={aiPrompt} insights={quickInsights} gradientFrom="#4338ca" gradientTo="#7c3aed" />
 
           <div className="rounded-2xl p-4" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
             <div className="flex items-center gap-3 mb-3">

@@ -31,6 +31,29 @@
 
 ## 📝 Сабти тағйирот
 
+### 2026-09-03 (қисми 49 — AI Governance Audit + 3-Phase Implementation Roadmap)
+Супориш: пас аз пешниҳоди AI Architecture Audit-и пурра (16 қобилияти AI-branded дар система), корбар хост, ки натиҷа ҳамчун Source of Truth истифода шуда, ҳамаи камбудиҳо дар 3 фаза, аз рӯи dependency, бе интизории тасдиқ иҷро шаванд.
+
+**PHASE 1 — Амният/Governance:**
+- `ai-schedule-validate`: allowlist-и рол илова шуд (қаблан ҳар корбари аутентификатсияшуда метавонист мустақим занг занад).
+- `ai-quiz-grade`: re-grade lock/status-guard илова шуд (қаблан донишҷӯ метавонист такроран баҳодиҳии AI-ро даъват кунад).
+- Тасдиқи RLS-и `ai-assistant`-и tool-calling: `students`/`final_results`/`ratings`/`homework_submissions`/`risk_scores`/`nb_records`/`student_contracts` — ҳама тавассути як функсияи ягона `user_can_view_student()` (аз migration-и қаблии "RBAC/RLS hardening for AI" (20260514140556)) дуруст маҳдуд буданд — **бе ислоҳ, танҳо тасдиқ**.
+- `AIAssistantWidget.tsx` нест шуд — 100% коди мурда (ҳеҷ гоҳ mount нашуда, on live capability надошт).
+- Тасмим: `ai-chat`-и "system mode" (~300 сатр) НЕСТ карда нашуд — тавассути Prompt Playground-и Super Admin воқеан дастрас аст (роҳи қонунии санҷиш), пас аз "ҳеҷ AI-и мавҷударо нест накун" берун монд.
+- Migration хурд: сатрҳои placeholder-и `ai_config` (openai/anthropic ноактив бо калиди сохта) тоза шуданд.
+
+**PHASE 2 — Консолидатсия/дастрасӣ:**
+- Nav-и `/dean/ai-assistant` ва `/vice-dean/ai-assistant` васл шуд (route мавҷуд буд, вале orphaned).
+- Rector/Dean/Vice-Dean: 3 нусхаи дастии логикаи AIInsightCard (ҳар кадом ~20 сатр) ба компоненти shared гузаронида шуд.
+- `InsightWidgets.tsx` ("Таҳлили зеҳнӣ"): аз mock (ҳеҷ AI, майдони сохтакории `activeStaff: 42`, тамоюли фейкии "+2.1%") ба AI-и воқеӣ (AIInsightCard) табдил ёфт.
+- `ai-schedule-validate`: майдони `ai_advice`-и воқеӣ илова шуд (frontend ин майдонро аллакай интизор буд — `ValidationResult.ai_advice`, вале backend ҳеҷ гоҳ намефиристод).
+
+**PHASE 3 — Пуррагии coverage:**
+- Корти AI-и воқеӣ ба дашбордҳои Test Center Admin ва Super Admin илова шуд — ин ду нақши охирине буданд, ки ҳеҷ сурати AI надоштанд.
+- "AI Coach"-и Донишҷӯ (қаблан статикии i18n-template) ба компоненти AIInsightCard-и воқеан занги зинда гузаронида шуд.
+
+**Натиҷа**: ҳамаи 15 нақш акнун AIInsightCard доранд (`grep -rl "AIInsightCard" src/pages` тасдиқ кард). Тафтиши ниҳоӣ пас аз ҳар 3 фаза: `tsc` тоза (9 хатои қаблан-мавҷуда, беалоқа), `npm run build` муваффақ, `npm run lint` бетағйир монд (2016/1953, комилан пешинадошта, репо ҳеҷ гоҳ ин gate-ро надошт), `npx vitest run` гузашт. Ду edge function бо `deno check` низ тоза тасдиқ шуданд (репо-и Vite-и tsc онҳоро дар бар намегирад).
+
 ### 2026-09-01 (қисми 48 — санҷиши ниҳоии мустақил барои 3 роли охирин: Омӯзгор, Донишҷӯ, Мудири маркази санҷиш)
 Супориши корбар: пас аз анҷоми қисми 47, се агенти алоҳида (як барои ҳар нақш) вазифадор карда шуданд, ки ҳар саҳифаро аз нав, мустақилона санҷанд — на танҳо диданӣ, балки схемаи воқеӣ, тугмаҳои мурда ва маълумоти сохта низ.
 - **Мудири маркази санҷиш**: 6/8 санҷиш бе ягон ислоҳот гузашт — қисми 47 воқеан пурра буд. Дар баробари ин, ду bug-и воқеӣ дар файлҳои муштараки Омӯзгор (TeacherQuizDetailPage/TeacherQuizBuilderPage) ёфт шуд, ки ба `test_center_admin` таъсир мерасонанд — ба агенти Омӯзгор фиристода шуд.

@@ -1,15 +1,16 @@
+import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { useTranslation } from "react-i18next";
-import { AlertCircle, TrendingUp, Users, Wallet } from "lucide-react";
+import { AlertCircle, Users, Wallet } from "lucide-react";
+import { AIInsightCard, type QuickInsight } from "@/components/profile360/AIInsightCard";
 
 interface InsightData {
   attendanceRate: number;
   riskCount: number;
   contractProgress: number;
-  activeStaff: number;
 }
 
 export function InsightWidgets() {
@@ -61,16 +62,36 @@ export function InsightWidgets() {
         attendanceRate,
         riskCount: riskCount ?? 0,
         contractProgress,
-        activeStaff: 42, // Placeholder
       };
     }
   });
+
+  const aiPrompt = useMemo(() => {
+    if (!insights) return null;
+    const dataSummary = [
+      `Ҳозирии имрӯза: ${insights.attendanceRate}%`,
+      `Огоҳиҳои хатари фаъол: ${insights.riskCount}`,
+      `Фоизи ситонии маблағи шартномавӣ: ${insights.contractProgress}%`,
+    ].join("\n");
+    return `Ту ёрдамчии таҳлилии Smart UMS ҳастӣ. Бе даъвати ягон tool, танҳо дар асоси рақамҳои зерин 2-3 ҷумлаи кӯтоҳи хулосавӣ бо забони тоҷикӣ бинавис — муҳимтарин масъала ва як тавсияи амалӣ. Бе сарлавҳа, бе рӯйхат, танҳо матни равон:\n\n${dataSummary}`;
+  }, [insights]);
+
+  const quickInsights: QuickInsight[] = useMemo(() => {
+    if (!insights) return [];
+    const out: QuickInsight[] = [];
+    if (insights.attendanceRate > 0 && insights.attendanceRate < 75) out.push({ text: `Ҳозирии имрӯза танҳо ${insights.attendanceRate}% аст.`, tone: "warning" });
+    if (insights.riskCount > 0) out.push({ text: `${insights.riskCount} огоҳии хатари ҳалнашуда мавҷуд аст.`, tone: insights.riskCount > 10 ? "critical" : "warning" });
+    if (insights.contractProgress > 0 && insights.contractProgress < 60) out.push({ text: `Фоизи ситонии маблағи шартномавӣ танҳо ${insights.contractProgress}% аст.`, tone: "warning" });
+    if (out.length === 0) out.push({ text: "Ҳама нишондиҳандаҳои асосӣ дар доираи мӯътадил қарор доранд.", tone: "good" });
+    return out;
+  }, [insights]);
 
   if (isLoading) return <div className="grid grid-cols-1 md:grid-cols-3 gap-4 animate-pulse">
     {[1, 2, 3].map(i => <div key={i} className="h-32 bg-muted rounded-xl" />)}
   </div>;
 
   return (
+    <div className="space-y-4">
     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
       {/* Attendance Widget */}
       <Card className="overflow-hidden border-none shadow-sm bg-background/50 backdrop-blur-sm">
@@ -83,9 +104,6 @@ export function InsightWidgets() {
         <CardContent>
           <div className="flex items-baseline gap-2">
             <span className="text-2xl font-bold">{insights?.attendanceRate}%</span>
-            <span className="text-xs text-success flex items-center">
-              <TrendingUp className="h-3 w-3 mr-0.5" /> +2.1%
-            </span>
           </div>
           <Progress value={insights?.attendanceRate} className="h-1.5 mt-3" />
         </CardContent>
@@ -131,6 +149,8 @@ export function InsightWidgets() {
           <Progress value={insights?.contractProgress} className="h-1.5 mt-3 bg-secondary/20" />
         </CardContent>
       </Card>
+    </div>
+    <AIInsightCard prompt={aiPrompt} insights={quickInsights} gradientFrom="#4338ca" gradientTo="#7c3aed" />
     </div>
   );
 }

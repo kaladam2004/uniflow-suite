@@ -17,11 +17,12 @@ import {
   FileSpreadsheet,
   UserCheck,
   Zap,
-  Brain,
   MapPin,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTranslation } from "react-i18next";
+import { useMemo } from "react";
+import { AIInsightCard, type QuickInsight } from "@/components/profile360/AIInsightCard";
 
 export default function StudentDashboardPage() {
   const { profile } = useAuth();
@@ -81,15 +82,30 @@ export default function StudentDashboardPage() {
 
   const gpaNum = parseFloat(d?.gpa || "0");
   const gpaAccent = gpaNum >= 90 ? "nx-accent-emerald" : gpaNum >= 70 ? "nx-accent-cyan" : gpaNum >= 50 ? "nx-accent-amber" : "nx-accent-rose";
-  const gpaBadgeClass = gpaNum >= 90 ? "nx-badge-emerald" : gpaNum >= 50 ? (gpaNum >= 70 ? "" : "nx-badge-amber") : "nx-badge-rose";
-  const gpaBadgeStyle = gpaNum >= 70 && gpaNum < 90
-    ? { background: "hsl(187 70% 42% / 0.10)", color: "hsl(187 70% 26%)", borderColor: "hsl(187 70% 42% / 0.20)" }
-    : undefined;
-
   const attRate = d?.attRate ?? 100;
   const attAccent = attRate >= 90 ? "nx-accent-emerald" : attRate >= 75 ? "nx-accent-amber" : "nx-accent-rose";
 
   const notifCount = d?.notifications.length ?? 0;
+
+  const aiPrompt = useMemo(() => {
+    if (!d) return null;
+    const dataSummary = [
+      `GPA: ${d.gpa ?? "0.0"}`,
+      `Ҳозирӣ: ${attRate}%`,
+      `Огоҳиҳои хатар: ${d.risks?.length ?? 0}`,
+    ].join("\n");
+    return `Ту як AI Coach барои донишҷӯи Smart UMS ҳастӣ. Бе даъвати ягон tool, танҳо дар асоси рақамҳои зерин 2-3 ҷумлаи кӯтоҳи бо забони тоҷикӣ бинавис — маслиҳати мушаххас барои беҳтар кардани таҳсил. Бе сарлавҳа, бе рӯйхат, танҳо матни равон, оҳанги дӯстона:\n\n${dataSummary}`;
+  }, [d, attRate]);
+
+  const aiQuickInsights: QuickInsight[] = useMemo(() => {
+    if (!d) return [];
+    const out: QuickInsight[] = [
+      { text: `GPA ${d.gpa ?? "0.0"}`, tone: gpaNum >= 70 ? "good" : gpaNum >= 50 ? "warning" : "critical" },
+      { text: `${t('student.statAttendance')} ${attRate}%`, tone: attRate >= 90 ? "good" : attRate >= 75 ? "warning" : "critical" },
+    ];
+    if (d.risks && d.risks.length > 0) out.push({ text: t('student.riskAlert', { count: d.risks.length }), tone: "critical" });
+    return out;
+  }, [d, gpaNum, attRate, t]);
 
   const mainStats = [
     { label: t('student.statGpa'), value: d?.gpa || "0.0", icon: TrendingUp, accent: gpaAccent, sub: t('student.statGpaSub') },
@@ -236,28 +252,9 @@ export default function StudentDashboardPage() {
 
           {/* Insight & Contract */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="nx-card p-5 nx-fade-up" style={{ animationDelay: "180ms" }}>
-              <div className="flex items-center gap-3 mb-4">
-                <div className="w-9 h-9 rounded-xl nx-accent-indigo flex items-center justify-center">
-                  <Brain className="h-4.5 w-4.5" />
-                </div>
-                <p className="text-[13px] font-bold" style={{ color: "hsl(var(--nx-t1))" }}>AI Coach</p>
-              </div>
-              <p className="text-[12px] leading-relaxed mb-4" style={{ color: "hsl(var(--nx-t2))" }}>
-                {t('student.aiCoachDesc', { gpa: d?.gpa ?? "0.0" })}
-              </p>
-              <div className="flex flex-wrap gap-2 mb-4">
-                <span className={cn("nx-badge", gpaBadgeClass)} style={gpaBadgeStyle}>
-                  GPA {d?.gpa ?? "0.0"}
-                </span>
-                <span className={cn("nx-badge", attAccent === "nx-accent-emerald" ? "nx-badge-emerald" : attAccent === "nx-accent-amber" ? "nx-badge-amber" : "nx-badge-rose")}>
-                  {t('student.statAttendance')} {attRate}%
-                </span>
-                {d?.risks && d.risks.length > 0 && (
-                  <span className="nx-badge nx-badge-rose">{t('student.riskAlert', { count: d.risks.length })}</span>
-                )}
-              </div>
-              <Link to="/student/results" className="flex items-center gap-1 text-[11px] font-bold" style={{ color: "hsl(var(--nx-indigo))" }}>
+            <div className="nx-fade-up space-y-2" style={{ animationDelay: "180ms" }}>
+              <AIInsightCard prompt={aiPrompt} insights={aiQuickInsights} gradientFrom="#4338ca" gradientTo="#7c3aed" />
+              <Link to="/student/results" className="flex items-center gap-1 text-[11px] font-bold px-1" style={{ color: "hsl(var(--nx-indigo))" }}>
                 {t('dashboard.fullAnalysis')} <ChevronRight className="h-3.5 w-3.5" />
               </Link>
             </div>

@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { AIInsightCard, type QuickInsight } from "@/components/profile360/AIInsightCard";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -240,6 +241,30 @@ export default function SuperAdminDashboard() {
 
   const maxFacultyStudents = Math.max(1, ...facultyTree.map(f => f.students));
 
+  /* ── AI Insight: prompt-и воқеӣ аз рӯи маълумоти умумидонишгоҳии ҳозира ── */
+  const aiPrompt = useMemo(() => {
+    if (loading || !counts) return null;
+    const dataSummary = [
+      `Донишҷӯён: ${counts.students} | Омӯзгорон: ${counts.teachers} | Факултетҳо: ${counts.faculties}`,
+      `Тасдиқоти интизорӣ: ${pendingApprovals ?? "—"}`,
+      `Рӯйдодҳои амниятии ҳалнашуда: ${secEvents ?? "—"}`,
+      `Воридшавии ноком (24 соат): ${failedLogins ?? "—"}`,
+      `Қарзи молиявии умумӣ: ${finance ? fmtMoney(finance.totalBalance) : "—"}`,
+    ].join("\n");
+    return `Ту ёрдамчии таҳлилии Супер-администратори системаи донишгоҳ ҳастӣ. Бе даъвати ягон tool, танҳо дар асоси рақамҳои зерин 2-3 ҷумлаи кӯтоҳи хулосавӣ бо забони тоҷикӣ бинавис — муҳимтарин масъала ва як тавсияи амалӣ. Бе сарлавҳа, бе рӯйхат, танҳо матни равон:\n\n${dataSummary}`;
+  }, [loading, counts, pendingApprovals, secEvents, failedLogins, finance]);
+
+  const quickInsights: QuickInsight[] = useMemo(() => {
+    if (loading || !counts) return [];
+    const out: QuickInsight[] = [];
+    if ((pendingApprovals ?? 0) > 10) out.push({ text: `${pendingApprovals} тасдиқоти интизорӣ ҷамъ шудааст.`, tone: "critical" });
+    else if ((pendingApprovals ?? 0) > 0) out.push({ text: `${pendingApprovals} тасдиқот дар интизори баррасӣ.`, tone: "warning" });
+    if ((secEvents ?? 0) > 0) out.push({ text: `${secEvents} рӯйдоди амниятии ҳалнашуда мавҷуд аст.`, tone: "critical" });
+    if ((failedLogins ?? 0) > 5) out.push({ text: `${failedLogins} воридшавии ноком дар 24 соати охир — эҳтимоли ҳамла.`, tone: "warning" });
+    if (out.length === 0) out.push({ text: "Ҳама нишондиҳандаҳои асосии система дар доираи мӯътадил қарор доранд.", tone: "good" });
+    return out;
+  }, [loading, counts, pendingApprovals, secEvents, failedLogins]);
+
   /* ── Навигатсияи зуд (ҳар мақсад — танҳо як бор, ҳеҷ ҳадафи вайрон нест) ── */
   const NAV = [
     { label: "Корбарон",              icon: Users,          href: "/super-admin/users",          count: counts?.users        },
@@ -329,6 +354,9 @@ export default function SuperAdminDashboard() {
           ))}
         </div>
       </div>
+
+      {/* ── Хулосаи AI ── */}
+      <AIInsightCard prompt={aiPrompt} insights={quickInsights} gradientFrom="#4338ca" gradientTo="#7c3aed" />
 
       {/* ── 8 статистика ── */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">

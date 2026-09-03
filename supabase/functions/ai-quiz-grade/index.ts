@@ -46,6 +46,24 @@ Deno.serve(async (req) => {
 
     if (attErr || !attempt) return json({ error: "Attempt not found" }, 404);
 
+    // Idempotency / re-grade lock: an attempt can only ever be graded once, and only
+    // once the student has actually submitted it (RLS already blocks answer edits past
+    // that point — this stops the *grading* call itself from being replayed to "re-roll"
+    // an AI-judged short-answer score).
+    if (attempt.status === "graded") {
+      return json({
+        ok: true,
+        already_graded: true,
+        score: attempt.score,
+        max_score: attempt.max_score,
+        percent: attempt.percent,
+        is_passed: attempt.is_passed,
+      });
+    }
+    if (attempt.status !== "submitted") {
+      return json({ error: "Attempt is not submitted yet" }, 409);
+    }
+
     // Fetch questions + answers
     const [{ data: questions }, { data: answers }] = await Promise.all([
       adminClient
