@@ -1148,6 +1148,128 @@ export type Database = {
           },
         ]
       }
+      check_approval_history: {
+        Row: {
+          change_reason: string | null
+          changed_by: string
+          check_submission_id: string
+          created_at: string | null
+          from_status: string
+          id: string
+          to_status: string
+        }
+        Insert: {
+          change_reason?: string | null
+          changed_by: string
+          check_submission_id: string
+          created_at?: string | null
+          from_status: string
+          id?: string
+          to_status: string
+        }
+        Update: {
+          change_reason?: string | null
+          changed_by?: string
+          check_submission_id?: string
+          created_at?: string | null
+          from_status?: string
+          id?: string
+          to_status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "check_approval_history_check_submission_id_fkey"
+            columns: ["check_submission_id"]
+            isOneToOne: false
+            referencedRelation: "check_submissions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      check_submissions: {
+        Row: {
+          amount: number
+          bank_name: string | null
+          check_date: string | null
+          check_number: string | null
+          contract_id: string
+          created_at: string | null
+          currency: string | null
+          file_name: string
+          file_path: string
+          file_size: number | null
+          id: string
+          mime_type: string | null
+          rejection_reason: string | null
+          review_notes: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string | null
+          student_id: string
+          submitted_by: string
+          updated_at: string | null
+        }
+        Insert: {
+          amount: number
+          bank_name?: string | null
+          check_date?: string | null
+          check_number?: string | null
+          contract_id: string
+          created_at?: string | null
+          currency?: string | null
+          file_name: string
+          file_path: string
+          file_size?: number | null
+          id?: string
+          mime_type?: string | null
+          rejection_reason?: string | null
+          review_notes?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string | null
+          student_id: string
+          submitted_by: string
+          updated_at?: string | null
+        }
+        Update: {
+          amount?: number
+          bank_name?: string | null
+          check_date?: string | null
+          check_number?: string | null
+          contract_id?: string
+          created_at?: string | null
+          currency?: string | null
+          file_name?: string
+          file_path?: string
+          file_size?: number | null
+          id?: string
+          mime_type?: string | null
+          rejection_reason?: string | null
+          review_notes?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string | null
+          student_id?: string
+          submitted_by?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "check_submissions_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "student_contracts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "check_submissions_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       classrooms: {
         Row: {
           building: string
@@ -1882,6 +2004,7 @@ export type Database = {
           created_at: string
           dormitory_id: string
           floor: number | null
+          gender: string
           id: string
           notes: string | null
           room_number: string
@@ -1892,6 +2015,7 @@ export type Database = {
           created_at?: string
           dormitory_id: string
           floor?: number | null
+          gender?: string
           id?: string
           notes?: string | null
           room_number: string
@@ -1902,6 +2026,7 @@ export type Database = {
           created_at?: string
           dormitory_id?: string
           floor?: number | null
+          gender?: string
           id?: string
           notes?: string | null
           room_number?: string
@@ -2098,103 +2223,6 @@ export type Database = {
             columns: ["subject_id"]
             isOneToOne: false
             referencedRelation: "subjects"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      exam_proctors: {
-        Row: {
-          assigned_at: string
-          assigned_by: string | null
-          created_at: string
-          exam_id: string
-          id: string
-          notes: string | null
-          role: string
-          teacher_id: string
-          updated_at: string
-        }
-        Insert: {
-          assigned_at?: string
-          assigned_by?: string | null
-          created_at?: string
-          exam_id: string
-          id?: string
-          notes?: string | null
-          role?: string
-          teacher_id: string
-          updated_at?: string
-        }
-        Update: {
-          assigned_at?: string
-          assigned_by?: string | null
-          created_at?: string
-          exam_id?: string
-          id?: string
-          notes?: string | null
-          role?: string
-          teacher_id?: string
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "exam_proctors_exam_id_fkey"
-            columns: ["exam_id"]
-            isOneToOne: false
-            referencedRelation: "exams"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      exam_protocols: {
-        Row: {
-          created_at: string
-          exam_id: string
-          file_url: string | null
-          generated_at: string | null
-          generated_by: string | null
-          id: string
-          notes: string | null
-          protocol_number: string | null
-          signed_at: string | null
-          signed_by: string | null
-          status: string
-          updated_at: string
-        }
-        Insert: {
-          created_at?: string
-          exam_id: string
-          file_url?: string | null
-          generated_at?: string | null
-          generated_by?: string | null
-          id?: string
-          notes?: string | null
-          protocol_number?: string | null
-          signed_at?: string | null
-          signed_by?: string | null
-          status?: string
-          updated_at?: string
-        }
-        Update: {
-          created_at?: string
-          exam_id?: string
-          file_url?: string | null
-          generated_at?: string | null
-          generated_by?: string | null
-          id?: string
-          notes?: string | null
-          protocol_number?: string | null
-          signed_at?: string | null
-          signed_by?: string | null
-          status?: string
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "exam_protocols_exam_id_fkey"
-            columns: ["exam_id"]
-            isOneToOne: true
-            referencedRelation: "exams"
             referencedColumns: ["id"]
           },
         ]
@@ -5720,6 +5748,7 @@ export type Database = {
         }
       }
       generate_security_demo_data: { Args: never; Returns: Json }
+      group_curator_user_id: { Args: { _group_id: string }; Returns: string }
       has_any_role: {
         Args: {
           _roles: Database["public"]["Enums"]["app_role"][]
@@ -5956,12 +5985,12 @@ export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -5985,11 +6014,11 @@ export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -6010,11 +6039,11 @@ export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -6035,11 +6064,11 @@ export type Enums<
   DefaultSchemaEnumNameOrOptions extends
     | keyof DefaultSchema["Enums"]
     | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -6052,11 +6081,11 @@ export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never = never,
+    : never) = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
