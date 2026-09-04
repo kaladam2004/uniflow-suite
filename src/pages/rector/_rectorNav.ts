@@ -39,6 +39,7 @@ export const RECTOR_NAV: SmartSidebarItem[] = [
   { to: "/rector/complaints",        label: "Шикоятҳо",              labelRu: "Жалобы",               icon: MessageSquareWarning, group: "Назорат", groupRu: "Контроль" },
 
   { to: "/rector/curriculum",        label: "Нақшаҳои таълимӣ",    labelRu: "Учебные планы",         icon: ClipboardList, group: "Академӣ", groupRu: "Академический" },
+  { to: "/rector/syllabus",          label: "Силлабусҳо",          labelRu: "Силлабусы",             icon: FileText,      group: "Академӣ", groupRu: "Академический" },
   { to: "/rector/calendar",          label: "Тақвими таълимӣ",     labelRu: "Учебный календарь",     icon: CalendarDays,  group: "Академӣ", groupRu: "Академический" },
   { to: "/rector/exams",             label: "Имтиҳонҳо",            labelRu: "Экзамены",              icon: Award,         group: "Академӣ", groupRu: "Академический" },
   { to: "/rector/rating-periods",    label: "Назорати рейтинг",    labelRu: "Мониторинг рейтингов",  icon: Briefcase,     group: "Академӣ", groupRu: "Академический" },

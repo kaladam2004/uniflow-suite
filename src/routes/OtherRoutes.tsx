@@ -153,6 +153,7 @@ export const RectorRoutes = (
     <Route path="/rector/documents/:type/:id" element={<DocumentViewerPage />} />
 
     <Route path="/rector/curriculum"          element={<RectorCurriculumPage />} />
+    <Route path="/rector/syllabus"            element={<SyllabusPage />} />
     <Route path="/rector/calendar"            element={<AcademicCalendarPage />} />
     <Route path="/rector/exams"               element={<ExamsPage />} />
     <Route path="/rector/results"             element={<RectorResultsPage />} />
