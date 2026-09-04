@@ -239,10 +239,10 @@ export default function StudentsPage() {
     const active = students.filter((s) => s.status === "active").length;
     const atRisk = students.filter((s) => s.status === "academic_leave" || s.status === "expelled").length;
     return [
-      { label: "Ҳамаи донишҷӯён", value: students.length, icon: GraduationCap, color: "hsl(217 80% 48%)", bg: "hsl(217 91% 60% / 0.12)" },
-      { label: "Фаъол", value: active, icon: CheckCircle2, color: "hsl(160 68% 30%)", bg: "hsl(160 70% 36% / 0.12)" },
-      { label: "Рухсатӣ / Хориҷ", value: atRisk, icon: XCircle, color: "hsl(0 72% 44%)", bg: "hsl(0 78% 52% / 0.12)" },
-      { label: "Факултетҳо", value: faculties.length, icon: Building2, color: "hsl(258 76% 50%)", bg: "hsl(258 83% 58% / 0.12)" },
+      { label: i18n.language === "ru" ? "Все студенты" : "Ҳамаи донишҷӯён", value: students.length, icon: GraduationCap, color: "hsl(217 80% 48%)", bg: "hsl(217 91% 60% / 0.12)" },
+      { label: i18n.language === "ru" ? "Активные" : "Фаъол", value: active, icon: CheckCircle2, color: "hsl(160 68% 30%)", bg: "hsl(160 70% 36% / 0.12)" },
+      { label: i18n.language === "ru" ? "В отпуске / Отчислены" : "Рухсатӣ / Хориҷ", value: atRisk, icon: XCircle, color: "hsl(0 72% 44%)", bg: "hsl(0 78% 52% / 0.12)" },
+      { label: i18n.language === "ru" ? "Факультеты" : "Факултетҳо", value: faculties.length, icon: Building2, color: "hsl(258 76% 50%)", bg: "hsl(258 83% 58% / 0.12)" },
     ];
   }, [students, faculties]);
 
@@ -255,7 +255,7 @@ export default function StudentsPage() {
             {t("nav.students")}
           </h1>
           <p className="text-[13px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>
-            Идоракунии пойгоҳи маълумоти донишҷӯён
+            {i18n.language === "ru" ? "Управление базой данных студентов" : "Идоракунии пойгоҳи маълумоти донишҷӯён"}
           </p>
         </div>
         <Button onClick={openCreate} className="h-9 px-4 gap-1.5 text-[12.5px] rounded-xl">
@@ -284,7 +284,7 @@ export default function StudentsPage() {
         <div className="px-5 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
           <h3 className="text-[14px] font-bold flex items-center gap-2" style={{ color: "hsl(var(--foreground))" }}>
             <GraduationCap className="h-4 w-4" style={{ color: "hsl(var(--muted-foreground))" }} />
-            Рӯйхати донишҷӯён
+            {i18n.language === "ru" ? "Список студентов" : "Рӯйхати донишҷӯён"}
             <span className="text-[10.5px] font-semibold px-2 py-0.5 rounded-lg" style={{ background: "hsl(var(--muted))", color: "hsl(var(--muted-foreground))" }}>{students.length}</span>
           </h3>
           <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
@@ -310,10 +310,10 @@ export default function StudentsPage() {
             </div>
             <Select value={filterFac} onValueChange={(v) => { setFilterFac(v); setPage(1); }}>
               <SelectTrigger className="h-9 w-full sm:w-[150px] rounded-xl text-[12.5px]">
-                <SelectValue placeholder="Факултетҳо" />
+                <SelectValue placeholder={i18n.language === "ru" ? "Факультеты" : "Факултетҳо"} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">{t("common.all")}</SelectItem>
+                <SelectItem value="all">{i18n.language === "ru" ? "Все факультеты" : "Ҳамаи факултетҳо"}</SelectItem>
                 {faculties.map((f) => (
                   <SelectItem key={f.id} value={f.id}>
                     {i18n.language === "ru" ? f.name_ru : f.name_tg}
@@ -323,7 +323,7 @@ export default function StudentsPage() {
             </Select>
             <Select value={filterCourse} onValueChange={(v) => { setFilterCourse(v); setPage(1); }}>
               <SelectTrigger className="h-9 w-full sm:w-[100px] rounded-xl text-[12.5px]">
-                <SelectValue placeholder="Курс" />
+                <SelectValue placeholder={i18n.language === "ru" ? "Курс" : "Курс"} />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">{t("common.all")}</SelectItem>
@@ -334,7 +334,7 @@ export default function StudentsPage() {
             </Select>
             <Select value={filterStudyForm} onValueChange={(v) => { setFilterStudyForm(v); setPage(1); }}>
               <SelectTrigger className="h-9 w-full sm:w-[140px] rounded-xl text-[12.5px]">
-                <SelectValue placeholder="Шакли таҳсил" />
+                <SelectValue placeholder={i18n.language === "ru" ? "Форма обучения" : "Шакли таҳсил"} />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">{t("common.all")}</SelectItem>
@@ -362,18 +362,18 @@ export default function StudentsPage() {
         ) : pagedRows.length === 0 ? (
           <div className="py-16 flex flex-col items-center gap-3">
             <GraduationCap className="h-8 w-8" style={{ color: "hsl(var(--muted-foreground))" }} />
-            <p className="text-[13px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Донишҷӯён ёфт нашуданд</p>
+            <p className="text-[13px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>{i18n.language === "ru" ? "Студенты не найдены" : "Донишҷӯён ёфт нашуданд"}</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr style={{ borderBottom: "1px solid hsl(var(--border))", background: "hsl(var(--muted)/0.3)" }}>
-                  <th className="px-5 py-3 text-[11px] font-bold uppercase tracking-widest" style={{ color: "hsl(var(--muted-foreground))" }}>Донишҷӯ</th>
-                  <th className="px-5 py-3 text-[11px] font-bold uppercase tracking-widest" style={{ color: "hsl(var(--muted-foreground))" }}>Гурӯҳ</th>
-                  <th className="px-5 py-3 text-[11px] font-bold uppercase tracking-widest" style={{ color: "hsl(var(--muted-foreground))" }}>Курс</th>
-                  <th className="px-5 py-3 text-[11px] font-bold uppercase tracking-widest" style={{ color: "hsl(var(--muted-foreground))" }}>Шакл ва Намуд</th>
-                  <th className="px-5 py-3 text-[11px] font-bold uppercase tracking-widest text-right" style={{ color: "hsl(var(--muted-foreground))" }}>Ҳолат</th>
+                  <th className="px-5 py-3 text-[11px] font-bold uppercase tracking-widest" style={{ color: "hsl(var(--muted-foreground))" }}>{i18n.language === "ru" ? "Студент" : "Донишҷӯ"}</th>
+                  <th className="px-5 py-3 text-[11px] font-bold uppercase tracking-widest" style={{ color: "hsl(var(--muted-foreground))" }}>{i18n.language === "ru" ? "Группа" : "Гурӯҳ"}</th>
+                  <th className="px-5 py-3 text-[11px] font-bold uppercase tracking-widest" style={{ color: "hsl(var(--muted-foreground))" }}>{i18n.language === "ru" ? "Курс" : "Курс"}</th>
+                  <th className="px-5 py-3 text-[11px] font-bold uppercase tracking-widest" style={{ color: "hsl(var(--muted-foreground))" }}>{i18n.language === "ru" ? "Форма и вид" : "Шакл ва Намуд"}</th>
+                  <th className="px-5 py-3 text-[11px] font-bold uppercase tracking-widest text-right" style={{ color: "hsl(var(--muted-foreground))" }}>{t("common.status")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y" style={{ borderColor: "hsl(var(--border))" }}>
@@ -431,7 +431,7 @@ export default function StudentsPage() {
                             className="opacity-0 group-hover:opacity-100 transition-opacity inline-flex items-center gap-1 text-[11.5px] font-semibold px-2 py-1 rounded-lg"
                             style={{ color: "hsl(var(--primary))" }}
                           >
-                            <Pencil className="h-3.5 w-3.5" /> Таҳрир
+                            <Pencil className="h-3.5 w-3.5" /> {t("common.edit")}
                           </button>
                           <Badge className="font-semibold rounded-lg text-[10px] border-0" style={{ background: pal.bg, color: pal.color }}>
                             {labels.studentStatus(s.status)}
@@ -449,16 +449,16 @@ export default function StudentsPage() {
         {(totalPages > 1 || visible.length > 0) && (
           <div className="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3" style={{ borderTop: "1px solid hsl(var(--border))" }}>
             <div className="flex flex-wrap items-center gap-3">
-              <span className="text-[12px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>{visible.length} донишҷӯ · Саҳифа {page} / {totalPages}</span>
+              <span className="text-[12px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>{visible.length} {i18n.language === "ru" ? "студент(ов)" : "донишҷӯ"} · {i18n.language === "ru" ? "Страница" : "Саҳифа"} {page} / {totalPages}</span>
               <Select value={pageSizeStr} onValueChange={(v) => { setPageSizeStr(v); setPage(1); }}>
                 <SelectTrigger className="h-8 w-[100px] rounded-lg text-[11.5px]">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="20">20 сатр</SelectItem>
-                  <SelectItem value="50">50 сатр</SelectItem>
-                  <SelectItem value="100">100 сатр</SelectItem>
-                  <SelectItem value="all">Ҳама</SelectItem>
+                  <SelectItem value="20">20 {i18n.language === "ru" ? "строк" : "сатр"}</SelectItem>
+                  <SelectItem value="50">50 {i18n.language === "ru" ? "строк" : "сатр"}</SelectItem>
+                  <SelectItem value="100">100 {i18n.language === "ru" ? "строк" : "сатр"}</SelectItem>
+                  <SelectItem value="all">{t("common.all")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
