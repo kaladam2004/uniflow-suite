@@ -84,8 +84,6 @@ const STATUS_PAL: Record<StudentStatus, { bg: string; color: string }> = {
   transferred: { bg: "hsl(217 91% 60% / 0.12)", color: "hsl(217 80% 48%)" },
 };
 
-const PAGE_SIZE = 15;
-
 export default function StudentsPage() {
   const { t, i18n } = useTranslation();
   const labels = useEnumLabels();
@@ -99,6 +97,9 @@ export default function StudentsPage() {
   const [creating, setCreating] = useState(false);
   const [tempPassword, setTempPassword] = useState<{ email: string; password: string } | null>(null);
   const [filterFac, setFilterFac] = useState<string>("all");
+  const [filterCourse, setFilterCourse] = useState<string>("all");
+  const [filterStudyForm, setFilterStudyForm] = useState<string>("all");
+  const [pageSizeStr, setPageSizeStr] = useState<string>("20");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [editTarget, setEditTarget] = useState<Student | null>(null);
@@ -213,6 +214,8 @@ export default function StudentsPage() {
   const editFilteredGroups = editFacultyId ? groups.filter((g) => g.faculty_id === editFacultyId) : groups;
 
   let visible = filterFac === "all" ? students : students.filter((s) => s.faculty_id === filterFac);
+  if (filterCourse !== "all") visible = visible.filter(s => s.course.toString() === filterCourse);
+  if (filterStudyForm !== "all") visible = visible.filter(s => s.study_form === filterStudyForm);
   if (search.trim()) {
     const q = search.toLowerCase();
     visible = visible.filter((s) => {
@@ -222,8 +225,9 @@ export default function StudentsPage() {
     });
   }
 
-  const totalPages = Math.max(1, Math.ceil(visible.length / PAGE_SIZE));
-  const pagedRows = visible.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const effectivePageSize = pageSizeStr === "all" ? visible.length || 1 : parseInt(pageSizeStr, 10);
+  const totalPages = Math.max(1, Math.ceil(visible.length / effectivePageSize));
+  const pagedRows = visible.slice((page - 1) * effectivePageSize, page * effectivePageSize);
 
   const getGroupName = (id: string) => groups.find((g) => g.id === id)?.name ?? "—";
 
@@ -301,8 +305,8 @@ export default function StudentsPage() {
               )}
             </div>
             <Select value={filterFac} onValueChange={(v) => { setFilterFac(v); setPage(1); }}>
-              <SelectTrigger className="h-9 w-full sm:w-[190px] rounded-xl text-[12.5px]">
-                <SelectValue placeholder="Ҳамаи факултетҳо" />
+              <SelectTrigger className="h-9 w-full sm:w-[150px] rounded-xl text-[12.5px]">
+                <SelectValue placeholder="Факултетҳо" />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">{t("common.all")}</SelectItem>
@@ -310,6 +314,28 @@ export default function StudentsPage() {
                   <SelectItem key={f.id} value={f.id}>
                     {i18n.language === "ru" ? f.name_ru : f.name_tg}
                   </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select value={filterCourse} onValueChange={(v) => { setFilterCourse(v); setPage(1); }}>
+              <SelectTrigger className="h-9 w-full sm:w-[100px] rounded-xl text-[12.5px]">
+                <SelectValue placeholder="Курс" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{t("common.all")}</SelectItem>
+                {[1, 2, 3, 4, 5, 6].map(c => (
+                  <SelectItem key={c} value={c.toString()}>{c}-курс</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select value={filterStudyForm} onValueChange={(v) => { setFilterStudyForm(v); setPage(1); }}>
+              <SelectTrigger className="h-9 w-full sm:w-[140px] rounded-xl text-[12.5px]">
+                <SelectValue placeholder="Шакли таҳсил" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{t("common.all")}</SelectItem>
+                {STUDY_FORMS.map(sf => (
+                  <SelectItem key={sf} value={sf}>{labels.studyForm(sf)}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
@@ -396,9 +422,22 @@ export default function StudentsPage() {
           </div>
         )}
 
-        {totalPages > 1 && (
-          <div className="px-5 py-3.5 flex items-center justify-between" style={{ borderTop: "1px solid hsl(var(--border))" }}>
-            <span className="text-[12px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>{visible.length} донишҷӯ · Саҳифа {page} / {totalPages}</span>
+        {(totalPages > 1 || visible.length > 0) && (
+          <div className="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3" style={{ borderTop: "1px solid hsl(var(--border))" }}>
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="text-[12px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>{visible.length} донишҷӯ · Саҳифа {page} / {totalPages}</span>
+              <Select value={pageSizeStr} onValueChange={(v) => { setPageSizeStr(v); setPage(1); }}>
+                <SelectTrigger className="h-8 w-[100px] rounded-lg text-[11.5px]">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="20">20 сатр</SelectItem>
+                  <SelectItem value="50">50 сатр</SelectItem>
+                  <SelectItem value="100">100 сатр</SelectItem>
+                  <SelectItem value="all">Ҳама</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
             <div className="flex gap-2">
               <Button size="sm" variant="outline" className="rounded-xl w-8 h-8 p-0" disabled={page === 1} onClick={() => setPage(pg => Math.max(1, pg - 1))}>
                 <ChevronLeft className="h-4 w-4" />
