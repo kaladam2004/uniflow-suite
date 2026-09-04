@@ -260,7 +260,7 @@ export default function StudentProfilePage() {
   if (attendancePct > 0) insights.push({ text: `Ҳузур дар дарсҳо: ${attendancePct}% (${presentCount}/${totalLessons}).`, tone: attendancePct >= 75 ? "good" : attendancePct >= 50 ? "warning" : "critical" });
   if (activeRisk > 0) insights.push({ text: `${activeRisk} ҳушдори хатари ҳалнашуда мавҷуд аст.`, tone: "critical" });
   if (nbRecords.length > 0) insights.push({ text: `НБ дар ${nbRecords.length} фан эълон шудааст.`, tone: "critical" });
-  if (results.length > 0) insights.push({ text: `Балли миёна: ${avgScore}, аз ${results.length} натиҷа.`, tone: Number(avgScore) >= 60 ? "good" : "critical" });
+  if (results.length > 0) insights.push({ text: `Балли миёна: ${avgScore} (аз рӯи натиҷаи ${results.length} фан).`, tone: Number(avgScore) >= 60 ? "good" : "critical" });
   if (contract && contract.status !== "verified") insights.push({ text: `Шартномаи таҳсил ҳанӯз тасдиқ нашудааст (${contract.status}).`, tone: "warning" });
 
   const aiPrompt = student ? [
