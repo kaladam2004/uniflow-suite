@@ -14,6 +14,10 @@ import {
   Settings as SettingsIcon,
   Wand2,
   Construction,
+  CalendarDays,
+  Users2,
+  GraduationCap,
+  Presentation,
 } from "lucide-react";
 import { toast } from "sonner";
 import i18n from "@/i18n";
@@ -174,9 +178,14 @@ export default function AIScheduleOverviewPage() {
     <div className="space-y-5 pb-10">
       {/* ── Header ── */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-[22px] font-bold tracking-tight" style={{ color: "hsl(var(--foreground))" }}>
-          {isRu ? "Расписание занятий" : "Ҷадвали дарсӣ"}
-        </h1>
+        <div>
+          <h1 className="text-[22px] font-bold tracking-tight" style={{ color: "hsl(var(--foreground))" }}>
+            {isRu ? "Расписание занятий" : "Ҷадвали дарсӣ"}
+          </h1>
+          <p className="mt-0.5 text-[13px]" style={{ color: "hsl(var(--muted-foreground))" }}>
+            {isRu ? `Неделя: ${WEEK_LABELS[weekIdx]}` : `Ҳафта: ${WEEK_LABELS[weekIdx]}`}
+          </p>
+        </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="outline" size="sm" className="gap-1.5 rounded-xl" onClick={() => setFiltersOpen(true)}>
             <SlidersHorizontal className="h-3.5 w-3.5" />
@@ -214,6 +223,26 @@ export default function AIScheduleOverviewPage() {
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
+      </div>
+
+      {/* ── Summary ── */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {[
+          { icon: CalendarDays, label: isRu ? "Занятий на неделе" : "Дарсҳои ин ҳафта", value: visibleLessons.length, color: "hsl(217 80% 48%)", bg: "hsl(217 91% 60% / 0.12)" },
+          { icon: Users2,       label: isRu ? "Активные группы" : "Гурӯҳҳои фаъол",   value: groups.length,         color: "hsl(160 68% 30%)", bg: "hsl(160 70% 36% / 0.12)" },
+          { icon: GraduationCap,label: isRu ? "Преподаватели" : "Омӯзгорони банд",     value: teachers.length,       color: "hsl(38 84% 38%)",  bg: "hsl(38 92% 50% / 0.12)"  },
+          { icon: Presentation, label: isRu ? "Аудитории заняты" : "Аудиторияҳои банд", value: rooms.length,         color: "hsl(258 76% 50%)", bg: "hsl(258 83% 58% / 0.12)" },
+        ].map((s) => (
+          <div key={s.label} className="flex items-center gap-3 rounded-2xl p-4" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+            <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl" style={{ background: s.bg }}>
+              <s.icon style={{ width: 16, height: 16, color: s.color }} strokeWidth={2} />
+            </div>
+            <div>
+              <p className="text-[20px] font-bold leading-none tabular-nums" style={{ color: "hsl(var(--foreground))" }}>{s.value}</p>
+              <p className="mt-0.5 text-[11px]" style={{ color: "hsl(var(--muted-foreground))" }}>{s.label}</p>
+            </div>
+          </div>
+        ))}
       </div>
 
       {/* ── Controls ── */}
@@ -279,7 +308,7 @@ export default function AIScheduleOverviewPage() {
             </SelectContent>
           </Select>
 
-          <Button size="sm" className="h-9 gap-1.5 rounded-xl text-white" style={{ background: "hsl(217 91% 60%)" }} onClick={() => setNewLessonOpen(true)}>
+          <Button size="sm" className="h-9 gap-1.5 rounded-xl" onClick={() => setNewLessonOpen(true)}>
             <Plus className="h-3.5 w-3.5" />
             {isRu ? "Новый урок" : "Дарси нав"}
           </Button>

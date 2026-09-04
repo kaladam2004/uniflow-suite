@@ -44,6 +44,13 @@
 - `npx tsc --noEmit -p tsconfig.app.json` ва `npm run build`: тоза (9 хатогии пешинаи бемарбут ба ин тағйирот тасдиқ карда шуд — бо `git stash` муқоиса шуд, айнан ҳамон 9-то дар baseline ҳам ҳастанд).
 - **Қасдан иҷро нашуд (Phase 2)**: AI Оптимизатсия/Симулятсия воқеӣ, сабти воқеии "Дарси нав", маълумоти воқеии Conflict Center/Талаботи ислоҳот/Тасдиқ/Таърих/Сарбории омӯзгорон/Ҳисоботҳо/Экспорт, филтри бо backend, real-time notification badge-ҳо (ҳозир статикӣ: 8/3/5).
 
+### 2026-09-05 (қисми 51 — AI Schedule Center: полиши мутобиқат ба стандарти Smart UMS)
+Супориш: пас аз Phase 1, корбар хост, ки `/vice-dean/ai-schedule` ва `/vice-dean/ai-schedule/generator` пурра мувофиқи стандарти Smart UMS шаванд. Санҷиши муқоисавӣ бо `admin/GroupsPage.tsx` (reference-и list-page) ошкор кард:
+- **Забони омехта** — се ҷои воқеӣ: nav label-и Tajik-и "Schedule Generator" ва "Conflict Center" бо забони англисӣ буданд (на тарҷума), ва sidebar brand-и AIScheduleLayout сатри "Zam. Dekana"-ро hardcoded дошт, бо back-button текст "...панели Vice Dean" омехта бо англисӣ. Ҳама ба тоҷикӣ/русӣ (bilingual, тавассути `isRu`) ислоҳ шуданд.
+- **Stat-tile row намерасид** — ҳар саҳифаи list-и Smart UMS (масалан GroupsPage) як қатори icon-badge stat card (4 tile, `rounded-2xl` + `h-9 w-9 rounded-xl` badge) дорад пеш аз filters; `AIScheduleOverviewPage`-и нав ин қисмро надошт. Илова шуд: Дарсҳои ин ҳафта / Гурӯҳҳои фаъол / Омӯзгорони банд / Аудиторияҳои банд — ҳама аз mock dataset-и худи саҳифа ҳисоб карда мешаванд (на сохта).
+- **Тугмаи "Дарси нав"** hardcoded ранги `hsl(217 91% 60%)` дошт (theme token-ро дур мезад) — ба default `<Button>` (primary token) иваз шуд, мисли ҳамаи "X нав" тугмаҳои дигари система.
+- Санҷида шуд бо screenshot-и воқеӣ (Playwright): ҳарду саҳифа акнун пурра тоҷикӣ, бо stat row ва breadcrumb дуруст.
+
 ### 2026-09-03 (қисми 49 — AI Governance Audit + 3-Phase Implementation Roadmap)
 Супориш: пас аз пешниҳоди AI Architecture Audit-и пурра (16 қобилияти AI-branded дар система), корбар хост, ки натиҷа ҳамчун Source of Truth истифода шуда, ҳамаи камбудиҳо дар 3 фаза, аз рӯи dependency, бе интизории тасдиқ иҷро шаванд.
 

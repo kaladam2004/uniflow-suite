@@ -35,7 +35,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
             {isRu ? "AI Центр расписания" : "Маркази AI Ҷадвал"}
           </p>
           <p className="truncate text-[9.5px] font-semibold uppercase tracking-wider" style={{ color: "hsl(var(--muted-foreground))" }}>
-            Zam. Dekana
+            {isRu ? "Зам. декана" : "Муовини декан"}
           </p>
         </div>
       </div>
@@ -49,7 +49,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
           style={{ background: "hsl(var(--muted)/0.6)", color: "hsl(var(--foreground))" }}
         >
           <ArrowLeft className="h-3.5 w-3.5" style={{ color: "hsl(var(--muted-foreground))" }} />
-          {isRu ? "Назад в панель зам. декана" : "Бозгашт ба панели Vice Dean"}
+          {isRu ? "Назад в панель зам. декана" : "Бозгашт ба панели муовини декан"}
         </button>
       </div>
 

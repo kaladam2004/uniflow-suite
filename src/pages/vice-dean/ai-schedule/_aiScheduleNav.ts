@@ -52,8 +52,8 @@ export const AI_SCHEDULE_NAV: AIScheduleNavGroup[] = [
     name: "Идоракунӣ",
     nameRu: "Управление",
     items: [
-      { to: "/vice-dean/ai-schedule/generator", label: "Schedule Generator", labelRu: "Генератор расписания", icon: Wand2 },
-      { to: "/vice-dean/ai-schedule/conflicts", label: "Conflict Center", labelRu: "Центр конфликтов", icon: ShieldAlert, badge: 8, badgeTone: "rose" },
+      { to: "/vice-dean/ai-schedule/generator", label: "Генератори AI", labelRu: "Генератор расписания", icon: Wand2 },
+      { to: "/vice-dean/ai-schedule/conflicts", label: "Маркази ихтилофҳо", labelRu: "Центр конфликтов", icon: ShieldAlert, badge: 8, badgeTone: "rose" },
       { to: "/vice-dean/ai-schedule/change-requests", label: "Талаботи ислоҳот", labelRu: "Запросы на изменение", icon: ClipboardEdit, badge: 3, badgeTone: "amber" },
       { to: "/vice-dean/ai-schedule/approvals", label: "Тасдиқ ва мувофиқа", labelRu: "Согласование", icon: ClipboardCheck, badge: 5, badgeTone: "blue" },
       { to: "/vice-dean/ai-schedule/history", label: "Таърихи тағйирот", labelRu: "История изменений", icon: History },
