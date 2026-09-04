@@ -17,6 +17,8 @@ import {
   Home,
   BookMarked,
   MessageSquareWarning,
+  GraduationCap,
+  Users2,
 } from "lucide-react";
 import type { SmartSidebarItem } from "@/components/smart";
 
@@ -24,6 +26,9 @@ export const RECTOR_NAV: SmartSidebarItem[] = [
   { to: "/rector", label: "Панели иҷроия", labelRu: "Исполнительная панель", icon: LayoutDashboard, end: true, group: "Асосӣ", groupRu: "Главное" },
 
   { to: "/rector/faculties",         label: "Факултетҳо",           labelRu: "Факультеты",           icon: Building2,     group: "Назорат", groupRu: "Контроль" },
+  { to: "/rector/departments",       label: "Кафедраҳо",            labelRu: "Кафедры",              icon: GraduationCap, group: "Назорат", groupRu: "Контроль" },
+  { to: "/rector/groups",            label: "Гурӯҳҳо",              labelRu: "Группы",               icon: Users2,        group: "Назорат", groupRu: "Контроль" },
+  { to: "/rector/students",          label: "Донишҷӯён",            labelRu: "Студенты",             icon: GraduationCap, group: "Назорат", groupRu: "Контроль" },
   { to: "/rector/performance",       label: "Таҳлили натиҷабахшӣ", labelRu: "Анализ эффективности", icon: BarChart3,     group: "Назорат", groupRu: "Контроль" },
   { to: "/rector/staff",             label: "Кадрҳо",               labelRu: "Кадры",                icon: Users,         group: "Назорат", groupRu: "Контроль" },
   { to: "/rector/results",           label: "Протоколи натиҷаҳо",   labelRu: "Протоколы результатов", icon: ClipboardList, group: "Назорат", groupRu: "Контроль" },

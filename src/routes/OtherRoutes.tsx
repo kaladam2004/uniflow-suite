@@ -171,6 +171,7 @@ export const RectorRoutes = (
     <Route path="/rector/departments/:id"     element={<RectorDepartmentDetailPage />} />
     <Route path="/rector/groups"              element={<RectorGroupsPage />} />
     <Route path="/rector/groups/:id"          element={<RectorGroupDetailPage />} />
+    <Route path="/rector/students"            element={<StudentsPage />} />
     <Route path="/rector/users"               element={<RectorUsersPage />} />
     <Route path="/rector/rating-periods"      element={<RectorRatingMonitoringPage />} />
     <Route path="/rector/profile"             element={<ProfilePage />} />
