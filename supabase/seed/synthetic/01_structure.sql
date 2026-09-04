@@ -19,10 +19,15 @@ SELECT '11111111-0000-0000-0000-000000000002', '11111111-0000-0000-0000-00000000
        '2026-10-20', '2026-10-25', '2026-12-08', '2026-12-13', false
 WHERE NOT EXISTS (SELECT 1 FROM public.semesters WHERE id = '11111111-0000-0000-0000-000000000002');
 
+-- is_current is guarded: ix_semesters_one_current is a partial UNIQUE index
+-- allowing only one is_current=true row, so we only claim it if it's free.
+-- To hand "current" over to this synthetic year instead, run the optional
+-- block at the bottom of this file.
 INSERT INTO public.semesters (id, academic_year_id, type, start_date, end_date, exam_start, exam_end, r1_start, r1_end, r2_start, r2_end, is_current)
 SELECT '11111111-0000-0000-0000-000000000003', '11111111-0000-0000-0000-000000000001', 'spring',
        '2027-02-01', '2027-05-28', '2027-05-29', '2027-06-18',
-       '2027-03-23', '2027-03-28', '2027-05-11', '2027-05-16', true
+       '2027-03-23', '2027-03-28', '2027-05-11', '2027-05-16',
+       NOT EXISTS (SELECT 1 FROM public.semesters WHERE is_current)
 WHERE NOT EXISTS (SELECT 1 FROM public.semesters WHERE id = '11111111-0000-0000-0000-000000000003');
 
 -- ── Faculties (4) ───────────────────────────────────────────
@@ -242,6 +247,24 @@ FROM (VALUES
   (4, '12:50', '14:10'), (5, '14:20', '15:40'), (6, '15:50', '17:10'), (7, '17:20', '18:40')
 ) AS v(n, st, et)
 WHERE NOT EXISTS (SELECT 1 FROM public.time_slots);
+
+-- ══════════════════════════════════════════════════════════
+-- ИХТИЁРӢ — «соли ҷорӣ»-ро ба соли synthetic гузаронидан
+-- ══════════════════════════════════════════════════════════
+-- Бисёр саҳифаҳои барнома аз рӯи is_current филтр мекунанд. Агар соли
+-- ҷорӣ ҳамон соли кӯҳна монад, маълумоти нави synthetic дар онҳо
+-- намоён намешавад. Ин блок «ҷорӣ»-ро ба соли 2026-2027 / семестри
+-- баҳорӣ мегузаронад.
+--
+-- Барои иҷро: сатрҳои зериро аз comment бароред (BEGIN то COMMIT).
+-- Барои баргардонидан: ҳамон корро бо id-и соли кӯҳнаи худатон такрор кунед.
+--
+-- BEGIN;
+--   UPDATE public.semesters       SET is_current = false WHERE is_current;
+--   UPDATE public.academic_years  SET is_current = false WHERE is_current;
+--   UPDATE public.academic_years  SET is_current = true  WHERE id = '11111111-0000-0000-0000-000000000001';
+--   UPDATE public.semesters       SET is_current = true  WHERE id = '11111111-0000-0000-0000-000000000003';
+-- COMMIT;
 
 -- ── Sanity check ──────────────────────────────────────────
 SELECT 'academic_years' t, count(*) FROM public.academic_years WHERE name = '2026-2027'
