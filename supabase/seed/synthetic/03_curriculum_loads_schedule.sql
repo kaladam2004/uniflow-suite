@@ -20,9 +20,9 @@ FROM public.faculties f WHERE f.code IN ('FIT','FIQ','FFL','FTX')
 -- Hours are derived from credits using the standard ~30h/credit convention
 -- (40% lecture / 25% seminar / 35% independent study — srs_hours); lab_hours
 -- is left 0 here (lab sessions are handled separately via schedule_lessons).
-INSERT INTO public.curriculum_subjects (curriculum_plan_id, subject_id, semester_number, credits, exam_type, lecture_hours, seminar_hours, lab_hours, srs_hours, weeks, total_hours, is_elective)
+INSERT INTO public.curriculum_subjects (curriculum_plan_id, subject_id, semester_number, credits, exam_type, lecture_hours, seminar_hours, lab_hours, srs_hours, weeks, is_elective)
 SELECT cp.id, s.id, v.sem, v.credits, v.kind::public.exam_type,
-       round(v.credits * 30 * 0.40), round(v.credits * 30 * 0.25), 0, round(v.credits * 30 * 0.35), 15, v.credits * 30, false
+       round(v.credits * 30 * 0.40), round(v.credits * 30 * 0.25), 0, round(v.credits * 30 * 0.35), 15, false
 FROM (VALUES
   (1,1,3,'exam'),(2,1,2,'exam'),(3,1,2,'exam'),(4,1,3,'exam'),(5,1,2,'exam'),(6,1,2,'exam'),(7,1,4,'exam'),(8,1,2,'exam'),(9,1,2,'credit'),
   (10,2,2,'exam'),(11,2,4,'exam'),(12,2,4,'exam'),(13,2,2,'exam'),(14,2,2,'exam'),(15,2,2,'exam'),(16,2,2,'exam'),(17,2,2,'exam'),(18,2,2,'credit'),
@@ -36,9 +36,9 @@ JOIN public.faculties f ON f.code = 'FIT'
 JOIN public.curriculum_plans cp ON cp.faculty_id = f.id AND cp.name LIKE 'Нақшаи таълимии%2026-2027'
 WHERE NOT EXISTS (SELECT 1 FROM public.curriculum_subjects cs WHERE cs.curriculum_plan_id = cp.id AND cs.subject_id = s.id);
 
-INSERT INTO public.curriculum_subjects (curriculum_plan_id, subject_id, semester_number, credits, exam_type, lecture_hours, seminar_hours, lab_hours, srs_hours, weeks, total_hours, is_elective)
+INSERT INTO public.curriculum_subjects (curriculum_plan_id, subject_id, semester_number, credits, exam_type, lecture_hours, seminar_hours, lab_hours, srs_hours, weeks, is_elective)
 SELECT cp.id, s.id, v.sem, v.credits, v.kind::public.exam_type,
-       round(v.credits * 30 * 0.40), round(v.credits * 30 * 0.25), 0, round(v.credits * 30 * 0.35), 15, v.credits * 30, false
+       round(v.credits * 30 * 0.40), round(v.credits * 30 * 0.25), 0, round(v.credits * 30 * 0.35), 15, false
 FROM (VALUES
   (1,1,2,'exam'),(2,1,4,'exam'),(3,1,2,'exam'),(4,1,2,'exam'),(5,1,2,'exam'),(6,1,3,'exam'),(7,1,3,'exam'),
   (8,2,4,'exam'),(9,2,2,'exam'),(10,2,2,'exam'),(11,2,2,'credit'),(12,2,3,'exam'),(13,2,3,'exam'),(14,2,2,'exam'),
@@ -52,9 +52,9 @@ JOIN public.faculties f ON f.code = 'FIQ'
 JOIN public.curriculum_plans cp ON cp.faculty_id = f.id AND cp.name LIKE 'Нақшаи таълимии%2026-2027'
 WHERE NOT EXISTS (SELECT 1 FROM public.curriculum_subjects cs WHERE cs.curriculum_plan_id = cp.id AND cs.subject_id = s.id);
 
-INSERT INTO public.curriculum_subjects (curriculum_plan_id, subject_id, semester_number, credits, exam_type, lecture_hours, seminar_hours, lab_hours, srs_hours, weeks, total_hours, is_elective)
+INSERT INTO public.curriculum_subjects (curriculum_plan_id, subject_id, semester_number, credits, exam_type, lecture_hours, seminar_hours, lab_hours, srs_hours, weeks, is_elective)
 SELECT cp.id, s.id, v.sem, v.credits, v.kind::public.exam_type,
-       round(v.credits * 30 * 0.40), round(v.credits * 30 * 0.25), 0, round(v.credits * 30 * 0.35), 15, v.credits * 30, false
+       round(v.credits * 30 * 0.40), round(v.credits * 30 * 0.25), 0, round(v.credits * 30 * 0.35), 15, false
 FROM (VALUES
   (1,1,4,'exam'),(2,1,2,'exam'),(3,1,2,'exam'),(4,1,3,'exam'),(5,1,2,'exam'),(6,1,3,'exam'),
   (7,2,4,'exam'),(8,2,2,'exam'),(9,2,2,'credit'),(10,2,2,'exam'),(11,2,3,'exam'),(12,2,2,'exam'),
@@ -68,9 +68,9 @@ JOIN public.faculties f ON f.code = 'FFL'
 JOIN public.curriculum_plans cp ON cp.faculty_id = f.id AND cp.name LIKE 'Нақшаи таълимии%2026-2027'
 WHERE NOT EXISTS (SELECT 1 FROM public.curriculum_subjects cs WHERE cs.curriculum_plan_id = cp.id AND cs.subject_id = s.id);
 
-INSERT INTO public.curriculum_subjects (curriculum_plan_id, subject_id, semester_number, credits, exam_type, lecture_hours, seminar_hours, lab_hours, srs_hours, weeks, total_hours, is_elective)
+INSERT INTO public.curriculum_subjects (curriculum_plan_id, subject_id, semester_number, credits, exam_type, lecture_hours, seminar_hours, lab_hours, srs_hours, weeks, is_elective)
 SELECT cp.id, s.id, v.sem, v.credits, v.kind::public.exam_type,
-       round(v.credits * 30 * 0.40), round(v.credits * 30 * 0.25), 0, round(v.credits * 30 * 0.35), 15, v.credits * 30, false
+       round(v.credits * 30 * 0.40), round(v.credits * 30 * 0.25), 0, round(v.credits * 30 * 0.35), 15, false
 FROM (VALUES
   (1,1,2,'exam'),(2,1,4,'exam'),(3,1,2,'exam'),(4,1,3,'exam'),(5,1,4,'exam'),(6,1,2,'exam'),
   (7,2,4,'exam'),(8,2,2,'exam'),(9,2,2,'credit'),(10,2,4,'exam'),(11,2,3,'exam'),(12,2,2,'exam'),
@@ -108,7 +108,8 @@ teachers AS (
   FROM public.user_roles ur JOIN auth.users u ON u.id = ur.user_id
   WHERE ur.role = 'teacher' AND u.email LIKE '%@synthetic.smartums.local'
 ),
-sem AS (SELECT id, row_number() OVER (ORDER BY type) AS srn2 FROM public.semesters WHERE academic_year_id = '11111111-0000-0000-0000-000000000001')
+sem AS (SELECT id, row_number() OVER (ORDER BY type) AS srn2 FROM public.semesters
+        WHERE academic_year_id = (SELECT id FROM public.academic_years WHERE name = '2026-2027'))
 INSERT INTO public.teacher_loads (group_id, subject_id, teacher_id, semester_id, lecture_hours, seminar_hours, lab_hours, hours_per_week, status)
 SELECT c.group_id, c.subject_id, t.user_id, sem.id, 2,
        CASE WHEN c.rn % 2 = 0 THEN 1 ELSE 0 END,
@@ -154,22 +155,39 @@ placed AS (
 roomed AS (
   SELECT p.*, row_number() OVER (PARTITION BY p.weekday, p.time_slot_id, p.kind ORDER BY p.gidx) AS room_rn
   FROM placed p
+),
+room_assigned AS (
+  SELECT r.group_id, r.subject_id, r.teacher_id, r.semester_id, r.time_slot_id, r.weekday, r.kind, r.gidx, c.id AS classroom_id
+  FROM roomed r
+  JOIN LATERAL (
+    SELECT id FROM public.classrooms
+    WHERE type = (CASE WHEN r.kind = 'lecture' THEN 'lecture' WHEN r.kind = 'lab' THEN 'laboratory' ELSE 'seminar' END)::public.classroom_type
+      AND number::int BETWEEN 101 AND 128
+    ORDER BY number
+    OFFSET (r.room_rn - 1) % GREATEST(1, (SELECT count(*) FROM public.classrooms WHERE type = (CASE WHEN r.kind = 'lecture' THEN 'lecture' WHEN r.kind = 'lab' THEN 'laboratory' ELSE 'seminar' END)::public.classroom_type AND number::int BETWEEN 101 AND 128))
+    LIMIT 1
+  ) c ON true
+),
+filtered AS (
+  SELECT ra.*,
+         row_number() OVER (PARTITION BY ra.semester_id, ra.teacher_id, ra.weekday, ra.time_slot_id ORDER BY ra.gidx) as t_conf,
+         row_number() OVER (PARTITION BY ra.semester_id, ra.group_id, ra.weekday, ra.time_slot_id ORDER BY ra.gidx) as g_conf,
+         row_number() OVER (PARTITION BY ra.semester_id, ra.classroom_id, ra.weekday, ra.time_slot_id ORDER BY ra.gidx) as c_conf
+  FROM room_assigned ra
 )
 INSERT INTO public.schedule_lessons (group_id, subject_id, teacher_id, semester_id, classroom_id, time_slot_id, weekday, lesson_kind, week_type)
-SELECT r.group_id, r.subject_id, r.teacher_id, r.semester_id, c.id, r.time_slot_id, r.weekday, r.kind, 'weekly'
-FROM roomed r
-JOIN LATERAL (
-  SELECT id FROM public.classrooms
-  WHERE type = (CASE WHEN r.kind = 'lecture' THEN 'lecture' WHEN r.kind = 'lab' THEN 'laboratory' ELSE 'seminar' END)::public.classroom_type
-    AND number::int BETWEEN 101 AND 128
-  ORDER BY number
-  OFFSET (r.room_rn - 1) % GREATEST(1, (SELECT count(*) FROM public.classrooms WHERE type = (CASE WHEN r.kind = 'lecture' THEN 'lecture' WHEN r.kind = 'lab' THEN 'laboratory' ELSE 'seminar' END)::public.classroom_type AND number::int BETWEEN 101 AND 128))
-  LIMIT 1
-) c ON true
-WHERE NOT EXISTS (
-  SELECT 1 FROM public.schedule_lessons sl
-  WHERE sl.group_id = r.group_id AND sl.subject_id = r.subject_id AND sl.semester_id = r.semester_id AND sl.lesson_kind = r.kind
-);
+SELECT f.group_id, f.subject_id, f.teacher_id, f.semester_id, f.classroom_id, f.time_slot_id, f.weekday, f.kind, 'weekly'
+FROM filtered f
+WHERE f.t_conf = 1 AND f.g_conf = 1 AND f.c_conf = 1
+  AND NOT EXISTS (
+    SELECT 1 FROM public.schedule_lessons sl
+    WHERE sl.group_id = f.group_id AND sl.subject_id = f.subject_id AND sl.semester_id = f.semester_id AND sl.lesson_kind = f.kind
+  )
+  AND NOT EXISTS (
+    SELECT 1 FROM public.schedule_lessons sl
+    WHERE sl.semester_id = f.semester_id AND sl.weekday = f.weekday AND sl.time_slot_id = f.time_slot_id
+      AND (sl.teacher_id = f.teacher_id OR sl.group_id = f.group_id OR sl.classroom_id = f.classroom_id)
+  );
 
 -- ── Minimal syllabi (one per teacher_load) ─────────────────
 INSERT INTO public.syllabi (group_id, semester_id, subject_id, teacher_load_id, teacher_id, title, objectives, status)

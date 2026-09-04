@@ -16,19 +16,32 @@
 -- ============================================================
 
 -- ── Attendance ──────────────────────────────────────────────
+-- ONE random draw per row (r.rnd) — a CASE chain of separate random() calls
+-- would compound the probabilities instead of partitioning them.
+-- Bands (risk = hashtext(user_id) % 100, deterministic per student):
+--   risk < 6   critical    ~35% present, ~55% absent → crosses the >50% NB line
+--   risk < 18  struggling  ~68% present, ~18% absent
+--   else       normal      ~90% present,  ~3% absent
 INSERT INTO public.attendance (student_id, lesson_instance_id, status, recorded_by)
 SELECT s.id, li.id,
   (CASE
-     WHEN (abs(hashtext(s.user_id::text)) % 100) < 12 THEN  -- struggling
-       CASE WHEN random() < 0.55 THEN 'present' WHEN random() < 0.65 THEN 'late' WHEN random() < 0.75 THEN 'excused' ELSE 'absent' END
-     ELSE                                                     -- normal
-       CASE WHEN random() < 0.92 THEN 'present' WHEN random() < 0.95 THEN 'late' WHEN random() < 0.98 THEN 'excused' ELSE 'absent' END
+     WHEN risk.band = 'critical' THEN
+       CASE WHEN r.rnd < 0.35 THEN 'present' WHEN r.rnd < 0.40 THEN 'late' WHEN r.rnd < 0.45 THEN 'excused' ELSE 'absent' END
+     WHEN risk.band = 'struggling' THEN
+       CASE WHEN r.rnd < 0.68 THEN 'present' WHEN r.rnd < 0.76 THEN 'late' WHEN r.rnd < 0.82 THEN 'excused' ELSE 'absent' END
+     ELSE
+       CASE WHEN r.rnd < 0.90 THEN 'present' WHEN r.rnd < 0.94 THEN 'late' WHEN r.rnd < 0.97 THEN 'excused' ELSE 'absent' END
    END)::public.attendance_status,
   sl.teacher_id
 FROM public.lesson_instances li
 JOIN public.schedule_lessons sl ON sl.id = li.schedule_lesson_id
 JOIN public.groups g ON g.id = sl.group_id AND g.code LIKE 'GRP-%'
 JOIN public.students s ON s.group_id = g.id
+CROSS JOIN LATERAL (SELECT random() AS rnd) r
+CROSS JOIN LATERAL (SELECT CASE
+    WHEN (abs(hashtext(s.user_id::text)) % 100) < 6  THEN 'critical'
+    WHEN (abs(hashtext(s.user_id::text)) % 100) < 18 THEN 'struggling'
+    ELSE 'normal' END AS band) risk
 WHERE li.is_held = true
   AND NOT EXISTS (SELECT 1 FROM public.attendance a WHERE a.student_id = s.id AND a.lesson_instance_id = li.id);
 
@@ -124,7 +137,7 @@ WHERE NOT EXISTS (
 
 INSERT INTO public.homework_submissions (homework_id, student_id, status, score, submitted_at)
 SELECT ha.id, s.id,
-  CASE WHEN random() < 0.06 THEN 'pending' ELSE 'approved' END::public.submission_status,
+  CASE WHEN random() < 0.06 THEN 'submitted' ELSE 'graded' END::public.submission_status,
   CASE WHEN (abs(hashtext(s.user_id::text)) % 100) < 12 THEN round(30 + random()*40) ELSE round(65 + random()*35) END,
   ha.due_date::timestamp - (random() * interval '2 days')
 FROM public.homework_assignments ha
@@ -143,9 +156,8 @@ WITH att AS (
   JOIN public.attendance a ON a.lesson_instance_id = li.id AND a.student_id = s.id
   GROUP BY s.id, tl.subject_id, tl.semester_id
 )
-INSERT INTO public.nb_records (student_id, subject_id, semester_id, total_lessons, absence_count, attendance_pct, is_nb, nb_declared_at)
+INSERT INTO public.nb_records (student_id, subject_id, semester_id, total_lessons, absence_count, is_nb, nb_declared_at)
 SELECT student_id, subject_id, semester_id, total_cnt, total_cnt - present_cnt,
-       round(100.0 * present_cnt / GREATEST(1, total_cnt), 1),
        (100.0 * present_cnt / GREATEST(1, total_cnt)) < 60,
        CASE WHEN (100.0 * present_cnt / GREATEST(1, total_cnt)) < 60 THEN now() ELSE NULL END
 FROM att

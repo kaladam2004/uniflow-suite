@@ -13,22 +13,29 @@ SELECT '11111111-0000-0000-0000-000000000001', '2026-2027', '2026-09-01', '2027-
        NOT EXISTS (SELECT 1 FROM public.academic_years WHERE is_current)
 WHERE NOT EXISTS (SELECT 1 FROM public.academic_years WHERE name = '2026-2027');
 
-INSERT INTO public.semesters (id, academic_year_id, type, start_date, end_date, exam_start, exam_end, r1_start, r1_end, r2_start, r2_end, is_current)
-SELECT '11111111-0000-0000-0000-000000000002', '11111111-0000-0000-0000-000000000001', 'autumn',
+-- Parent ids are always looked up by natural key (never hardcoded), so this
+-- works whether the row above was just inserted or already existed with a
+-- different id in your database.
+INSERT INTO public.semesters (academic_year_id, type, start_date, end_date, exam_start, exam_end, r1_start, r1_end, r2_start, r2_end, is_current)
+SELECT ay.id, 'autumn',
        '2026-09-01', '2026-12-25', '2026-12-26', '2027-01-15',
        '2026-10-20', '2026-10-25', '2026-12-08', '2026-12-13', false
-WHERE NOT EXISTS (SELECT 1 FROM public.semesters WHERE id = '11111111-0000-0000-0000-000000000002');
+FROM public.academic_years ay
+WHERE ay.name = '2026-2027'
+  AND NOT EXISTS (SELECT 1 FROM public.semesters s WHERE s.academic_year_id = ay.id AND s.type = 'autumn');
 
 -- is_current is guarded: ix_semesters_one_current is a partial UNIQUE index
 -- allowing only one is_current=true row, so we only claim it if it's free.
 -- To hand "current" over to this synthetic year instead, run the optional
 -- block at the bottom of this file.
-INSERT INTO public.semesters (id, academic_year_id, type, start_date, end_date, exam_start, exam_end, r1_start, r1_end, r2_start, r2_end, is_current)
-SELECT '11111111-0000-0000-0000-000000000003', '11111111-0000-0000-0000-000000000001', 'spring',
+INSERT INTO public.semesters (academic_year_id, type, start_date, end_date, exam_start, exam_end, r1_start, r1_end, r2_start, r2_end, is_current)
+SELECT ay.id, 'spring',
        '2027-02-01', '2027-05-28', '2027-05-29', '2027-06-18',
        '2027-03-23', '2027-03-28', '2027-05-11', '2027-05-16',
        NOT EXISTS (SELECT 1 FROM public.semesters WHERE is_current)
-WHERE NOT EXISTS (SELECT 1 FROM public.semesters WHERE id = '11111111-0000-0000-0000-000000000003');
+FROM public.academic_years ay
+WHERE ay.name = '2026-2027'
+  AND NOT EXISTS (SELECT 1 FROM public.semesters s WHERE s.academic_year_id = ay.id AND s.type = 'spring');
 
 -- ── Faculties (4) ───────────────────────────────────────────
 INSERT INTO public.faculties (id, code, name_tg, name_ru)
@@ -41,19 +48,23 @@ SELECT * FROM (VALUES
 WHERE NOT EXISTS (SELECT 1 FROM public.faculties f WHERE f.code = v.code);
 
 -- ── Departments (2-3 per faculty = 10) ─────────────────────
-INSERT INTO public.departments (id, faculty_id, code, name_tg, name_ru)
-SELECT * FROM (VALUES
-  ('33330000-0000-0000-0000-000000000001'::uuid, '22220000-0000-0000-0000-000000000001'::uuid, 'FIT-KS', 'Кафедраи барномасозӣ',            'Кафедра программирования'),
-  ('33330000-0000-0000-0000-000000000002'::uuid, '22220000-0000-0000-0000-000000000001'::uuid, 'FIT-SS', 'Кафедраи системаҳои иттилоотӣ',    'Кафедра информационных систем'),
-  ('33330000-0000-0000-0000-000000000003'::uuid, '22220000-0000-0000-0000-000000000001'::uuid, 'FIT-KX', 'Кафедраи амнияти иттилоотӣ',       'Кафедра информационной безопасности'),
-  ('33330000-0000-0000-0000-000000000004'::uuid, '22220000-0000-0000-0000-000000000002'::uuid, 'FIQ-IQ', 'Кафедраи иқтисоди корхона',         'Кафедра экономики предприятия'),
-  ('33330000-0000-0000-0000-000000000005'::uuid, '22220000-0000-0000-0000-000000000002'::uuid, 'FIQ-MJ', 'Кафедраи менеҷмент',                'Кафедра менеджмента'),
-  ('33330000-0000-0000-0000-000000000006'::uuid, '22220000-0000-0000-0000-000000000003'::uuid, 'FFL-TJ', 'Кафедраи забони тоҷикӣ',            'Кафедра таджикского языка'),
-  ('33330000-0000-0000-0000-000000000007'::uuid, '22220000-0000-0000-0000-000000000003'::uuid, 'FFL-XR', 'Кафедраи забонҳои хориҷӣ',          'Кафедра иностранных языков'),
-  ('33330000-0000-0000-0000-000000000008'::uuid, '22220000-0000-0000-0000-000000000004'::uuid, 'FTX-MX', 'Кафедраи механика',                 'Кафедра механики'),
-  ('33330000-0000-0000-0000-000000000009'::uuid, '22220000-0000-0000-0000-000000000004'::uuid, 'FTX-EN', 'Кафедраи энергетика',               'Кафедра энергетики'),
-  ('33330000-0000-0000-0000-00000000000a'::uuid, '22220000-0000-0000-0000-000000000001'::uuid, 'FIT-GN', 'Кафедраи умумидонишгоҳии IT',       'Общеуниверситетская кафедра IT')
-) AS v(id, faculty_id, code, name_tg, name_ru)
+-- faculty_id is resolved by faculty CODE, not hardcoded — the faculty may
+-- already exist in your database under a different id.
+INSERT INTO public.departments (faculty_id, code, name_tg, name_ru)
+SELECT f.id, v.code, v.name_tg, v.name_ru
+FROM (VALUES
+  ('FIT', 'FIT-KS', 'Кафедраи барномасозӣ',         'Кафедра программирования'),
+  ('FIT', 'FIT-SS', 'Кафедраи системаҳои иттилоотӣ', 'Кафедра информационных систем'),
+  ('FIT', 'FIT-KX', 'Кафедраи амнияти иттилоотӣ',    'Кафедра информационной безопасности'),
+  ('FIQ', 'FIQ-IQ', 'Кафедраи иқтисоди корхона',     'Кафедра экономики предприятия'),
+  ('FIQ', 'FIQ-MJ', 'Кафедраи менеҷмент',            'Кафедра менеджмента'),
+  ('FFL', 'FFL-TJ', 'Кафедраи забони тоҷикӣ',        'Кафедра таджикского языка'),
+  ('FFL', 'FFL-XR', 'Кафедраи забонҳои хориҷӣ',      'Кафедра иностранных языков'),
+  ('FTX', 'FTX-MX', 'Кафедраи механика',             'Кафедра механики'),
+  ('FTX', 'FTX-EN', 'Кафедраи энергетика',           'Кафедра энергетики'),
+  ('FIT', 'FIT-GN', 'Кафедраи умумидонишгоҳии IT',   'Общеуниверситетская кафедра IT')
+) AS v(faculty_code, code, name_tg, name_ru)
+JOIN public.faculties f ON f.code = v.faculty_code
 WHERE NOT EXISTS (SELECT 1 FROM public.departments d WHERE d.code = v.code);
 
 -- ── Groups: 25 groups, courses 1-4, spread across the 10 departments ──
@@ -260,15 +271,17 @@ WHERE NOT EXISTS (SELECT 1 FROM public.time_slots);
 -- Барои баргардонидан: ҳамон корро бо id-и соли кӯҳнаи худатон такрор кунед.
 --
 -- BEGIN;
---   UPDATE public.semesters       SET is_current = false WHERE is_current;
---   UPDATE public.academic_years  SET is_current = false WHERE is_current;
---   UPDATE public.academic_years  SET is_current = true  WHERE id = '11111111-0000-0000-0000-000000000001';
---   UPDATE public.semesters       SET is_current = true  WHERE id = '11111111-0000-0000-0000-000000000003';
+--   UPDATE public.semesters      SET is_current = false WHERE is_current;
+--   UPDATE public.academic_years SET is_current = false WHERE is_current;
+--   UPDATE public.academic_years SET is_current = true  WHERE name = '2026-2027';
+--   UPDATE public.semesters      SET is_current = true
+--     WHERE type = 'spring'
+--       AND academic_year_id = (SELECT id FROM public.academic_years WHERE name = '2026-2027');
 -- COMMIT;
 
 -- ── Sanity check ──────────────────────────────────────────
 SELECT 'academic_years' t, count(*) FROM public.academic_years WHERE name = '2026-2027'
-UNION ALL SELECT 'semesters', count(*) FROM public.semesters WHERE academic_year_id = '11111111-0000-0000-0000-000000000001'
+UNION ALL SELECT 'semesters', count(*) FROM public.semesters WHERE academic_year_id = (SELECT id FROM public.academic_years WHERE name = '2026-2027')
 UNION ALL SELECT 'faculties (synthetic)', count(*) FROM public.faculties WHERE code IN ('FIT','FIQ','FFL','FTX')
 UNION ALL SELECT 'departments (synthetic)', count(*) FROM public.departments WHERE code LIKE 'FIT-%' OR code LIKE 'FIQ-%' OR code LIKE 'FFL-%' OR code LIKE 'FTX-%'
 UNION ALL SELECT 'groups (synthetic)', count(*) FROM public.groups WHERE code LIKE 'GRP-%'

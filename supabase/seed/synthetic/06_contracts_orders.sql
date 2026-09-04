@@ -11,7 +11,7 @@
 
 -- ── Contracts (one per student per academic year) ──────────
 INSERT INTO public.student_contracts (student_id, academic_year_id, contract_number, amount, paid_amount, balance_amount, currency, status, contract_date)
-SELECT s.id, '11111111-0000-0000-0000-000000000001',
+SELECT s.id, (SELECT id FROM public.academic_years WHERE name = '2026-2027'),
   'C-2027-' || lpad(row_number() OVER (ORDER BY s.id)::text, 5, '0'),
   CASE WHEN s.funding_type = 'contract' THEN 15000 ELSE 0 END,
   CASE
@@ -28,11 +28,11 @@ SELECT s.id, '11111111-0000-0000-0000-000000000001',
 FROM public.students s
 JOIN auth.users u ON u.id = s.user_id
 WHERE u.email LIKE '%@synthetic.smartums.local'
-  AND NOT EXISTS (SELECT 1 FROM public.student_contracts sc WHERE sc.student_id = s.id AND sc.academic_year_id = '11111111-0000-0000-0000-000000000001');
+  AND NOT EXISTS (SELECT 1 FROM public.student_contracts sc WHERE sc.student_id = s.id AND sc.academic_year_id = (SELECT id FROM public.academic_years WHERE name = '2026-2027'));
 
 UPDATE public.student_contracts
 SET balance_amount = GREATEST(0, amount - paid_amount)
-WHERE academic_year_id = '11111111-0000-0000-0000-000000000001'
+WHERE academic_year_id = (SELECT id FROM public.academic_years WHERE name = '2026-2027')
   AND student_id IN (SELECT s.id FROM public.students s JOIN auth.users u ON u.id = s.user_id WHERE u.email LIKE '%@synthetic.smartums.local');
 
 -- ── Real outcome labels: expel / academic_leave for the worst slice ──
