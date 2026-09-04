@@ -53,6 +53,7 @@ const SUPER_ADMIN_NAV: SmartSidebarItem[] = [
   { to: "/super-admin/faculties", label: "Факултетҳо", labelRu: "Факультеты", icon: Building2, group: "Идоракунӣ", groupRu: "Управление" },
   { to: "/super-admin/departments", label: "Кафедраҳо", labelRu: "Кафедры", icon: GraduationCap, group: "Идоракунӣ", groupRu: "Управление" },
   { to: "/super-admin/groups", label: "Гурӯҳҳо", labelRu: "Группы", icon: Users2, group: "Идоракунӣ", groupRu: "Управление" },
+  { to: "/super-admin/students", label: "Донишҷӯён", labelRu: "Студенты", icon: GraduationCap, group: "Идоракунӣ", groupRu: "Управление" },
   { to: "/super-admin/classrooms", label: "Аудиторияҳо", labelRu: "Аудитории", icon: Presentation, group: "Идоракунӣ", groupRu: "Управление" },
 
   { to: "/super-admin/subjects", label: "Фанҳо", labelRu: "Дисциплины", icon: BookOpen, group: "Таълим", groupRu: "Учёба" },

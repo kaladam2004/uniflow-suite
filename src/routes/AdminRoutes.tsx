@@ -9,6 +9,7 @@ const DepartmentDetailPage = lazy(() => import("../pages/admin/DepartmentDetailP
 const GroupDetailPage = lazy(() => import("../pages/admin/GroupDetailPage"));
 const DepartmentsPage = lazy(() => import("../pages/admin/DepartmentsPage"));
 const GroupsPage = lazy(() => import("../pages/admin/GroupsPage"));
+const StudentsPage = lazy(() => import("../pages/admin/StudentsPage"));
 const ClassroomsPage = lazy(() => import("../pages/admin/ClassroomsPage"));
 const SubjectsPage = lazy(() => import("../pages/admin/SubjectsPage"));
 const CurriculumPlansPage = lazy(() => import("../pages/admin/CurriculumPlansPage"));
@@ -50,6 +51,7 @@ export const AdminRoutes = (
     <Route path="/super-admin/groups/:id"     element={<GroupDetailPage />} />
     <Route path="/super-admin/departments"    element={<DepartmentsPage />} />
     <Route path="/super-admin/groups"         element={<GroupsPage />} />
+    <Route path="/super-admin/students"       element={<StudentsPage />} />
     <Route path="/super-admin/classrooms"     element={<ClassroomsPage />} />
     <Route path="/super-admin/subjects"       element={<SubjectsPage />} />
     <Route path="/super-admin/curriculum"     element={<CurriculumPlansPage />} />
