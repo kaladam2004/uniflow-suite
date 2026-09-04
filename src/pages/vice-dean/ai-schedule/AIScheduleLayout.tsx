@@ -70,10 +70,10 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
                     to={item.to}
                     end={item.end}
                     onClick={onNavigate}
-                    className="group relative flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] transition-all"
+                    className="group relative flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] transition-colors"
                     style={active
-                      ? { background: `${ACCENT.replace(")", " / 0.12)")}`, color: ACCENT, fontWeight: 600, borderLeft: `2px solid ${ACCENT}` }
-                      : { color: "hsl(var(--muted-foreground))", borderLeft: "2px solid transparent" }}
+                      ? { background: `${ACCENT.replace(")", " / 0.12)")}`, color: ACCENT, fontWeight: 600 }
+                      : { color: "hsl(var(--muted-foreground))" }}
                   >
                     <Icon className="h-4 w-4 flex-shrink-0" style={{ color: active ? ACCENT : "hsl(var(--muted-foreground))" }} strokeWidth={active ? 2.4 : 2} />
                     <span className="flex-1 truncate">{isRu ? item.labelRu : item.label}</span>
