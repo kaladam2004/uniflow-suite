@@ -16,6 +16,7 @@ import { AdminRoutes } from "./routes/AdminRoutes";
 import { StudentRoutes } from "./routes/StudentRoutes";
 import { TeacherRoutes } from "./routes/TeacherRoutes";
 import { DeanRoutes, ViceDeanRoutes } from "./routes/DeanRoutes";
+import { AIScheduleRoutes } from "./routes/AIScheduleRoutes";
 import {
   RectorRoutes,
   AcademicCouncilRoutes,
@@ -39,6 +40,7 @@ const Dashboard = lazy(() => import("./pages/Dashboard"));
 const StudentProfilePage = lazy(() => import("./pages/StudentProfilePage"));
 const TeacherProfilePage = lazy(() => import("./pages/TeacherProfilePage"));
 const NotFound = lazy(() => import("./pages/NotFound"));
+const AIScheduleLayout = lazy(() => import("./pages/vice-dean/ai-schedule/AIScheduleLayout"));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -95,6 +97,11 @@ const App = () => (
               {/* Vice Dean */}
               <Route element={<ProtectedRoute roles={["vice_dean", "dean", "super_admin"]}><SmartLayout role="vice_dean" /></ProtectedRoute>}>
                 {ViceDeanRoutes}
+              </Route>
+
+              {/* Vice Dean — AI Schedule Management Center (standalone environment, own layout) */}
+              <Route element={<ProtectedRoute roles={["vice_dean", "dean", "super_admin"]}><AIScheduleLayout /></ProtectedRoute>}>
+                {AIScheduleRoutes}
               </Route>
 
               {/* Head of Department */}

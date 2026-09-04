@@ -41,7 +41,6 @@ const StudentProfilePage = lazy(() => import("../pages/StudentProfilePage"));
 
 // Vice Dean Lazy
 const ViceDeanDashboardPage = lazy(() => import("../pages/vice-dean/ViceDeanDashboardPage"));
-const ViceDeanAISchedulePage = lazy(() => import("../pages/vice-dean/ViceDeanAISchedulePage"));
 
 export const DeanRoutes = (
   <>
@@ -85,7 +84,7 @@ export const ViceDeanRoutes = (
   <>
     <Route path="/vice-dean"                    element={<ViceDeanDashboardPage />} />
     <Route path="/vice-dean/schedule"           element={<DeanSchedulePage />} />
-    <Route path="/vice-dean/ai-schedule"        element={<ViceDeanAISchedulePage />} />
+    {/* /vice-dean/ai-schedule/* now lives in its own standalone environment — see AIScheduleRoutes.tsx / AIScheduleLayout.tsx */}
     <Route path="/vice-dean/contracts"          element={<DeanContractsPage />} />
     <Route path="/vice-dean/contracts/:id"      element={<DeanContractDetailPage />} />
     <Route path="/vice-dean/attendance"         element={<DeanAttendancePage />} />

@@ -31,6 +31,19 @@
 
 ## 📝 Сабти тағйирот
 
+### 2026-09-05 (қисми 50 — Vice Dean: AI Schedule Management Center, Phase 1 — standalone UI/UX + routing)
+Супориш: `/vice-dean/ai-schedule` дигар қисми дохилии панели Vice Dean набояд бошад — бояд ба муҳити мустақили **AI Schedule Management Center** табдил ёбад, бо reference image ҳамчун visual source of truth. Phase 1 танҳо design/UX/routing аст — бе business logic, AI logic ё database нав.
+
+- **Routing**: `/vice-dean/ai-schedule` аз `ViceDeanRoutes` (дохили `SmartLayout role="vice_dean"`) хориҷ шуд ва ба блоки нави мустақил дар `App.tsx` кӯчид — `AIScheduleRoutes.tsx` (20 роут), печонидашуда бо `AIScheduleLayout` (на `SmartLayout`), бо ҳамон `ProtectedRoute roles={["vice_dean","dean","super_admin"]}`.
+- **Layout нав** (`src/pages/vice-dean/ai-schedule/AIScheduleLayout.tsx`): sidebar-и мустақили рӯшан (light, hsl(var(--card)) токен, на dark SmartSidebar), гурӯҳбандии 100% ба Schedule domain (Ҷадвали дарсӣ / Идоракунӣ / Маълумоти асосӣ / Ҳисобот ва экспорт / Танзимот — `_aiScheduleNav.ts`), тугмаи "← Бозгашт ба панели Vice Dean" (→ `/vice-dean`), breadcrumb, mobile drawer (Sheet). Topbar — `SmartTopbar` истифода шуд (shared component, аллакай айнан ба reference image мувофиқ буд: search/date/time/TJ-RU/theme/bell/user).
+- **Саҳифаи аслӣ** (`AIScheduleOverviewPage.tsx` — index): ҷадвали ҳафтаинаи пурра (6 рӯз × 10 слот), lesson card-ҳои рангаи мувофиқи фан, филтрҳои Гурӯҳ/Омӯзгор/Фан/Аудитория (функсионалӣ рӯи mock data), тугмаҳои Филтрҳо/Симулятсия/AI Оптимизатсия/"..."/Дарси нав — ҳама бо Sheet/Dialog/DropdownMenu foundation (mock, бе сабти воқеӣ, тибқи супориши изҳоршуда).
+- **Schedule Generator**: `ViceDeanAISchedulePage.tsx` (генератори воқеии AI бо `ai-schedule-generate` edge function) вайрон/дуплика нашуд — танҳо ба роути нави `/vice-dean/ai-schedule/generator` кӯчид, коди дохилиаш бетағйир монд.
+- **14 саҳифаи ҷадиди placeholder** (Намоиши ҳафта/рӯз/гурӯҳ/омӯзгор/аудитория, Conflict Center, Талаботи ислоҳот, Тасдиқ ва мувофиқа, Таърихи тағйирот, Сарбории омӯзгорон, Экспорт/Чоп, Ҳисоботҳо, Танзимоти ҷадвал, Қоидаҳо ва маҳдудиятҳо) — компоненти муштараки `AIScheduleComingSoon.tsx` истифода мебаранд ("Phase 2" badge + тавсифи он чи омада истодааст, на саҳифаи холӣ).
+- **Гурӯҳҳо/Омӯзгорон/Фанҳо/Аудиторияҳо** — дупликат нашуданд, компонентҳои мавҷудаи `DeanGroupsPage`/`DeanTeachersPage`/`SubjectsPage`/`ClassroomsPage` дар роутҳои нав reuse шуданд.
+- Санҷида шуд (Playwright, real login `vicedean@smartums.tj`): login → `/vice-dean` (dark chrome) → `/vice-dean/ai-schedule` (комилан мустақили light chrome) → Back → `/vice-dean` (dark chrome баргашт) → Generator/Conflict Center/Гурӯҳҳо — ҳама бе console errors; mobile 390px — hamburger + drawer кор мекунад.
+- `npx tsc --noEmit -p tsconfig.app.json` ва `npm run build`: тоза (9 хатогии пешинаи бемарбут ба ин тағйирот тасдиқ карда шуд — бо `git stash` муқоиса шуд, айнан ҳамон 9-то дар baseline ҳам ҳастанд).
+- **Қасдан иҷро нашуд (Phase 2)**: AI Оптимизатсия/Симулятсия воқеӣ, сабти воқеии "Дарси нав", маълумоти воқеии Conflict Center/Талаботи ислоҳот/Тасдиқ/Таърих/Сарбории омӯзгорон/Ҳисоботҳо/Экспорт, филтри бо backend, real-time notification badge-ҳо (ҳозир статикӣ: 8/3/5).
+
 ### 2026-09-03 (қисми 49 — AI Governance Audit + 3-Phase Implementation Roadmap)
 Супориш: пас аз пешниҳоди AI Architecture Audit-и пурра (16 қобилияти AI-branded дар система), корбар хост, ки натиҷа ҳамчун Source of Truth истифода шуда, ҳамаи камбудиҳо дар 3 фаза, аз рӯи dependency, бе интизории тасдиқ иҷро шаванд.
 
