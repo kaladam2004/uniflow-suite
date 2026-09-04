@@ -149,7 +149,7 @@ export default function StudentProfilePage() {
   });
   const { data: schedule = [] } = useQuery({
     queryKey: ["s360-schedule", student?.group_id],
-    queryFn: async () => { if (!student?.group_id) return []; const { data } = await supabase.from("schedule_lessons").select(`id, weekday, week_type, lesson_kind, subgroup, slot:time_slots(slot_number, start_time, end_time), subject:subjects(name_tg, code), classroom:classrooms(building, number), teacher:profiles!schedule_lessons_teacher_id_fkey(first_name, last_name)`).eq("group_id", student.group_id).order("weekday"); return data ?? []; },
+    queryFn: async () => { if (!student?.group_id) return []; const { data } = await supabase.from("schedule_lessons").select(`id, weekday, week_type, lesson_kind, subgroup, slot:time_slots(slot_number, start_time, end_time), subject:subjects(name_tg, code), classroom:classrooms(building, number), teacher:profiles!schedule_lessons_teacher_id_fkey(first_name, last_name), semester:semesters(number, academic_year:academic_years(name))`).eq("group_id", student.group_id).order("weekday"); return data ?? []; },
     enabled: !!student?.group_id,
   });
   const { data: syllabi = [] } = useQuery({
@@ -385,7 +385,7 @@ export default function StudentProfilePage() {
       )}
 
       {tab === "schedule" && (
-        <Panel title="Ҷадвали дарсӣ" icon={CalendarClock} accent="violet">
+        <Panel title={schedule.length > 0 && (schedule[0] as any).semester ? `Ҷадвали дарсӣ (${(schedule[0] as any).semester.academic_year?.name}, семестри ${(schedule[0] as any).semester.number})` : "Ҷадвали дарсӣ"} icon={CalendarClock} accent="violet">
           {schedule.length === 0 ? <EmptyBlock text="Ҷадвал нест" /> : (
             <div className="space-y-4">
               {["mon", "tue", "wed", "thu", "fri", "sat"].map(day => {
@@ -535,7 +535,6 @@ export default function StudentProfilePage() {
               <div className="space-y-2">{syllabi.map(s => (
                 <div key={s.id} className="flex items-center justify-between p-3 rounded-2xl" style={{ background: "hsl(var(--muted)/0.5)" }}>
                   <div><p className="text-[12.5px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>{s.title}</p><p className="text-[11px]" style={{ color: "hsl(var(--muted-foreground))" }}>{s.subject?.name_tg} · {s.teacher?.last_name} {s.teacher?.first_name}</p></div>
-                  <Chip accent="emerald">Тасдиқ шуд</Chip>
                 </div>
               ))}</div>
             )}
