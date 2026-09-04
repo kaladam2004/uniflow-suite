@@ -44,6 +44,9 @@
 - `npx tsc --noEmit -p tsconfig.app.json` ва `npm run build`: тоза (9 хатогии пешинаи бемарбут ба ин тағйирот тасдиқ карда шуд — бо `git stash` муқоиса шуд, айнан ҳамон 9-то дар baseline ҳам ҳастанд).
 - **Қасдан иҷро нашуд (Phase 2)**: AI Оптимизатсия/Симулятсия воқеӣ, сабти воқеии "Дарси нав", маълумоти воқеии Conflict Center/Талаботи ислоҳот/Тасдиқ/Таърих/Сарбории омӯзгорон/Ҳисоботҳо/Экспорт, филтри бо backend, real-time notification badge-ҳо (ҳозир статикӣ: 8/3/5).
 
+### 2026-09-05 (қисми 52 — AI Schedule sidebar: dark navy, на light)
+Корбар скриншоти sidebar-и воқеии стандарти система (dark navy, `hsl(var(--sm-sidebar))`) фиристод — таъкид кард, ки ин ранги дуруст аст, на sidebar-и рӯшани (light) навбунёди AI Schedule. `AIScheduleLayout.tsx`-ро аз токенҳои `hsl(var(--card))`/`hsl(var(--border))` (light) ба ҳамон токенҳои `--sm-sidebar*` иваз кардам, ки `SmartSidebar.tsx` барои ҳамаи 15 роли дигар истифода мебарад — брендинг, корти профили корбар (аватар+ном+рол, қаблан набуд, илова шуд), тугмаи Бозгашт, гурӯҳҳои nav ва badge-ҳо ҳама акнун dark navy. Topbar (light, SmartTopbar) бетағйир монд — ин ҳамон комбинатсияи стандартии dark-sidebar + light-topbar аст, ки дар тамоми Smart UMS истифода мешавад. Санҷида шуд (desktop + mobile drawer, screenshot).
+
 ### 2026-09-05 (қисми 51 — AI Schedule Center: полиши мутобиқат ба стандарти Smart UMS)
 Супориш: пас аз Phase 1, корбар хост, ки `/vice-dean/ai-schedule` ва `/vice-dean/ai-schedule/generator` пурра мувофиқи стандарти Smart UMS шаванд. Санҷиши муқоисавӣ бо `admin/GroupsPage.tsx` (reference-и list-page) ошкор кард:
 - **Забони омехта** — се ҷои воқеӣ: nav label-и Tajik-и "Schedule Generator" ва "Conflict Center" бо забони англисӣ буданд (на тарҷума), ва sidebar brand-и AIScheduleLayout сатри "Zam. Dekana"-ро hardcoded дошт, бо back-button текст "...панели Vice Dean" омехта бо англисӣ. Ҳама ба тоҷикӣ/русӣ (bilingual, тавассути `isRu`) ислоҳ шуданд.
