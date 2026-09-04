@@ -17,13 +17,15 @@ import {
   Building2,
   BookOpen,
   Sparkles,
+  ScrollText,
 } from "lucide-react";
 import type { SmartSidebarItem } from "@/components/smart";
 
 export const VICE_DEAN_NAV: SmartSidebarItem[] = [
   { to: "/vice-dean", label: "Панели муовин", labelRu: "Панель зам. декана", icon: LayoutDashboard, end: true, group: "Асосӣ", groupRu: "Главное" },
-  { to: "/vice-dean/ai-assistant", label: "AI Ёрдамчӣ", labelRu: "AI Помощник", icon: Sparkles, group: "Асосӣ", groupRu: "Главное" },
 
+  { to: "/vice-dean/subjects", label: "Фанҳо", labelRu: "Дисциплины", icon: BookOpen, group: "Ҷадвал", groupRu: "Расписание" },
+  { to: "/vice-dean/syllabus", label: "Силлабусҳо", labelRu: "Силлабусы", icon: FileText, group: "Ҷадвал", groupRu: "Расписание" },
   { to: "/vice-dean/departments", label: "Кафедраҳо", labelRu: "Кафедры", icon: Building2, group: "Ҷадвал", groupRu: "Расписание" },
   { to: "/vice-dean/schedule", label: "Ҷадвали дарсӣ", labelRu: "Расписание", icon: CalendarDays, group: "Ҷадвал", groupRu: "Расписание" },
   { to: "/vice-dean/ai-schedule", label: "AI Генератори ҷадвал", labelRu: "AI Генератор расписания", icon: Wand2, group: "Ҷадвал", groupRu: "Расписание" },
@@ -38,6 +40,7 @@ export const VICE_DEAN_NAV: SmartSidebarItem[] = [
   { to: "/vice-dean/blocked", label: "Донишҷӯёни дар хатар", labelRu: "Студенты в риске", icon: ShieldAlert, group: "Донишҷӯён", groupRu: "Студенты" },
   { to: "/vice-dean/performance", label: "Натиҷаҳои таҳсил", labelRu: "Успеваемость", icon: TrendingUp, group: "Донишҷӯён", groupRu: "Студенты" },
 
+  { to: "/vice-dean/orders", label: "Фармонҳои донишҷӯён", labelRu: "Приказы о студентах", icon: ScrollText, group: "Тасдиқҳо", groupRu: "Утверждения" },
   { to: "/vice-dean/contracts", label: "Шартномаҳо", labelRu: "Договоры", icon: Receipt, group: "Тасдиқҳо", groupRu: "Утверждения" },
 
   { to: "/vice-dean/teachers", label: "Кадрҳои факултет", labelRu: "Кадры факультета", icon: BookOpen, group: "Иловагӣ", groupRu: "Дополнительно" },

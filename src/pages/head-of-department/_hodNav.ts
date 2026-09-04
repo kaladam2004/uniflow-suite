@@ -11,11 +11,15 @@ import {
   FileText,
   Megaphone,
   NotebookPen,
+  Users2,
+  GraduationCap,
 } from "lucide-react";
 import type { SmartSidebarItem } from "@/components/smart";
 
 export const HOD_NAV: SmartSidebarItem[] = [
   { to: "/hod", label: "Панели кафедра", labelRu: "Панель кафедры", icon: LayoutDashboard, end: true },
+  { to: "/hod/groups", label: "Гурӯҳҳо", labelRu: "Группы", icon: Users2, group: "Сохтор", groupRu: "Структура" },
+  { to: "/hod/students", label: "Донишҷӯён", labelRu: "Студенты", icon: GraduationCap, group: "Сохтор", groupRu: "Структура" },
   { to: "/hod/teachers", label: "Омӯзгорон", labelRu: "Преподаватели", icon: Users },
   { to: "/hod/loads", label: "Сарбор", labelRu: "Нагрузки", icon: Briefcase },
   { to: "/hod/syllabi", label: "Силлабусҳо", labelRu: "Силлабусы", icon: ScrollText },

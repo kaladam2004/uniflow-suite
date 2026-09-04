@@ -69,6 +69,11 @@ const SyllabusPage = lazy(() => import("../pages/SyllabusPage"));
 const HodSubjectsPage = lazy(() => import("../pages/head-of-department/HodSubjectsPage"));
 const HodPerformancePage = lazy(() => import("../pages/head-of-department/HodPerformancePage"));
 const HodCurriculumPage = lazy(() => import("../pages/head-of-department/HodCurriculumPage"));
+
+const HodGroupsPage = lazy(() => import("../pages/admin/GroupsPage"));
+const HodGroupDetailPage = lazy(() => import("../pages/admin/GroupDetailPage"));
+const HodStudentsPage = lazy(() => import("../pages/admin/StudentsPage"));
+
 const HodExamsPage = lazy(() => import("../pages/head-of-department/HodExamsPage"));
 const HodSchedulePage = lazy(() => import("../pages/head-of-department/HodSchedulePage"));
 const HodJournalsPage = lazy(() => import("../pages/head-of-department/HodJournalsPage"));
@@ -92,6 +97,10 @@ const RegistrarOrdersPage = lazy(() => import("../pages/registrar/RegistrarOrder
 const RegistrarArchivesPage = lazy(() => import("../pages/registrar/RegistrarArchivesPage"));
 const RegistrarGroupDetailPage = lazy(() => import("../pages/registrar/RegistrarGroupDetailPage"));
 const RegistrarAnnouncementsPage = lazy(() => import("../pages/registrar/RegistrarAnnouncementsPage"));
+
+const RegistrarSchedulePage = lazy(() => import("../pages/admin/AcademicCalendarPage"));
+const RegistrarCurriculumPage = lazy(() => import("../pages/admin/CurriculumPlansPage"));
+
 const RegistrarFacultiesPage = lazy(() => import("../pages/registrar/RegistrarFacultiesPage"));
 const RegistrarFacultyDetailPage = lazy(() => import("../pages/registrar/RegistrarFacultyDetailPage"));
 const RegistrarDepartmentDetailPage = lazy(() => import("../pages/registrar/RegistrarDepartmentDetailPage"));
@@ -212,6 +221,10 @@ export const HodRoutes = (
     <Route path="/hod/loads"            element={<HodLoadsPage />} />
     <Route path="/hod/syllabi"          element={<HodSyllabiPage />} />
     <Route path="/hod/syllabi/:id"      element={<SyllabusPage />} />
+    <Route path="/hod/groups"              element={<HodGroupsPage />} />
+    <Route path="/hod/groups/:id"          element={<HodGroupDetailPage />} />
+    <Route path="/hod/students"            element={<HodStudentsPage />} />
+
     <Route path="/hod/subjects"         element={<HodSubjectsPage />} />
     <Route path="/hod/curriculum"       element={<HodCurriculumPage />} />
     <Route path="/hod/performance"      element={<HodPerformancePage />} />
@@ -244,6 +257,10 @@ export const RegistrarRoutes = (
     <Route path="/registrar/admission"      element={<RegistrarAdmissionPage />} />
     <Route path="/registrar/students"       element={<StudentsPage />} />
     <Route path="/registrar/orders"         element={<RegistrarOrdersPage />} />
+
+    <Route path="/registrar/schedule"       element={<RegistrarSchedulePage />} />
+    <Route path="/registrar/curriculum"     element={<RegistrarCurriculumPage />} />
+
     <Route path="/registrar/archives"       element={<RegistrarArchivesPage />} />
     <Route path="/registrar/transcripts"    element={<TranscriptPage />} />
     <Route path="/registrar/contracts"      element={<ContractsPage />} />

@@ -58,7 +58,7 @@ const YEAR = new Date().getFullYear();
 
 /* ══════════════════════════════════════════════════════════ */
 export default function SyllabusPage() {
-  const { user, primaryRole } = useAuth();
+  const { user, primaryRole, roles } = useAuth();
   const queryClient = useQueryClient();
   const { confirm, dialog } = useConfirm();
 
@@ -66,13 +66,15 @@ export default function SyllabusPage() {
   const isSuperAdmin = primaryRole === "super_admin";
   const isHead       = ["head_of_department", "dean", "vice_dean", "super_admin", "rector", "academic_council"].includes(primaryRole ?? "");
   const canCreate    = isTeacher || isSuperAdmin;
+  const userFacultyId = roles.find(r => r.role === primaryRole)?.faculty_id;
+  const defaultFaculty = (!isSuperAdmin && userFacultyId) ? userFacultyId : "all";
 
   const [activeTab,  setActiveTab]  = useState<"list" | "editor">("list");
   const [selected,   setSelected]   = useState<any>(null);
   const [formData,   setFormData]   = useState<Record<string, any>>({});
   const [search,     setSearch]     = useState("");
   const [viewMode,   setViewMode]   = useState<"grid" | "table">("grid");
-  const [filters,    setFilters]    = useState({ faculty_id: "all", department_id: "all", status: "all" });
+  const [filters,    setFilters]    = useState({ faculty_id: defaultFaculty, department_id: "all", status: "all" });
   const [createOpen, setCreateOpen] = useState(false);
   const [newLoadId,  setNewLoadId]  = useState("");
   const [topicDlg,   setTopicDlg]   = useState(false);
@@ -804,13 +806,15 @@ export default function SyllabusPage() {
           <Input placeholder="Ҷустуҷӯи фан..." className="pl-9 h-9 w-52 rounded-xl text-[13px]"
             value={search} onChange={e => setSearch(e.target.value)} />
         </div>
-        <Select value={filters.faculty_id} onValueChange={v => setFilters({ ...filters, faculty_id: v, department_id: "all" })}>
-          <SelectTrigger className="h-9 w-44 rounded-xl text-[12.5px]"><SelectValue placeholder="Факултет" /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Ҳама факултетҳо</SelectItem>
-            {(faculties as any[]).map((fac: any) => <SelectItem key={fac.id} value={fac.id}>{fac.name_tg}</SelectItem>)}
-          </SelectContent>
-        </Select>
+        {(isSuperAdmin || !userFacultyId) && (
+          <Select value={filters.faculty_id} onValueChange={v => setFilters({ ...filters, faculty_id: v, department_id: "all" })}>
+            <SelectTrigger className="h-9 w-44 rounded-xl text-[12.5px]"><SelectValue placeholder="Факултет" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Ҳама факултетҳо</SelectItem>
+              {(faculties as any[]).map((fac: any) => <SelectItem key={fac.id} value={fac.id}>{fac.name_tg}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        )}
         <Select value={filters.department_id} onValueChange={v => setFilters({ ...filters, department_id: v })}>
           <SelectTrigger className="h-9 w-44 rounded-xl text-[12.5px]"><SelectValue placeholder="Кафедра" /></SelectTrigger>
           <SelectContent>
@@ -825,8 +829,8 @@ export default function SyllabusPage() {
             {Object.entries(STATUS_LABEL).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}
           </SelectContent>
         </Select>
-        {(search || filters.faculty_id !== "all" || filters.department_id !== "all" || filters.status !== "all") && (
-          <button onClick={() => { setSearch(""); setFilters({ faculty_id: "all", department_id: "all", status: "all" }); }}
+        {(search || (isSuperAdmin && filters.faculty_id !== "all") || filters.department_id !== "all" || filters.status !== "all") && (
+          <button onClick={() => { setSearch(""); setFilters({ faculty_id: defaultFaculty, department_id: "all", status: "all" }); }}
             className="h-9 px-3 rounded-xl flex items-center gap-1 text-[12px] transition-colors hover:bg-[hsl(var(--accent))]"
             style={{ color: "hsl(var(--muted-foreground))" }}>
             <X className="h-3.5 w-3.5" />Тоза

@@ -27,6 +27,13 @@ const DeanAttendancePage = lazy(() => import("../pages/dean/DeanAttendancePage")
 const ProfilePage = lazy(() => import("../pages/ProfilePage"));
 const NotificationsPage = lazy(() => import("../pages/NotificationsPage"));
 const AcademicCalendarPage = lazy(() => import("../pages/admin/AcademicCalendarPage"));
+
+const SubjectsPage = lazy(() => import("../pages/admin/SubjectsPage"));
+const SyllabusPage = lazy(() => import("../pages/SyllabusPage"));
+const ClassroomsPage = lazy(() => import("../pages/admin/ClassroomsPage"));
+const JournalPage = lazy(() => import("../pages/JournalPage"));
+const ResultsPage = lazy(() => import("../pages/ResultsPage"));
+
 const RatingPeriodsPage = lazy(() => import("../pages/RatingPeriodsPage"));
 const AIAssistantPage = lazy(() => import("../pages/_shared/AIAssistantPage"));
 const TeacherProfilePage = lazy(() => import("../pages/TeacherProfilePage"));
@@ -43,6 +50,12 @@ export const DeanRoutes = (
     <Route path="/dean/departments/:id"   element={<DeanDepartmentDetailPage />} />
     <Route path="/dean/groups"            element={<DeanGroupsPage />} />
     <Route path="/dean/groups/:id"        element={<DeanGroupDetailPage />} />
+    <Route path="/dean/subjects"          element={<SubjectsPage />} />
+    <Route path="/dean/syllabus"          element={<SyllabusPage />} />
+    <Route path="/dean/classrooms"        element={<ClassroomsPage />} />
+    <Route path="/dean/journal"           element={<JournalPage />} />
+    <Route path="/dean/results"           element={<ResultsPage />} />
+
     <Route path="/dean/students"          element={<DeanStudentsPage />} />
     <Route path="/dean/teachers"          element={<DeanTeachersPage />} />
     <Route path="/dean/curators"          element={<DeanCuratorsPage />} />
@@ -78,6 +91,11 @@ export const ViceDeanRoutes = (
     <Route path="/vice-dean/attendance"         element={<DeanAttendancePage />} />
     <Route path="/vice-dean/groups"             element={<DeanGroupsPage />} />
     <Route path="/vice-dean/groups/:id"         element={<DeanGroupDetailPage />} />
+    <Route path="/vice-dean/subjects"           element={<SubjectsPage />} />
+    <Route path="/vice-dean/syllabus"           element={<SyllabusPage />} />
+    <Route path="/vice-dean/orders"             element={<DeanOrdersPage />} />
+    <Route path="/vice-dean/orders/:orderId"    element={<DeanOrderViewerPage />} />
+
     <Route path="/vice-dean/students"           element={<DeanStudentsPage />} />
     <Route path="/vice-dean/blocked"            element={<DeanBlockedPage />} />
     <Route path="/vice-dean/performance"        element={<DeanPerformancePage />} />

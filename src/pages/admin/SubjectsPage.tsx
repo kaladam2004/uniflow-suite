@@ -1,6 +1,6 @@
 import { useState, useMemo, useCallback, useEffect, useRef } from "react";
 import {
-  FlaskConical, Plus, Edit2, Search, Hash,
+  FlaskConical, BookOpen, Plus, Edit2, Search, Hash,
   Loader2, Archive, Check, RefreshCw, X, Building2, Trash2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import {
   Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetFooter } from "@/components/ui/sheet";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
@@ -61,6 +62,13 @@ export default function SubjectsPage() {
   const [editTarget,  setEditTarget]  = useState<Subject | null>(null);
   const [form,        setForm]        = useState({ code: "", name_tg: "", name_ru: "", description: "", department_id: "" });
   const [saving,      setSaving]      = useState(false);
+
+  const [viewOpen, setViewOpen] = useState(false);
+  const [viewTarget, setViewTarget] = useState<Subject | null>(null);
+  const [curriculumUsage, setCurriculumUsage] = useState<any[]>([]);
+  const [usageLoading, setUsageLoading] = useState(false);
+
+  const isReadOnly = authUser?.role !== 'super_admin' && authUser?.role !== 'academic_council';
 
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
@@ -119,6 +127,29 @@ export default function SubjectsPage() {
   const deptName = (id: string | null) =>
     id ? (departments.find((d) => d.id === id)?.name_tg ?? "—") : "Кафедра таъин нашудааст";
 
+
+  const openView = async (s: Subject, e?: React.MouseEvent) => {
+    e?.stopPropagation();
+    setViewTarget(s);
+    setViewOpen(true);
+    setUsageLoading(true);
+    try {
+      const { data, error } = await supabase
+        .from('curriculum_subjects')
+        .select(`
+          id, semester_number, credits,
+          curriculum_plans ( id, name, course, study_form )
+        `)
+        .eq('subject_id', s.id);
+      if (error) throw error;
+      setCurriculumUsage(data || []);
+    } catch (error: any) {
+      toast.error(error.message || "Хато ҳангоми боркунии маълумот");
+    } finally {
+      setUsageLoading(false);
+    }
+  };
+
   const openCreate = () => {
     setEditTarget(null);
     setForm({ code: "", name_tg: "", name_ru: "", description: "", department_id: "" });
@@ -175,7 +206,7 @@ export default function SubjectsPage() {
         style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}
         onMouseEnter={(e) => { e.currentTarget.style.borderColor = a.border; }}
         onMouseLeave={(e) => { e.currentTarget.style.borderColor = "hsl(var(--border))"; }}
-        onClick={() => openEdit(s)}
+        onClick={() => isReadOnly ? openView(s) : openEdit(s)}
       >
         <div className="h-9 w-9 flex items-center justify-center rounded-xl flex-shrink-0" style={{ background: a.bg }}>
           <FlaskConical style={{ width: 15, height: 15, color: a.color }} strokeWidth={2} />
@@ -187,7 +218,7 @@ export default function SubjectsPage() {
         <span className="text-[11px] font-semibold font-mono px-2 py-0.5 rounded-lg flex-shrink-0"
           style={{ background: a.bg, color: a.color }}>{s.code}</span>
         {/* Actions */}
-        <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0">
+        {!isReadOnly && <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0">
           <button type="button" onClick={(e) => { e.stopPropagation(); openEdit(s, e); }}
             className="h-7 w-7 flex items-center justify-center rounded-lg hover:bg-[hsl(var(--accent))] transition-colors"
             style={{ color: "hsl(var(--muted-foreground))" }}>
@@ -200,7 +231,7 @@ export default function SubjectsPage() {
             onMouseLeave={e => (e.currentTarget.style.background = "")}>
             <Trash2 className="h-3.5 w-3.5" />
           </button>
-        </div>
+        </div>}
       </div>
     );
   };
@@ -229,9 +260,9 @@ export default function SubjectsPage() {
             <Button variant="outline" size="icon" onClick={() => void load()} className="h-9 w-9 rounded-xl" disabled={loading}>
               <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
             </Button>
-            <Button size="sm" onClick={openCreate} className="h-9 px-4 gap-1.5 text-[12.5px] rounded-xl">
+            {!isReadOnly && <Button size="sm" onClick={openCreate} className="h-9 px-4 gap-1.5 text-[12.5px] rounded-xl">
               <Plus className="h-3.5 w-3.5" /> Фанни нав
-            </Button>
+            </Button>}
           </div>
         </div>
 
@@ -307,7 +338,7 @@ export default function SubjectsPage() {
             <p className="text-[15px] font-bold" style={{ color: "hsl(var(--foreground))" }}>
               {search || deptFilter !== "all" ? "Фан ёфт нашуд" : "Фанҳо мавҷуд нестанд"}
             </p>
-            {!search && deptFilter === "all" && (
+            {!search && deptFilter === "all" && !isReadOnly && (
               <Button size="sm" onClick={openCreate} className="h-9 px-4 gap-1.5 text-[12.5px] rounded-xl">
                 <Plus className="h-3.5 w-3.5" /> Фанни нав
               </Button>
@@ -419,6 +450,68 @@ export default function SubjectsPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* View Dialog */}
+      <Sheet open={viewOpen} onOpenChange={setViewOpen}>
+        <SheetContent side="right" className="w-[400px] sm:w-[540px] p-0 flex flex-col">
+          <SheetHeader className="px-6 pt-6 pb-5" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
+            <div className="flex items-center gap-3">
+              <div className="h-10 w-10 flex items-center justify-center rounded-xl flex-shrink-0"
+                style={{ background: "hsl(217 91% 60% / 0.12)" }}>
+                <BookOpen className="h-5 w-5" style={{ color: "hsl(217 80% 48%)" }} />
+              </div>
+              <div className="text-left">
+                <SheetTitle className="text-[16px] font-bold">{viewTarget?.name_tg}</SheetTitle>
+                <p className="text-[12px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>
+                  Код: {viewTarget?.code}
+                </p>
+              </div>
+            </div>
+          </SheetHeader>
+          <div className="flex-1 p-6 space-y-4 overflow-y-auto">
+            {viewTarget?.description && (
+              <div className="space-y-1.5">
+                <Label className="text-[12px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Тавсиф</Label>
+                <p className="text-[13px]">{viewTarget.description}</p>
+              </div>
+            )}
+            
+            <div className="space-y-2.5">
+              <Label className="text-[12px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Дар кадом нақшаҳои таълимӣ вуҷуд дорад:</Label>
+              {usageLoading ? (
+                <div className="flex flex-col gap-2">
+                  <Skeleton className="h-12 w-full rounded-xl" />
+                  <Skeleton className="h-12 w-full rounded-xl" />
+                </div>
+              ) : curriculumUsage.length === 0 ? (
+                <div className="p-4 rounded-xl text-center border" style={{ borderColor: "hsl(var(--border))", background: "hsl(var(--card))" }}>
+                  <p className="text-[12.5px]" style={{ color: "hsl(var(--muted-foreground))" }}>Дар ягон нақшаи таълимӣ ёфт нашуд</p>
+                </div>
+              ) : (
+                <div className="grid gap-2">
+                  {curriculumUsage.map(usage => (
+                    <div key={usage.id} className="p-3 rounded-xl border flex items-center justify-between" style={{ borderColor: "hsl(var(--border))", background: "hsl(var(--card))" }}>
+                      <div>
+                        <p className="text-[13px] font-semibold">{usage.curriculum_plans?.name || "Нақшаи номаълум"}</p>
+                        <p className="text-[11px]" style={{ color: "hsl(var(--muted-foreground))" }}>
+                          Курси {usage.curriculum_plans?.course}, Семестри {usage.semester_number}
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-[13px] font-bold" style={{ color: "hsl(263 76% 52%)" }}>{usage.credits} кредит</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+          <SheetFooter className="px-6 py-4 mt-auto" style={{ borderTop: "1px solid hsl(var(--border))" }}>
+            <Button onClick={() => setViewOpen(false)} variant="outline" className="rounded-xl text-[13px] w-full">Пӯшидан</Button>
+          </SheetFooter>
+        </SheetContent>
+      </Sheet>
+
     </>
   );
 }
