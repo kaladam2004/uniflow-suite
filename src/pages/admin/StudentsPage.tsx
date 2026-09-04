@@ -365,64 +365,84 @@ export default function StudentsPage() {
             <p className="text-[13px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Донишҷӯён ёфт нашуданд</p>
           </div>
         ) : (
-          <div className="divide-y" style={{ borderColor: "hsl(var(--border))" }}>
-            {pagedRows.map((s) => {
-              const p = profiles.get(s.user_id);
-              const pal = STATUS_PAL[s.status] ?? STATUS_PAL.applicant;
-              return (
-                <div
-                  key={s.id}
-                  className="group flex items-center gap-3.5 px-5 py-3.5 transition-colors flex-wrap"
-                  onMouseEnter={(e) => { e.currentTarget.style.background = "hsl(var(--accent)/0.4)"; }}
-                  onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
-                >
-                  <Avatar className="h-9 w-9 flex-shrink-0">
-                    <AvatarFallback className="text-[11px] font-bold" style={{ background: "hsl(217 91% 60% / 0.12)", color: "hsl(217 80% 48%)" }}>
-                      {initials(p?.first_name, p?.last_name)}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div className="min-w-[170px]">
-                    <p className="text-[13px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>
-                      {p ? `${p.last_name ?? ""} ${p.first_name ?? ""}` : "—"}
-                    </p>
-                    <p className="text-[10.5px] font-semibold tracking-wide" style={{ color: "hsl(var(--muted-foreground))" }}>
-                      {s.student_id_number}{p?.email ? ` · ${p.email}` : ""}
-                    </p>
-                  </div>
-
-                  <div className="hidden sm:flex items-center px-2.5 py-1 rounded-lg" style={{ background: "hsl(var(--muted))" }}>
-                    <span className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>{getGroupName(s.group_id)}</span>
-                  </div>
-
-                  <div className="hidden md:block text-[12px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>
-                    {s.course}-курс
-                  </div>
-
-                  <div className="hidden lg:flex items-center gap-1.5">
-                    <span className="text-[10.5px] font-medium px-2 py-0.5 rounded-lg" style={{ background: "hsl(var(--muted)/0.6)", color: "hsl(var(--muted-foreground))" }}>
-                      {labels.studyForm(s.study_form)}
-                    </span>
-                  </div>
-
-                  <div className="hidden xl:block text-[12px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>
-                    {labels.fundingType(s.funding_type)}
-                  </div>
-
-                  <div className="flex items-center gap-2 ml-auto">
-                    <Badge className="font-semibold rounded-lg text-[10px] border-0" style={{ background: pal.bg, color: pal.color }}>
-                      {labels.studentStatus(s.status)}
-                    </Badge>
-                    <button
-                      onClick={() => openEdit(s)}
-                      className="opacity-0 group-hover:opacity-100 transition-opacity inline-flex items-center gap-1 text-[11.5px] font-semibold px-2 py-1 rounded-lg"
-                      style={{ color: "hsl(var(--primary))" }}
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr style={{ borderBottom: "1px solid hsl(var(--border))", background: "hsl(var(--muted)/0.3)" }}>
+                  <th className="px-5 py-3 text-[11px] font-bold uppercase tracking-widest" style={{ color: "hsl(var(--muted-foreground))" }}>Донишҷӯ</th>
+                  <th className="px-5 py-3 text-[11px] font-bold uppercase tracking-widest" style={{ color: "hsl(var(--muted-foreground))" }}>Гурӯҳ</th>
+                  <th className="px-5 py-3 text-[11px] font-bold uppercase tracking-widest" style={{ color: "hsl(var(--muted-foreground))" }}>Курс</th>
+                  <th className="px-5 py-3 text-[11px] font-bold uppercase tracking-widest" style={{ color: "hsl(var(--muted-foreground))" }}>Шакл ва Намуд</th>
+                  <th className="px-5 py-3 text-[11px] font-bold uppercase tracking-widest text-right" style={{ color: "hsl(var(--muted-foreground))" }}>Ҳолат</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y" style={{ borderColor: "hsl(var(--border))" }}>
+                {pagedRows.map((s) => {
+                  const p = profiles.get(s.user_id);
+                  const pal = STATUS_PAL[s.status] ?? STATUS_PAL.applicant;
+                  return (
+                    <tr
+                      key={s.id}
+                      className="group transition-colors"
+                      onMouseEnter={(e) => { e.currentTarget.style.background = "hsl(var(--accent)/0.4)"; }}
+                      onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
                     >
-                      <Pencil className="h-3.5 w-3.5" /> Таҳрир
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
+                      <td className="px-5 py-3">
+                        <div className="flex items-center gap-3.5">
+                          <Avatar className="h-9 w-9 flex-shrink-0">
+                            <AvatarFallback className="text-[11px] font-bold" style={{ background: "hsl(217 91% 60% / 0.12)", color: "hsl(217 80% 48%)" }}>
+                              {initials(p?.first_name, p?.last_name)}
+                            </AvatarFallback>
+                          </Avatar>
+                          <div className="min-w-[170px]">
+                            <p className="text-[13px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>
+                              {p ? `${p.last_name ?? ""} ${p.first_name ?? ""}` : "—"}
+                            </p>
+                            <p className="text-[10.5px] font-semibold tracking-wide" style={{ color: "hsl(var(--muted-foreground))" }}>
+                              {s.student_id_number}{p?.email ? ` · ${p.email}` : ""}
+                            </p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-5 py-3 whitespace-nowrap">
+                        <div className="inline-flex items-center px-2.5 py-1 rounded-lg" style={{ background: "hsl(var(--muted))" }}>
+                          <span className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>{getGroupName(s.group_id)}</span>
+                        </div>
+                      </td>
+                      <td className="px-5 py-3 whitespace-nowrap">
+                        <div className="text-[12px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>
+                          {s.course}-курс
+                        </div>
+                      </td>
+                      <td className="px-5 py-3 whitespace-nowrap">
+                        <div className="flex flex-col gap-1">
+                          <span className="text-[10.5px] font-medium px-2 py-0.5 rounded-lg inline-block w-fit" style={{ background: "hsl(var(--muted)/0.6)", color: "hsl(var(--muted-foreground))" }}>
+                            {labels.studyForm(s.study_form)}
+                          </span>
+                          <span className="text-[11px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>
+                            {labels.fundingType(s.funding_type)}
+                          </span>
+                        </div>
+                      </td>
+                      <td className="px-5 py-3 whitespace-nowrap text-right">
+                        <div className="flex items-center justify-end gap-3">
+                          <button
+                            onClick={() => openEdit(s)}
+                            className="opacity-0 group-hover:opacity-100 transition-opacity inline-flex items-center gap-1 text-[11.5px] font-semibold px-2 py-1 rounded-lg"
+                            style={{ color: "hsl(var(--primary))" }}
+                          >
+                            <Pencil className="h-3.5 w-3.5" /> Таҳрир
+                          </button>
+                          <Badge className="font-semibold rounded-lg text-[10px] border-0" style={{ background: pal.bg, color: pal.color }}>
+                            {labels.studentStatus(s.status)}
+                          </Badge>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
         )}
 
