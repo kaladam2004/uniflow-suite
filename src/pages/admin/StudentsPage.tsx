@@ -138,9 +138,13 @@ export default function StudentsPage() {
 
       const userIds = studs.map((x) => x.user_id);
       if (userIds.length > 0) {
-        const { data: pData } = await supabase.from("profiles").select("user_id, first_name, last_name, email").in("user_id", userIds);
         const map = new Map<string, Profile>();
-        (pData ?? []).forEach((p) => map.set(p.user_id, p as Profile));
+        const chunkSize = 100;
+        for (let i = 0; i < userIds.length; i += chunkSize) {
+          const chunk = userIds.slice(i, i + chunkSize);
+          const { data: pData } = await supabase.from("profiles").select("user_id, first_name, last_name, email").in("user_id", chunk);
+          (pData ?? []).forEach((p) => map.set(p.user_id, p as Profile));
+        }
         setProfiles(map);
       }
     } catch (err: any) {
