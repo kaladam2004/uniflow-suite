@@ -26,3 +26,6 @@ verify_jwt = true
 
 [functions.run-scheduled-exports]
 verify_jwt = false
+
+[functions.storage-export]
+verify_jwt = false
