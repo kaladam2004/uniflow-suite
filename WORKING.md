@@ -31,6 +31,11 @@
 
 ## 📝 Сабти тағйирот
 
+### 2026-09-05 (қисми 58 — AI Schedule Phase 2, Milestone 6: Симулятсия Пеш аз/Баъд аз)
+- `AIScheduleVersionDiffDialog.tsx` (нав) — рӯи маълумоти воқеӣ (на mock): `schedule_versions.snapshot`-и версия ва `schedule_lessons`-и зиндаро бо ҳамон калиди табиӣ (weekday+time_slot+week_type+subgroup), ки `publish_schedule_version` истифода мебарад, муқоиса мекунад (client-side, бе миграция/RPC-и нав) — тағйирот ба 4 навъ (нав/хориҷшуда/тағйирёфта/бетағйир) ҷудо ва бо номи воқеии фан/омӯзгор/синфхона (на ID) нишон дода мешавад.
+- Дар `AIScheduleApprovalsPage.tsx` тугмаи "Пеш аз/Баъд аз" (GitCompare) барои версияҳои pending_approval/approved илова шуд — пеш аз тасдиқ/нашр дидан мумкин аст, ки дар ҷадвали зинда чӣ тағйир меёбад.
+- `tsc`/`build` тоза, regression-и сифр.
+
 ### 2026-09-05 (қисми 57 — AI Schedule Phase 2, Milestone 5: Draft → Approval → Publish + ислоҳи bug-и attendance-cascade)
 - **Bug-и хатарнок ислоҳ шуд**: `lesson_instances.schedule_lesson_id`/`attendance.lesson_instance_id` бо `ON DELETE CASCADE` пайваст буданд — режими "Аз нав"-и `save_schedule_transaction` (delete+insert-и оддӣ) ҳозир дар production ҳангоми азнавсозии ҷадвал ҳамаи ҳузури донишҷӯёнро хомӯшона нест мекард. `publish_schedule_version` (нав) ба ҷои ин **UPSERT-by-diff** мекунад (танҳо сатрҳои воқеан тағйирёфта — бо калиди табиӣ group+semester+weekday+time_slot+week_type+subgroup), сатрҳои бетағйирро бо ҳамон id нигоҳ медорад → attendance вайрон намешавад.
 - Enum нав `schedule_version_status` (draft/pending_approval/approved/published/rejected) + сутунҳои submitted/approved/rejected_by/at/reason ба `schedule_versions` илова шуд.

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import {
-  ClipboardCheck, Loader2, Send, Check, X, Rocket, Clock,
+  ClipboardCheck, Loader2, Send, Check, X, Rocket, Clock, GitCompare,
 } from "lucide-react";
 import i18n from "@/i18n";
 import { supabase } from "@/integrations/supabase/client";
@@ -17,6 +17,7 @@ import {
   useOwnFacultyId, useScheduleVersions, useScheduleVersionActors,
   type ScheduleVersionRow, type ScheduleVersionStatus,
 } from "./useScheduleVersions";
+import { AIScheduleVersionDiffDialog } from "./AIScheduleVersionDiffDialog";
 
 const STATUS_LABEL: Record<ScheduleVersionStatus, { tg: string; ru: string; bg: string; color: string }> = {
   draft:            { tg: "Лоиҳа",            ru: "Черновик",     bg: "hsl(var(--muted))",            color: "hsl(var(--muted-foreground))" },
@@ -37,6 +38,7 @@ export default function AIScheduleApprovalsPage() {
 
   const [busyId, setBusyId] = useState<string | null>(null);
   const [rejectTarget, setRejectTarget] = useState<ScheduleVersionRow | null>(null);
+  const [diffTarget, setDiffTarget] = useState<ScheduleVersionRow | null>(null);
   const [rejectReason, setRejectReason] = useState("");
 
   const actionable = versions.filter((v) => v.status !== "published" && v.status !== "rejected");
@@ -184,6 +186,11 @@ export default function AIScheduleApprovalsPage() {
                       {isRu ? "Опубликовать" : "Нашр кардан"}
                     </Button>
                   )}
+                  {(v.status === "approved" || v.status === "pending_approval") && (
+                    <Button size="sm" variant="outline" disabled={busy} onClick={() => setDiffTarget(v)} className="h-8 w-8 gap-0 rounded-lg p-0" title={isRu ? "До / После" : "Пеш аз / Баъд аз"}>
+                      <GitCompare className="h-3.5 w-3.5" />
+                    </Button>
+                  )}
                 </div>
               </div>
             );
@@ -204,6 +211,16 @@ export default function AIScheduleApprovalsPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {diffTarget && (
+        <AIScheduleVersionDiffDialog
+          versionId={diffTarget.id}
+          groupId={diffTarget.group_id}
+          semesterId={diffTarget.semester_id}
+          onOpenChange={(o) => { if (!o) setDiffTarget(null); }}
+          isRu={isRu}
+        />
+      )}
     </div>
   );
 }
