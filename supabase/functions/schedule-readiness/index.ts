@@ -30,7 +30,7 @@ interface CoverageRow extends SubjectHours {
   subject_id: string;
   subject_name: string | null;
   required: SubjectHours | null; // null = subject not found in the curriculum at all
-  status: "ok" | "under" | "over" | "not_in_curriculum";
+  status: "ok" | "under" | "over" | "misallocated" | "not_in_curriculum";
 }
 
 interface GroupReadiness {
@@ -65,7 +65,7 @@ Deno.serve(async (req) => {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return json({ error: "Unauthorized" }, 401);
 
-    const { data: roles } = await supabase.from("user_roles").select("role").is("revoked_at", null);
+    const { data: roles } = await supabase.from("user_roles").select("role").eq("user_id", user.id).is("revoked_at", null);
     if (!(roles ?? []).some((r: { role: string }) => ALLOWED_ROLES.includes(r.role))) {
       return json({ error: "Forbidden" }, 403);
     }
@@ -174,7 +174,18 @@ Deno.serve(async (req) => {
             && assigned.lab_hours === required.lab_hours;
           const totalAssigned = assigned.lecture_hours + assigned.seminar_hours + assigned.lab_hours;
           const totalRequired = required.lecture_hours + required.seminar_hours + required.lab_hours;
-          status = exact ? "ok" : totalAssigned < totalRequired ? "under" : "over";
+          // Equal totals but a different lecture/seminar/lab split is neither
+          // "under" nor "over" — it's misallocated (e.g. an hour assigned as
+          // lab that the curriculum actually calls for as lecture). Labeling
+          // that "over" would tell a vice-dean to remove a lesson when the
+          // real fix is to reassign an hour between kinds.
+          status = exact
+            ? "ok"
+            : totalAssigned === totalRequired
+              ? "misallocated"
+              : totalAssigned < totalRequired
+                ? "under"
+                : "over";
         }
         return { subject_id: subjectId, subject_name: subjectNameById.get(subjectId) ?? null, ...assigned, required, status };
       });

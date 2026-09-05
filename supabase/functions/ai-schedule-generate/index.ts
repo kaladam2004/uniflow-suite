@@ -21,6 +21,7 @@ const HARDCODED_FALLBACK_RULES: SchedulingRules = {
   teacher_overload_penalty: 12,
   morning_preference_weight: 5,
   gap_penalty_weight: 10,
+  exact_room_match_bonus: 15,
 };
 
 const CORS = {
@@ -75,6 +76,7 @@ Deno.serve(async (req) => {
     const { data: roles } = await supabase
       .from("user_roles")
       .select("role")
+      .eq("user_id", user.id)
       .is("revoked_at", null);
 
     if (!(roles ?? []).some((r: { role: string }) => ALLOWED_ROLES.includes(r.role))) {
@@ -126,7 +128,7 @@ Deno.serve(async (req) => {
       // Per-faculty scheduling_rules row if one exists, else the global default (faculty_id IS NULL).
       supabase
         .from("scheduling_rules")
-        .select("max_teacher_daily, max_group_daily, shift1_slot_ids, shift2_slot_ids, day_balance_weight, subject_spread_penalty, teacher_overload_penalty, morning_preference_weight, gap_penalty_weight")
+        .select("max_teacher_daily, max_group_daily, shift1_slot_ids, shift2_slot_ids, day_balance_weight, subject_spread_penalty, teacher_overload_penalty, morning_preference_weight, gap_penalty_weight, exact_room_match_bonus")
         .or(`faculty_id.eq.${facultyId},faculty_id.is.null`)
         .order("faculty_id", { ascending: false, nullsFirst: false }), // faculty-specific row (non-null) first, global (null) last
     ]);

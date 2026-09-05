@@ -55,6 +55,9 @@ export interface ScoreContext {
   totalWeekdays: number;
   totalUnits: number;
   rules: SchedulingRules;
+  /** Highest slot_number among the slots actually being scheduled into —
+   *  replaces a hardcoded "5 slots/day" assumption in the morning-preference term. */
+  maxSlotNumber: number;
 }
 
 export function scoreCandidate(ctx: ScoreContext): number {
@@ -70,8 +73,9 @@ export function scoreCandidate(ctx: ScoreContext): number {
     s -= ctx.rules.subject_spread_penalty;
   }
 
-  // S3: Slot preference — earlier slots slightly preferred (morning is better)
-  s += Math.max(0, (5 - ctx.slot.slot_number)) * ctx.rules.morning_preference_weight;
+  // S3: Slot preference — earlier slots slightly preferred (morning is better).
+  // Scaled to the real number of slots/day instead of an assumed fixed count.
+  s += Math.max(0, (ctx.maxSlotNumber - ctx.slot.slot_number)) * ctx.rules.morning_preference_weight;
 
   // S4: Exact room type match bonus (seminar in seminar > seminar in lecture hall)
   const exactMatch =
@@ -79,7 +83,7 @@ export function scoreCandidate(ctx: ScoreContext): number {
     (ctx.unit.kind === "seminar" && ctx.room.type === "seminar") ||
     (ctx.unit.kind === "lab" &&
       (ctx.room.type === "laboratory" || ctx.room.type === "computer"));
-  if (exactMatch) s += 15;
+  if (exactMatch) s += ctx.rules.exact_room_match_bonus;
 
   // S5: Teacher overload penalty — penalise heavy teacher days
   const teacherDayLoad =

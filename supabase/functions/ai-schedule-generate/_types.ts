@@ -104,6 +104,16 @@ export interface SchedulingRules {
   teacher_overload_penalty: number;
   morning_preference_weight: number;
   gap_penalty_weight: number;
+  exact_room_match_bonus: number;
+}
+
+/** Optimizer-only hyperparameters (Milestone 4) — layered on top of
+ *  SchedulingRules since only ai-schedule-optimize needs them. */
+export interface OptimizerHyperparams {
+  optimizer_time_budget_ms: number;
+  optimizer_max_iterations: number;
+  optimizer_initial_temp_factor: number;
+  optimizer_cooling_rate: number;
 }
 
 export interface AvailabilityWindow { start_time: string; end_time: string }

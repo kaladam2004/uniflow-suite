@@ -107,12 +107,20 @@ function findCandidates(
   availability: Record<string, AvailabilityWindow[]>,
 ): Candidate[] {
   const result: Candidate[] = [];
+  // Dynamic "end of morning" pivot — was hardcoded to 5 regardless of how many
+  // slots a faculty actually configures per day; now derived from the real slot set.
+  const maxSlotNumber = slots.length > 0 ? Math.max(...slots.map((s) => s.slot_number)) : 1;
 
   for (const weekday of weekdays) {
     // Teacher daily limit (strict pass only)
     if (strict) {
       const tDayLoad = teacherOnDay.get(weekday)?.get(unit.teacher_id) ?? 0;
       if (tDayLoad >= rules.max_teacher_daily) continue;
+      // Group daily limit — was fetched from scheduling_rules but never
+      // actually enforced anywhere; now applied the same way as the
+      // teacher's own daily cap (strict pass only, relaxed in pass 2).
+      const gDayLoad = dayCount.get(weekday) ?? 0;
+      if (gDayLoad >= rules.max_group_daily) continue;
     }
 
     for (const slot of slots) {
@@ -132,7 +140,7 @@ function findCandidates(
           ? scoreCandidate({
               weekday, slot, room, unit,
               dayCount, subjectOnDay, teacherOnDay,
-              totalWeekdays: weekdays.length, totalUnits, rules,
+              totalWeekdays: weekdays.length, totalUnits, rules, maxSlotNumber,
             })
           : 0;
         result.push({ weekday, slot, room, score });

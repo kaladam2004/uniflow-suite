@@ -30,6 +30,12 @@ export interface OptimizerContext {
   seed: number;
   timeBudgetMs: number;
   maxIterations: number;
+  /** Initial temperature = max(50, initialCost * initialTempFactor). Configurable
+   *  via scheduling_rules.optimizer_initial_temp_factor instead of a hardcoded 0.05. */
+  initialTempFactor: number;
+  /** Geometric cooling rate per iteration. Configurable via
+   *  scheduling_rules.optimizer_cooling_rate instead of a hardcoded 0.995. */
+  coolingRate: number;
 }
 
 export interface MoveLogEntry {
@@ -213,8 +219,8 @@ export function runOptimizer(ctx: OptimizerContext): OptimizerResult {
   let bestCost = currentCost;
 
   const moveLog: MoveLogEntry[] = [];
-  const T0 = Math.max(50, currentCost.total * 0.05);
-  const coolingRate = 0.995;
+  const T0 = Math.max(50, currentCost.total * ctx.initialTempFactor);
+  const coolingRate = ctx.coolingRate;
 
   let iterations = 0;
   for (; iterations < ctx.maxIterations; iterations++) {

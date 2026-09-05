@@ -57,7 +57,7 @@ Deno.serve(async (req) => {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return json({ error: "Unauthorized" }, 401);
 
-    const { data: roles } = await supabase.from("user_roles").select("role").is("revoked_at", null);
+    const { data: roles } = await supabase.from("user_roles").select("role").eq("user_id", user.id).is("revoked_at", null);
     if (!(roles ?? []).some((r: { role: string }) => ALLOWED_ROLES.includes(r.role))) {
       return json({ error: "Forbidden" }, 403);
     }

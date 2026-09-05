@@ -29,7 +29,7 @@ const ALLOWED_ROLES = [
 const HARDCODED_FALLBACK_RULES: SchedulingRules = {
   max_teacher_daily: 3, max_group_daily: 4, shift1_slot_ids: [], shift2_slot_ids: [],
   day_balance_weight: 20, subject_spread_penalty: 40, teacher_overload_penalty: 12,
-  morning_preference_weight: 5, gap_penalty_weight: 10,
+  morning_preference_weight: 5, gap_penalty_weight: 10, exact_room_match_bonus: 15,
 };
 
 Deno.serve(async (req) => {
@@ -44,7 +44,7 @@ Deno.serve(async (req) => {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return json({ error: "Unauthorized" }, 401);
 
-    const { data: roles } = await supabase.from("user_roles").select("role").is("revoked_at", null);
+    const { data: roles } = await supabase.from("user_roles").select("role").eq("user_id", user.id).is("revoked_at", null);
     if (!(roles ?? []).some((r: { role: string }) => ALLOWED_ROLES.includes(r.role))) {
       return json({ error: "Forbidden" }, 403);
     }
@@ -84,7 +84,7 @@ Deno.serve(async (req) => {
         .select("teacher_id, classroom_id, weekday, time_slot_id, group_id")
         .eq("semester_id", semester_id),
       supabase.from("scheduling_rules")
-        .select("max_teacher_daily, max_group_daily, shift1_slot_ids, shift2_slot_ids, day_balance_weight, subject_spread_penalty, teacher_overload_penalty, morning_preference_weight, gap_penalty_weight")
+        .select("max_teacher_daily, max_group_daily, shift1_slot_ids, shift2_slot_ids, day_balance_weight, subject_spread_penalty, teacher_overload_penalty, morning_preference_weight, gap_penalty_weight, exact_room_match_bonus")
         .or(`faculty_id.eq.${faculty_id},faculty_id.is.null`)
         .order("faculty_id", { ascending: false, nullsFirst: false }),
     ]);
@@ -177,6 +177,15 @@ Deno.serve(async (req) => {
       // Feed this group's placements into the shared index so the NEXT group already avoids them.
       for (const l of result.lessons as PlacedLesson[]) {
         sharedExisting.push({ teacher_id: l.teacher_id, classroom_id: l.classroom_id, weekday: l.weekday, time_slot_id: l.time_slot_id });
+      }
+      // Incremental mode: this group's KEPT pre-existing lessons must also become
+      // visible to every later group in this run — otherwise group N+1 can double-book
+      // a teacher/room against a lesson group N kept untouched (only newly placed
+      // lessons were being propagated before this fix).
+      if (mode === "incremental") {
+        for (const l of groupExistingByGroup.get(g.id) ?? []) {
+          sharedExisting.push(l);
+        }
       }
 
       totalRequested += result.summary.requested;

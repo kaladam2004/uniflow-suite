@@ -2592,12 +2592,15 @@ export type Database = {
           created_at: string
           created_by: string | null
           day_balance_weight: number
+          exact_room_match_bonus: number
           faculty_id: string | null
           gap_penalty_weight: number
           id: string
           max_group_daily: number
           max_teacher_daily: number
           morning_preference_weight: number
+          optimizer_cooling_rate: number
+          optimizer_initial_temp_factor: number
           optimizer_max_iterations: number
           optimizer_time_budget_ms: number
           shift1_slot_ids: string[]
@@ -2611,12 +2614,15 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           day_balance_weight?: number
+          exact_room_match_bonus?: number
           faculty_id?: string | null
           gap_penalty_weight?: number
           id?: string
           max_group_daily?: number
           max_teacher_daily?: number
           morning_preference_weight?: number
+          optimizer_cooling_rate?: number
+          optimizer_initial_temp_factor?: number
           optimizer_max_iterations?: number
           optimizer_time_budget_ms?: number
           shift1_slot_ids?: string[]
@@ -2630,12 +2636,15 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           day_balance_weight?: number
+          exact_room_match_bonus?: number
           faculty_id?: string | null
           gap_penalty_weight?: number
           id?: string
           max_group_daily?: number
           max_teacher_daily?: number
           morning_preference_weight?: number
+          optimizer_cooling_rate?: number
+          optimizer_initial_temp_factor?: number
           optimizer_max_iterations?: number
           optimizer_time_budget_ms?: number
           shift1_slot_ids?: string[]
@@ -4105,6 +4114,7 @@ export type Database = {
         Row: {
           approved_at: string | null
           approved_by: string | null
+          base_fingerprint: string | null
           config_id: string | null
           created_at: string
           generated_by: string | null
@@ -4129,6 +4139,7 @@ export type Database = {
         Insert: {
           approved_at?: string | null
           approved_by?: string | null
+          base_fingerprint?: string | null
           config_id?: string | null
           created_at?: string
           generated_by?: string | null
@@ -4153,6 +4164,7 @@ export type Database = {
         Update: {
           approved_at?: string | null
           approved_by?: string | null
+          base_fingerprint?: string | null
           config_id?: string | null
           created_at?: string
           generated_by?: string | null

@@ -10,7 +10,7 @@
 //           hard_violations_at_finish, move_log, seed, ai_summary? }
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { runOptimizer, type OptimizableLesson } from "../ai-schedule-generate/_optimizer.ts";
-import type { Classroom, Slot, SchedulingRules, Weekday } from "../ai-schedule-generate/_types.ts";
+import type { Classroom, Slot, SchedulingRules, OptimizerHyperparams, Weekday } from "../ai-schedule-generate/_types.ts";
 import { logAiOperation } from "../_shared/aiLog.ts";
 import { getConfiguredModel } from "../_shared/aiConfig.ts";
 
@@ -29,7 +29,7 @@ const ALLOWED_ROLES = [
 const HARDCODED_FALLBACK_RULES: SchedulingRules = {
   max_teacher_daily: 3, max_group_daily: 4, shift1_slot_ids: [], shift2_slot_ids: [],
   day_balance_weight: 20, subject_spread_penalty: 40, teacher_overload_penalty: 12,
-  morning_preference_weight: 5, gap_penalty_weight: 10,
+  morning_preference_weight: 5, gap_penalty_weight: 10, exact_room_match_bonus: 15,
 };
 
 Deno.serve(async (req) => {
@@ -44,7 +44,7 @@ Deno.serve(async (req) => {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return json({ error: "Unauthorized" }, 401);
 
-    const { data: roles } = await supabase.from("user_roles").select("role").is("revoked_at", null);
+    const { data: roles } = await supabase.from("user_roles").select("role").eq("user_id", user.id).is("revoked_at", null);
     if (!(roles ?? []).some((r: { role: string }) => ALLOWED_ROLES.includes(r.role))) {
       return json({ error: "Forbidden" }, 403);
     }
@@ -67,7 +67,7 @@ Deno.serve(async (req) => {
       supabase.from("classrooms").select("id, building, number, type, capacity")
         .eq("is_active", true).is("deleted_at", null).or(`faculty_id.eq.${faculty_id},faculty_id.is.null`),
       supabase.from("scheduling_rules")
-        .select("max_teacher_daily, max_group_daily, shift1_slot_ids, shift2_slot_ids, day_balance_weight, subject_spread_penalty, teacher_overload_penalty, morning_preference_weight, gap_penalty_weight, optimizer_time_budget_ms, optimizer_max_iterations")
+        .select("max_teacher_daily, max_group_daily, shift1_slot_ids, shift2_slot_ids, day_balance_weight, subject_spread_penalty, teacher_overload_penalty, morning_preference_weight, gap_penalty_weight, exact_room_match_bonus, optimizer_time_budget_ms, optimizer_max_iterations, optimizer_initial_temp_factor, optimizer_cooling_rate")
         .or(`faculty_id.eq.${faculty_id},faculty_id.is.null`)
         .order("faculty_id", { ascending: false, nullsFirst: false }),
       teacherIds.length ? supabase.from("teacher_availability").select("teacher_id, weekday, start_time, end_time").in("teacher_id", teacherIds) : Promise.resolve({ data: [] as Array<{ teacher_id: string; weekday: string; start_time: string; end_time: string }>, error: null }),
@@ -78,15 +78,27 @@ Deno.serve(async (req) => {
       return json({ error: "Маълумоти зарурӣ хонда нашуд", detail: msg }, 500);
     }
 
-    type RulesWithOptimizer = SchedulingRules & { optimizer_time_budget_ms: number; optimizer_max_iterations: number };
-    const rules: RulesWithOptimizer = (rulesRows && rulesRows[0]) ?? { ...HARDCODED_FALLBACK_RULES, optimizer_time_budget_ms: 20000, optimizer_max_iterations: 5000 };
+    type RulesWithOptimizer = SchedulingRules & OptimizerHyperparams;
+    const warnings: string[] = [];
+    const rules: RulesWithOptimizer = (rulesRows && rulesRows[0]) ?? {
+      ...HARDCODED_FALLBACK_RULES,
+      optimizer_time_budget_ms: 20000, optimizer_max_iterations: 5000,
+      optimizer_initial_temp_factor: 0.05, optimizer_cooling_rate: 0.995,
+    };
+    if (!rulesRows || rulesRows.length === 0) {
+      warnings.push("scheduling_rules холӣ буд — қоидаҳои пешфарзи муваққатӣ истифода шуданд");
+    }
 
     let selectedSlots: Slot[] = (allSlots ?? []) as Slot[];
     const configuredShiftIds = shift === "shift1" ? rules.shift1_slot_ids : rules.shift2_slot_ids;
     if (Array.isArray(configuredShiftIds) && configuredShiftIds.length > 0) {
       selectedSlots = selectedSlots.filter((s) => configuredShiftIds.includes(s.id));
     } else {
+      warnings.push(`Слот-ҳои ${shift === "shift1" ? "сменаи 1" : "сменаи 2"} ҳанӯз конфигур нашудаанд — тақсимоти муваққатӣ аз рӯи вақт истифода шуд`);
       selectedSlots = selectedSlots.filter((s) => shift === "shift1" ? s.start_time < "13:00:00" : s.start_time >= "13:00:00");
+    }
+    if (selectedSlots.length === 0) {
+      return json({ error: "Барои сменаи интихобшуда ягон слот дастрас нест — оптимизатсия иҷро нашуд" }, 400);
     }
 
     const classrooms: Classroom[] = (classroomsRaw ?? []).map((c: { id: string; building: string; number: string; type: string; capacity: number }) => ({
@@ -109,6 +121,7 @@ Deno.serve(async (req) => {
       lessons: lessons as OptimizableLesson[],
       slots: selectedSlots, classrooms, weekdays, rules, availability, groupSize,
       seed, timeBudgetMs: rules.optimizer_time_budget_ms, maxIterations: rules.optimizer_max_iterations,
+      initialTempFactor: rules.optimizer_initial_temp_factor, coolingRate: rules.optimizer_cooling_rate,
     });
 
     const startedAt = Date.now();
@@ -149,7 +162,7 @@ Deno.serve(async (req) => {
       }
     }
 
-    return json({ ...result, ai_summary });
+    return json({ ...result, ai_summary, warnings });
   } catch (e) {
     return json({ error: e instanceof Error ? e.message : "Unknown error" }, 500);
   }

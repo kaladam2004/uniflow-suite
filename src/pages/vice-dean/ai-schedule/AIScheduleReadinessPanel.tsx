@@ -27,7 +27,7 @@ interface CoverageRow {
   subject_name: string | null;
   lecture_hours: number; seminar_hours: number; lab_hours: number;
   required: { lecture_hours: number; seminar_hours: number; lab_hours: number } | null;
-  status: "ok" | "under" | "over" | "not_in_curriculum";
+  status: "ok" | "under" | "over" | "misallocated" | "not_in_curriculum";
 }
 interface GroupReadiness {
   group_id: string; curriculum_configured: boolean;
@@ -45,10 +45,13 @@ interface ReadinessResult {
   teachers_without_availability: { teacher_id: string; teacher_name: string | null }[];
 }
 
+const STUDY_FORM_LABEL: Record<string, string> = { full_time: "Рӯзона", part_time: "Ғоибона", evening: "Шабона", distance: "Фосилавӣ" };
+
 const STATUS_STYLE: Record<string, { bg: string; color: string; icon: typeof CheckCircle2 }> = {
   ok:               { bg: "hsl(160 70% 36% / 0.12)", color: "hsl(160 68% 28%)", icon: CheckCircle2 },
   under:            { bg: "hsl(38 92% 50% / 0.12)",  color: "hsl(38 84% 36%)",  icon: AlertTriangle },
   over:             { bg: "hsl(346 78% 52% / 0.12)", color: "hsl(346 76% 42%)", icon: XCircle },
+  misallocated:     { bg: "hsl(258 83% 58% / 0.12)", color: "hsl(258 76% 50%)", icon: AlertTriangle },
   not_in_curriculum:{ bg: "hsl(var(--muted))",        color: "hsl(var(--muted-foreground))", icon: AlertTriangle },
   no_limit_configured: { bg: "hsl(var(--muted))",     color: "hsl(var(--muted-foreground))", icon: AlertTriangle },
 };
@@ -225,7 +228,7 @@ export function AIScheduleReadinessPanel({ groupId, facultyId, semesterId, isRu 
                 <SelectTrigger className="h-9 rounded-xl"><SelectValue placeholder={isRu ? "Выбрать" : "Интихоб кунед"} /></SelectTrigger>
                 <SelectContent>
                   {plans.map((p: any) => (
-                    <SelectItem key={p.id} value={p.id}>{p.name} ({p.course}-курс, {p.admission_year})</SelectItem>
+                    <SelectItem key={p.id} value={p.id}>{p.name} ({p.course}-курс, {p.admission_year}, {STUDY_FORM_LABEL[p.study_form] ?? p.study_form})</SelectItem>
                   ))}
                 </SelectContent>
               </Select>

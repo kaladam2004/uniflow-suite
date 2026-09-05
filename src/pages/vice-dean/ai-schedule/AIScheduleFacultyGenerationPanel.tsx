@@ -29,6 +29,7 @@ interface OptimizerResult {
   lessons: any[];
   initial_cost: number; final_cost: number; iterations_run: number; hard_violations_at_finish: number;
   ai_summary?: string;
+  warnings?: string[];
 }
 
 export function AIScheduleFacultyGenerationPanel({ facultyId, semesterId, isRu }: Props) {
@@ -83,6 +84,7 @@ export function AIScheduleFacultyGenerationPanel({ facultyId, semesterId, isRu }
       setOptimized(data as OptimizerResult);
       setSavedGroupIds(new Set());
       toast.success(isRu ? `Арзиш: ${data.initial_cost} → ${data.final_cost}` : `Арзиш: ${data.initial_cost} → ${data.final_cost}`);
+      for (const w of (data?.warnings as string[] | undefined) ?? []) toast.info(w);
       void logAudit({ action: "schedule.optimized", resource_type: "faculty", resource_id: facultyId, details: { semester_id: semesterId, initial_cost: data.initial_cost, final_cost: data.final_cost, iterations_run: data.iterations_run } });
     } catch (e: any) {
       toast.error(e.message ?? (isRu ? "Ошибка оптимизации" : "Хатои оптимизатсия"));

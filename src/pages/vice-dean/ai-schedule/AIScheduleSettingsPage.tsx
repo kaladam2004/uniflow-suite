@@ -25,6 +25,9 @@ interface RulesRow {
   gap_penalty_weight: number;
   optimizer_time_budget_ms: number;
   optimizer_max_iterations: number;
+  exact_room_match_bonus: number;
+  optimizer_initial_temp_factor: number;
+  optimizer_cooling_rate: number;
 }
 
 const NUMERIC_FIELDS: Array<{ key: keyof RulesRow; label: string; labelRu: string; hint: string; hintRu: string }> = [
@@ -34,9 +37,12 @@ const NUMERIC_FIELDS: Array<{ key: keyof RulesRow; label: string; labelRu: strin
   { key: "subject_spread_penalty", label: "Ҷарима барои такрори фан дар як рӯз", labelRu: "Штраф за повтор предмета в день", hint: "", hintRu: "" },
   { key: "teacher_overload_penalty", label: "Ҷарима барои рӯзи серкори омӯзгор", labelRu: "Штраф за перегруженный день преподавателя", hint: "", hintRu: "" },
   { key: "morning_preference_weight", label: "Афзалияти соатҳои субҳ", labelRu: "Предпочтение утренних часов", hint: "", hintRu: "" },
-  { key: "gap_penalty_weight", label: "Ҷарима барои холигии байни дарсҳо", labelRu: "Штраф за окна между занятиями", hint: "Барои Марҳилаи 2 — optimizer", hintRu: "Для Фазы 2 — оптимизатор" },
-  { key: "optimizer_time_budget_ms", label: "Вақти AI Оптимизатсия (мс)", labelRu: "Время AI-оптимизации (мс)", hint: "Барои Марҳилаи 2 — optimizer", hintRu: "Для Фазы 2 — оптимизатор" },
-  { key: "optimizer_max_iterations", label: "Ҳадди аксари такрор (optimizer)", labelRu: "Макс. итераций оптимизатора", hint: "Барои Марҳилаи 2 — optimizer", hintRu: "Для Фазы 2 — оптимизатор" },
+  { key: "exact_room_match_bonus", label: "Бонуси мутобиқати дақиқи синфхона", labelRu: "Бонус за точное совпадение типа аудитории", hint: "", hintRu: "" },
+  { key: "gap_penalty_weight", label: "Ҷарима барои холигии байни дарсҳо", labelRu: "Штраф за окна между занятиями", hint: "Истифодаи AI Оптимизатсия (Генератори AI)", hintRu: "Используется AI-оптимизацией (Генератор AI)" },
+  { key: "optimizer_time_budget_ms", label: "Вақти AI Оптимизатсия (мс)", labelRu: "Время AI-оптимизации (мс)", hint: "Истифодаи AI Оптимизатсия", hintRu: "Используется AI-оптимизацией" },
+  { key: "optimizer_max_iterations", label: "Ҳадди аксари такрор (optimizer)", labelRu: "Макс. итераций оптимизатора", hint: "Истифодаи AI Оптимизатсия", hintRu: "Используется AI-оптимизацией" },
+  { key: "optimizer_initial_temp_factor", label: "Омили ҳарорати ибтидоии SA", labelRu: "Коэффициент начальной температуры SA", hint: "0.01–0.2 маъмул аст — калонтар = ҷустуҷӯи васеътар дар ибтидо", hintRu: "Обычно 0.01–0.2 — больше = шире поиск в начале" },
+  { key: "optimizer_cooling_rate", label: "Суръати хунуккунии SA", labelRu: "Скорость охлаждения SA", hint: "Бояд аз 0 то 1 бошад (масалан 0.995)", hintRu: "Должно быть от 0 до 1 (например 0.995)" },
 ];
 
 export default function AIScheduleSettingsPage() {
@@ -63,7 +69,7 @@ export default function AIScheduleSettingsPage() {
     queryFn: async (): Promise<RulesRow[]> => {
       const { data, error } = await supabase
         .from("scheduling_rules")
-        .select("id, faculty_id, max_teacher_daily, max_group_daily, shift1_slot_ids, shift2_slot_ids, day_balance_weight, subject_spread_penalty, teacher_overload_penalty, morning_preference_weight, gap_penalty_weight, optimizer_time_budget_ms, optimizer_max_iterations")
+        .select("id, faculty_id, max_teacher_daily, max_group_daily, shift1_slot_ids, shift2_slot_ids, day_balance_weight, subject_spread_penalty, teacher_overload_penalty, morning_preference_weight, gap_penalty_weight, exact_room_match_bonus, optimizer_time_budget_ms, optimizer_max_iterations, optimizer_initial_temp_factor, optimizer_cooling_rate")
         .or(`faculty_id.eq.${facultyId},faculty_id.is.null`);
       if (error) throw error;
       return (data ?? []) as unknown as RulesRow[];
@@ -117,8 +123,11 @@ export default function AIScheduleSettingsPage() {
         teacher_overload_penalty: form.teacher_overload_penalty,
         morning_preference_weight: form.morning_preference_weight,
         gap_penalty_weight: form.gap_penalty_weight,
+        exact_room_match_bonus: form.exact_room_match_bonus,
         optimizer_time_budget_ms: form.optimizer_time_budget_ms,
         optimizer_max_iterations: form.optimizer_max_iterations,
+        optimizer_initial_temp_factor: form.optimizer_initial_temp_factor,
+        optimizer_cooling_rate: form.optimizer_cooling_rate,
       };
       if (existingRowId) {
         const { error } = await supabase.from("scheduling_rules").update(payload).eq("id", existingRowId);

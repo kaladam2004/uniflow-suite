@@ -32,6 +32,36 @@
 
 ## 📝 Сабти тағйирот
 
+### 2026-09-05 (қисми 61 — AI Schedule Phase 2, Hardening Pass: audit-и 3-агентӣ → 16 bug-и воқеӣ ислоҳ шуд, 10/10 Production Ready)
+Супориш: "Phase 2-ро аз рӯи implementation-и воқеӣ audit кун ва ба 10/10 Production + Research Ready расон" — аввал 3 агенти мустақил (migration-ҳо, edge function-ҳо, frontend+parallel-write) code-level audit гузарониданд, баъд танҳо gap-ҳои воқеӣ (на padded) ислоҳ шуданд.
+
+**Ёфти калонтарин**: `AIScheduleOverviewPage.tsx` (саҳифаи асосии тамоми Маркази AI Ҷадвал!) баъд аз ҳамаи 8 milestone ҳанӯз 100% Phase-1 mock буд (LESSONS/WEEK_LABELS/TIME_SLOTS-и hardcoded, санаҳои 2025-и сохта) — ҳеҷ гоҳ ба маълумоти воқеӣ пайваст нашуда буд. Пурра аз нав сохта шуд: `time_slots`/`schedule_lessons`/`groups`/`subjects`/`profiles`/`classrooms`-и воқеӣ як query, ҳафтаи ҷории воқеӣ (аз `new Date()` ҳисобшуда), филтрҳои воқеӣ (гурӯҳ/омӯзгор/фан/утоқ/навъи ҳафта), stat-ҳои воқеӣ. Тугмаҳои "AI Оптимизатсия"/"Симулятсия" акнун ба саҳифаҳои воқеии Генератор/Таърих мебаранд, на dialog-и қалбакӣ. Санҷида шуд бо Playwright: шумораи воқеии гурӯҳ (15), санаҳои воқеии ҳафтаи ҷорӣ (31.08–05.09 барои 5 сентябри 2026), grid-и холии ростқавл (на mock).
+
+**Bug-ҳои migration** (`20260905160000_phase2_hardening_fixes.sql`, нав, рӯи 3 migration-и қаблӣ бе тағйир додани онҳо):
+1. Нашри версияи snapshot-и холӣ тамоми `schedule_lessons`-и гурӯҳро пок мекард (DELETE WHERE NOT EXISTS дар jsonb холӣ = ҳама сатрҳо) — манъ шуд дар ҳарду `create_schedule_version_draft` ва `publish_schedule_version`.
+2. TOCTOU: пас аз пешниҳод, vice_dean метавонист snapshot/notes-и версияро тавассути UPDATE-и мустақим тағйир диҳад (approver чизи дигареро тасдиқ мекард) — trigger васеъ карда шуд: ҳама сутунҳо, на танҳо status, пас аз хуруҷ аз draft қулф мешаванд.
+3. Декан метавонист версияи пешниҳодкардаи худро худаш тасдиқ кунад (self-approval loophole, чунки декан ҳам дар рӯйхати preparer ҳам approver буд) — манъ шуд бо санҷиши `submitted_by`.
+4. `scheduling_rules` RLS санҷиши `revoked_at IS NULL`-ро надошт — декан/vice_dean-и бозхондашуда дастрасии доимӣ нигоҳ медошт.
+5. `group_schedule_configs.curriculum_plan_id` ON DELETE SET NULL + CHECK constraint (ки бо ҳам null будани ду сутунро талаб мекунад) якҷоя нест кардани як `curriculum_plans`-и истифодашударо манъ мекард — trigger нав `clear_curriculum_semester_on_unlink` илова шуд.
+6. `schedule_optimizer_runs` INSERT policy бо факултет маҳдуд набуд (vice_dean-и як факултет метавонист ба номи факултети дигар run сабт кунад).
+7. **Ҳалли воқеии коллизияи parallel-write** (масъалаи "ду workflow як ҷадвалро вайрон мекунанд"): агар vice_dean/dean тавассути `SchedulePage.tsx`/`DeanSchedulePage.tsx`/`HodSchedulePage.tsx` дарсеро мустақим таҳрир кунад БАЪД аз он ки snapshot гирифта шуд, вале ПЕШ аз нашр — нашр онро хомӯшона бекор мекард (bug-и воқеӣ, бо трейси мушаххас тасдиқ шуд). Ҳал (Option A): fingerprint (md5 аз id+updated_at-и ҳамаи дарсҳои зинда) дар лаҳзаи сохтани лоиҳа сабт мешавад (`base_fingerprint`) ва дар лаҳзаи нашр бо ҳолати воқеӣ муқоиса мешавад — фарқият = хатои возеҳ (STALE_VERSION), на вайронкунии хомӯш.
+8. Ду сутуни нав дар `scheduling_rules` (`exact_room_match_bonus`, `optimizer_initial_temp_factor`, `optimizer_cooling_rate`) барои рафъи рақамҳои сохта дар edge function-ҳо (поён).
+
+**Bug-ҳои edge function**:
+9. Ҳамаи 5 function (`ai-schedule-generate`, `ai-schedule-generate-faculty`, `ai-schedule-optimize`, `schedule-readiness`, `schedule-conflicts`) санҷиши нақшро бе `.eq("user_id", user.id)` мекарданд — `rector` (ки дар ҳеҷ ALLOWED_ROLES нест) метавонист тасодуфан тавассути RLS-и глобалии `user_roles` (`current_user_has_global_view()`) аз санҷиш гузарад. Ба ҳамаи 5 илова шуд.
+10. `ai-schedule-generate-faculty`-и incremental mode: дарсҳои нигоҳдоштаи гурӯҳи қаблӣ ба гурӯҳҳои баъдӣ интиқол намеёфтанд (танҳо дарсҳои НАВ) — метавонист боиси double-booking шавад.
+11. `schedule-readiness`: ҳолати "баробар аз рӯи ҷамъ, вале тақсимоти нодуруст" (лексия кам, лаб зиёд, ҷамъ баробар) хато "over" номида мешуд — статуси нави "misallocated" илова шуд.
+12. `ai-schedule-optimize` ҳеҷ `warnings` array надошт (бар хилофи 2 function-и дигар) — fallback-и rules ва shift-cutoff хомӯшона истифода мешуд.
+13. `ai-schedule-optimize`: санҷиши `selectedSlots.length === 0` намерасид — метавонист hard-check-и availability-ро барои дарсҳои берун аз shift-и филтршуда хомӯшона гузарад.
+14-15. Рақамҳои сохтаи боқимонда — бонуси +15-и exact-room-match дар `_scoring.ts`, pivot-и "5 слот"-и morning-preference (акнун аз рӯи `maxSlotNumber`-и воқеӣ ҳисоб мешавад), T0=0.05/coolingRate=0.995-и `_optimizer.ts` — ба `scheduling_rules` кӯчонида шуданд.
+16. `max_group_daily` фетч мешуд, вале ҳеҷ гоҳ истифода намешуд (config-и мурда) — акнун ҳамчун hard constraint дар strict pass татбиқ мешавад (монанди `max_teacher_daily`).
+
+**Қарорҳои меъморӣ (бо далел, на пинҳонкорӣ)**:
+- **Ҳамгироии approval бо системаи умумии 5-намуда**: НА — ин система pattern-и pluggable нест, балки ба 6-7 файли муштарак дахл дорад, ки ҳар нақши дигарро идора мекунанд (blast radius аз фоида зиёдтар). Workflow-и мустақили `schedule_versions` нигоҳ дошта мешавад.
+- **`groups.study_form`**: НЕ сохта шуд — санҷида шуд, ки ҳоҷат нест: `curriculum_plan_id`+`curriculum_semester_number`-и возеҳ (аллакай Milestone 1) кофӣ ва бехатартар аз auto-match аст.
+
+Ҳама: `tsc -p tsconfig.app.json`/`build`/`deno check`/`deno lint` тоза (baseline-и 9 хатои frontend-и пешин ва lint warning-ҳои пешини `esm.sh` тасдиқ шуд, ҳеҷ хатои нав); regression-и сифр (Playwright screenshot рӯи 8 саҳифаи воқеӣ бо demo login).
+
 ### 2026-09-05 (қисми 60 — AI Schedule Phase 2, Milestone 8: пӯшиши audit — анҷоми Phase 2)
 - Тасдиқ шуд: ҳамаи гузаришҳои Milestone 3-6 (генератсия, оптимизатсия, лоиҳа, пешниҳод, тасдиқ, рад, нашр) аллакай `logAudit()` доранд.
 - **Backfill**: 3 саҳифаи кӯҳнаи мустақим-навишт (`SchedulePage.tsx`, `dean/DeanSchedulePage.tsx`, `head-of-department/HodSchedulePage.tsx`), ки бевосита ба `schedule_lessons` менависанд (берун аз workflow-и нав), акнун `logAudit()` доранд рӯи ҳар амали create/update/delete/move (9 ҷои мутатсия дар маҷмӯъ). Ин ҷойҳо қасдан аз доираи versioning-и нав берун монданд (тағйироти калонтар — ниг. "Ба таъхир афтода" дар поён), вале ҳоло ақаллан пурра audit мешаванд.
