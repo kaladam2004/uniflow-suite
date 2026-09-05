@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Loader2, Wand2, CheckCircle2, AlertTriangle, Save } from "lucide-react";
+import { Loader2, Wand2, CheckCircle2, AlertTriangle, Save, Sparkles, TrendingDown } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { logAudit } from "@/lib/auditLog";
 import { Button } from "@/components/ui/button";
 
 interface Props {
@@ -24,6 +25,11 @@ interface FacultyResult {
   overall_summary: { requested: number; assigned: number; dropped: number; coverage_pct: number; groups_processed: number };
   warnings: string[];
 }
+interface OptimizerResult {
+  lessons: any[];
+  initial_cost: number; final_cost: number; iterations_run: number; hard_violations_at_finish: number;
+  ai_summary?: string;
+}
 
 export function AIScheduleFacultyGenerationPanel({ facultyId, semesterId, isRu }: Props) {
   const [loading, setLoading] = useState(false);
@@ -34,10 +40,13 @@ export function AIScheduleFacultyGenerationPanel({ facultyId, semesterId, isRu }
   const [mode, setMode] = useState<"overwrite" | "incremental">("overwrite");
   const [selectedDays, setSelectedDays] = useState<Record<string, boolean>>({ mon: true, tue: true, wed: true, thu: true, fri: true, sat: false });
   const weekdays = ALL_WEEKDAYS.filter((d) => selectedDays[d]);
+  const [optimizing, setOptimizing] = useState(false);
+  const [optimized, setOptimized] = useState<OptimizerResult | null>(null);
 
   const generate = async () => {
     setLoading(true);
     setResult(null);
+    setOptimized(null);
     setSavedGroupIds(new Set());
     try {
       const { data, error } = await supabase.functions.invoke("ai-schedule-generate-faculty", {
@@ -52,10 +61,33 @@ export function AIScheduleFacultyGenerationPanel({ facultyId, semesterId, isRu }
           ? `${data.overall_summary.groups_processed} групп обработано · ${data.overall_summary.assigned} занятий`
           : `${data.overall_summary.groups_processed} гурӯҳ коркард шуд · ${data.overall_summary.assigned} дарс`,
       );
+      void logAudit({ action: "schedule.faculty_generated", resource_type: "faculty", resource_id: facultyId, details: { semester_id: semesterId, groups_processed: data.overall_summary?.groups_processed, assigned: data.overall_summary?.assigned } });
     } catch (e: any) {
       toast.error(e.message ?? (isRu ? "Ошибка генерации" : "Хатои генератсия"));
     } finally {
       setLoading(false);
+    }
+  };
+
+  const optimize = async () => {
+    if (!result) return;
+    const lessons = result.groups.flatMap((g) => g.skipped ? [] : g.lessons.map((l: any) => ({ ...l, group_id: g.group_id })));
+    if (lessons.length === 0) return;
+    setOptimizing(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("ai-schedule-optimize", {
+        body: { faculty_id: facultyId, semester_id: semesterId, shift, lessons },
+      });
+      if (error) throw error;
+      if (data?.error) { toast.error(data.error); return; }
+      setOptimized(data as OptimizerResult);
+      setSavedGroupIds(new Set());
+      toast.success(isRu ? `Арзиш: ${data.initial_cost} → ${data.final_cost}` : `Арзиш: ${data.initial_cost} → ${data.final_cost}`);
+      void logAudit({ action: "schedule.optimized", resource_type: "faculty", resource_id: facultyId, details: { semester_id: semesterId, initial_cost: data.initial_cost, final_cost: data.final_cost, iterations_run: data.iterations_run } });
+    } catch (e: any) {
+      toast.error(e.message ?? (isRu ? "Ошибка оптимизации" : "Хатои оптимизатсия"));
+    } finally {
+      setOptimizing(false);
     }
   };
 
@@ -64,9 +96,15 @@ export function AIScheduleFacultyGenerationPanel({ facultyId, semesterId, isRu }
     setSaving(true);
     const saved = new Set(savedGroupIds);
     try {
+      // Prefer optimized lessons (re-grouped by group_id) when a run has happened.
+      const lessonsByGroup = new Map<string, any[]>();
+      if (optimized) {
+        for (const l of optimized.lessons) (lessonsByGroup.get(l.group_id) ?? lessonsByGroup.set(l.group_id, []).get(l.group_id)!).push(l);
+      }
       for (const g of result.groups) {
         if (g.skipped || saved.has(g.group_id)) continue;
-        const rows = g.lessons.map((l: any) => ({
+        const groupLessons = optimized ? (lessonsByGroup.get(g.group_id) ?? []) : g.lessons;
+        const rows = groupLessons.map((l: any) => ({
           weekday: l.weekday, time_slot_id: l.time_slot_id, subject_id: l.subject_id,
           teacher_id: l.teacher_id, classroom_id: l.classroom_id ?? null,
           lesson_kind: l.lesson_kind ?? "lecture", week_type: l.week_type ?? "weekly",
@@ -79,6 +117,7 @@ export function AIScheduleFacultyGenerationPanel({ facultyId, semesterId, isRu }
         if (error) { toast.error(`${g.group_name}: ${error.message}`); continue; }
         saved.add(g.group_id);
         setSavedGroupIds(new Set(saved));
+        void logAudit({ action: "schedule.saved", resource_type: "group", resource_id: g.group_id, details: { semester_id: semesterId, mode, lesson_count: rows.length, optimized: !!optimized } });
       }
       toast.success(isRu ? "Сохранение завершено" : "Сабт анҷом ёфт");
     } finally {
@@ -158,7 +197,25 @@ export function AIScheduleFacultyGenerationPanel({ facultyId, semesterId, isRu }
             ))}
           </div>
 
-          <div className="flex justify-end">
+          {optimized && (
+            <div className="rounded-2xl p-4" style={{ background: "hsl(258 83% 58% / 0.08)", border: "1px solid hsl(258 83% 58% / 0.25)" }}>
+              <div className="flex items-center gap-2">
+                <TrendingDown className="h-4 w-4" style={{ color: "hsl(258 76% 50%)" }} />
+                <span className="text-[12.5px] font-bold" style={{ color: "hsl(258 76% 50%)" }}>
+                  {isRu ? "Оптимизация" : "Оптимизатсия"}: {optimized.initial_cost.toFixed(0)} → {optimized.final_cost.toFixed(0)}
+                  {" · "}{optimized.iterations_run} {isRu ? "итераций" : "такрор"}
+                  {optimized.hard_violations_at_finish > 0 && ` · ${optimized.hard_violations_at_finish} ${isRu ? "критичных нарушений" : "ихтилофи ҷиддӣ"}`}
+                </span>
+              </div>
+              {optimized.ai_summary && <p className="mt-1.5 text-[11.5px]" style={{ color: "hsl(258 76% 50%)" }}>{optimized.ai_summary}</p>}
+            </div>
+          )}
+
+          <div className="flex justify-end gap-2">
+            <Button onClick={optimize} disabled={optimizing} className="gap-1.5 rounded-xl" style={{ background: "linear-gradient(135deg, #6366f1, #8b5cf6)" }}>
+              {optimizing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
+              AI {isRu ? "Оптимизация" : "Оптимизатсия"}
+            </Button>
             <Button onClick={saveAll} disabled={saving} variant="outline" className="gap-1.5 rounded-xl">
               {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
               {isRu ? "Сохранить все группы" : "Сабти ҳамаи гурӯҳҳо"}

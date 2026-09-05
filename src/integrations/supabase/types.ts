@@ -2655,6 +2655,79 @@ export type Database = {
           },
         ]
       }
+      schedule_optimizer_runs: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          duration_ms: number
+          faculty_id: string
+          final_cost: number
+          hard_violations_at_finish: number
+          id: string
+          initial_cost: number
+          iterations_run: number
+          move_log: Json
+          rules_snapshot: Json
+          schedule_version_id: string | null
+          seed: number
+          semester_id: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          duration_ms: number
+          faculty_id: string
+          final_cost: number
+          hard_violations_at_finish: number
+          id?: string
+          initial_cost: number
+          iterations_run: number
+          move_log?: Json
+          rules_snapshot: Json
+          schedule_version_id?: string | null
+          seed: number
+          semester_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          duration_ms?: number
+          faculty_id?: string
+          final_cost?: number
+          hard_violations_at_finish?: number
+          id?: string
+          initial_cost?: number
+          iterations_run?: number
+          move_log?: Json
+          rules_snapshot?: Json
+          schedule_version_id?: string | null
+          seed?: number
+          semester_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "schedule_optimizer_runs_faculty_id_fkey"
+            columns: ["faculty_id"]
+            isOneToOne: false
+            referencedRelation: "faculties"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "schedule_optimizer_runs_semester_id_fkey"
+            columns: ["semester_id"]
+            isOneToOne: false
+            referencedRelation: "semesters"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "schedule_optimizer_runs_schedule_version_id_fkey"
+            columns: ["schedule_version_id"]
+            isOneToOne: false
+            referencedRelation: "schedule_versions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       groups: {
         Row: {
           code: string
