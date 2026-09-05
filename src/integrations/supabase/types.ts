@@ -334,11 +334,48 @@ export type Database = {
         }
         Relationships: []
       }
+      announcement_reads: {
+        Row: {
+          acknowledged_at: string | null
+          announcement_id: string
+          id: string
+          read_at: string
+          user_id: string
+        }
+        Insert: {
+          acknowledged_at?: string | null
+          announcement_id: string
+          id?: string
+          read_at?: string
+          user_id: string
+        }
+        Update: {
+          acknowledged_at?: string | null
+          announcement_id?: string
+          id?: string
+          read_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "announcement_reads_announcement_id_fkey"
+            columns: ["announcement_id"]
+            isOneToOne: false
+            referencedRelation: "announcements"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       announcements: {
         Row: {
+          archived_at: string | null
+          attachment_name: string | null
+          attachment_url: string | null
           audience: Database["public"]["Enums"]["announcement_audience"]
           author_id: string
           body: string
+          campaign_id: string | null
+          category: string
           created_at: string
           deleted_at: string | null
           expires_at: string | null
@@ -347,15 +384,22 @@ export type Database = {
           id: string
           is_pinned: boolean
           is_published: boolean
+          priority: string
           published_at: string | null
+          requires_ack: boolean
           target_role: Database["public"]["Enums"]["app_role"] | null
           title: string
           updated_at: string
         }
         Insert: {
+          archived_at?: string | null
+          attachment_name?: string | null
+          attachment_url?: string | null
           audience?: Database["public"]["Enums"]["announcement_audience"]
           author_id: string
           body: string
+          campaign_id?: string | null
+          category?: string
           created_at?: string
           deleted_at?: string | null
           expires_at?: string | null
@@ -364,15 +408,22 @@ export type Database = {
           id?: string
           is_pinned?: boolean
           is_published?: boolean
+          priority?: string
           published_at?: string | null
+          requires_ack?: boolean
           target_role?: Database["public"]["Enums"]["app_role"] | null
           title: string
           updated_at?: string
         }
         Update: {
+          archived_at?: string | null
+          attachment_name?: string | null
+          attachment_url?: string | null
           audience?: Database["public"]["Enums"]["announcement_audience"]
           author_id?: string
           body?: string
+          campaign_id?: string | null
+          category?: string
           created_at?: string
           deleted_at?: string | null
           expires_at?: string | null
@@ -381,7 +432,9 @@ export type Database = {
           id?: string
           is_pinned?: boolean
           is_published?: boolean
+          priority?: string
           published_at?: string | null
+          requires_ack?: boolean
           target_role?: Database["public"]["Enums"]["app_role"] | null
           title?: string
           updated_at?: string
@@ -1467,8 +1520,10 @@ export type Database = {
           has_smart_board: boolean
           id: string
           is_active: boolean
+          is_laboratory: boolean
           notes: string | null
           number: string
+          specialized_subject_id: string | null
           type: Database["public"]["Enums"]["classroom_type"]
           updated_at: string
         }
@@ -1484,8 +1539,10 @@ export type Database = {
           has_smart_board?: boolean
           id?: string
           is_active?: boolean
+          is_laboratory?: boolean
           notes?: string | null
           number: string
+          specialized_subject_id?: string | null
           type?: Database["public"]["Enums"]["classroom_type"]
           updated_at?: string
         }
@@ -1501,8 +1558,10 @@ export type Database = {
           has_smart_board?: boolean
           id?: string
           is_active?: boolean
+          is_laboratory?: boolean
           notes?: string | null
           number?: string
+          specialized_subject_id?: string | null
           type?: Database["public"]["Enums"]["classroom_type"]
           updated_at?: string
         }
@@ -1512,6 +1571,13 @@ export type Database = {
             columns: ["faculty_id"]
             isOneToOne: false
             referencedRelation: "faculties"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "classrooms_specialized_subject_id_fkey"
+            columns: ["specialized_subject_id"]
+            isOneToOne: false
+            referencedRelation: "subjects"
             referencedColumns: ["id"]
           },
         ]
@@ -5349,6 +5415,36 @@ export type Database = {
         }
         Relationships: []
       }
+      teacher_availability: {
+        Row: {
+          created_at: string
+          end_time: string
+          id: string
+          start_time: string
+          teacher_id: string
+          updated_at: string
+          weekday: Database["public"]["Enums"]["weekday"]
+        }
+        Insert: {
+          created_at?: string
+          end_time: string
+          id?: string
+          start_time: string
+          teacher_id: string
+          updated_at?: string
+          weekday: Database["public"]["Enums"]["weekday"]
+        }
+        Update: {
+          created_at?: string
+          end_time?: string
+          id?: string
+          start_time?: string
+          teacher_id?: string
+          updated_at?: string
+          weekday?: Database["public"]["Enums"]["weekday"]
+        }
+        Relationships: []
+      }
       teacher_awards: {
         Row: {
           created_at: string
@@ -5861,6 +5957,130 @@ export type Database = {
             columns: ["teacher_id"]
             isOneToOne: false
             referencedRelation: "teacher_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      test_attempts: {
+        Row: {
+          created_at: string
+          id: string
+          is_passed: boolean | null
+          score: number | null
+          started_at: string
+          student_id: string
+          submitted_at: string | null
+          test_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_passed?: boolean | null
+          score?: number | null
+          started_at?: string
+          student_id: string
+          submitted_at?: string | null
+          test_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_passed?: boolean | null
+          score?: number | null
+          started_at?: string
+          student_id?: string
+          submitted_at?: string | null
+          test_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "test_attempts_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "test_attempts_test_id_fkey"
+            columns: ["test_id"]
+            isOneToOne: false
+            referencedRelation: "tests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      test_options: {
+        Row: {
+          created_at: string
+          id: string
+          is_correct: boolean
+          question_id: string
+          sort_order: number
+          text: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_correct?: boolean
+          question_id: string
+          sort_order?: number
+          text: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_correct?: boolean
+          question_id?: string
+          sort_order?: number
+          text?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "test_options_question_id_fkey"
+            columns: ["question_id"]
+            isOneToOne: false
+            referencedRelation: "test_questions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      test_questions: {
+        Row: {
+          created_at: string
+          id: string
+          image_url: string | null
+          points: number
+          sort_order: number
+          test_id: string
+          text: string
+          type: Database["public"]["Enums"]["question_type"]
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          image_url?: string | null
+          points?: number
+          sort_order?: number
+          test_id: string
+          text: string
+          type?: Database["public"]["Enums"]["question_type"]
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          image_url?: string | null
+          points?: number
+          sort_order?: number
+          test_id?: string
+          text?: string
+          type?: Database["public"]["Enums"]["question_type"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "test_questions_test_id_fkey"
+            columns: ["test_id"]
+            isOneToOne: false
+            referencedRelation: "tests"
             referencedColumns: ["id"]
           },
         ]
@@ -6415,6 +6635,7 @@ export type Database = {
           similarity: number
         }[]
       }
+      publish_scheduled_announcements: { Args: never; Returns: undefined }
       recompute_final_result: {
         Args: { _semester_id: string; _student_id: string; _subject_id: string }
         Returns: undefined
@@ -6545,6 +6766,7 @@ export type Database = {
         | "transfer"
         | "graduate"
         | "other"
+      question_type: "multiple_choice" | "true_false" | "text" | "drag_drop"
       quiz_attempt_status: "in_progress" | "submitted" | "graded" | "expired"
       quiz_difficulty: "easy" | "medium" | "hard" | "mixed"
       quiz_language: "tg" | "ru" | "en"
@@ -6811,6 +7033,7 @@ export const Constants = {
         "graduate",
         "other",
       ],
+      question_type: ["multiple_choice", "true_false", "text", "drag_drop"],
       quiz_attempt_status: ["in_progress", "submitted", "graded", "expired"],
       quiz_difficulty: ["easy", "medium", "hard", "mixed"],
       quiz_language: ["tg", "ru", "en"],
