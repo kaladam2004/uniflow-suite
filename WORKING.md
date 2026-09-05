@@ -32,6 +32,19 @@
 
 ## 📝 Сабти тағйирот
 
+### 2026-09-05 (қисми 66 — AI Schedule: shell (sidebar+topbar) пурра ба SmartShell-и воқеии Smart UMS иваз шуд)
+Супориш: `/vice-dean/ai-schedule` бояд "component ба component, pixel ба pixel" бо Design System-и Smart UMS мутобиқ бошад, бе duplicate ва бе inline/arbitrary агар token/component мавҷуд бошад; свадбер бояд кушода-баста шавад мисли Smart UMS; тугмаи бозгашт танҳо "Бозгашт".
+
+**Аудит**: `AIScheduleLayout.tsx` (Phase 1) як sidebar/topbar-и бо дасти сохташуда буд — на collapse/expand, на Cmd+K palette (тугмаи ҷустуҷӯ ҳеҷ коре намекард), бар пояи 268px-и собит (на 252px/68px-и воқеии қобили тағйир). Дар муқобил, саҳифаҳои дохилӣ (карт, тугма, select, dialog, empty-state) аллакай `hsl(var(--card))`/`text-[Npx]`-и стандартии Smart UMS-ро истифода мебурданд — санҷиши мустақим (`grep`-и зичии `style={{`/`text-[` дар `DeanGroupsPage.tsx` муқоиса бо AI Schedule pages) тасдиқ кард, ки ин ҳамон pattern аст, на вайронкунӣ (ҳамчунин тасдиқ шуд, ки `SmartEmptyState` дар ҳеҷ саҳифаи воқеии дигар истифода намешавад — 0 маротиба дар тамоми `src/pages/`).
+
+**Ҳал**: `AIScheduleLayout.tsx` пурра бознавишта шуд — акнун бевосита `SmartShell`-и воқеӣ (ҳамон компонент, ки 14 нақши дигар истифода мебарад) истифода мебарад, бо `AI_SCHEDULE_NAV`-и мавҷуда ба шакли `SmartSidebarItem[]` табдилёфта. Тугмаи "Бозгашт" ҳамчун як nav item-и оддии бегурӯҳ (бе иловагӣ ба худи `SmartSidebar`) дар аввал ҷойгир шуд — матн танҳо "Бозгашт"/"Назад".
+
+Натиҷа (санҷидашуда бо Playwright воқеӣ): collapse/expand (Cmd+B) — 252px↔68px мисли ҳар нақши дигар; Cmd+K palette воқеан кор мекунад бо "Бозгашт" дар гурӯҳи "Навигатсия"; dark mode (тугмаи воқеӣ, на танҳо prefers-color-scheme) дуруст ба тамоми shell ва саҳифаҳо татбиқ мешавад; mobile drawer (390px) пурра мисли Smart UMS; tablet (820px) бе крах. Ҳама 20+ саҳифа (аз ҷумла Генератори AI-и мураккаб) бе тағйир кор мекунанд, чунки routing ва Outlet бетағйир монданд.
+
+Ёддошт: дар рафти кор дар working tree тағйироти бегона (аз сессия/абзори дигар) ёфт шуд — `supabase/functions/ai-schedule-generate/index.ts`-и тағйирёфта (CP-SAT integration-и нотамом), `scripts/benchmark.ts`, `scripts/schedule-solver/` (Python stub), `supabase/seed/99_scheduler_e2e_data.sql`, `deno.lock` — ҳама uncommitted. Ин файлҳо аз ин кор берун монданд ва ба commit илова нашуданд (то кори касе гум нашавад).
+
+`tsc`/`build`/`vitest` (34/34) — тоза.
+
 ### 2026-09-05 (қисми 65 — AI Schedule: ҳамаи 8 саҳифаи боқимондаи "coming soon" ба воқеӣ табдил дода шуданд)
 Замина: корбар пурсид, ки чаро "Намоиши ҳафта" кор намекунад — санҷиш нишон дод, ки ин саҳифа (ва 7-и дигар: рӯз/гурӯҳ/омӯзгор/аудитория, Талаботи ислоҳот, Сарбории омӯзгорон, Қоидаҳо) ҳеҷ гоҳ дар доираи 8 milestone-и Phase 2 набуданд — placeholder-и Phase 1 монданд (`git fetch` тасдиқ кард, ки аз Lovable ҳеҷ commit-и наве нест).
 
