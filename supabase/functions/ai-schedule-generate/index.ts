@@ -175,10 +175,21 @@ Deno.serve(async (req) => {
     const subjectIds = [...new Set(loadsRaw.map((l: { subject_id: string }) => l.subject_id).filter(Boolean))];
     const teacherIds = [...new Set(loadsRaw.map((l: { teacher_id: string }) => l.teacher_id).filter(Boolean))];
 
-    const [{ data: subjects }, { data: profilesRaw }] = await Promise.all([
+    const [{ data: subjects }, { data: profilesRaw }, { data: availabilityRaw }] = await Promise.all([
       supabase.from("subjects").select("id, code, name_tg").in("id", subjectIds),
       supabase.from("profiles").select("user_id, first_name, last_name, middle_name").in("user_id", teacherIds),
+      teacherIds.length
+        ? supabase.from("teacher_availability").select("teacher_id, weekday, start_time, end_time").in("teacher_id", teacherIds)
+        : Promise.resolve({ data: [] as Array<{ teacher_id: string; weekday: string; start_time: string; end_time: string }> }),
     ]);
+
+    // key = `${teacher_id}:${weekday}` — a teacher with no rows for a weekday is
+    // unconstrained that day (see fitsAvailability in _scheduler.ts).
+    const availability: Record<string, { start_time: string; end_time: string }[]> = {};
+    for (const a of (availabilityRaw ?? []) as Array<{ teacher_id: string; weekday: string; start_time: string; end_time: string }>) {
+      const key = `${a.teacher_id}:${a.weekday}`;
+      (availability[key] ??= []).push({ start_time: a.start_time, end_time: a.end_time });
+    }
 
     // Service-role fallback for teacher profiles blocked by RLS
     let profiles = profilesRaw ?? [];
@@ -255,6 +266,7 @@ Deno.serve(async (req) => {
       groupExisting,
       mode,
       rules,
+      availability,
     });
 
     // ── Optional AI summary (fail-silent, only when conflicts exist) ──

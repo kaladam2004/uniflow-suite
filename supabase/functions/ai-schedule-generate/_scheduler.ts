@@ -3,6 +3,7 @@
 // Pass 2: Relaxed (soft constraints relaxed for previously failed units)
 import type {
   AssignmentUnit,
+  AvailabilityWindow,
   Classroom,
   ConflictDetail,
   ConflictReason,
@@ -16,6 +17,17 @@ import type {
   TeacherLoad,
   Weekday,
 } from "./_types.ts";
+
+// A teacher with no declared windows for a weekday is unconstrained that day —
+// declaring availability is opt-in, not everyone has filled it in yet.
+function fitsAvailability(
+  teacherId: string, weekday: Weekday, slot: Slot,
+  availability: Record<string, AvailabilityWindow[]>,
+): boolean {
+  const windows = availability[`${teacherId}:${weekday}`];
+  if (!windows || windows.length === 0) return true;
+  return windows.some((w) => slot.start_time >= w.start_time && slot.end_time <= w.end_time);
+}
 import {
   buildConflictMessage,
   computePriority,
@@ -92,6 +104,7 @@ function findCandidates(
   totalUnits: number,
   strict: boolean,
   rules: SchedulingRules,
+  availability: Record<string, AvailabilityWindow[]>,
 ): Candidate[] {
   const result: Candidate[] = [];
 
@@ -103,6 +116,8 @@ function findCandidates(
     }
 
     for (const slot of slots) {
+      // C0: Teacher availability (hard constraint — see fitsAvailability)
+      if (!fitsAvailability(unit.teacher_id, weekday, slot, availability)) continue;
       // C1: Group conflict
       if (groupBusy.has(`${weekday}:${slot.id}`)) continue;
       // C2: Teacher conflict
@@ -141,6 +156,7 @@ function detectConflictReason(
   roomBusy: Set<string>,
   teacherOnDay: Map<Weekday, Map<string, number>>,
   totalUnits: number,
+  availability: Record<string, AvailabilityWindow[]>,
 ): ConflictReason {
   const capacity = weekdays.length * slots.length;
 
@@ -158,20 +174,25 @@ function detectConflictReason(
     return { type: "group_fully_booked" };
   }
 
-  // Check if teacher has any free slot
+  // Check if teacher has any free slot that also fits their declared availability
   let teacherFreeSlots = 0;
+  let teacherFreeSlotsIgnoringAvailability = 0;
   for (const w of weekdays) {
     for (const s of slots) {
       if (
         !teacherBusy.has(`${unit.teacher_id}:${w}:${s.id}`) &&
         !groupBusy.has(`${w}:${s.id}`)
       ) {
-        teacherFreeSlots++;
+        teacherFreeSlotsIgnoringAvailability++;
+        if (fitsAvailability(unit.teacher_id, w, s, availability)) teacherFreeSlots++;
       }
     }
   }
-  if (teacherFreeSlots === 0) {
+  if (teacherFreeSlotsIgnoringAvailability === 0) {
     return { type: "teacher_fully_booked", tried: weekdays.length * slots.length };
+  }
+  if (teacherFreeSlots === 0) {
+    return { type: "availability_exhausted" };
   }
 
   // Available slots but rooms all taken
@@ -223,7 +244,7 @@ function makePlacedLesson(unit: AssignmentUnit, c: Candidate): PlacedLesson {
 // Main entry point
 // ────────────────────────────────────────────────────────────────
 export function runSmartScheduler(input: SchedulerInput): SchedulerOutput {
-  const { loads, slots, classrooms, weekdays, existing, groupExisting, mode, rules } = input;
+  const { loads, slots, classrooms, weekdays, existing, groupExisting, mode, rules, availability } = input;
 
   // ── Busy-slot indices ──
   const teacherBusy  = new Set<string>(); // "teacher_id:weekday:slot_id"
@@ -264,7 +285,7 @@ export function runSmartScheduler(input: SchedulerInput): SchedulerOutput {
       unit, weekdays, slots, classrooms,
       groupBusy, teacherBusy, roomBusy,
       teacherOnDay, dayCount, subjectOnDay,
-      totalUnits, true, rules,
+      totalUnits, true, rules, availability,
     );
 
     if (candidates.length === 0) {
@@ -284,14 +305,14 @@ export function runSmartScheduler(input: SchedulerInput): SchedulerOutput {
       unit, weekdays, slots, classrooms,
       groupBusy, teacherBusy, roomBusy,
       teacherOnDay, dayCount, subjectOnDay,
-      totalUnits, false, rules,
+      totalUnits, false, rules, availability,
     );
 
     if (candidates.length === 0) {
       const reason = detectConflictReason(
         unit, classrooms, weekdays, slots,
         groupBusy, teacherBusy, roomBusy,
-        teacherOnDay, totalUnits,
+        teacherOnDay, totalUnits, availability,
       );
       dropped.push({
         unit_id:      unit.unit_id,

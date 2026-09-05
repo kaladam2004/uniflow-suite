@@ -27,6 +27,8 @@ import { toast }          from "sonner";
 import { InnovativeScheduleView } from "@/components/schedule/InnovativeScheduleView";
 import { RingGauge } from "@/components/profile360/primitives";
 import { AIScheduleReadinessPanel } from "./ai-schedule/AIScheduleReadinessPanel";
+import { AIScheduleFacultyGenerationPanel } from "./ai-schedule/AIScheduleFacultyGenerationPanel";
+import { useAuth } from "@/contexts/AuthContext";
 import i18n from "@/i18n";
 
 // ── Types ──────────────────────────────────────────────────────────
@@ -81,6 +83,9 @@ const LOADING_STEPS = [
 
 // ── Component ────────────────────────────────────────────────────────
 export default function ViceDeanAISchedulePage() {
+  const { roles } = useAuth();
+  const ownFacultyId = roles.find((r) => r.role === "vice_dean" || r.role === "dean")?.faculty_id ?? null;
+  const [scope,         setScope]         = useState<"group" | "faculty">("group");
   const [groupId,       setGroupId]       = useState("");
   const [slotGroup,     setSlotGroup]     = useState<SlotGroup>("morning");
   const [mode,          setMode]          = useState<Mode>("overwrite");
@@ -298,6 +303,33 @@ export default function ViceDeanAISchedulePage() {
   return (
     <div className="mx-auto max-w-[1400px] space-y-6 pb-10">
 
+      {/* ── Scope toggle: single group (existing, real) vs whole faculty (Milestone 3) ── */}
+      <div className="flex items-center gap-1.5 rounded-xl p-1" style={{ background: "hsl(var(--muted)/0.6)", width: "fit-content" }}>
+        {(["group", "faculty"] as const).map((s) => (
+          <button
+            key={s}
+            type="button"
+            onClick={() => setScope(s)}
+            className="h-8 px-3.5 rounded-lg text-[12px] font-semibold transition-colors"
+            style={scope === s
+              ? { background: "hsl(var(--card))", color: "hsl(var(--foreground))", boxShadow: "0 1px 2px rgba(0,0,0,0.08)" }
+              : { color: "hsl(var(--muted-foreground))" }}
+          >
+            {s === "group" ? "Як гурӯҳ" : "Тамоми факултет"}
+          </button>
+        ))}
+      </div>
+
+      {scope === "faculty" ? (
+        ownFacultyId ? (
+          <AIScheduleFacultyGenerationPanel facultyId={ownFacultyId} semesterId={semester?.id ?? ""} isRu={i18n.language === "ru"} />
+        ) : (
+          <div className="rounded-2xl p-8 text-center" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+            <p className="text-[13px]" style={{ color: "hsl(var(--muted-foreground))" }}>Факултет муайян нашудааст</p>
+          </div>
+        )
+      ) : (
+      <>
       {/* ── AI Header: branding + all config controls unified ── */}
       <div className="relative overflow-hidden rounded-3xl p-5 text-white"
         style={{ background: "linear-gradient(135deg, #0f172a 0%, #1e1b4b 40%, #1e0a3c 70%, #0f172a 100%)" }}>
@@ -609,6 +641,8 @@ export default function ViceDeanAISchedulePage() {
             </div>
           )}
       </section>
+      </>
+      )}
     </div>
   );
 }

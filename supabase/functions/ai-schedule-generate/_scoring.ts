@@ -117,5 +117,7 @@ export function buildConflictMessage(
       return `${subj}: гурӯҳ пур — ҳама слотҳо ишғол`;
     case "all_rooms_taken":
       return `${subj} (${kindTg}): барои ин слот ҳама синфхонаҳои мутобиқ банд`;
+    case "availability_exhausted":
+      return `${subj} (${kindTg}): дастрасии эъломшудаи омӯзгор ${teacher} бо вақтҳои холии гурӯҳ мувофиқат намекунад`;
   }
 }

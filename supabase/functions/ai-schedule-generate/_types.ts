@@ -82,7 +82,8 @@ export type ConflictReason =
   | { type: "teacher_fully_booked"; tried: number }
   | { type: "no_slots_remaining"; capacity: number; needed: number }
   | { type: "group_fully_booked" }
-  | { type: "all_rooms_taken" };
+  | { type: "all_rooms_taken" }
+  | { type: "availability_exhausted" };
 
 export interface ConflictDetail {
   unit_id: string;
@@ -105,6 +106,8 @@ export interface SchedulingRules {
   gap_penalty_weight: number;
 }
 
+export interface AvailabilityWindow { start_time: string; end_time: string }
+
 export interface SchedulerInput {
   loads: TeacherLoad[];
   slots: Slot[];
@@ -114,6 +117,9 @@ export interface SchedulerInput {
   groupExisting: ExistingLesson[];   // This group's existing lessons (incremental)
   mode: "overwrite" | "incremental";
   rules: SchedulingRules;
+  /** key = `${teacher_id}:${weekday}` — a teacher with no entry for a weekday is
+   *  treated as unconstrained that day (declaring availability is opt-in). */
+  availability: Record<string, AvailabilityWindow[]>;
 }
 
 export interface SchedulerOutput {
