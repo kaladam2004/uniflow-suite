@@ -4462,6 +4462,8 @@ export type Database = {
       }
       schedule_versions: {
         Row: {
+          approved_at: string | null
+          approved_by: string | null
           config_id: string | null
           created_at: string
           generated_by: string | null
@@ -4469,15 +4471,23 @@ export type Database = {
           id: string
           is_active: boolean
           notes: string | null
+          rejected_at: string | null
+          rejected_by: string | null
+          rejection_reason: string | null
           save_mode: string
           selected_weekdays: Database["public"]["Enums"]["weekday"][]
           semester_id: string
           shift: Database["public"]["Enums"]["study_shift"] | null
           snapshot: Json
+          status: Database["public"]["Enums"]["schedule_version_status"]
+          submitted_at: string | null
+          submitted_by: string | null
           updated_at: string
           version_no: number
         }
         Insert: {
+          approved_at?: string | null
+          approved_by?: string | null
           config_id?: string | null
           created_at?: string
           generated_by?: string | null
@@ -4485,15 +4495,23 @@ export type Database = {
           id?: string
           is_active?: boolean
           notes?: string | null
+          rejected_at?: string | null
+          rejected_by?: string | null
+          rejection_reason?: string | null
           save_mode?: string
           selected_weekdays?: Database["public"]["Enums"]["weekday"][]
           semester_id: string
           shift?: Database["public"]["Enums"]["study_shift"] | null
           snapshot?: Json
+          status?: Database["public"]["Enums"]["schedule_version_status"]
+          submitted_at?: string | null
+          submitted_by?: string | null
           updated_at?: string
           version_no: number
         }
         Update: {
+          approved_at?: string | null
+          approved_by?: string | null
           config_id?: string | null
           created_at?: string
           generated_by?: string | null
@@ -4501,11 +4519,17 @@ export type Database = {
           id?: string
           is_active?: boolean
           notes?: string | null
+          rejected_at?: string | null
+          rejected_by?: string | null
+          rejection_reason?: string | null
           save_mode?: string
           selected_weekdays?: Database["public"]["Enums"]["weekday"][]
           semester_id?: string
           shift?: Database["public"]["Enums"]["study_shift"] | null
           snapshot?: Json
+          status?: Database["public"]["Enums"]["schedule_version_status"]
+          submitted_at?: string | null
+          submitted_by?: string | null
           updated_at?: string
           version_no?: number
         }
@@ -4538,12 +4562,15 @@ export type Database = {
           created_at: string
           created_by: string | null
           day_balance_weight: number
+          exact_room_match_bonus: number
           faculty_id: string | null
           gap_penalty_weight: number
           id: string
           max_group_daily: number
           max_teacher_daily: number
           morning_preference_weight: number
+          optimizer_cooling_rate: number
+          optimizer_initial_temp_factor: number
           optimizer_max_iterations: number
           optimizer_time_budget_ms: number
           shift1_slot_ids: string[]
@@ -4557,12 +4584,15 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           day_balance_weight?: number
+          exact_room_match_bonus?: number
           faculty_id?: string | null
           gap_penalty_weight?: number
           id?: string
           max_group_daily?: number
           max_teacher_daily?: number
           morning_preference_weight?: number
+          optimizer_cooling_rate?: number
+          optimizer_initial_temp_factor?: number
           optimizer_max_iterations?: number
           optimizer_time_budget_ms?: number
           shift1_slot_ids?: string[]
@@ -4576,12 +4606,15 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           day_balance_weight?: number
+          exact_room_match_bonus?: number
           faculty_id?: string | null
           gap_penalty_weight?: number
           id?: string
           max_group_daily?: number
           max_teacher_daily?: number
           morning_preference_weight?: number
+          optimizer_cooling_rate?: number
+          optimizer_initial_temp_factor?: number
           optimizer_max_iterations?: number
           optimizer_time_budget_ms?: number
           shift1_slot_ids?: string[]
@@ -6427,6 +6460,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      approve_schedule_version: {
+        Args: { p_version_id: string }
+        Returns: Json
+      }
       calculate_student_risk: {
         Args: { p_semester_id: string; p_student_id: string }
         Returns: Database["public"]["Enums"]["risk_level"]
@@ -6443,6 +6480,18 @@ export type Database = {
           p_user_id: string
         }
         Returns: string
+      }
+      create_schedule_version_draft: {
+        Args: {
+          p_config_id?: string
+          p_group_id: string
+          p_lessons: Json
+          p_notes?: string
+          p_selected_weekdays?: Database["public"]["Enums"]["weekday"][]
+          p_semester_id: string
+          p_shift?: Database["public"]["Enums"]["study_shift"]
+        }
+        Returns: Json
       }
       curator_group_ids: { Args: { _user_id: string }; Returns: string[] }
       current_user_can_manage_curator_group: {
@@ -6635,10 +6684,18 @@ export type Database = {
           similarity: number
         }[]
       }
+      publish_schedule_version: {
+        Args: { p_version_id: string }
+        Returns: Json
+      }
       publish_scheduled_announcements: { Args: never; Returns: undefined }
       recompute_final_result: {
         Args: { _semester_id: string; _student_id: string; _subject_id: string }
         Returns: undefined
+      }
+      reject_schedule_version: {
+        Args: { p_reason: string; p_version_id: string }
+        Returns: Json
       }
       save_schedule_transaction: {
         Args: {
@@ -6667,13 +6724,9 @@ export type Database = {
           section_title: string
         }[]
       }
-      set_schedule_version_active: {
-        Args: {
-          p_group_id: string
-          p_semester_id: string
-          p_version_id: string
-        }
-        Returns: undefined
+      submit_schedule_version_for_approval: {
+        Args: { p_version_id: string }
+        Returns: Json
       }
       user_can_view_group_schedule: {
         Args: { p_group_id: string }
@@ -6781,6 +6834,12 @@ export type Database = {
       rating_kind: "R1" | "R2"
       rating_period_status: "draft" | "active" | "closed" | "archived"
       risk_level: "low" | "medium" | "high" | "critical"
+      schedule_version_status:
+        | "draft"
+        | "pending_approval"
+        | "approved"
+        | "published"
+        | "rejected"
       semester_type: "autumn" | "spring" | "summer"
       social_category: "none" | "half_orphan" | "orphan" | "disabled"
       student_status:
@@ -7049,6 +7108,13 @@ export const Constants = {
       rating_kind: ["R1", "R2"],
       rating_period_status: ["draft", "active", "closed", "archived"],
       risk_level: ["low", "medium", "high", "critical"],
+      schedule_version_status: [
+        "draft",
+        "pending_approval",
+        "approved",
+        "published",
+        "rejected",
+      ],
       semester_type: ["autumn", "spring", "summer"],
       social_category: ["none", "half_orphan", "orphan", "disabled"],
       student_status: [
