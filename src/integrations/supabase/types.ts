@@ -2516,6 +2516,8 @@ export type Database = {
           break_duration_minutes: number
           created_at: string
           created_by: string | null
+          curriculum_plan_id: string | null
+          curriculum_semester_number: number | null
           group_id: string
           id: string
           lesson_duration_minutes: number
@@ -2531,6 +2533,8 @@ export type Database = {
           break_duration_minutes?: number
           created_at?: string
           created_by?: string | null
+          curriculum_plan_id?: string | null
+          curriculum_semester_number?: number | null
           group_id: string
           id?: string
           lesson_duration_minutes?: number
@@ -2546,6 +2550,8 @@ export type Database = {
           break_duration_minutes?: number
           created_at?: string
           created_by?: string | null
+          curriculum_plan_id?: string | null
+          curriculum_semester_number?: number | null
           group_id?: string
           id?: string
           lesson_duration_minutes?: number
@@ -2570,6 +2576,81 @@ export type Database = {
             columns: ["semester_id"]
             isOneToOne: false
             referencedRelation: "semesters"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "group_schedule_configs_curriculum_plan_id_fkey"
+            columns: ["curriculum_plan_id"]
+            isOneToOne: false
+            referencedRelation: "curriculum_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      scheduling_rules: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          day_balance_weight: number
+          faculty_id: string | null
+          gap_penalty_weight: number
+          id: string
+          max_group_daily: number
+          max_teacher_daily: number
+          morning_preference_weight: number
+          optimizer_max_iterations: number
+          optimizer_time_budget_ms: number
+          shift1_slot_ids: string[]
+          shift2_slot_ids: string[]
+          subject_spread_penalty: number
+          teacher_overload_penalty: number
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          day_balance_weight?: number
+          faculty_id?: string | null
+          gap_penalty_weight?: number
+          id?: string
+          max_group_daily?: number
+          max_teacher_daily?: number
+          morning_preference_weight?: number
+          optimizer_max_iterations?: number
+          optimizer_time_budget_ms?: number
+          shift1_slot_ids?: string[]
+          shift2_slot_ids?: string[]
+          subject_spread_penalty?: number
+          teacher_overload_penalty?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          day_balance_weight?: number
+          faculty_id?: string | null
+          gap_penalty_weight?: number
+          id?: string
+          max_group_daily?: number
+          max_teacher_daily?: number
+          morning_preference_weight?: number
+          optimizer_max_iterations?: number
+          optimizer_time_budget_ms?: number
+          shift1_slot_ids?: string[]
+          shift2_slot_ids?: string[]
+          subject_spread_penalty?: number
+          teacher_overload_penalty?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "scheduling_rules_faculty_id_fkey"
+            columns: ["faculty_id"]
+            isOneToOne: false
+            referencedRelation: "faculties"
             referencedColumns: ["id"]
           },
         ]

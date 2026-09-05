@@ -5,9 +5,23 @@
 // Does NOT persist — Vice Dean reviews and saves manually.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { runSmartScheduler } from "./_scheduler.ts";
-import type { Classroom, ExistingLesson, Slot, TeacherLoad, Weekday } from "./_types.ts";
+import type { Classroom, ExistingLesson, SchedulingRules, Slot, TeacherLoad, Weekday } from "./_types.ts";
 import { logAiOperation } from "../_shared/aiLog.ts";
 import { getConfiguredModel } from "../_shared/aiConfig.ts";
+
+// Fallback used only if the DB has no scheduling_rules rows at all (should not
+// happen after the seed migration, but keeps this function from hard-failing).
+const HARDCODED_FALLBACK_RULES: SchedulingRules = {
+  max_teacher_daily: 3,
+  max_group_daily: 4,
+  shift1_slot_ids: [],
+  shift2_slot_ids: [],
+  day_balance_weight: 20,
+  subject_spread_penalty: 40,
+  teacher_overload_penalty: 12,
+  morning_preference_weight: 5,
+  gap_penalty_weight: 10,
+};
 
 const CORS = {
   "Access-Control-Allow-Origin":  "*",
@@ -67,22 +81,38 @@ Deno.serve(async (req) => {
       return json({ error: "Forbidden" }, 403);
     }
 
+    // ── Group's faculty (needed to scope classrooms and per-faculty rules) ──
+    const { data: groupRow, error: groupErr } = await supabase
+      .from("groups")
+      .select("id, faculty_id")
+      .eq("id", group_id)
+      .maybeSingle();
+    if (groupErr || !groupRow) {
+      return json({ error: "Гурӯҳ ёфт нашуд", detail: groupErr?.message }, 404);
+    }
+    const facultyId = groupRow.faculty_id as string;
+
     // ── Fetch all data in parallel ──
     const [
       { data: allSlots,     error: slotsErr },
       { data: classroomsRaw, error: roomsErr },
       { data: loadsRaw,     error: loadsErr },
       { data: existingRaw,  error: existingErr },
+      { data: rulesRows,    error: rulesErr },
     ] = await Promise.all([
       supabase
         .from("time_slots")
         .select("id, slot_number, start_time, end_time")
         .order("slot_number"),
+      // Faculty-scoped: this group's own faculty's rooms, plus shared
+      // (faculty_id IS NULL) rooms. Previously fetched with no faculty filter
+      // at all, which could place a group's lessons in another faculty's room.
       supabase
         .from("classrooms")
-        .select("id, building, number, type, capacity")
+        .select("id, building, number, type, capacity, faculty_id")
         .eq("is_active", true)
-        .is("deleted_at", null),
+        .is("deleted_at", null)
+        .or(`faculty_id.eq.${facultyId},faculty_id.is.null`),
       supabase
         .from("teacher_loads")
         .select("id, teacher_id, subject_id, lecture_hours, seminar_hours, lab_hours, hours_per_week, status")
@@ -93,10 +123,16 @@ Deno.serve(async (req) => {
         .from("schedule_lessons")
         .select("teacher_id, classroom_id, weekday, time_slot_id, group_id")
         .eq("semester_id", semester_id),
+      // Per-faculty scheduling_rules row if one exists, else the global default (faculty_id IS NULL).
+      supabase
+        .from("scheduling_rules")
+        .select("max_teacher_daily, max_group_daily, shift1_slot_ids, shift2_slot_ids, day_balance_weight, subject_spread_penalty, teacher_overload_penalty, morning_preference_weight, gap_penalty_weight")
+        .or(`faculty_id.eq.${facultyId},faculty_id.is.null`)
+        .order("faculty_id", { ascending: false, nullsFirst: false }), // faculty-specific row (non-null) first, global (null) last
     ]);
 
-    if (slotsErr || roomsErr || loadsErr || existingErr) {
-      const msg = (slotsErr ?? roomsErr ?? loadsErr ?? existingErr)!.message;
+    if (slotsErr || roomsErr || loadsErr || existingErr || rulesErr) {
+      const msg = (slotsErr ?? roomsErr ?? loadsErr ?? existingErr ?? rulesErr)!.message;
       return json({ error: "Маълумоти зарурӣ хонда нашуд", detail: msg }, 500);
     }
 
@@ -107,12 +143,24 @@ Deno.serve(async (req) => {
       );
     }
 
-    // ── Dynamic slot filtering (removes shift hardcode) ──
-    // Priority: explicit slot_ids → shift by start_time → all slots
+    const rules: SchedulingRules = (rulesRows && rulesRows[0]) ?? HARDCODED_FALLBACK_RULES;
+    const warnings: string[] = [];
+    if (!rulesRows || rulesRows.length === 0) {
+      warnings.push("scheduling_rules холӣ буд — қоидаҳои пешфарзи муваққатӣ истифода шуданд");
+    }
+
+    // ── Dynamic slot filtering (no hardcoded shift-cutoff time) ──
+    // Priority: explicit slot_ids → configured shift1/shift2_slot_ids → time-based fallback (flagged as a warning)
     let selectedSlots: Slot[] = (allSlots ?? []) as Slot[];
+    const configuredShiftIds = shift === "shift1" ? rules.shift1_slot_ids : rules.shift2_slot_ids;
     if (Array.isArray(slot_ids) && slot_ids.length > 0) {
       selectedSlots = selectedSlots.filter((s) => slot_ids.includes(s.id));
+    } else if (Array.isArray(configuredShiftIds) && configuredShiftIds.length > 0) {
+      selectedSlots = selectedSlots.filter((s) => configuredShiftIds.includes(s.id));
     } else if (shift) {
+      warnings.push(
+        `Слот-ҳои ${shift === "shift1" ? "сменаи 1" : "сменаи 2"} ҳанӯз конфигур нашудаанд (Танзимот) — тақсимоти муваққатӣ аз рӯи вақт истифода шуд`,
+      );
       selectedSlots = selectedSlots.filter((s) =>
         shift === "shift1"
           ? s.start_time < "13:00:00"
@@ -206,6 +254,7 @@ Deno.serve(async (req) => {
       existing,
       groupExisting,
       mode,
+      rules,
     });
 
     // ── Optional AI summary (fail-silent, only when conflicts exist) ──
@@ -256,7 +305,7 @@ Deno.serve(async (req) => {
       }
     }
 
-    return json({ ...result, ai_summary });
+    return json({ ...result, ai_summary, warnings });
   } catch (e) {
     return json(
       { error: e instanceof Error ? e.message : "Unknown error" },

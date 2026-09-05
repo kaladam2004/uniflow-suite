@@ -5,13 +5,10 @@ import type {
   ClassroomType,
   ConflictReason,
   LessonKind,
+  SchedulingRules,
   Slot,
   Weekday,
 } from "./_types.ts";
-
-// ── Constants ────────────────────────────────────────────────────
-export const MAX_TEACHER_DAILY = 3; // max lessons per teacher per day (soft in pass-2)
-export const MAX_GROUP_DAILY   = 4; // max lessons per group per day
 
 // ── Room type matching ───────────────────────────────────────────
 // lecture  → only lecture halls
@@ -57,23 +54,24 @@ export interface ScoreContext {
   teacherOnDay: Map<Weekday, Map<string, number>>;
   totalWeekdays: number;
   totalUnits: number;
+  rules: SchedulingRules;
 }
 
 export function scoreCandidate(ctx: ScoreContext): number {
   let s = 100;
 
-  // S1: Day load balance — prefer less loaded days (+20 per unit under max)
+  // S1: Day load balance — prefer less loaded days
   const maxPerDay = Math.ceil(ctx.totalUnits / ctx.totalWeekdays);
   const curLoad = ctx.dayCount.get(ctx.weekday) ?? 0;
-  s += (maxPerDay - curLoad) * 20;
+  s += (maxPerDay - curLoad) * ctx.rules.day_balance_weight;
 
-  // S2: Subject spread — strongly penalise same subject twice on same day
+  // S2: Subject spread — penalise same subject twice on same day
   if (ctx.subjectOnDay.get(ctx.weekday)?.has(ctx.unit.subject_id)) {
-    s -= 40;
+    s -= ctx.rules.subject_spread_penalty;
   }
 
   // S3: Slot preference — earlier slots slightly preferred (morning is better)
-  s += Math.max(0, (5 - ctx.slot.slot_number) * 5);
+  s += Math.max(0, (5 - ctx.slot.slot_number)) * ctx.rules.morning_preference_weight;
 
   // S4: Exact room type match bonus (seminar in seminar > seminar in lecture hall)
   const exactMatch =
@@ -86,7 +84,7 @@ export function scoreCandidate(ctx: ScoreContext): number {
   // S5: Teacher overload penalty — penalise heavy teacher days
   const teacherDayLoad =
     ctx.teacherOnDay.get(ctx.weekday)?.get(ctx.unit.teacher_id) ?? 0;
-  s -= teacherDayLoad * 12;
+  s -= teacherDayLoad * ctx.rules.teacher_overload_penalty;
 
   return s;
 }

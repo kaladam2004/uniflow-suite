@@ -31,6 +31,27 @@
 
 ## 📝 Сабти тағйирот
 
+### 2026-09-05 (қисми 53 — AI Schedule Phase 2, Milestone 1: scheduling_rules + curriculum link + Readiness Check)
+Супориш: Phase 2-и пурраи `/vice-dean/ai-schedule`-ро ба production расонидан — бе рақами сохта, бе тахмин, бо OR-Tools-и воқеӣ (ки дар Deno edge function имконнопазир аст, ҳамин барои ин decision-и техникӣ сабт шуд: TypeScript-и худӣ ба ҷои OR-Tools). Пеш аз навиштани код, 3 агенти Explore/Plan-и мустақил тамоми DB/RLS/edge function-ҳои воқеиро аудит карданд — натиҷа: план дар `~/.claude/plans/glimmering-yawning-marshmallow.md`, 8 milestone.
+
+**Ёфтҳои муҳими аудит:**
+- `teacher_availability` (дастрасии ҳафтаинаи омӯзгор) аллакай воқеӣ буд, вале генератор ҳеҷ гоҳ онро истифода намебурд.
+- `schedule_versions`/`group_schedule_configs` 100% orphaned буданд (сохта шуда, вале ҳеҷ ҷо истифода нашуда).
+- **Bug-и воқеии хатарнок**: `lesson_instances`/`attendance` бо `ON DELETE CASCADE` ба `schedule_lessons` пайваст, яъне режими "Аз нав"-и `save_schedule_transaction` ҳозир, дар production, ҳангоми азнавсозии ҷадвал ҳамаи маълумоти ҳузурро (attendance) хомӯшона нест мекунад — сабт шуд барои ислоҳ дар Milestone 5.
+- `ai-schedule-generate` синфхонаҳоро бе филтри факултет мегирифт — гурӯҳи як факултет метавонист ба синфхонаи факултети дигар ҷойгир шавад.
+- `MAX_TEACHER_DAILY=3` ва shift cutoff `"13:00:00"` дар код hardcode буданд (`_scoring.ts`, `index.ts`).
+- `HodLoadsPage.tsx` ҳеҷ санҷиши curriculum/duplicate/teacher-limit надорад (сабт шуд, ислоҳ дар ин milestone нашуд — берун аз доираи vice-dean).
+- `groups` ҳеҷ гоҳ `study_form` надорад ва `semesters` ҳеҷ гоҳ `semester_number` — бинобар ин мутобиқати curriculum_plan ба гурӯҳ **аз рӯи конфигуратсияи возеҳ**, на тахмин, сохта шуд.
+
+**Milestone 1 (ин қисм) — фақат read-only + конфигуратсия, бе тағйири schedule_lessons:**
+- Migration нав `20260905090000_scheduling_rules_and_curriculum_link.sql`: ҷадвали `scheduling_rules` (як сатри глобалӣ + имконияти якто барои ҳар факултет — max_teacher_daily, max_group_daily, shift1/2_slot_ids, вазнҳои soft-constraint, optimizer budget), RLS (хондан — ҳамаи роли назоратӣ; навиштан — super_admin ё dean/vice_dean-и худи факултет). `group_schedule_configs`-ро бо `curriculum_plan_id`/`curriculum_semester_number` (ҳарду возеҳан танзимшаванда, на автоматӣ) васеъ кард.
+- `ai-schedule-generate`: bug-и синфхонаи байнифакултетӣ ислоҳ шуд (филтри `faculty_id`); `MAX_TEACHER_DAILY`/вазнҳо/shift cutoff аз `scheduling_rules` хонда мешаванд (бо fallback ва огоҳии возеҳ дар `warnings`, на хомӯшона тахмин).
+- Edge function нав `schedule-readiness`: пӯшиши воқеии curriculum (teacher_loads vs curriculum_subjects, тавассути curriculum_plan_id-и конфигуршуда) + сарбории воқеии омӯзгорон (ҳамаи teacher_loads-и семестр vs teacher_profiles.weekly_hours_limit) + огоҳии "дастрасӣ танзим нашудааст" (teacher_availability холӣ).
+- Frontend: `AIScheduleSettingsPage.tsx` (пеш placeholder) акнун таҳрири воқеии `scheduling_rules` (бо error state, на spinner-и абадӣ агар جدول ҳанӯз набошад); `AIScheduleReadinessPanel.tsx` (нав) дар саҳифаи Генератор — пайванди нақшаи таълимӣ ба гурӯҳ+семестр ва натиҷаи Санҷиши омодагӣ.
+- `deno check`/`deno lint` рӯи ҳамаи 3 edge function иҷро шуд (хатогии нав ёфт нашуд, 6 lint warning-и пешина бетағйир монданд — ҳама дар кодбазаи мавҷуда буданд).
+- `npx tsc --noEmit -p tsconfig.app.json`/`npm run build`: тоза (9 хатогии пешина тасдиқ шуд). Playwright: саҳифаҳо бе console error бор мешаванд; Settings-и воқеӣ хатои "table not found"-ро возеҳ нишон медиҳад (интизори migration).
+- **Milestone-ҳои боқимонда** (2–8: Conflict Center воқеӣ, multi-group baseline, optimizer, Draft→Approval→Publish, Simulation, Reports, Audit backfill) — тибқи план идома меёбанд.
+
 ### 2026-09-05 (қисми 50 — Vice Dean: AI Schedule Management Center, Phase 1 — standalone UI/UX + routing)
 Супориш: `/vice-dean/ai-schedule` дигар қисми дохилии панели Vice Dean набояд бошад — бояд ба муҳити мустақили **AI Schedule Management Center** табдил ёбад, бо reference image ҳамчун visual source of truth. Phase 1 танҳо design/UX/routing аст — бе business logic, AI logic ё database нав.
 

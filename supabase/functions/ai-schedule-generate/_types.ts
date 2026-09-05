@@ -93,6 +93,18 @@ export interface ConflictDetail {
   message_tg: string;
 }
 
+export interface SchedulingRules {
+  max_teacher_daily: number;
+  max_group_daily: number;
+  shift1_slot_ids: string[];
+  shift2_slot_ids: string[];
+  day_balance_weight: number;
+  subject_spread_penalty: number;
+  teacher_overload_penalty: number;
+  morning_preference_weight: number;
+  gap_penalty_weight: number;
+}
+
 export interface SchedulerInput {
   loads: TeacherLoad[];
   slots: Slot[];
@@ -101,6 +113,7 @@ export interface SchedulerInput {
   existing: ExistingLesson[];        // Other groups: teacher/room busy
   groupExisting: ExistingLesson[];   // This group's existing lessons (incremental)
   mode: "overwrite" | "incremental";
+  rules: SchedulingRules;
 }
 
 export interface SchedulerOutput {

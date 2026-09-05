@@ -26,6 +26,8 @@ import { useQuery }       from "@tanstack/react-query";
 import { toast }          from "sonner";
 import { InnovativeScheduleView } from "@/components/schedule/InnovativeScheduleView";
 import { RingGauge } from "@/components/profile360/primitives";
+import { AIScheduleReadinessPanel } from "./ai-schedule/AIScheduleReadinessPanel";
+import i18n from "@/i18n";
 
 // ── Types ──────────────────────────────────────────────────────────
 type WeekdayKey = "mon" | "tue" | "wed" | "thu" | "fri" | "sat";
@@ -105,7 +107,7 @@ export default function ViceDeanAISchedulePage() {
     queryKey: ["groups-schedule"],
     queryFn: async () => {
       const { data } = await supabase
-        .from("groups").select("id, code, name, course")
+        .from("groups").select("id, code, name, course, faculty_id")
         .is("deleted_at", null).eq("is_active", true).order("name");
       return data ?? [];
     },
@@ -209,6 +211,9 @@ export default function ViceDeanAISchedulePage() {
         toast.success(
           `${s.assigned} дарс сохта шуд${s.dropped > 0 ? ` · ${s.dropped} ҳазф` : ""}`,
         );
+      }
+      for (const w of (data?.warnings as string[] | undefined) ?? []) {
+        toast.info(w);
       }
     } catch (e: any) {
       toast.error(e.message ?? "Хатогӣ рӯй дод");
@@ -451,6 +456,15 @@ export default function ViceDeanAISchedulePage() {
             <b>Эҳтиёт:</b> режими «Аз нав» ҷадвали мавҷударо пурра ҳазф мекунад. Пеш аз тасдиқ санҷед.
           </p>
         </div>
+      )}
+
+      {groupId && semester && (
+        <AIScheduleReadinessPanel
+          groupId={groupId}
+          facultyId={(groups as any[]).find((g: any) => g.id === groupId)?.faculty_id ?? null}
+          semesterId={semester.id}
+          isRu={i18n.language === "ru"}
+        />
       )}
 
       {/* ── Preview Area ── */}

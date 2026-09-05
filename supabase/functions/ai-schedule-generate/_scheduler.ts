@@ -11,12 +11,12 @@ import type {
   PlacedLesson,
   SchedulerInput,
   SchedulerOutput,
+  SchedulingRules,
   Slot,
   TeacherLoad,
   Weekday,
 } from "./_types.ts";
 import {
-  MAX_TEACHER_DAILY,
   buildConflictMessage,
   computePriority,
   getValidRooms,
@@ -91,6 +91,7 @@ function findCandidates(
   subjectOnDay: Map<Weekday, Set<string>>,
   totalUnits: number,
   strict: boolean,
+  rules: SchedulingRules,
 ): Candidate[] {
   const result: Candidate[] = [];
 
@@ -98,7 +99,7 @@ function findCandidates(
     // Teacher daily limit (strict pass only)
     if (strict) {
       const tDayLoad = teacherOnDay.get(weekday)?.get(unit.teacher_id) ?? 0;
-      if (tDayLoad >= MAX_TEACHER_DAILY) continue;
+      if (tDayLoad >= rules.max_teacher_daily) continue;
     }
 
     for (const slot of slots) {
@@ -116,7 +117,7 @@ function findCandidates(
           ? scoreCandidate({
               weekday, slot, room, unit,
               dayCount, subjectOnDay, teacherOnDay,
-              totalWeekdays: weekdays.length, totalUnits,
+              totalWeekdays: weekdays.length, totalUnits, rules,
             })
           : 0;
         result.push({ weekday, slot, room, score });
@@ -222,7 +223,7 @@ function makePlacedLesson(unit: AssignmentUnit, c: Candidate): PlacedLesson {
 // Main entry point
 // ────────────────────────────────────────────────────────────────
 export function runSmartScheduler(input: SchedulerInput): SchedulerOutput {
-  const { loads, slots, classrooms, weekdays, existing, groupExisting, mode } = input;
+  const { loads, slots, classrooms, weekdays, existing, groupExisting, mode, rules } = input;
 
   // ── Busy-slot indices ──
   const teacherBusy  = new Set<string>(); // "teacher_id:weekday:slot_id"
@@ -263,7 +264,7 @@ export function runSmartScheduler(input: SchedulerInput): SchedulerOutput {
       unit, weekdays, slots, classrooms,
       groupBusy, teacherBusy, roomBusy,
       teacherOnDay, dayCount, subjectOnDay,
-      totalUnits, true,
+      totalUnits, true, rules,
     );
 
     if (candidates.length === 0) {
@@ -283,7 +284,7 @@ export function runSmartScheduler(input: SchedulerInput): SchedulerOutput {
       unit, weekdays, slots, classrooms,
       groupBusy, teacherBusy, roomBusy,
       teacherOnDay, dayCount, subjectOnDay,
-      totalUnits, false,
+      totalUnits, false, rules,
     );
 
     if (candidates.length === 0) {
