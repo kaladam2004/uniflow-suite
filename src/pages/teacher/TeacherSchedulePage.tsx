@@ -16,6 +16,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
+import { ScheduleChangeRequestDialog } from "@/components/schedule/ScheduleChangeRequestDialog";
 
 const WEEKDAYS = [
   { key: "mon", label: "Душанбе",   short: "Дш" },
@@ -195,6 +196,7 @@ export default function TeacherSchedulePage() {
 function LessonCard({ lesson }: { lesson: any }) {
   const meta = KIND[lesson.lesson_kind] ?? KIND.lecture;
   const Icon = meta.icon;
+  const [requestOpen, setRequestOpen] = useState(false);
   return (
     <HoverCard openDelay={150} closeDelay={80}>
       <HoverCardTrigger asChild>
@@ -234,8 +236,17 @@ function LessonCard({ lesson }: { lesson: any }) {
             <Row icon={Users} label="Гурӯҳ" value={lesson.group?.name} />
             <Row icon={MapPin} label="Аудитория" value={lesson.classroom ? `${lesson.classroom.building} · ${lesson.classroom.number}` : "—"} />
           </div>
+          <Button variant="outline" size="sm" className="w-full rounded-xl text-xs" onClick={() => setRequestOpen(true)}>
+            Дархости тағйир
+          </Button>
         </div>
       </HoverCardContent>
+      <ScheduleChangeRequestDialog
+        lessonId={lesson.id}
+        lessonLabel={`${lesson.subject?.name_tg ?? ""} · ${lesson.group?.name ?? ""}`}
+        open={requestOpen}
+        onOpenChange={setRequestOpen}
+      />
     </HoverCard>
   );
 }

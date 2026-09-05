@@ -4381,6 +4381,79 @@ export type Database = {
           },
         ]
       }
+      schedule_change_requests: {
+        Row: {
+          created_at: string
+          id: string
+          reason: string
+          request_type: string
+          requested_by: string
+          requested_classroom_id: string | null
+          requested_time_slot_id: string | null
+          requested_weekday: Database["public"]["Enums"]["weekday"] | null
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          schedule_lesson_id: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          reason: string
+          request_type: string
+          requested_by: string
+          requested_classroom_id?: string | null
+          requested_time_slot_id?: string | null
+          requested_weekday?: Database["public"]["Enums"]["weekday"] | null
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          schedule_lesson_id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          reason?: string
+          request_type?: string
+          requested_by?: string
+          requested_classroom_id?: string | null
+          requested_time_slot_id?: string | null
+          requested_weekday?: Database["public"]["Enums"]["weekday"] | null
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          schedule_lesson_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "schedule_change_requests_requested_classroom_id_fkey"
+            columns: ["requested_classroom_id"]
+            isOneToOne: false
+            referencedRelation: "classrooms"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "schedule_change_requests_requested_time_slot_id_fkey"
+            columns: ["requested_time_slot_id"]
+            isOneToOne: false
+            referencedRelation: "time_slots"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "schedule_change_requests_schedule_lesson_id_fkey"
+            columns: ["schedule_lesson_id"]
+            isOneToOne: false
+            referencedRelation: "schedule_lessons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       schedule_optimizer_runs: {
         Row: {
           created_at: string
@@ -6695,6 +6768,10 @@ export type Database = {
       }
       reject_schedule_version: {
         Args: { p_reason: string; p_version_id: string }
+        Returns: Json
+      }
+      review_schedule_change_request: {
+        Args: { p_decision: string; p_note?: string; p_request_id: string }
         Returns: Json
       }
       save_schedule_transaction: {
