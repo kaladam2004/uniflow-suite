@@ -28,6 +28,8 @@ import {
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import * as XLSX from "xlsx";
+import { useScheduleDraftConflicts } from "@/hooks/useScheduleDraftConflicts";
+import { ScheduleDraftConflictBanner } from "@/components/schedule/ScheduleDraftConflictBanner";
 
 /* ─── Constants ─── */
 const DAYS = ["mon", "tue", "wed", "thu", "fri", "sat"] as const;
@@ -340,6 +342,13 @@ export default function SchedulePage() {
 
   const prefix = viewMode === "group" ? "g" : viewMode === "teacher" ? "t" : "r";
 
+  const draftConflictGroupIds = useMemo(
+    () => (viewMode === "group" && selId ? [selId] : []),
+    [viewMode, selId],
+  );
+  const { data: draftConflicts } = useScheduleDraftConflicts(draftConflictGroupIds, semId);
+  const activeDraftConflict = viewMode === "group" && selId ? draftConflicts?.get(selId) : undefined;
+
   const gridLessonCount = useMemo(() => {
     if (!selId) return 0;
     return [...cellMap.entries()]
@@ -616,6 +625,11 @@ export default function SchedulePage() {
 
             {/* ── Timetable ── */}
             <div className="flex-1 overflow-auto" style={{ background: "hsl(var(--background))" }}>
+              {activeDraftConflict && (
+                <div className="p-2 no-print">
+                  <ScheduleDraftConflictBanner conflict={activeDraftConflict} />
+                </div>
+              )}
               {isLoading ? (
                 <div className="flex items-center justify-center h-full gap-2">
                   <Loader2 className="h-5 w-5 animate-spin" style={{ color: "hsl(var(--muted-foreground))" }} />

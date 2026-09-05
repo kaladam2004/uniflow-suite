@@ -20,6 +20,8 @@ import {
   CheckCircle2, AlertTriangle, Loader2, Sparkles,
 } from "lucide-react";
 import { toast } from "sonner";
+import { useScheduleDraftConflicts } from "@/hooks/useScheduleDraftConflicts";
+import { ScheduleDraftConflictBanner } from "@/components/schedule/ScheduleDraftConflictBanner";
 
 const WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat"] as const;
 type WeekdayKey = typeof WEEKDAYS[number];
@@ -207,6 +209,8 @@ export default function HodSchedulePage() {
     return groups as any[];
   }, [groups, groupFilter, lessons]);
 
+  const { data: draftConflicts } = useScheduleDraftConflicts(useMemo(() => visibleGroups.map((g) => g.id), [visibleGroups]), semesterId);
+
   const handleDelete = async (id: string) => {
     if (!(await confirmDialog(t('hodSchedulePage.confirmDelete')))) return;
     const { error } = await supabase.from("schedule_lessons").delete().eq("id", id);
@@ -300,6 +304,12 @@ export default function HodSchedulePage() {
                   <p className="text-[11px] text-muted-foreground">{t('hodSchedulePage.courseLabel', { n: g.course })} · {g.code}</p>
                 </div>
               </div>
+
+              {draftConflicts?.get(g.id) && (
+                <div className="px-4 pt-3">
+                  <ScheduleDraftConflictBanner conflict={draftConflicts.get(g.id)!} />
+                </div>
+              )}
 
               <div className="overflow-x-auto">
                 <table className="w-full border-collapse text-xs">

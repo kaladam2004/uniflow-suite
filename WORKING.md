@@ -32,6 +32,16 @@
 
 ## 📝 Сабти тағйирот
 
+### 2026-09-05 (қисми 63 — AI Schedule Phase 2: Option B — огоҳинома дар 3 саҳифаи кӯҳна оид ба коллизияи parallel-write)
+Супориш: "3 саҳифаи кӯҳнаи ҷадвал audit шаванд ва роҳи parallel-write боздошта шавад, то як ҷадвал аз ду workflow вайрон нашавад." Ҳалли асосӣ (Option A — санҷиши fingerprint дар лаҳзаи нашр, қисми 61) аллакай садди сахтро баст. Ин қисм ҳалли мукаммалро иловамекунад: огоҳии барвақт дар худи саҳифаҳои кӯҳна, пеш аз он ки корбар воқеан таҳрир кунад.
+
+- `src/hooks/useScheduleDraftConflicts.ts` (нав) — барои рӯйхати group_id + як semester_id, `schedule_versions`-ро бо status IN (pending_approval, approved) мепурсад ва навтарин версияро барои ҳар гурӯҳ бармегардонад.
+- `src/components/schedule/ScheduleDraftConflictBanner.tsx` (нав) — паёми зарди фишурда: "Лоиҳаи AI Ҷадвал (версияи №X, ҳолат) барои ин гурӯҳ мавҷуд аст — тағйироти шумо метавонанд ҳангоми нашр бекор шаванд."
+- Пайваст ба ҳар 3 саҳифаи кӯҳна: `SchedulePage.tsx` (Super Admin/Донишҷӯ, дар view-и "гурӯҳ" болои Grid), `dean/DeanSchedulePage.tsx` (болои ҷадвали ҳар гурӯҳ), `head-of-department/HodSchedulePage.tsx` (ҳамон тарз).
+- Санҷида шуд бо Playwright воқеан (на танҳо код хонда шуд): саҳифаҳои Dean ва HOD бе крах бор мешаванд; дархости нав ба `schedule_versions.status` 400 медиҳад чунки migration-и Milestone 5 (`status` сутун) то ҳол дар Supabase live татбиқ нашудааст — рафтори intizorшуда ва ҳамон hoлате, ки тамоми Phase 2 то ҳол дорад (migration-ҳо ҳанӯз дар SQL Editor иҷро карда нашудаанд). Query бехато graceful degrade мекунад (banner танҳо намоён намешавад), сафҳа вайрон намешавад.
+
+`tsc -p tsconfig.app.json` (9 хатои baseline бетағйир), `npm run build` (муваффақ).
+
 ### 2026-09-05 (қисми 62 — AI Schedule Phase 2: меъмории адаптери CP-SAT (Baseline CSP → Local Search → CP-SAT-и берунӣ))
 Супориш: Simulated Annealing ҳамчун baseline нигоҳ дошта шавад, вале меъморӣ ба тарзе сохта шавад, ки "Baseline CSP → Local Search → адаптери берунии CP-SAT" бошад — OR-Tools набояд зӯран ба Deno ворид карда шавад; агар infrastructure лозим бошад, меъмории хизмати алоҳидаи optimizer тайёр карда шавад.
 

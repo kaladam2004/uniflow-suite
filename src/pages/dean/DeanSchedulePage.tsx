@@ -13,6 +13,8 @@ import {
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { useScheduleDraftConflicts } from "@/hooks/useScheduleDraftConflicts";
+import { ScheduleDraftConflictBanner } from "@/components/schedule/ScheduleDraftConflictBanner";
 
 const WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat"] as const;
 type WeekdayKey = typeof WEEKDAYS[number];
@@ -161,6 +163,8 @@ export default function DeanSchedulePage() {
 
   const visibleGroups = useMemo(() => (groupFilter ? groups.filter((g) => g.id === groupFilter) : groups), [groups, groupFilter]);
 
+  const { data: draftConflicts } = useScheduleDraftConflicts(useMemo(() => visibleGroups.map((g) => g.id), [visibleGroups]), semesterId);
+
   const handleDelete = async (id: string) => {
     if (!(await confirmDialog("Дарсро ҳазф мекунед?"))) return;
     const { error } = await supabase.from("schedule_lessons").delete().eq("id", id);
@@ -222,6 +226,12 @@ export default function DeanSchedulePage() {
                   <p className="text-[13px] font-bold" style={{ color: "hsl(258 76% 50%)" }}>{lessons.filter((l) => l.group_id === g.id).length} соат</p>
                 </div>
               </div>
+
+              {draftConflicts?.get(g.id) && (
+                <div className="mb-3">
+                  <ScheduleDraftConflictBanner conflict={draftConflicts.get(g.id)!} />
+                </div>
+              )}
 
               <div className="rounded-2xl overflow-hidden" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
                 <div className="overflow-x-auto">
