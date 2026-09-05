@@ -458,7 +458,9 @@ export default function AIScheduleOverviewPage() {
             <DialogTitle>{isRu ? "Новый урок" : "Дарси нав"}</DialogTitle>
             <DialogDescription className="flex items-center gap-1.5">
               <Construction className="h-3.5 w-3.5" />
-              {isRu ? "Форма — сохранение появится в Phase 2" : "Шакл — сабт дар Марҳилаи 2 фаъол мешавад"}
+              {isRu
+                ? "Форма-заготовка — реальное сохранение появится вместе с реальными данными расписания (Milestone 3)"
+                : "Шакли пойгоҳӣ — сабти воқеӣ якҷоя бо маълумоти воқеии ҷадвал меояд (Milestone 3)"}
             </DialogDescription>
           </DialogHeader>
           <div className="grid grid-cols-2 gap-3">

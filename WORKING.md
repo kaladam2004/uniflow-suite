@@ -31,6 +31,13 @@
 
 ## 📝 Сабти тағйирот
 
+### 2026-09-05 (қисми 54 — AI Schedule Phase 2, Milestone 2: Маркази ихтилофҳои воқеӣ)
+- Edge function нави `schedule-conflicts`: рӯи тамоми `schedule_lessons`-и семестр (на танҳо як факултет, чунки омӯзгор/синфхона метавонанд байни факултетҳо низ дучор шаванд) — teacher/room/group double-booking, вайронкунии `teacher_availability` (ҳамчун hard constraint, танҳо агар омӯзгор барои он рӯз дастрасӣ эълом карда бошад), номутобиқати навъи синфхона, зиёдатии гунҷоиши синфхона — ҳама аз маълумоти воқеӣ, на mock.
+- `AIScheduleConflictCenterPage.tsx` (пеш placeholder) акнун тугмаи «Санҷидан»-ро ба ин edge function пайваст мекунад, натиҷаро бо рӯз гурӯҳбандӣ карда, бо ранг (ҷиддӣ/огоҳинома) нишон медиҳад.
+- Badge-ҳои сохта (8/3/5) аз nav-и Маркази ихтилофҳо/Талаботи ислоҳот/Тасдиқ ва мувофиқа хориҷ шуданд — то боварибахш нашаванд, шумораи сохта нигоҳ дошта намешавад (ҳанӯз воқеӣ нашудаанд ё real-time badge надоранд).
+- Қарори возеҳ: пайвасти воқеии `ai-schedule-validate` ба dialog-и "Дарси нав" **ба таъхир афтод** (на фаромӯш карда шуд) — dialog ҳанӯз рӯи массиви mock-и саҳифаи Ҷадвали умумӣ кор мекунад (ID-ҳои воқеӣ надорад), пайванди воқеӣ якҷоя бо Milestone 3 (маълумоти воқеии бисёргурӯҳа) меояд, вагарна ин integration "воқеӣ" ба назар мерасид, вале дар асл рӯи ID-ҳои сохта кор мекард.
+- `deno check`/`deno lint` тоза (1 pre-existing lint warning-и `no-import-prefix`-и умумии тамоми edge function-ҳо). `tsc`/`build`: тоза (9 хатои пешин тасдиқ шуд).
+
 ### 2026-09-05 (қисми 53 — AI Schedule Phase 2, Milestone 1: scheduling_rules + curriculum link + Readiness Check)
 Супориш: Phase 2-и пурраи `/vice-dean/ai-schedule`-ро ба production расонидан — бе рақами сохта, бе тахмин, бо OR-Tools-и воқеӣ (ки дар Deno edge function имконнопазир аст, ҳамин барои ин decision-и техникӣ сабт шуд: TypeScript-и худӣ ба ҷои OR-Tools). Пеш аз навиштани код, 3 агенти Explore/Plan-и мустақил тамоми DB/RLS/edge function-ҳои воқеиро аудит карданд — натиҷа: план дар `~/.claude/plans/glimmering-yawning-marshmallow.md`, 8 milestone.
 
