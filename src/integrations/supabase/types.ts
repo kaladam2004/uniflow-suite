@@ -181,6 +181,111 @@ export type Database = {
         }
         Relationships: []
       }
+      ai_moderation_flags: {
+        Row: {
+          actor_email: string | null
+          created_at: string
+          id: string
+          message_excerpt: string | null
+          pattern_matched: string | null
+          session_id: string | null
+          source_operation: string
+          user_id: string | null
+        }
+        Insert: {
+          actor_email?: string | null
+          created_at?: string
+          id?: string
+          message_excerpt?: string | null
+          pattern_matched?: string | null
+          session_id?: string | null
+          source_operation: string
+          user_id?: string | null
+        }
+        Update: {
+          actor_email?: string | null
+          created_at?: string
+          id?: string
+          message_excerpt?: string | null
+          pattern_matched?: string | null
+          session_id?: string | null
+          source_operation?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      ai_prompt_versions: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          function_name: string
+          id: string
+          is_active_in_code: boolean
+          notes: string | null
+          prompt_key: string
+          prompt_text: string
+          version_label: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          function_name: string
+          id?: string
+          is_active_in_code?: boolean
+          notes?: string | null
+          prompt_key: string
+          prompt_text: string
+          version_label?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          function_name?: string
+          id?: string
+          is_active_in_code?: boolean
+          notes?: string | null
+          prompt_key?: string
+          prompt_text?: string
+          version_label?: string
+        }
+        Relationships: []
+      }
+      ai_response_cache: {
+        Row: {
+          cache_key: string
+          created_at: string
+          expires_at: string | null
+          hit_count: number
+          id: string
+          last_hit_at: string | null
+          operation: string
+          payload_excerpt: string | null
+          response: Json
+        }
+        Insert: {
+          cache_key: string
+          created_at?: string
+          expires_at?: string | null
+          hit_count?: number
+          id?: string
+          last_hit_at?: string | null
+          operation: string
+          payload_excerpt?: string | null
+          response: Json
+        }
+        Update: {
+          cache_key?: string
+          created_at?: string
+          expires_at?: string | null
+          hit_count?: number
+          id?: string
+          last_hit_at?: string | null
+          operation?: string
+          payload_excerpt?: string | null
+          response?: Json
+        }
+        Relationships: []
+      }
       ai_role_access: {
         Row: {
           can_access_chat: boolean | null
@@ -926,6 +1031,85 @@ export type Database = {
             columns: ["category_id"]
             isOneToOne: false
             referencedRelation: "book_categories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      calendar_events: {
+        Row: {
+          all_day: boolean
+          classroom_id: string | null
+          created_at: string
+          created_by: string | null
+          description: string | null
+          end_at: string
+          faculty_id: string | null
+          group_id: string | null
+          id: string
+          is_recurring: boolean
+          location: string | null
+          recur_rule: string | null
+          start_at: string
+          title: string
+          type: string
+          updated_at: string
+        }
+        Insert: {
+          all_day?: boolean
+          classroom_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          end_at: string
+          faculty_id?: string | null
+          group_id?: string | null
+          id?: string
+          is_recurring?: boolean
+          location?: string | null
+          recur_rule?: string | null
+          start_at: string
+          title: string
+          type?: string
+          updated_at?: string
+        }
+        Update: {
+          all_day?: boolean
+          classroom_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          end_at?: string
+          faculty_id?: string | null
+          group_id?: string | null
+          id?: string
+          is_recurring?: boolean
+          location?: string | null
+          recur_rule?: string | null
+          start_at?: string
+          title?: string
+          type?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "calendar_events_classroom_id_fkey"
+            columns: ["classroom_id"]
+            isOneToOne: false
+            referencedRelation: "classrooms"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "calendar_events_faculty_id_fkey"
+            columns: ["faculty_id"]
+            isOneToOne: false
+            referencedRelation: "faculties"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "calendar_events_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
             referencedColumns: ["id"]
           },
         ]
@@ -2419,6 +2603,8 @@ export type Database = {
           break_duration_minutes: number
           created_at: string
           created_by: string | null
+          curriculum_plan_id: string | null
+          curriculum_semester_number: number | null
           group_id: string
           id: string
           lesson_duration_minutes: number
@@ -2434,6 +2620,8 @@ export type Database = {
           break_duration_minutes?: number
           created_at?: string
           created_by?: string | null
+          curriculum_plan_id?: string | null
+          curriculum_semester_number?: number | null
           group_id: string
           id?: string
           lesson_duration_minutes?: number
@@ -2449,6 +2637,8 @@ export type Database = {
           break_duration_minutes?: number
           created_at?: string
           created_by?: string | null
+          curriculum_plan_id?: string | null
+          curriculum_semester_number?: number | null
           group_id?: string
           id?: string
           lesson_duration_minutes?: number
@@ -2461,6 +2651,13 @@ export type Database = {
           updated_by?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "group_schedule_configs_curriculum_plan_id_fkey"
+            columns: ["curriculum_plan_id"]
+            isOneToOne: false
+            referencedRelation: "curriculum_plans"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "group_schedule_configs_group_id_fkey"
             columns: ["group_id"]
@@ -3850,6 +4047,85 @@ export type Database = {
           },
         ]
       }
+      schedule_optimizer_runs: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          duration_ms: number
+          engine: string
+          faculty_id: string
+          final_cost: number
+          hard_violations_at_finish: number
+          id: string
+          initial_cost: number
+          iterations_run: number
+          move_log: Json
+          rules_snapshot: Json
+          schedule_version_id: string | null
+          seed: number
+          semester_id: string
+          solver_status: string | null
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          duration_ms: number
+          engine?: string
+          faculty_id: string
+          final_cost: number
+          hard_violations_at_finish: number
+          id?: string
+          initial_cost: number
+          iterations_run: number
+          move_log?: Json
+          rules_snapshot: Json
+          schedule_version_id?: string | null
+          seed: number
+          semester_id: string
+          solver_status?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          duration_ms?: number
+          engine?: string
+          faculty_id?: string
+          final_cost?: number
+          hard_violations_at_finish?: number
+          id?: string
+          initial_cost?: number
+          iterations_run?: number
+          move_log?: Json
+          rules_snapshot?: Json
+          schedule_version_id?: string | null
+          seed?: number
+          semester_id?: string
+          solver_status?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "schedule_optimizer_runs_faculty_id_fkey"
+            columns: ["faculty_id"]
+            isOneToOne: false
+            referencedRelation: "faculties"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "schedule_optimizer_runs_schedule_version_id_fkey"
+            columns: ["schedule_version_id"]
+            isOneToOne: false
+            referencedRelation: "schedule_versions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "schedule_optimizer_runs_semester_id_fkey"
+            columns: ["semester_id"]
+            isOneToOne: false
+            referencedRelation: "semesters"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       schedule_versions: {
         Row: {
           config_id: string | null
@@ -3919,6 +4195,74 @@ export type Database = {
             columns: ["semester_id"]
             isOneToOne: false
             referencedRelation: "semesters"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      scheduling_rules: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          day_balance_weight: number
+          faculty_id: string | null
+          gap_penalty_weight: number
+          id: string
+          max_group_daily: number
+          max_teacher_daily: number
+          morning_preference_weight: number
+          optimizer_max_iterations: number
+          optimizer_time_budget_ms: number
+          shift1_slot_ids: string[]
+          shift2_slot_ids: string[]
+          subject_spread_penalty: number
+          teacher_overload_penalty: number
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          day_balance_weight?: number
+          faculty_id?: string | null
+          gap_penalty_weight?: number
+          id?: string
+          max_group_daily?: number
+          max_teacher_daily?: number
+          morning_preference_weight?: number
+          optimizer_max_iterations?: number
+          optimizer_time_budget_ms?: number
+          shift1_slot_ids?: string[]
+          shift2_slot_ids?: string[]
+          subject_spread_penalty?: number
+          teacher_overload_penalty?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          day_balance_weight?: number
+          faculty_id?: string | null
+          gap_penalty_weight?: number
+          id?: string
+          max_group_daily?: number
+          max_teacher_daily?: number
+          morning_preference_weight?: number
+          optimizer_max_iterations?: number
+          optimizer_time_budget_ms?: number
+          shift1_slot_ids?: string[]
+          shift2_slot_ids?: string[]
+          subject_spread_penalty?: number
+          teacher_overload_penalty?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "scheduling_rules_faculty_id_fkey"
+            columns: ["faculty_id"]
+            isOneToOne: false
+            referencedRelation: "faculties"
             referencedColumns: ["id"]
           },
         ]
