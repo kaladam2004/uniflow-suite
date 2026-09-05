@@ -1,15 +1,23 @@
-// Local-search optimizer entry point — Milestone 4.
+// Optimizer entry point — Milestone 4 (local search) + hardening pass
+// (pluggable engine via _optimizerAdapter.ts).
 // Takes a baseline set of already-placed lessons (from ai-schedule-generate
-// or ai-schedule-generate-faculty) and improves it in place via simulated
-// annealing (see ../ai-schedule-generate/_optimizer.ts for the full design
-// rationale, including why this is not literal Google OR-Tools). Does NOT
-// persist to schedule_lessons — the caller reviews and saves via the
-// existing save_schedule_transaction RPC, same as every other generate flow.
-// Input:  { faculty_id, semester_id, shift?, lessons: OptimizableLesson[] }
+// or ai-schedule-generate-faculty) and improves it in place. Default engine
+// is in-process simulated annealing (see ../ai-schedule-generate/_optimizer.ts
+// for the full design rationale, including why this is not literal Google
+// OR-Tools). Optionally, engine: "cpsat" routes the same request to a real
+// external CP-SAT service (see services/cpsat-optimizer/README.md) if
+// CPSAT_SERVICE_URL is configured — fails loudly, never silently, if it
+// isn't. Does NOT persist to schedule_lessons — the caller reviews and
+// saves via the existing save_schedule_transaction RPC, same as every other
+// generate flow.
+// Input:  { faculty_id, semester_id, shift?, lessons: OptimizableLesson[],
+//           engine?: "local_search" | "cpsat" | "auto" }  (default: local_search)
 // Output: { lessons, initial_cost, final_cost, iterations_run,
-//           hard_violations_at_finish, move_log, seed, ai_summary? }
+//           hard_violations_at_finish, move_log, seed, engine, solver_status?,
+//           ai_summary?, warnings }
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
-import { runOptimizer, type OptimizableLesson } from "../ai-schedule-generate/_optimizer.ts";
+import type { OptimizableLesson } from "../ai-schedule-generate/_optimizer.ts";
+import { resolveOptimizerAdapter, type OptimizerEngine } from "../ai-schedule-generate/_optimizerAdapter.ts";
 import type { Classroom, Slot, SchedulingRules, OptimizerHyperparams, Weekday } from "../ai-schedule-generate/_types.ts";
 import { logAiOperation } from "../_shared/aiLog.ts";
 import { getConfiguredModel } from "../_shared/aiConfig.ts";
@@ -49,7 +57,8 @@ Deno.serve(async (req) => {
       return json({ error: "Forbidden" }, 403);
     }
 
-    const { faculty_id, semester_id, shift = "shift1", lessons } = await req.json();
+    const { faculty_id, semester_id, shift = "shift1", lessons, engine } = await req.json();
+    const requestedEngine = (engine ?? "local_search") as OptimizerEngine | "auto";
     if (!faculty_id || !semester_id) return json({ error: "faculty_id ва semester_id лозиманд" }, 400);
     if (!Array.isArray(lessons) || lessons.length === 0) return json({ error: "lessons холӣ аст — аввал ҷадвали ибтидоӣ созед" }, 400);
 
@@ -117,7 +126,14 @@ Deno.serve(async (req) => {
     const weekdays = [...new Set((lessons as OptimizableLesson[]).map((l) => l.weekday))] as Weekday[];
     const seed = Math.floor(Math.random() * 2 ** 31); // fresh seed per run, stored below for reproducibility
 
-    const result = runOptimizer({
+    let adapter;
+    try {
+      adapter = resolveOptimizerAdapter(requestedEngine, warnings);
+    } catch (adapterErr) {
+      return json({ error: adapterErr instanceof Error ? adapterErr.message : "Optimizer adapter error" }, 400);
+    }
+
+    const result = await adapter.run({
       lessons: lessons as OptimizableLesson[],
       slots: selectedSlots, classrooms, weekdays, rules, availability, groupSize,
       seed, timeBudgetMs: rules.optimizer_time_budget_ms, maxIterations: rules.optimizer_max_iterations,
@@ -130,6 +146,7 @@ Deno.serve(async (req) => {
       iterations_run: result.iterations_run, initial_cost: result.initial_cost, final_cost: result.final_cost,
       hard_violations_at_finish: result.hard_violations_at_finish, move_log: result.move_log,
       duration_ms: Date.now() - startedAt, created_by: user.id,
+      engine: result.engine, solver_status: result.solver_status ?? null,
     });
     if (insertErr) console.error("Failed to record optimizer run:", insertErr.message);
 

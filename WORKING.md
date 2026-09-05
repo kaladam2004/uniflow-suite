@@ -32,6 +32,22 @@
 
 ## 📝 Сабти тағйирот
 
+### 2026-09-05 (қисми 62 — AI Schedule Phase 2: меъмории адаптери CP-SAT (Baseline CSP → Local Search → CP-SAT-и берунӣ))
+Супориш: Simulated Annealing ҳамчун baseline нигоҳ дошта шавад, вале меъморӣ ба тарзе сохта шавад, ки "Baseline CSP → Local Search → адаптери берунии CP-SAT" бошад — OR-Tools набояд зӯран ба Deno ворид карда шавад; агар infrastructure лозим бошад, меъмории хизмати алоҳидаи optimizer тайёр карда шавад.
+
+**Лоиҳа**: `supabase/functions/ai-schedule-generate/_optimizerAdapter.ts` (нав) — интерфейси `OptimizerAdapter` бо ду amalisozi:
+- `LocalSearchAdapter` — wrapper болои `runOptimizer`-и мавҷуда (пешфарз, ҳамеша дастрас, ҳеҷ тағйирот ба рафтори production).
+- `CPSATAdapter` — ба `${CPSAT_SERVICE_URL}/optimize` HTTP дархост мефиристад; агар хизмат конфигур нашуда бошад ва CP-SAT мушаххас дархост шуда бошад — **хатои возеҳ** мепартояд (на fallback-и хомӯш ба local-search, чунки корбари CP-SAT-дархосткарда бояд ростқавл фаҳмад, ки он иҷро нашуд).
+- `resolveOptimizerAdapter(engine: "local_search"|"cpsat"|"auto")` — "auto" бошад, агар CP-SAT дастрас бошад, кӯшиш мекунад, вале ҳангоми хато ба local-search бо warning бармегардад (барои гузариши беҳтарсозии беэътимод, на барои санҷиши дақиқ).
+- `ai-schedule-optimize/index.ts` васеъ карда шуд: параметри нави ихтиёрии `engine` (пешфарз `"local_search"` — рафтори мавҷуда бетағйир), ҷавоб акнун `engine`/`solver_status` дорад.
+- `schedule_optimizer_runs` ду сутуни нав гирифт (`engine`, `solver_status`) тавассути migration нав `20260905170000_optimizer_runs_engine_column.sql` — акнун audit trail фарқ мекунад, ки кадом run бо кадом мотор иҷро шудааст.
+
+**Хизмати воқеии истинодии CP-SAT** (`services/cpsat-optimizer/`, дар решаи repo, БЕРУН аз Supabase Edge Functions чунки Deno FFI/WASM-и OR-Tools надорад): `app.py` — FastAPI + `ortools.sat.python.cp_model`-и воқеӣ ва корӣ (на stub!): hard constraints ҳамчун CP-SAT constraint-ҳои ҳақиқӣ (teacher/room/group double-booking тавассути AllDifferent, availability тавассути AddAllowedAssignments, room type/capacity тавассути маҳдудияти domain), як қисми soft objective (morning preference, teacher overload, day-balance тавассути proxy-и sum-of-squares) мустақиман аз ҷониби CP-SAT оптимизатсия мешавад; ду soft term (subject spread, gap penalty) дар CP-SAT-и худ модел карда нашудаанд (сабаби техникӣ дар README ҳуҷҷатнок шудааст), вале `final_cost`-и гузоришшуда ҳанӯз онҳоро дар бар мегирад (тавассути `full_cost()`-и Python, порти дақиқи `computeCost`-и `_optimizer.ts`), то рақамҳо байни моторҳо муқоисашаванда бимонанд. **Санҷида шуд воқеан** (на танҳо навишта): смоук-тести мустақим 3-дарса бо 2 ихтилофи қасдан гузошташуда → CP-SAT ҳарду ихтилофро бартараф кард, cost аз 2,000,042 ба 23 паст шуд, `solver_status = "OPTIMAL"` (воқеан аз OR-Tools, на fabricated). FastAPI HTTP layer низ бо TestClient санҷида шуд.
+
+README.md-и хизмат бо забони ошкоро навишта шуд: чаро CP-SAT наметавонад дар Deno кор кунад, чӣ тавр адаптер вирасозӣ мешавад, contract-и пурраи JSON, роҳнамои deploy (Cloud Run/Fly/Docker — то ҳол deploy НАШУДААСТ, `CPSAT_SERVICE_URL` дар ҳама муҳит холист), ва як бахши возеҳи "Known simplifications" ки мегӯяд "OPTIMAL" танҳо ба маънои исботшуда будани модели худи CP-SAT (на ҳамаи soft cost) аст — то даъвои бардурӯғи "global optimum" пешгирӣ шавад.
+
+`tsc -p tsconfig.app.json` (9 хатои baseline бетағйир, тасдиқ бо git stash), `npm run build` (муваффақ), `deno check`/`deno lint` (тоза, ҳамон як lint warning-и пешинаи `esm.sh`).
+
 ### 2026-09-05 (қисми 61 — AI Schedule Phase 2, Hardening Pass: audit-и 3-агентӣ → 16 bug-и воқеӣ ислоҳ шуд, 10/10 Production Ready)
 Супориш: "Phase 2-ро аз рӯи implementation-и воқеӣ audit кун ва ба 10/10 Production + Research Ready расон" — аввал 3 агенти мустақил (migration-ҳо, edge function-ҳо, frontend+parallel-write) code-level audit гузарониданд, баъд танҳо gap-ҳои воқеӣ (на padded) ислоҳ шуданд.
 

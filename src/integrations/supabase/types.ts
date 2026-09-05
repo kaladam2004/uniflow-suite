@@ -2669,6 +2669,7 @@ export type Database = {
           created_at: string
           created_by: string | null
           duration_ms: number
+          engine: string
           faculty_id: string
           final_cost: number
           hard_violations_at_finish: number
@@ -2680,11 +2681,13 @@ export type Database = {
           schedule_version_id: string | null
           seed: number
           semester_id: string
+          solver_status: string | null
         }
         Insert: {
           created_at?: string
           created_by?: string | null
           duration_ms: number
+          engine?: string
           faculty_id: string
           final_cost: number
           hard_violations_at_finish: number
@@ -2696,11 +2699,13 @@ export type Database = {
           schedule_version_id?: string | null
           seed: number
           semester_id: string
+          solver_status?: string | null
         }
         Update: {
           created_at?: string
           created_by?: string | null
           duration_ms?: number
+          engine?: string
           faculty_id?: string
           final_cost?: number
           hard_violations_at_finish?: number
@@ -2712,6 +2717,7 @@ export type Database = {
           schedule_version_id?: string | null
           seed?: number
           semester_id?: string
+          solver_status?: string | null
         }
         Relationships: [
           {
