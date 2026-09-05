@@ -32,6 +32,16 @@
 
 ## 📝 Сабти тағйирот
 
+### 2026-09-05 (қисми 69 — AI Schedule: якхелагии пурраи дизайни ҳамаи grid-ҳои ҷадвали дарсӣ)
+Бозхӯрд: корбар screenshot-ҳои "Намоиши ҳафта"/"Намоиши гурӯҳҳо"/"Намоиши рӯз" фиристод — ин саҳифаҳо ҳанӯз дизайни кӯҳнаи ранга-холиро доштанд (бе ранги lesson_kind, бе dashed empty cell, бе today-highlight), дар ҳоле ки "Ҷадвали умумӣ" (Overview) аллакай бознавишта шуда буд (қисми 67). Сабаб: бознавсозии қисми 67 танҳо ба худи Overview дахл дошт, на ба `AIScheduleMiniGrid.tsx`-и муштарак, ки Week View ва ҳар 3 drill-down-и By-Group/Teacher/Room истифода мебаранд.
+
+**Ҳал**: `KIND_STYLE`/`KIND_LABEL`/`todayWeekdayKey`/`MAX_CARDS_PER_CELL` аз Overview ба `useAIScheduleData.ts` кӯчонида шуданд (як манбаи ягона, на дукарата), баъд:
+- `AIScheduleMiniGrid.tsx` пурра бознавишта шуд — акнун бо Overview айнан якхела (ранги lesson_kind, сутуни sticky бо соат, today-highlight, dashed empty cell, "+N боз"). Ин якбора Week View + 3 drill-down-ро ислоҳ кард.
+- `AIScheduleOverviewPage.tsx` акнун аз ҳамон манбаи муштарак import мекунад (дукаратагӣ нест шуд).
+- `AIScheduleDayViewPage.tsx`: кортҳои дарс акнун ранги lesson_kind доранд (қаблан ҳама якранг буданд), ва ҳолати холӣ ба icon-badge-и дуруст иваз шуд (ба ҷои матни танҳо).
+
+Санҷида бо Playwright (маълумоти синтетикии танҳо-визуалӣ тавассути route interception, DB-ро ламс накард): Week View, By-Group drill-down, Day View — ҳар се акнун бо забони якхелаи визуалӣ намоён мешаванд. `tsc`/`build`/`vitest` (34/34) тоза.
+
 ### 2026-09-05 (қисми 68 — AI Schedule: сабаби воқеии "ҷадвал холист" ёфт шуд (365 дарс!) + CRUD-и воқеии time_slots)
 Ду саволи корбар: (1) чаро ҷадвал ҳамеша холист, дар ҳоле ки маълумоти воқеӣ бояд бошад; (2) карти "Слот-ҳои сменаҳо" бояд CRUD дошта бошад.
 

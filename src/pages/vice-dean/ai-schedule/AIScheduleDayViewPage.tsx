@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
-import { Loader2, Clock, Users2, GraduationCap, Presentation } from "lucide-react";
+import { Loader2, Clock, Users2, GraduationCap, Presentation, CalendarClock } from "lucide-react";
 import i18n from "@/i18n";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useAIScheduleData, WEEKDAYS, type Weekday } from "./useAIScheduleData";
+import { useAIScheduleData, WEEKDAYS, KIND_STYLE, KIND_LABEL, type Weekday } from "./useAIScheduleData";
 
 function todayWeekday(): Weekday {
   const jsDay = new Date().getDay(); // 0=Sun..6=Sat
@@ -61,7 +61,10 @@ export default function AIScheduleDayViewPage() {
       ) : isLoading ? (
         <div className="flex h-40 items-center justify-center"><Loader2 className="h-6 w-6 animate-spin" style={{ color: "hsl(var(--muted-foreground))" }} /></div>
       ) : bySlot.length === 0 ? (
-        <div className="rounded-2xl p-10 text-center" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+        <div className="flex min-h-[280px] flex-col items-center justify-center gap-3 rounded-2xl p-10 text-center" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl" style={{ background: "hsl(var(--muted))" }}>
+            <CalendarClock className="h-6 w-6" style={{ color: "hsl(var(--muted-foreground))" }} />
+          </div>
           <p className="text-[12.5px]" style={{ color: "hsl(var(--muted-foreground))" }}>{isRu ? "В этот день занятий нет" : "Дар ин рӯз дарсе нест"}</p>
         </div>
       ) : (
@@ -76,16 +79,21 @@ export default function AIScheduleDayViewPage() {
                 <span className="text-[11px]" style={{ color: "hsl(var(--muted-foreground))" }}>({lessons.length})</span>
               </div>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                {lessons.map((l) => (
-                  <div key={l.id} className="rounded-xl px-3 py-2.5" style={{ background: "hsl(217 91% 60% / 0.08)", border: "1px solid hsl(217 91% 60% / 0.25)" }}>
-                    <p className="truncate text-[12.5px] font-bold" style={{ color: "hsl(217 80% 40%)" }}>{data?.subjectById.get(l.subject_id) ?? l.subject_id}</p>
-                    <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[10.5px]" style={{ color: "hsl(var(--muted-foreground))" }}>
-                      <span className="flex items-center gap-1"><Users2 className="h-3 w-3" />{groupNameById.get(l.group_id) ?? l.group_id}</span>
-                      <span className="flex items-center gap-1"><GraduationCap className="h-3 w-3" />{data?.teacherById.get(l.teacher_id) ?? l.teacher_id}</span>
-                      <span className="flex items-center gap-1"><Presentation className="h-3 w-3" />{l.classroom_id ? (data?.roomById.get(l.classroom_id) ?? l.classroom_id) : "—"}</span>
+                {lessons.map((l) => {
+                  const ks = KIND_STYLE[l.lesson_kind] ?? KIND_STYLE.lecture;
+                  const kindLabel = KIND_LABEL[l.lesson_kind] ?? KIND_LABEL.lecture;
+                  return (
+                    <div key={l.id} className="rounded-xl px-3 py-2.5" style={{ background: ks.bg, border: `1px solid ${ks.border}` }}>
+                      <span className="text-[8.5px] font-bold uppercase tracking-widest" style={{ color: ks.color }}>{isRu ? kindLabel.ru : kindLabel.tg}</span>
+                      <p className="mt-0.5 truncate text-[12.5px] font-bold" style={{ color: "hsl(var(--foreground))" }}>{data?.subjectById.get(l.subject_id) ?? l.subject_id}</p>
+                      <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[10.5px]" style={{ color: "hsl(var(--muted-foreground))" }}>
+                        <span className="flex items-center gap-1"><Users2 className="h-3 w-3" />{groupNameById.get(l.group_id) ?? l.group_id}</span>
+                        <span className="flex items-center gap-1"><GraduationCap className="h-3 w-3" />{data?.teacherById.get(l.teacher_id) ?? l.teacher_id}</span>
+                        <span className="flex items-center gap-1"><Presentation className="h-3 w-3" />{l.classroom_id ? (data?.roomById.get(l.classroom_id) ?? l.classroom_id) : "—"}</span>
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           ))}

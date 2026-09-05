@@ -18,6 +18,7 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useOwnFacultyId } from "./useScheduleVersions";
+import { WEEKDAYS, todayWeekdayKey, KIND_STYLE, KIND_LABEL, MAX_CARDS_PER_CELL } from "./useAIScheduleData";
 
 // Real recurring-template model: schedule_lessons has no calendar date, only a
 // weekday + week_type (weekly/odd/even) — there is no "next week's data" to
@@ -25,14 +26,6 @@ import { useOwnFacultyId } from "./useScheduleVersions";
 // informational (today's real Mon–Sat), computed from the actual clock, never
 // a hardcoded/fake week.
 const ALL = "__all__";
-const WEEKDAYS: Array<{ key: string; tg: string; ru: string }> = [
-  { key: "mon", tg: "Душанбе", ru: "Понедельник" },
-  { key: "tue", tg: "Сешанбе", ru: "Вторник" },
-  { key: "wed", tg: "Чоршанбе", ru: "Среда" },
-  { key: "thu", tg: "Панҷшанбе", ru: "Четверг" },
-  { key: "fri", tg: "Ҷумъа", ru: "Пятница" },
-  { key: "sat", tg: "Шанбе", ru: "Суббота" },
-];
 
 function currentWeekDates(): string[] {
   const now = new Date();
@@ -46,36 +39,6 @@ function currentWeekDates(): string[] {
     return `${String(d.getDate()).padStart(2, "0")}.${String(d.getMonth() + 1).padStart(2, "0")}`;
   });
 }
-
-// Today's weekday key (mon..sat), or null on Sunday — used to highlight the
-// current day's column in the grid. Same "no calendar date" model as above:
-// this is purely a visual cue from the real clock, not stored/fetched data.
-function todayWeekdayKey(): string | null {
-  const map: Record<number, string> = { 1: "mon", 2: "tue", 3: "wed", 4: "thu", 5: "fri", 6: "sat" };
-  return map[new Date().getDay()] ?? null;
-}
-
-// Same lesson-kind palette as DeanSchedulePage.tsx / HodSchedulePage.tsx —
-// one visual language for "what a lesson card looks like" across every
-// schedule view in Smart UMS, not a bespoke one for this page.
-const KIND_STYLE: Record<string, { bg: string; color: string; border: string }> = {
-  lecture:      { bg: "hsl(217 91% 60% / 0.1)", color: "hsl(217 80% 48%)", border: "hsl(217 80% 48% / 0.25)" },
-  seminar:      { bg: "hsl(263 80% 60% / 0.1)", color: "hsl(263 76% 52%)", border: "hsl(263 76% 52% / 0.25)" },
-  lab:          { bg: "hsl(160 70% 36% / 0.1)", color: "hsl(160 68% 30%)", border: "hsl(160 68% 30% / 0.25)" },
-  consultation: { bg: "hsl(var(--muted))",       color: "hsl(var(--muted-foreground))", border: "hsl(var(--border))" },
-};
-const KIND_LABEL: Record<string, { tg: string; ru: string }> = {
-  lecture: { tg: "Маъруза", ru: "Лекция" },
-  seminar: { tg: "Семинар", ru: "Семинар" },
-  lab: { tg: "Лаборатория", ru: "Лаборатория" },
-  consultation: { tg: "Машварат", ru: "Консультация" },
-};
-/** In "all groups" view a single slot can legitimately hold one lesson per
- *  group (up to 15+ on this faculty) — show the first few as real cards and
- *  fold the rest into a compact "+N" chip instead of letting the cell grow
- *  unboundedly. Filtering to one group/teacher/room makes this a non-issue
- *  (≤1 lesson per cell), which is exactly when it's most useful anyway. */
-const MAX_CARDS_PER_CELL = 2;
 
 export default function AIScheduleOverviewPage() {
   const navigate = useNavigate();

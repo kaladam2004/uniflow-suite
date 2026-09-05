@@ -14,6 +14,35 @@ export const WEEKDAYS: Array<{ key: Weekday; tg: string; ru: string }> = [
   { key: "sat", tg: "Шанбе", ru: "Суббота" },
 ];
 
+// Today's weekday key (mon..sat), or null on Sunday — the single source of
+// "which column is today" for every grid in the AI Schedule Center (Overview,
+// Week View, and every By-X drill-down via AIScheduleMiniGrid), so they all
+// highlight the same day the same way instead of each computing it locally.
+export function todayWeekdayKey(): Weekday | null {
+  const map: Record<number, Weekday> = { 1: "mon", 2: "tue", 3: "wed", 4: "thu", 5: "fri", 6: "sat" };
+  return map[new Date().getDay()] ?? null;
+}
+
+// One lesson-kind palette for every schedule grid in Smart UMS — matches
+// DeanSchedulePage.tsx / HodSchedulePage.tsx exactly, so a lesson card looks
+// the same regardless of which page it's rendered on.
+export const KIND_STYLE: Record<string, { bg: string; color: string; border: string }> = {
+  lecture:      { bg: "hsl(217 91% 60% / 0.1)", color: "hsl(217 80% 48%)", border: "hsl(217 80% 48% / 0.25)" },
+  seminar:      { bg: "hsl(263 80% 60% / 0.1)", color: "hsl(263 76% 52%)", border: "hsl(263 76% 52% / 0.25)" },
+  lab:          { bg: "hsl(160 70% 36% / 0.1)", color: "hsl(160 68% 30%)", border: "hsl(160 68% 30% / 0.25)" },
+  consultation: { bg: "hsl(var(--muted))",       color: "hsl(var(--muted-foreground))", border: "hsl(var(--border))" },
+};
+export const KIND_LABEL: Record<string, { tg: string; ru: string }> = {
+  lecture: { tg: "Маъруза", ru: "Лекция" },
+  seminar: { tg: "Семинар", ru: "Семинар" },
+  lab: { tg: "Лаборатория", ru: "Лаборатория" },
+  consultation: { tg: "Машварат", ru: "Консультация" },
+};
+/** In an unfiltered ("all X") grid, one cell can legitimately hold more than
+ *  one lesson — show the first few as real cards and fold the rest into a
+ *  compact "+N" chip instead of letting the cell grow unboundedly. */
+export const MAX_CARDS_PER_CELL = 2;
+
 export interface AIScheduleLesson {
   id: string;
   group_id: string;
