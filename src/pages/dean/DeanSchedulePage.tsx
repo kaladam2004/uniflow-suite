@@ -448,7 +448,7 @@ function EditLessonDialog({
             </div>
             <div className="space-y-1.5">
               <Label className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Намуди ҳафта</Label>
-              <Select value={form.week_type} onValueChange={(v) => set("week_type", v)}>
+              <Select value={form.week_type} onValueChange={(v) => set("week_type", v as "even" | "odd" | "weekly")}>
                 <SelectTrigger className="h-10 rounded-xl text-[13px]"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="weekly">Ҳар ҳафта</SelectItem>
