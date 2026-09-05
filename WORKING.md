@@ -32,6 +32,19 @@
 
 ## 📝 Сабти тағйирот
 
+### 2026-09-05 (қисми 64 — AI Schedule Phase 2: unit/integration test-ҳои воқеӣ (34 test, аввалин барои ин модул))
+Супориш: QA pipeline-и пурра (typecheck → lint → build → migrations → RLS → authorization → unit tests → integration tests → Playwright) — то ин ҷо ҳама қадамҳо иҷро шуда буданд, ба ҷуз unit/integration test-ҳои воқеӣ (танҳо санҷиши synthetic ad-hoc қаблан буд). Vitest аллакай дар repo насб шудааст (`npm test` → `vitest run`), вале то ҳол ягон тести воқеӣ надошт (`src/test/example.test.ts` танҳо placeholder буд).
+
+4 файли тести нав (33 тест, ҳама воқеан бар зидди коди production-и худи `supabase/functions/ai-schedule-generate/*` иҷро мешаванд, на mock/reimplementation):
+- `src/test/aiScheduleScoring.test.ts` (11 тест) — `roomTypeMatch`, `getValidRooms`, `computePriority`, `scoreCandidate` (бонуси exact-room-match аз rules хонда мешавад, на hardcode), `buildConflictMessage` (ҳамаи 6 намуди сабаб, аз ҷумла `availability_exhausted`-и нав).
+- `src/test/aiScheduleScheduler.test.ts` (9 тест) — `runSmartScheduler` бо воситаи воқеӣ: ҳеҷ double-booking (гурӯҳ/устод), `max_group_daily` ҳамчун hard constraint дар strict pass (санҷиши bug-и ин сессия ислоҳшуда), `no_valid_classroom` вақте ки ягон утоқи мутобиқ нест, availability ҳамчун hard constraint (бо семантикаи дурусти opt-in-и ҳарруза — на глобалӣ), incremental vs overwrite mode.
+- `src/test/aiScheduleOptimizer.test.ts` (7 тест) — детерминизми `mulberry32`+cost function (як seed = натиҷаи якхела), хосияти anytime (final_cost ҳеҷ гоҳ аз initial_cost бадтар намешавад), ҳалли воқеии ихтилофи устод, ҳисоби hard violation барои room-type mismatch ва capacity, ва санҷиши воқеӣ, ки `optimizer_cooling_rate` воқеан ба رафтори ҷустуҷӯ таъсир мерасонад (на hardcode-и пинҳонӣ).
+- `src/test/aiScheduleOptimizerAdapter.test.ts` (6 тест) — `resolveOptimizerAdapter`: пешфарз `local_search`; дархости возеҳи `"cpsat"` бе `CPSAT_SERVICE_URL` **хато мепартояд** (на fallback хомӯш); `"auto"` бо хатои CP-SAT ба local-search бо warning бармегардад; `"local_search"` ҳатто вақте CP-SAT конфигур шудааст, онро нодида мегирад.
+
+Ёфти техникӣ (ислоҳшуда): илова кардани тести нав, ки Deno edge function-ро import мекунад, боиси як хатои НАВ дар `tsc -p tsconfig.app.json` шуд (`Cannot find name 'Deno'` дар `_optimizerAdapter.ts`, чунки tsconfig.app.json типҳои Deno надорад ва акнун ин файлро transitively мебинад). Ҳал: `src/test/deno-globals.d.ts` — як ambient shim-и хурди мушаххас (танҳо `Deno.env.get`, на полифили пурраи Deno).
+
+Натиҷа: `npx vitest run` → 34/34 сабз (5 файл), `tsc` (9 хатои baseline бетағйир, тасдиқ бо git stash), `npm run build` муваффақ.
+
 ### 2026-09-05 (қисми 63 — AI Schedule Phase 2: Option B — огоҳинома дар 3 саҳифаи кӯҳна оид ба коллизияи parallel-write)
 Супориш: "3 саҳифаи кӯҳнаи ҷадвал audit шаванд ва роҳи parallel-write боздошта шавад, то як ҷадвал аз ду workflow вайрон нашавад." Ҳалли асосӣ (Option A — санҷиши fingerprint дар лаҳзаи нашр, қисми 61) аллакай садди сахтро баст. Ин қисм ҳалли мукаммалро иловамекунад: огоҳии барвақт дар худи саҳифаҳои кӯҳна, пеш аз он ки корбар воқеан таҳрир кунад.
 
