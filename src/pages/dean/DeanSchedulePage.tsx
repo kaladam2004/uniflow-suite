@@ -36,7 +36,7 @@ const KIND_LABEL: Record<string, string> = {
 interface EditingLesson {
   id?: string; group_id: string; weekday: WeekdayKey; time_slot_id: string;
   subject_id: string; teacher_id: string; classroom_id: string;
-  lesson_kind: string; week_type: string; notes: string;
+  lesson_kind: string; week_type: "even" | "odd" | "weekly"; notes: string;
 }
 
 export default function DeanSchedulePage() {
@@ -181,7 +181,7 @@ export default function DeanSchedulePage() {
       id: lesson?.id, group_id, weekday, time_slot_id,
       subject_id: lesson?.subject_id ?? "", teacher_id: lesson?.teacher_id ?? "",
       classroom_id: lesson?.classroom_id ?? "", lesson_kind: lesson?.lesson_kind ?? "lecture",
-      week_type: lesson?.week_type ?? "weekly", notes: lesson?.notes ?? "",
+      week_type: (lesson?.week_type ?? "weekly") as "even" | "odd" | "weekly", notes: lesson?.notes ?? "",
     });
   };
 
@@ -448,7 +448,7 @@ function EditLessonDialog({
             </div>
             <div className="space-y-1.5">
               <Label className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Намуди ҳафта</Label>
-              <Select value={form.week_type} onValueChange={(v) => set("week_type", v)}>
+              <Select value={form.week_type} onValueChange={(v) => set("week_type", v as "even" | "odd" | "weekly")}>
                 <SelectTrigger className="h-10 rounded-xl text-[13px]"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="weekly">Ҳар ҳафта</SelectItem>
