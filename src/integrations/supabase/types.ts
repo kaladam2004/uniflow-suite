@@ -1822,6 +1822,177 @@ export type Database = {
           },
         ]
       }
+      data_export_jobs: {
+        Row: {
+          completed_at: string | null
+          created_at: string
+          dataset_keys: Json
+          download_count: number
+          filters: Json
+          format: string
+          id: string
+          mode: string
+          requested_by: string | null
+          row_count: number
+          size_bytes: number
+          status: string
+          storage_path: string | null
+        }
+        Insert: {
+          completed_at?: string | null
+          created_at?: string
+          dataset_keys: Json
+          download_count?: number
+          filters?: Json
+          format: string
+          id?: string
+          mode?: string
+          requested_by?: string | null
+          row_count?: number
+          size_bytes?: number
+          status?: string
+          storage_path?: string | null
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string
+          dataset_keys?: Json
+          download_count?: number
+          filters?: Json
+          format?: string
+          id?: string
+          mode?: string
+          requested_by?: string | null
+          row_count?: number
+          size_bytes?: number
+          status?: string
+          storage_path?: string | null
+        }
+        Relationships: []
+      }
+      data_export_schedules: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          dataset_keys: Json
+          format: string
+          frequency: string
+          id: string
+          is_active: boolean
+          last_run_at: string | null
+          next_run_at: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          dataset_keys: Json
+          format?: string
+          frequency?: string
+          id?: string
+          is_active?: boolean
+          last_run_at?: string | null
+          next_run_at?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          dataset_keys?: Json
+          format?: string
+          frequency?: string
+          id?: string
+          is_active?: boolean
+          last_run_at?: string | null
+          next_run_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      data_import_dataset_meta: {
+        Row: {
+          allow_create: boolean
+          allowed_columns: string[]
+          dataset_key: string
+          fk_lookups: Json
+          target_table: string
+          unique_columns: string[]
+        }
+        Insert: {
+          allow_create?: boolean
+          allowed_columns: string[]
+          dataset_key: string
+          fk_lookups?: Json
+          target_table: string
+          unique_columns: string[]
+        }
+        Update: {
+          allow_create?: boolean
+          allowed_columns?: string[]
+          dataset_key?: string
+          fk_lookups?: Json
+          target_table?: string
+          unique_columns?: string[]
+        }
+        Relationships: []
+      }
+      data_import_jobs: {
+        Row: {
+          committed_at: string | null
+          conflict_strategy: string
+          created_at: string
+          created_by: string | null
+          dataset_key: string
+          error_rows: number
+          errors: Json
+          id: string
+          inserted_ids: Json
+          mapping: Json
+          rolled_back_at: string | null
+          skipped_rows: number
+          status: string
+          success_rows: number
+          total_rows: number
+          updated_snapshots: Json
+        }
+        Insert: {
+          committed_at?: string | null
+          conflict_strategy?: string
+          created_at?: string
+          created_by?: string | null
+          dataset_key: string
+          error_rows?: number
+          errors?: Json
+          id?: string
+          inserted_ids?: Json
+          mapping?: Json
+          rolled_back_at?: string | null
+          skipped_rows?: number
+          status?: string
+          success_rows?: number
+          total_rows?: number
+          updated_snapshots?: Json
+        }
+        Update: {
+          committed_at?: string | null
+          conflict_strategy?: string
+          created_at?: string
+          created_by?: string | null
+          dataset_key?: string
+          error_rows?: number
+          errors?: Json
+          id?: string
+          inserted_ids?: Json
+          mapping?: Json
+          rolled_back_at?: string | null
+          skipped_rows?: number
+          status?: string
+          success_rows?: number
+          total_rows?: number
+          updated_snapshots?: Json
+        }
+        Relationships: []
+      }
       departments: {
         Row: {
           code: string
@@ -6078,6 +6249,16 @@ export type Database = {
         Returns: boolean
       }
       current_user_is_super_admin: { Args: never; Returns: boolean }
+      data_import_commit: {
+        Args: {
+          p_conflict_strategy?: string
+          p_dataset_key: string
+          p_dry_run?: boolean
+          p_rows: Json
+        }
+        Returns: Json
+      }
+      data_import_rollback: { Args: { p_job_id: string }; Returns: Json }
       detect_message_language: {
         Args: { message_text: string }
         Returns: Database["public"]["Enums"]["chat_language"]
