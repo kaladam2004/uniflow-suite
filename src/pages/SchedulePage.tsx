@@ -7,6 +7,7 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
+import { logAudit } from "@/lib/auditLog";
 import {
   BookOpen, FlaskConical, Users, Clock,
   ChevronDown, ChevronRight, Search, Loader2,
@@ -365,6 +366,7 @@ export default function SchedulePage() {
       .update({ weekday: weekday as any, time_slot_id: slotId }).eq("id", lessonId);
     if (error) { toast.error(error.message); return; }
     toast.success("Дарс гузаронида шуд");
+    void logAudit({ action: "schedule_lesson.moved", resource_type: "schedule_lesson", resource_id: lessonId, details: { semester_id: semId, weekday, time_slot_id: slotId } });
     qc.invalidateQueries({ queryKey: ["les-ws", semId] });
   };
 
@@ -375,6 +377,7 @@ export default function SchedulePage() {
     const { error } = await supabase.from("schedule_lessons").delete().in("id", ids);
     if (error) { toast.error(error.message); return; }
     toast.success(`${ids.length} дарс нест карда шуд`);
+    void logAudit({ action: "schedule_lesson.bulk_deleted", resource_type: "schedule_lesson", details: { semester_id: semId, ids } });
     setSelected(new Set());
     qc.invalidateQueries({ queryKey: ["les-ws", semId] });
   }, [selected, semId, qc]);
@@ -388,6 +391,7 @@ export default function SchedulePage() {
     setCtxMenu(null);
     await supabase.from("schedule_lessons").delete().eq("id", id);
     toast.success("Дарс нест карда шуд");
+    void logAudit({ action: "schedule_lesson.deleted", resource_type: "schedule_lesson", resource_id: id, details: { semester_id: semId } });
     qc.invalidateQueries({ queryKey: ["les-ws", semId] });
   };
 
@@ -1218,6 +1222,7 @@ function LessonDialog({ editing, semId, subjects, teachers, rooms, groups, slots
     setSaving(false);
     if (error) { toast.error(error.message); return; }
     toast.success(isEdit ? "Навсозӣ шуд" : "Дарс илова шуд");
+    void logAudit({ action: isEdit ? "schedule_lesson.updated" : "schedule_lesson.created", resource_type: "schedule_lesson", resource_id: editing.id, details: { semester_id: semId, group_id: form.group_id, weekday: form.weekday, time_slot_id: form.time_slot_id } });
     refetch(); onClose();
   };
 
@@ -1227,6 +1232,7 @@ function LessonDialog({ editing, semId, subjects, teachers, rooms, groups, slots
     await supabase.from("schedule_lessons").delete().eq("id", editing.id);
     setSaving(false);
     toast.success("Нест карда шуд");
+    void logAudit({ action: "schedule_lesson.deleted", resource_type: "schedule_lesson", resource_id: editing.id, details: { semester_id: semId } });
     refetch(); onClose();
   };
 

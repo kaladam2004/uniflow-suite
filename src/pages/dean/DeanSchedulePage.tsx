@@ -2,6 +2,7 @@ import { confirmDialog } from "@/lib/confirmDialog";
 import { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { logAudit } from "@/lib/auditLog";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
@@ -164,7 +165,11 @@ export default function DeanSchedulePage() {
     if (!(await confirmDialog("Дарсро ҳазф мекунед?"))) return;
     const { error } = await supabase.from("schedule_lessons").delete().eq("id", id);
     if (error) toast.error(error.message);
-    else { toast.success("Дарс ҳазф шуд"); refetchLessons(); }
+    else {
+      toast.success("Дарс ҳазф шуд");
+      void logAudit({ action: "schedule_lesson.deleted", resource_type: "schedule_lesson", resource_id: id, details: { semester_id: semesterId } });
+      refetchLessons();
+    }
   };
 
   const openEdit = (group_id: string, weekday: WeekdayKey, time_slot_id: string, lesson?: typeof lessons[number]) => {
@@ -374,6 +379,7 @@ function EditLessonDialog({
         : await supabase.from("schedule_lessons").insert(payload);
       if (error) throw error;
       toast.success(form.id ? "Дарс навсозӣ шуд" : "Дарси нав илова шуд");
+      void logAudit({ action: form.id ? "schedule_lesson.updated" : "schedule_lesson.created", resource_type: "schedule_lesson", resource_id: form.id, details: { semester_id: semesterId, group_id: form.group_id, weekday: form.weekday, time_slot_id: form.time_slot_id } });
       onSaved();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Хатои сабт");

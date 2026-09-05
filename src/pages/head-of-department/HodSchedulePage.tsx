@@ -3,6 +3,7 @@ import { useState, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { logAudit } from "@/lib/auditLog";
 import { useAuth } from "@/contexts/AuthContext";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -210,7 +211,11 @@ export default function HodSchedulePage() {
     if (!(await confirmDialog(t('hodSchedulePage.confirmDelete')))) return;
     const { error } = await supabase.from("schedule_lessons").delete().eq("id", id);
     if (error) toast.error(error.message);
-    else { toast.success(t('hodSchedulePage.toastDeleted')); refetchLessons(); }
+    else {
+      toast.success(t('hodSchedulePage.toastDeleted'));
+      void logAudit({ action: "schedule_lesson.deleted", resource_type: "schedule_lesson", resource_id: id, details: { semester_id: semesterId } });
+      refetchLessons();
+    }
   };
 
   const openEdit = (group_id: string, weekday: WeekdayKey, time_slot_id: string, lesson?: any) => {
@@ -460,6 +465,7 @@ function EditLessonDialog({
         : await supabase.from("schedule_lessons").insert(payload);
       if (error) throw error;
       toast.success(form.id ? t('hodSchedulePage.toastUpdated') : t('hodSchedulePage.toastAdded'));
+      void logAudit({ action: form.id ? "schedule_lesson.updated" : "schedule_lesson.created", resource_type: "schedule_lesson", resource_id: form.id, details: { semester_id: semesterId, group_id: form.group_id, weekday: form.weekday, time_slot_id: form.time_slot_id } });
       onSaved();
     } catch (e: any) {
       toast.error(e.message ?? t('hodSchedulePage.toastSaveErrMsg'));

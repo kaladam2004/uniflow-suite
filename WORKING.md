@@ -16,6 +16,7 @@
 - **Teacher, Student** — Quiz Builder, Badges, homework, ratings, Profile 360 (Hero/ActivityFeed/AIInsightCard/PrintView + PDF export).
 - **Exam-manager, Academic-council, Librarian** — real data-driven, стандарти hsl(var(--...)) татбиқ шудааст.
 - **Test-center** — азнавсозии пурра ва ислоҳи схема анҷом ёфт (нигаред ба қисми 47). Ин нишонаи охирини рӯйхати нақшҳо буд — ҳамаи нақшҳо (ба ҷуз Super Admin, ки аз ибтидо мутобиқ буд) акнун ба стандарти ягона мувофиқанд.
+- **Vice Dean → AI Schedule Management Center** (`/vice-dean/ai-schedule/*`) — Phase 1 (UI/UX+routing, қисми 50) ва Phase 2 (движки воқеӣ, 8 milestone, қисмҳои 53-60) анҷом ёфтанд: scheduling_rules-и конфигуршаванда, Санҷиши омодагӣ, Маркази ихтилофҳои воқеӣ, генератори бисёргурӯҳа бо teacher_availability, optimizer-и худии local-search (на OR-Tools — дар Deno имконнопазир, санҷидашуда), workflow-и Лоиҳа→Тасдиқ→Нашр (бо ислоҳи bug-и attendance-cascade), Симулятсия, экспорт/ҳисобот воқеӣ.
 
 ## 🟡 Дар ҳоли анҷом / бояд назорат шавад
 
@@ -30,6 +31,14 @@
 ---
 
 ## 📝 Сабти тағйирот
+
+### 2026-09-05 (қисми 60 — AI Schedule Phase 2, Milestone 8: пӯшиши audit — анҷоми Phase 2)
+- Тасдиқ шуд: ҳамаи гузаришҳои Milestone 3-6 (генератсия, оптимизатсия, лоиҳа, пешниҳод, тасдиқ, рад, нашр) аллакай `logAudit()` доранд.
+- **Backfill**: 3 саҳифаи кӯҳнаи мустақим-навишт (`SchedulePage.tsx`, `dean/DeanSchedulePage.tsx`, `head-of-department/HodSchedulePage.tsx`), ки бевосита ба `schedule_lessons` менависанд (берун аз workflow-и нав), акнун `logAudit()` доранд рӯи ҳар амали create/update/delete/move (9 ҷои мутатсия дар маҷмӯъ). Ин ҷойҳо қасдан аз доираи versioning-и нав берун монданд (тағйироти калонтар — ниг. "Ба таъхир афтода" дар поён), вале ҳоло ақаллан пурра audit мешаванд.
+- Ёфти иловагӣ: аудити аввалини Milestone 2 иддао карда буд, ки `ai-schedule-validate` "комилан orphaned" аст — ин нодуруст буд: `dean/DeanSchedulePage.tsx` аллакай онро истифода мебарад (санҷиши дастӣ ҳангоми таҳрир). Қарорҳои Milestone 2 бетаъсир монданд (танҳо саҳифаи AI Schedule Center-ро дар бар мегирифт), вале барои дурустӣ сабт шуд.
+- `tsc`/`build` тоза (9 хатои пешин, ҳамон 2-тое, ки қаблан дар `DeanSchedulePage.tsx` буданд, бо рақами хат тағйирёфта); regression-и сифр (screenshot-и Dean/HOD Schedule).
+
+**Хулосаи Phase 2**: ҳамаи 8 milestone анҷом ёфтанд. `/vice-dean/ai-schedule` акнун як марказ воқеан кор мекунад: қоидаҳои конфигуршаванда (бе hardcode), Санҷиши омодагӣ (curriculum+workload воқеӣ), Маркази ихтилофҳои воқеӣ, генератори бисёргурӯҳа бо `teacher_availability`-и воқеӣ, optimizer-и воқеии local-search (санҷидашуда, на mock), workflow-и пурраи Лоиҳа→Пешниҳод→Тасдиқ→Нашр (бо ислоҳи bug-и attendance-cascade ва RLS-и воқеан enforce-шуда), Симулятсияи Пеш аз/Баъд аз, экспорти воқеӣ ва ҳисоботҳо. Migration-ҳо (3-то: Milestone 1, 4, 5) ва edge function-ҳо (5-то нав: schedule-readiness, schedule-conflicts, ai-schedule-generate-faculty, ai-schedule-optimize, + ai-schedule-generate-и тағйирёфта) бояд дар Supabase deploy шаванд.
 
 ### 2026-09-05 (қисми 59 — AI Schedule Phase 2, Milestone 7: экспорти воқеӣ + ҳисоботҳо)
 - `AIScheduleExportPage.tsx` (пеш placeholder) — содироти воқеии ҷадвали **зиндаи** гурӯҳ (аз `schedule_lessons`, на лоиҳа) ба PDF (бо `downloadPdf`/шрифти тоҷикӣ, инфрасохтори мавҷуда) ва CSV (`downloadCsv`, инфрасохтори мавҷуда) — бе сохтани логикаи нав, танҳо reuse.
