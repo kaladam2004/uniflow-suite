@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Loader2, Save, Info } from "lucide-react";
+import { Loader2, Save, Info, SlidersHorizontal, CalendarClock, Check } from "lucide-react";
 import { toast } from "sonner";
 import i18n from "@/i18n";
 import { supabase } from "@/integrations/supabase/client";
@@ -193,36 +193,51 @@ export default function AIScheduleSettingsPage() {
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-1 gap-3 rounded-2xl p-5 sm:grid-cols-3" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
-            {NUMERIC_FIELDS.map((f) => (
-              <div key={f.key}>
-                <Label className="mb-1.5 block text-[11.5px] font-semibold">{isRu ? f.labelRu : f.label}</Label>
-                <Input
-                  type="number"
-                  className="h-9 rounded-xl text-[13px]"
-                  value={form[f.key] as number}
-                  onChange={(e) => setNumeric(f.key, e.target.value)}
-                />
-                {(isRu ? f.hintRu : f.hint) && (
-                  <p className="mt-1 text-[10.5px]" style={{ color: "hsl(var(--muted-foreground))" }}>{isRu ? f.hintRu : f.hint}</p>
-                )}
+          <div className="rounded-2xl p-5" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", boxShadow: "0 1px 2px hsl(var(--foreground) / 0.04)" }}>
+            <div className="mb-4 flex items-center gap-2">
+              <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-xl" style={{ background: "hsl(217 91% 60% / 0.12)" }}>
+                <SlidersHorizontal className="h-3.5 w-3.5" style={{ color: "hsl(217 80% 48%)" }} />
               </div>
-            ))}
+              <h3 className="text-[13.5px] font-bold" style={{ color: "hsl(var(--foreground))" }}>
+                {isRu ? "Веса и ограничения" : "Вазнҳо ва маҳдудиятҳо"}
+              </h3>
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              {NUMERIC_FIELDS.map((f) => (
+                <div key={f.key}>
+                  <Label className="mb-1.5 block text-[11.5px] font-semibold">{isRu ? f.labelRu : f.label}</Label>
+                  <Input
+                    type="number"
+                    className="h-9 rounded-xl text-[13px]"
+                    value={form[f.key] as number}
+                    onChange={(e) => setNumeric(f.key, e.target.value)}
+                  />
+                  {(isRu ? f.hintRu : f.hint) && (
+                    <p className="mt-1 text-[10.5px]" style={{ color: "hsl(var(--muted-foreground))" }}>{isRu ? f.hintRu : f.hint}</p>
+                  )}
+                </div>
+              ))}
+            </div>
           </div>
 
-          <div className="rounded-2xl p-5" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
-            <p className="mb-1 text-[13px] font-bold" style={{ color: "hsl(var(--foreground))" }}>
-              {isRu ? "Слоты смен" : "Слот-ҳои сменаҳо"}
-            </p>
-            <p className="mb-3 text-[11.5px]" style={{ color: "hsl(var(--muted-foreground))" }}>
+          <div className="rounded-2xl p-5" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", boxShadow: "0 1px 2px hsl(var(--foreground) / 0.04)" }}>
+            <div className="mb-1 flex items-center gap-2">
+              <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-xl" style={{ background: "hsl(38 92% 50% / 0.12)" }}>
+                <CalendarClock className="h-3.5 w-3.5" style={{ color: "hsl(38 84% 38%)" }} />
+              </div>
+              <h3 className="text-[13.5px] font-bold" style={{ color: "hsl(var(--foreground))" }}>
+                {isRu ? "Слоты смен" : "Слот-ҳои сменаҳо"}
+              </h3>
+            </div>
+            <p className="mb-4 ml-10 text-[11.5px]" style={{ color: "hsl(var(--muted-foreground))" }}>
               {isRu
                 ? "Без этого генератор временно определяет смену по времени (до/после 13:00) — настройте явно, чтобы убрать это допущение."
                 : "Бидуни ин, генератор муваққатан сменаро аз рӯи вақт (то/баъд аз 13:00) муайян мекунад — барои бартараф кардани ин тахмин, дақиқ танзим кунед."}
             </p>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               {([1, 2] as const).map((shift) => (
-                <div key={shift}>
-                  <p className="mb-1.5 text-[11px] font-black uppercase tracking-wider" style={{ color: "hsl(var(--muted-foreground))" }}>
+                <div key={shift} className="rounded-xl p-3.5" style={{ background: "hsl(var(--muted)/0.35)" }}>
+                  <p className="mb-2 text-[10.5px] font-black uppercase tracking-wider" style={{ color: "hsl(var(--muted-foreground))" }}>
                     {isRu ? `Смена ${shift}` : `Сменаи ${shift}`}
                   </p>
                   <div className="flex flex-wrap gap-1.5">
@@ -233,11 +248,12 @@ export default function AIScheduleSettingsPage() {
                           key={s.id}
                           type="button"
                           onClick={() => toggleShift(shift, s.id)}
-                          className="rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition-colors"
+                          className="flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition-all"
                           style={active
-                            ? { background: "hsl(217 91% 60%)", color: "white" }
-                            : { background: "hsl(var(--muted)/0.6)", color: "hsl(var(--muted-foreground))", border: "1px solid hsl(var(--border))" }}
+                            ? { background: "hsl(217 91% 60%)", color: "white", boxShadow: "0 1px 2px hsl(217 91% 60% / 0.35)" }
+                            : { background: "hsl(var(--card))", color: "hsl(var(--muted-foreground))", border: "1px solid hsl(var(--border))" }}
                         >
+                          {active && <Check className="h-3 w-3" strokeWidth={3} />}
                           {s.start_time.slice(0, 5)}–{s.end_time.slice(0, 5)}
                         </button>
                       );

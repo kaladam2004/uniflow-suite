@@ -5,6 +5,7 @@ import {
   Sparkles, SlidersHorizontal, FlaskConical, MoreHorizontal,
   CalendarIcon, Printer, Download, Settings as SettingsIcon,
   CalendarDays, Users2, GraduationCap, Presentation, Loader2,
+  Clock, UserCheck, MapPin,
 } from "lucide-react";
 import i18n from "@/i18n";
 import { supabase } from "@/integrations/supabase/client";
@@ -46,11 +47,42 @@ function currentWeekDates(): string[] {
   });
 }
 
+// Today's weekday key (mon..sat), or null on Sunday — used to highlight the
+// current day's column in the grid. Same "no calendar date" model as above:
+// this is purely a visual cue from the real clock, not stored/fetched data.
+function todayWeekdayKey(): string | null {
+  const map: Record<number, string> = { 1: "mon", 2: "tue", 3: "wed", 4: "thu", 5: "fri", 6: "sat" };
+  return map[new Date().getDay()] ?? null;
+}
+
+// Same lesson-kind palette as DeanSchedulePage.tsx / HodSchedulePage.tsx —
+// one visual language for "what a lesson card looks like" across every
+// schedule view in Smart UMS, not a bespoke one for this page.
+const KIND_STYLE: Record<string, { bg: string; color: string; border: string }> = {
+  lecture:      { bg: "hsl(217 91% 60% / 0.1)", color: "hsl(217 80% 48%)", border: "hsl(217 80% 48% / 0.25)" },
+  seminar:      { bg: "hsl(263 80% 60% / 0.1)", color: "hsl(263 76% 52%)", border: "hsl(263 76% 52% / 0.25)" },
+  lab:          { bg: "hsl(160 70% 36% / 0.1)", color: "hsl(160 68% 30%)", border: "hsl(160 68% 30% / 0.25)" },
+  consultation: { bg: "hsl(var(--muted))",       color: "hsl(var(--muted-foreground))", border: "hsl(var(--border))" },
+};
+const KIND_LABEL: Record<string, { tg: string; ru: string }> = {
+  lecture: { tg: "Маъруза", ru: "Лекция" },
+  seminar: { tg: "Семинар", ru: "Семинар" },
+  lab: { tg: "Лаборатория", ru: "Лаборатория" },
+  consultation: { tg: "Машварат", ru: "Консультация" },
+};
+/** In "all groups" view a single slot can legitimately hold one lesson per
+ *  group (up to 15+ on this faculty) — show the first few as real cards and
+ *  fold the rest into a compact "+N" chip instead of letting the cell grow
+ *  unboundedly. Filtering to one group/teacher/room makes this a non-issue
+ *  (≤1 lesson per cell), which is exactly when it's most useful anyway. */
+const MAX_CARDS_PER_CELL = 2;
+
 export default function AIScheduleOverviewPage() {
   const navigate = useNavigate();
   const isRu = i18n.language === "ru";
   const facultyId = useOwnFacultyId();
   const dateLabels = useMemo(() => currentWeekDates(), []);
+  const todayKey = useMemo(() => todayWeekdayKey(), []);
 
   const [groupFilter, setGroupFilter] = useState(ALL);
   const [teacherFilter, setTeacherFilter] = useState(ALL);
@@ -224,7 +256,7 @@ export default function AIScheduleOverviewPage() {
               </span>
             </div>
             <Select value={weekTypeFilter} onValueChange={setWeekTypeFilter}>
-              <SelectTrigger className="h-9 w-[130px] rounded-xl text-[12.5px]"><SelectValue /></SelectTrigger>
+              <SelectTrigger className="h-9 w-[152px] rounded-xl text-[12.5px]"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value={ALL}>{isRu ? "Все недели" : "Ҳамаи ҳафтаҳо"}</SelectItem>
                 <SelectItem value="weekly">{isRu ? "Еженедельно" : "Ҳарҳафта"}</SelectItem>
@@ -233,30 +265,32 @@ export default function AIScheduleOverviewPage() {
               </SelectContent>
             </Select>
 
-            <div className="ml-auto flex flex-wrap items-center gap-2">
+            <div className="h-5 w-px flex-shrink-0" style={{ background: "hsl(var(--border))" }} />
+
+            <div className="flex flex-1 flex-wrap items-center gap-2">
               <Select value={groupFilter} onValueChange={setGroupFilter}>
-                <SelectTrigger className="h-9 w-[150px] rounded-xl text-[12.5px]"><SelectValue /></SelectTrigger>
+                <SelectTrigger className="h-9 w-[184px] rounded-xl text-[12.5px]"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value={ALL}>{isRu ? "Все группы" : "Ҳамаи гурӯҳҳо"}</SelectItem>
                   {groups.map((g: any) => <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>)}
                 </SelectContent>
               </Select>
               <Select value={teacherFilter} onValueChange={setTeacherFilter}>
-                <SelectTrigger className="h-9 w-[170px] rounded-xl text-[12.5px]"><SelectValue /></SelectTrigger>
+                <SelectTrigger className="h-9 w-[190px] rounded-xl text-[12.5px]"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value={ALL}>{isRu ? "Все преподаватели" : "Ҳамаи омӯзгорон"}</SelectItem>
                   {teacherOptions.map((tid) => <SelectItem key={tid} value={tid}>{data?.teacherById.get(tid) ?? tid}</SelectItem>)}
                 </SelectContent>
               </Select>
               <Select value={subjectFilter} onValueChange={setSubjectFilter}>
-                <SelectTrigger className="h-9 w-[150px] rounded-xl text-[12.5px]"><SelectValue /></SelectTrigger>
+                <SelectTrigger className="h-9 w-[172px] rounded-xl text-[12.5px]"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value={ALL}>{isRu ? "Все дисциплины" : "Ҳамаи фанҳо"}</SelectItem>
                   {subjectOptions.map((sid) => <SelectItem key={sid} value={sid}>{data?.subjectById.get(sid) ?? sid}</SelectItem>)}
                 </SelectContent>
               </Select>
               <Select value={roomFilter} onValueChange={setRoomFilter}>
-                <SelectTrigger className="h-9 w-[160px] rounded-xl text-[12.5px]"><SelectValue /></SelectTrigger>
+                <SelectTrigger className="h-9 w-[178px] rounded-xl text-[12.5px]"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value={ALL}>{isRu ? "Все аудитории" : "Ҳамаи аудиторияҳо"}</SelectItem>
                   {roomOptions.map((rid) => <SelectItem key={rid} value={rid}>{data?.roomById.get(rid) ?? rid}</SelectItem>)}
@@ -267,18 +301,34 @@ export default function AIScheduleOverviewPage() {
 
           {/* ── Timetable grid — real schedule_lessons for the current semester ── */}
           <div className="overflow-x-auto rounded-2xl" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
-            <table className="w-full min-w-[900px] border-collapse text-left">
+            <table className="w-full min-w-[980px] border-collapse text-left">
               <thead>
                 <tr>
-                  <th className="w-[110px] px-3 py-3 text-[11px] font-black uppercase tracking-wider" style={{ color: "hsl(var(--muted-foreground))", borderBottom: "1px solid hsl(var(--border))" }}>
-                    {isRu ? "Время" : "Вақт"}
+                  <th className="sticky left-0 z-10 w-[104px] px-3 py-3" style={{ background: "hsl(var(--card))", borderBottom: "1px solid hsl(var(--border))" }}>
+                    <span className="text-[10px] font-black uppercase tracking-wider" style={{ color: "hsl(var(--muted-foreground))" }}>
+                      {isRu ? "Время" : "Вақт"}
+                    </span>
                   </th>
-                  {WEEKDAYS.map((d, i) => (
-                    <th key={d.key} className="px-3 py-3 align-top" style={{ borderBottom: "1px solid hsl(var(--border))", borderLeft: "1px solid hsl(var(--border))" }}>
-                      <p className="text-[12px] font-bold" style={{ color: "hsl(var(--foreground))" }}>{isRu ? d.ru : d.tg}</p>
-                      <p className="text-[10.5px] font-medium" style={{ color: "hsl(var(--muted-foreground))" }}>{dateLabels[i]}</p>
-                    </th>
-                  ))}
+                  {WEEKDAYS.map((d, i) => {
+                    const isToday = d.key === todayKey;
+                    return (
+                      <th
+                        key={d.key}
+                        className="px-3 py-2.5 align-top"
+                        style={{
+                          borderBottom: "1px solid hsl(var(--border))",
+                          borderLeft: "1px solid hsl(var(--border))",
+                          background: isToday ? "hsl(217 91% 60% / 0.07)" : undefined,
+                        }}
+                      >
+                        <p className="flex items-center gap-1.5 text-[12px] font-bold" style={{ color: isToday ? "hsl(217 80% 42%)" : "hsl(var(--foreground))" }}>
+                          {isRu ? d.ru : d.tg}
+                          {isToday && <span className="h-1.5 w-1.5 rounded-full" style={{ background: "hsl(217 91% 60%)" }} />}
+                        </p>
+                        <p className="text-[10.5px] font-medium tabular-nums" style={{ color: isToday ? "hsl(217 80% 48% / 0.8)" : "hsl(var(--muted-foreground))" }}>{dateLabels[i]}</p>
+                      </th>
+                    );
+                  })}
                 </tr>
               </thead>
               <tbody>
@@ -286,22 +336,64 @@ export default function AIScheduleOverviewPage() {
                   <tr><td colSpan={7} className="px-4 py-10 text-center text-[12.5px]" style={{ color: "hsl(var(--muted-foreground))" }}>{isRu ? "Слоты времени не настроены" : "Слот-ҳои вақт танзим нашудаанд"}</td></tr>
                 ) : slots.map((slot: any) => (
                   <tr key={slot.id}>
-                    <td className="px-3 py-2 text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))", borderBottom: "1px solid hsl(var(--border))" }}>
-                      {slot.start_time.slice(0, 5)} – {slot.end_time.slice(0, 5)}
+                    <td className="sticky left-0 z-10 px-3 py-2.5 align-top" style={{ background: "hsl(var(--card))", borderBottom: "1px solid hsl(var(--border))", borderRight: "1px solid hsl(var(--border))" }}>
+                      <div className="flex items-center gap-1.5">
+                        <Clock className="h-3 w-3 flex-shrink-0" style={{ color: "hsl(217 80% 48%)" }} />
+                        <span className="text-[12px] font-bold tabular-nums" style={{ color: "hsl(var(--foreground))" }}>{slot.start_time.slice(0, 5)}</span>
+                      </div>
+                      <span className="text-[10px] tabular-nums ml-[18px]" style={{ color: "hsl(var(--muted-foreground))" }}>{slot.end_time.slice(0, 5)}</span>
                     </td>
                     {WEEKDAYS.map((d) => {
                       const cell = grid.get(`${d.key}-${slot.id}`) ?? [];
+                      const isToday = d.key === todayKey;
+                      const visible = cell.slice(0, MAX_CARDS_PER_CELL);
+                      const overflow = cell.length - visible.length;
                       return (
-                        <td key={d.key} className="p-1.5 align-top" style={{ borderBottom: "1px solid hsl(var(--border))", borderLeft: "1px solid hsl(var(--border))", minWidth: 150 }}>
-                          {cell.map((l: any) => (
-                            <div key={l.id} className="mb-1 rounded-lg px-2.5 py-1.5 last:mb-0" style={{ background: "hsl(217 91% 60% / 0.1)", border: "1px solid hsl(217 91% 60% / 0.3)" }}>
-                              <p className="truncate text-[11.5px] font-bold" style={{ color: "hsl(217 80% 40%)" }}>{data?.subjectById.get(l.subject_id) ?? l.subject_id}</p>
-                              <p className="truncate text-[10px] font-medium" style={{ color: "hsl(var(--muted-foreground))" }}>
-                                {groupNameById.get(l.group_id) ?? l.group_id} · {l.classroom_id ? (data?.roomById.get(l.classroom_id) ?? l.classroom_id) : "—"}
-                              </p>
-                              <p className="truncate text-[10px] font-medium" style={{ color: "hsl(var(--muted-foreground))" }}>{data?.teacherById.get(l.teacher_id) ?? l.teacher_id}</p>
+                        <td
+                          key={d.key}
+                          className="min-h-[76px] p-1.5 align-top"
+                          style={{
+                            borderBottom: "1px solid hsl(var(--border))",
+                            borderLeft: "1px solid hsl(var(--border))",
+                            minWidth: 158,
+                            background: isToday ? "hsl(217 91% 60% / 0.025)" : undefined,
+                          }}
+                        >
+                          {cell.length === 0 ? (
+                            <div className="h-full min-h-[68px] rounded-xl" style={{ border: "1.5px dashed hsl(var(--border))" }} />
+                          ) : (
+                            <div className="space-y-1">
+                              {visible.map((l: any) => {
+                                const ks = KIND_STYLE[l.lesson_kind] ?? KIND_STYLE.lecture;
+                                const kindLabel = KIND_LABEL[l.lesson_kind] ?? KIND_LABEL.lecture;
+                                return (
+                                  <div key={l.id} className="rounded-xl p-2" style={{ background: ks.bg, border: `1px solid ${ks.border}` }}>
+                                    <span className="text-[8.5px] font-bold uppercase tracking-widest" style={{ color: ks.color }}>{isRu ? kindLabel.ru : kindLabel.tg}</span>
+                                    <p className="mt-0.5 truncate text-[11px] font-bold leading-tight" style={{ color: "hsl(var(--foreground))" }}>
+                                      {data?.subjectById.get(l.subject_id) ?? l.subject_id}
+                                    </p>
+                                    <div className="mt-1 flex items-center gap-1" style={{ color: "hsl(var(--muted-foreground))" }}>
+                                      <Users2 className="h-2.5 w-2.5 flex-shrink-0" />
+                                      <span className="truncate text-[9.5px] font-medium">{groupNameById.get(l.group_id) ?? l.group_id}</span>
+                                    </div>
+                                    <div className="mt-0.5 flex items-center gap-1" style={{ color: "hsl(var(--muted-foreground))" }}>
+                                      <UserCheck className="h-2.5 w-2.5 flex-shrink-0" />
+                                      <span className="truncate text-[9.5px] font-medium">{data?.teacherById.get(l.teacher_id) ?? l.teacher_id}</span>
+                                    </div>
+                                    <div className="mt-0.5 flex items-center gap-1" style={{ color: "hsl(var(--muted-foreground))" }}>
+                                      <MapPin className="h-2.5 w-2.5 flex-shrink-0" />
+                                      <span className="truncate text-[9.5px] font-medium">{l.classroom_id ? (data?.roomById.get(l.classroom_id) ?? l.classroom_id) : "—"}</span>
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                              {overflow > 0 && (
+                                <p className="px-1 text-[10px] font-bold" style={{ color: "hsl(217 80% 48%)" }}>
+                                  +{overflow} {isRu ? "ещё" : "боз"}
+                                </p>
+                              )}
                             </div>
-                          ))}
+                          )}
                         </td>
                       );
                     })}
