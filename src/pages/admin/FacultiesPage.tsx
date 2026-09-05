@@ -60,7 +60,7 @@ function FacultyCard({
   fac, stats, idx, onNavigate, onEdit, onArchive, canWrite,
 }: {
   fac: Faculty; stats?: FacultyStats; idx: number;
-  onNavigate?: () => void; onEdit: () => void; onArchive: () => void; canWrite: boolean;
+  onNavigate?: () => void; onEdit: (e?: React.MouseEvent) => void; onArchive: (e?: React.MouseEvent) => void; canWrite: boolean;
 }) {
   const a = accent(idx);
 
@@ -503,8 +503,8 @@ export default function FacultiesPage() {
                   stats={statsMap[fac.id]}
                   idx={globalIdx}
                   onNavigate={detailBase ? () => navigate(`${detailBase}/faculties/${fac.id}`) : undefined}
-                  onEdit={(e) => openEdit(fac, e as any)}
-                  onArchive={(e) => archive(fac, e as any)}
+                  onEdit={(e) => { void openEdit(fac, e as never); }}
+                  onArchive={(e) => { void archive(fac, e as never); }}
                   canWrite={canWrite}
                 />
               );
