@@ -181,6 +181,111 @@ export type Database = {
         }
         Relationships: []
       }
+      ai_moderation_flags: {
+        Row: {
+          actor_email: string | null
+          created_at: string
+          id: string
+          message_excerpt: string | null
+          pattern_matched: string | null
+          session_id: string | null
+          source_operation: string
+          user_id: string | null
+        }
+        Insert: {
+          actor_email?: string | null
+          created_at?: string
+          id?: string
+          message_excerpt?: string | null
+          pattern_matched?: string | null
+          session_id?: string | null
+          source_operation: string
+          user_id?: string | null
+        }
+        Update: {
+          actor_email?: string | null
+          created_at?: string
+          id?: string
+          message_excerpt?: string | null
+          pattern_matched?: string | null
+          session_id?: string | null
+          source_operation?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      ai_prompt_versions: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          function_name: string
+          id: string
+          is_active_in_code: boolean
+          notes: string | null
+          prompt_key: string
+          prompt_text: string
+          version_label: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          function_name: string
+          id?: string
+          is_active_in_code?: boolean
+          notes?: string | null
+          prompt_key: string
+          prompt_text: string
+          version_label?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          function_name?: string
+          id?: string
+          is_active_in_code?: boolean
+          notes?: string | null
+          prompt_key?: string
+          prompt_text?: string
+          version_label?: string
+        }
+        Relationships: []
+      }
+      ai_response_cache: {
+        Row: {
+          cache_key: string
+          created_at: string
+          expires_at: string | null
+          hit_count: number
+          id: string
+          last_hit_at: string | null
+          operation: string
+          payload_excerpt: string | null
+          response: Json
+        }
+        Insert: {
+          cache_key: string
+          created_at?: string
+          expires_at?: string | null
+          hit_count?: number
+          id?: string
+          last_hit_at?: string | null
+          operation: string
+          payload_excerpt?: string | null
+          response: Json
+        }
+        Update: {
+          cache_key?: string
+          created_at?: string
+          expires_at?: string | null
+          hit_count?: number
+          id?: string
+          last_hit_at?: string | null
+          operation?: string
+          payload_excerpt?: string | null
+          response?: Json
+        }
+        Relationships: []
+      }
       ai_role_access: {
         Row: {
           can_access_chat: boolean | null
@@ -229,11 +334,48 @@ export type Database = {
         }
         Relationships: []
       }
+      announcement_reads: {
+        Row: {
+          acknowledged_at: string | null
+          announcement_id: string
+          id: string
+          read_at: string
+          user_id: string
+        }
+        Insert: {
+          acknowledged_at?: string | null
+          announcement_id: string
+          id?: string
+          read_at?: string
+          user_id: string
+        }
+        Update: {
+          acknowledged_at?: string | null
+          announcement_id?: string
+          id?: string
+          read_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "announcement_reads_announcement_id_fkey"
+            columns: ["announcement_id"]
+            isOneToOne: false
+            referencedRelation: "announcements"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       announcements: {
         Row: {
+          archived_at: string | null
+          attachment_name: string | null
+          attachment_url: string | null
           audience: Database["public"]["Enums"]["announcement_audience"]
           author_id: string
           body: string
+          campaign_id: string | null
+          category: string
           created_at: string
           deleted_at: string | null
           expires_at: string | null
@@ -242,15 +384,22 @@ export type Database = {
           id: string
           is_pinned: boolean
           is_published: boolean
+          priority: string
           published_at: string | null
+          requires_ack: boolean
           target_role: Database["public"]["Enums"]["app_role"] | null
           title: string
           updated_at: string
         }
         Insert: {
+          archived_at?: string | null
+          attachment_name?: string | null
+          attachment_url?: string | null
           audience?: Database["public"]["Enums"]["announcement_audience"]
           author_id: string
           body: string
+          campaign_id?: string | null
+          category?: string
           created_at?: string
           deleted_at?: string | null
           expires_at?: string | null
@@ -259,15 +408,22 @@ export type Database = {
           id?: string
           is_pinned?: boolean
           is_published?: boolean
+          priority?: string
           published_at?: string | null
+          requires_ack?: boolean
           target_role?: Database["public"]["Enums"]["app_role"] | null
           title: string
           updated_at?: string
         }
         Update: {
+          archived_at?: string | null
+          attachment_name?: string | null
+          attachment_url?: string | null
           audience?: Database["public"]["Enums"]["announcement_audience"]
           author_id?: string
           body?: string
+          campaign_id?: string | null
+          category?: string
           created_at?: string
           deleted_at?: string | null
           expires_at?: string | null
@@ -276,7 +432,9 @@ export type Database = {
           id?: string
           is_pinned?: boolean
           is_published?: boolean
+          priority?: string
           published_at?: string | null
+          requires_ack?: boolean
           target_role?: Database["public"]["Enums"]["app_role"] | null
           title?: string
           updated_at?: string
@@ -930,6 +1088,85 @@ export type Database = {
           },
         ]
       }
+      calendar_events: {
+        Row: {
+          all_day: boolean
+          classroom_id: string | null
+          created_at: string
+          created_by: string | null
+          description: string | null
+          end_at: string
+          faculty_id: string | null
+          group_id: string | null
+          id: string
+          is_recurring: boolean
+          location: string | null
+          recur_rule: string | null
+          start_at: string
+          title: string
+          type: string
+          updated_at: string
+        }
+        Insert: {
+          all_day?: boolean
+          classroom_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          end_at: string
+          faculty_id?: string | null
+          group_id?: string | null
+          id?: string
+          is_recurring?: boolean
+          location?: string | null
+          recur_rule?: string | null
+          start_at: string
+          title: string
+          type?: string
+          updated_at?: string
+        }
+        Update: {
+          all_day?: boolean
+          classroom_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          end_at?: string
+          faculty_id?: string | null
+          group_id?: string | null
+          id?: string
+          is_recurring?: boolean
+          location?: string | null
+          recur_rule?: string | null
+          start_at?: string
+          title?: string
+          type?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "calendar_events_classroom_id_fkey"
+            columns: ["classroom_id"]
+            isOneToOne: false
+            referencedRelation: "classrooms"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "calendar_events_faculty_id_fkey"
+            columns: ["faculty_id"]
+            isOneToOne: false
+            referencedRelation: "faculties"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "calendar_events_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       chat_analytics: {
         Row: {
           avg_response_time_ms: number | null
@@ -1283,8 +1520,10 @@ export type Database = {
           has_smart_board: boolean
           id: string
           is_active: boolean
+          is_laboratory: boolean
           notes: string | null
           number: string
+          specialized_subject_id: string | null
           type: Database["public"]["Enums"]["classroom_type"]
           updated_at: string
         }
@@ -1300,8 +1539,10 @@ export type Database = {
           has_smart_board?: boolean
           id?: string
           is_active?: boolean
+          is_laboratory?: boolean
           notes?: string | null
           number: string
+          specialized_subject_id?: string | null
           type?: Database["public"]["Enums"]["classroom_type"]
           updated_at?: string
         }
@@ -1317,8 +1558,10 @@ export type Database = {
           has_smart_board?: boolean
           id?: string
           is_active?: boolean
+          is_laboratory?: boolean
           notes?: string | null
           number?: string
+          specialized_subject_id?: string | null
           type?: Database["public"]["Enums"]["classroom_type"]
           updated_at?: string
         }
@@ -1328,6 +1571,13 @@ export type Database = {
             columns: ["faculty_id"]
             isOneToOne: false
             referencedRelation: "faculties"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "classrooms_specialized_subject_id_fkey"
+            columns: ["specialized_subject_id"]
+            isOneToOne: false
+            referencedRelation: "subjects"
             referencedColumns: ["id"]
           },
         ]
@@ -1637,6 +1887,177 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      data_export_jobs: {
+        Row: {
+          completed_at: string | null
+          created_at: string
+          dataset_keys: Json
+          download_count: number
+          filters: Json
+          format: string
+          id: string
+          mode: string
+          requested_by: string | null
+          row_count: number
+          size_bytes: number
+          status: string
+          storage_path: string | null
+        }
+        Insert: {
+          completed_at?: string | null
+          created_at?: string
+          dataset_keys: Json
+          download_count?: number
+          filters?: Json
+          format: string
+          id?: string
+          mode?: string
+          requested_by?: string | null
+          row_count?: number
+          size_bytes?: number
+          status?: string
+          storage_path?: string | null
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string
+          dataset_keys?: Json
+          download_count?: number
+          filters?: Json
+          format?: string
+          id?: string
+          mode?: string
+          requested_by?: string | null
+          row_count?: number
+          size_bytes?: number
+          status?: string
+          storage_path?: string | null
+        }
+        Relationships: []
+      }
+      data_export_schedules: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          dataset_keys: Json
+          format: string
+          frequency: string
+          id: string
+          is_active: boolean
+          last_run_at: string | null
+          next_run_at: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          dataset_keys: Json
+          format?: string
+          frequency?: string
+          id?: string
+          is_active?: boolean
+          last_run_at?: string | null
+          next_run_at?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          dataset_keys?: Json
+          format?: string
+          frequency?: string
+          id?: string
+          is_active?: boolean
+          last_run_at?: string | null
+          next_run_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      data_import_dataset_meta: {
+        Row: {
+          allow_create: boolean
+          allowed_columns: string[]
+          dataset_key: string
+          fk_lookups: Json
+          target_table: string
+          unique_columns: string[]
+        }
+        Insert: {
+          allow_create?: boolean
+          allowed_columns: string[]
+          dataset_key: string
+          fk_lookups?: Json
+          target_table: string
+          unique_columns: string[]
+        }
+        Update: {
+          allow_create?: boolean
+          allowed_columns?: string[]
+          dataset_key?: string
+          fk_lookups?: Json
+          target_table?: string
+          unique_columns?: string[]
+        }
+        Relationships: []
+      }
+      data_import_jobs: {
+        Row: {
+          committed_at: string | null
+          conflict_strategy: string
+          created_at: string
+          created_by: string | null
+          dataset_key: string
+          error_rows: number
+          errors: Json
+          id: string
+          inserted_ids: Json
+          mapping: Json
+          rolled_back_at: string | null
+          skipped_rows: number
+          status: string
+          success_rows: number
+          total_rows: number
+          updated_snapshots: Json
+        }
+        Insert: {
+          committed_at?: string | null
+          conflict_strategy?: string
+          created_at?: string
+          created_by?: string | null
+          dataset_key: string
+          error_rows?: number
+          errors?: Json
+          id?: string
+          inserted_ids?: Json
+          mapping?: Json
+          rolled_back_at?: string | null
+          skipped_rows?: number
+          status?: string
+          success_rows?: number
+          total_rows?: number
+          updated_snapshots?: Json
+        }
+        Update: {
+          committed_at?: string | null
+          conflict_strategy?: string
+          created_at?: string
+          created_by?: string | null
+          dataset_key?: string
+          error_rows?: number
+          errors?: Json
+          id?: string
+          inserted_ids?: Json
+          mapping?: Json
+          rolled_back_at?: string | null
+          skipped_rows?: number
+          status?: string
+          success_rows?: number
+          total_rows?: number
+          updated_snapshots?: Json
+        }
+        Relationships: []
       }
       departments: {
         Row: {
@@ -2084,6 +2505,103 @@ export type Database = {
         }
         Relationships: []
       }
+      exam_proctors: {
+        Row: {
+          assigned_at: string
+          assigned_by: string | null
+          created_at: string
+          exam_id: string
+          id: string
+          notes: string | null
+          role: string
+          teacher_id: string
+          updated_at: string
+        }
+        Insert: {
+          assigned_at?: string
+          assigned_by?: string | null
+          created_at?: string
+          exam_id: string
+          id?: string
+          notes?: string | null
+          role?: string
+          teacher_id: string
+          updated_at?: string
+        }
+        Update: {
+          assigned_at?: string
+          assigned_by?: string | null
+          created_at?: string
+          exam_id?: string
+          id?: string
+          notes?: string | null
+          role?: string
+          teacher_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "exam_proctors_exam_id_fkey"
+            columns: ["exam_id"]
+            isOneToOne: false
+            referencedRelation: "exams"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      exam_protocols: {
+        Row: {
+          created_at: string
+          exam_id: string
+          file_url: string | null
+          generated_at: string | null
+          generated_by: string | null
+          id: string
+          notes: string | null
+          protocol_number: string | null
+          signed_at: string | null
+          signed_by: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          exam_id: string
+          file_url?: string | null
+          generated_at?: string | null
+          generated_by?: string | null
+          id?: string
+          notes?: string | null
+          protocol_number?: string | null
+          signed_at?: string | null
+          signed_by?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          exam_id?: string
+          file_url?: string | null
+          generated_at?: string | null
+          generated_by?: string | null
+          id?: string
+          notes?: string | null
+          protocol_number?: string | null
+          signed_at?: string | null
+          signed_by?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "exam_protocols_exam_id_fkey"
+            columns: ["exam_id"]
+            isOneToOne: true
+            referencedRelation: "exams"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       exam_results: {
         Row: {
           absent_reason: string | null
@@ -2419,6 +2937,8 @@ export type Database = {
           break_duration_minutes: number
           created_at: string
           created_by: string | null
+          curriculum_plan_id: string | null
+          curriculum_semester_number: number | null
           group_id: string
           id: string
           lesson_duration_minutes: number
@@ -2434,6 +2954,8 @@ export type Database = {
           break_duration_minutes?: number
           created_at?: string
           created_by?: string | null
+          curriculum_plan_id?: string | null
+          curriculum_semester_number?: number | null
           group_id: string
           id?: string
           lesson_duration_minutes?: number
@@ -2449,6 +2971,8 @@ export type Database = {
           break_duration_minutes?: number
           created_at?: string
           created_by?: string | null
+          curriculum_plan_id?: string | null
+          curriculum_semester_number?: number | null
           group_id?: string
           id?: string
           lesson_duration_minutes?: number
@@ -2461,6 +2985,13 @@ export type Database = {
           updated_by?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "group_schedule_configs_curriculum_plan_id_fkey"
+            columns: ["curriculum_plan_id"]
+            isOneToOne: false
+            referencedRelation: "curriculum_plans"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "group_schedule_configs_group_id_fkey"
             columns: ["group_id"]
@@ -3850,8 +4381,89 @@ export type Database = {
           },
         ]
       }
+      schedule_optimizer_runs: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          duration_ms: number
+          engine: string
+          faculty_id: string
+          final_cost: number
+          hard_violations_at_finish: number
+          id: string
+          initial_cost: number
+          iterations_run: number
+          move_log: Json
+          rules_snapshot: Json
+          schedule_version_id: string | null
+          seed: number
+          semester_id: string
+          solver_status: string | null
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          duration_ms: number
+          engine?: string
+          faculty_id: string
+          final_cost: number
+          hard_violations_at_finish: number
+          id?: string
+          initial_cost: number
+          iterations_run: number
+          move_log?: Json
+          rules_snapshot: Json
+          schedule_version_id?: string | null
+          seed: number
+          semester_id: string
+          solver_status?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          duration_ms?: number
+          engine?: string
+          faculty_id?: string
+          final_cost?: number
+          hard_violations_at_finish?: number
+          id?: string
+          initial_cost?: number
+          iterations_run?: number
+          move_log?: Json
+          rules_snapshot?: Json
+          schedule_version_id?: string | null
+          seed?: number
+          semester_id?: string
+          solver_status?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "schedule_optimizer_runs_faculty_id_fkey"
+            columns: ["faculty_id"]
+            isOneToOne: false
+            referencedRelation: "faculties"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "schedule_optimizer_runs_schedule_version_id_fkey"
+            columns: ["schedule_version_id"]
+            isOneToOne: false
+            referencedRelation: "schedule_versions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "schedule_optimizer_runs_semester_id_fkey"
+            columns: ["semester_id"]
+            isOneToOne: false
+            referencedRelation: "semesters"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       schedule_versions: {
         Row: {
+          approved_at: string | null
+          approved_by: string | null
           config_id: string | null
           created_at: string
           generated_by: string | null
@@ -3859,15 +4471,23 @@ export type Database = {
           id: string
           is_active: boolean
           notes: string | null
+          rejected_at: string | null
+          rejected_by: string | null
+          rejection_reason: string | null
           save_mode: string
           selected_weekdays: Database["public"]["Enums"]["weekday"][]
           semester_id: string
           shift: Database["public"]["Enums"]["study_shift"] | null
           snapshot: Json
+          status: Database["public"]["Enums"]["schedule_version_status"]
+          submitted_at: string | null
+          submitted_by: string | null
           updated_at: string
           version_no: number
         }
         Insert: {
+          approved_at?: string | null
+          approved_by?: string | null
           config_id?: string | null
           created_at?: string
           generated_by?: string | null
@@ -3875,15 +4495,23 @@ export type Database = {
           id?: string
           is_active?: boolean
           notes?: string | null
+          rejected_at?: string | null
+          rejected_by?: string | null
+          rejection_reason?: string | null
           save_mode?: string
           selected_weekdays?: Database["public"]["Enums"]["weekday"][]
           semester_id: string
           shift?: Database["public"]["Enums"]["study_shift"] | null
           snapshot?: Json
+          status?: Database["public"]["Enums"]["schedule_version_status"]
+          submitted_at?: string | null
+          submitted_by?: string | null
           updated_at?: string
           version_no: number
         }
         Update: {
+          approved_at?: string | null
+          approved_by?: string | null
           config_id?: string | null
           created_at?: string
           generated_by?: string | null
@@ -3891,11 +4519,17 @@ export type Database = {
           id?: string
           is_active?: boolean
           notes?: string | null
+          rejected_at?: string | null
+          rejected_by?: string | null
+          rejection_reason?: string | null
           save_mode?: string
           selected_weekdays?: Database["public"]["Enums"]["weekday"][]
           semester_id?: string
           shift?: Database["public"]["Enums"]["study_shift"] | null
           snapshot?: Json
+          status?: Database["public"]["Enums"]["schedule_version_status"]
+          submitted_at?: string | null
+          submitted_by?: string | null
           updated_at?: string
           version_no?: number
         }
@@ -3919,6 +4553,83 @@ export type Database = {
             columns: ["semester_id"]
             isOneToOne: false
             referencedRelation: "semesters"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      scheduling_rules: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          day_balance_weight: number
+          exact_room_match_bonus: number
+          faculty_id: string | null
+          gap_penalty_weight: number
+          id: string
+          max_group_daily: number
+          max_teacher_daily: number
+          morning_preference_weight: number
+          optimizer_cooling_rate: number
+          optimizer_initial_temp_factor: number
+          optimizer_max_iterations: number
+          optimizer_time_budget_ms: number
+          shift1_slot_ids: string[]
+          shift2_slot_ids: string[]
+          subject_spread_penalty: number
+          teacher_overload_penalty: number
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          day_balance_weight?: number
+          exact_room_match_bonus?: number
+          faculty_id?: string | null
+          gap_penalty_weight?: number
+          id?: string
+          max_group_daily?: number
+          max_teacher_daily?: number
+          morning_preference_weight?: number
+          optimizer_cooling_rate?: number
+          optimizer_initial_temp_factor?: number
+          optimizer_max_iterations?: number
+          optimizer_time_budget_ms?: number
+          shift1_slot_ids?: string[]
+          shift2_slot_ids?: string[]
+          subject_spread_penalty?: number
+          teacher_overload_penalty?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          day_balance_weight?: number
+          exact_room_match_bonus?: number
+          faculty_id?: string | null
+          gap_penalty_weight?: number
+          id?: string
+          max_group_daily?: number
+          max_teacher_daily?: number
+          morning_preference_weight?: number
+          optimizer_cooling_rate?: number
+          optimizer_initial_temp_factor?: number
+          optimizer_max_iterations?: number
+          optimizer_time_budget_ms?: number
+          shift1_slot_ids?: string[]
+          shift2_slot_ids?: string[]
+          subject_spread_penalty?: number
+          teacher_overload_penalty?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "scheduling_rules_faculty_id_fkey"
+            columns: ["faculty_id"]
+            isOneToOne: false
+            referencedRelation: "faculties"
             referencedColumns: ["id"]
           },
         ]
@@ -4737,6 +5448,36 @@ export type Database = {
         }
         Relationships: []
       }
+      teacher_availability: {
+        Row: {
+          created_at: string
+          end_time: string
+          id: string
+          start_time: string
+          teacher_id: string
+          updated_at: string
+          weekday: Database["public"]["Enums"]["weekday"]
+        }
+        Insert: {
+          created_at?: string
+          end_time: string
+          id?: string
+          start_time: string
+          teacher_id: string
+          updated_at?: string
+          weekday: Database["public"]["Enums"]["weekday"]
+        }
+        Update: {
+          created_at?: string
+          end_time?: string
+          id?: string
+          start_time?: string
+          teacher_id?: string
+          updated_at?: string
+          weekday?: Database["public"]["Enums"]["weekday"]
+        }
+        Relationships: []
+      }
       teacher_awards: {
         Row: {
           created_at: string
@@ -5253,6 +5994,130 @@ export type Database = {
           },
         ]
       }
+      test_attempts: {
+        Row: {
+          created_at: string
+          id: string
+          is_passed: boolean | null
+          score: number | null
+          started_at: string
+          student_id: string
+          submitted_at: string | null
+          test_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_passed?: boolean | null
+          score?: number | null
+          started_at?: string
+          student_id: string
+          submitted_at?: string | null
+          test_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_passed?: boolean | null
+          score?: number | null
+          started_at?: string
+          student_id?: string
+          submitted_at?: string | null
+          test_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "test_attempts_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "test_attempts_test_id_fkey"
+            columns: ["test_id"]
+            isOneToOne: false
+            referencedRelation: "tests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      test_options: {
+        Row: {
+          created_at: string
+          id: string
+          is_correct: boolean
+          question_id: string
+          sort_order: number
+          text: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_correct?: boolean
+          question_id: string
+          sort_order?: number
+          text: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_correct?: boolean
+          question_id?: string
+          sort_order?: number
+          text?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "test_options_question_id_fkey"
+            columns: ["question_id"]
+            isOneToOne: false
+            referencedRelation: "test_questions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      test_questions: {
+        Row: {
+          created_at: string
+          id: string
+          image_url: string | null
+          points: number
+          sort_order: number
+          test_id: string
+          text: string
+          type: Database["public"]["Enums"]["question_type"]
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          image_url?: string | null
+          points?: number
+          sort_order?: number
+          test_id: string
+          text: string
+          type?: Database["public"]["Enums"]["question_type"]
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          image_url?: string | null
+          points?: number
+          sort_order?: number
+          test_id?: string
+          text?: string
+          type?: Database["public"]["Enums"]["question_type"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "test_questions_test_id_fkey"
+            columns: ["test_id"]
+            isOneToOne: false
+            referencedRelation: "tests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tests: {
         Row: {
           created_at: string
@@ -5595,6 +6460,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      approve_schedule_version: {
+        Args: { p_version_id: string }
+        Returns: Json
+      }
       calculate_student_risk: {
         Args: { p_semester_id: string; p_student_id: string }
         Returns: Database["public"]["Enums"]["risk_level"]
@@ -5611,6 +6480,18 @@ export type Database = {
           p_user_id: string
         }
         Returns: string
+      }
+      create_schedule_version_draft: {
+        Args: {
+          p_config_id?: string
+          p_group_id: string
+          p_lessons: Json
+          p_notes?: string
+          p_selected_weekdays?: Database["public"]["Enums"]["weekday"][]
+          p_semester_id: string
+          p_shift?: Database["public"]["Enums"]["study_shift"]
+        }
+        Returns: Json
       }
       curator_group_ids: { Args: { _user_id: string }; Returns: string[] }
       current_user_can_manage_curator_group: {
@@ -5637,6 +6518,16 @@ export type Database = {
         Returns: boolean
       }
       current_user_is_super_admin: { Args: never; Returns: boolean }
+      data_import_commit: {
+        Args: {
+          p_conflict_strategy?: string
+          p_dataset_key: string
+          p_dry_run?: boolean
+          p_rows: Json
+        }
+        Returns: Json
+      }
+      data_import_rollback: { Args: { p_job_id: string }; Returns: Json }
       detect_message_language: {
         Args: { message_text: string }
         Returns: Database["public"]["Enums"]["chat_language"]
@@ -5793,9 +6684,18 @@ export type Database = {
           similarity: number
         }[]
       }
+      publish_schedule_version: {
+        Args: { p_version_id: string }
+        Returns: Json
+      }
+      publish_scheduled_announcements: { Args: never; Returns: undefined }
       recompute_final_result: {
         Args: { _semester_id: string; _student_id: string; _subject_id: string }
         Returns: undefined
+      }
+      reject_schedule_version: {
+        Args: { p_reason: string; p_version_id: string }
+        Returns: Json
       }
       save_schedule_transaction: {
         Args: {
@@ -5824,13 +6724,9 @@ export type Database = {
           section_title: string
         }[]
       }
-      set_schedule_version_active: {
-        Args: {
-          p_group_id: string
-          p_semester_id: string
-          p_version_id: string
-        }
-        Returns: undefined
+      submit_schedule_version_for_approval: {
+        Args: { p_version_id: string }
+        Returns: Json
       }
       user_can_view_group_schedule: {
         Args: { p_group_id: string }
@@ -5923,6 +6819,7 @@ export type Database = {
         | "transfer"
         | "graduate"
         | "other"
+      question_type: "multiple_choice" | "true_false" | "text" | "drag_drop"
       quiz_attempt_status: "in_progress" | "submitted" | "graded" | "expired"
       quiz_difficulty: "easy" | "medium" | "hard" | "mixed"
       quiz_language: "tg" | "ru" | "en"
@@ -5937,6 +6834,12 @@ export type Database = {
       rating_kind: "R1" | "R2"
       rating_period_status: "draft" | "active" | "closed" | "archived"
       risk_level: "low" | "medium" | "high" | "critical"
+      schedule_version_status:
+        | "draft"
+        | "pending_approval"
+        | "approved"
+        | "published"
+        | "rejected"
       semester_type: "autumn" | "spring" | "summer"
       social_category: "none" | "half_orphan" | "orphan" | "disabled"
       student_status:
@@ -6189,6 +7092,7 @@ export const Constants = {
         "graduate",
         "other",
       ],
+      question_type: ["multiple_choice", "true_false", "text", "drag_drop"],
       quiz_attempt_status: ["in_progress", "submitted", "graded", "expired"],
       quiz_difficulty: ["easy", "medium", "hard", "mixed"],
       quiz_language: ["tg", "ru", "en"],
@@ -6204,6 +7108,13 @@ export const Constants = {
       rating_kind: ["R1", "R2"],
       rating_period_status: ["draft", "active", "closed", "archived"],
       risk_level: ["low", "medium", "high", "critical"],
+      schedule_version_status: [
+        "draft",
+        "pending_approval",
+        "approved",
+        "published",
+        "rejected",
+      ],
       semester_type: ["autumn", "spring", "summer"],
       social_category: ["none", "half_orphan", "orphan", "disabled"],
       student_status: [

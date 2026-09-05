@@ -31,7 +31,7 @@ interface ExamRow {
 }
 interface ExamForm {
   subject_id: string; group_id: string; examiner_id: string; classroom_id: string;
-  exam_date: string; duration_minutes: number; session: string; notes: string;
+  exam_date: string; duration_minutes: number; session: "commission" | "regular" | "retake1" | "retake2"; notes: string;
 }
 const BLANK_FORM: ExamForm = { subject_id: "", group_id: "", examiner_id: "", classroom_id: "", exam_date: "", duration_minutes: 90, session: "regular", notes: "" };
 
@@ -151,7 +151,7 @@ export default function DeanExamsPage() {
   const openCreate = () => { setEditingExam(null); setForm(BLANK_FORM); setConflicts({ room: false, teacher: false }); setIsDialogOpen(true); };
   const openEdit = (exam: ExamRow) => {
     setEditingExam(exam);
-    setForm({ subject_id: exam.subject_id, group_id: exam.group_id, examiner_id: exam.examiner_id, classroom_id: exam.classroom_id ?? "", exam_date: exam.exam_date, duration_minutes: exam.duration_minutes, session: exam.session, notes: "" });
+    setForm({ subject_id: exam.subject_id, group_id: exam.group_id, examiner_id: exam.examiner_id, classroom_id: exam.classroom_id ?? "", exam_date: exam.exam_date, duration_minutes: exam.duration_minutes, session: exam.session as ExamForm["session"], notes: "" });
     setConflicts({ room: false, teacher: false });
     setIsDialogOpen(true);
   };

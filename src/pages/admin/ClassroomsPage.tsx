@@ -119,7 +119,7 @@ export default function ClassroomsPage() {
     if (!building)           return toast.error("Биноро нишон диҳед");
     setSaving(true);
     try {
-      const payload = { ...form, building, floor: form.floor.trim() ? Number(form.floor) : null };
+      const payload = { ...form, building, floor: form.floor.trim() ? Number(form.floor) : null, type: form.type as "computer" | "laboratory" | "lecture" | "other" | "seminar" | "sport" };
       if (editing) {
         await supabase.from("classrooms").update(payload).eq("id", editing.id);
         await logAudit({ action: "update", resource_type: "classrooms", resource_id: editing.id as string | undefined, details: { before: editing, after: payload } });

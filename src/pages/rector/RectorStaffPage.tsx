@@ -393,7 +393,7 @@ export default function RectorStaffPage() {
                 <button key={role} type="button"
                   onClick={() => setActiveRoles(prev => { const n = new Set(prev); if (n.has(role)) n.delete(role); else n.add(role); return n; })}
                   className={cn("inline-flex items-center gap-1.5 text-[11.5px] font-medium px-2.5 py-1 rounded-lg transition-all duration-150", isOn ? "ring-1" : "hover:scale-[1.02]")}
-                  style={isOn ? { background: m.bg, color: m.color, border: `1px solid ${m.color}44`, ringColor: m.color } : { background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", color: "hsl(var(--muted-foreground))" }}>
+                  style={isOn ? { background: m.bg, color: m.color, border: `1px solid ${m.color}44`, boxShadow: `0 0 0 1px ${m.color}` } : { background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", color: "hsl(var(--muted-foreground))" }}>
                   {m.label}
                   <span className="text-[10px] font-bold tabular-nums" style={{ color: isOn ? m.color : "hsl(var(--muted-foreground)/0.6)" }}>{cnt}</span>
                 </button>
