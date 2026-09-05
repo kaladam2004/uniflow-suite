@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Loader2, Save, Info, SlidersHorizontal, CalendarClock, Check } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Loader2, Save, Info, SlidersHorizontal, CalendarClock, Check, Plus, Pencil, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import i18n from "@/i18n";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
+import { confirmDialog } from "@/lib/confirmDialog";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
@@ -63,6 +64,99 @@ export default function AIScheduleSettingsPage() {
       return data ?? [];
     },
   });
+
+  // ── Time slot CRUD — time_slots is university-wide (no faculty_id), so
+  //    an edit here is visible to every faculty's schedule. ON DELETE
+  //    RESTRICT on schedule_lessons.time_slot_id is the real safety net —
+  //    Postgres refuses a delete while any lesson still references the
+  //    slot, surfaced below as a readable message instead of a raw error. ──
+  const [editingSlotId, setEditingSlotId] = useState<string | null>(null);
+  const [slotDraft, setSlotDraft] = useState<{ start_time: string; end_time: string }>({ start_time: "", end_time: "" });
+  const [addingSlot, setAddingSlot] = useState(false);
+  const [newSlotDraft, setNewSlotDraft] = useState<{ slot_number: string; start_time: string; end_time: string }>({ slot_number: "", start_time: "", end_time: "" });
+
+  function slotErrorMessage(e: unknown): string {
+    // Supabase/PostgREST errors (PostgrestError) are plain objects, not
+    // `instanceof Error` — extract `.message` structurally so a real
+    // failure never renders as the useless literal "[object Object]".
+    const msg = (e && typeof e === "object" && "message" in e && typeof (e as { message: unknown }).message === "string")
+      ? (e as { message: string }).message
+      : e instanceof Error ? e.message : String(e);
+    if (msg.includes("row-level security") || msg.includes("permission denied")) {
+      return isRu ? "У вас нет прав на изменение слотов времени" : "Шумо иҷозати тағйир додани слот-ҳои вақтро надоред";
+    }
+    if (msg.includes("foreign key") || msg.includes("violates foreign key constraint")) {
+      return isRu ? "Этот слот уже используется в расписании — сначала удалите связанные занятия" : "Ин слот аллакай дар ҷадвал истифода мешавад — аввал дарсҳои марбутаро тоза кунед";
+    }
+    if (msg.includes("duplicate key") || msg.includes("already exists")) {
+      return isRu ? "Слот с таким номером уже существует" : "Слот бо ин рақам аллакай вуҷуд дорад";
+    }
+    if (msg.includes("check constraint") || msg.includes("time_slots_slot_number_check")) {
+      return isRu ? "Номер слота должен быть от 1 до 10" : "Рақами слот бояд аз 1 то 10 бошад";
+    }
+    if (msg.includes("end_time")) {
+      return isRu ? "Время окончания должно быть позже времени начала" : "Вақти анҷом бояд аз вақти оғоз дертар бошад";
+    }
+    return msg;
+  }
+
+  const createSlotMut = useMutation({
+    mutationFn: async (draft: { slot_number: number; start_time: string; end_time: string }) => {
+      const { error } = await supabase.from("time_slots").insert(draft);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success(isRu ? "Слот добавлен" : "Слот илова шуд");
+      qc.invalidateQueries({ queryKey: ["ai-schedule-time-slots"] });
+      setAddingSlot(false);
+      setNewSlotDraft({ slot_number: "", start_time: "", end_time: "" });
+    },
+    onError: (e: unknown) => toast.error(slotErrorMessage(e)),
+  });
+
+  const updateSlotMut = useMutation({
+    mutationFn: async ({ id, patch }: { id: string; patch: { start_time: string; end_time: string } }) => {
+      const { error } = await supabase.from("time_slots").update(patch).eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success(isRu ? "Сохранено" : "Сабт шуд");
+      qc.invalidateQueries({ queryKey: ["ai-schedule-time-slots"] });
+      setEditingSlotId(null);
+    },
+    onError: (e: unknown) => toast.error(slotErrorMessage(e)),
+  });
+
+  const deleteSlotMut = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("time_slots").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success(isRu ? "Слот удалён" : "Слот тоза шуд");
+      qc.invalidateQueries({ queryKey: ["ai-schedule-time-slots"] });
+    },
+    onError: (e: unknown) => toast.error(slotErrorMessage(e)),
+  });
+
+  const startEditSlot = (s: TimeSlot) => {
+    setEditingSlotId(s.id);
+    setSlotDraft({ start_time: s.start_time.slice(0, 5), end_time: s.end_time.slice(0, 5) });
+  };
+
+  const deleteSlot = async (s: TimeSlot) => {
+    const confirmMsg = isRu
+      ? `Удалить слот ${s.start_time.slice(0, 5)}–${s.end_time.slice(0, 5)}?`
+      : `Слоти ${s.start_time.slice(0, 5)}–${s.end_time.slice(0, 5)}-ро тоза мекунед?`;
+    if (!(await confirmDialog(confirmMsg))) return;
+    deleteSlotMut.mutate(s.id);
+  };
+
+  const nextFreeSlotNumber = useMemo(() => {
+    const used = new Set(slots.map((s) => s.slot_number));
+    for (let n = 1; n <= 10; n++) if (!used.has(n)) return n;
+    return null;
+  }, [slots]);
 
   const { data: rulesRows, isLoading, error: rulesError } = useQuery({
     queryKey: ["scheduling-rules", facultyId],
@@ -229,10 +323,106 @@ export default function AIScheduleSettingsPage() {
                 {isRu ? "Слоты смен" : "Слот-ҳои сменаҳо"}
               </h3>
             </div>
-            <p className="mb-4 ml-10 text-[11.5px]" style={{ color: "hsl(var(--muted-foreground))" }}>
+            <p className="mb-1 ml-10 text-[11.5px]" style={{ color: "hsl(var(--muted-foreground))" }}>
               {isRu
                 ? "Без этого генератор временно определяет смену по времени (до/после 13:00) — настройте явно, чтобы убрать это допущение."
                 : "Бидуни ин, генератор муваққатан сменаро аз рӯи вақт (то/баъд аз 13:00) муайян мекунад — барои бартараф кардани ин тахмин, дақиқ танзим кунед."}
+            </p>
+            <p className="mb-4 ml-10 flex items-center gap-1.5 text-[10.5px]" style={{ color: "hsl(38 84% 38%)" }}>
+              <Info className="h-3 w-3 flex-shrink-0" />
+              {isRu ? "Слоты общеуниверситетские — изменение видно всем факультетам." : "Слотҳо умумидонишгоҳӣ ҳастанд — тағйирот ба ҳамаи факултетҳо намоён мешавад."}
+            </p>
+
+            {/* ── Real CRUD on time_slots itself (start/end time, add/delete) —
+                 the toggle grid below only assigns EXISTING slots to a shift. ── */}
+            <div className="mb-5 rounded-xl p-3.5" style={{ background: "hsl(var(--muted)/0.35)" }}>
+              <div className="mb-2 flex items-center justify-between">
+                <p className="text-[10.5px] font-black uppercase tracking-wider" style={{ color: "hsl(var(--muted-foreground))" }}>
+                  {isRu ? "Все слоты" : "Ҳамаи слотҳо"}
+                </p>
+                {!addingSlot && (
+                  <Button
+                    size="sm" variant="outline" className="h-7 gap-1 rounded-lg px-2 text-[11px]"
+                    disabled={nextFreeSlotNumber == null}
+                    onClick={() => { setAddingSlot(true); setNewSlotDraft({ slot_number: String(nextFreeSlotNumber ?? ""), start_time: "", end_time: "" }); }}
+                  >
+                    <Plus className="h-3 w-3" /> {isRu ? "Добавить слот" : "Слоти нав"}
+                  </Button>
+                )}
+              </div>
+
+              <div className="space-y-1.5">
+                {slots.map((s) => {
+                  const isEditing = editingSlotId === s.id;
+                  return (
+                    <div key={s.id} className="flex items-center gap-2 rounded-lg px-2.5 py-1.5" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+                      <span className="w-6 flex-shrink-0 text-center text-[11px] font-black tabular-nums" style={{ color: "hsl(var(--muted-foreground))" }}>{s.slot_number}</span>
+                      {isEditing ? (
+                        <>
+                          <Input type="time" value={slotDraft.start_time} onChange={(e) => setSlotDraft((d) => ({ ...d, start_time: e.target.value }))} className="h-7 w-[110px] rounded-md text-[11.5px]" />
+                          <span style={{ color: "hsl(var(--muted-foreground))" }}>–</span>
+                          <Input type="time" value={slotDraft.end_time} onChange={(e) => setSlotDraft((d) => ({ ...d, end_time: e.target.value }))} className="h-7 w-[110px] rounded-md text-[11.5px]" />
+                          <div className="ml-auto flex items-center gap-1">
+                            <Button
+                              size="icon" variant="ghost" className="h-7 w-7 rounded-md"
+                              disabled={updateSlotMut.isPending}
+                              onClick={() => updateSlotMut.mutate({ id: s.id, patch: { start_time: slotDraft.start_time, end_time: slotDraft.end_time } })}
+                            >
+                              <Check className="h-3.5 w-3.5" style={{ color: "hsl(142 71% 35%)" }} />
+                            </Button>
+                            <Button size="icon" variant="ghost" className="h-7 w-7 rounded-md" onClick={() => setEditingSlotId(null)}>
+                              <X className="h-3.5 w-3.5" style={{ color: "hsl(var(--muted-foreground))" }} />
+                            </Button>
+                          </div>
+                        </>
+                      ) : (
+                        <>
+                          <span className="text-[12px] font-semibold tabular-nums" style={{ color: "hsl(var(--foreground))" }}>
+                            {s.start_time.slice(0, 5)}–{s.end_time.slice(0, 5)}
+                          </span>
+                          <div className="ml-auto flex items-center gap-1">
+                            <Button size="icon" variant="ghost" className="h-7 w-7 rounded-md" onClick={() => startEditSlot(s)}>
+                              <Pencil className="h-3.5 w-3.5" style={{ color: "hsl(var(--muted-foreground))" }} />
+                            </Button>
+                            <Button size="icon" variant="ghost" className="h-7 w-7 rounded-md" disabled={deleteSlotMut.isPending} onClick={() => deleteSlot(s)}>
+                              <Trash2 className="h-3.5 w-3.5" style={{ color: "hsl(0 84% 50%)" }} />
+                            </Button>
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  );
+                })}
+
+                {addingSlot && (
+                  <div className="flex items-center gap-2 rounded-lg px-2.5 py-1.5" style={{ background: "hsl(217 91% 60% / 0.06)", border: "1px solid hsl(217 91% 60% / 0.3)" }}>
+                    <Input
+                      type="number" min={1} max={10} value={newSlotDraft.slot_number}
+                      onChange={(e) => setNewSlotDraft((d) => ({ ...d, slot_number: e.target.value }))}
+                      className="h-7 w-12 rounded-md px-1.5 text-center text-[11.5px]"
+                    />
+                    <Input type="time" value={newSlotDraft.start_time} onChange={(e) => setNewSlotDraft((d) => ({ ...d, start_time: e.target.value }))} className="h-7 w-[110px] rounded-md text-[11.5px]" />
+                    <span style={{ color: "hsl(var(--muted-foreground))" }}>–</span>
+                    <Input type="time" value={newSlotDraft.end_time} onChange={(e) => setNewSlotDraft((d) => ({ ...d, end_time: e.target.value }))} className="h-7 w-[110px] rounded-md text-[11.5px]" />
+                    <div className="ml-auto flex items-center gap-1">
+                      <Button
+                        size="icon" variant="ghost" className="h-7 w-7 rounded-md"
+                        disabled={createSlotMut.isPending || !newSlotDraft.slot_number || !newSlotDraft.start_time || !newSlotDraft.end_time}
+                        onClick={() => createSlotMut.mutate({ slot_number: Number(newSlotDraft.slot_number), start_time: newSlotDraft.start_time, end_time: newSlotDraft.end_time })}
+                      >
+                        <Check className="h-3.5 w-3.5" style={{ color: "hsl(142 71% 35%)" }} />
+                      </Button>
+                      <Button size="icon" variant="ghost" className="h-7 w-7 rounded-md" onClick={() => setAddingSlot(false)}>
+                        <X className="h-3.5 w-3.5" style={{ color: "hsl(var(--muted-foreground))" }} />
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <p className="mb-2 ml-1 text-[10.5px] font-black uppercase tracking-wider" style={{ color: "hsl(var(--muted-foreground))" }}>
+              {isRu ? "Назначение слотов сменам" : "Тобеъ кардани слотҳо ба сменаҳо"}
             </p>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               {([1, 2] as const).map((shift) => (
