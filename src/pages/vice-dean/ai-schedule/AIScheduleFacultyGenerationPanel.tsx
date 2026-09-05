@@ -111,15 +111,18 @@ export function AIScheduleFacultyGenerationPanel({ facultyId, semesterId, isRu }
           subgroup: l.subgroup ?? null, notes: l.notes ?? "",
         }));
         if (rows.length === 0) { saved.add(g.group_id); continue; }
-        const { error } = await supabase.rpc("save_schedule_transaction", {
-          p_group_id: g.group_id, p_semester_id: semesterId, p_mode: mode, p_lessons: rows,
+        // Saves as a DRAFT version — does NOT touch live schedule_lessons.
+        // Publishing only happens after Тасдиқ ва мувофиқа approves it.
+        const { data, error } = await supabase.rpc("create_schedule_version_draft", {
+          p_group_id: g.group_id, p_semester_id: semesterId, p_lessons: rows,
+          p_notes: optimized ? (isRu ? "Аз AI-оптимизатсия" : "Аз AI-оптимизатсия") : null,
         });
         if (error) { toast.error(`${g.group_name}: ${error.message}`); continue; }
         saved.add(g.group_id);
         setSavedGroupIds(new Set(saved));
-        void logAudit({ action: "schedule.saved", resource_type: "group", resource_id: g.group_id, details: { semester_id: semesterId, mode, lesson_count: rows.length, optimized: !!optimized } });
+        void logAudit({ action: "schedule_version.drafted", resource_type: "group", resource_id: g.group_id, details: { semester_id: semesterId, version_no: (data as any)?.version_no, lesson_count: rows.length, optimized: !!optimized } });
       }
-      toast.success(isRu ? "Сохранение завершено" : "Сабт анҷом ёфт");
+      toast.success(isRu ? "Сохранено как черновик — отправьте на согласование" : "Ҳамчун лоиҳа сабт шуд — барои тасдиқ пешниҳод кунед");
     } finally {
       setSaving(false);
     }
@@ -218,7 +221,7 @@ export function AIScheduleFacultyGenerationPanel({ facultyId, semesterId, isRu }
             </Button>
             <Button onClick={saveAll} disabled={saving} variant="outline" className="gap-1.5 rounded-xl">
               {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
-              {isRu ? "Сохранить все группы" : "Сабти ҳамаи гурӯҳҳо"}
+              {isRu ? "Сохранить как черновик" : "Сабт ҳамчун лоиҳа"}
             </Button>
           </div>
 

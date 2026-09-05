@@ -29,6 +29,7 @@ import { RingGauge } from "@/components/profile360/primitives";
 import { AIScheduleReadinessPanel } from "./ai-schedule/AIScheduleReadinessPanel";
 import { AIScheduleFacultyGenerationPanel } from "./ai-schedule/AIScheduleFacultyGenerationPanel";
 import { useAuth } from "@/contexts/AuthContext";
+import { logAudit } from "@/lib/auditLog";
 import i18n from "@/i18n";
 
 // ── Types ──────────────────────────────────────────────────────────
@@ -244,17 +245,22 @@ export default function ViceDeanAISchedulePage() {
         notes:         l.notes       ?? "",
       }));
 
-      const { data, error } = await supabase.rpc("save_schedule_transaction", {
+      // Saves as a DRAFT version (create_schedule_version_draft) rather than
+      // writing schedule_lessons directly — publishing only happens once
+      // Тасдиқ ва мувофиқа (Approvals) approves and publishes it. This also
+      // avoids save_schedule_transaction's overwrite mode, whose blanket
+      // delete+insert cascades through lesson_instances -> attendance.
+      const { data, error } = await supabase.rpc("create_schedule_version_draft", {
         p_group_id:    groupId,
         p_semester_id: semester.id,
-        p_mode:        mode,
         p_lessons:     rows,
       });
 
       if (error) throw error;
       toast.success(
-        `Ҷадвал сабт шуд — ${(data as any)?.inserted ?? rows.length} дарс`,
+        `Ҳамчун лоиҳа сабт шуд (v${(data as any)?.version_no ?? "?"}) — барои тасдиқ дар "Тасдиқ ва мувофиқа" пешниҳод кунед`,
       );
+      void logAudit({ action: "schedule_version.drafted", resource_type: "group", resource_id: groupId, details: { semester_id: semester.id, version_no: (data as any)?.version_no, lesson_count: rows.length } });
       setResult(null);
     } catch (e: any) {
       toast.error(e.message ?? "Хатои сабт");
@@ -571,7 +577,7 @@ export default function ViceDeanAISchedulePage() {
                     </button>
                     <button type="button" onClick={saveSchedule} disabled={saving} className="h-10 px-5 rounded-xl text-[12.5px] font-bold text-white flex items-center gap-1.5 disabled:opacity-50" style={{ background: "linear-gradient(135deg, #6366f1, #8b5cf6)" }}>
                       {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CheckCircle className="h-3.5 w-3.5" />}
-                      {saving ? "Сабт..." : "Тасдиқ ва сабт"}
+                      {saving ? "Сабт..." : "Сабт ҳамчун лоиҳа"}
                     </button>
                   </div>
                 </div>
