@@ -2268,6 +2268,103 @@ export type Database = {
         }
         Relationships: []
       }
+      exam_proctors: {
+        Row: {
+          assigned_at: string
+          assigned_by: string | null
+          created_at: string
+          exam_id: string
+          id: string
+          notes: string | null
+          role: string
+          teacher_id: string
+          updated_at: string
+        }
+        Insert: {
+          assigned_at?: string
+          assigned_by?: string | null
+          created_at?: string
+          exam_id: string
+          id?: string
+          notes?: string | null
+          role?: string
+          teacher_id: string
+          updated_at?: string
+        }
+        Update: {
+          assigned_at?: string
+          assigned_by?: string | null
+          created_at?: string
+          exam_id?: string
+          id?: string
+          notes?: string | null
+          role?: string
+          teacher_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "exam_proctors_exam_id_fkey"
+            columns: ["exam_id"]
+            isOneToOne: false
+            referencedRelation: "exams"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      exam_protocols: {
+        Row: {
+          created_at: string
+          exam_id: string
+          file_url: string | null
+          generated_at: string | null
+          generated_by: string | null
+          id: string
+          notes: string | null
+          protocol_number: string | null
+          signed_at: string | null
+          signed_by: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          exam_id: string
+          file_url?: string | null
+          generated_at?: string | null
+          generated_by?: string | null
+          id?: string
+          notes?: string | null
+          protocol_number?: string | null
+          signed_at?: string | null
+          signed_by?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          exam_id?: string
+          file_url?: string | null
+          generated_at?: string | null
+          generated_by?: string | null
+          id?: string
+          notes?: string | null
+          protocol_number?: string | null
+          signed_at?: string | null
+          signed_by?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "exam_protocols_exam_id_fkey"
+            columns: ["exam_id"]
+            isOneToOne: true
+            referencedRelation: "exams"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       exam_results: {
         Row: {
           absent_reason: string | null
