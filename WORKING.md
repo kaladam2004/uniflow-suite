@@ -31,6 +31,11 @@
 
 ## 📝 Сабти тағйирот
 
+### 2026-09-05 (қисми 59 — AI Schedule Phase 2, Milestone 7: экспорти воқеӣ + ҳисоботҳо)
+- `AIScheduleExportPage.tsx` (пеш placeholder) — содироти воқеии ҷадвали **зиндаи** гурӯҳ (аз `schedule_lessons`, на лоиҳа) ба PDF (бо `downloadPdf`/шрифти тоҷикӣ, инфрасохтори мавҷуда) ва CSV (`downloadCsv`, инфрасохтори мавҷуда) — бе сохтани логикаи нав, танҳо reuse.
+- `AIScheduleReportsPage.tsx` (пеш placeholder) — 3 ҳисоботи воқеӣ: воронкаи версияҳо аз рӯи status (реused `useScheduleVersions`), сарбории аудиторияҳо (шумории воқеии дарс дар як ҳафта аз `schedule_lessons`), сарбории омӯзгорон (reused edge function `schedule-readiness` бе group_id — барои тамоми факултет).
+- `tsc`/`build` тоза, regression-и сифр.
+
 ### 2026-09-05 (қисми 58 — AI Schedule Phase 2, Milestone 6: Симулятсия Пеш аз/Баъд аз)
 - `AIScheduleVersionDiffDialog.tsx` (нав) — рӯи маълумоти воқеӣ (на mock): `schedule_versions.snapshot`-и версия ва `schedule_lessons`-и зиндаро бо ҳамон калиди табиӣ (weekday+time_slot+week_type+subgroup), ки `publish_schedule_version` истифода мебарад, муқоиса мекунад (client-side, бе миграция/RPC-и нав) — тағйирот ба 4 навъ (нав/хориҷшуда/тағйирёфта/бетағйир) ҷудо ва бо номи воқеии фан/омӯзгор/синфхона (на ID) нишон дода мешавад.
 - Дар `AIScheduleApprovalsPage.tsx` тугмаи "Пеш аз/Баъд аз" (GitCompare) барои версияҳои pending_approval/approved илова шуд — пеш аз тасдиқ/нашр дидан мумкин аст, ки дар ҷадвали зинда чӣ тағйир меёбад.
