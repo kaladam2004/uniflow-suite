@@ -105,7 +105,16 @@ export interface SchedulingRules {
   morning_preference_weight: number;
   gap_penalty_weight: number;
   exact_room_match_bonus: number;
+  /** Weight of the "no holes inside a group's day" term. Falls back to
+   *  gap_penalty_weight when not configured. */
+  compactness_weight?: number;
+  /** Penalty for placing a group's lesson outside its assigned shift. */
+  shift_mismatch_penalty?: number;
 }
+
+export type ShiftKey = "shift1" | "shift2";
+export type ShiftMode = ShiftKey | "both";
+
 
 /** Optimizer-only hyperparameters (Milestone 4) — layered on top of
  *  SchedulingRules since only ai-schedule-optimize needs them. */
