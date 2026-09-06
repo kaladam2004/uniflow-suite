@@ -90,6 +90,15 @@ interface Candidate {
   score: number;
 }
 
+/** Shift/compactness context threaded into scoring. Optional so existing
+ *  single-shift callers behave exactly as before. */
+interface ShiftContext {
+  slotNumbersByDay?: Map<Weekday, Set<number>>;
+  daySlotNumbers?: number[];
+  slotShift?: Record<string, "shift1" | "shift2">;
+  preferredShift?: "shift1" | "shift2" | null;
+}
+
 function findCandidates(
   unit: AssignmentUnit,
   weekdays: Weekday[],
@@ -105,6 +114,7 @@ function findCandidates(
   strict: boolean,
   rules: SchedulingRules,
   availability: Record<string, AvailabilityWindow[]>,
+  shiftCtx: ShiftContext = {},
 ): Candidate[] {
   const result: Candidate[] = [];
   // Dynamic "end of morning" pivot — was hardcoded to 5 regardless of how many
@@ -141,6 +151,10 @@ function findCandidates(
               weekday, slot, room, unit,
               dayCount, subjectOnDay, teacherOnDay,
               totalWeekdays: weekdays.length, totalUnits, rules, maxSlotNumber,
+              occupiedSlotNumbers: shiftCtx.slotNumbersByDay?.get(weekday) ?? new Set<number>(),
+              daySlotNumbers: shiftCtx.daySlotNumbers,
+              slotShift: shiftCtx.slotShift?.[slot.id],
+              preferredShift: shiftCtx.preferredShift ?? null,
             })
           : 0;
         result.push({ weekday, slot, room, score });
@@ -150,6 +164,7 @@ function findCandidates(
 
   return result;
 }
+
 
 // ────────────────────────────────────────────────────────────────
 // Detect reason when a unit cannot be placed
