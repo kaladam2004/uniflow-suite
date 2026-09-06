@@ -32,6 +32,25 @@
 
 ## 📝 Сабти тағйирот
 
+### 2026-09-07 (қисми 72 — Audit-и пурраи кори Lovable барои Schedule + 2 ислоҳи воқеӣ)
+Lovable дар паралел 19 commit кард: `_scheduler.ts`/`_scoring.ts`/`_types.ts`/`_optimizer.ts`/`_optimizerAdapter.ts` ба `supabase/functions/_shared/scheduler/` кӯчонида шуданд (муштарак барои 3 edge function), + Pass 3 "compaction" (холигиро пур мекунад, бо ҳама hard constraint риоя карда), дастгирии "ду баст" (shift1/shift2/both), гузориши воқеии `gap_report`/`solution_status` (FEASIBLE_COMPLETE/BEST_FOUND — ҳеҷ гоҳ "OPTIMAL" даъво намекунад). Code review + `tsc`/`deno check`/`vitest` (37/37, аз ҷумла 3 тести нав) — тоза, сифати кор хуб.
+
+**Санҷиши воқеӣ бо DB-и зинда** (на тахмин):
+- schedule_lessons барои семестри ҳадаф: **744** ✅ (мутобиқи иддаои корбар)
+- 6 рӯзи ҳафта истифода шуда ✅ · 0 конфликти гурӯҳ/устод/утоқ ✅ · ҳамаи 31 гурӯҳ дарс доранд ✅
+- syllabi барои семестр: **189** ✅ · lesson_instances барои семестр: **12,393** ✅ (ҳарду мутобиқи иддао)
+- CS-201: 24 дарс дорад, вале **0 донишҷӯи воқеӣ** (тасдиқ шуд)
+
+**Гапи воқеии калон ёфт шуда**: `schedule_versions` барои ин семестр **0 сатр дорад** — ҳамаи 744 дарс тавассути `save_schedule_transaction` (роҳи мустақим) сохта шудаанд, на тавассути draft→approval→publish. Ин маънои онро дорад, ки notification-и қисми 71 (дар дохили `publish_schedule_version`) **ҳеҷ гоҳ фаъол нашудааст** — санҷида бо omӯзгори воқеӣ: 0 notification.
+
+**Ислоҳи воқеӣ**: `20260907090000_notify_on_save_schedule_transaction.sql` — ҳамон мантиқи notification ба `save_schedule_transaction` низ илова шуд (роҳи воқеан истифодашаванда).
+
+**CS-201**: `20260907093000_cs201_real_students_TEMPLATE.sql` — TEMPLATE (на маълумоти сохта!) бо шакли дурусти INSERT (auth.users→profiles→user_roles→students), то корбар бо рӯйхати воқеии донишҷӯён пур кунад.
+
+Ҳамаи 20 route-и Vice Dean AI Schedule Center санҷида шуд — бе хатои console.
+
+`tsc`/`vitest` (37/37)/`build` тоза.
+
 ### 2026-09-06 (қисми 71 — Semester 1: санҷиши такрории 5 migration + notification-и нашри ҷадвал)
 Корбар 5 migration + is_current SQL-ро дар Supabase гузаронд. Санҷиши такрорӣ (бевосита, на агент — агенти паснамо 600s stall шуд) тавассути REST-и зинда:
 
