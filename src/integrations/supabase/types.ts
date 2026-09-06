@@ -6444,6 +6444,7 @@ export type Database = {
           id: string
           revoked_at: string | null
           role: Database["public"]["Enums"]["app_role"]
+          updated_at: string
           user_id: string
         }
         Insert: {
@@ -6455,6 +6456,7 @@ export type Database = {
           id?: string
           revoked_at?: string | null
           role: Database["public"]["Enums"]["app_role"]
+          updated_at?: string
           user_id: string
         }
         Update: {
@@ -6466,6 +6468,7 @@ export type Database = {
           id?: string
           revoked_at?: string | null
           role?: Database["public"]["Enums"]["app_role"]
+          updated_at?: string
           user_id?: string
         }
         Relationships: [
