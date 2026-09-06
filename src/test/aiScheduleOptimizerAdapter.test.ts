@@ -13,20 +13,20 @@ describe("resolveOptimizerAdapter", () => {
 
   it("defaults to the local-search engine when no engine is requested", async () => {
     stubDenoEnv({});
-    const { resolveOptimizerAdapter } = await import("../../supabase/functions/ai-schedule-generate/_optimizerAdapter.ts");
+    const { resolveOptimizerAdapter } = await import("../../supabase/functions/_shared/scheduler/_optimizerAdapter.ts");
     const adapter = resolveOptimizerAdapter(undefined, []);
     expect(adapter.engine).toBe("local_search");
   });
 
   it("throws — never silently substitutes local search — when cpsat is explicitly requested but unconfigured", async () => {
     stubDenoEnv({});
-    const { resolveOptimizerAdapter } = await import("../../supabase/functions/ai-schedule-generate/_optimizerAdapter.ts");
+    const { resolveOptimizerAdapter } = await import("../../supabase/functions/_shared/scheduler/_optimizerAdapter.ts");
     expect(() => resolveOptimizerAdapter("cpsat", [])).toThrow(/CPSAT_SERVICE_URL/);
   });
 
   it("returns a CPSATAdapter when cpsat is requested and CPSAT_SERVICE_URL is configured", async () => {
     stubDenoEnv({ CPSAT_SERVICE_URL: "https://example.invalid" });
-    const { resolveOptimizerAdapter } = await import("../../supabase/functions/ai-schedule-generate/_optimizerAdapter.ts");
+    const { resolveOptimizerAdapter } = await import("../../supabase/functions/_shared/scheduler/_optimizerAdapter.ts");
     const adapter = resolveOptimizerAdapter("cpsat", []);
     expect(adapter.engine).toBe("cpsat");
   });
@@ -34,8 +34,8 @@ describe("resolveOptimizerAdapter", () => {
   it("'auto' with CPSAT_SERVICE_URL set falls back to local search (with a warning) when the CP-SAT call fails", async () => {
     stubDenoEnv({ CPSAT_SERVICE_URL: "https://example.invalid" });
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("network unreachable")));
-    const { resolveOptimizerAdapter } = await import("../../supabase/functions/ai-schedule-generate/_optimizerAdapter.ts");
-    const { runOptimizer } = await import("../../supabase/functions/ai-schedule-generate/_optimizer.ts");
+    const { resolveOptimizerAdapter } = await import("../../supabase/functions/_shared/scheduler/_optimizerAdapter.ts");
+    const { runOptimizer } = await import("../../supabase/functions/_shared/scheduler/_optimizer.ts");
 
     const warnings: string[] = [];
     const adapter = resolveOptimizerAdapter("auto", warnings);
@@ -59,7 +59,7 @@ describe("resolveOptimizerAdapter", () => {
 
   it("'local_search' request ignores CPSAT_SERVICE_URL entirely, even when configured", async () => {
     stubDenoEnv({ CPSAT_SERVICE_URL: "https://example.invalid" });
-    const { resolveOptimizerAdapter } = await import("../../supabase/functions/ai-schedule-generate/_optimizerAdapter.ts");
+    const { resolveOptimizerAdapter } = await import("../../supabase/functions/_shared/scheduler/_optimizerAdapter.ts");
     const adapter = resolveOptimizerAdapter("local_search", []);
     expect(adapter.engine).toBe("local_search");
   });
@@ -71,7 +71,7 @@ describe("LocalSearchAdapter", () => {
 
   it("wraps runOptimizer's result unchanged, tagged with engine: local_search", async () => {
     stubDenoEnv({});
-    const { LocalSearchAdapter } = await import("../../supabase/functions/ai-schedule-generate/_optimizerAdapter.ts");
+    const { LocalSearchAdapter } = await import("../../supabase/functions/_shared/scheduler/_optimizerAdapter.ts");
     const adapter = new LocalSearchAdapter();
     const ctx = {
       lessons: [], slots: [], classrooms: [], weekdays: [],

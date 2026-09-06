@@ -1,8 +1,8 @@
 import { describe, it, expect } from "vitest";
-import { runSmartScheduler } from "../../supabase/functions/ai-schedule-generate/_scheduler.ts";
+import { runSmartScheduler } from "../../supabase/functions/_shared/scheduler/_scheduler.ts";
 import type {
   Classroom, SchedulerInput, SchedulingRules, Slot, TeacherLoad, Weekday,
-} from "../../supabase/functions/ai-schedule-generate/_types.ts";
+} from "../../supabase/functions/_shared/scheduler/_types.ts";
 
 const WEEKDAYS: Weekday[] = ["mon", "tue", "wed", "thu", "fri", "sat"];
 

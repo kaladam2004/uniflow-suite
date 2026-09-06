@@ -9,10 +9,10 @@
 // Input:  { faculty_id, semester_id, weekdays[], shift?, mode? }
 // Output: { groups: PerGroupResult[], overall_summary, warnings }
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
-import { runSmartScheduler } from "../ai-schedule-generate/_scheduler.ts";
+import { runSmartScheduler } from "../_shared/scheduler/_scheduler.ts";
 import type {
   Classroom, ExistingLesson, PlacedLesson, SchedulingRules, Slot, TeacherLoad, Weekday,
-} from "../ai-schedule-generate/_types.ts";
+} from "../_shared/scheduler/_types.ts";
 
 const CORS = {
   "Access-Control-Allow-Origin":  "*",

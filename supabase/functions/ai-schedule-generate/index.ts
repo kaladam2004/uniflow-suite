@@ -4,8 +4,8 @@
 // Output: { lessons, conflicts, conflict_messages, summary, ai_summary? }
 // Does NOT persist — Vice Dean reviews and saves manually.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
-import { runSmartScheduler } from "./_scheduler.ts";
-import type { Classroom, ExistingLesson, SchedulingRules, Slot, TeacherLoad, Weekday } from "./_types.ts";
+import { runSmartScheduler } from "../_shared/scheduler/_scheduler.ts";
+import type { Classroom, ExistingLesson, SchedulingRules, Slot, TeacherLoad, Weekday } from "../_shared/scheduler/_types.ts";
 import { logAiOperation } from "../_shared/aiLog.ts";
 import { getConfiguredModel } from "../_shared/aiConfig.ts";
 
