@@ -4287,6 +4287,79 @@ export type Database = {
         }
         Relationships: []
       }
+      schedule_change_requests: {
+        Row: {
+          created_at: string
+          id: string
+          reason: string
+          request_type: string
+          requested_by: string
+          requested_classroom_id: string | null
+          requested_time_slot_id: string | null
+          requested_weekday: Database["public"]["Enums"]["weekday"] | null
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          schedule_lesson_id: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          reason: string
+          request_type: string
+          requested_by: string
+          requested_classroom_id?: string | null
+          requested_time_slot_id?: string | null
+          requested_weekday?: Database["public"]["Enums"]["weekday"] | null
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          schedule_lesson_id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          reason?: string
+          request_type?: string
+          requested_by?: string
+          requested_classroom_id?: string | null
+          requested_time_slot_id?: string | null
+          requested_weekday?: Database["public"]["Enums"]["weekday"] | null
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          schedule_lesson_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "schedule_change_requests_requested_classroom_id_fkey"
+            columns: ["requested_classroom_id"]
+            isOneToOne: false
+            referencedRelation: "classrooms"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "schedule_change_requests_requested_time_slot_id_fkey"
+            columns: ["requested_time_slot_id"]
+            isOneToOne: false
+            referencedRelation: "time_slots"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "schedule_change_requests_schedule_lesson_id_fkey"
+            columns: ["schedule_lesson_id"]
+            isOneToOne: false
+            referencedRelation: "schedule_lessons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       schedule_lessons: {
         Row: {
           classroom_id: string | null
@@ -4381,79 +4454,6 @@ export type Database = {
           },
         ]
       }
-      schedule_change_requests: {
-        Row: {
-          created_at: string
-          id: string
-          reason: string
-          request_type: string
-          requested_by: string
-          requested_classroom_id: string | null
-          requested_time_slot_id: string | null
-          requested_weekday: Database["public"]["Enums"]["weekday"] | null
-          review_note: string | null
-          reviewed_at: string | null
-          reviewed_by: string | null
-          schedule_lesson_id: string
-          status: string
-          updated_at: string
-        }
-        Insert: {
-          created_at?: string
-          id?: string
-          reason: string
-          request_type: string
-          requested_by: string
-          requested_classroom_id?: string | null
-          requested_time_slot_id?: string | null
-          requested_weekday?: Database["public"]["Enums"]["weekday"] | null
-          review_note?: string | null
-          reviewed_at?: string | null
-          reviewed_by?: string | null
-          schedule_lesson_id: string
-          status?: string
-          updated_at?: string
-        }
-        Update: {
-          created_at?: string
-          id?: string
-          reason?: string
-          request_type?: string
-          requested_by?: string
-          requested_classroom_id?: string | null
-          requested_time_slot_id?: string | null
-          requested_weekday?: Database["public"]["Enums"]["weekday"] | null
-          review_note?: string | null
-          reviewed_at?: string | null
-          reviewed_by?: string | null
-          schedule_lesson_id?: string
-          status?: string
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "schedule_change_requests_requested_classroom_id_fkey"
-            columns: ["requested_classroom_id"]
-            isOneToOne: false
-            referencedRelation: "classrooms"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "schedule_change_requests_requested_time_slot_id_fkey"
-            columns: ["requested_time_slot_id"]
-            isOneToOne: false
-            referencedRelation: "time_slots"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "schedule_change_requests_schedule_lesson_id_fkey"
-            columns: ["schedule_lesson_id"]
-            isOneToOne: false
-            referencedRelation: "schedule_lessons"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       schedule_optimizer_runs: {
         Row: {
           created_at: string
@@ -4537,6 +4537,7 @@ export type Database = {
         Row: {
           approved_at: string | null
           approved_by: string | null
+          base_fingerprint: string | null
           config_id: string | null
           created_at: string
           generated_by: string | null
@@ -4561,6 +4562,7 @@ export type Database = {
         Insert: {
           approved_at?: string | null
           approved_by?: string | null
+          base_fingerprint?: string | null
           config_id?: string | null
           created_at?: string
           generated_by?: string | null
@@ -4585,6 +4587,7 @@ export type Database = {
         Update: {
           approved_at?: string | null
           approved_by?: string | null
+          base_fingerprint?: string | null
           config_id?: string | null
           created_at?: string
           generated_by?: string | null

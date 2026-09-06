@@ -1,8 +1,8 @@
 import { describe, it, expect } from "vitest";
-import { runSmartScheduler } from "../../supabase/functions/ai-schedule-generate/_scheduler.ts";
+import { runSmartScheduler } from "../../supabase/functions/_shared/scheduler/_scheduler.ts";
 import type {
   Classroom, SchedulerInput, SchedulingRules, Slot, TeacherLoad, Weekday,
-} from "../../supabase/functions/ai-schedule-generate/_types.ts";
+} from "../../supabase/functions/_shared/scheduler/_types.ts";
 
 const WEEKDAYS: Weekday[] = ["mon", "tue", "wed", "thu", "fri", "sat"];
 
@@ -156,5 +156,39 @@ describe("runSmartScheduler — incremental mode", () => {
     }));
     // Free to land on mon:slot-1 since overwrite mode discards old group lessons.
     expect(out.lessons).toHaveLength(1);
+  });
+});
+
+describe("runSmartScheduler — compaction & two shifts", () => {
+  it("leaves no gap inside a group's day when slots are free", () => {
+    const out = runSmartScheduler(baseInput({
+      loads: [load({ lecture_hours: 6 })],
+      weekdays: ["mon", "tue"],
+      rules: rules({ max_teacher_daily: 6, max_group_daily: 6 }),
+    }));
+    expect(out.summary.assigned).toBe(6);
+    expect(out.summary.gap_total).toBe(0);
+    for (const day of out.gap_report) expect(day.gaps).toBe(0);
+  });
+
+  it("reports coverage accounting used by the pre-publish gate", () => {
+    const out = runSmartScheduler(baseInput({ loads: [load({ lecture_hours: 4 })] }));
+    expect(out.summary.required_hours).toBe(4);
+    expect(out.summary.scheduled_hours).toBe(out.summary.assigned);
+    expect(out.summary.unscheduled).toBe(out.summary.required_hours - out.summary.scheduled_hours);
+  });
+
+  it("keeps a group inside its preferred shift when both shifts are open", () => {
+    const all = slots(6);
+    const slotShift: Record<string, "shift1" | "shift2"> = {};
+    all.forEach((s, i) => { slotShift[s.id] = i < 3 ? "shift1" : "shift2"; });
+    const out = runSmartScheduler(baseInput({
+      loads: [load({ lecture_hours: 3 })],
+      slots: all, slotShift, preferredShift: "shift2",
+      weekdays: ["mon", "tue", "wed"],
+    }));
+    expect(out.summary.assigned).toBe(3);
+    expect(out.summary.by_shift.shift2).toBe(3);
+    expect(out.summary.by_shift.shift1).toBe(0);
   });
 });

@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { runOptimizer, type OptimizableLesson, type OptimizerContext } from "../../supabase/functions/ai-schedule-generate/_optimizer.ts";
-import type { Classroom, SchedulingRules, Slot, Weekday } from "../../supabase/functions/ai-schedule-generate/_types.ts";
+import { runOptimizer, type OptimizableLesson, type OptimizerContext } from "../../supabase/functions/_shared/scheduler/_optimizer.ts";
+import type { Classroom, SchedulingRules, Slot, Weekday } from "../../supabase/functions/_shared/scheduler/_types.ts";
 
 const WEEKDAYS: Weekday[] = ["mon", "tue", "wed", "thu", "fri", "sat"];
 

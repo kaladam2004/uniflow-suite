@@ -2,7 +2,7 @@
 // (pluggable engine via _optimizerAdapter.ts).
 // Takes a baseline set of already-placed lessons (from ai-schedule-generate
 // or ai-schedule-generate-faculty) and improves it in place. Default engine
-// is in-process simulated annealing (see ../ai-schedule-generate/_optimizer.ts
+// is in-process simulated annealing (see ../_shared/scheduler/_optimizer.ts
 // for the full design rationale, including why this is not literal Google
 // OR-Tools). Optionally, engine: "cpsat" routes the same request to a real
 // external CP-SAT service (see services/cpsat-optimizer/README.md) if
@@ -16,9 +16,9 @@
 //           hard_violations_at_finish, move_log, seed, engine, solver_status?,
 //           ai_summary?, warnings }
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
-import type { OptimizableLesson } from "../ai-schedule-generate/_optimizer.ts";
-import { resolveOptimizerAdapter, type OptimizerEngine } from "../ai-schedule-generate/_optimizerAdapter.ts";
-import type { Classroom, Slot, SchedulingRules, OptimizerHyperparams, Weekday } from "../ai-schedule-generate/_types.ts";
+import type { OptimizableLesson } from "../_shared/scheduler/_optimizer.ts";
+import { resolveOptimizerAdapter, type OptimizerEngine } from "../_shared/scheduler/_optimizerAdapter.ts";
+import type { Classroom, Slot, SchedulingRules, OptimizerHyperparams, Weekday } from "../_shared/scheduler/_types.ts";
 import { logAiOperation } from "../_shared/aiLog.ts";
 import { getConfiguredModel } from "../_shared/aiConfig.ts";
 

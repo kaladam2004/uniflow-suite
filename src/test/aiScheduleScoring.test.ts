@@ -1,10 +1,10 @@
 import { describe, it, expect } from "vitest";
 import {
   roomTypeMatch, getValidRooms, computePriority, scoreCandidate, buildConflictMessage,
-} from "../../supabase/functions/ai-schedule-generate/_scoring.ts";
+} from "../../supabase/functions/_shared/scheduler/_scoring.ts";
 import type {
   AssignmentUnit, Classroom, Slot, SchedulingRules, Weekday,
-} from "../../supabase/functions/ai-schedule-generate/_types.ts";
+} from "../../supabase/functions/_shared/scheduler/_types.ts";
 
 const rules: SchedulingRules = {
   max_teacher_daily: 3,

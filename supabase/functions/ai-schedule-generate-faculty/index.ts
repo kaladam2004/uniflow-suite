@@ -9,10 +9,10 @@
 // Input:  { faculty_id, semester_id, weekdays[], shift?, mode? }
 // Output: { groups: PerGroupResult[], overall_summary, warnings }
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
-import { runSmartScheduler } from "../ai-schedule-generate/_scheduler.ts";
+import { runSmartScheduler } from "../_shared/scheduler/_scheduler.ts";
 import type {
   Classroom, ExistingLesson, PlacedLesson, SchedulingRules, Slot, TeacherLoad, Weekday,
-} from "../ai-schedule-generate/_types.ts";
+} from "../_shared/scheduler/_types.ts";
 
 const CORS = {
   "Access-Control-Allow-Origin":  "*",
@@ -57,6 +57,7 @@ Deno.serve(async (req) => {
     } = await req.json();
     if (!faculty_id || !semester_id) return json({ error: "faculty_id ва semester_id лозиманд" }, 400);
     if (!["overwrite", "incremental"].includes(mode)) return json({ error: "mode: 'overwrite' ё 'incremental' бошад" }, 400);
+    if (!["shift1", "shift2", "both"].includes(shift)) return json({ error: "shift: 'shift1', 'shift2' ё 'both' бошад" }, 400);
 
     const { data: groupsRaw, error: groupsErr } = await supabase
       .from("groups").select("id, name, code").eq("faculty_id", faculty_id).eq("is_active", true).is("deleted_at", null);
@@ -97,14 +98,27 @@ Deno.serve(async (req) => {
     const warnings: string[] = [];
     if (!rulesRows || rulesRows.length === 0) warnings.push("scheduling_rules холӣ буд — қоидаҳои пешфарзи муваққатӣ истифода шуданд");
 
-    let selectedSlots: Slot[] = (allSlots ?? []) as Slot[];
-    const configuredShiftIds = shift === "shift1" ? rules.shift1_slot_ids : rules.shift2_slot_ids;
-    if (Array.isArray(configuredShiftIds) && configuredShiftIds.length > 0) {
-      selectedSlots = selectedSlots.filter((s) => configuredShiftIds.includes(s.id));
-    } else {
-      warnings.push(`Слот-ҳои ${shift === "shift1" ? "сменаи 1" : "сменаи 2"} ҳанӯз конфигур нашудаанд — тақсимоти муваққатӣ аз рӯи вақт истифода шуд`);
-      selectedSlots = selectedSlots.filter((s) => shift === "shift1" ? s.start_time < "13:00:00" : s.start_time >= "13:00:00");
+    // ── Two-shift slot model ─────────────────────────────────────────────
+    // Every slot is classified into shift1 (morning) / shift2 (afternoon),
+    // from scheduling_rules when configured and from the clock otherwise.
+    // shift: "both" schedules across BOTH shifts and balances groups between
+    // them, instead of dumping the whole university into one half-day.
+    const allSlotList: Slot[] = (allSlots ?? []) as Slot[];
+    const s1Ids = Array.isArray(rules.shift1_slot_ids) ? rules.shift1_slot_ids : [];
+    const s2Ids = Array.isArray(rules.shift2_slot_ids) ? rules.shift2_slot_ids : [];
+    const configured = s1Ids.length > 0 || s2Ids.length > 0;
+    if (!configured) {
+      warnings.push("Слотҳои сменаҳо конфигур нашудаанд — тақсимот аз рӯи вақт (то 13:00 = сменаи 1) истифода шуд");
     }
+    const slotShift: Record<string, "shift1" | "shift2"> = {};
+    for (const s of allSlotList) {
+      slotShift[s.id] = configured
+        ? (s1Ids.includes(s.id) ? "shift1" : s2Ids.includes(s.id) ? "shift2" : (s.start_time < "13:00:00" ? "shift1" : "shift2"))
+        : (s.start_time < "13:00:00" ? "shift1" : "shift2");
+    }
+    const selectedSlots: Slot[] = shift === "both"
+      ? allSlotList
+      : allSlotList.filter((s) => slotShift[s.id] === shift);
     if (selectedSlots.length === 0) return json({ error: "Барои баст слотҳои дастрас нест" }, 400);
 
     const classrooms: Classroom[] = (classroomsRaw ?? []).map((c: { id: string; building: string; number: string; type: string; capacity: number }) => ({
@@ -150,7 +164,9 @@ Deno.serve(async (req) => {
     // Shared, growing busy-index across the whole faculty run.
     const sharedExisting: ExistingLesson[] = [...crossExisting];
     const perGroupResults: unknown[] = [];
-    let totalRequested = 0, totalAssigned = 0, totalDropped = 0;
+    let totalRequested = 0, totalAssigned = 0, totalDropped = 0, totalGaps = 0;
+    const shiftAssignedCount = { shift1: 0, shift2: 0 };
+    const shiftLessonCount = { shift1: 0, shift2: 0 };
 
     for (const g of orderedGroups as Array<{ id: string; name: string; code: string }>) {
       const groupLoadsRaw = loadsByGroup.get(g.id) ?? [];
@@ -169,9 +185,18 @@ Deno.serve(async (req) => {
         };
       });
 
+      // Shift balancing: in "both" mode groups alternate between the morning
+      // and afternoon shift (heaviest groups first), so neither shift is left
+      // empty and room/teacher pressure is split across the whole day.
+      const preferredShift: "shift1" | "shift2" | null = shift === "both"
+        ? (shiftAssignedCount.shift1 <= shiftAssignedCount.shift2 ? "shift1" : "shift2")
+        : shift as "shift1" | "shift2";
+      if (shift === "both") shiftAssignedCount[preferredShift!]++;
+
       const result = runSmartScheduler({
         loads, slots: selectedSlots, classrooms, weekdays: weekdays as Weekday[],
         existing: sharedExisting, groupExisting: groupExistingByGroup.get(g.id) ?? [], mode, rules, availability,
+        slotShift, preferredShift,
       });
 
       // Feed this group's placements into the shared index so the NEXT group already avoids them.
@@ -191,7 +216,10 @@ Deno.serve(async (req) => {
       totalRequested += result.summary.requested;
       totalAssigned += result.summary.assigned;
       totalDropped += result.summary.dropped;
-      perGroupResults.push({ group_id: g.id, group_name: g.name, group_code: g.code, skipped: false, ...result });
+      totalGaps += result.summary.gap_total;
+      shiftLessonCount.shift1 += result.summary.by_shift.shift1;
+      shiftLessonCount.shift2 += result.summary.by_shift.shift2;
+      perGroupResults.push({ group_id: g.id, group_name: g.name, group_code: g.code, skipped: false, assigned_shift: preferredShift, ...result });
     }
 
     return json({
@@ -200,6 +228,16 @@ Deno.serve(async (req) => {
         requested: totalRequested, assigned: totalAssigned, dropped: totalDropped,
         coverage_pct: totalRequested > 0 ? Math.round((totalAssigned / totalRequested) * 100) : 0,
         groups_processed: orderedGroups.length,
+        required_hours: totalRequested,
+        scheduled_hours: totalAssigned,
+        unscheduled: Math.max(0, totalRequested - totalAssigned),
+        gap_total: totalGaps,
+        by_shift: shiftLessonCount,
+        shift_mode: shift,
+        // Honest status: a greedy+compaction result is FEASIBLE / BEST FOUND —
+        // never claimed optimal unless a solver proves optimality.
+        solution_status: totalRequested > 0 && totalAssigned === totalRequested && totalGaps === 0
+          ? "FEASIBLE_COMPLETE" : "BEST_FOUND",
       },
       warnings,
     });

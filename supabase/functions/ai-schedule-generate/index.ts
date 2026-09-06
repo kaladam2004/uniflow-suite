@@ -4,8 +4,8 @@
 // Output: { lessons, conflicts, conflict_messages, summary, ai_summary? }
 // Does NOT persist — Vice Dean reviews and saves manually.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
-import { runSmartScheduler } from "./_scheduler.ts";
-import type { Classroom, ExistingLesson, SchedulingRules, Slot, TeacherLoad, Weekday } from "./_types.ts";
+import { runSmartScheduler } from "../_shared/scheduler/_scheduler.ts";
+import type { Classroom, ExistingLesson, SchedulingRules, Slot, TeacherLoad, Weekday } from "../_shared/scheduler/_types.ts";
 import { logAiOperation } from "../_shared/aiLog.ts";
 import { getConfiguredModel } from "../_shared/aiConfig.ts";
 
@@ -153,25 +153,32 @@ Deno.serve(async (req) => {
 
     // ── Dynamic slot filtering (no hardcoded shift-cutoff time) ──
     // Priority: explicit slot_ids → configured shift1/shift2_slot_ids → time-based fallback (flagged as a warning)
-    let selectedSlots: Slot[] = (allSlots ?? []) as Slot[];
-    const configuredShiftIds = shift === "shift1" ? rules.shift1_slot_ids : rules.shift2_slot_ids;
+    // shift: "both" keeps the whole day open and lets the compactness term
+    // decide, instead of forcing every lesson into one half of the day.
+    const allSlotList: Slot[] = (allSlots ?? []) as Slot[];
+    const s1Ids = Array.isArray(rules.shift1_slot_ids) ? rules.shift1_slot_ids : [];
+    const s2Ids = Array.isArray(rules.shift2_slot_ids) ? rules.shift2_slot_ids : [];
+    const shiftConfigured = s1Ids.length > 0 || s2Ids.length > 0;
+    const slotShift: Record<string, "shift1" | "shift2"> = {};
+    for (const s of allSlotList) {
+      slotShift[s.id] = shiftConfigured
+        ? (s1Ids.includes(s.id) ? "shift1" : s2Ids.includes(s.id) ? "shift2" : (s.start_time < "13:00:00" ? "shift1" : "shift2"))
+        : (s.start_time < "13:00:00" ? "shift1" : "shift2");
+    }
+    if (!shiftConfigured) {
+      warnings.push("Слотҳои сменаҳо конфигур нашудаанд (Танзимот) — тақсимот аз рӯи вақт (то 13:00 = сменаи 1) истифода шуд");
+    }
+
+    let selectedSlots: Slot[] = allSlotList;
     if (Array.isArray(slot_ids) && slot_ids.length > 0) {
       selectedSlots = selectedSlots.filter((s) => slot_ids.includes(s.id));
-    } else if (Array.isArray(configuredShiftIds) && configuredShiftIds.length > 0) {
-      selectedSlots = selectedSlots.filter((s) => configuredShiftIds.includes(s.id));
-    } else if (shift) {
-      warnings.push(
-        `Слот-ҳои ${shift === "shift1" ? "сменаи 1" : "сменаи 2"} ҳанӯз конфигур нашудаанд (Танзимот) — тақсимоти муваққатӣ аз рӯи вақт истифода шуд`,
-      );
-      selectedSlots = selectedSlots.filter((s) =>
-        shift === "shift1"
-          ? s.start_time < "13:00:00"
-          : s.start_time >= "13:00:00",
-      );
+    } else if (shift === "shift1" || shift === "shift2") {
+      selectedSlots = selectedSlots.filter((s) => slotShift[s.id] === shift);
     }
     if (selectedSlots.length === 0) {
       return json({ error: "Барои баст слотҳои дастрас нест" }, 400);
     }
+
 
     // ── Enrich loads with subject and teacher names ──
     const subjectIds = [...new Set(loadsRaw.map((l: { subject_id: string }) => l.subject_id).filter(Boolean))];
@@ -269,6 +276,8 @@ Deno.serve(async (req) => {
       mode,
       rules,
       availability,
+      slotShift,
+      preferredShift: shift === "shift1" || shift === "shift2" ? shift : null,
     });
 
     // ── Optional AI summary (fail-silent, only when conflicts exist) ──

@@ -105,7 +105,16 @@ export interface SchedulingRules {
   morning_preference_weight: number;
   gap_penalty_weight: number;
   exact_room_match_bonus: number;
+  /** Weight of the "no holes inside a group's day" term. Falls back to
+   *  gap_penalty_weight when not configured. */
+  compactness_weight?: number;
+  /** Penalty for placing a group's lesson outside its assigned shift. */
+  shift_mismatch_penalty?: number;
 }
+
+export type ShiftKey = "shift1" | "shift2";
+export type ShiftMode = ShiftKey | "both";
+
 
 /** Optimizer-only hyperparameters (Milestone 4) — layered on top of
  *  SchedulingRules since only ai-schedule-optimize needs them. */
@@ -130,6 +139,19 @@ export interface SchedulerInput {
   /** key = `${teacher_id}:${weekday}` — a teacher with no entry for a weekday is
    *  treated as unconstrained that day (declaring availability is opt-in). */
   availability: Record<string, AvailabilityWindow[]>;
+  /** slot_id → shift, when the institution runs a two-shift day. */
+  slotShift?: Record<string, ShiftKey>;
+  /** Shift this group belongs to; lessons are kept inside it unless that would
+   *  make the unit unplaceable. */
+  preferredShift?: ShiftKey | null;
+}
+
+export interface DayGapDetail {
+  weekday: Weekday;
+  gaps: number;
+  occupied_slots: number[];
+  /** Filled only when a gap survived compaction — the mathematical reason. */
+  reason?: string;
 }
 
 export interface SchedulerOutput {
@@ -142,5 +164,14 @@ export interface SchedulerOutput {
     dropped: number;
     coverage_pct: number;
     by_kind: { lecture: number; seminar: number; lab: number };
+    /** Coverage accounting used by the pre-publish gate. */
+    required_hours: number;
+    scheduled_hours: number;
+    unscheduled: number;
+    /** Total holes left inside the group's days after compaction. */
+    gap_total: number;
+    by_shift: { shift1: number; shift2: number };
   };
+  gap_report: DayGapDetail[];
 }
+

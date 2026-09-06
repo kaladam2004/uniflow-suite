@@ -18,11 +18,21 @@ interface PerGroupResult {
   group_id: string; group_name: string; group_code?: string;
   skipped: boolean; reason?: string;
   lessons: any[]; conflicts: any[]; conflict_messages: string[];
-  summary: { requested: number; assigned: number; dropped: number; coverage_pct: number };
+  summary: {
+    requested: number; assigned: number; dropped: number; coverage_pct: number;
+    unscheduled?: number; gap_total?: number; by_shift?: { shift1: number; shift2: number };
+  };
+  assigned_shift?: "shift1" | "shift2" | null;
+  gap_report?: Array<{ weekday: string; gaps: number; occupied_slots: number[]; reason?: string }>;
 }
 interface FacultyResult {
   groups: PerGroupResult[];
-  overall_summary: { requested: number; assigned: number; dropped: number; coverage_pct: number; groups_processed: number };
+  overall_summary: {
+    requested: number; assigned: number; dropped: number; coverage_pct: number; groups_processed: number;
+    required_hours?: number; scheduled_hours?: number; unscheduled?: number; gap_total?: number;
+    by_shift?: { shift1: number; shift2: number }; shift_mode?: string;
+    solution_status?: "FEASIBLE_COMPLETE" | "BEST_FOUND";
+  };
   warnings: string[];
 }
 interface OptimizerResult {
@@ -37,7 +47,7 @@ export function AIScheduleFacultyGenerationPanel({ facultyId, semesterId, isRu }
   const [saving, setSaving] = useState(false);
   const [result, setResult] = useState<FacultyResult | null>(null);
   const [savedGroupIds, setSavedGroupIds] = useState<Set<string>>(new Set());
-  const [shift, setShift] = useState<"shift1" | "shift2">("shift1");
+  const [shift, setShift] = useState<"shift1" | "shift2" | "both">("both");
   const [mode, setMode] = useState<"overwrite" | "incremental">("overwrite");
   const [selectedDays, setSelectedDays] = useState<Record<string, boolean>>({ mon: true, tue: true, wed: true, thu: true, fri: true, sat: false });
   const weekdays = ALL_WEEKDAYS.filter((d) => selectedDays[d]);
@@ -146,11 +156,11 @@ export function AIScheduleFacultyGenerationPanel({ facultyId, semesterId, isRu }
           <div>
             <p className="mb-1.5 text-[10px] font-black uppercase tracking-wider" style={{ color: "hsl(var(--muted-foreground))" }}>{isRu ? "Смена" : "Смена"}</p>
             <div className="flex gap-1">
-              {(["shift1", "shift2"] as const).map((s) => (
+              {(["shift1", "shift2", "both"] as const).map((s) => (
                 <button key={s} type="button" onClick={() => setShift(s)}
                   className="h-8 px-3 rounded-lg text-[11.5px] font-semibold"
                   style={shift === s ? { background: "hsl(217 91% 60%)", color: "white" } : { background: "hsl(var(--muted)/0.6)", color: "hsl(var(--muted-foreground))" }}>
-                  {s === "shift1" ? (isRu ? "1-я" : "Субҳ") : (isRu ? "2-я" : "Бегоҳ")}
+                  {s === "shift1" ? (isRu ? "1-я" : "Субҳ") : s === "shift2" ? (isRu ? "2-я" : "Бегоҳ") : (isRu ? "Обе" : "Ҳар ду")}
                 </button>
               ))}
             </div>
@@ -202,6 +212,48 @@ export function AIScheduleFacultyGenerationPanel({ facultyId, semesterId, isRu }
             ))}
           </div>
 
+          <div className="rounded-2xl p-4" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[11.5px]" style={{ color: "hsl(var(--muted-foreground))" }}>
+              <span>
+                {isRu ? "Часы" : "Соатҳо"}:{" "}
+                <b style={{ color: "hsl(var(--foreground))" }}>
+                  {result.overall_summary.scheduled_hours ?? result.overall_summary.assigned}/{result.overall_summary.required_hours ?? result.overall_summary.requested}
+                </b>
+              </span>
+              <span>
+                {isRu ? "Без расписания" : "Бе ҷадвал"}:{" "}
+                <b style={{ color: (result.overall_summary.unscheduled ?? result.overall_summary.dropped) > 0 ? "hsl(0 72% 45%)" : "hsl(160 68% 36%)" }}>
+                  {result.overall_summary.unscheduled ?? result.overall_summary.dropped}
+                </b>
+              </span>
+              <span>
+                {isRu ? "Окна" : "Тирешаҳо"}:{" "}
+                <b style={{ color: (result.overall_summary.gap_total ?? 0) > 0 ? "hsl(38 84% 38%)" : "hsl(160 68% 36%)" }}>
+                  {result.overall_summary.gap_total ?? 0}
+                </b>
+              </span>
+              <span>
+                {isRu ? "Смены" : "Бастҳо"}:{" "}
+                <b style={{ color: "hsl(var(--foreground))" }}>
+                  {isRu ? "1-я" : "субҳ"} {result.overall_summary.by_shift?.shift1 ?? 0} · {isRu ? "2-я" : "бегоҳ"} {result.overall_summary.by_shift?.shift2 ?? 0}
+                </b>
+              </span>
+              <span
+                className="rounded-lg px-2 py-0.5 text-[10.5px] font-bold"
+                style={result.overall_summary.solution_status === "FEASIBLE_COMPLETE"
+                  ? { background: "hsl(160 68% 36% / 0.12)", color: "hsl(160 68% 30%)" }
+                  : { background: "hsl(38 84% 38% / 0.12)", color: "hsl(38 84% 32%)" }}
+              >
+                {result.overall_summary.solution_status === "FEASIBLE_COMPLETE" ? "FEASIBLE · COMPLETE" : "BEST FOUND"}
+              </span>
+            </div>
+            <p className="mt-1.5 text-[10.5px]" style={{ color: "hsl(var(--muted-foreground))" }}>
+              {isRu
+                ? "Оптимальность не заявляется, пока решатель её не доказал — показывается фактический статус решения."
+                : "То он даме ки ҳалкунанда optimality-ро исбот накунад, «100% оптималӣ» нишон дода намешавад — ҳолати воқеии ҳал нишон дода мешавад."}
+            </p>
+          </div>
+
           {optimized && (
             <div className="rounded-2xl p-4" style={{ background: "hsl(258 83% 58% / 0.08)", border: "1px solid hsl(258 83% 58% / 0.25)" }}>
               <div className="flex items-center gap-2">
@@ -237,6 +289,8 @@ export function AIScheduleFacultyGenerationPanel({ facultyId, semesterId, isRu }
                   <div className="flex items-center gap-2">
                     <span className="text-[11px]" style={{ color: "hsl(var(--muted-foreground))" }}>
                       {g.summary.assigned}/{g.summary.requested} · {g.summary.coverage_pct}%
+                      {typeof g.summary.gap_total === "number" && ` · ${isRu ? "окна" : "тиреша"} ${g.summary.gap_total}`}
+                      {g.assigned_shift && ` · ${g.assigned_shift === "shift1" ? (isRu ? "1-я смена" : "субҳ") : (isRu ? "2-я смена" : "бегоҳ")}`}
                     </span>
                     {g.summary.dropped > 0 && <AlertTriangle className="h-3.5 w-3.5" style={{ color: "hsl(38 84% 38%)" }} />}
                     {savedGroupIds.has(g.group_id) && <CheckCircle2 className="h-3.5 w-3.5" style={{ color: "hsl(160 68% 36%)" }} />}
