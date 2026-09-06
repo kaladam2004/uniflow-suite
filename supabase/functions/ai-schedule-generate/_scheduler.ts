@@ -264,8 +264,89 @@ function makePlacedLesson(unit: AssignmentUnit, c: Candidate): PlacedLesson {
 }
 
 // ────────────────────────────────────────────────────────────────
+// Pass 3 — compaction / gap elimination
+// Local improvement step: walk each weekday's lessons in slot order and pull
+// every lesson to the earliest free slot of that day, keeping ALL hard
+// constraints (group / teacher / room collision, room type, availability).
+// This is what turns "lesson → EMPTY → lesson" into a contiguous block; a
+// gap only survives when no earlier slot is feasible, and that surviving gap
+// is reported with its reason instead of being hidden.
+// ────────────────────────────────────────────────────────────────
+interface CompactionState {
+  slots: Slot[];
+  weekdays: Weekday[];
+  classrooms: Classroom[];
+  availability: Record<string, AvailabilityWindow[]>;
+  groupBusy: Set<string>;
+  teacherBusy: Set<string>;
+  roomBusy: Set<string>;
+  slotNumbersByDay: Map<Weekday, Set<number>>;
+}
+
+function compactDays(placed: PlacedLesson[], st: CompactionState): number {
+  const ordered = [...st.slots].sort((a, b) => a.slot_number - b.slot_number);
+  const roomById = new Map(st.classrooms.map((c) => [c.id, c]));
+  let moves = 0;
+
+  for (let round = 0; round < 3; round++) {
+    let movedThisRound = 0;
+
+    for (const weekday of st.weekdays) {
+      const dayLessons = placed
+        .filter((l) => l.weekday === weekday)
+        .sort((a, b) => a.slot_number - b.slot_number);
+      if (dayLessons.length === 0) continue;
+
+      for (const lesson of dayLessons) {
+        for (const target of ordered) {
+          if (target.slot_number >= lesson.slot_number) break;
+          if (st.groupBusy.has(`${weekday}:${target.id}`)) continue;
+          if (st.teacherBusy.has(`${lesson.teacher_id}:${weekday}:${target.id}`)) continue;
+          if (!fitsAvailability(lesson.teacher_id, weekday, target, st.availability)) continue;
+
+          // Keep the same room when it's free there, otherwise find another
+          // type-compatible free room.
+          let room = roomById.get(lesson.classroom_id) ?? null;
+          if (!room || st.roomBusy.has(`${room.id}:${weekday}:${target.id}`) ||
+              !roomTypeMatch(room.type, lesson.lesson_kind)) {
+            room = getValidRooms(st.classrooms, lesson.lesson_kind, st.roomBusy, weekday, target.id)[0] ?? null;
+          }
+          if (!room) continue;
+
+          // Release old placement
+          st.groupBusy.delete(`${weekday}:${lesson.time_slot_id}`);
+          st.teacherBusy.delete(`${lesson.teacher_id}:${weekday}:${lesson.time_slot_id}`);
+          st.roomBusy.delete(`${lesson.classroom_id}:${weekday}:${lesson.time_slot_id}`);
+          st.slotNumbersByDay.get(weekday)?.delete(lesson.slot_number);
+
+          // Apply new placement
+          lesson.time_slot_id = target.id;
+          lesson.slot_number  = target.slot_number;
+          lesson.start_time   = target.start_time.slice(0, 5);
+          lesson.end_time     = target.end_time.slice(0, 5);
+          lesson.classroom_id = room.id;
+          lesson.classroom_label = room.label;
+
+          st.groupBusy.add(`${weekday}:${target.id}`);
+          st.teacherBusy.add(`${lesson.teacher_id}:${weekday}:${target.id}`);
+          st.roomBusy.add(`${room.id}:${weekday}:${target.id}`);
+          st.slotNumbersByDay.get(weekday)?.add(target.slot_number);
+          moves++; movedThisRound++;
+          break;
+        }
+      }
+    }
+
+    if (movedThisRound === 0) break;
+  }
+
+  return moves;
+}
+
+// ────────────────────────────────────────────────────────────────
 // Main entry point
 // ────────────────────────────────────────────────────────────────
+
 export function runSmartScheduler(input: SchedulerInput): SchedulerOutput {
   const { loads, slots, classrooms, weekdays, existing, groupExisting, mode, rules, availability } = input;
   const slotShift = input.slotShift;
