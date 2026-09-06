@@ -283,6 +283,9 @@ interface CompactionState {
   teacherBusy: Set<string>;
   roomBusy: Set<string>;
   slotNumbersByDay: Map<Weekday, Set<number>>;
+  /** Compaction never moves a lesson across shifts — a group's day is
+   *  compacted inside its own shift window only. */
+  slotShift?: Record<string, "shift1" | "shift2">;
 }
 
 function compactDays(placed: PlacedLesson[], st: CompactionState): number {
@@ -302,6 +305,7 @@ function compactDays(placed: PlacedLesson[], st: CompactionState): number {
       for (const lesson of dayLessons) {
         for (const target of ordered) {
           if (target.slot_number >= lesson.slot_number) break;
+          if (st.slotShift && st.slotShift[target.id] !== st.slotShift[lesson.time_slot_id]) continue;
           if (st.groupBusy.has(`${weekday}:${target.id}`)) continue;
           if (st.teacherBusy.has(`${lesson.teacher_id}:${weekday}:${target.id}`)) continue;
           if (!fitsAvailability(lesson.teacher_id, weekday, target, st.availability)) continue;
@@ -459,7 +463,7 @@ export function runSmartScheduler(input: SchedulerInput): SchedulerOutput {
   }
 
   // ── Pass 3: Compaction — pull lessons earlier to close holes inside a day ──
-  compactDays(placed, { slots, weekdays, classrooms, availability, groupBusy, teacherBusy, roomBusy, slotNumbersByDay });
+  compactDays(placed, { slots, weekdays, classrooms, availability, groupBusy, teacherBusy, roomBusy, slotNumbersByDay, slotShift });
 
   // ── Summary + gap report ──
   const byKind = { lecture: 0, seminar: 0, lab: 0 };
