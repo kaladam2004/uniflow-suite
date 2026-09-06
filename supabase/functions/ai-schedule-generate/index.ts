@@ -276,6 +276,8 @@ Deno.serve(async (req) => {
       mode,
       rules,
       availability,
+      slotShift,
+      preferredShift: shift === "shift1" || shift === "shift2" ? shift : null,
     });
 
     // ── Optional AI summary (fail-silent, only when conflicts exist) ──
