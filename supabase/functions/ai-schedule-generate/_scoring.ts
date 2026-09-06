@@ -58,6 +58,25 @@ export interface ScoreContext {
   /** Highest slot_number among the slots actually being scheduled into —
    *  replaces a hardcoded "5 slots/day" assumption in the morning-preference term. */
   maxSlotNumber: number;
+  /** Slot numbers this group already occupies on `weekday`. Used for the
+   *  compactness term: a placement that keeps the day contiguous is strongly
+   *  preferred over one that opens a hole in the middle of the day. */
+  occupiedSlotNumbers?: Set<number>;
+  /** Slot numbers available at all on this weekday (the shift window), sorted
+   *  ascending — the first one is the day's natural anchor. */
+  daySlotNumbers?: number[];
+  /** "shift1" | "shift2" for this slot, when a two-shift split is configured. */
+  slotShift?: "shift1" | "shift2";
+  /** Group's preferred shift, when the caller balances groups across shifts. */
+  preferredShift?: "shift1" | "shift2" | null;
+}
+
+/** Number of empty holes inside the [min..max] span a group occupies on one day. */
+export function countDayGaps(slotNumbers: number[]): number {
+  if (slotNumbers.length < 2) return 0;
+  const sorted = [...slotNumbers].sort((a, b) => a - b);
+  const span = sorted[sorted.length - 1] - sorted[0] + 1;
+  return Math.max(0, span - sorted.length);
 }
 
 export function scoreCandidate(ctx: ScoreContext): number {
@@ -90,8 +109,35 @@ export function scoreCandidate(ctx: ScoreContext): number {
     ctx.teacherOnDay.get(ctx.weekday)?.get(ctx.unit.teacher_id) ?? 0;
   s -= teacherDayLoad * ctx.rules.teacher_overload_penalty;
 
+  // S6: Compactness — the group's day must stay a contiguous block. This is
+  // the term that removes "lesson → EMPTY → lesson" windows at generation
+  // time instead of hoping the optimizer repairs them later.
+  const occupied = ctx.occupiedSlotNumbers;
+  if (occupied) {
+    const gapWeight = ctx.rules.compactness_weight ?? ctx.rules.gap_penalty_weight ?? 10;
+    if (occupied.size === 0) {
+      // Empty day → anchor at the first slot of the shift window.
+      const anchor = ctx.daySlotNumbers?.[0] ?? 1;
+      s -= Math.abs(ctx.slot.slot_number - anchor) * gapWeight;
+    } else {
+      const before = countDayGaps([...occupied]);
+      const after = countDayGaps([...occupied, ctx.slot.slot_number]);
+      s -= (after - before) * gapWeight * 3;
+      // Small extra pull toward directly adjacent slots.
+      if (occupied.has(ctx.slot.slot_number - 1) || occupied.has(ctx.slot.slot_number + 1)) {
+        s += gapWeight;
+      }
+    }
+  }
+
+  // S7: Shift preference — keep a group inside the shift it belongs to.
+  if (ctx.preferredShift && ctx.slotShift && ctx.slotShift !== ctx.preferredShift) {
+    s -= ctx.rules.shift_mismatch_penalty ?? 60;
+  }
+
   return s;
 }
+
 
 // ── Conflict messages (Tajik) ────────────────────────────────────
 const KIND_TG: Record<LessonKind, string> = {
