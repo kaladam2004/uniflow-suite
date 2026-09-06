@@ -7,6 +7,7 @@ import type {
   Classroom,
   ConflictDetail,
   ConflictReason,
+  DayGapDetail,
   ExistingLesson,
   LessonKind,
   PlacedLesson,
@@ -31,6 +32,7 @@ function fitsAvailability(
 import {
   buildConflictMessage,
   computePriority,
+  countDayGaps,
   getValidRooms,
   roomTypeMatch,
   scoreCandidate,
