@@ -32,6 +32,25 @@
 
 ## 📝 Сабти тағйирот
 
+### 2026-09-06 (қисми 70 — Соли Таҳсилии 2026-2027 / Semester 1: audit-и пурра + 2 ислоҳи воқеӣ)
+Супориш: тамоми раванди таълим барои Соли Таҳсилии 2026-2027, Semester 1-ро аз аввал то охир омода кардан. Аввал audit-и пурраи 13-нуктаӣ (semesters, faculties, dean/vicedean, groups, teachers, curators, curriculum, subjects, syllabus, workload, schedule, journal, notifications) тавассути REST-и зинда гузаронида шуд (на тахмин).
+
+**Ёфтҳои асосӣ**:
+- Semester 1 2026-2027 муайян шуд: `87a5bbdc-...` (01.09–25.12.2026). `is_current` ҳанӯз нодуруст (SQL-и ислоҳ пештар дода шуда буд, то ҳол иҷро нашудааст).
+- Танҳо FIT декан+муовин дошт — FIQ, FFL, FTX ҳеҷ як (bug-и воқеӣ).
+- 31 гурӯҳ — ҳама бо faculty_id, вале `group_schedule_configs` танҳо 2 сатр дошт, ҳарду бе curriculum_plan_id.
+- ✅ Хушхабар: **syllabus воқеан мавҷуд аст** — 203 сатр, 100-тоаш барои ин семестр, матни воқеии тоҷикӣ (на шаблон).
+- Куратор: ду механизми мухолиф (`groups.curator_id` 26/31 пур, RPC-и расмӣ танҳо 2/16).
+- **Ҳеҷ notification ҳангоми нашри ҷадвал вуҷуд надорад** — комилан MISSING.
+
+**Ду ислоҳи воқеӣ анҷомёфта** (бо тасдиқи возеҳи корбар):
+1. `supabase/functions/seed-users/index.ts` — 6 корбари нав (декан+муовин барои FIQ/FFL/FTX, номҳои сохта бо тасдиқи корбар, парол Smart2026, идемпотентӣ).
+2. `supabase/migrations/20260906090000_semester1_2026_group_curriculum_link.sql` — ҳамаи 31 гурӯҳ ба `group_schedule_configs` барои семестри ҳадаф пайваст шуданд; 18 гурӯҳ, ки барояшон curriculum_plan воқеан мавҷуд аст (аз рӯи faculty+enrollment_year, on formula бо `useTranscriptData.ts` мувофиқ), ба curriculum_plan_id/curriculum_semester_number пайваст шуданд; 13 гурӯҳи боқимонда (FIT-и қабули 2023; FIQ/FFL/FTX-и қабули 2023/2024/2025) **қасдан бе curriculum_plan монданд** — чунки барои онҳо нақшаи таълимӣ воқеан вуҷуд надорад (на тахмин карда шуд).
+
+Ёддошт: боз тағйироти бегона (i18n locales, 3 dashboard) дар working tree ёфт шуд — дастнахӯрда монд, commit нашуд.
+
+`tsc`/`deno check`/`vitest` (34/34) тоза.
+
 ### 2026-09-05 (қисми 69 — AI Schedule: якхелагии пурраи дизайни ҳамаи grid-ҳои ҷадвали дарсӣ)
 Бозхӯрд: корбар screenshot-ҳои "Намоиши ҳафта"/"Намоиши гурӯҳҳо"/"Намоиши рӯз" фиристод — ин саҳифаҳо ҳанӯз дизайни кӯҳнаи ранга-холиро доштанд (бе ранги lesson_kind, бе dashed empty cell, бе today-highlight), дар ҳоле ки "Ҷадвали умумӣ" (Overview) аллакай бознавишта шуда буд (қисми 67). Сабаб: бознавсозии қисми 67 танҳо ба худи Overview дахл дошт, на ба `AIScheduleMiniGrid.tsx`-и муштарак, ки Week View ва ҳар 3 drill-down-и By-Group/Teacher/Room истифода мебаранд.
 

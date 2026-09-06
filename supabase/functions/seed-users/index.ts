@@ -13,6 +13,15 @@ const DEPT_INF = "22222222-2222-2222-2222-222222222221";
 const DEPT_SYS = "22222222-2222-2222-2222-222222222222";
 const PASSWORD = "Smart2026";
 
+// FIQ / FFL / FTX had no dean or vice_dean at all (found during the AY
+// 2026-2027 / Semester 1 readiness audit) — every other faculty-scoped
+// workflow (schedule approval, scheduling_rules, syllabus approval) needs
+// both roles to exist per faculty. Names below are placeholder demo
+// identities (explicitly requested), not real people.
+const FACULTY_FIQ = "22220000-0000-0000-0000-000000000002";
+const FACULTY_FFL = "22220000-0000-0000-0000-000000000003";
+const FACULTY_FTX = "22220000-0000-0000-0000-000000000004";
+
 // Tajik names pool
 const MALE_FIRST = ["Алӣ","Бахтиёр","Ваҳҳоб","Гулмурод","Далер","Ёрмаҳмад","Завқибек","Икром","Каримҷон","Лоиқ","Маҳмуд","Назар","Озод","Парвиз","Раҳим","Сафар","Тоҷиддин","Усмон","Фарҳод","Хайриддин","Шавкат","Эмомалӣ","Юсуф"];
 const FEMALE_FIRST = ["Анора","Бунафша","Гулноза","Дилбар","Ёсуман","Зебо","Ирода","Камола","Лола","Малика","Нодира","Парвина","Раъно","Сайёра","Тахмина","Умеда","Фарангис","Шаҳноза","Эҳсон","Юлдуз","Зарина","Мижгона","Сабоҳат"];
@@ -46,6 +55,14 @@ const ROLE_USERS: RoleSpec[] = [
   { email: "dorm@smartums.tj",              role: "dormitory_manager",  first: "Назар",     last: "Холов",      middle: "Юсупович",   faculty: null,        department: null },
   { email: "curator@smartums.tj",           role: "curator",            first: "Гулноза",   last: "Қодирова",   middle: "Алиевна",    faculty: FACULTY_ID,  department: DEPT_INF, group: "99999999-9999-9999-9999-999999999904" },
   { email: "parent@smartums.tj",            role: "parent",             first: "Файзалӣ",   last: "Бобоев",     middle: "Шарипович",  faculty: null,        department: null },
+
+  // Dean/vice_dean for the 3 faculties that had neither (see FACULTY_FIQ/FFL/FTX above)
+  { email: "dean.fiq@smartums.tj",          role: "dean",               first: "Ваҳҳоб",    last: "Мирзоев",    middle: "Давлатович", faculty: FACULTY_FIQ, department: null },
+  { email: "vicedean.fiq@smartums.tj",      role: "vice_dean",          first: "Гулмурод",  last: "Давлатов",   middle: "Раҳимович",  faculty: FACULTY_FIQ, department: null },
+  { email: "dean.ffl@smartums.tj",          role: "dean",               first: "Тоҷиддин",  last: "Шукуров",    middle: "Алиевич",    faculty: FACULTY_FFL, department: null },
+  { email: "vicedean.ffl@smartums.tj",      role: "vice_dean",          first: "Фарангис",  last: "Шоева",      middle: "Каримовна",  faculty: FACULTY_FFL, department: null },
+  { email: "dean.ftx@smartums.tj",          role: "dean",               first: "Хайриддин", last: "Ғаниев",     middle: "Юсупович",   faculty: FACULTY_FTX, department: null },
+  { email: "vicedean.ftx@smartums.tj",      role: "vice_dean",          first: "Юсуф",      last: "Қурбонов",   middle: "Назарович",  faculty: FACULTY_FTX, department: null },
 ];
 
 const TEACHERS = [
