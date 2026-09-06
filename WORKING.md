@@ -32,6 +32,17 @@
 
 ## 📝 Сабти тағйирот
 
+### 2026-09-06 (қисми 71 — Semester 1: санҷиши такрории 5 migration + notification-и нашри ҷадвал)
+Корбар 5 migration + is_current SQL-ро дар Supabase гузаронд. Санҷиши такрорӣ (бевосита, на агент — агенти паснамо 600s stall шуд) тавассути REST-и зинда:
+
+**Санҷидашуда ва тасдиқшуда** ✅: `is_current` дуруст (танҳо `87a5bbdc...`); `schedule_change_requests` ҷадвал мавҷуд; `base_fingerprint` мавҷуд; `schedule_optimizer_runs.engine/solver_status` мавҷуд; `group_schedule_configs` — 31 гурӯҳ (18 бо curriculum_plan, 13 бе он — мувофиқи нақша); `time_slots` RLS барои vice_dean — санҷида бо UPDATE-и воқеӣ, кор мекунад.
+
+**Ҳанӯз иҷро нашуда**: Декан/муовин барои FIQ/FFL/FTX (Edge Function, на SQL — деплой нашудааст).
+
+**Notification-и нашри ҷадвал** (интихоби корбар барои қадами навбатӣ): `20260906100000_notify_on_schedule_publish.sql` — `publish_schedule_version()` (CREATE OR REPLACE, ҳама мантиқи қаблӣ бетағйир монд) акнун notification месозад барои: ҳамаи омӯзгорони дарси гурӯҳ, ҳамаи донишҷӯёни фаъоли гурӯҳ, куратори гурӯҳ (тавассути `groups.curator_id`), декан/муовини факултет. Ҷадвали `notifications` (воқеан мавҷуд, санҷидашуда) ва UI-и мавҷуда (SmartTopbar bell, NotificationsPage, Dashboard) бе тағйироти frontend худкор кор мекунанд.
+
+`tsc` тоза.
+
 ### 2026-09-06 (қисми 70 — Соли Таҳсилии 2026-2027 / Semester 1: audit-и пурра + 2 ислоҳи воқеӣ)
 Супориш: тамоми раванди таълим барои Соли Таҳсилии 2026-2027, Semester 1-ро аз аввал то охир омода кардан. Аввал audit-и пурраи 13-нуктаӣ (semesters, faculties, dean/vicedean, groups, teachers, curators, curriculum, subjects, syllabus, workload, schedule, journal, notifications) тавассути REST-и зинда гузаронида шуд (на тахмин).
 
