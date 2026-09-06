@@ -268,6 +268,8 @@ function makePlacedLesson(unit: AssignmentUnit, c: Candidate): PlacedLesson {
 // ────────────────────────────────────────────────────────────────
 export function runSmartScheduler(input: SchedulerInput): SchedulerOutput {
   const { loads, slots, classrooms, weekdays, existing, groupExisting, mode, rules, availability } = input;
+  const slotShift = input.slotShift;
+  const preferredShift = input.preferredShift ?? null;
 
   // ── Busy-slot indices ──
   const teacherBusy  = new Set<string>(); // "teacher_id:weekday:slot_id"
@@ -278,6 +280,10 @@ export function runSmartScheduler(input: SchedulerInput): SchedulerOutput {
   const teacherOnDay = new Map<Weekday, Map<string, number>>(
     weekdays.map((w) => [w, new Map()]),
   );
+  // Slot numbers the group itself occupies per day — drives the compactness term.
+  const slotNumbersByDay = new Map<Weekday, Set<number>>(weekdays.map((w) => [w, new Set<number>()]));
+  const slotById = new Map(slots.map((s) => [s.id, s]));
+  const daySlotNumbers = slots.map((s) => s.slot_number).sort((a, b) => a - b);
 
   // Pre-populate from other groups' existing lessons
   for (const ex of existing) {
@@ -291,8 +297,12 @@ export function runSmartScheduler(input: SchedulerInput): SchedulerOutput {
       groupBusy.add(`${ex.weekday}:${ex.time_slot_id}`);
       if (ex.teacher_id)   teacherBusy.add(`${ex.teacher_id}:${ex.weekday}:${ex.time_slot_id}`);
       if (ex.classroom_id) roomBusy.add(`${ex.classroom_id}:${ex.weekday}:${ex.time_slot_id}`);
+      const sn = slotById.get(ex.time_slot_id)?.slot_number;
+      if (sn !== undefined) slotNumbersByDay.get(ex.weekday as Weekday)?.add(sn);
     }
   }
+
+  const shiftCtx: ShiftContext = { slotNumbersByDay, daySlotNumbers, slotShift, preferredShift };
 
   // ── Build and sort units ──
   const allUnits   = prioritizeUnits(expandLoads(loads), classrooms);
@@ -302,13 +312,18 @@ export function runSmartScheduler(input: SchedulerInput): SchedulerOutput {
   const dropped:  ConflictDetail[] = [];
   const failedPass1: AssignmentUnit[] = [];
 
+  const commit = (lesson: PlacedLesson, unit: AssignmentUnit) => {
+    commitPlacement(lesson, unit, groupBusy, teacherBusy, roomBusy, dayCount, subjectOnDay, teacherOnDay);
+    slotNumbersByDay.get(lesson.weekday)?.add(lesson.slot_number);
+  };
+
   // ── Pass 1: Greedy (strict) ──
   for (const unit of allUnits) {
     const candidates = findCandidates(
       unit, weekdays, slots, classrooms,
       groupBusy, teacherBusy, roomBusy,
       teacherOnDay, dayCount, subjectOnDay,
-      totalUnits, true, rules, availability,
+      totalUnits, true, rules, availability, shiftCtx,
     );
 
     if (candidates.length === 0) {
@@ -319,7 +334,7 @@ export function runSmartScheduler(input: SchedulerInput): SchedulerOutput {
     const best = candidates.reduce((a, b) => (a.score > b.score ? a : b));
     const lesson = makePlacedLesson(unit, best);
     placed.push(lesson);
-    commitPlacement(lesson, unit, groupBusy, teacherBusy, roomBusy, dayCount, subjectOnDay, teacherOnDay);
+    commit(lesson, unit);
   }
 
   // ── Pass 2: Relaxed (ignore teacher daily limit, ignore soft scoring) ──
@@ -328,7 +343,7 @@ export function runSmartScheduler(input: SchedulerInput): SchedulerOutput {
       unit, weekdays, slots, classrooms,
       groupBusy, teacherBusy, roomBusy,
       teacherOnDay, dayCount, subjectOnDay,
-      totalUnits, false, rules, availability,
+      totalUnits, false, rules, availability, shiftCtx,
     );
 
     if (candidates.length === 0) {
@@ -348,15 +363,45 @@ export function runSmartScheduler(input: SchedulerInput): SchedulerOutput {
       continue;
     }
 
-    // In relaxed pass, just pick first valid (no scoring)
-    const lesson = makePlacedLesson(unit, candidates[0]);
+    // In relaxed pass, prefer a candidate that keeps the day contiguous.
+    const pick = candidates.reduce((a, b) => {
+      const ga = countDayGaps([...(slotNumbersByDay.get(a.weekday) ?? []), a.slot.slot_number]);
+      const gb = countDayGaps([...(slotNumbersByDay.get(b.weekday) ?? []), b.slot.slot_number]);
+      if (ga !== gb) return ga < gb ? a : b;
+      return a.slot.slot_number <= b.slot.slot_number ? a : b;
+    });
+    const lesson = makePlacedLesson(unit, pick);
     placed.push(lesson);
-    commitPlacement(lesson, unit, groupBusy, teacherBusy, roomBusy, dayCount, subjectOnDay, teacherOnDay);
+    commit(lesson, unit);
   }
 
-  // ── Summary ──
+  // ── Pass 3: Compaction — pull lessons earlier to close holes inside a day ──
+  compactDays(placed, { slots, weekdays, classrooms, availability, groupBusy, teacherBusy, roomBusy, slotNumbersByDay });
+
+  // ── Summary + gap report ──
   const byKind = { lecture: 0, seminar: 0, lab: 0 };
-  for (const l of placed) byKind[l.lesson_kind]++;
+  const byShift = { shift1: 0, shift2: 0 };
+  for (const l of placed) {
+    byKind[l.lesson_kind]++;
+    const sh = slotShift?.[l.time_slot_id];
+    if (sh) byShift[sh]++;
+    else if (l.start_time < "13:00") byShift.shift1++;
+    else byShift.shift2++;
+  }
+
+  const gap_report: DayGapDetail[] = weekdays.map((w) => {
+    const occupied = [...(slotNumbersByDay.get(w) ?? [])].sort((a, b) => a - b);
+    const gaps = countDayGaps(occupied);
+    return {
+      weekday: w,
+      gaps,
+      occupied_slots: occupied,
+      reason: gaps > 0
+        ? "Тиреша боқӣ монд: слоти холии байнӣ барои ин гурӯҳ бо сабаби бандии омӯзгор/синфхона ё дастрасии эъломшуда пур карда нашуд"
+        : undefined,
+    };
+  });
+  const gap_total = gap_report.reduce((a, d) => a + d.gaps, 0);
 
   return {
     lessons:          placed,
@@ -370,6 +415,13 @@ export function runSmartScheduler(input: SchedulerInput): SchedulerOutput {
         ? Math.round((placed.length / totalUnits) * 100)
         : 0,
       by_kind: byKind,
+      required_hours:  totalUnits,
+      scheduled_hours: placed.length,
+      unscheduled:     Math.max(0, totalUnits - placed.length),
+      gap_total,
+      by_shift: byShift,
     },
+    gap_report,
   };
+
 }
