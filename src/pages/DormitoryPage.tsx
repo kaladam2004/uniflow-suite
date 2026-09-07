@@ -100,7 +100,7 @@ export default function DormitoryPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("dorm_applications")
-        .select("id, status, reason, review_notes, preferred_room_type, desired_start_date, created_at")
+        .select("id, status, reason, review_notes, rejection_reason, cancelled_at, preferred_room_type, desired_start_date, created_at")
         .eq("student_id", studentFull!.id)
         .is("deleted_at", null)
         .order("created_at", { ascending: false })
@@ -133,6 +133,38 @@ export default function DormitoryPage() {
     enabled: !!studentFull?.id,
   });
 
+  // ── request history (status timeline) ─────────────────────
+  const { data: appHistory = [] } = useQuery({
+    queryKey: ["my-dorm-app-history", myApp?.id],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("dorm_application_history")
+        .select("id, old_status, new_status, review_notes, changed_at")
+        .eq("application_id", myApp!.id)
+        .order("changed_at", { ascending: true });
+      if (error) throw error;
+      return (data ?? []) as any[];
+    },
+    enabled: !!myApp?.id,
+  });
+
+  // ── cancel own application ────────────────────────────────
+  const cancelApp = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase.rpc("dorm_cancel_application" as any, {
+        p_application_id: myApp!.id,
+        p_reason: "Аз ҷониби донишҷӯ бекор карда шуд",
+      } as any);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["my-dorm-app"] });
+      qc.invalidateQueries({ queryKey: ["my-dorm-app-history"] });
+      toast.success("Дархост бекор карда шуд");
+    },
+    onError: (e: any) => toast.error(e.message),
+  });
+
   // ── submit application ────────────────────────────────────
   const submitApp = useMutation({
     mutationFn: async () => {
@@ -146,20 +178,13 @@ export default function DormitoryPage() {
       if (Object.keys(errs).length > 0) { setErrors(errs); throw new Error("validation"); }
       setErrors({});
 
-      const { data: ay } = await supabase
-        .from("academic_years")
-        .select("id")
-        .eq("is_current", true)
-        .maybeSingle();
-
-      const { error } = await supabase.from("dorm_applications").insert({
-        student_id: studentFull!.id,
-        academic_year_id: ay?.id ?? null,
-        reason: reason.trim(),
-        phone: phone.trim(),
-        preferred_room_type: Number(preferredRoomType) as any,
-        desired_start_date: desiredStartDate || null,
-        extra_notes: extraNotes.trim() || null,
+      const { error } = await supabase.rpc("dorm_submit_application" as any, {
+        p_reason: reason.trim(),
+        p_preferred_room_type: Number(preferredRoomType),
+        p_phone: phone.trim(),
+        p_desired_start_date: desiredStartDate || null,
+        p_documents: [],
+        p_extra_notes: extraNotes.trim() || null,
       } as any);
       if (error) throw error;
     },
@@ -368,6 +393,58 @@ export default function DormitoryPage() {
               <p className="text-sm font-bold" style={{ color: "hsl(var(--nx-t1))" }}>{t('dormitoryPage.adminNotesLabel')}</p>
               <p className="text-[12.5px] italic mt-0.5" style={{ color: "hsl(var(--nx-t2))" }}>"{myApp.review_notes}"</p>
             </div>
+          </div>
+        )}
+
+        {/* Rejection reason */}
+        {myApp.status === "rejected" && myApp.rejection_reason && (
+          <div
+            className="nx-card p-4 flex gap-3 nx-fade-up"
+            style={{ animationDelay: "200ms", border: "1px solid hsl(var(--nx-rose) / 0.35)", background: "hsl(var(--nx-rose) / 0.05)" }}
+          >
+            <AlertTriangle className="h-5 w-5 shrink-0 mt-0.5" style={{ color: "hsl(var(--nx-rose))" }} />
+            <div>
+              <p className="text-sm font-bold" style={{ color: "hsl(var(--nx-t1))" }}>Сабаби рад</p>
+              <p className="text-[12.5px] italic mt-0.5" style={{ color: "hsl(var(--nx-t2))" }}>{myApp.rejection_reason}</p>
+            </div>
+          </div>
+        )}
+
+        {/* Request history */}
+        {appHistory.length > 0 && (
+          <div className="nx-card p-5 space-y-3 nx-fade-up" style={{ animationDelay: "220ms" }}>
+            <p className="text-[11px] font-bold uppercase tracking-wide" style={{ color: "hsl(var(--nx-t3))" }}>
+              Таърихи дархост
+            </p>
+            <div className="space-y-2">
+              {appHistory.map((h) => (
+                <div key={h.id} className="flex items-start gap-2.5">
+                  <div className="h-2 w-2 rounded-full mt-1.5 shrink-0" style={{ background: "hsl(var(--nx-indigo))" }} />
+                  <div className="min-w-0">
+                    <p className="text-[12.5px] font-semibold" style={{ color: "hsl(var(--nx-t1))" }}>
+                      {APP_STATUS[h.new_status]?.label ?? h.new_status}
+                    </p>
+                    <p className="text-[11px]" style={{ color: "hsl(var(--nx-t4))" }}>
+                      {format(new Date(h.changed_at), "dd.MM.yyyy HH:mm")}
+                      {h.review_notes ? ` · ${h.review_notes}` : ""}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Actions */}
+        {["submitted", "under_review", "approved", "waitlisted"].includes(myApp.status) && (
+          <div className="text-center nx-fade-up" style={{ animationDelay: "240ms" }}>
+            <Button
+              variant="outline"
+              disabled={cancelApp.isPending}
+              onClick={() => cancelApp.mutate()}
+            >
+              Бекор кардани дархост
+            </Button>
           </div>
         )}
 

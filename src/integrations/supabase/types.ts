@@ -2167,11 +2167,16 @@ export type Database = {
         Row: {
           application_id: string | null
           bed_id: string
+          checked_in_at: string | null
+          checked_out_at: string | null
           created_at: string
+          data_source: string
           end_date: string | null
+          end_reason: string | null
           id: string
           is_active: boolean
           notes: string | null
+          previous_bed_id: string | null
           start_date: string
           student_id: string
           updated_at: string
@@ -2179,11 +2184,16 @@ export type Database = {
         Insert: {
           application_id?: string | null
           bed_id: string
+          checked_in_at?: string | null
+          checked_out_at?: string | null
           created_at?: string
+          data_source?: string
           end_date?: string | null
+          end_reason?: string | null
           id?: string
           is_active?: boolean
           notes?: string | null
+          previous_bed_id?: string | null
           start_date?: string
           student_id: string
           updated_at?: string
@@ -2191,11 +2201,16 @@ export type Database = {
         Update: {
           application_id?: string | null
           bed_id?: string
+          checked_in_at?: string | null
+          checked_out_at?: string | null
           created_at?: string
+          data_source?: string
           end_date?: string | null
+          end_reason?: string | null
           id?: string
           is_active?: boolean
           notes?: string | null
+          previous_bed_id?: string | null
           start_date?: string
           student_id?: string
           updated_at?: string
@@ -2211,6 +2226,13 @@ export type Database = {
           {
             foreignKeyName: "dorm_allocations_bed_id_fkey"
             columns: ["bed_id"]
+            isOneToOne: false
+            referencedRelation: "dorm_beds"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dorm_allocations_previous_bed_id_fkey"
+            columns: ["previous_bed_id"]
             isOneToOne: false
             referencedRelation: "dorm_beds"
             referencedColumns: ["id"]
@@ -2265,14 +2287,19 @@ export type Database = {
       dorm_applications: {
         Row: {
           academic_year_id: string | null
+          cancelled_at: string | null
+          cancelled_by: string | null
           created_at: string
+          data_source: string
           deleted_at: string | null
           desired_start_date: string | null
+          documents: Json
           extra_notes: string | null
           id: string
           phone: string | null
           preferred_room_type: number | null
           reason: string | null
+          rejection_reason: string | null
           review_notes: string | null
           reviewed_at: string | null
           reviewed_by: string | null
@@ -2282,14 +2309,19 @@ export type Database = {
         }
         Insert: {
           academic_year_id?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
           created_at?: string
+          data_source?: string
           deleted_at?: string | null
           desired_start_date?: string | null
+          documents?: Json
           extra_notes?: string | null
           id?: string
           phone?: string | null
           preferred_room_type?: number | null
           reason?: string | null
+          rejection_reason?: string | null
           review_notes?: string | null
           reviewed_at?: string | null
           reviewed_by?: string | null
@@ -2299,14 +2331,19 @@ export type Database = {
         }
         Update: {
           academic_year_id?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
           created_at?: string
+          data_source?: string
           deleted_at?: string | null
           desired_start_date?: string | null
+          documents?: Json
           extra_notes?: string | null
           id?: string
           phone?: string | null
           preferred_room_type?: number | null
           reason?: string | null
+          rejection_reason?: string | null
           review_notes?: string | null
           reviewed_at?: string | null
           reviewed_by?: string | null
@@ -2466,12 +2503,16 @@ export type Database = {
       dormitories: {
         Row: {
           address: string | null
+          code: string | null
           created_at: string
           deleted_at: string | null
+          floors: number
+          gender: string
           id: string
           is_active: boolean
           manager_id: string | null
           name: string
+          phone: string | null
           rooms_2_bed: number
           rooms_4_bed: number
           total_rooms: number
@@ -2479,12 +2520,16 @@ export type Database = {
         }
         Insert: {
           address?: string | null
+          code?: string | null
           created_at?: string
           deleted_at?: string | null
+          floors?: number
+          gender?: string
           id?: string
           is_active?: boolean
           manager_id?: string | null
           name: string
+          phone?: string | null
           rooms_2_bed?: number
           rooms_4_bed?: number
           total_rooms?: number
@@ -2492,12 +2537,16 @@ export type Database = {
         }
         Update: {
           address?: string | null
+          code?: string | null
           created_at?: string
           deleted_at?: string | null
+          floors?: number
+          gender?: string
           id?: string
           is_active?: boolean
           manager_id?: string | null
           name?: string
+          phone?: string | null
           rooms_2_bed?: number
           rooms_4_bed?: number
           total_rooms?: number
@@ -6620,11 +6669,73 @@ export type Database = {
         Returns: {
           application_id: string | null
           bed_id: string
+          checked_in_at: string | null
+          checked_out_at: string | null
           created_at: string
+          data_source: string
           end_date: string | null
+          end_reason: string | null
           id: string
           is_active: boolean
           notes: string | null
+          previous_bed_id: string | null
+          start_date: string
+          student_id: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "dorm_allocations"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      dorm_cancel_application: {
+        Args: { p_application_id: string; p_reason?: string }
+        Returns: {
+          academic_year_id: string | null
+          cancelled_at: string | null
+          cancelled_by: string | null
+          created_at: string
+          data_source: string
+          deleted_at: string | null
+          desired_start_date: string | null
+          documents: Json
+          extra_notes: string | null
+          id: string
+          phone: string | null
+          preferred_room_type: number | null
+          reason: string | null
+          rejection_reason: string | null
+          review_notes: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: Database["public"]["Enums"]["dorm_app_status"]
+          student_id: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "dorm_applications"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      dorm_check_in: {
+        Args: { p_allocation_id: string }
+        Returns: {
+          application_id: string | null
+          bed_id: string
+          checked_in_at: string | null
+          checked_out_at: string | null
+          created_at: string
+          data_source: string
+          end_date: string | null
+          end_reason: string | null
+          id: string
+          is_active: boolean
+          notes: string | null
+          previous_bed_id: string | null
           start_date: string
           student_id: string
           updated_at: string
@@ -6641,11 +6752,16 @@ export type Database = {
         Returns: {
           application_id: string | null
           bed_id: string
+          checked_in_at: string | null
+          checked_out_at: string | null
           created_at: string
+          data_source: string
           end_date: string | null
+          end_reason: string | null
           id: string
           is_active: boolean
           notes: string | null
+          previous_bed_id: string | null
           start_date: string
           student_id: string
           updated_at: string
@@ -6656,6 +6772,16 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      dorm_notify_student: {
+        Args: {
+          _body: string
+          _link: string
+          _student_id: string
+          _title: string
+          _type: string
+        }
+        Returns: undefined
       }
       dorm_record_payment: {
         Args: {
@@ -6695,14 +6821,19 @@ export type Database = {
         }
         Returns: {
           academic_year_id: string | null
+          cancelled_at: string | null
+          cancelled_by: string | null
           created_at: string
+          data_source: string
           deleted_at: string | null
           desired_start_date: string | null
+          documents: Json
           extra_notes: string | null
           id: string
           phone: string | null
           preferred_room_type: number | null
           reason: string | null
+          rejection_reason: string | null
           review_notes: string | null
           reviewed_at: string | null
           reviewed_by: string | null
@@ -6713,6 +6844,74 @@ export type Database = {
         SetofOptions: {
           from: "*"
           to: "dorm_applications"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      dorm_submit_application: {
+        Args: {
+          p_desired_start_date?: string
+          p_documents?: Json
+          p_extra_notes?: string
+          p_phone?: string
+          p_preferred_room_type?: number
+          p_reason: string
+        }
+        Returns: {
+          academic_year_id: string | null
+          cancelled_at: string | null
+          cancelled_by: string | null
+          created_at: string
+          data_source: string
+          deleted_at: string | null
+          desired_start_date: string | null
+          documents: Json
+          extra_notes: string | null
+          id: string
+          phone: string | null
+          preferred_room_type: number | null
+          reason: string | null
+          rejection_reason: string | null
+          review_notes: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: Database["public"]["Enums"]["dorm_app_status"]
+          student_id: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "dorm_applications"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      dorm_transfer_resident: {
+        Args: {
+          p_allocation_id: string
+          p_new_bed_id: string
+          p_notes?: string
+        }
+        Returns: {
+          application_id: string | null
+          bed_id: string
+          checked_in_at: string | null
+          checked_out_at: string | null
+          created_at: string
+          data_source: string
+          end_date: string | null
+          end_reason: string | null
+          id: string
+          is_active: boolean
+          notes: string | null
+          previous_bed_id: string | null
+          start_date: string
+          student_id: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "dorm_allocations"
           isOneToOne: true
           isSetofReturn: false
         }

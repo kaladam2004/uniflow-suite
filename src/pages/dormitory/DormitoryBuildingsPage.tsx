@@ -25,7 +25,7 @@ export default function DormitoryBuildingsPage() {
   const [page, setPage] = useState(1);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<any | null>(null);
-  const [form, setForm] = useState({ name: "", address: "", rooms_2_bed: "0", rooms_4_bed: "0", is_active: true });
+  const [form, setForm] = useState({ name: "", code: "", address: "", gender: "mixed", floors: "4", phone: "", rooms_2_bed: "0", rooms_4_bed: "0", is_active: true });
   const pageSize = 10;
 
   const { data: dormitories = [], isLoading: loadingDorms } = useQuery({
@@ -33,7 +33,7 @@ export default function DormitoryBuildingsPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("dormitories")
-        .select("id, name, address, total_rooms, rooms_2_bed, rooms_4_bed, is_active")
+        .select("id, name, code, address, gender, floors, phone, total_rooms, rooms_2_bed, rooms_4_bed, is_active")
         .is("deleted_at", null)
         .order("name");
       if (error) throw error;
@@ -67,7 +67,8 @@ export default function DormitoryBuildingsPage() {
       .filter((d: any) =>
         !q ||
         String(d.name ?? "").toLowerCase().includes(q) ||
-        String(d.address ?? "").toLowerCase().includes(q)
+        String(d.address ?? "").toLowerCase().includes(q) ||
+        String(d.code ?? "").toLowerCase().includes(q)
       );
   }, [dormitories, search, activeOnly]);
 
@@ -88,6 +89,10 @@ export default function DormitoryBuildingsPage() {
       if (!Number.isFinite(r4) || r4 < 0) throw new Error("Шумораи ҳуҷраи 4-нафара нодуруст аст");
       const { error } = await supabase.from("dormitories").insert({
         name: form.name.trim(),
+        code: form.code.trim() || null,
+        gender: form.gender,
+        floors: Math.max(1, Number(form.floors) || 1),
+        phone: form.phone.trim() || null,
         address: form.address.trim() || null,
         rooms_2_bed: r2,
         rooms_4_bed: r4,
@@ -108,7 +113,7 @@ export default function DormitoryBuildingsPage() {
       if (!form.name.trim()) throw new Error("Номи бино ҳатмист");
       const { error } = await supabase
         .from("dormitories")
-        .update({ name: form.name.trim(), address: form.address.trim() || null, rooms_2_bed: r2, rooms_4_bed: r4, total_rooms: r2 + r4, is_active: form.is_active } as any)
+        .update({ name: form.name.trim(), code: form.code.trim() || null, gender: form.gender, floors: Math.max(1, Number(form.floors) || 1), phone: form.phone.trim() || null, address: form.address.trim() || null, rooms_2_bed: r2, rooms_4_bed: r4, total_rooms: r2 + r4, is_active: form.is_active } as any)
         .eq("id", editing.id);
       if (error) throw error;
     },
@@ -145,7 +150,7 @@ export default function DormitoryBuildingsPage() {
             className="h-10 px-5 rounded-xl font-semibold gap-2 text-[13px]"
             onClick={() => {
               setEditing(null);
-              setForm({ name: "", address: "", rooms_2_bed: "0", rooms_4_bed: "0", is_active: true });
+              setForm({ name: "", code: "", address: "", gender: "mixed", floors: "4", phone: "", rooms_2_bed: "0", rooms_4_bed: "0", is_active: true });
               setDialogOpen(true);
             }}
           >
@@ -208,6 +213,7 @@ export default function DormitoryBuildingsPage() {
               <TableRow>
                 <TableHead className="text-[11px] font-semibold uppercase tracking-wide">Ном</TableHead>
                 <TableHead className="text-[11px] font-semibold uppercase tracking-wide">Суроға</TableHead>
+                <TableHead className="text-center text-[11px] font-semibold uppercase tracking-wide">Ҷинс</TableHead>
                 <TableHead className="text-center text-[11px] font-semibold uppercase tracking-wide">Ҳуҷраҳо</TableHead>
                 <TableHead className="text-center text-[11px] font-semibold uppercase tracking-wide">2-нафара</TableHead>
                 <TableHead className="text-center text-[11px] font-semibold uppercase tracking-wide">4-нафара</TableHead>
@@ -221,7 +227,10 @@ export default function DormitoryBuildingsPage() {
                   <TableCell className="font-semibold text-[13px]" style={{ color: "hsl(var(--foreground))" }}>
                     <div className="flex items-center gap-2">
                       <Building2 className="h-4 w-4" style={{ color: "hsl(258 76% 50%)" }} />
-                      {d.name}
+                      <div>
+                        <div>{d.name}</div>
+                        {d.code && <div className="text-[10.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>{d.code}</div>}
+                      </div>
                     </div>
                   </TableCell>
                   <TableCell className="text-[12.5px]" style={{ color: "hsl(var(--muted-foreground))" }}>
@@ -233,7 +242,19 @@ export default function DormitoryBuildingsPage() {
                     ) : "—"}
                   </TableCell>
                   <TableCell className="text-center">
+                    <Badge className="font-semibold rounded-lg text-[10px] border-0" style={
+                      d.gender === "male"
+                        ? { background: "hsl(217 91% 60% / 0.12)", color: "hsl(217 80% 48%)" }
+                        : d.gender === "female"
+                          ? { background: "hsl(330 80% 60% / 0.12)", color: "hsl(330 72% 45%)" }
+                          : { background: "hsl(var(--muted))", color: "hsl(var(--muted-foreground))" }
+                    }>
+                      {d.gender === "male" ? "Писарона" : d.gender === "female" ? "Духтарона" : "Омехта"}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="text-center">
                     <span className="font-bold text-[13px]" style={{ color: "hsl(var(--foreground))" }}>{d.total_rooms ?? 0}</span>
+                    <div className="text-[10px]" style={{ color: "hsl(var(--muted-foreground))" }}>{d.floors ?? 0} ошёна</div>
                   </TableCell>
                   <TableCell className="text-center">
                     <div className="flex flex-col items-center">
@@ -263,7 +284,7 @@ export default function DormitoryBuildingsPage() {
                           className="rounded-xl gap-1 font-semibold text-[12px] h-8"
                           onClick={() => {
                             setEditing(d);
-                            setForm({ name: d.name ?? "", address: d.address ?? "", rooms_2_bed: String(d.rooms_2_bed ?? 0), rooms_4_bed: String(d.rooms_4_bed ?? 0), is_active: Boolean(d.is_active) });
+                            setForm({ name: d.name ?? "", code: d.code ?? "", address: d.address ?? "", gender: d.gender ?? "mixed", floors: String(d.floors ?? 4), phone: d.phone ?? "", rooms_2_bed: String(d.rooms_2_bed ?? 0), rooms_4_bed: String(d.rooms_4_bed ?? 0), is_active: Boolean(d.is_active) });
                             setDialogOpen(true);
                           }}
                         >
@@ -313,6 +334,33 @@ export default function DormitoryBuildingsPage() {
                 Ном <span style={{ color: "hsl(0 84% 50%)" }}>*</span>
               </Label>
               <Input className="h-10 rounded-xl text-[13px]" value={form.name} onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))} placeholder="масалан Хобгоҳи №1" />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Код</Label>
+                <Input className="h-10 rounded-xl text-[13px]" value={form.code} onChange={(e) => setForm((p) => ({ ...p, code: e.target.value }))} placeholder="DORM-B1" />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Ҷинс</Label>
+                <select
+                  className="h-10 w-full rounded-xl text-[13px] px-3"
+                  style={{ background: "hsl(var(--background))", border: "1px solid hsl(var(--border))", color: "hsl(var(--foreground))" }}
+                  value={form.gender}
+                  onChange={(e) => setForm((p) => ({ ...p, gender: e.target.value }))}
+                >
+                  <option value="male">Писарона</option>
+                  <option value="female">Духтарона</option>
+                  <option value="mixed">Омехта</option>
+                </select>
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Ошёнаҳо</Label>
+                <Input type="number" min={1} className="h-10 rounded-xl text-[13px]" value={form.floors} onChange={(e) => setForm((p) => ({ ...p, floors: e.target.value }))} />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Телефон</Label>
+                <Input className="h-10 rounded-xl text-[13px]" value={form.phone} onChange={(e) => setForm((p) => ({ ...p, phone: e.target.value }))} placeholder="+992 ..." />
+              </div>
             </div>
             <div className="space-y-1.5">
               <Label className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Суроға</Label>
