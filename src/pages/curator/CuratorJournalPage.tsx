@@ -20,7 +20,15 @@ export default function CuratorJournalPage() {
   const subjectsQuery = useCuratorSubjects(groupId, semester?.id);
   const studentsQuery = useCuratorStudents(groupId);
   const subjects = subjectsQuery.data ?? [];
-  const students = (studentsQuery.data ?? []) as JournalStudent[];
+  const students: JournalStudent[] = useMemo(
+    () => (studentsQuery.data ?? []).map((s) => ({
+      id: s.id,
+      student_id_number: s.student_id_number,
+      first_name: s.profile?.first_name,
+      last_name: s.profile?.last_name,
+    })),
+    [studentsQuery.data]
+  );
 
   useEffect(() => {
     if (subjects.length === 0) {
