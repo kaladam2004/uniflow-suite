@@ -10,6 +10,7 @@ import { initials } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useNavigate } from "react-router-dom";
+import { syllabusCompleteness, SYLLABUS_COMPLETENESS_LABEL, SYLLABUS_COMPLETENESS_PAL } from "@/lib/syllabusCompleteness";
 
 const STATUS_META: Record<string, { color: string; bg: string }> = {
   submitted: { color: "hsl(38 84% 38%)", bg: "hsl(38 92% 50% / 0.12)" },
@@ -51,6 +52,8 @@ export default function HodSyllabiPage() {
         .from("syllabi")
         .select(`
           id, title, status, created_at, submitted_at,
+          objectives, section_iii_description, section_v_content, section_vi_practice,
+          section_vii_coursework, section_viii_lab, section_ix_literature,
           subject:subjects(name_tg, code),
           teacher:profiles!syllabi_teacher_id_fkey(first_name, last_name, avatar_url),
           semester:semesters(type, academic_year:academic_years(name))
@@ -60,6 +63,18 @@ export default function HodSyllabiPage() {
         .order("created_at", { ascending: false });
       if (error) throw error;
       return data ?? [];
+    },
+  });
+
+  const { data: topicCountById = {} } = useQuery({
+    queryKey: ["hod-syllabi-topic-counts", syllabi.map((s) => s.id).join(",")],
+    enabled: syllabi.length > 0,
+    queryFn: async () => {
+      const ids = syllabi.map((s) => s.id);
+      const { data } = await supabase.from("syllabus_topics").select("syllabus_id").in("syllabus_id", ids);
+      const counts: Record<string, number> = {};
+      (data ?? []).forEach((t: any) => { counts[t.syllabus_id] = (counts[t.syllabus_id] ?? 0) + 1; });
+      return counts;
     },
   });
 
@@ -126,6 +141,8 @@ export default function HodSyllabiPage() {
         <div className="divide-y" style={{ borderColor: "hsl(var(--border))" }}>
           {rows.map((s) => {
             const meta = STATUS_META[s.status] ?? STATUS_META.draft;
+            const comp = syllabusCompleteness(s as any, topicCountById[s.id] ?? 0);
+            const cpal = SYLLABUS_COMPLETENESS_PAL[comp.status];
             return (
               <div
                 key={s.id}
@@ -161,6 +178,14 @@ export default function HodSyllabiPage() {
                     {s.semester?.type === "autumn" ? t('hodSyllabiPage.semAutumn') : t('hodSyllabiPage.semSpring')}
                   </span>
                 </div>
+
+                <span
+                  className="hidden xl:inline-flex text-[9.5px] font-bold px-2 py-1 rounded-lg flex-shrink-0"
+                  style={{ background: cpal.bg, color: cpal.color }}
+                  title={comp.status === "complete" ? undefined : `Холист: ${comp.missingLabels.join(", ")}`}
+                >
+                  {SYLLABUS_COMPLETENESS_LABEL[comp.status]} · {comp.filled}/{comp.total}
+                </span>
 
                 <span
                   className="hidden lg:inline-flex text-[9.5px] font-bold uppercase tracking-widest px-2 py-1 rounded-lg flex-shrink-0"

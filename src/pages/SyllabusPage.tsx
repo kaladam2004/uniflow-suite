@@ -29,6 +29,7 @@ import { useConfirm } from "@/components/smart";
 import { Skeleton } from "@/components/ui/skeleton";
 import SyllabusAIWizard from "@/components/syllabus/SyllabusAIWizard";
 import { logAudit } from "@/lib/auditLog";
+import { syllabusCompleteness, SYLLABUS_COMPLETENESS_LABEL as COMPLETENESS_LABEL, SYLLABUS_COMPLETENESS_PAL as COMPLETENESS_PAL } from "@/lib/syllabusCompleteness";
 
 /* ─── Status ─── */
 const STATUS_LABEL: Record<string, string> = {
@@ -99,6 +100,21 @@ export default function SyllabusPage() {
       if (isTeacher) q = q.eq("teacher_id", user!.id);
       const { data } = await q.order("created_at", { ascending: false });
       return data ?? [];
+    },
+  });
+
+  // One extra query for weekly-topic counts (not a per-row N+1 — a single
+  // fetch scoped to the syllabi already loaded above) so the list can show
+  // an honest completeness badge without pretending an empty {} is content.
+  const { data: topicCountById = {} } = useQuery({
+    queryKey: ["syllabi-topic-counts", syllabi.map((s: any) => s.id).join(",")],
+    enabled: syllabi.length > 0,
+    queryFn: async () => {
+      const ids = syllabi.map((s: any) => s.id);
+      const { data } = await supabase.from("syllabus_topics").select("syllabus_id").in("syllabus_id", ids);
+      const counts: Record<string, number> = {};
+      (data ?? []).forEach((t: any) => { counts[t.syllabus_id] = (counts[t.syllabus_id] ?? 0) + 1; });
+      return counts;
     },
   });
 
@@ -266,6 +282,8 @@ export default function SyllabusPage() {
   if (activeTab === "editor" && selected) {
     const pal = sPal(selected.status);
     const teacherName = `${selected.teacher?.first_name ?? ""} ${selected.teacher?.last_name ?? ""}`.trim();
+    const completeness = syllabusCompleteness(formData, topics.length);
+    const cpal = COMPLETENESS_PAL[completeness.status];
 
     return (
       <div className="w-full space-y-4 pb-10">
@@ -311,6 +329,18 @@ export default function SyllabusPage() {
               </Button>
             )}
           </div>
+        </div>
+
+        {/* Ҳолати мазмун — то ки холии {} ҳеҷ гоҳ ҳамчун "мазмуни воқеӣ" қабул нашавад */}
+        <div className="flex items-center gap-2.5 px-4 py-2.5 rounded-xl flex-wrap" style={{ background: cpal.bg }}>
+          <span className="text-[11.5px] font-bold" style={{ color: cpal.color }}>
+            {COMPLETENESS_LABEL[completeness.status]} · {completeness.filled}/{completeness.total} фасл бо мазмуни воқеӣ
+          </span>
+          {completeness.status !== "complete" && (
+            <span className="text-[11px]" style={{ color: cpal.color, opacity: 0.85 }}>
+              Холист: {completeness.missingLabels.join(", ")}{topics.length === 0 ? (completeness.missingLabels.length ? ", " : "") + "Нақшаи ҳафтаина" : ""}
+            </span>
+          )}
         </div>
 
         {/* Варақаи ҳуҷҷат */}
@@ -861,6 +891,8 @@ export default function SyllabusPage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
           {filtered.map((s: any) => {
             const pal = sPal(s.status);
+            const comp = syllabusCompleteness(s, topicCountById[s.id] ?? 0);
+            const cpal = COMPLETENESS_PAL[comp.status];
             return (
               <div key={s.id} onClick={() => handleEdit(s)}
                 className="group relative rounded-2xl overflow-hidden cursor-pointer transition-all duration-200 hover:-translate-y-1"
@@ -879,9 +911,13 @@ export default function SyllabusPage() {
                   </div>
                   <h3 className="text-[13.5px] font-semibold leading-snug mb-1 line-clamp-2"
                     style={{ color: "hsl(var(--foreground))" }}>{s.subject?.name_tg}</h3>
-                  <p className="text-[11px] mb-3" style={{ color: "hsl(var(--muted-foreground))" }}>
+                  <p className="text-[11px] mb-2" style={{ color: "hsl(var(--muted-foreground))" }}>
                     {s.subject?.code} · {s.group?.name}
                   </p>
+                  <span className="inline-block text-[9.5px] font-bold px-2 py-0.5 rounded-lg mb-2"
+                    style={{ background: cpal.bg, color: cpal.color }}>
+                    {COMPLETENESS_LABEL[comp.status]} · {comp.filled}/{comp.total}
+                  </span>
                   <div className="flex items-center justify-between pt-2.5"
                     style={{ borderTop: "1px solid hsl(var(--border))" }}>
                     <span className="text-[11px]" style={{ color: "hsl(var(--muted-foreground))" }}>
@@ -909,8 +945,8 @@ export default function SyllabusPage() {
           <Table>
             <TableHeader>
               <TableRow style={{ background: "hsl(var(--muted)/0.4)" }}>
-                {["Фан", "Гурӯҳ", "Устод", "Кафедра", "Статус", ""].map((h, i) => (
-                  <TableHead key={i} className={`text-[11px] font-semibold py-3 ${i===0?"pl-4":""} ${i===5?"w-10 pr-3":""}`}
+                {["Фан", "Гурӯҳ", "Устод", "Кафедра", "Мазмун", "Статус", ""].map((h, i) => (
+                  <TableHead key={i} className={`text-[11px] font-semibold py-3 ${i===0?"pl-4":""} ${i===6?"w-10 pr-3":""}`}
                     style={{ color: "hsl(var(--muted-foreground))" }}>{h}</TableHead>
                 ))}
               </TableRow>
@@ -918,6 +954,8 @@ export default function SyllabusPage() {
             <TableBody>
               {filtered.map((s: any) => {
                 const pal = sPal(s.status);
+                const comp = syllabusCompleteness(s, topicCountById[s.id] ?? 0);
+                const cpal = COMPLETENESS_PAL[comp.status];
                 return (
                   <TableRow key={s.id} onClick={() => handleEdit(s)} className="cursor-pointer" style={{ borderColor: "hsl(var(--border))" }}>
                     <TableCell className="pl-4 py-3">
@@ -927,6 +965,8 @@ export default function SyllabusPage() {
                     <TableCell className="text-[12px]" style={{ color: "hsl(var(--muted-foreground))" }}>{s.group?.name}</TableCell>
                     <TableCell className="text-[12px]" style={{ color: "hsl(var(--muted-foreground))" }}>{s.teacher?.first_name} {s.teacher?.last_name}</TableCell>
                     <TableCell className="text-[12px]" style={{ color: "hsl(var(--muted-foreground))" }}>{s.subject?.department?.name_tg}</TableCell>
+                    <TableCell><span className="text-[9.5px] font-bold px-2 py-0.5 rounded-lg"
+                      style={{ background: cpal.bg, color: cpal.color }}>{COMPLETENESS_LABEL[comp.status]} · {comp.filled}/{comp.total}</span></TableCell>
                     <TableCell><span className="text-[10px] font-semibold px-2 py-0.5 rounded-lg"
                       style={{ background: pal.bg, color: pal.color }}>{STATUS_LABEL[s.status]}</span></TableCell>
                     <TableCell className="pr-3"><ChevronRight className="h-4 w-4" style={{ color: "hsl(var(--muted-foreground))" }} /></TableCell>

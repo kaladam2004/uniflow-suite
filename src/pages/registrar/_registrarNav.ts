@@ -8,6 +8,7 @@ import type { SmartSidebarItem } from "@/components/smart";
 export const REGISTRAR_NAV: SmartSidebarItem[] = [
   { to: "/registrar", label: "Панели асосӣ", labelRu: "Главная панель", icon: LayoutDashboard, end: true, group: "Асосӣ", groupRu: "Главное" },
 
+  { to: "/registrar/applicants", label: "Довталабон", labelRu: "Абитуриенты", icon: ClipboardList, group: "Донишҷӯён", groupRu: "Студенты" },
   { to: "/registrar/admission", label: "Қабули донишҷӯ", labelRu: "Приём студентов", icon: UserPlus, group: "Донишҷӯён", groupRu: "Студенты" },
   { to: "/registrar/students", label: "Рӯйхати донишҷӯён", labelRu: "Список студентов", icon: Users, group: "Донишҷӯён", groupRu: "Студенты" },
   { to: "/registrar/groups", label: "Гурӯҳҳо", labelRu: "Группы", icon: GraduationCap, group: "Донишҷӯён", groupRu: "Студенты" },

@@ -16,6 +16,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
+import { syllabusCompleteness, SYLLABUS_COMPLETENESS_LABEL, SYLLABUS_COMPLETENESS_PAL } from "@/lib/syllabusCompleteness";
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -67,6 +68,18 @@ export default function AcademicCouncilSyllabiPage() {
         .order("created_at", { ascending: false });
       if (error) throw error;
       return (data ?? []) as unknown as Syllabus[];
+    },
+  });
+
+  const { data: topicCountById = {} } = useQuery({
+    queryKey: ["ac-syllabi-topic-counts", syllabi.map((s) => s.id).join(",")],
+    enabled: syllabi.length > 0,
+    queryFn: async () => {
+      const ids = syllabi.map((s) => s.id);
+      const { data } = await supabase.from("syllabus_topics").select("syllabus_id").in("syllabus_id", ids);
+      const counts: Record<string, number> = {};
+      (data ?? []).forEach((t: any) => { counts[t.syllabus_id] = (counts[t.syllabus_id] ?? 0) + 1; });
+      return counts;
     },
   });
 
@@ -214,8 +227,8 @@ export default function AcademicCouncilSyllabiPage() {
             <table className="w-full">
               <thead>
                 <tr style={{ background: "hsl(var(--muted)/0.4)" }}>
-                  {["Фан ва омӯзгор", "Кафедра", "Семестр", "Ҳолат", "Санаи ирсол", ""].map((h, i) => (
-                    <th key={i} className={cn("text-[10.5px] font-semibold uppercase tracking-wide py-2.5 px-4", i === 5 ? "text-right" : "text-left")}
+                  {["Фан ва омӯзгор", "Кафедра", "Семестр", "Мазмун", "Ҳолат", "Санаи ирсол", ""].map((h, i) => (
+                    <th key={i} className={cn("text-[10.5px] font-semibold uppercase tracking-wide py-2.5 px-4", i === 6 ? "text-right" : "text-left")}
                       style={{ color: "hsl(var(--muted-foreground))" }}>
                       {h}
                     </th>
@@ -225,6 +238,8 @@ export default function AcademicCouncilSyllabiPage() {
               <tbody>
                 {filtered.map((s) => {
                   const tone = STATUS_TONE[s.status] ?? STATUS_TONE.draft;
+                  const comp = syllabusCompleteness(s as unknown as Record<string, unknown>, topicCountById[s.id] ?? 0);
+                  const cpal = SYLLABUS_COMPLETENESS_PAL[comp.status];
                   return (
                     <tr key={s.id} className="transition-colors hover:bg-[hsl(var(--accent)/0.3)]" style={{ borderTop: "1px solid hsl(var(--border)/0.5)" }}>
                       <td className="px-4 py-3">
@@ -253,6 +268,13 @@ export default function AcademicCouncilSyllabiPage() {
                         <p className="text-[10.5px]" style={{ color: "hsl(var(--muted-foreground))" }}>
                           {s.semester?.academic_year?.name ?? ""}
                         </p>
+                      </td>
+                      <td className="px-4 py-3">
+                        <span className="inline-flex items-center text-[10px] font-bold px-2 py-1 rounded-lg"
+                          style={{ background: cpal.bg, color: cpal.color }}
+                          title={comp.status === "complete" ? undefined : `Холист: ${comp.missingLabels.join(", ")}`}>
+                          {SYLLABUS_COMPLETENESS_LABEL[comp.status]} · {comp.filled}/{comp.total}
+                        </span>
                       </td>
                       <td className="px-4 py-3">
                         <span className="inline-flex items-center text-[10.5px] font-semibold px-2.5 py-1 rounded-lg"

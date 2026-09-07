@@ -93,6 +93,7 @@ const SmartProfileRouter = lazy(() => import("../pages/_shared/SmartProfileRoute
 // Registrar
 const RegistrarPage = lazy(() => import("../pages/RegistrarPage"));
 const RegistrarAdmissionPage = lazy(() => import("../pages/registrar/RegistrarAdmissionPage"));
+const RegistrarApplicantsPage = lazy(() => import("../pages/registrar/RegistrarApplicantsPage"));
 const RegistrarOrdersPage = lazy(() => import("../pages/registrar/RegistrarOrdersPage"));
 const RegistrarArchivesPage = lazy(() => import("../pages/registrar/RegistrarArchivesPage"));
 const RegistrarGroupDetailPage = lazy(() => import("../pages/registrar/RegistrarGroupDetailPage"));
@@ -254,6 +255,7 @@ export const CuratorRoutes = (
 export const RegistrarRoutes = (
   <>
     <Route path="/registrar"                element={<RegistrarPage />} />
+    <Route path="/registrar/applicants"     element={<RegistrarApplicantsPage />} />
     <Route path="/registrar/admission"      element={<RegistrarAdmissionPage />} />
     <Route path="/registrar/students"       element={<StudentsPage />} />
     <Route path="/registrar/orders"         element={<RegistrarOrdersPage />} />
