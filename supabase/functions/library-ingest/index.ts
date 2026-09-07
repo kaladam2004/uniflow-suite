@@ -74,7 +74,14 @@ function chunkText(text: string, target = 800, overlap = 100): { content: string
 
 // Extract text from PDF using pdfjs (server-friendly)
 async function extractPdf(bytes: Uint8Array): Promise<string> {
-  const pdfjs = await import("https://esm.sh/pdfjs-serverless@0.5.0");
+  // pdfjs-serverless@0.5.0 does not export getDocument directly — it exports
+  // resolvePDFJS(), which returns the actual pdf.js namespace object
+  // (getDocument, PDFWorker, etc.). Confirmed live: `import(...).getDocument`
+  // is undefined and throws "pdfjs.getDocument is not a function" on every
+  // real PDF, so no ingestion via storage_path has ever actually succeeded
+  // through this path (books with real chunks were ingested some other way).
+  const { resolvePDFJS } = await import("https://esm.sh/pdfjs-serverless@0.5.0");
+  const pdfjs = await resolvePDFJS();
   const doc = await pdfjs.getDocument({ data: bytes, useSystemFonts: true }).promise;
   let out = "";
   for (let i = 1; i <= doc.numPages; i++) {
