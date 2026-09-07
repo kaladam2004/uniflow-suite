@@ -17,8 +17,12 @@ interface Citation {
   book_id: string;
   book_title: string;
   book_author: string | null;
+  chapter_title?: string | null;
   page_number: number | null;
   chunk_index: number;
+  source_name?: string | null;
+  source_url?: string | null;
+  file_url?: string | null;
   excerpt: string;
 }
 
@@ -383,6 +387,32 @@ function ChatBubble({ msg }: { msg: Msg }) {
                       <span className="font-medium ml-auto shrink-0" style={{ color: "hsl(var(--nx-indigo))" }}>
                         саҳ. {c.page_number}
                       </span>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1 mb-1 text-[10px]" style={{ color: "hsl(var(--nx-t4))" }}>
+                    <span className="truncate max-w-[150px]">{c.book_title}</span>
+                    {c.chapter_title && <><span>→</span><span className="truncate max-w-[150px]">{c.chapter_title}</span></>}
+                    {c.page_number && <><span>→</span><span>саҳ. {c.page_number}</span></>}
+                    {c.source_name && (
+                      <>
+                        <span>→</span>
+                        {c.source_url ? (
+                          <a href={c.source_url} target="_blank" rel="noopener noreferrer" className="underline truncate max-w-[160px]">{c.source_name}</a>
+                        ) : (
+                          <span className="truncate max-w-[160px]">{c.source_name}</span>
+                        )}
+                      </>
+                    )}
+                    {c.file_url && (
+                      <a
+                        href={`${c.file_url}#page=${c.page_number ?? 1}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="ml-auto underline font-semibold"
+                        style={{ color: "hsl(var(--nx-indigo))" }}
+                      >
+                        Кушодани саҳифа
+                      </a>
                     )}
                   </div>
                   <p className="leading-relaxed line-clamp-2" style={{ color: "hsl(var(--nx-t3))" }}>{c.excerpt}...</p>

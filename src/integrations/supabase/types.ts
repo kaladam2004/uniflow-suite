@@ -499,8 +499,12 @@ export type Database = {
         Row: {
           address: string | null
           applied_at: string
+          assigned_department_id: string | null
+          assigned_group_id: string | null
           birth_date: string | null
+          converted_student_id: string | null
           created_at: string
+          decision_reason: string | null
           desired_faculty_id: string | null
           desired_program: string | null
           education_level: string | null
@@ -520,8 +524,12 @@ export type Database = {
         Insert: {
           address?: string | null
           applied_at?: string
+          assigned_department_id?: string | null
+          assigned_group_id?: string | null
           birth_date?: string | null
+          converted_student_id?: string | null
           created_at?: string
+          decision_reason?: string | null
           desired_faculty_id?: string | null
           desired_program?: string | null
           education_level?: string | null
@@ -541,8 +549,12 @@ export type Database = {
         Update: {
           address?: string | null
           applied_at?: string
+          assigned_department_id?: string | null
+          assigned_group_id?: string | null
           birth_date?: string | null
+          converted_student_id?: string | null
           created_at?: string
+          decision_reason?: string | null
           desired_faculty_id?: string | null
           desired_program?: string | null
           education_level?: string | null
@@ -560,6 +572,27 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "applicants_assigned_department_id_fkey"
+            columns: ["assigned_department_id"]
+            isOneToOne: false
+            referencedRelation: "departments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "applicants_assigned_group_id_fkey"
+            columns: ["assigned_group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "applicants_converted_student_id_fkey"
+            columns: ["converted_student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "applicants_desired_faculty_id_fkey"
             columns: ["desired_faculty_id"]
@@ -873,9 +906,48 @@ export type Database = {
           },
         ]
       }
+      book_chapters: {
+        Row: {
+          book_id: string
+          chapter_index: number
+          created_at: string
+          end_page: number | null
+          id: string
+          start_page: number | null
+          title: string
+        }
+        Insert: {
+          book_id: string
+          chapter_index: number
+          created_at?: string
+          end_page?: number | null
+          id?: string
+          start_page?: number | null
+          title: string
+        }
+        Update: {
+          book_id?: string
+          chapter_index?: number
+          created_at?: string
+          end_page?: number | null
+          id?: string
+          start_page?: number | null
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "book_chapters_book_id_fkey"
+            columns: ["book_id"]
+            isOneToOne: false
+            referencedRelation: "books"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       book_chunks: {
         Row: {
           book_id: string
+          chapter_id: string | null
           chunk_index: number
           content: string
           content_tsv: unknown
@@ -889,6 +961,7 @@ export type Database = {
         }
         Insert: {
           book_id: string
+          chapter_id?: string | null
           chunk_index: number
           content: string
           content_tsv?: unknown
@@ -902,6 +975,7 @@ export type Database = {
         }
         Update: {
           book_id?: string
+          chapter_id?: string | null
           chunk_index?: number
           content?: string
           content_tsv?: unknown
@@ -919,6 +993,13 @@ export type Database = {
             columns: ["book_id"]
             isOneToOne: false
             referencedRelation: "books"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "book_chunks_chapter_id_fkey"
+            columns: ["chapter_id"]
+            isOneToOne: false
+            referencedRelation: "book_chapters"
             referencedColumns: ["id"]
           },
         ]
@@ -1012,18 +1093,27 @@ export type Database = {
           deleted_at: string | null
           description: string | null
           downloads_count: number
+          external_id: string | null
           file_url: string | null
           full_text: string | null
+          grade_level: string | null
           id: string
           ingestion_status: string
           is_published: boolean
           isbn: string | null
           language: string
+          license: string | null
+          ocr_used: boolean
           pages: number | null
           parsed_at: string | null
+          provenance: Json
           publish_year: number | null
           publisher: string | null
           source_filename: string | null
+          source_name: string | null
+          source_type: string | null
+          source_url: string | null
+          subject: string | null
           title: string
           updated_at: string
           uploaded_by: string | null
@@ -1037,18 +1127,27 @@ export type Database = {
           deleted_at?: string | null
           description?: string | null
           downloads_count?: number
+          external_id?: string | null
           file_url?: string | null
           full_text?: string | null
+          grade_level?: string | null
           id?: string
           ingestion_status?: string
           is_published?: boolean
           isbn?: string | null
           language?: string
+          license?: string | null
+          ocr_used?: boolean
           pages?: number | null
           parsed_at?: string | null
+          provenance?: Json
           publish_year?: number | null
           publisher?: string | null
           source_filename?: string | null
+          source_name?: string | null
+          source_type?: string | null
+          source_url?: string | null
+          subject?: string | null
           title: string
           updated_at?: string
           uploaded_by?: string | null
@@ -1062,18 +1161,27 @@ export type Database = {
           deleted_at?: string | null
           description?: string | null
           downloads_count?: number
+          external_id?: string | null
           file_url?: string | null
           full_text?: string | null
+          grade_level?: string | null
           id?: string
           ingestion_status?: string
           is_published?: boolean
           isbn?: string | null
           language?: string
+          license?: string | null
+          ocr_used?: boolean
           pages?: number | null
           parsed_at?: string | null
+          provenance?: Json
           publish_year?: number | null
           publisher?: string | null
           source_filename?: string | null
+          source_name?: string | null
+          source_type?: string | null
+          source_url?: string | null
+          subject?: string | null
           title?: string
           updated_at?: string
           uploaded_by?: string | null
@@ -3372,6 +3480,54 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      library_sources: {
+        Row: {
+          access_type: string
+          books_imported: number
+          country: string
+          created_at: string
+          id: string
+          is_active: boolean
+          languages: string[]
+          last_checked_at: string | null
+          name: string
+          notes: string | null
+          organization: string | null
+          subjects: string[]
+          url: string
+        }
+        Insert: {
+          access_type?: string
+          books_imported?: number
+          country?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          languages?: string[]
+          last_checked_at?: string | null
+          name: string
+          notes?: string | null
+          organization?: string | null
+          subjects?: string[]
+          url: string
+        }
+        Update: {
+          access_type?: string
+          books_imported?: number
+          country?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          languages?: string[]
+          last_checked_at?: string | null
+          name?: string
+          notes?: string | null
+          organization?: string | null
+          subjects?: string[]
+          url?: string
+        }
+        Relationships: []
       }
       login_history: {
         Row: {
@@ -6956,12 +7112,15 @@ export type Database = {
           book_author: string
           book_id: string
           book_title: string
+          chapter_title: string
           chunk_index: number
           content: string
           id: string
           page_number: number
           section_title: string
           similarity: number
+          source_name: string
+          source_url: string
         }[]
       }
       publish_schedule_version: {
@@ -7000,13 +7159,27 @@ export type Database = {
           book_author: string
           book_id: string
           book_title: string
+          chapter_title: string
           chunk_index: number
           content: string
           id: string
           page_number: number
           rank: number
           section_title: string
+          source_name: string
+          source_url: string
         }[]
+      }
+      set_applicant_status: {
+        Args: {
+          p_applicant_id: string
+          p_assigned_department_id?: string
+          p_assigned_group_id?: string
+          p_converted_student_id?: string
+          p_reason?: string
+          p_status: string
+        }
+        Returns: Json
       }
       submit_schedule_version_for_approval: {
         Args: { p_version_id: string }

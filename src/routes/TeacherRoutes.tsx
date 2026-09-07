@@ -23,6 +23,8 @@ const TeacherQuizListPage    = lazy(() => import("../pages/teacher/TeacherQuizLi
 const TeacherQuizBuilderPage = lazy(() => import("../pages/teacher/TeacherQuizBuilderPage"));
 const TeacherQuizDetailPage  = lazy(() => import("../pages/teacher/TeacherQuizDetailPage"));
 const TeacherLibrarySubmissionsPage = lazy(() => import("../pages/teacher/TeacherLibrarySubmissionsPage"));
+const LibraryCatalogPage = lazy(() => import("../pages/library/LibraryCatalogPage"));
+const LibraryAIChatPage = lazy(() => import("../pages/library/LibraryAIChatPage"));
 const TeacherAnnouncementsPage = lazy(() => import("../pages/teacher/TeacherAnnouncementsPage"));
 
 export const TeacherRoutes = (
@@ -41,6 +43,8 @@ export const TeacherRoutes = (
     <Route path="/teacher/ratings"       element={<RatingsPage />} />
     <Route path="/teacher/reports"       element={<TeacherReportsPage />} />
     <Route path="/teacher/library"       element={<TeacherLibrarySubmissionsPage />} />
+    <Route path="/teacher/library/catalog" element={<LibraryCatalogPage />} />
+    <Route path="/teacher/library/chat"  element={<LibraryAIChatPage />} />
     <Route path="/teacher/quizzes"               element={<TeacherQuizListPage />} />
     <Route path="/teacher/quizzes/new"           element={<TeacherQuizBuilderPage />} />
     <Route path="/teacher/quizzes/:id"           element={<TeacherQuizDetailPage />} />
