@@ -6752,6 +6752,10 @@ export type Database = {
         Args: { p_semester_id: string; p_student_id: string }
         Returns: Database["public"]["Enums"]["risk_level"]
       }
+      calculate_student_risk_ml: {
+        Args: { p_semester_id: string; p_student_id: string }
+        Returns: Database["public"]["Enums"]["risk_level"]
+      }
       can_view_profile_fast: { Args: never; Returns: boolean }
       compute_letter_grade: { Args: { _score: number }; Returns: string }
       compute_numeric_grade: { Args: { _score: number }; Returns: number }
