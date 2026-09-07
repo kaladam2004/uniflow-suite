@@ -33,7 +33,15 @@ export default function AIAssistantPage() {
     setLoading(true);
     try {
       const { data, error } = await supabase.functions.invoke("ai-assistant", { body: { messages: next } });
-      if (error) throw error;
+      if (error) {
+        const ctx = (error as { context?: Response }).context;
+        let msg = error.message;
+        try {
+          const body = ctx && typeof ctx.json === "function" ? await ctx.clone().json() : null;
+          if (body?.error) msg = String(body.error);
+        } catch { /* ignore */ }
+        throw new Error(msg);
+      }
       const reply = (data as any)?.reply ?? (data as any)?.message ?? t("ai.emptyReply", "Ҷавоб холӣ");
       setMessages([...next, { role: "assistant", content: reply }]);
     } catch (e: any) {
