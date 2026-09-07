@@ -6932,6 +6932,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_dorm_staff: { Args: { _user_id: string }; Returns: boolean }
       log_chat_message: {
         Args: {
           p_language?: Database["public"]["Enums"]["chat_language"]
