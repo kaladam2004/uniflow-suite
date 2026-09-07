@@ -8,6 +8,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { logAiOperation } from "../_shared/aiLog.ts";
 import { checkAiRateLimit, logModerationFlag } from "../_shared/aiGovernance.ts";
 import { getConfiguredModel, isProviderDisabled } from "../_shared/aiConfig.ts";
+import { getGeminiApiKey, callGeminiChat } from "../_shared/geminiClient.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -623,12 +624,12 @@ serve(async (req) => {
     const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
     const ANON_KEY = Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ?? Deno.env.get("SUPABASE_ANON_KEY")!;
     const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     const GROQ_API_KEY = Deno.env.get("GROQ_API_KEY");
+    const GEMINI_API_KEY = getGeminiApiKey();
 
-    if (!LOVABLE_API_KEY && !GROQ_API_KEY) {
+    if (!GROQ_API_KEY && !GEMINI_API_KEY) {
       return new Response(
-        JSON.stringify({ error: "AI сервис конфигурация нашудааст. LOVABLE_API_KEY ё GROQ_API_KEY лозим аст." }),
+        JSON.stringify({ error: "AI сервис конфигурация нашудааст. GROQ_API_KEY ё Gemini_API_Key лозим аст." }),
         { status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" } },
       );
     }
@@ -741,46 +742,12 @@ serve(async (req) => {
     let usedModel = "";
     let tokensUsed: number | undefined;
 
-    // 1. Prefer Lovable AI gateway (more steerable, no provider leakage)
-    if (LOVABLE_API_KEY && !reply && !(await isProviderDisabled(adminSb, "lovable"))) {
-      const lovableModel = await getConfiguredModel(adminSb, "lovable", "google/gemini-2.5-flash");
-      const aiRes = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-        method: "POST",
-        headers: { "Authorization": `Bearer ${LOVABLE_API_KEY}`, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          model: lovableModel,
-          temperature: 0.3,
-          messages: aiMessages,
-        }),
-      });
-      if (aiRes.status === 429) {
-        await logAiOperation(adminSb, { userId: user.id, actorEmail: user.email, operation: "ai_chat", model: lovableModel, status: "failed", errorMsg: "provider_429", durationMs: Date.now() - t0 });
-        return new Response(
-          JSON.stringify({ error: "Лимити дархост гузашт. Лутфан баъдтар кӯшиш кунед." }),
-          { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } },
-        );
-      }
-      if (aiRes.status === 402) {
-        await logAiOperation(adminSb, { userId: user.id, actorEmail: user.email, operation: "ai_chat", model: lovableModel, status: "failed", errorMsg: "provider_402", durationMs: Date.now() - t0 });
-        return new Response(
-          JSON.stringify({ error: "Кредити AI тамом шуд. Workspace-и худро пур кунед." }),
-          { status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" } },
-        );
-      }
-      if (aiRes.ok) {
-        const d = await aiRes.json();
-        reply = d.choices?.[0]?.message?.content ?? "";
-        tokensUsed = d.usage?.total_tokens;
-        usedModel = lovableModel;
-      } else {
-        console.error("Lovable AI error:", aiRes.status, await aiRes.text());
-      }
-    }
-
-    // 2. Fallback to Groq
+    // 1. GROQ direct — primary provider for AI Чат (fast, no gateway
+    //    middleman). Model comes from ai_config first, so a future
+    //    deprecation can be fixed with a data change, not a redeploy.
     if (GROQ_API_KEY && !reply && !(await isProviderDisabled(adminSb, "groq"))) {
       try {
-        const groqModel = await getConfiguredModel(adminSb, "groq", "llama-3.3-70b-versatile");
+        const groqModel = await getConfiguredModel(adminSb, "groq", "openai/gpt-oss-120b");
         const groqRes = await fetch("https://api.groq.com/openai/v1/chat/completions", {
           method: "POST",
           headers: { "Authorization": `Bearer ${GROQ_API_KEY}`, "Content-Type": "application/json" },
@@ -791,7 +758,9 @@ serve(async (req) => {
             max_tokens: 2048,
           }),
         });
-        if (groqRes.ok) {
+        if (groqRes.status === 429) {
+          await logAiOperation(adminSb, { userId: user.id, actorEmail: user.email, operation: "ai_chat", model: groqModel, status: "failed", errorMsg: "provider_429", durationMs: Date.now() - t0 });
+        } else if (groqRes.ok) {
           const d = await groqRes.json();
           reply = d.choices?.[0]?.message?.content ?? "";
           tokensUsed = d.usage?.total_tokens;
@@ -800,6 +769,21 @@ serve(async (req) => {
           console.warn("Groq error:", groqRes.status, await groqRes.text());
         }
       } catch (e) { console.warn("Groq fetch error:", e); }
+    }
+
+    // 2. Fallback: Gemini, called directly (no Lovable Gateway in the
+    //    path — the gateway's own credit balance is a separate, shared
+    //    resource this function no longer depends on).
+    if (GEMINI_API_KEY && !reply && !(await isProviderDisabled(adminSb, "gemini"))) {
+      const geminiModel = await getConfiguredModel(adminSb, "gemini", "gemini-2.5-flash");
+      const result = await callGeminiChat(GEMINI_API_KEY, geminiModel, aiMessages, { temperature: 0.3, maxOutputTokens: 2048 });
+      if (result.ok) {
+        reply = result.text;
+        tokensUsed = result.tokensUsed;
+        usedModel = geminiModel;
+      } else {
+        console.warn("Gemini error:", result.status, result.errorText);
+      }
     }
 
     if (!reply) {

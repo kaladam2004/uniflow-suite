@@ -4,6 +4,7 @@ import { logAiOperation } from "../_shared/aiLog.ts";
 import { checkAiRateLimit } from "../_shared/aiGovernance.ts";
 import { getConfiguredModel, isProviderDisabled } from "../_shared/aiConfig.ts";
 import { cacheKeyFor, getCachedResponse, setCachedResponse } from "../_shared/aiCache.ts";
+import { getGeminiApiKey, callGeminiChat, callGeminiEmbed } from "../_shared/geminiClient.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -16,8 +17,8 @@ const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const GROQ_API_KEY = Deno.env.get("GROQ_API_KEY") ?? "";
-const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY") ?? "";
-const EMBEDDING_MODEL = "google/gemini-embedding-001";
+const GEMINI_API_KEY = getGeminiApiKey() ?? "";
+const EMBEDDING_MODEL = "gemini-embedding-001";
 const EMBEDDING_DIMS = 768;
 // ai_logs/ai_response_cache/ai_role_access are RLS-gated to super_admin —
 // every caller (any authenticated reader) needs a service-role client just
@@ -25,31 +26,17 @@ const EMBEDDING_DIMS = 768;
 const admin = createClient(SUPABASE_URL, SERVICE_KEY);
 
 async function embedQuery(text: string): Promise<number[] | null> {
-  if (!LOVABLE_API_KEY) return null;
+  if (!GEMINI_API_KEY) return null;
   const cacheKey = await cacheKeyFor("library-chat-embedding", text);
   const cached = await getCachedResponse(admin, cacheKey);
   if (cached) return cached as number[];
-  try {
-    const res = await fetch("https://ai.gateway.lovable.dev/v1/embeddings", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${LOVABLE_API_KEY}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ model: EMBEDDING_MODEL, input: text, dimensions: EMBEDDING_DIMS }),
-    });
-    if (!res.ok) {
-      console.warn(`[library-chat] embed query ${res.status}:`, (await res.text()).slice(0, 200));
-      return null;
-    }
-    const j = await res.json();
-    const embedding = j.data?.[0]?.embedding ?? null;
-    if (embedding) await setCachedResponse(admin, cacheKey, "library-chat-embedding", text, embedding);
-    return embedding;
-  } catch (e) {
-    console.warn("[library-chat] embed query error:", e);
+  const result = await callGeminiEmbed(GEMINI_API_KEY, EMBEDDING_MODEL, text, EMBEDDING_DIMS);
+  if (!result.ok || !result.embedding) {
+    console.warn("[library-chat] embed query failed:", result.status, result.errorText);
     return null;
   }
+  await setCachedResponse(admin, cacheKey, "library-chat-embedding", text, result.embedding);
+  return result.embedding;
 }
 
 interface Citation {
@@ -180,13 +167,26 @@ ${context}`;
       { role: "user", content: question },
     ];
 
-    // 3. Call GROQ first (fast/free), fallback to Lovable AI
+    // 3. Gemini direct — primary provider (no Lovable Gateway in the path).
+    //    GROQ is the fallback if Gemini doesn't answer.
     let answer = "";
     let usedModel = "";
     let tokensUsed: number | undefined;
-    if (!(await isProviderDisabled(admin, "groq"))) {
+    if (GEMINI_API_KEY && !(await isProviderDisabled(admin, "gemini"))) {
+      const geminiModel = await getConfiguredModel(admin, "gemini", "gemini-2.5-flash");
+      const result = await callGeminiChat(GEMINI_API_KEY, geminiModel, messages, { temperature: 0.2, maxOutputTokens: 1024 });
+      if (result.ok) {
+        answer = result.text;
+        tokensUsed = result.tokensUsed;
+        usedModel = geminiModel;
+      } else {
+        console.warn("Gemini failed:", result.status, result.errorText);
+      }
+    }
+
+    if (!answer && !(await isProviderDisabled(admin, "groq"))) {
       try {
-        const groqModel = await getConfiguredModel(admin, "groq", "llama-3.3-70b-versatile");
+        const groqModel = await getConfiguredModel(admin, "groq", "openai/gpt-oss-120b");
         const groqRes = await fetch("https://api.groq.com/openai/v1/chat/completions", {
           method: "POST",
           headers: {
@@ -211,31 +211,6 @@ ${context}`;
       } catch (e) {
         console.warn("GROQ error:", e);
       }
-    }
-
-    if (!answer && !(await isProviderDisabled(admin, "lovable"))) {
-      const lovableModel = await getConfiguredModel(admin, "lovable", "google/gemini-2.5-flash");
-      const lovRes = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${LOVABLE_API_KEY}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          model: lovableModel,
-          messages,
-        }),
-      });
-      if (!lovRes.ok) {
-        await logAiOperation(admin, { userId: userData.user.id, actorEmail: userData.user.email, operation: "library_chat", model: lovableModel, status: "failed", errorMsg: `provider_${lovRes.status}`, durationMs: Date.now() - t0 });
-        if (lovRes.status === 429) return json({ error: "Rate limit exceeded" }, 429);
-        if (lovRes.status === 402) return json({ error: "AI credits required" }, 402);
-        return json({ error: "AI gateway error" }, 500);
-      }
-      const j = await lovRes.json();
-      answer = j.choices?.[0]?.message?.content ?? "";
-      tokensUsed = j.usage?.total_tokens;
-      usedModel = lovableModel;
     }
 
     if (!answer) {

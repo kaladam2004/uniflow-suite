@@ -4,7 +4,8 @@
 // Output shape is backward-compatible with the existing wizard / DB columns.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { logAiOperation } from "../_shared/aiLog.ts";
-import { getConfiguredModel } from "../_shared/aiConfig.ts";
+import { getConfiguredModel, isProviderDisabled } from "../_shared/aiConfig.ts";
+import { getGeminiApiKey, callGeminiChat, callGeminiEmbed } from "../_shared/geminiClient.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -17,14 +18,14 @@ const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const GROQ_API_KEY = Deno.env.get("GROQ_API_KEY") ?? "";
-const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY") ?? "";
+const GEMINI_API_KEY = getGeminiApiKey() ?? "";
 // syllabus_ai_runs is RLS-scoped to the caller's own rows (fine with
 // userClient); ai_logs is RLS-scoped to super_admin, so it needs its own
 // service-role client just like every other AI function in this codebase.
 const admin = createClient(SUPABASE_URL, SERVICE_KEY);
 
-const PRIMARY_MODEL = "google/gemini-2.5-pro";
-const FALLBACK_MODEL = "google/gemini-2.5-flash";
+const PRIMARY_MODEL = "gemini-2.5-pro";
+const FALLBACK_MODEL = "gemini-2.5-flash";
 
 function detectLanguage(text: string): "tg" | "ru" | "en" {
   const t = text.toLowerCase();
@@ -65,31 +66,18 @@ async function callLLM(
   const model = opts.model ?? PRIMARY_MODEL;
   const temperature = opts.temperature ?? 0.35;
 
-  if (LOVABLE_API_KEY) {
-    const resp = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Authorization": `Bearer ${LOVABLE_API_KEY}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model,
-        messages: [
-          { role: "system", content: system },
-          { role: "user", content: user },
-        ],
-        temperature,
-        response_format: { type: "json_object" },
-      }),
-    });
-    if (resp.ok) {
-      const data = await resp.json();
-      return data.choices?.[0]?.message?.content ?? "{}";
-    }
-    const txt = await resp.text();
-    console.warn(`Lovable AI failed (${model}):`, resp.status, txt.slice(0, 200));
-    if (resp.status === 429) throw new Error("AI rate limit. Якчанд лаҳза баъдтар кӯшиш кунед.");
-    if (resp.status === 402) throw new Error("AI кредитҳо тамом шуданд.");
+  if (GEMINI_API_KEY && !(await isProviderDisabled(admin, "gemini"))) {
+    const result = await callGeminiChat(
+      GEMINI_API_KEY,
+      model,
+      [
+        { role: "system", content: system },
+        { role: "user", content: user },
+      ],
+      { temperature, maxOutputTokens: opts.maxTokens ?? 8000, jsonMode: true },
+    );
+    if (result.ok) return result.text || "{}";
+    console.warn(`Gemini failed (${model}):`, result.status, result.errorText?.slice(0, 200));
     // Try fallback model once (guard on FALLBACK_MODEL itself so this can
     // never loop, regardless of what the configured primary model is)
     if (model !== FALLBACK_MODEL) {
@@ -98,7 +86,8 @@ async function callLLM(
     }
   }
 
-  if (GROQ_API_KEY) {
+  if (GROQ_API_KEY && !(await isProviderDisabled(admin, "groq"))) {
+    const groqModel = await getConfiguredModel(admin, "groq", "openai/gpt-oss-120b");
     const resp = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
       headers: {
@@ -106,7 +95,7 @@ async function callLLM(
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: "llama-3.3-70b-versatile",
+        model: groqModel,
         messages: [
           { role: "system", content: system },
           { role: "user", content: user },
@@ -342,25 +331,17 @@ Deno.serve(async (req) => {
       let chunks: any[] | null = null;
 
       // Try semantic search if pgvector + embedding API are available
-      if (LOVABLE_API_KEY) {
+      if (GEMINI_API_KEY) {
         try {
-          const embResp = await fetch("https://ai.gateway.lovable.dev/v1/embeddings", {
-            method: "POST",
-            headers: { "Authorization": `Bearer ${LOVABLE_API_KEY}`, "Content-Type": "application/json" },
-            body: JSON.stringify({ model: "google/gemini-embedding-001", input: query, dimensions: 768 }),
-          });
-          if (embResp.ok) {
-            const ej = await embResp.json();
-            const vec = ej.data?.[0]?.embedding;
-            if (Array.isArray(vec)) {
-              const { data: sem } = await userClient.rpc("match_book_chunks", {
-                query_embedding: JSON.stringify(vec),
-                match_count: 12,
-                similarity_threshold: 0.3,
-                filter_book_ids: body.source_book_ids,
-              });
-              if (sem && (sem as any[]).length) chunks = sem as any[];
-            }
+          const emb = await callGeminiEmbed(GEMINI_API_KEY, "gemini-embedding-001", query, 768);
+          if (emb.ok && emb.embedding) {
+            const { data: sem } = await userClient.rpc("match_book_chunks", {
+              query_embedding: JSON.stringify(emb.embedding),
+              match_count: 12,
+              similarity_threshold: 0.3,
+              filter_book_ids: body.source_book_ids,
+            });
+            if (sem && (sem as any[]).length) chunks = sem as any[];
           }
         } catch (e) {
           console.warn("Semantic search failed, will use keyword:", e);
@@ -389,7 +370,7 @@ Deno.serve(async (req) => {
         source_book_ids: body.source_book_ids ?? [],
         prompt_input: body as any,
         status: "running",
-        model: LOVABLE_API_KEY ? `${PRIMARY_MODEL} (2-stage)` : "groq/llama-3.3-70b",
+        model: GEMINI_API_KEY ? `${PRIMARY_MODEL} (2-stage)` : "groq/openai-gpt-oss-120b",
       })
       .select().single();
 
@@ -397,7 +378,9 @@ Deno.serve(async (req) => {
     let architecture: any = null;
     let expanded: any = null;
     const stages: Record<string, number> = {};
-    const primaryModel = LOVABLE_API_KEY ? await getConfiguredModel(admin, "lovable", PRIMARY_MODEL) : "llama-3.3-70b-versatile";
+    const primaryModel = GEMINI_API_KEY
+      ? await getConfiguredModel(admin, "gemini", PRIMARY_MODEL)
+      : await getConfiguredModel(admin, "groq", "openai/gpt-oss-120b");
 
     try {
       // ───── Stage A ─────

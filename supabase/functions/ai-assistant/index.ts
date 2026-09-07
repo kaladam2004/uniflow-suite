@@ -22,7 +22,7 @@ const json = (body: unknown, status = 200) =>
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const ANON_KEY = Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ?? Deno.env.get("SUPABASE_ANON_KEY")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY") ?? "";
+const GROQ_API_KEY = Deno.env.get("GROQ_API_KEY") ?? "";
 // ai_logs/ai_role_access are RLS-gated to super_admin — every caller of this
 // function (students, teachers, etc.) needs a service-role client just to
 // log its own usage / check its own rate limit.
@@ -668,14 +668,17 @@ PRESENTATION:
 - For schedules include weekday, time slot, subject, group, teacher, room.
 - If data is incomplete, explain exactly which visible part is missing.`;
 
+// GROQ direct — primary provider for AI Ёрдамчӣ. GROQ's API is
+// OpenAI-tool-calling-compatible, so the tools/tool_choice/tool_calls
+// round-trip this function relies on needs no translation, just a
+// different endpoint and auth header than the old Lovable Gateway call.
 async function chatWithLLM(messages: any[], tools: any[], model: string) {
-  if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY not configured");
-  if (await isProviderDisabled(adminSb, "lovable")) throw new Error("AI провайдер муваққатан хомӯш карда шудааст.");
-  const r = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+  if (!GROQ_API_KEY) throw new Error("GROQ_API_KEY not configured");
+  if (await isProviderDisabled(adminSb, "groq")) throw new Error("AI провайдер муваққатан хомӯш карда шудааст.");
+  const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
     method: "POST",
     headers: {
-      "Lovable-API-Key": LOVABLE_API_KEY,
-      "X-Lovable-AIG-SDK": "vercel-ai-sdk",
+      "Authorization": `Bearer ${GROQ_API_KEY}`,
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
@@ -687,8 +690,8 @@ async function chatWithLLM(messages: any[], tools: any[], model: string) {
     }),
   });
   if (r.status === 429) throw Object.assign(new Error("Дархостҳо аз ҳад зиёданд. Лутфан пас аз чанд дақиқа кӯшиш кунед."), { httpStatus: 429 });
-  if (r.status === 402) throw Object.assign(new Error("Лимити рӯзонаи AI-и Smart UMS тамом шуд. Он фардо нав мешавад — ё маъмури система лимитро зиёд кунад."), { httpStatus: 402 });
-  if (!r.ok) throw new Error(`AI gateway error: ${r.status} ${await r.text()}`);
+  if (r.status === 402) throw Object.assign(new Error("Ҳисоби GROQ тамом шуд. Маъмури система бояд онро пур кунад."), { httpStatus: 402 });
+  if (!r.ok) throw new Error(`AI provider error: ${r.status} ${await r.text()}`);
   return await r.json();
 }
 
@@ -756,7 +759,7 @@ Deno.serve(async (req) => {
       ...normalizeMessages(body, question),
     ];
 
-    const model = await getConfiguredModel(adminSb, "lovable", "google/gemini-3-flash-preview");
+    const model = await getConfiguredModel(adminSb, "groq", "openai/gpt-oss-120b");
     let tokensUsed = 0;
     let resp = await chatWithLLM(messages, filteredTools, model);
     tokensUsed += resp.usage?.total_tokens ?? 0;

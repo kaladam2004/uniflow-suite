@@ -6,7 +6,8 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 // @ts-ignore
 import { extractText, getDocumentProxy } from "https://esm.sh/unpdf@0.12.1";
 import { logAiOperation } from "../_shared/aiLog.ts";
-import { getConfiguredModel } from "../_shared/aiConfig.ts";
+import { getConfiguredModel, isProviderDisabled } from "../_shared/aiConfig.ts";
+import { getGeminiApiKey, callGeminiChat } from "../_shared/geminiClient.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -14,7 +15,7 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
-const GEMINI_MODEL = "gemini-2.0-flash";
+const GEMINI_MODEL = "gemini-2.5-flash";
 
 interface GenerateBody {
   quiz_set_id: string;
@@ -29,8 +30,8 @@ Deno.serve(async (req) => {
   const SUPABASE_ANON    = Deno.env.get("SUPABASE_ANON_KEY")!;
   const SUPABASE_SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
   // Read keys early but check AFTER we can call markFailed
-  const GEMINI_API_KEY   = Deno.env.get("GEMINI_API_KEY") ?? Deno.env.get("GOOGLE_API_KEY") ?? "";
-  const LOVABLE_API_KEY  = Deno.env.get("LOVABLE_API_KEY") ?? "";
+  const GEMINI_API_KEY   = getGeminiApiKey() ?? "";
+  const GROQ_API_KEY     = Deno.env.get("GROQ_API_KEY") ?? "";
 
   // Service client — bypasses RLS for storage and status updates
   const adminClient = createClient(SUPABASE_URL, SUPABASE_SERVICE);
@@ -112,9 +113,9 @@ Deno.serve(async (req) => {
       .update({ status: "generating" })
       .eq("id", quizSet.id);
 
-    // ── AI provider check (Lovable AI is auto-provisioned, Gemini is fallback) ──
-    if (!LOVABLE_API_KEY && !GEMINI_API_KEY) {
-      console.error("No AI provider configured (LOVABLE_API_KEY or GEMINI_API_KEY)");
+    // ── AI provider check (Gemini primary, GROQ fallback) ──
+    if (!GEMINI_API_KEY && !GROQ_API_KEY) {
+      console.error("No AI provider configured (GEMINI_API_KEY or GROQ_API_KEY)");
       await markFailedAndLog(quizSet.id, { error: "ai_provider_missing" });
       return json(
         { error: "AI хидмат танзим нашудааст. Бо администратор тамос гиред." },
@@ -223,17 +224,34 @@ SOURCE MATERIAL:
 ${sourceText}
 """`;
 
-    // ── 4. Call AI (Lovable AI Gateway preferred, Gemini direct as fallback) ──
+    // ── 4. Call AI (Gemini direct primary, GROQ fallback) ──
     let rawText = "";
     let usedModel = "";
     let tokensUsed: number | undefined;
 
-    async function callLovableAI(): Promise<string> {
-      const model = await getConfiguredModel(adminClient, "lovable", "google/gemini-2.5-flash");
-      const resp = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+    async function callGeminiDirect(): Promise<string> {
+      const model = await getConfiguredModel(adminClient, "gemini", GEMINI_MODEL);
+      const result = await callGeminiChat(
+        GEMINI_API_KEY,
+        model,
+        [
+          { role: "system", content: "You are an expert exam writer. Output strictly valid JSON only, no markdown, no commentary." },
+          { role: "user", content: prompt },
+        ],
+        { temperature: 0.4, maxOutputTokens: 8192, jsonMode: true },
+      );
+      if (!result.ok) throw new Error(`Gemini ${result.status}: ${(result.errorText ?? "").slice(0, 200)}`);
+      usedModel = `google/${model}`;
+      tokensUsed = result.tokensUsed;
+      return result.text;
+    }
+
+    async function callGroq(): Promise<string> {
+      const model = await getConfiguredModel(adminClient, "groq", "openai/gpt-oss-120b");
+      const resp = await fetch("https://api.groq.com/openai/v1/chat/completions", {
         method: "POST",
         headers: {
-          "Authorization": `Bearer ${LOVABLE_API_KEY}`,
+          "Authorization": `Bearer ${GROQ_API_KEY}`,
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
@@ -248,44 +266,25 @@ ${sourceText}
       });
       if (!resp.ok) {
         const t = await resp.text();
-        throw new Error(`Lovable AI ${resp.status}: ${t.slice(0, 200)}`);
+        throw new Error(`GROQ ${resp.status}: ${t.slice(0, 200)}`);
       }
       const d = await resp.json();
-      usedModel = `lovable/${model}`;
+      usedModel = `groq/${model}`;
       tokensUsed = d.usage?.total_tokens;
       return d.choices?.[0]?.message?.content ?? "";
     }
 
-    async function callGeminiDirect(): Promise<string> {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${GEMINI_API_KEY}`;
-      const resp = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ role: "user", parts: [{ text: prompt }] }],
-          generationConfig: { responseMimeType: "application/json", temperature: 0.4, maxOutputTokens: 8192 },
-        }),
-      });
-      if (!resp.ok) {
-        const t = await resp.text();
-        throw new Error(`Gemini ${resp.status}: ${t.slice(0, 200)}`);
-      }
-      const d = await resp.json();
-      usedModel = `google/${GEMINI_MODEL}`;
-      return d?.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
-    }
-
     try {
-      if (LOVABLE_API_KEY) {
+      if (GEMINI_API_KEY && !(await isProviderDisabled(adminClient, "gemini"))) {
         try {
-          rawText = await callLovableAI();
+          rawText = await callGeminiDirect();
         } catch (e) {
-          console.warn("Lovable AI failed, trying Gemini direct:", e);
-          if (GEMINI_API_KEY) rawText = await callGeminiDirect();
+          console.warn("Gemini failed, trying GROQ:", e);
+          if (GROQ_API_KEY) rawText = await callGroq();
           else throw e;
         }
       } else {
-        rawText = await callGeminiDirect();
+        rawText = await callGroq();
       }
     } catch (aiErr: any) {
       console.error("AI call failed:", aiErr);
