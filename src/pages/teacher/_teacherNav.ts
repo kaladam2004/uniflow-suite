@@ -31,5 +31,7 @@ export const TEACHER_NAV: SmartSidebarItem[] = [
 
   { to: "/teacher/reports", label: "Гузоришҳо", labelRu: "Отчёты", icon: FileText, group: "Иловагӣ", groupRu: "Дополнительно" },
   { to: "/teacher/library", label: "Ирсоли китоб", labelRu: "Загрузить книгу", icon: Library, group: "Иловагӣ", groupRu: "Дополнительно" },
+  { to: "/teacher/library/catalog", label: "Китобхонаи электронӣ", labelRu: "Электронная библиотека", icon: Library, group: "Иловагӣ", groupRu: "Дополнительно" },
+  { to: "/teacher/library/chat", label: "AI Китобхона", labelRu: "AI Библиотека", icon: Library, group: "Иловагӣ", groupRu: "Дополнительно" },
   { to: "/teacher/announcements", label: "Эълонҳо", labelRu: "Объявления", icon: Megaphone, group: "Иловагӣ", groupRu: "Дополнительно" },
 ];

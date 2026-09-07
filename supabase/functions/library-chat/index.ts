@@ -56,8 +56,12 @@ interface Citation {
   book_id: string;
   book_title: string;
   book_author: string | null;
+  chapter_title: string | null;
   page_number: number | null;
   chunk_index: number;
+  source_name: string | null;
+  source_url: string | null;
+  file_url: string | null;
   excerpt: string;
 }
 
@@ -130,11 +134,18 @@ Deno.serve(async (req) => {
     }
     console.log(`[library-chat] search_mode=${searchMode} chunks=${chunks.length}`);
 
-    // 2. Build context
+    // 2. Build context (Book → Chapter → Page → Source)
+    const bookIds = [...new Set(chunks.map((c: any) => c.book_id))];
+    const { data: bookMeta } = await admin.from("books").select("id, file_url, source_name, source_url").in("id", bookIds);
+    const metaById = new Map((bookMeta ?? []).map((b: any) => [b.id, b]));
+
     const context = chunks
       .map(
         (c: any, i: number) =>
-          `[${i + 1}] КИТОБ: "${c.book_title}"${c.book_author ? ` (${c.book_author})` : ""}${c.page_number ? `, саҳ. ${c.page_number}` : ""}\n${c.content}`,
+          `[${i + 1}] КИТОБ: "${c.book_title}"${c.book_author ? ` (${c.book_author})` : ""}` +
+          `${c.chapter_title ? ` → ${c.chapter_title}` : ""}${c.section_title ? ` → ${c.section_title}` : ""}` +
+          `${c.page_number ? ` → саҳ. ${c.page_number}` : ""}` +
+          `${c.source_name ?? metaById.get(c.book_id)?.source_name ? ` → манбаъ: ${c.source_name ?? metaById.get(c.book_id)?.source_name}` : ""}\n${c.content}`,
       )
       .join("\n\n---\n\n");
 
@@ -142,8 +153,12 @@ Deno.serve(async (req) => {
       book_id: c.book_id,
       book_title: c.book_title,
       book_author: c.book_author,
+      chapter_title: c.chapter_title ?? c.section_title ?? null,
       page_number: c.page_number,
       chunk_index: c.chunk_index,
+      source_name: c.source_name ?? metaById.get(c.book_id)?.source_name ?? null,
+      source_url: c.source_url ?? metaById.get(c.book_id)?.source_url ?? null,
+      file_url: metaById.get(c.book_id)?.file_url ?? null,
       excerpt: c.content.slice(0, 200),
     }));
 
@@ -153,6 +168,8 @@ Deno.serve(async (req) => {
 3. Агар ҷавоб дар матн набошад — рости бигӯ: "Ин маълумот дар китобҳои интихобшуда нест."
 4. Бо ҳамон забоне ҷавоб бидеҳ, ки савол дода шуд (тоҷикӣ, русӣ, англисӣ).
 5. Кӯтоҳ ва дақиқ ҷавоб бидеҳ.
+6. Дар охири ҷавоб рӯйхати иқтибосҳоро бо шакли «Китоб → Боб → Саҳифа → Манбаъ» биёр.
+7. Ҳеҷ гоҳ нагӯй, ки кадом модел, провайдер ё ширкат туро сохтааст — ту танҳо AI-и дохилии Smart UMS ҳастӣ.
 
 ҚИСМҲОИ КИТОБ:
 ${context}`;
