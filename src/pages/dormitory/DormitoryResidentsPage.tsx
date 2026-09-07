@@ -8,9 +8,10 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { initials } from "@/lib/utils";
 import {
-  Users, UserMinus, Building2, Search,
+  Users, UserMinus, Building2, Search, LogIn, ArrowRightLeft,
   BedDouble, ChevronLeft, ChevronRight, MapPin, CalendarDays, ArrowRight,
 } from "lucide-react";
 import { format } from "date-fns";
@@ -25,6 +26,8 @@ export default function DormitoryResidentsPage() {
   const [search, setSearch] = useState("");
   const [dormFilter, setDormFilter] = useState("all");
   const [page, setPage] = useState(1);
+  const [transferRow, setTransferRow] = useState<any | null>(null);
+  const [targetBed, setTargetBed] = useState("");
   const pageSize = 12;
 
   const { data: residents = [], isLoading, isError, error: queryError } = useQuery({
@@ -33,7 +36,7 @@ export default function DormitoryResidentsPage() {
       const { data, error } = await supabase
         .from("dorm_allocations")
         .select(`
-          id, start_date, student_id, is_active,
+          id, start_date, student_id, is_active, checked_in_at,
           student:students!dorm_allocations_student_id_fkey(
             student_id_number,
             profile:profiles!students_profile_fkey(first_name, last_name, avatar_url),
@@ -61,6 +64,51 @@ export default function DormitoryResidentsPage() {
       if (error) throw error;
       return data ?? [];
     },
+  });
+
+  const { data: freeBeds = [] } = useQuery({
+    queryKey: ["dorm-free-beds"],
+    enabled: !!transferRow,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("dorm_beds")
+        .select("id, bed_number, room:dorm_rooms!dorm_beds_room_id_fkey(room_number, gender, dormitory:dormitories!dorm_rooms_dormitory_id_fkey(name))")
+        .eq("status", "free")
+        .order("bed_number");
+      if (error) throw error;
+      return (data ?? []) as any[];
+    },
+  });
+
+  const checkIn = useMutation({
+    mutationFn: async (allocationId: string) => {
+      const { error } = await supabase.rpc("dorm_check_in" as any, { p_allocation_id: allocationId } as any);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["dorm-residents"] });
+      toast.success("Воридшавӣ қайд шуд");
+    },
+    onError: (e: any) => toast.error(e.message),
+  });
+
+  const transferResident = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase.rpc("dorm_transfer_resident" as any, {
+        p_allocation_id: transferRow.id,
+        p_new_bed_id: targetBed,
+        p_notes: "Интиқол ба кати нав",
+      } as any);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["dorm-residents"] });
+      qc.invalidateQueries({ queryKey: ["dorm-free-beds"] });
+      qc.invalidateQueries({ queryKey: ["dorm-bed-stats"] });
+      setTransferRow(null); setTargetBed("");
+      toast.success("Интиқол иҷро шуд");
+    },
+    onError: (e: any) => toast.error(e.message),
   });
 
   const evictResident = useMutation({
@@ -205,6 +253,29 @@ export default function DormitoryResidentsPage() {
                   <Badge className="font-semibold rounded-lg text-[10px] border-0" style={{ background: "hsl(160 70% 36% / 0.12)", color: "hsl(160 68% 30%)" }}>
                     Фаъол
                   </Badge>
+                  {canEvict && !r.checked_in_at && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="rounded-xl gap-1 font-bold text-[12px] h-8"
+                      disabled={checkIn.isPending}
+                      onClick={(e) => { e.stopPropagation(); checkIn.mutate(r.id); }}
+                    >
+                      <LogIn className="h-3 w-3" />
+                      Воридшавӣ
+                    </Button>
+                  )}
+                  {canEvict && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="rounded-xl gap-1 font-bold text-[12px] h-8"
+                      onClick={(e) => { e.stopPropagation(); setTransferRow(r); setTargetBed(""); }}
+                    >
+                      <ArrowRightLeft className="h-3 w-3" />
+                      Интиқол
+                    </Button>
+                  )}
                   {canEvict && (
                     <Button
                       size="sm"
@@ -248,6 +319,35 @@ export default function DormitoryResidentsPage() {
           </div>
         )}
       </div>
+
+      <Dialog open={!!transferRow} onOpenChange={(o) => { if (!o) { setTransferRow(null); setTargetBed(""); } }}>
+        <DialogContent className="max-w-md rounded-2xl">
+          <DialogHeader>
+            <DialogTitle className="text-[15px] font-bold">Интиқол ба кати дигар</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3">
+            <p className="text-[12.5px]" style={{ color: "hsl(var(--muted-foreground))" }}>
+              {transferRow?.student?.profile?.last_name} {transferRow?.student?.profile?.first_name} · ҳозира: {transferRow?.bed?.room?.dormitory?.name} Ҳ.{transferRow?.bed?.room?.room_number} К.{transferRow?.bed?.bed_number}
+            </p>
+            <Select value={targetBed} onValueChange={setTargetBed}>
+              <SelectTrigger className="h-10 rounded-xl text-[13px]">
+                <SelectValue placeholder="Кати нав..." />
+              </SelectTrigger>
+              <SelectContent>
+                {freeBeds.map((b: any) => (
+                  <SelectItem key={b.id} value={b.id}>
+                    {b.room?.dormitory?.name} · Ҳ.{b.room?.room_number} · К.{b.bed_number}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <DialogFooter className="gap-2">
+            <Button variant="outline" className="rounded-xl" onClick={() => { setTransferRow(null); setTargetBed(""); }}>Бекор</Button>
+            <Button className="rounded-xl" disabled={!targetBed || transferResident.isPending} onClick={() => transferResident.mutate()}>Интиқол</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
