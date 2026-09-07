@@ -42,6 +42,16 @@ export default function StudentDashboardPage() {
 
       if (!student) return null;
 
+      // schedule_lessons rows persist across semesters (old semesters are
+      // never deleted), so a weekday-only filter without a semester_id
+      // filter merges stale past-semester lessons into "today" whenever
+      // they happen to share a weekday with the real current-semester ones.
+      const { data: semesters } = await supabase
+        .from("semesters")
+        .select("id, is_current")
+        .order("start_date", { ascending: false });
+      const currentSemesterId = (semesters as any[] | null)?.find((s) => s.is_current)?.id ?? semesters?.[0]?.id ?? null;
+
       const [
         { data: attendance },
         { data: contract },
@@ -54,7 +64,9 @@ export default function StudentDashboardPage() {
         supabase.from("attendance").select("status").eq("student_id", student.id),
         supabase.from("student_contracts").select("balance_amount, paid_amount, amount, status").eq("student_id", student.id).maybeSingle(),
         supabase.from("homework_assignments").select("id, title, due_date, status, subject:subjects(name_tg)").eq("group_id", student.group_id).eq("status", "published").order("due_date", { ascending: true }).limit(5),
-        supabase.from("schedule_lessons").select("id, weekday, lesson_kind, slot:time_slots(start_time, end_time, slot_number), subject:subjects(name_tg), teacher:profiles!schedule_lessons_teacher_id_fkey(first_name, last_name), classroom:classrooms(building, number)").eq("group_id", student.group_id),
+        currentSemesterId
+          ? supabase.from("schedule_lessons").select("id, weekday, lesson_kind, slot:time_slots(start_time, end_time, slot_number), subject:subjects(name_tg), teacher:profiles!schedule_lessons_teacher_id_fkey(first_name, last_name), classroom:classrooms(building, number)").eq("group_id", student.group_id).eq("semester_id", currentSemesterId)
+          : Promise.resolve({ data: [] as any[] }),
         supabase.from("final_results").select("final_score, subject:subjects(name_tg), letter_grade").eq("student_id", student.id).order("created_at", { ascending: false }).limit(5),
         supabase.from("notifications").select("*").eq("user_id", profile?.user_id || "").eq("status", "unread").order("created_at", { ascending: false }).limit(3),
         supabase.from("risk_alerts").select("*").eq("student_id", student.id).eq("is_resolved", false),
