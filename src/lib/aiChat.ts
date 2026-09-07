@@ -5,6 +5,18 @@ export interface ChatHistoryItem {
   content: string;
 }
 
+/** Extract the human-readable message an edge function returned with a non-2xx status. */
+async function readFunctionError(error: unknown): Promise<string> {
+  const ctx = (error as { context?: Response })?.context;
+  try {
+    if (ctx && typeof ctx.json === "function") {
+      const body = await ctx.clone().json();
+      if (body?.error) return String(body.error);
+    }
+  } catch { /* ignore */ }
+  return (error as { message?: string })?.message ?? "AI сервис дастрас нест";
+}
+
 /** Send a message to the production role-aware AI assistant and return the reply text. */
 export async function sendAIMessage(
   supabase: SupabaseClient,
@@ -21,7 +33,7 @@ export async function sendAIMessage(
 
   if (error) {
     console.error(`${functionName} error:`, error);
-    throw new Error(error.message ?? "AI сервис дастрас нест");
+    throw new Error(await readFunctionError(error));
   }
 
   if (data?.error) {
