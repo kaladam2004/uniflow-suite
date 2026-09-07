@@ -4,7 +4,8 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { logAiOperation } from "../_shared/aiLog.ts";
-import { getConfiguredModel } from "../_shared/aiConfig.ts";
+import { getConfiguredModel, isProviderDisabled } from "../_shared/aiConfig.ts";
+import { getGeminiApiKey, callGeminiChat } from "../_shared/geminiClient.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -14,6 +15,54 @@ const corsHeaders = {
 
 const AI_GATEWAY = "https://ai.gateway.lovable.dev/v1/chat/completions";
 const DEFAULT_MODEL = "google/gemini-3.7-flash";
+
+interface ShortAnswerGrade { id: string; score_ratio: number; feedback: string }
+
+const GRADE_SYSTEM_PROMPT =
+  "You are a strict but fair exam grader. For each item, decide if the student's answer is semantically equivalent to any expected answer. Award full points for correct, partial (0.5) for close-but-incomplete, 0 otherwise.";
+
+// Gemini/GROQ direct fallbacks skip Lovable's tool-calling contract (each
+// provider's function-calling schema differs enough that translating it
+// reliably isn't worth it here) — instead they ask for the exact same
+// {"grades":[...]} shape as plain JSON output, which every provider does
+// reliably via JSON mode.
+async function gradeWithGeminiDirect(
+  apiKey: string, model: string, items: Array<{ id: string; question: string; expected: string[]; student: string }>,
+): Promise<ShortAnswerGrade[] | null> {
+  const result = await callGeminiChat(
+    apiKey, model,
+    [
+      { role: "system", content: `${GRADE_SYSTEM_PROMPT} Return ONLY JSON: {"grades":[{"id":"...","score_ratio":0|0.5|1,"feedback":"..."}]}` },
+      { role: "user", content: JSON.stringify({ items }) },
+    ],
+    { temperature: 0.1, maxOutputTokens: 2048, jsonMode: true },
+  );
+  if (!result.ok) return null;
+  try { return JSON.parse(result.text)?.grades ?? null; } catch { return null; }
+}
+
+async function gradeWithGroqDirect(
+  apiKey: string, model: string, items: Array<{ id: string; question: string; expected: string[]; student: string }>,
+): Promise<ShortAnswerGrade[] | null> {
+  const resp = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model,
+      messages: [
+        { role: "system", content: `${GRADE_SYSTEM_PROMPT} Return ONLY JSON: {"grades":[{"id":"...","score_ratio":0|0.5|1,"feedback":"..."}]}` },
+        { role: "user", content: JSON.stringify({ items }) },
+      ],
+      temperature: 0.1,
+      response_format: { type: "json_object" },
+    }),
+  });
+  if (!resp.ok) return null;
+  try {
+    const d = await resp.json();
+    return JSON.parse(d.choices?.[0]?.message?.content ?? "{}")?.grades ?? null;
+  } catch { return null; }
+}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
@@ -26,6 +75,8 @@ Deno.serve(async (req) => {
     const SUPABASE_ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
     const SUPABASE_SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
+    const GEMINI_API_KEY = getGeminiApiKey();
+    const GROQ_API_KEY = Deno.env.get("GROQ_API_KEY");
 
     const userClient = createClient(SUPABASE_URL, SUPABASE_ANON, {
       global: { headers: { Authorization: authHeader } },
@@ -179,115 +230,108 @@ Deno.serve(async (req) => {
       }
     }
 
-    // AI grade short answers
+    // AI grade short answers — Lovable first (shared credit pool, may be
+    // refilled later), Gemini direct next, GROQ direct last. Silent chain:
+    // a provider that's out of credit/down just falls through to the next.
     const t0 = Date.now();
     let gradeModel = DEFAULT_MODEL;
-    if (shortBatch.length > 0 && LOVABLE_API_KEY) {
-      gradeModel = await getConfiguredModel(adminClient, "lovable", DEFAULT_MODEL);
-      const aiResp = await fetch(AI_GATEWAY, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${LOVABLE_API_KEY}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          model: gradeModel,
-          messages: [
-            {
-              role: "system",
-              content:
-                "You are a strict but fair exam grader. For each item, decide if the student's answer is semantically equivalent to any expected answer. Award full points for correct, partial (0.5) for close-but-incomplete, 0 otherwise. Return JSON via the tool call.",
-            },
-            {
-              role: "user",
-              content: JSON.stringify({ items: shortBatch.map((b) => ({
-                id: b.questionId,
-                question: b.question,
-                expected: b.expected,
-                student: b.studentAnswer,
-              })) }),
-            },
-          ],
-          tools: [
-            {
-              type: "function",
-              function: {
-                name: "grade_short_answers",
-                description: "Grade each short answer",
-                parameters: {
-                  type: "object",
-                  properties: {
-                    grades: {
-                      type: "array",
-                      items: {
-                        type: "object",
-                        properties: {
-                          id: { type: "string" },
-                          score_ratio: { type: "number", description: "0, 0.5, or 1" },
-                          feedback: { type: "string" },
+    if (shortBatch.length > 0) {
+      const items = shortBatch.map((b) => ({
+        id: b.questionId, question: b.question, expected: b.expected, student: b.studentAnswer,
+      }));
+      let grades: ShortAnswerGrade[] | null = null;
+      let usedModel = "";
+
+      if (LOVABLE_API_KEY) {
+        gradeModel = await getConfiguredModel(adminClient, "lovable", DEFAULT_MODEL);
+        try {
+          const aiResp = await fetch(AI_GATEWAY, {
+            method: "POST",
+            headers: { Authorization: `Bearer ${LOVABLE_API_KEY}`, "Content-Type": "application/json" },
+            body: JSON.stringify({
+              model: gradeModel,
+              messages: [
+                { role: "system", content: `${GRADE_SYSTEM_PROMPT} Return JSON via the tool call.` },
+                { role: "user", content: JSON.stringify({ items }) },
+              ],
+              tools: [{
+                type: "function",
+                function: {
+                  name: "grade_short_answers",
+                  description: "Grade each short answer",
+                  parameters: {
+                    type: "object",
+                    properties: {
+                      grades: {
+                        type: "array",
+                        items: {
+                          type: "object",
+                          properties: {
+                            id: { type: "string" },
+                            score_ratio: { type: "number", description: "0, 0.5, or 1" },
+                            feedback: { type: "string" },
+                          },
+                          required: ["id", "score_ratio", "feedback"],
                         },
-                        required: ["id", "score_ratio", "feedback"],
                       },
                     },
+                    required: ["grades"],
                   },
-                  required: ["grades"],
                 },
-              },
-            },
-          ],
-          tool_choice: { type: "function", function: { name: "grade_short_answers" } },
-        }),
-      });
+              }],
+              tool_choice: { type: "function", function: { name: "grade_short_answers" } },
+            }),
+          });
+          if (aiResp.ok) {
+            const aiData = await aiResp.json();
+            const toolCall = aiData?.choices?.[0]?.message?.tool_calls?.[0];
+            if (toolCall?.function?.arguments) {
+              grades = JSON.parse(toolCall.function.arguments)?.grades ?? null;
+              usedModel = `lovable/${gradeModel}`;
+            }
+          } else {
+            console.warn("Lovable grade failed:", aiResp.status);
+          }
+        } catch (e) {
+          console.warn("Lovable grade error:", e);
+        }
+      }
 
-      if (aiResp.ok) {
-        const aiData = await aiResp.json();
-        await logAiOperation(adminClient, {
-          userId: userData.user.id, actorEmail: userData.user.email, operation: "ai_quiz_grade",
-          entityType: "quiz_attempts", entityId: attempt_id, model: gradeModel,
-          tokensUsed: aiData.usage?.total_tokens, status: "success", durationMs: Date.now() - t0,
-        });
-        const toolCall = aiData?.choices?.[0]?.message?.tool_calls?.[0];
-        if (toolCall?.function?.arguments) {
-          try {
-            const { grades } = JSON.parse(toolCall.function.arguments);
-            const gradeMap = new Map<string, { score_ratio: number; feedback: string }>(
-              (grades ?? []).map((g: any) => [g.id, g]),
-            );
-            for (const b of shortBatch) {
-              const g = gradeMap.get(b.questionId);
-              const ratio = g ? Math.max(0, Math.min(1, g.score_ratio)) : 0;
-              const awarded = b.points * ratio;
-              totalScore += awarded;
-              if (b.answerId) {
-                updates.push({
-                  id: b.answerId,
-                  is_correct: ratio >= 1,
-                  awarded_points: awarded,
-                  ai_feedback: g?.feedback ?? null,
-                });
-              }
-            }
-          } catch (e) {
-            console.error("grade parse error", e);
-            await logAiOperation(adminClient, {
-              userId: userData.user.id, actorEmail: userData.user.email, operation: "ai_quiz_grade",
-              entityType: "quiz_attempts", entityId: attempt_id, model: gradeModel,
-              status: "failed", errorMsg: "parse_error", durationMs: Date.now() - t0,
-            });
-            // fail-safe: 0 points
-            for (const b of shortBatch) {
-              if (b.answerId) {
-                updates.push({ id: b.answerId, is_correct: false, awarded_points: 0, ai_feedback: "Auto-grade failed" });
-              }
-            }
+      if (!grades && GEMINI_API_KEY && !(await isProviderDisabled(adminClient, "gemini"))) {
+        gradeModel = await getConfiguredModel(adminClient, "gemini", "gemini-3.7-flash");
+        grades = await gradeWithGeminiDirect(GEMINI_API_KEY, gradeModel, items);
+        if (grades) usedModel = `gemini/${gradeModel}`;
+        else console.warn("Gemini grade failed, trying GROQ");
+      }
+
+      if (!grades && GROQ_API_KEY && !(await isProviderDisabled(adminClient, "groq"))) {
+        gradeModel = await getConfiguredModel(adminClient, "groq", "openai/gpt-oss-120b");
+        grades = await gradeWithGroqDirect(GROQ_API_KEY, gradeModel, items);
+        if (grades) usedModel = `groq/${gradeModel}`;
+      }
+
+      if (grades) {
+        const gradeMap = new Map<string, ShortAnswerGrade>(grades.map((g) => [g.id, g]));
+        for (const b of shortBatch) {
+          const g = gradeMap.get(b.questionId);
+          const ratio = g ? Math.max(0, Math.min(1, g.score_ratio)) : 0;
+          const awarded = b.points * ratio;
+          totalScore += awarded;
+          if (b.answerId) {
+            updates.push({ id: b.answerId, is_correct: ratio >= 1, awarded_points: awarded, ai_feedback: g?.feedback ?? null });
           }
         }
+        await logAiOperation(adminClient, {
+          userId: userData.user.id, actorEmail: userData.user.email, operation: "ai_quiz_grade",
+          entityType: "quiz_attempts", entityId: attempt_id, model: usedModel,
+          status: "success", durationMs: Date.now() - t0,
+        });
       } else {
-        console.error("AI grade failed", aiResp.status);
+        console.error("All AI providers failed for quiz grading");
         await logAiOperation(adminClient, {
           userId: userData.user.id, actorEmail: userData.user.email, operation: "ai_quiz_grade",
           entityType: "quiz_attempts", entityId: attempt_id, model: gradeModel,
-          status: "failed", errorMsg: `provider_${aiResp.status}`, durationMs: Date.now() - t0,
+          status: "failed", errorMsg: "all_providers_failed", durationMs: Date.now() - t0,
         });
         for (const b of shortBatch) {
           if (b.answerId) {

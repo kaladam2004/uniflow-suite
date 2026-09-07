@@ -12,8 +12,7 @@
 //   ai_advice?: string   -- optional, LLM-generated, only when conflicts exist
 // }
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
-import { logAiOperation } from "../_shared/aiLog.ts";
-import { getConfiguredModel } from "../_shared/aiConfig.ts";
+import { getShortAiAdvice } from "../_shared/aiAdvice.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -124,49 +123,18 @@ Deno.serve(async (req) => {
     if (!subj) warnings.push("Фан ёфт нашуд");
     if (!teacherProfile) warnings.push("Омӯзгор ёфт нашуд");
 
-    // Optional AI advice (fail-silent, only when there's a real conflict to explain) —
-    // same pattern already used and audited in ai-schedule-generate's ai_summary.
+    // Optional AI advice (fail-silent, only when there's a real conflict to
+    // explain) — chain: Lovable → Gemini direct → GROQ direct.
     let ai_advice: string | undefined;
-    const apiKey = Deno.env.get("LOVABLE_API_KEY");
-    if (apiKey && conflicts.length > 0) {
-      const t0 = Date.now();
+    if (conflicts.length > 0) {
       const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-      const model = await getConfiguredModel(admin, "lovable", "google/gemini-3.7-flash-lite");
-      try {
-        const aiResp = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-          method: "POST",
-          headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-          body: JSON.stringify({
-            model,
-            messages: [
-              {
-                role: "system",
-                content:
-                  "Ту ёрдамчии ҷадвалбандӣ ҳастӣ. Дар 1-2 ҷумлаи кӯтоҳ бо забони тоҷикӣ роҳи ҳалли конфликтро пешниҳод кун (масалан вақт/ҳуҷра/омӯзгори дигар). Танҳо матн, без JSON.",
-              },
-              { role: "user", content: `Конфликтҳо: ${JSON.stringify(conflicts)}` },
-            ],
-          }),
-        });
-        if (aiResp.ok) {
-          const j = await aiResp.json();
-          ai_advice = j?.choices?.[0]?.message?.content?.trim() ?? undefined;
-          await logAiOperation(admin, {
-            userId: user.id, actorEmail: user.email, operation: "ai_schedule_cell_advice",
-            model, tokensUsed: j.usage?.total_tokens, status: "success", durationMs: Date.now() - t0,
-          });
-        } else {
-          await logAiOperation(admin, {
-            userId: user.id, actorEmail: user.email, operation: "ai_schedule_cell_advice",
-            model, status: "failed", errorMsg: `provider_${aiResp.status}`, durationMs: Date.now() - t0,
-          });
-        }
-      } catch (aiErr) {
-        await logAiOperation(admin, {
-          userId: user.id, actorEmail: user.email, operation: "ai_schedule_cell_advice",
-          model, status: "failed", errorMsg: aiErr instanceof Error ? aiErr.message : "unknown", durationMs: Date.now() - t0,
-        });
-      }
+      ai_advice = await getShortAiAdvice({
+        admin, userId: user.id, userEmail: user.email, operation: "ai_schedule_cell_advice",
+        systemPrompt:
+          "Ту ёрдамчии ҷадвалбандӣ ҳастӣ. Дар 1-2 ҷумлаи кӯтоҳ бо забони тоҷикӣ роҳи ҳалли конфликтро пешниҳод кун (масалан вақт/ҳуҷра/омӯзгори дигар). Танҳо матн, без JSON.",
+        userContent: `Конфликтҳо: ${JSON.stringify(conflicts)}`,
+        maxOutputTokens: 200,
+      });
     }
 
     return json({

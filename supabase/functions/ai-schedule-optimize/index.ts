@@ -19,8 +19,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import type { OptimizableLesson } from "../_shared/scheduler/_optimizer.ts";
 import { resolveOptimizerAdapter, type OptimizerEngine } from "../_shared/scheduler/_optimizerAdapter.ts";
 import type { Classroom, Slot, SchedulingRules, OptimizerHyperparams, Weekday } from "../_shared/scheduler/_types.ts";
-import { logAiOperation } from "../_shared/aiLog.ts";
-import { getConfiguredModel } from "../_shared/aiConfig.ts";
+import { getShortAiAdvice } from "../_shared/aiAdvice.ts";
 
 const CORS = {
   "Access-Control-Allow-Origin":  "*",
@@ -150,33 +149,17 @@ Deno.serve(async (req) => {
     });
     if (insertErr) console.error("Failed to record optimizer run:", insertErr.message);
 
-    // ── Optional AI narrative of the move log — never chooses placements ──
+    // ── Optional AI narrative of the move log — never chooses placements.
+    //    Chain: Lovable → Gemini direct → GROQ direct. ──
     let ai_summary: string | undefined;
-    const apiKey = Deno.env.get("LOVABLE_API_KEY");
-    if (apiKey && result.move_log.length > 0) {
-      const t0 = Date.now();
+    if (result.move_log.length > 0) {
       const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-      const model = await getConfiguredModel(admin, "lovable", "google/gemini-3.7-flash-lite");
-      try {
-        const aiResp = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-          method: "POST",
-          headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-          body: JSON.stringify({
-            model,
-            messages: [
-              { role: "system", content: "Ту ёрдамчии ҷадвалбандӣ ҳастӣ. Рӯи натиҷаи optimizer (на худат ҳал накун) дар 2-3 ҷумлаи кӯтоҳи тоҷикӣ шарҳ деҳ, ки чӣ беҳтар шуд. Танҳо матн." },
-              { role: "user", content: `Арзиши ибтидоӣ: ${result.initial_cost}, арзиши ниҳоӣ: ${result.final_cost}, такрор: ${result.iterations_run}, ихтилофи ҷиддӣ дар охир: ${result.hard_violations_at_finish}` },
-            ],
-          }),
-        });
-        if (aiResp.ok) {
-          const j = await aiResp.json();
-          ai_summary = j?.choices?.[0]?.message?.content?.trim() ?? undefined;
-          await logAiOperation(admin, { userId: user.id, actorEmail: user.email, operation: "ai_schedule_optimizer_summary", model, tokensUsed: j.usage?.total_tokens, status: "success", durationMs: Date.now() - t0 });
-        }
-      } catch (aiErr) {
-        await logAiOperation(admin, { userId: user.id, actorEmail: user.email, operation: "ai_schedule_optimizer_summary", model, status: "failed", errorMsg: aiErr instanceof Error ? aiErr.message : "unknown", durationMs: Date.now() - t0 });
-      }
+      ai_summary = await getShortAiAdvice({
+        admin, userId: user.id, userEmail: user.email, operation: "ai_schedule_optimizer_summary",
+        systemPrompt: "Ту ёрдамчии ҷадвалбандӣ ҳастӣ. Рӯи натиҷаи optimizer (на худат ҳал накун) дар 2-3 ҷумлаи кӯтоҳи тоҷикӣ шарҳ деҳ, ки чӣ беҳтар шуд. Танҳо матн.",
+        userContent: `Арзиши ибтидоӣ: ${result.initial_cost}, арзиши ниҳоӣ: ${result.final_cost}, такрор: ${result.iterations_run}, ихтилофи ҷиддӣ дар охир: ${result.hard_violations_at_finish}`,
+        maxOutputTokens: 300,
+      });
     }
 
     return json({ ...result, ai_summary, warnings });
