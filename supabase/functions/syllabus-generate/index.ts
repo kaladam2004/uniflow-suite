@@ -24,7 +24,7 @@ const GEMINI_API_KEY = getGeminiApiKey() ?? "";
 // service-role client just like every other AI function in this codebase.
 const admin = createClient(SUPABASE_URL, SERVICE_KEY);
 
-const PRIMARY_MODEL = "gemini-2.5-pro";
+const PRIMARY_MODEL = "gemini-3.1-pro-preview";
 const FALLBACK_MODEL = "gemini-3.7-flash";
 
 function detectLanguage(text: string): "tg" | "ru" | "en" {
