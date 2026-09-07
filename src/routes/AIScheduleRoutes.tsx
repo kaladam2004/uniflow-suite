@@ -1,4 +1,4 @@
-import { lazy } from "react";
+import { lazyRetry as lazy } from "@/lib/lazyRetry";
 import { Route } from "react-router-dom";
 
 const AIScheduleOverviewPage = lazy(() => import("../pages/vice-dean/ai-schedule/AIScheduleOverviewPage"));
