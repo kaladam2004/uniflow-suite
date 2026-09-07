@@ -1,4 +1,4 @@
-import { lazy } from "react";
+import { lazyRetry as lazy } from "@/lib/lazyRetry";
 import { Route, Navigate } from "react-router-dom";
 
 // Parent
