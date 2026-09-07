@@ -156,7 +156,7 @@ Deno.serve(async (req) => {
     if (apiKey && result.move_log.length > 0) {
       const t0 = Date.now();
       const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-      const model = await getConfiguredModel(admin, "lovable", "google/gemini-2.5-flash-lite");
+      const model = await getConfiguredModel(admin, "lovable", "google/gemini-3.7-flash-lite");
       try {
         const aiResp = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
           method: "POST",

@@ -31,7 +31,7 @@ async function testProvider(providerKey: string): Promise<{ ok: boolean; latency
       const r = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
         method: "POST",
         headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ model: "google/gemini-2.5-flash", messages: [{ role: "user", content: "ping" }], max_tokens: 4 }),
+        body: JSON.stringify({ model: "google/gemini-3.7-flash", messages: [{ role: "user", content: "ping" }], max_tokens: 4 }),
       });
       return { ok: r.ok, latencyMs: Date.now() - t0, message: r.ok ? "OK" : `HTTP ${r.status}` };
     }
