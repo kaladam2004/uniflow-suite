@@ -775,7 +775,7 @@ serve(async (req) => {
     //    path — the gateway's own credit balance is a separate, shared
     //    resource this function no longer depends on).
     if (GEMINI_API_KEY && !reply && !(await isProviderDisabled(adminSb, "gemini"))) {
-      const geminiModel = await getConfiguredModel(adminSb, "gemini", "gemini-2.5-flash");
+      const geminiModel = await getConfiguredModel(adminSb, "gemini", "gemini-3.7-flash");
       const result = await callGeminiChat(GEMINI_API_KEY, geminiModel, aiMessages, { temperature: 0.3, maxOutputTokens: 2048 });
       if (result.ok) {
         reply = result.text;

@@ -25,7 +25,7 @@ const GEMINI_API_KEY = getGeminiApiKey() ?? "";
 const admin = createClient(SUPABASE_URL, SERVICE_KEY);
 
 const PRIMARY_MODEL = "gemini-2.5-pro";
-const FALLBACK_MODEL = "gemini-2.5-flash";
+const FALLBACK_MODEL = "gemini-3.7-flash";
 
 function detectLanguage(text: string): "tg" | "ru" | "en" {
   const t = text.toLowerCase();

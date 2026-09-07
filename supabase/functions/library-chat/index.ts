@@ -173,7 +173,7 @@ ${context}`;
     let usedModel = "";
     let tokensUsed: number | undefined;
     if (GEMINI_API_KEY && !(await isProviderDisabled(admin, "gemini"))) {
-      const geminiModel = await getConfiguredModel(admin, "gemini", "gemini-2.5-flash");
+      const geminiModel = await getConfiguredModel(admin, "gemini", "gemini-3.7-flash");
       const result = await callGeminiChat(GEMINI_API_KEY, geminiModel, messages, { temperature: 0.2, maxOutputTokens: 1024 });
       if (result.ok) {
         answer = result.text;
