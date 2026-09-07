@@ -686,8 +686,8 @@ async function chatWithLLM(messages: any[], tools: any[], model: string) {
       temperature: 0.15,
     }),
   });
-  if (r.status === 429) throw new Error("AI rate limit. Лутфан баъдтар кӯшиш кунед.");
-  if (r.status === 402) throw new Error("AI кредит тамом шуд. Маъмурро огоҳ кунед.");
+  if (r.status === 429) throw Object.assign(new Error("Дархостҳо аз ҳад зиёданд. Лутфан пас аз чанд дақиқа кӯшиш кунед."), { httpStatus: 429 });
+  if (r.status === 402) throw Object.assign(new Error("Лимити рӯзонаи AI-и Smart UMS тамом шуд. Он фардо нав мешавад — ё маъмури система лимитро зиёд кунад."), { httpStatus: 402 });
   if (!r.ok) throw new Error(`AI gateway error: ${r.status} ${await r.text()}`);
   return await r.json();
 }
@@ -810,6 +810,6 @@ Deno.serve(async (req) => {
         status: "failed", errorMsg: e?.message ?? "Server error",
       });
     }
-    return json({ error: e?.message ?? "Server error" }, 500);
+    return json({ error: e?.message ?? "Server error" }, typeof e?.httpStatus === "number" ? e.httpStatus : 500);
   }
 });
