@@ -5,7 +5,6 @@ import {
   Sparkles, SlidersHorizontal, FlaskConical, MoreHorizontal,
   CalendarIcon, Printer, Download, Settings as SettingsIcon,
   CalendarDays, Users2, GraduationCap, Presentation, Loader2,
-  Clock, UserCheck, MapPin,
 } from "lucide-react";
 import i18n from "@/i18n";
 import { supabase } from "@/integrations/supabase/client";
@@ -18,7 +17,8 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useOwnFacultyId } from "./useScheduleVersions";
-import { WEEKDAYS, todayWeekdayKey, KIND_STYLE, KIND_LABEL, MAX_CARDS_PER_CELL } from "./useAIScheduleData";
+import { WEEKDAYS, relevantSlots } from "./useAIScheduleData";
+import { AIScheduleMiniGrid } from "./AIScheduleMiniGrid";
 
 // Real recurring-template model: schedule_lessons has no calendar date, only a
 // weekday + week_type (weekly/odd/even) — there is no "next week's data" to
@@ -45,7 +45,6 @@ export default function AIScheduleOverviewPage() {
   const isRu = i18n.language === "ru";
   const facultyId = useOwnFacultyId();
   const dateLabels = useMemo(() => currentWeekDates(), []);
-  const todayKey = useMemo(() => todayWeekdayKey(), []);
 
   const [groupFilter, setGroupFilter] = useState(ALL);
   const [teacherFilter, setTeacherFilter] = useState(ALL);
@@ -123,14 +122,18 @@ export default function AIScheduleOverviewPage() {
     (weekTypeFilter === ALL || l.week_type === weekTypeFilter)
   ), [allLessons, groupFilter, teacherFilter, subjectFilter, roomFilter, weekTypeFilter]);
 
-  const grid = useMemo(() => {
-    const map = new Map<string, typeof visibleLessons>();
-    for (const l of visibleLessons) {
-      const key = `${l.weekday}-${l.time_slot_id}`;
-      map.set(key, [...(map.get(key) ?? []), l]);
-    }
-    return map;
-  }, [visibleLessons]);
+  // Groups run in different shifts and never share a real timetable — a
+  // faculty-wide grid that merges them into shared cells just looks like
+  // random overlap. Instead, section the filtered lessons by group, each
+  // rendered as its own grid trimmed to that group's real class-block hours.
+  const groupSections = useMemo(() => {
+    const byGroup = new Map<string, typeof visibleLessons>();
+    for (const l of visibleLessons) byGroup.set(l.group_id, [...(byGroup.get(l.group_id) ?? []), l]);
+    return groups
+      .filter((g: any) => byGroup.has(g.id))
+      .map((g: any) => ({ group: g, lessons: byGroup.get(g.id)! }))
+      .sort((a, b) => a.group.name.localeCompare(b.group.name));
+  }, [visibleLessons, groups]);
 
   if (!facultyId) {
     return <div className="rounded-2xl p-8 text-center" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}><p className="text-[13px]" style={{ color: "hsl(var(--muted-foreground))" }}>Факултет муайян нашудааст</p></div>;
@@ -262,109 +265,38 @@ export default function AIScheduleOverviewPage() {
             </div>
           </div>
 
-          {/* ── Timetable grid — real schedule_lessons for the current semester ── */}
-          <div className="overflow-x-auto rounded-2xl" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
-            <table className="w-full min-w-[980px] border-collapse text-left">
-              <thead>
-                <tr>
-                  <th className="sticky left-0 z-10 w-[104px] px-3 py-3" style={{ background: "hsl(var(--card))", borderBottom: "1px solid hsl(var(--border))" }}>
-                    <span className="text-[10px] font-black uppercase tracking-wider" style={{ color: "hsl(var(--muted-foreground))" }}>
-                      {isRu ? "Время" : "Вақт"}
+          {/* ── One grid per group — real schedule_lessons for the current semester,
+                 never merged across groups, each trimmed to that group's own
+                 shift hours instead of a blanket university-wide time range. ── */}
+          {groupSections.length === 0 ? (
+            <div className="rounded-2xl p-10 text-center" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+              <p className="text-[12.5px]" style={{ color: "hsl(var(--muted-foreground))" }}>
+                {isRu ? "По текущим фильтрам занятий не найдено" : "Аз рӯи филтрҳои ҷорӣ дарсе ёфт нашуд"}
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {groupSections.map(({ group, lessons }) => (
+                <div key={group.id} className="space-y-2">
+                  <div className="flex items-center gap-2 px-1">
+                    <h2 className="text-[14px] font-bold" style={{ color: "hsl(var(--foreground))" }}>{group.name}</h2>
+                    <span className="text-[11.5px]" style={{ color: "hsl(var(--muted-foreground))" }}>
+                      {lessons.length} {isRu ? "занятий/нед" : "дарс/ҳафта"}
                     </span>
-                  </th>
-                  {WEEKDAYS.map((d, i) => {
-                    const isToday = d.key === todayKey;
-                    return (
-                      <th
-                        key={d.key}
-                        className="px-3 py-2.5 align-top"
-                        style={{
-                          borderBottom: "1px solid hsl(var(--border))",
-                          borderLeft: "1px solid hsl(var(--border))",
-                          background: isToday ? "hsl(217 91% 60% / 0.07)" : undefined,
-                        }}
-                      >
-                        <p className="flex items-center gap-1.5 text-[12px] font-bold" style={{ color: isToday ? "hsl(217 80% 42%)" : "hsl(var(--foreground))" }}>
-                          {isRu ? d.ru : d.tg}
-                          {isToday && <span className="h-1.5 w-1.5 rounded-full" style={{ background: "hsl(217 91% 60%)" }} />}
-                        </p>
-                        <p className="text-[10.5px] font-medium tabular-nums" style={{ color: isToday ? "hsl(217 80% 48% / 0.8)" : "hsl(var(--muted-foreground))" }}>{dateLabels[i]}</p>
-                      </th>
-                    );
-                  })}
-                </tr>
-              </thead>
-              <tbody>
-                {slots.length === 0 ? (
-                  <tr><td colSpan={7} className="px-4 py-10 text-center text-[12.5px]" style={{ color: "hsl(var(--muted-foreground))" }}>{isRu ? "Слоты времени не настроены" : "Слот-ҳои вақт танзим нашудаанд"}</td></tr>
-                ) : slots.map((slot: any) => (
-                  <tr key={slot.id}>
-                    <td className="sticky left-0 z-10 px-3 py-2.5 align-top" style={{ background: "hsl(var(--card))", borderBottom: "1px solid hsl(var(--border))", borderRight: "1px solid hsl(var(--border))" }}>
-                      <div className="flex items-center gap-1.5">
-                        <Clock className="h-3 w-3 flex-shrink-0" style={{ color: "hsl(217 80% 48%)" }} />
-                        <span className="text-[12px] font-bold tabular-nums" style={{ color: "hsl(var(--foreground))" }}>{slot.start_time.slice(0, 5)}</span>
-                      </div>
-                      <span className="text-[10px] tabular-nums ml-[18px]" style={{ color: "hsl(var(--muted-foreground))" }}>{slot.end_time.slice(0, 5)}</span>
-                    </td>
-                    {WEEKDAYS.map((d) => {
-                      const cell = grid.get(`${d.key}-${slot.id}`) ?? [];
-                      const isToday = d.key === todayKey;
-                      const visible = cell.slice(0, MAX_CARDS_PER_CELL);
-                      const overflow = cell.length - visible.length;
-                      return (
-                        <td
-                          key={d.key}
-                          className="min-h-[76px] p-1.5 align-top"
-                          style={{
-                            borderBottom: "1px solid hsl(var(--border))",
-                            borderLeft: "1px solid hsl(var(--border))",
-                            minWidth: 158,
-                            background: isToday ? "hsl(217 91% 60% / 0.025)" : undefined,
-                          }}
-                        >
-                          {cell.length === 0 ? (
-                            <div className="h-full min-h-[68px] rounded-xl" style={{ border: "1.5px dashed hsl(var(--border))" }} />
-                          ) : (
-                            <div className="space-y-1">
-                              {visible.map((l: any) => {
-                                const ks = KIND_STYLE[l.lesson_kind] ?? KIND_STYLE.lecture;
-                                const kindLabel = KIND_LABEL[l.lesson_kind] ?? KIND_LABEL.lecture;
-                                return (
-                                  <div key={l.id} className="rounded-xl p-2" style={{ background: ks.bg, border: `1px solid ${ks.border}` }}>
-                                    <span className="text-[8.5px] font-bold uppercase tracking-widest" style={{ color: ks.color }}>{isRu ? kindLabel.ru : kindLabel.tg}</span>
-                                    <p className="mt-0.5 truncate text-[11px] font-bold leading-tight" style={{ color: "hsl(var(--foreground))" }}>
-                                      {data?.subjectById.get(l.subject_id) ?? l.subject_id}
-                                    </p>
-                                    <div className="mt-1 flex items-center gap-1" style={{ color: "hsl(var(--muted-foreground))" }}>
-                                      <Users2 className="h-2.5 w-2.5 flex-shrink-0" />
-                                      <span className="truncate text-[9.5px] font-medium">{groupNameById.get(l.group_id) ?? l.group_id}</span>
-                                    </div>
-                                    <div className="mt-0.5 flex items-center gap-1" style={{ color: "hsl(var(--muted-foreground))" }}>
-                                      <UserCheck className="h-2.5 w-2.5 flex-shrink-0" />
-                                      <span className="truncate text-[9.5px] font-medium">{data?.teacherById.get(l.teacher_id) ?? l.teacher_id}</span>
-                                    </div>
-                                    <div className="mt-0.5 flex items-center gap-1" style={{ color: "hsl(var(--muted-foreground))" }}>
-                                      <MapPin className="h-2.5 w-2.5 flex-shrink-0" />
-                                      <span className="truncate text-[9.5px] font-medium">{l.classroom_id ? (data?.roomById.get(l.classroom_id) ?? l.classroom_id) : "—"}</span>
-                                    </div>
-                                  </div>
-                                );
-                              })}
-                              {overflow > 0 && (
-                                <p className="px-1 text-[10px] font-bold" style={{ color: "hsl(217 80% 48%)" }}>
-                                  +{overflow} {isRu ? "ещё" : "боз"}
-                                </p>
-                              )}
-                            </div>
-                          )}
-                        </td>
-                      );
-                    })}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                  </div>
+                  <AIScheduleMiniGrid
+                    lessons={lessons}
+                    slots={relevantSlots(lessons, slots)}
+                    subjectById={data?.subjectById ?? new Map()}
+                    teacherById={data?.teacherById ?? new Map()}
+                    roomById={data?.roomById ?? new Map()}
+                    groupNameById={groupNameById}
+                    axis="group"
+                  />
+                </div>
+              ))}
+            </div>
+          )}
         </>
       )}
 

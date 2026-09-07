@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Loader2, ChevronDown, ChevronRight } from "lucide-react";
 import i18n from "@/i18n";
-import { useAIScheduleData } from "./useAIScheduleData";
+import { useAIScheduleData, relevantSlots } from "./useAIScheduleData";
 import { AIScheduleMiniGrid } from "./AIScheduleMiniGrid";
 
 export default function AIScheduleByGroupPage() {
@@ -73,7 +73,7 @@ export default function AIScheduleByGroupPage() {
                 <div className="px-4 pb-4">
                   <AIScheduleMiniGrid
                     lessons={lessons}
-                    slots={data?.slots ?? []}
+                    slots={relevantSlots(lessons, data?.slots ?? [])}
                     subjectById={data?.subjectById ?? new Map()}
                     teacherById={data?.teacherById ?? new Map()}
                     roomById={data?.roomById ?? new Map()}

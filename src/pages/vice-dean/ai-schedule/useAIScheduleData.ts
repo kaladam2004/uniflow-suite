@@ -59,6 +59,17 @@ export interface TimeSlot { id: string; slot_number: number; start_time: string;
 export interface GroupRow { id: string; name: string; code: string; course: number }
 export interface RoomRow { id: string; building: string; number: string; type: string; capacity: number }
 
+/** Groups run in different shifts (morning/afternoon), each with its own
+ *  time_slots rows — a group's real schedule never spans the university's
+ *  full slot list. Trims the universal slot list down to just the slots a
+ *  given set of lessons actually uses, so a single-group/single-shift grid
+ *  shows that group's real class-block hours instead of a blanket 8:00–17:50
+ *  padded with rows that group never meets in. */
+export function relevantSlots(lessons: AIScheduleLesson[], slots: TimeSlot[]): TimeSlot[] {
+  const usedIds = new Set(lessons.map((l) => l.time_slot_id));
+  return slots.filter((s) => usedIds.has(s.id));
+}
+
 /**
  * Shared data fetch for the AI Schedule Center's "views" (Overview, Week,
  * Day, By-Group/Teacher/Room): one faculty's current-semester schedule_lessons
