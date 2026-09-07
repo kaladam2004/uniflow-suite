@@ -32,7 +32,14 @@ export async function sendAIMessage(
   const { data, error } = await supabase.functions.invoke(functionName, { body });
 
   if (error) {
-    console.error(`${functionName} error:`, error);
+    const status = (error as { context?: Response })?.context?.status;
+    // 402 (credits exhausted) and 429 (rate limit) are expected, non-bug
+    // conditions — surface them to the user but don't report as runtime errors.
+    if (status === 402 || status === 429) {
+      console.warn(`${functionName}: AI budget/rate limit (${status})`);
+    } else {
+      console.error(`${functionName} error:`, error);
+    }
     throw new Error(await readFunctionError(error));
   }
 
