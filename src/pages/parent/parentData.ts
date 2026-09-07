@@ -15,6 +15,13 @@ export type ParentChild = {
   faculty?: { name_tg: string } | null;
 };
 
+// Stable reference so `children` doesn't become a new [] on every render while
+// childrenQuery.data is still undefined — pages that depend on `children`
+// inside a useEffect (e.g. ParentSchedulePage) would otherwise re-fire that
+// effect every render, which loops forever for any parent with zero linked
+// children (childrenQuery never gets enabled, so .data never resolves).
+const EMPTY_CHILDREN: ParentChild[] = [];
+
 /**
  * parent_students.parent_id references parent_profiles.id — NOT
  * auth.users.id and NOT profiles.id. Every parent page must resolve this
@@ -69,7 +76,7 @@ export function useParentChildren() {
   return {
     parentProfileId,
     studentIds,
-    children: childrenQuery.data ?? [],
+    children: childrenQuery.data ?? EMPTY_CHILDREN,
     loading: ppLoading || linksQuery.isLoading || (studentIds.length > 0 && childrenQuery.isLoading),
   };
 }

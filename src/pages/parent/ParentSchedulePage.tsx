@@ -15,10 +15,10 @@ interface LessonRow {
   lesson_kind: string;
 }
 
-const WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+const WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat"];
 const WEEKDAY_LABELS: Record<string, string> = {
-  monday: "Душанбе", tuesday: "Сешанбе", wednesday: "Чоршанбе",
-  thursday: "Панҷшанбе", friday: "Ҷумъа", saturday: "Шанбе",
+  mon: "Душанбе", tue: "Сешанбе", wed: "Чоршанбе",
+  thu: "Панҷшанбе", fri: "Ҷумъа", sat: "Шанбе",
 };
 
 export default function ParentSchedulePage() {
@@ -39,8 +39,7 @@ export default function ParentSchedulePage() {
       const { data } = await supabase
         .from("schedule_lessons")
         .select(`id, weekday, lesson_kind, teacher_id, subjects(name_tg), time_slots(slot_number, start_time, end_time), classrooms(building, number)`)
-        .eq("group_id", child.group_id!)
-        .is("deleted_at", null);
+        .eq("group_id", child.group_id!);
 
       const teacherIds = Array.from(new Set(((data ?? []) as any[]).map((d) => d.teacher_id).filter(Boolean)));
       const { data: profs } = teacherIds.length
