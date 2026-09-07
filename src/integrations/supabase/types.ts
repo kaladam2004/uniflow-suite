@@ -6596,6 +6596,7 @@ export type Database = {
         Args: { p_semester_id: string; p_student_id: string }
         Returns: Database["public"]["Enums"]["risk_level"]
       }
+      can_view_profile_fast: { Args: never; Returns: boolean }
       compute_letter_grade: { Args: { _score: number }; Returns: string }
       compute_numeric_grade: { Args: { _score: number }; Returns: number }
       compute_verbal_label: { Args: { _score: number }; Returns: string }
@@ -6932,6 +6933,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_dorm_staff: { Args: { _user_id: string }; Returns: boolean }
       log_chat_message: {
         Args: {
           p_language?: Database["public"]["Enums"]["chat_language"]
