@@ -479,7 +479,11 @@ export default function DormitoryPage() {
           <p className="text-[12.5px] max-w-xs" style={{ color: "hsl(var(--nx-t3))" }}>
             {t('dormitoryPage.noAppDesc')}
           </p>
-          <Button onClick={openForm} className="mt-2 px-8">
+          <Button
+            onClick={openForm}
+            className="mt-2 px-8 text-white border-0 transition-transform hover:scale-[1.02] hover:text-white"
+            style={{ background: "var(--gradient-primary)" }}
+          >
             {t('dormitoryPage.applyBtn')}
           </Button>
         </div>
@@ -558,7 +562,10 @@ export default function DormitoryPage() {
                 </Label>
                 <Input
                   id="phone"
-                  className={cn("mt-1", errors.phone && "border-destructive focus-visible:ring-destructive")}
+                  className={cn(
+                    "mt-1 bg-[hsl(var(--nx-overlay)/0.6)] border-[hsl(var(--nx-line))] text-[hsl(var(--nx-t1))]",
+                    errors.phone && "border-destructive focus-visible:ring-destructive",
+                  )}
                   value={phone}
                   onChange={(e) => { setPhone(e.target.value); setErrors((p) => ({ ...p, phone: "" })); }}
                   placeholder="+992 XX XXX XXXX"
@@ -579,7 +586,7 @@ export default function DormitoryPage() {
                     {t('dormitoryPage.labelPreferredRoom')} <span style={{ color: "hsl(var(--nx-rose))" }}>*</span>
                   </Label>
                   <Select value={preferredRoomType} onValueChange={(v) => setPreferredRoomType(v as "2" | "4")}>
-                    <SelectTrigger className="mt-1">
+                    <SelectTrigger className="mt-1 bg-[hsl(var(--nx-overlay)/0.6)] border-[hsl(var(--nx-line))] text-[hsl(var(--nx-t1))]">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -595,7 +602,10 @@ export default function DormitoryPage() {
                   <Input
                     id="startDate"
                     type="date"
-                    className={cn("mt-1", errors.desiredStartDate && "border-destructive")}
+                    className={cn(
+                      "mt-1 bg-[hsl(var(--nx-overlay)/0.6)] border-[hsl(var(--nx-line))] text-[hsl(var(--nx-t1))]",
+                      errors.desiredStartDate && "border-destructive",
+                    )}
                     value={desiredStartDate}
                     min={format(new Date(), "yyyy-MM-dd")}
                     onChange={(e) => { setDesiredStartDate(e.target.value); setErrors((p) => ({ ...p, desiredStartDate: "" })); }}
@@ -611,7 +621,10 @@ export default function DormitoryPage() {
                 </Label>
                 <Textarea
                   id="reason"
-                  className={cn("mt-1 resize-none", errors.reason && "border-destructive focus-visible:ring-destructive")}
+                  className={cn(
+                    "mt-1 resize-none bg-[hsl(var(--nx-overlay)/0.6)] border-[hsl(var(--nx-line))] text-[hsl(var(--nx-t1))]",
+                    errors.reason && "border-destructive focus-visible:ring-destructive",
+                  )}
                   rows={4}
                   value={reason}
                   onChange={(e) => { setReason(e.target.value); setErrors((p) => ({ ...p, reason: "" })); }}
@@ -631,7 +644,7 @@ export default function DormitoryPage() {
                 <span className="normal-case font-normal" style={{ color: "hsl(var(--nx-t4))" }}>{t('dormitoryPage.optionalLabel')}</span>
               </div>
               <Textarea
-                className="resize-none"
+                className="resize-none bg-[hsl(var(--nx-overlay)/0.6)] border-[hsl(var(--nx-line))] text-[hsl(var(--nx-t1))]"
                 rows={2}
                 value={extraNotes}
                 onChange={(e) => setExtraNotes(e.target.value)}
@@ -657,7 +670,8 @@ export default function DormitoryPage() {
                 </Button>
               )}
               <Button
-                className="min-w-[140px]"
+                className="min-w-[140px] text-white border-0 transition-transform hover:scale-[1.02] hover:text-white disabled:opacity-50"
+                style={{ background: "var(--gradient-primary)" }}
                 onClick={() => submitApp.mutate()}
                 disabled={submitApp.isPending}
               >

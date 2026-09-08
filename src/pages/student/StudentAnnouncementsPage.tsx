@@ -109,7 +109,7 @@ export default function StudentAnnouncementsPage() {
           {filteredRows.map((r, i) => (
             <div
               key={r.id}
-              className="nx-card p-4 flex items-start gap-3.5 cursor-pointer nx-fade-up"
+              className="nx-card nx-card-lift p-4 flex items-start gap-3.5 cursor-pointer nx-fade-up"
               style={{ animationDelay: `${i * 50}ms` }}
               onClick={() => setSelected(r)}
             >

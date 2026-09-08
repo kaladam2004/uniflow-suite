@@ -26,18 +26,33 @@ export default function StudentExamsPage() {
     enabled: !!user,
   });
 
+  // exams.semester_id is a real, non-nullable column — without this filter,
+  // exam rows from every past semester the group ever had would leak into
+  // "current" exams alongside this term's rows.
+  const { data: semester } = useQuery({
+    queryKey: ["student-exams-semester"],
+    queryFn: async () =>
+      (await supabase
+        .from("semesters")
+        .select("id, type, academic_year:academic_years(name)")
+        .eq("is_current", true)
+        .maybeSingle()).data,
+  });
+  const semesterId = semester?.id;
+
   const { data: exams = [], isLoading } = useQuery({
-    queryKey: ["student-exams-list", student?.group_id, student?.id],
+    queryKey: ["student-exams-list", student?.group_id, student?.id, semesterId],
     queryFn: async () => {
-      if (!student?.group_id) return [];
+      if (!student?.group_id || !semesterId) return [];
       const { data: rows } = await supabase
         .from("exams")
         .select(`
           id, exam_date, duration_minutes, session, is_published, status, examiner_id,
-          subject:subjects(id, name_tg, code, credits),
+          subject:subjects(id, name_tg, code),
           classroom:classrooms(building, number)
         `)
         .eq("group_id", student.group_id)
+        .eq("semester_id", semesterId)
         .eq("is_published", true)
         .order("exam_date");
 
@@ -62,8 +77,12 @@ export default function StudentExamsPage() {
         result: (results ?? []).find((r: any) => r.exam_id === e.id),
       }));
     },
-    enabled: !!student?.group_id,
+    enabled: !!student?.group_id && !!semesterId,
   });
+
+  const semesterLabel = semester
+    ? `${semester.type === "autumn" ? "Тирамоҳи" : semester.type === "spring" ? "Баҳори" : "Тобистони"} ${semester.academic_year?.name ?? ""}`.trim()
+    : null;
 
   const now = new Date();
   const upcoming = exams.filter((e: any) => new Date(e.exam_date) >= now && !e.result);
@@ -82,7 +101,7 @@ export default function StudentExamsPage() {
             {t('studentExams.title')}
           </p>
           <p className="text-[12px]" style={{ color: "hsl(var(--muted-foreground))" }}>
-            {t('studentExams.subtitle')}
+            {t('studentExams.subtitle')}{semesterLabel ? ` · ${semesterLabel}` : ""}
           </p>
         </div>
       </div>
@@ -132,6 +151,9 @@ export default function StudentExamsPage() {
           <p className="text-sm font-semibold" style={{ color: "hsl(var(--nx-t2))" }}>
             {tab === "upcoming" ? t('studentExams.noUpcoming') : t('studentExams.noPast')}
           </p>
+          <p className="text-xs text-center max-w-xs" style={{ color: "hsl(var(--nx-t4))" }}>
+            {tab === "upcoming" ? t('studentExams.noUpcomingDesc') : t('studentExams.noPastDesc')}
+          </p>
         </div>
       ) : tab === "upcoming" ? (
         <div className="space-y-3">
@@ -173,7 +195,7 @@ export default function StudentExamsPage() {
                       {e.subject?.name_tg}
                     </p>
                     <p className="text-[11px] mt-0.5" style={{ color: "hsl(var(--nx-t4))" }}>
-                      {e.subject?.code} · {e.subject?.credits} {t('studentExams.credits')}
+                      {e.subject?.code}
                     </p>
                     <div className="flex flex-wrap items-center gap-3 mt-2">
                       <span className="flex items-center gap-1 text-[11px]" style={{ color: "hsl(var(--nx-t3))" }}>

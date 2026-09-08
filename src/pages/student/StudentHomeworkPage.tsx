@@ -9,7 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import {
   BookOpen, Clock, CheckCircle, Send, FileUp, FileText, Youtube, Download,
-  ClipboardList, Info, Loader2,
+  ClipboardList, Info, Loader2, Target, TrendingUp, AlarmClock, Layers,
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -42,14 +42,25 @@ export default function StudentHomeworkPage() {
       (await supabase.from("students").select("id, group_id, group:groups(name)").eq("user_id", user!.id).maybeSingle()).data,
   });
 
+  // homework_assignments has no "current semester only" guarantee — old semesters'
+  // rows are never deleted, so without a semester_id filter this would merge stale
+  // past-semester homework into the "active" list.
+  const { data: currentSemester } = useQuery({
+    queryKey: ["shw-semester"],
+    queryFn: async () => (await supabase.from("semesters").select("id").eq("is_current", true).maybeSingle()).data,
+  });
+  const semesterId = currentSemester?.id;
+
   const { data: homeworks = [], isLoading } = useQuery({
-    queryKey: ["shw-homeworks", myStudent?.group_id],
-    enabled: !!myStudent?.group_id,
+    queryKey: ["shw-homeworks", myStudent?.group_id, semesterId],
+    enabled: !!myStudent?.group_id && !!semesterId,
     queryFn: async () => {
       const { data } = await supabase
         .from("homework_assignments")
         .select("*, subject:subjects(name_tg)")
         .eq("group_id", myStudent!.group_id)
+        .eq("semester_id", semesterId!)
+        .eq("status", "published")
         .order("due_date", { ascending: false });
       return data ?? [];
     },
@@ -74,6 +85,57 @@ export default function StudentHomeworkPage() {
     }),
     [homeworks, submissions],
   );
+
+  // Days-to-deadline urgency, matching the pattern used on the dashboard's homework widget.
+  const dueUrgency = (dueDate: string | null) => {
+    if (!dueDate) return { badge: "nx-badge-indigo", color: "hsl(var(--nx-indigo))", label: "Мӯҳлат нест", days: Infinity };
+    const days = Math.ceil((new Date(dueDate).getTime() - Date.now()) / 86400000);
+    if (days <= 0) return { badge: "nx-badge-rose", color: "hsl(var(--nx-rose))", label: "Гузашт", days };
+    if (days <= 2) return { badge: "nx-badge-amber", color: "hsl(var(--nx-amber))", label: days === 0 ? "Имрӯз" : `${days} рӯз монд`, days };
+    return { badge: "nx-badge-indigo", color: "hsl(var(--nx-indigo))", label: `${days} рӯз монд`, days };
+  };
+
+  const groupedActive = useMemo(() => {
+    const map = new Map<string, any[]>();
+    (activeHomeworks as any[]).forEach((hw) => {
+      const key = hw.subject?.name_tg || "Дигар фанҳо";
+      if (!map.has(key)) map.set(key, []);
+      map.get(key)!.push(hw);
+    });
+    return Array.from(map.entries())
+      .sort((a, b) => a[0].localeCompare(b[0]))
+      .map(([subject, items]) => ({
+        subject,
+        items: items.sort((a, b) => (a.due_date || "").localeCompare(b.due_date || "")),
+      }));
+  }, [activeHomeworks]);
+
+  const gradedSubmissions = useMemo(
+    () => (submissions as any[]).filter((s) => s.status === "graded" && s.score != null && s.homework_assignments?.max_score),
+    [submissions],
+  );
+  const avgScorePct = gradedSubmissions.length
+    ? Math.round(
+        gradedSubmissions.reduce((sum, s) => sum + (s.score / s.homework_assignments.max_score) * 100, 0) /
+          gradedSubmissions.length,
+      )
+    : null;
+  const dueSoonCount = (activeHomeworks as any[]).filter((hw) => hw.due_date && dueUrgency(hw.due_date).days <= 2).length;
+
+  const historyGrouped = useMemo(() => {
+    const map = new Map<string, any[]>();
+    (submissions as any[]).forEach((s) => {
+      const key = s.homework_assignments?.subject?.name_tg || "Дигар фанҳо";
+      if (!map.has(key)) map.set(key, []);
+      map.get(key)!.push(s);
+    });
+    return Array.from(map.entries())
+      .sort((a, b) => a[0].localeCompare(b[0]))
+      .map(([subject, items]) => ({
+        subject,
+        items: items.sort((a, b) => (b.submitted_at || "").localeCompare(a.submitted_at || "")),
+      }));
+  }, [submissions]);
 
   const submitHw = useMutation({
     mutationFn: async (assignmentId: string) => {
@@ -130,7 +192,7 @@ export default function StudentHomeworkPage() {
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <div className="nx-card nx-stat p-5 nx-fade-up">
           <div className="nx-stat-icon nx-accent-indigo mb-2"><ClipboardList className="h-4 w-4" /></div>
           <div className="nx-stat-value mb-1">{activeHomeworks.length}</div>
@@ -139,7 +201,17 @@ export default function StudentHomeworkPage() {
         <div className="nx-card nx-stat p-5 nx-fade-up" style={{ animationDelay: "60ms" }}>
           <div className="nx-stat-icon nx-accent-emerald mb-2"><CheckCircle className="h-4 w-4" /></div>
           <div className="nx-stat-value mb-1">{submissions.length}</div>
-          <div className="nx-stat-label">Иҷрошуда</div>
+          <div className="nx-stat-label">Ирсолшуда (умумӣ)</div>
+        </div>
+        <div className="nx-card nx-stat p-5 nx-fade-up" style={{ animationDelay: "120ms" }}>
+          <div className="nx-stat-icon nx-accent-cyan mb-2"><TrendingUp className="h-4 w-4" /></div>
+          <div className="nx-stat-value mb-1">{avgScorePct != null ? `${avgScorePct}%` : "—"}</div>
+          <div className="nx-stat-label">Натиҷаи миёна</div>
+        </div>
+        <div className="nx-card nx-stat p-5 nx-fade-up" style={{ animationDelay: "180ms" }}>
+          <div className={cn("nx-stat-icon mb-2", dueSoonCount > 0 ? "nx-accent-rose" : "nx-accent-amber")}><AlarmClock className="h-4 w-4" /></div>
+          <div className="nx-stat-value mb-1">{dueSoonCount}</div>
+          <div className="nx-stat-label">Мӯҳлаташ наздик</div>
         </div>
       </div>
 
@@ -186,96 +258,138 @@ export default function StudentHomeworkPage() {
             </p>
           </div>
         ) : (
-          <div className="grid sm:grid-cols-2 gap-4">
-            {activeHomeworks.map((hw: any, i: number) => {
-              const isExpired = hw.due_date && new Date(hw.due_date) < new Date();
-              const isYT = hw.file_url && isYoutubeUrl(hw.file_url);
-              return (
-                <div key={hw.id} className="nx-card overflow-hidden flex flex-col nx-fade-up" style={{ animationDelay: `${i * 60}ms` }}>
-                  <div className="p-5 flex-1">
-                    <div className="flex items-center justify-between gap-3 mb-3 flex-wrap">
-                      <span className="nx-badge nx-badge-indigo">{hw.subject?.name_tg}</span>
-                      {isExpired && <span className="nx-badge nx-badge-rose">Гузашт</span>}
-                    </div>
-                    <p className="text-[14px] font-bold leading-tight mb-1.5" style={{ color: "hsl(var(--nx-t1))" }}>{hw.title}</p>
-                    {hw.description && (
-                      <p className="text-[12px] leading-relaxed line-clamp-3" style={{ color: "hsl(var(--nx-t3))" }}>{hw.description}</p>
-                    )}
-                    <div className="grid grid-cols-2 gap-2 mt-4">
-                      <div className="p-2.5 rounded-xl" style={{ background: "hsl(var(--nx-overlay) / 0.5)", border: "1px solid hsl(var(--nx-line))" }}>
-                        <p className="text-[9px] font-black uppercase tracking-widest mb-1 flex items-center gap-1" style={{ color: "hsl(var(--nx-t4))" }}>
-                          <Clock className="h-3 w-3" /> Мӯҳлат
-                        </p>
-                        <p className="text-[11px] font-bold" style={{ color: "hsl(var(--nx-t1))" }}>
-                          {new Date(hw.due_date).toLocaleDateString("tg-TJ", { day: "2-digit", month: "2-digit", year: "numeric" })}
-                        </p>
-                      </div>
-                      <div className="p-2.5 rounded-xl" style={{ background: "hsl(var(--nx-indigo) / 0.08)", border: "1px solid hsl(var(--nx-indigo) / 0.15)" }}>
-                        <p className="text-[9px] font-black uppercase tracking-widest mb-1 flex items-center gap-1" style={{ color: "hsl(var(--nx-indigo))" }}>
-                          <CheckCircle className="h-3 w-3" /> Холи ниҳоӣ
-                        </p>
-                        <p className="text-[11px] font-bold" style={{ color: "hsl(var(--nx-indigo))" }}>{hw.max_score} балл</p>
-                      </div>
-                    </div>
-                  </div>
-                  <div
-                    className="px-5 py-3.5 flex items-center justify-between gap-3"
-                    style={{ borderTop: "1px solid hsl(var(--nx-line))", background: "hsl(var(--nx-overlay) / 0.3)" }}
-                  >
-                    {hw.file_url ? (
-                      <Button variant="outline" size="sm" asChild className="h-9 rounded-lg text-[12px]">
-                        <a href={hw.file_url} target="_blank" rel="noreferrer">
-                          {isYT ? <Youtube className="h-3.5 w-3.5 mr-1.5" /> : <Download className="h-3.5 w-3.5 mr-1.5" />}
-                          {isYT ? "Видео" : "Мавод"}
-                        </a>
-                      </Button>
-                    ) : <div />}
-                    <Button
-                      onClick={() => { setSubmitSheet(hw); setSubmitForm({ file_url: "", text_answer: "" }); setSubmitFile(null); }}
-                      size="sm"
-                      className="h-9 px-4 rounded-lg text-[12px] gap-1.5"
-                    >
-                      <Send className="h-3.5 w-3.5" /> Супоридан
-                    </Button>
-                  </div>
+          <div className="space-y-6">
+            {groupedActive.map((group, gi) => (
+              <div key={group.subject} className="space-y-3 nx-fade-up" style={{ animationDelay: `${gi * 60}ms` }}>
+                <div className="flex items-center gap-2 px-1">
+                  <Layers className="h-3.5 w-3.5" style={{ color: "hsl(var(--nx-t4))" }} />
+                  <p className="text-[11px] font-black uppercase tracking-widest" style={{ color: "hsl(var(--nx-t3))" }}>{group.subject}</p>
+                  <span className="nx-badge nx-badge-indigo">{group.items.length}</span>
                 </div>
-              );
-            })}
+                <div className="grid sm:grid-cols-2 gap-4">
+                  {group.items.map((hw: any, i: number) => {
+                    const urgency = dueUrgency(hw.due_date);
+                    const isYT = hw.file_url && isYoutubeUrl(hw.file_url);
+                    return (
+                      <div key={hw.id} className="nx-card overflow-hidden flex flex-col nx-fade-up" style={{ animationDelay: `${(gi * group.items.length + i) * 40}ms` }}>
+                        <div className="p-5 flex-1">
+                          <div className="flex items-center justify-between gap-3 mb-3 flex-wrap">
+                            <span className={cn("nx-badge flex items-center gap-1", urgency.badge)}>
+                              <AlarmClock className="h-2.5 w-2.5" /> {urgency.label}
+                            </span>
+                          </div>
+                          <p className="text-[14px] font-bold leading-tight mb-1.5" style={{ color: "hsl(var(--nx-t1))" }}>{hw.title}</p>
+                          {hw.description && (
+                            <p className="text-[12px] leading-relaxed line-clamp-3" style={{ color: "hsl(var(--nx-t3))" }}>{hw.description}</p>
+                          )}
+                          <div className="grid grid-cols-2 gap-2 mt-4">
+                            <div className="p-2.5 rounded-xl" style={{ background: "hsl(var(--nx-overlay) / 0.5)", border: "1px solid hsl(var(--nx-line))" }}>
+                              <p className="text-[9px] font-black uppercase tracking-widest mb-1 flex items-center gap-1" style={{ color: "hsl(var(--nx-t4))" }}>
+                                <Clock className="h-3 w-3" /> Мӯҳлат
+                              </p>
+                              <p className="text-[11px] font-bold" style={{ color: "hsl(var(--nx-t1))" }}>
+                                {new Date(hw.due_date).toLocaleDateString("tg-TJ", { day: "2-digit", month: "2-digit", year: "numeric" })}
+                              </p>
+                            </div>
+                            <div className="p-2.5 rounded-xl" style={{ background: "hsl(var(--nx-indigo) / 0.08)", border: "1px solid hsl(var(--nx-indigo) / 0.15)" }}>
+                              <p className="text-[9px] font-black uppercase tracking-widest mb-1 flex items-center gap-1" style={{ color: "hsl(var(--nx-indigo))" }}>
+                                <Target className="h-3 w-3" /> Холи ниҳоӣ
+                              </p>
+                              <p className="text-[11px] font-bold" style={{ color: "hsl(var(--nx-indigo))" }}>{hw.max_score} балл</p>
+                            </div>
+                          </div>
+                        </div>
+                        <div
+                          className="px-5 py-3.5 flex items-center justify-between gap-3"
+                          style={{ borderTop: "1px solid hsl(var(--nx-line))", background: "hsl(var(--nx-overlay) / 0.3)" }}
+                        >
+                          {hw.file_url ? (
+                            <Button variant="outline" size="sm" asChild className="h-9 rounded-lg text-[12px]">
+                              <a href={hw.file_url} target="_blank" rel="noreferrer">
+                                {isYT ? <Youtube className="h-3.5 w-3.5 mr-1.5" /> : <Download className="h-3.5 w-3.5 mr-1.5" />}
+                                {isYT ? "Видео" : "Мавод"}
+                              </a>
+                            </Button>
+                          ) : <div />}
+                          <Button
+                            onClick={() => { setSubmitSheet(hw); setSubmitForm({ file_url: "", text_answer: "" }); setSubmitFile(null); }}
+                            size="sm"
+                            className="h-9 px-4 rounded-lg text-[12px] gap-1.5"
+                          >
+                            <Send className="h-3.5 w-3.5" /> Супоридан
+                          </Button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
           </div>
         )
+      ) : submissions.length === 0 ? (
+        <div className="nx-card p-14 flex flex-col items-center justify-center gap-3 nx-fade-up">
+          <Clock className="h-10 w-10 opacity-20" style={{ color: "hsl(var(--nx-t3))" }} />
+          <p className="text-[13px] font-semibold" style={{ color: "hsl(var(--nx-t3))" }}>Шумо ҳанӯз ягон вазифаро ирсол накардаед</p>
+        </div>
       ) : (
-        <div className="nx-card overflow-hidden nx-fade-up">
-          {submissions.length === 0 ? (
-            <div className="py-16 text-center">
-              <Clock className="h-10 w-10 mx-auto mb-3 opacity-20" style={{ color: "hsl(var(--nx-t3))" }} />
-              <p className="text-[13px]" style={{ color: "hsl(var(--nx-t3))" }}>Шумо ҳанӯз ягон вазифаро ирсол накардаед</p>
-            </div>
-          ) : (
-            <div className="divide-y" style={{ borderColor: "hsl(var(--nx-line))" }}>
-              {(submissions as any[]).map((sub) => {
-                const meta = STATUS_META[sub.status] ?? STATUS_META.not_submitted;
-                return (
-                  <div key={sub.id} className="p-4 flex items-center gap-4">
-                    <div className="min-w-0 flex-1">
-                      <p className="text-[12px] font-bold truncate" style={{ color: "hsl(var(--nx-t1))" }}>{sub.homework_assignments?.title}</p>
-                      <p className="text-[10px] truncate" style={{ color: "hsl(var(--nx-t4))" }}>{sub.homework_assignments?.subject?.name_tg}</p>
-                      {sub.feedback && (
-                        <p className="text-[11px] italic mt-1 truncate" style={{ color: "hsl(var(--nx-t3))" }}>{sub.feedback}</p>
-                      )}
-                    </div>
-                    <div className="text-right flex-shrink-0">
-                      {sub.score !== null && (
-                        <p className="text-[13px] font-bold" style={{ color: "hsl(var(--nx-indigo))" }}>
-                          {sub.score}<span className="text-[10px]" style={{ color: "hsl(var(--nx-t4))" }}>/{sub.homework_assignments?.max_score}</span>
-                        </p>
-                      )}
-                      <span className={cn("nx-badge", meta.badge)}>{meta.label}</span>
-                    </div>
+        <div className="space-y-6">
+          {historyGrouped.map((group, gi) => {
+            const groupGraded = group.items.filter((s: any) => s.status === "graded" && s.score != null && s.homework_assignments?.max_score);
+            const groupAvg = groupGraded.length
+              ? Math.round(groupGraded.reduce((sum: number, s: any) => sum + (s.score / s.homework_assignments.max_score) * 100, 0) / groupGraded.length)
+              : null;
+            return (
+              <div key={group.subject} className="nx-card overflow-hidden nx-fade-up" style={{ animationDelay: `${gi * 60}ms` }}>
+                <div
+                  className="px-5 py-3.5 flex items-center justify-between gap-3 flex-wrap"
+                  style={{ borderBottom: "1px solid hsl(var(--nx-line))", background: "hsl(var(--nx-overlay) / 0.4)" }}
+                >
+                  <div className="flex items-center gap-2">
+                    <Layers className="h-3.5 w-3.5" style={{ color: "hsl(var(--nx-t4))" }} />
+                    <p className="text-[13px] font-bold" style={{ color: "hsl(var(--nx-t1))" }}>{group.subject}</p>
+                    <span className="nx-badge nx-badge-indigo">{group.items.length}</span>
                   </div>
-                );
-              })}
-            </div>
-          )}
+                  {groupAvg != null && (
+                    <span className="text-[11px] font-bold" style={{ color: "hsl(var(--nx-t3))" }}>Миёна: {groupAvg}%</span>
+                  )}
+                </div>
+                <div className="divide-y" style={{ borderColor: "hsl(var(--nx-line))" }}>
+                  {group.items.map((sub: any) => {
+                    const meta = STATUS_META[sub.status] ?? STATUS_META.not_submitted;
+                    const maxScore = sub.homework_assignments?.max_score;
+                    const scorePct = sub.score != null && maxScore ? Math.min(100, Math.round((sub.score / maxScore) * 100)) : null;
+                    return (
+                      <div key={sub.id} className="p-4 flex items-center gap-4" style={{ borderLeft: `3px solid ${meta.badge === "nx-badge-emerald" ? "hsl(var(--nx-emerald))" : meta.badge === "nx-badge-rose" ? "hsl(var(--nx-rose))" : "hsl(var(--nx-indigo))"}` }}>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-[12px] font-bold truncate" style={{ color: "hsl(var(--nx-t1))" }}>{sub.homework_assignments?.title}</p>
+                          <p className="text-[10px] mt-0.5" style={{ color: "hsl(var(--nx-t4))" }}>
+                            {sub.submitted_at ? new Date(sub.submitted_at).toLocaleDateString("tg-TJ", { day: "2-digit", month: "2-digit", year: "numeric" }) : ""}
+                          </p>
+                          {sub.feedback && (
+                            <p className="text-[11px] italic mt-1.5 leading-relaxed" style={{ color: "hsl(var(--nx-t3))" }}>«{sub.feedback}»</p>
+                          )}
+                          {scorePct != null && (
+                            <div className="nx-progress-track mt-2 max-w-[160px]">
+                              <div className="h-full rounded-full transition-all duration-700" style={{ width: `${scorePct}%`, background: scorePct >= 70 ? "var(--nx-grad-emerald)" : scorePct >= 50 ? "var(--nx-grad-amber)" : "var(--nx-grad-rose)" }} />
+                            </div>
+                          )}
+                        </div>
+                        <div className="text-right flex-shrink-0">
+                          {sub.score !== null && (
+                            <p className="text-[13px] font-bold" style={{ color: "hsl(var(--nx-indigo))" }}>
+                              {sub.score}<span className="text-[10px]" style={{ color: "hsl(var(--nx-t4))" }}>/{maxScore}</span>
+                            </p>
+                          )}
+                          <span className={cn("nx-badge", meta.badge)}>{meta.label}</span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
         </div>
       )}
 

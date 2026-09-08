@@ -3,7 +3,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { ScrollText, Download, Printer, GraduationCap, FileCheck, Loader2 } from "lucide-react";
+import { ScrollText, Download, Printer, GraduationCap, FileCheck, Loader2, CheckCircle2, XCircle, Hourglass } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import jsPDF from "jspdf";
@@ -166,7 +166,9 @@ export default function StudentTranscriptPage() {
     }
   };
 
-  const passed = (myResults as any[]).filter((r) => r.is_passed).length;
+  const passed = (myResults as any[]).filter((r) => r.is_passed === true).length;
+  const failed = (myResults as any[]).filter((r) => r.is_passed === false).length;
+  const pending = (myResults as any[]).filter((r) => r.is_passed == null).length;
   const totalCredits = myStudent?.total_credits_earned ?? 0;
   const withFinal = (myResults as any[]).filter((r) => r.final_score);
   const avg = withFinal.length > 0 ? (withFinal.reduce((s, r) => s + (r.final_score ?? 0), 0) / withFinal.length).toFixed(2) : "—";
@@ -214,6 +216,25 @@ export default function StudentTranscriptPage() {
           <div className="nx-stat-label">GPA</div>
         </div>
       </div>
+
+      {/* Results-by-status breakdown */}
+      {myResults.length > 0 && (
+        <div className="flex items-center gap-2 flex-wrap nx-fade-up" style={{ animationDelay: "160ms" }}>
+          <span className="nx-badge nx-badge-emerald gap-1.5">
+            <CheckCircle2 className="h-3 w-3" />Гузашт: {passed}
+          </span>
+          {failed > 0 && (
+            <span className="nx-badge nx-badge-rose gap-1.5">
+              <XCircle className="h-3 w-3" />Афтид: {failed}
+            </span>
+          )}
+          {pending > 0 && (
+            <span className="nx-badge nx-badge-indigo gap-1.5">
+              <Hourglass className="h-3 w-3" />Дар интизорӣ: {pending}
+            </span>
+          )}
+        </div>
+      )}
 
       {/* Results table */}
       <div className="nx-card overflow-hidden nx-fade-up">

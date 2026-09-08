@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { Sparkles, Clock, FileText, Play, RotateCcw } from "lucide-react";
+import { Sparkles, Clock, FileText, Play, RotateCcw, ListChecks, Trophy, Percent, Lock } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTranslation } from "react-i18next";
 
@@ -20,13 +20,22 @@ export default function StudentQuizListPage() {
         .maybeSingle();
       if (!student) return { quizzes: [], attempts: [] };
 
-      const { data: quizzes } = await supabase
+      const { data: semester } = await supabase.from("semesters").select("id").eq("is_current", true).maybeSingle();
+
+      // quiz_sets.semester_id is nullable and, as of today, no create flow
+      // (teacher builder or the AI generator) ever sets it — every real quiz
+      // set has semester_id = null. Scoping to "null OR current semester"
+      // shows exactly what's live today and stays correct if that changes.
+      let quizQuery = supabase
         .from("quiz_sets")
-        .select("id, title, description, total_questions, time_limit_min, language, max_attempts, subjects(code,name), groups(code)")
+        .select("id, title, description, total_questions, time_limit_min, language, max_attempts, subjects(code,name_tg), groups(code)")
         .eq("status", "published")
         .eq("group_id", student.group_id)
-        .is("deleted_at", null)
-        .order("published_at", { ascending: false });
+        .is("deleted_at", null);
+      quizQuery = semester?.id
+        ? quizQuery.or(`semester_id.is.null,semester_id.eq.${semester.id}`)
+        : quizQuery.is("semester_id", null);
+      const { data: quizzes } = await quizQuery.order("published_at", { ascending: false });
 
       const { data: attempts } = await supabase
         .from("quiz_attempts")
@@ -45,20 +54,60 @@ export default function StudentQuizListPage() {
     attemptsByQuiz.set(a.quiz_set_id, arr);
   }
 
+  const totalQuizzes = data?.quizzes.length ?? 0;
+  const gradedAttempts = (data?.attempts ?? []).filter((a: any) => a.status === "graded");
+  const avgScore = gradedAttempts.length
+    ? Math.round(gradedAttempts.reduce((s: number, a: any) => s + (a.percent ?? 0), 0) / gradedAttempts.length)
+    : null;
+
   return (
     <div className="space-y-5 max-w-4xl">
       {/* Header */}
-      <div className="flex items-center gap-3 nx-fade-up">
-        <div className="w-11 h-11 rounded-2xl nx-accent-violet flex items-center justify-center">
-          <Sparkles className="h-5 w-5" />
+      <div className="flex items-center justify-between gap-3 flex-wrap nx-fade-up">
+        <div className="flex items-center gap-3">
+          <div className="w-11 h-11 rounded-2xl nx-accent-violet flex items-center justify-center">
+            <Sparkles className="h-5 w-5" />
+          </div>
+          <div>
+            <p className="text-fluid-lg font-black tracking-tight" style={{ color: "hsl(var(--foreground))" }}>
+              {t('studentQuiz.aiTitle')}
+            </p>
+            <p className="text-[12px]" style={{ color: "hsl(var(--muted-foreground))" }}>
+              {t('studentQuiz.aiSubtitle')}
+            </p>
+          </div>
         </div>
-        <div>
-          <p className="text-fluid-lg font-black tracking-tight" style={{ color: "hsl(var(--foreground))" }}>
-            {t('studentQuiz.aiTitle')}
-          </p>
-          <p className="text-[12px]" style={{ color: "hsl(var(--muted-foreground))" }}>
-            {t('studentQuiz.aiSubtitle')}
-          </p>
+
+        {/* LifeTest — placeholder per explicit product decision, not a real integration yet */}
+        <div
+          className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-[12px] font-bold opacity-50 cursor-not-allowed select-none"
+          style={{ background: "hsl(var(--nx-overlay))", color: "hsl(var(--nx-t3))", border: "1px solid hsl(var(--nx-line))" }}
+          title={t('studentQuiz.comingSoon')}
+        >
+          <Lock className="h-3.5 w-3.5" />
+          {t('studentQuiz.lifeTestTitle')}
+          <span className="nx-badge nx-badge-amber" style={{ padding: "1px 6px", fontSize: "9px" }}>
+            {t('studentQuiz.comingSoon')}
+          </span>
+        </div>
+      </div>
+
+      {/* Stats */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+        <div className="nx-card nx-stat p-5 nx-fade-up">
+          <div className="nx-stat-icon nx-accent-violet mb-2"><ListChecks className="h-4 w-4" /></div>
+          <div className="nx-stat-value mb-1">{isLoading ? "—" : totalQuizzes}</div>
+          <div className="nx-stat-label">{t('studentQuiz.statAvailable')}</div>
+        </div>
+        <div className="nx-card nx-stat p-5 nx-fade-up" style={{ animationDelay: "60ms" }}>
+          <div className="nx-stat-icon nx-accent-indigo mb-2"><Trophy className="h-4 w-4" /></div>
+          <div className="nx-stat-value mb-1">{isLoading ? "—" : gradedAttempts.length}</div>
+          <div className="nx-stat-label">{t('studentQuiz.statAttempts')}</div>
+        </div>
+        <div className="nx-card nx-stat p-5 nx-fade-up" style={{ animationDelay: "120ms" }}>
+          <div className="nx-stat-icon nx-accent-emerald mb-2"><Percent className="h-4 w-4" /></div>
+          <div className="nx-stat-value mb-1">{isLoading ? "—" : avgScore != null ? `${avgScore}%` : "—"}</div>
+          <div className="nx-stat-label">{t('studentQuiz.statAvgScore')}</div>
         </div>
       </div>
 

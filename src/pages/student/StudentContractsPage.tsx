@@ -147,23 +147,28 @@ export default function StudentContractsPage() {
             <div className="px-6 py-5">
               <div className="flex items-center justify-between mb-2">
                 <span className="text-[11px] font-black uppercase tracking-wide" style={{ color: "hsl(var(--nx-t4))" }}>Пардохти умумӣ</span>
-                <span className="text-[13px] font-black" style={{ color: "hsl(var(--nx-emerald))" }}>{p.toFixed(0)}%</span>
+                <span className="text-[16px] font-black" style={{ color: p >= 100 ? "hsl(var(--nx-emerald))" : "hsl(var(--nx-t1))" }}>{p.toFixed(0)}%</span>
               </div>
-              <div className="nx-progress-track mb-4">
-                <div className="h-full rounded-full" style={{ width: `${p}%`, background: p >= 100 ? "hsl(var(--nx-emerald))" : p >= 50 ? "hsl(var(--nx-indigo))" : "hsl(var(--nx-amber))" }} />
+              <div className="nx-progress-track mb-1.5">
+                <div className="h-full rounded-full transition-all duration-700" style={{ width: `${p}%`, background: p >= 100 ? "hsl(var(--nx-emerald))" : p >= 50 ? "hsl(var(--nx-indigo))" : "hsl(var(--nx-amber))" }} />
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <p className="text-[11px] mb-4" style={{ color: "hsl(var(--nx-t4))" }}>
+                {p >= 100
+                  ? "Шумо тамоми маблағи шартномаро пардохтед"
+                  : `То пардохти пурра ${fmtN(myContract.balance_amount)} ${myContract.currency} боқӣ мондааст`}
+              </p>
+              <div className="grid grid-cols-2 gap-4 pt-4" style={{ borderTop: "1px solid hsl(var(--nx-line))" }}>
                 <div>
                   <p className="text-[10px] font-black uppercase tracking-wide mb-1 flex items-center gap-1" style={{ color: "hsl(var(--nx-t4))" }}>
                     <CheckCircle2 className="h-3 w-3" style={{ color: "hsl(var(--nx-emerald))" }} /> Пардохт шудааст
                   </p>
-                  <p className="text-[14px] font-bold" style={{ color: "hsl(var(--nx-emerald))" }}>{fmtN(myContract.paid_amount)} {myContract.currency}</p>
+                  <p className="text-[15px] font-bold" style={{ color: "hsl(var(--nx-emerald))" }}>{fmtN(myContract.paid_amount)} {myContract.currency}</p>
                 </div>
                 <div>
                   <p className="text-[10px] font-black uppercase tracking-wide mb-1 flex items-center gap-1" style={{ color: "hsl(var(--nx-t4))" }}>
                     <AlertTriangle className="h-3 w-3" style={{ color: myContract.balance_amount > 0 ? "hsl(var(--nx-rose))" : "hsl(var(--nx-emerald))" }} /> Бақияи пардохт
                   </p>
-                  <p className="text-[14px] font-bold" style={{ color: myContract.balance_amount > 0 ? "hsl(var(--nx-rose))" : "hsl(var(--nx-emerald))" }}>
+                  <p className="text-[15px] font-bold" style={{ color: myContract.balance_amount > 0 ? "hsl(var(--nx-rose))" : "hsl(var(--nx-emerald))" }}>
                     {fmtN(myContract.balance_amount)} {myContract.currency}
                   </p>
                 </div>
@@ -173,25 +178,34 @@ export default function StudentContractsPage() {
 
           <div
             className="rounded-2xl px-5 py-4 flex items-center justify-between gap-4 flex-wrap nx-fade-up"
-            style={{ background: "hsl(var(--nx-indigo) / 0.06)", border: "1px solid hsl(var(--nx-indigo) / 0.2)" }}
+            style={
+              myContract.balance_amount > 0
+                ? { background: "hsl(var(--nx-indigo) / 0.06)", border: "1px solid hsl(var(--nx-indigo) / 0.2)" }
+                : { background: "hsl(var(--nx-emerald) / 0.06)", border: "1px solid hsl(var(--nx-emerald) / 0.2)" }
+            }
           >
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl nx-accent-indigo flex items-center justify-center">
-                <Upload className="h-4 w-4" />
+              <div className={cn("w-9 h-9 rounded-xl flex items-center justify-center", myContract.balance_amount > 0 ? "nx-accent-indigo" : "nx-accent-emerald")}>
+                {myContract.balance_amount > 0 ? <Upload className="h-4 w-4" /> : <CheckCircle2 className="h-4 w-4" />}
               </div>
               <div>
-                <p className="text-[13px] font-bold" style={{ color: "hsl(var(--nx-t1))" }}>Фиристодани чеки пардохт</p>
-                <p className="text-[11px]" style={{ color: "hsl(var(--nx-t3))" }}>Чеки бонкиро барои тасдиқи муовин-декан фиристед</p>
+                <p className="text-[13px] font-bold" style={{ color: "hsl(var(--nx-t1))" }}>
+                  {myContract.balance_amount > 0 ? "Фиристодани чеки пардохт" : "Тамоми маблағ пардохта шудааст"}
+                </p>
+                <p className="text-[11px]" style={{ color: "hsl(var(--nx-t3))" }}>
+                  {myContract.balance_amount > 0 ? "Чеки бонкиро барои тасдиқи муовин-декан фиристед" : "Ба шумо ягон пардохти иловагӣ лозим нест"}
+                </p>
               </div>
             </div>
-            <button
-              onClick={() => setCheckUploadContract(myContract)}
-              disabled={!myContract || (myContract.balance_amount ?? 0) <= 0}
-              className="flex-shrink-0 h-9 px-4 rounded-xl text-[12px] font-bold text-white disabled:opacity-40"
-              style={{ background: "var(--gradient-primary)" }}
-            >
-              Чек фиристед
-            </button>
+            {myContract.balance_amount > 0 && (
+              <button
+                onClick={() => setCheckUploadContract(myContract)}
+                className="flex-shrink-0 h-9 px-4 rounded-xl text-[12px] font-bold text-white transition-transform hover:scale-[1.02]"
+                style={{ background: "var(--gradient-primary)" }}
+              >
+                Чек фиристед
+              </button>
+            )}
           </div>
 
           <div className="nx-card overflow-hidden nx-fade-up">
@@ -202,20 +216,29 @@ export default function StudentContractsPage() {
             {!myContract.history?.length ? (
               <p className="px-5 py-6 text-[12px]" style={{ color: "hsl(var(--nx-t4))" }}>Таърих мавҷуд нест</p>
             ) : (
-              <div className="divide-y" style={{ borderColor: "hsl(var(--nx-line))" }}>
-                {myContract.history.map((h: any) => {
+              <div className="px-5 py-4">
+                {myContract.history.map((h: any, hi: number) => {
                   const hc = scfg(h.to_status);
                   const HI = hc.icon;
+                  const isLast = hi === myContract.history.length - 1;
                   return (
-                    <div key={h.id} className="px-5 py-3 flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0" style={{ background: "hsl(var(--nx-overlay) / 0.6)" }}>
+                    <div key={h.id} className="relative flex gap-3 pb-5 last:pb-0">
+                      {!isLast && (
+                        <div className="absolute left-4 top-8 bottom-0 w-px" style={{ background: "hsl(var(--nx-line))" }} />
+                      )}
+                      <div
+                        className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 z-10"
+                        style={{ background: "hsl(var(--nx-overlay))", border: "1px solid hsl(var(--nx-line))" }}
+                      >
                         <HI className="h-3.5 w-3.5" style={{ color: "hsl(var(--nx-t2))" }} />
                       </div>
-                      <div className="flex-1">
-                        <span className={cn("nx-badge", hc.badge)}>{hc.label}</span>
-                        {h.notes && <p className="text-[11px] mt-1" style={{ color: "hsl(var(--nx-t3))" }}>{h.notes}</p>}
+                      <div className="flex-1 min-w-0 pt-0.5">
+                        <div className="flex items-center justify-between gap-2 flex-wrap">
+                          <span className={cn("nx-badge", hc.badge)}>{hc.label}</span>
+                          <p className="text-[10px] font-mono" style={{ color: "hsl(var(--nx-t4))" }}>{new Date(h.created_at).toLocaleDateString("ru-RU")}</p>
+                        </div>
+                        {h.notes && <p className="text-[11px] mt-1.5" style={{ color: "hsl(var(--nx-t3))" }}>{h.notes}</p>}
                       </div>
-                      <p className="text-[10px] font-mono" style={{ color: "hsl(var(--nx-t4))" }}>{new Date(h.created_at).toLocaleDateString("ru-RU")}</p>
                     </div>
                   );
                 })}

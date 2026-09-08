@@ -7,11 +7,12 @@ import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
-  Loader2, Send, BookOpen, Sparkles, FileText, Quote, X, Search,
+  Loader2, Send, BookOpen, Sparkles, FileText, Quote, X, Search, Mic, Square
 } from "lucide-react";
 import { toast } from "sonner";
 import ReactMarkdown from "react-markdown";
 import { cn } from "@/lib/utils";
+import { useAudioRecorder } from "@/hooks/useAudioRecorder";
 
 interface Citation {
   book_id: string;
@@ -39,17 +40,33 @@ const EXAMPLES = [
   "Хатогии муқобилати тахминӣ чист?",
 ];
 
+const LOADING_STAGES = [
+  "Дар китобҳо ҷустуҷӯ мекунам...",
+  "Матни мувофиқро меёбам...",
+  "Ҷавобро омода мекунам...",
+];
+
 export default function LibraryAIChatPage() {
   const [selectedBooks, setSelectedBooks] = useState<Set<string>>(new Set());
   const [messages, setMessages] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
+  const [isTranscribing, setIsTranscribing] = useState(false);
   const [search, setSearch] = useState("");
+  const [loadingStage, setLoadingStage] = useState(0);
   const bottomRef = useRef<HTMLDivElement>(null);
+
+  const { isRecording, recordingTime, startRecording, stopRecording } = useAudioRecorder();
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, loading]);
+
+  useEffect(() => {
+    if (!loading) { setLoadingStage(0); return; }
+    const id = setInterval(() => setLoadingStage((s) => (s + 1) % LOADING_STAGES.length), 1400);
+    return () => clearInterval(id);
+  }, [loading]);
 
   const { data: books, isLoading: booksLoading } = useQuery({
     queryKey: ["library-published-books"],
@@ -113,6 +130,34 @@ export default function LibraryAIChatPage() {
     });
   };
 
+  const handleMicClick = async () => {
+    if (isRecording) {
+      const result = await stopRecording();
+      if (result) {
+        setIsTranscribing(true);
+        try {
+          const res = await supabase.functions.invoke("voice-to-text", {
+            body: { audioBase64: result.base64, mimeType: result.mimeType }
+          });
+          if (res.error) throw res.error;
+          const data = res.data;
+          if (data && data.text) {
+            setInput((prev) => (prev ? prev + " " + data.text : data.text));
+          } else {
+            toast.info("Овоз шунида нашуд ё нофаҳмо буд");
+          }
+        } catch (e: any) {
+          toast.error("Хатогӣ ҳангоми сабти овоз");
+          console.error("Transcribe error:", e);
+        } finally {
+          setIsTranscribing(false);
+        }
+      }
+    } else {
+      await startRecording();
+    }
+  };
+
   return (
     <div className="space-y-5 max-w-6xl">
       {/* Header */}
@@ -125,7 +170,7 @@ export default function LibraryAIChatPage() {
             Сӯҳбат бо китобҳо
           </p>
           <p className="text-[12px]" style={{ color: "hsl(var(--muted-foreground))" }}>
-            Аз китобҳои интихобшуда пурсед — AI бо нишон додани манбаъ ва саҳифа ҷавоб медиҳад
+            Савол диҳед — AI бо нишон додани манбаъ ва саҳифа ҷавоб медиҳад
           </p>
         </div>
       </div>
@@ -157,6 +202,16 @@ export default function LibraryAIChatPage() {
                 }}
               />
             </div>
+          </div>
+          <div className="px-4 pt-3">
+            <p
+              className="text-[10.5px] leading-relaxed rounded-lg px-2.5 py-2"
+              style={{ background: "hsl(var(--nx-indigo) / 0.06)", color: "hsl(var(--nx-t3))" }}
+            >
+              {selectedBooks.size === 0
+                ? "Ҳеҷ китобе интихоб нашудааст — AI тамоми китобхонаи нашршударо ҷустуҷӯ мекунад."
+                : `AI танҳо аз ${selectedBooks.size} китоби интихобшуда ҷавоб медиҳад.`}
+            </p>
           </div>
           <ScrollArea className="flex-1">
             <div className="p-2 space-y-1">
@@ -242,7 +297,7 @@ export default function LibraryAIChatPage() {
                       Аз китобҳо пурсед
                     </h2>
                     <p className="text-sm max-w-md" style={{ color: "hsl(var(--nx-t3))" }}>
-                      AI танҳо аз китобҳои интихобшуда ҷавоб медиҳад ва саҳифаҳои аслиро нишон медиҳад
+                      Агар китобе интихоб накунед, AI тамоми китобхонаи нашршударо ҷустуҷӯ мекунад; вагарна танҳо аз китобҳои интихобшуда ҷавоб медиҳад ва саҳифаҳои аслиро нишон медиҳад
                     </p>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -279,14 +334,23 @@ export default function LibraryAIChatPage() {
               {loading && (
                 <div className="flex gap-3 justify-start">
                   <div className="w-8 h-8 rounded-full flex items-center justify-center shrink-0" style={{ background: "var(--nx-grad-indigo)" }}>
-                    <Sparkles className="h-4 w-4 text-white" />
+                    <Sparkles className="h-4 w-4 text-white animate-pulse" />
                   </div>
                   <div
-                    className="rounded-2xl px-5 py-3 flex items-center gap-2"
+                    className="rounded-2xl px-5 py-3.5 min-w-[240px]"
                     style={{ background: "hsl(var(--nx-overlay))", border: "1px solid hsl(var(--nx-line))" }}
                   >
-                    <Loader2 className="h-4 w-4 animate-spin" style={{ color: "hsl(var(--nx-indigo))" }} />
-                    <span className="text-sm" style={{ color: "hsl(var(--nx-t3))" }}>Дар китобҳо ҷустуҷӯ...</span>
+                    <div className="flex items-center gap-2.5">
+                      <div className="flex items-center gap-1">
+                        <span className="w-1.5 h-1.5 rounded-full animate-bounce" style={{ background: "hsl(var(--nx-indigo))", animationDelay: "0ms" }} />
+                        <span className="w-1.5 h-1.5 rounded-full animate-bounce" style={{ background: "hsl(var(--nx-indigo))", animationDelay: "150ms" }} />
+                        <span className="w-1.5 h-1.5 rounded-full animate-bounce" style={{ background: "hsl(var(--nx-indigo))", animationDelay: "300ms" }} />
+                      </div>
+                      <span className="text-sm font-medium" style={{ color: "hsl(var(--nx-t3))" }}>{LOADING_STAGES[loadingStage]}</span>
+                    </div>
+                    <p className="text-[10.5px] mt-1.5" style={{ color: "hsl(var(--nx-t4))" }}>
+                      {selectedBooks.size > 0 ? `дар ${selectedBooks.size} китоби интихобшуда` : "дар тамоми китобхона"}
+                    </p>
                   </div>
                 </div>
               )}
@@ -307,7 +371,7 @@ export default function LibraryAIChatPage() {
                     ? `Аз ${selectedBooks.size} китоб пурсед...`
                     : "Аз ҳамаи китобхона пурсед..."
                 }
-                className="resize-none border-0 shadow-none focus-visible:ring-0 bg-transparent min-h-[40px] max-h-32 text-sm"
+                className="resize-none border-0 shadow-none focus-visible:ring-0 bg-transparent min-h-[40px] max-h-32 text-sm flex-1"
                 style={{ color: "hsl(var(--nx-t1))" }}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && !e.shiftKey) {
@@ -316,13 +380,28 @@ export default function LibraryAIChatPage() {
                   }
                 }}
               />
-              <button
-                onClick={() => send()}
-                disabled={loading || !input.trim()}
-                className="nx-btn-primary h-9 px-4 shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
-              >
-                {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-              </button>
+              <div className="flex gap-1 shrink-0">
+                <button
+                  onClick={handleMicClick}
+                  disabled={loading || isTranscribing}
+                  className={cn(
+                    "h-9 w-9 flex items-center justify-center rounded-xl transition-all duration-200",
+                    isRecording
+                      ? "bg-red-500 text-white animate-pulse"
+                      : "nx-btn-ghost"
+                  )}
+                  title={isRecording ? "Қатъи сабт" : "Сабти овоз"}
+                >
+                  {isTranscribing ? <Loader2 className="h-4 w-4 animate-spin" /> : isRecording ? <Square className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+                </button>
+                <button
+                  onClick={() => send()}
+                  disabled={loading || isTranscribing || !input.trim()}
+                  className="nx-btn-primary h-9 px-4 disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -345,7 +424,7 @@ function ChatBubble({ msg }: { msg: Msg }) {
         style={
           isUser
             ? { background: "var(--nx-grad-indigo)", color: "white", boxShadow: "0 2px 10px hsl(239 84% 55% / 0.25)" }
-            : { background: "hsl(var(--nx-overlay))", border: "1px solid hsl(var(--nx-line))" }
+            : { background: "hsl(var(--nx-overlay))", border: "1px solid hsl(var(--nx-line))", boxShadow: "0 1px 4px hsl(220 20% 20% / 0.05)" }
         }
       >
         {isUser ? (
@@ -361,18 +440,25 @@ function ChatBubble({ msg }: { msg: Msg }) {
 
         {msg.citations && msg.citations.length > 0 && (
           <div className="mt-4 pt-4 border-t" style={{ borderColor: "hsl(var(--nx-line))" }}>
-            <div
-              className="text-[10px] uppercase font-bold tracking-widest flex items-center gap-1.5 mb-2"
-              style={{ color: "hsl(var(--nx-t4))" }}
-            >
-              <Quote className="h-3 w-3" /> Манбаъҳо ({msg.citations.length})
+            <div className="flex items-center gap-1.5 mb-2.5">
+              <span className="nx-badge nx-badge-indigo gap-1">
+                <Quote className="h-2.5 w-2.5" /> {msg.citations.length} манбаъ
+              </span>
             </div>
             <div className="space-y-1.5">
               {msg.citations.map((c, j) => (
                 <div
                   key={j}
-                  className="text-xs rounded-xl px-3 py-2"
+                  className="text-xs rounded-xl px-3 py-2.5 transition-all cursor-default"
                   style={{ background: "hsl(var(--nx-indigo) / 0.08)", border: "1px solid hsl(var(--nx-indigo) / 0.20)" }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.background = "hsl(var(--nx-indigo) / 0.12)";
+                    e.currentTarget.style.borderColor = "hsl(var(--nx-indigo) / 0.35)";
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.background = "hsl(var(--nx-indigo) / 0.08)";
+                    e.currentTarget.style.borderColor = "hsl(var(--nx-indigo) / 0.20)";
+                  }}
                 >
                   <div className="flex items-center gap-1.5 font-semibold mb-1" style={{ color: "hsl(var(--nx-t1))" }}>
                     <span

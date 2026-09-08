@@ -1,9 +1,10 @@
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
-import { TrendingUp, Lock, Info } from "lucide-react";
+import { TrendingUp, Lock, Info, BookOpen, ShieldAlert } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTranslation } from "react-i18next";
+import { useState } from "react";
 
 const scoreColor = (s: number | null) => {
   if (s === null || s === undefined) return "hsl(var(--nx-t4))";
@@ -13,9 +14,12 @@ const scoreColor = (s: number | null) => {
   return "hsl(var(--nx-rose))";
 };
 
+const SEMESTER_TYPE_TG: Record<string, string> = { autumn: "Тирамоҳ", spring: "Баҳор", summer: "Тобистон" };
+
 export default function StudentRatingsPage() {
   const { t } = useTranslation();
   const { user } = useAuth();
+  const [tab, setTab] = useState<"current" | "all">("all");
 
   const { data: student } = useQuery({
     queryKey: ["student-self-mini3", user?.id],
@@ -26,12 +30,18 @@ export default function StudentRatingsPage() {
     enabled: !!user,
   });
 
+  const { data: currentSemester } = useQuery({
+    queryKey: ["student-ratings-semester"],
+    queryFn: async () => (await supabase.from("semesters").select("id").eq("is_current", true).maybeSingle()).data,
+  });
+  const currentSemesterId = currentSemester?.id;
+
   const { data: ratings = [], isLoading } = useQuery({
     queryKey: ["student-ratings-page", student?.id],
     queryFn: async () => {
       const { data } = await supabase
         .from("ratings")
-        .select(`*, subject:subjects(id, name_tg, code), semester:semesters(type, academic_year:academic_years(name))`)
+        .select(`*, subject:subjects(id, name_tg, code), semester:semesters(id, type, is_current, academic_year:academic_years(name))`)
         .eq("student_id", student!.id)
         .order("created_at", { ascending: false });
       return data ?? [];
@@ -39,13 +49,25 @@ export default function StudentRatingsPage() {
     enabled: !!student?.id,
   });
 
-  const bySubject: Record<string, any> = {};
+  // ratings.semester_id is part of a UNIQUE(student_id, subject_id, semester_id, kind)
+  // constraint — grouping by subject alone silently merges R1/R2 from different
+  // semesters into one card whenever a subject was retaken. Group by subject+semester
+  // instead, so history stays intact and each card is scoped to one real semester.
+  const bySubjectSemester: Record<string, any> = {};
   (ratings as any[]).forEach((r) => {
-    const key = r.subject?.id ?? "unknown";
-    if (!bySubject[key]) bySubject[key] = { subject: r.subject, semester: r.semester, R1: null, R2: null };
-    bySubject[key][r.kind] = r;
+    const key = `${r.subject?.id ?? "unknown"}|${r.semester_id}`;
+    if (!bySubjectSemester[key]) bySubjectSemester[key] = { subject: r.subject, semester: r.semester, semester_id: r.semester_id, R1: null, R2: null };
+    bySubjectSemester[key][r.kind] = r;
   });
-  const items = Object.values(bySubject);
+  const allItems = Object.values(bySubjectSemester);
+  const items = tab === "current" ? allItems.filter((it: any) => it.semester_id === currentSemesterId) : allItems;
+
+  const gradedItems = items.filter((it: any) => it.R1?.score != null || it.R2?.score != null);
+  const nbCount = gradedItems.filter((it: any) => it.R1?.score === -1 || it.R2?.score === -1).length;
+  const scoredSums = gradedItems
+    .filter((it: any) => it.R1?.score != null && it.R2?.score != null && it.R1.score !== -1 && it.R2.score !== -1)
+    .map((it: any) => it.R1.score + it.R2.score);
+  const avgTotal = scoredSums.length ? Math.round(scoredSums.reduce((s: number, v: number) => s + v, 0) / scoredSums.length) : null;
 
   return (
     <div className="space-y-5 max-w-5xl">
@@ -80,6 +102,47 @@ export default function StudentRatingsPage() {
         </div>
       </div>
 
+      {/* Semester tabs */}
+      <div
+        className="flex gap-1 p-1 rounded-xl nx-fade-up w-fit"
+        style={{ background: "hsl(var(--nx-overlay) / 0.6)", border: "1px solid hsl(var(--nx-line))" }}
+      >
+        {(["all", "current"] as const).map((tabKey) => (
+          <button
+            key={tabKey}
+            onClick={() => setTab(tabKey)}
+            className={cn(
+              "flex items-center gap-2 px-4 py-2 rounded-lg text-[12px] font-bold transition-all duration-200",
+              tab === tabKey ? "text-white" : "text-[hsl(var(--nx-t3))] hover:text-[hsl(var(--nx-t2))]"
+            )}
+            style={tab === tabKey ? { background: "var(--gradient-primary)", boxShadow: "0 2px 10px hsl(262 83% 58% / 0.3)" } : {}}
+          >
+            {tabKey === "all" ? t('studentRatings.allTab') : t('studentRatings.currentTab')}
+          </button>
+        ))}
+      </div>
+
+      {/* Stats */}
+      {items.length > 0 && (
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          <div className="nx-card nx-stat p-5 nx-fade-up">
+            <div className="nx-stat-icon nx-accent-cyan mb-2"><BookOpen className="h-4 w-4" /></div>
+            <div className="nx-stat-value mb-1">{items.length}</div>
+            <div className="nx-stat-label">{t('studentRatings.statSubjects')}</div>
+          </div>
+          <div className="nx-card nx-stat p-5 nx-fade-up" style={{ animationDelay: "60ms" }}>
+            <div className="nx-stat-icon nx-accent-indigo mb-2"><TrendingUp className="h-4 w-4" /></div>
+            <div className="nx-stat-value mb-1">{avgTotal != null ? `${avgTotal}/200` : "—"}</div>
+            <div className="nx-stat-label">{t('studentRatings.statAvg')}</div>
+          </div>
+          <div className="nx-card nx-stat p-5 nx-fade-up" style={{ animationDelay: "120ms" }}>
+            <div className="nx-stat-icon nx-accent-rose mb-2"><ShieldAlert className="h-4 w-4" /></div>
+            <div className="nx-stat-value mb-1">{nbCount}</div>
+            <div className="nx-stat-label">{t('studentRatings.statNb')}</div>
+          </div>
+        </div>
+      )}
+
       {/* Cards */}
       {isLoading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -92,7 +155,7 @@ export default function StudentRatingsPage() {
           <TrendingUp className="h-10 w-10 opacity-20" style={{ color: "hsl(var(--nx-t3))" }} />
           <p className="text-sm font-semibold" style={{ color: "hsl(var(--nx-t2))" }}>{t('studentRatings.empty')}</p>
           <p className="text-xs text-center" style={{ color: "hsl(var(--nx-t4))" }}>
-            {t('studentRatings.emptyDesc')}
+            {tab === "current" ? t('studentRatings.emptyCurrentDesc') : t('studentRatings.emptyDesc')}
           </p>
         </div>
       ) : (
@@ -105,9 +168,13 @@ export default function StudentRatingsPage() {
             const pct = isNB ? 0 : Math.min((sum / 200) * 100, 100);
             const barColor = pct >= 76 ? "hsl(var(--nx-emerald))" : pct >= 50 ? "hsl(var(--nx-amber))" : "hsl(var(--nx-rose))";
 
+            const semLabel = it.semester
+              ? `${SEMESTER_TYPE_TG[it.semester.type] ?? it.semester.type} ${it.semester.academic_year?.name ?? ""}`.trim()
+              : null;
+
             return (
               <div
-                key={it.subject?.id ?? i}
+                key={`${it.subject?.id ?? i}|${it.semester_id ?? i}`}
                 className="nx-card p-5 nx-fade-up"
                 style={{ animationDelay: `${i * 60 + 120}ms` }}
               >
@@ -116,9 +183,19 @@ export default function StudentRatingsPage() {
                     <p className="font-bold text-[13px] truncate" style={{ color: "hsl(var(--nx-t1))" }}>
                       {it.subject?.name_tg}
                     </p>
-                    <p className="text-[10px] font-mono mt-0.5" style={{ color: "hsl(var(--nx-t4))" }}>
-                      {it.subject?.code}
-                    </p>
+                    <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                      <p className="text-[10px] font-mono" style={{ color: "hsl(var(--nx-t4))" }}>
+                        {it.subject?.code}
+                      </p>
+                      {semLabel && (
+                        <span
+                          className={cn("nx-badge", it.semester?.is_current ? "nx-badge-emerald" : "nx-badge-indigo")}
+                          style={{ padding: "1px 7px", fontSize: "9px" }}
+                        >
+                          {semLabel}
+                        </span>
+                      )}
+                    </div>
                   </div>
                   {isNB && <span className="nx-badge nx-badge-rose flex-shrink-0">NB</span>}
                 </div>
