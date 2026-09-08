@@ -38,7 +38,12 @@ serve(async (req) => {
       throw new Error("Аудио файл ёфт нашуд (audioBase64 is required)");
     }
 
-    const apiKey = getGeminiApiKey();
+    // Овоз ба матн калиди алоҳидаи худро истифода мебарад (Gemini2_API_Key),
+    // то лимити чатҳо ба транскрипсия таъсир накунад. Агар набошад — калиди умумӣ.
+    const apiKey =
+      Deno.env.get("Gemini2_API_Key") ??
+      Deno.env.get("GEMINI2_API_KEY") ??
+      getGeminiApiKey();
     if (!apiKey) {
       throw new Error("Gemini API key is not configured.");
     }
