@@ -7,7 +7,6 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
 import { useAudioRecorder } from "@/hooks/useAudioRecorder";
-import { useTranslation } from "react-i18next";
 
 interface Msg { role: "user" | "assistant"; content: string }
 
