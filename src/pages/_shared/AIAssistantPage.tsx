@@ -7,7 +7,6 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
 import { useAudioRecorder } from "@/hooks/useAudioRecorder";
-import { useTranslation } from "react-i18next";
 
 interface Msg { role: "user" | "assistant"; content: string }
 
@@ -24,11 +23,15 @@ export default function AIAssistantPage() {
   const [isTranscribing, setIsTranscribing] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  const { isRecording, recordingTime, startRecording, stopRecording } = useAudioRecorder();
+  const { isRecording, recordingTime, startRecording, stopRecording, error: audioError } = useAudioRecorder();
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
   }, [messages, loading]);
+
+  useEffect(() => {
+    if (audioError) toast.error("Микрофон дастрас нест. Иҷозати микрофонро санҷед.");
+  }, [audioError]);
 
   const send = async () => {
     const text = input.trim();

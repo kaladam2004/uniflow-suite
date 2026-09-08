@@ -43,7 +43,7 @@ serve(async (req) => {
       throw new Error("Gemini API key is not configured.");
     }
 
-    const model = "gemini-2.5-flash";
+    const model = Deno.env.get("GEMINI_AUDIO_MODEL") ?? "gemini-3.7-flash";
 
     // Build the request body for Gemini API with audio
     const body = {
@@ -77,8 +77,8 @@ serve(async (req) => {
 
     if (!res.ok) {
       const errorText = await res.text();
-      console.error("Gemini API error:", errorText);
-      throw new Error("Хатогӣ ҳангоми коркарди овоз бо Gemini API");
+      console.error("Gemini API error:", res.status, errorText);
+      throw new Error(`Хатогӣ ҳангоми коркарди овоз (${res.status})`);
     }
 
     const j = await res.json();

@@ -56,7 +56,11 @@ export default function LibraryAIChatPage() {
   const [loadingStage, setLoadingStage] = useState(0);
   const bottomRef = useRef<HTMLDivElement>(null);
 
-  const { isRecording, recordingTime, startRecording, stopRecording } = useAudioRecorder();
+  const { isRecording, recordingTime, startRecording, stopRecording, error: audioError } = useAudioRecorder();
+
+  useEffect(() => {
+    if (audioError) toast.error("Микрофон дастрас нест. Иҷозати микрофонро санҷед.");
+  }, [audioError]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
