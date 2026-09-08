@@ -1,7 +1,7 @@
 import {
   LayoutDashboard, BookOpen, CalendarDays, NotebookPen, GanttChartSquare,
   TrendingUp, FileCheck, BookMarked, Home, FileText, Sparkles,
-  ScrollText, Megaphone, Users, Trophy, MessageSquareWarning,
+  ScrollText, Megaphone, Trophy, MessageSquareWarning,
 } from "lucide-react";
 import type { SmartSidebarItem } from "@/components/smart";
 
@@ -24,7 +24,6 @@ export const STUDENT_NAV: SmartSidebarItem[] = [
   { to: "/student/dormitory", label: "Хобгоҳ", labelRu: "Общежитие", icon: Home, group: "Хидматҳо", groupRu: "Сервисы" },
   { to: "/student/complaints", label: "Шикоят", labelRu: "Жалоба", icon: MessageSquareWarning, group: "Хидматҳо", groupRu: "Сервисы" },
 
-  { to: "/student/forum", label: "Тахтаи гурӯҳ", labelRu: "Доска группы", icon: Users, group: "Иҷтимоӣ", groupRu: "Социальное" },
-  { to: "/student/badges", label: "Бадҷҳо", labelRu: "Бейджи", icon: Trophy, group: "Иҷтимоӣ", groupRu: "Социальное" },
+  { to: "/student/badges", label: "Дастовардҳо", labelRu: "Достижения", icon: Trophy, group: "Иҷтимоӣ", groupRu: "Социальное" },
   { to: "/student/announcements", label: "Эълонҳо", labelRu: "Объявления", icon: Megaphone, group: "Иҷтимоӣ", groupRu: "Социальное" },
 ];

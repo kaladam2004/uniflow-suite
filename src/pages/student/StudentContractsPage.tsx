@@ -10,7 +10,9 @@ import { cn } from "@/lib/utils";
 const STATUS_CFG: Record<string, { badge: string; label: string; icon: React.ElementType }> = {
   not_submitted: { badge: "nx-badge-amber", label: "Пешниҳод нашудааст", icon: Clock },
   submitted: { badge: "nx-badge-indigo", label: "Пешниҳод шудааст", icon: Clock },
+  pending: { badge: "nx-badge-amber", label: "Дар интизор", icon: Clock },
   verified: { badge: "nx-badge-emerald", label: "Тасдиқ шудааст", icon: CheckCircle2 },
+  paid: { badge: "nx-badge-emerald", label: "Пардохта шудааст", icon: CheckCircle2 },
   rejected: { badge: "nx-badge-rose", label: "Рад шудааст", icon: XCircle },
 };
 const CHECK_CFG: Record<string, { badge: string; label: string }> = {
@@ -57,6 +59,24 @@ export default function StudentContractsPage() {
         .maybeSingle();
       if (error) toast.error("Хатогӣ ҳангоми боргирии шартнома: " + error.message);
       return data;
+    },
+  });
+
+  // Every other year's contract — the card above only ever shows the
+  // current academic year's, so without this a student who's already paid
+  // off a prior year has no way to see that history on this page at all.
+  const { data: pastContracts = [] } = useQuery({
+    queryKey: ["scp-past-contracts", myStudent?.id, currentYear?.id],
+    enabled: !!myStudent?.id && !!currentYear?.id,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("student_contracts")
+        .select("*, academic_year:academic_years(name)")
+        .eq("student_id", myStudent!.id)
+        .neq("academic_year_id", currentYear!.id)
+        .order("created_at", { ascending: false });
+      if (error) toast.error("Хатогӣ ҳангоми боргирии шартномаҳои пешина: " + error.message);
+      return data ?? [];
     },
   });
 
@@ -278,6 +298,39 @@ export default function StudentContractsPage() {
             )}
           </div>
         </>
+      )}
+
+      {pastContracts.length > 0 && (
+        <div className="nx-card overflow-hidden nx-fade-up">
+          <div className="px-5 py-3.5 flex items-center gap-2" style={{ borderBottom: "1px solid hsl(var(--nx-line))", background: "hsl(var(--nx-overlay) / 0.4)" }}>
+            <History className="h-3.5 w-3.5" style={{ color: "hsl(var(--nx-t3))" }} />
+            <p className="text-[12px] font-bold" style={{ color: "hsl(var(--nx-t1))" }}>Шартномаҳои солҳои пешина</p>
+          </div>
+          <div className="divide-y" style={{ borderColor: "hsl(var(--nx-line))" }}>
+            {(pastContracts as any[]).map((c) => {
+              const pc = scfg(c.status);
+              const PcIcon = pc.icon;
+              const pct = payPct(c.paid_amount, c.amount);
+              return (
+                <div key={c.id} className="px-5 py-3.5 flex items-center gap-3 flex-wrap">
+                  <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: "hsl(var(--nx-overlay) / 0.6)" }}>
+                    <PcIcon className="h-4 w-4" style={{ color: "hsl(var(--nx-t2))" }} />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-[12px] font-bold" style={{ color: "hsl(var(--nx-t1))" }}>
+                      {c.academic_year?.name ?? "—"}
+                      {c.contract_number && <span className="font-mono font-normal" style={{ color: "hsl(var(--nx-t4))" }}> · {c.contract_number}</span>}
+                    </p>
+                    <p className="text-[10px] mt-0.5" style={{ color: "hsl(var(--nx-t4))" }}>
+                      {fmtN(c.paid_amount)} / {fmtN(c.amount)} {c.currency} ({pct.toFixed(0)}%)
+                    </p>
+                  </div>
+                  <span className={cn("nx-badge", pc.badge)}>{pc.label}</span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
       )}
 
       <CheckUploadDialog

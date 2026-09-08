@@ -26,9 +26,6 @@ export default function StudentExamsPage() {
     enabled: !!user,
   });
 
-  // exams.semester_id is a real, non-nullable column — without this filter,
-  // exam rows from every past semester the group ever had would leak into
-  // "current" exams alongside this term's rows.
   const { data: semester } = useQuery({
     queryKey: ["student-exams-semester"],
     queryFn: async () =>
@@ -40,21 +37,26 @@ export default function StudentExamsPage() {
   });
   const semesterId = semester?.id;
 
+  // Fetched across every semester the group has ever had (not just current) —
+  // "Гузашта" (past) is a real historical record and needs to see completed
+  // exams from prior semesters too, not just this term's. "Оянда" (upcoming)
+  // below is still scoped to the current semester only, since an exam from a
+  // past term can never legitimately be "upcoming".
   const { data: exams = [], isLoading } = useQuery({
-    queryKey: ["student-exams-list", student?.group_id, student?.id, semesterId],
+    queryKey: ["student-exams-list", student?.group_id, student?.id],
     queryFn: async () => {
-      if (!student?.group_id || !semesterId) return [];
+      if (!student?.group_id) return [];
       const { data: rows } = await supabase
         .from("exams")
         .select(`
-          id, exam_date, duration_minutes, session, is_published, status, examiner_id,
+          id, exam_date, duration_minutes, session, is_published, status, examiner_id, semester_id,
           subject:subjects(id, name_tg, code),
-          classroom:classrooms(building, number)
+          classroom:classrooms(building, number),
+          semester:semesters(type, academic_year:academic_years(name))
         `)
         .eq("group_id", student.group_id)
-        .eq("semester_id", semesterId)
         .eq("is_published", true)
-        .order("exam_date");
+        .order("exam_date", { ascending: false });
 
       const ids = (rows ?? []).map((e: any) => e.id);
       const { data: results } = ids.length
@@ -77,7 +79,7 @@ export default function StudentExamsPage() {
         result: (results ?? []).find((r: any) => r.exam_id === e.id),
       }));
     },
-    enabled: !!student?.group_id && !!semesterId,
+    enabled: !!student?.group_id,
   });
 
   const semesterLabel = semester
@@ -85,8 +87,8 @@ export default function StudentExamsPage() {
     : null;
 
   const now = new Date();
-  const upcoming = exams.filter((e: any) => new Date(e.exam_date) >= now && !e.result);
-  const past = exams.filter((e: any) => new Date(e.exam_date) < now || e.result);
+  const upcoming = exams.filter((e: any) => e.semester_id === semesterId && new Date(e.exam_date) >= now && !e.result);
+  const past = exams.filter((e: any) => e.semester_id !== semesterId || new Date(e.exam_date) < now || e.result);
   const list = tab === "upcoming" ? upcoming : past;
 
   return (
@@ -264,6 +266,9 @@ export default function StudentExamsPage() {
                     </p>
                     <p className="text-[10px] mt-0.5" style={{ color: "hsl(var(--nx-t4))" }}>
                       {new Date(e.exam_date).toLocaleDateString("tg-TJ")} · {SESSION_LABELS[e.session]}
+                      {e.semester_id !== semesterId && e.semester && (
+                        <> · {e.semester.type === "autumn" ? "Тирамоҳи" : e.semester.type === "spring" ? "Баҳори" : "Тобистони"} {e.semester.academic_year?.name}</>
+                      )}
                     </p>
                   </div>
                 </div>
