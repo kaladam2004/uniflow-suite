@@ -1,6 +1,8 @@
 import { useState, useRef, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { Send, Trash2, Sparkles, GraduationCap, CalendarDays, ClipboardList, TrendingUp, BookOpen, Users, FileText, BarChart3 } from "lucide-react";
+import { Send, Trash2, Sparkles, GraduationCap, CalendarDays, ClipboardList, TrendingUp, BookOpen, Users, FileText, BarChart3, Mic, Square, Loader2 } from "lucide-react";
+import { toast } from "sonner";
+import { useAudioRecorder } from "@/hooks/useAudioRecorder";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { sendAIMessage, type ChatHistoryItem } from "@/lib/aiChat";
@@ -125,6 +127,50 @@ export function KnowledgeAI({ embedded = false }: KnowledgeAIProps) {
   const [isThinking, setIsThinking] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  const { isRecording, recordingTime, startRecording, stopRecording } = useAudioRecorder();
+  const [isTranscribing, setIsTranscribing] = useState(false);
+
+  const handleMicClick = async () => {
+    if (isRecording) {
+      const audioBlob = await stopRecording();
+      if (audioBlob) {
+        setIsTranscribing(true);
+        try {
+          const reader = new FileReader();
+          const base64Promise = new Promise<string>((resolve, reject) => {
+            reader.onloadend = () => {
+              const base64 = (reader.result as string).split(',')[1];
+              resolve(base64);
+            };
+            reader.onerror = reject;
+          });
+          reader.readAsDataURL(audioBlob);
+          const base64Audio = await base64Promise;
+
+          const { data, error } = await supabase.functions.invoke('voice-to-text', {
+            body: { audioData: base64Audio },
+          });
+
+          if (error) throw error;
+          
+          if (data?.text) {
+            setInput(prev => (prev + " " + data.text).trim());
+          } else {
+            toast.info("Овоз шунида нашуд ё нофаҳмо буд");
+          }
+        } catch (e: any) {
+          console.error("Transcribe error:", e);
+          const errMsg = e?.message || e?.error || "Хатогӣ ҳангоми коркарди овоз";
+          toast.error(`Хатогӣ: ${errMsg}`);
+        } finally {
+          setIsTranscribing(false);
+        }
+      }
+    } else {
+      await startRecording();
+    }
+  };
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -310,8 +356,8 @@ export function KnowledgeAI({ embedded = false }: KnowledgeAIProps) {
       </AnimatePresence>
 
       {/* ── Input ── */}
-      <div className="flex-shrink-0 border-t border-slate-200/70 bg-white px-4 py-3">
-        <div className="flex items-end gap-2.5 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2.5 transition-all focus-within:border-amber-300 focus-within:bg-white focus-within:shadow-md">
+      <div className="relative flex-shrink-0 bg-white px-4 py-4">
+        <div className="group flex items-end gap-2.5 rounded-[32px] border border-slate-200 bg-white py-2.5 pl-6 pr-2.5 transition-all duration-300 focus-within:border-[#FBBF24] focus-within:shadow-[0_4px_16px_rgba(251,191,36,0.1)]">
           <textarea
             ref={textareaRef}
             rows={1}
@@ -320,32 +366,42 @@ export function KnowledgeAI({ embedded = false }: KnowledgeAIProps) {
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSend(); }
             }}
-            placeholder={t("ai.placeholder", "Паёмтонро нависед…")}
-            disabled={isThinking}
-            className="flex-1 resize-none bg-transparent text-[13.5px] text-slate-800 placeholder:text-slate-400 outline-none leading-relaxed disabled:opacity-50"
-            style={{ minHeight: "22px", maxHeight: "120px" }}
+            placeholder="Савол диҳед..."
+            disabled={isThinking || isTranscribing}
+            className="flex-1 resize-none bg-transparent text-[15px] text-slate-700 placeholder:text-[#94A3B8] outline-none leading-relaxed disabled:opacity-50 mt-1"
+            style={{ minHeight: "24px", maxHeight: "120px" }}
           />
           <button
-            onClick={() => handleSend()}
-            disabled={isThinking || !input.trim()}
+            onClick={handleMicClick}
+            disabled={isThinking || isTranscribing}
             className={cn(
-              "mb-0.5 flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl transition-all duration-200",
-              input.trim() && !isThinking
-                ? "text-white shadow-lg shadow-amber-400/30 hover:opacity-90 active:scale-95"
-                : "bg-slate-200 text-slate-400 cursor-not-allowed",
+              "mb-0.5 flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full transition-all duration-300",
+              isRecording 
+                ? "bg-rose-50 text-rose-500 animate-pulse" 
+                : "bg-slate-50 text-slate-500 hover:bg-slate-100"
             )}
-            style={
-              input.trim() && !isThinking
-                ? { background: "linear-gradient(135deg, hsl(38 96% 50%), hsl(25 95% 55%))" }
-                : {}
-            }
+            title={isRecording ? "Қатъи сабт" : "Сабти овоз"}
           >
-            <Send className="h-4 w-4" style={{ transform: "translateX(1px)" }} />
+            {isTranscribing ? <Loader2 className="h-4 w-4 animate-spin" /> : isRecording ? <Square className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+          </button>
+          <button
+            onClick={() => handleSend()}
+            disabled={isThinking || isTranscribing || !input.trim()}
+            className={cn(
+              "mb-0.5 flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full transition-all duration-300",
+              input.trim() && !isThinking && !isTranscribing
+                ? "bg-amber-50 text-amber-500 hover:bg-amber-100"
+                : "bg-slate-50 text-slate-300 cursor-not-allowed",
+            )}
+          >
+            <Send className={cn("h-4 w-4", input.trim() && !isThinking && !isTranscribing ? "ml-0.5" : "")} />
           </button>
         </div>
-        <p className="mt-1.5 text-center text-[10px] text-slate-400">
-          Enter — фиристодан · Shift+Enter — сатри нав
-        </p>
+        {isRecording && (
+          <p className="mt-2 text-center text-xs font-semibold text-rose-500 animate-pulse">
+            Сабт: {recordingTime}с
+          </p>
+        )}
       </div>
     </div>
   );

@@ -266,7 +266,9 @@ export default function StudentJournalPage() {
                   style={{ borderBottom: "1px solid hsl(var(--nx-line))", background: "hsl(var(--nx-overlay) / 0.4)" }}
                 >
                   <p className="text-[13px] font-bold" style={{ color: "hsl(var(--nx-t1))" }}>{s.name_tg}</p>
-                  <span className={cn("nx-badge", pctBadge(pct, total))}>{total ? `${pct}%` : "Дар ин моҳ дарс нест"}</span>
+                  <span className={cn("nx-badge", pctBadge(pct, total))}>
+                    {cells.length === 0 ? "Дарс нест" : total === 0 ? "Сабт нашудааст" : `${pct}%`}
+                  </span>
                 </div>
 
                 {cells.length === 0 ? (

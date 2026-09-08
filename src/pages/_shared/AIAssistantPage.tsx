@@ -133,32 +133,52 @@ export default function AIAssistantPage() {
         )}
       </div>
 
-      <div className="border-t pt-4 flex gap-2 relative">
-        {isRecording && (
-          <div className="absolute -top-6 right-2 text-xs font-semibold text-destructive animate-pulse">
-            Сабт: {recordingTime}с
+      <div className="relative border-t border-slate-200/60 bg-white pt-4 pb-6 px-4 shrink-0">
+        <div className="max-w-4xl mx-auto">
+          {isRecording && (
+            <div className="absolute -top-7 right-6 text-[11px] font-bold text-rose-500 animate-pulse bg-rose-50 px-2 py-0.5 rounded-full shadow-sm border border-rose-100">
+              Сабт: {recordingTime}с
+            </div>
+          )}
+          <div className="group flex items-end gap-2.5 rounded-[32px] border border-slate-200 bg-white py-2.5 pl-6 pr-2.5 transition-all duration-300 focus-within:border-[#FBBF24] focus-within:shadow-[0_4px_16px_rgba(251,191,36,0.1)]">
+            <textarea
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(); } }}
+              placeholder="Савол диҳед..."
+              className="flex-1 resize-none bg-transparent text-[15px] outline-none leading-relaxed disabled:opacity-50 min-h-[24px] max-h-40 placeholder:text-[#94A3B8] text-slate-700 mt-1.5"
+              disabled={loading || isTranscribing}
+              rows={1}
+            />
+            <div className="flex gap-1.5 shrink-0">
+              <Button
+                onClick={handleMicClick}
+                disabled={loading || isTranscribing}
+                className={cn(
+                  "h-11 w-11 rounded-full p-0 flex items-center justify-center transition-all duration-300 shadow-none border-0",
+                  isRecording 
+                    ? "bg-rose-50 hover:bg-rose-100 text-rose-500 animate-pulse" 
+                    : "bg-slate-50 hover:bg-slate-100 text-slate-500 hover:text-slate-700"
+                )}
+                title={isRecording ? "Қатъи сабт" : "Сабти овоз"}
+              >
+                {isTranscribing ? <Loader2 className="h-5 w-5 animate-spin" /> : isRecording ? <Square className="h-5 w-5" /> : <Mic className="h-5 w-5" />}
+              </Button>
+              <Button
+                onClick={() => send()}
+                disabled={loading || !input.trim()}
+                className={cn(
+                  "h-11 w-11 rounded-full p-0 flex items-center justify-center transition-all duration-300 shadow-none border-0",
+                  input.trim() && !loading
+                    ? "bg-indigo-50 hover:bg-indigo-100 text-indigo-500"
+                    : "bg-slate-50 text-slate-300 cursor-not-allowed"
+                )}
+              >
+                <Send className={cn("h-5 w-5", input.trim() && !loading ? "ml-1" : "")} />
+              </Button>
+            </div>
           </div>
-        )}
-        <Textarea
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(); } }}
-          placeholder="Саволи худро нависед…"
-          className="min-h-[52px] max-h-40 resize-none rounded-2xl"
-          disabled={loading || isTranscribing}
-        />
-        <Button
-          onClick={handleMicClick}
-          variant={isRecording ? "destructive" : "secondary"}
-          disabled={loading || isTranscribing}
-          className={cn("h-[52px] w-[52px] rounded-2xl p-0", isRecording && "animate-pulse")}
-          title={isRecording ? "Қатъи сабт" : "Сабти овоз"}
-        >
-          {isTranscribing ? <Loader2 className="h-4 w-4 animate-spin" /> : isRecording ? <Square className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
-        </Button>
-        <Button onClick={() => void send()} disabled={loading || isTranscribing || !input.trim()} className="h-[52px] px-5 rounded-2xl">
-          <Send className="h-4 w-4" />
-        </Button>
+        </div>
       </div>
     </div>
   );

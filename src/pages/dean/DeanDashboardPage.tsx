@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
+import { useTranslation } from "react-i18next";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AIInsightCard } from "@/components/profile360/AIInsightCard";
 import { Button } from "@/components/ui/button";
@@ -67,6 +68,7 @@ function DeltaBadge({ curr, prev, suffix = "" }: { curr: number; prev: number | 
 export default function DeanDashboardPage() {
   const { user, roles, profile } = useAuth();
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const facultyId = roles.find((r) => r.role === "dean" || r.role === "vice_dean")?.faculty_id;
 
   const [loading, setLoading] = useState(true);
@@ -297,24 +299,24 @@ export default function DeanDashboardPage() {
   const primaryColor = "hsl(258 83% 58%)";
 
   const DECISIONS = [
-    { label: "Тасдиқи шартнома", val: counts.pendingContracts, icon: Receipt, href: "/dean/contracts",
+    { label: t("dean.contractApproval"), val: counts.pendingContracts, icon: Receipt, href: "/dean/contracts",
       status: counts.pendingContracts > 5 ? STATUS.critical : counts.pendingContracts > 0 ? STATUS.warning : STATUS.good,
-      hint: "Дар интизори тасдиқ" },
-    { label: "Хатари баланд/критикӣ", val: counts.highRisk, icon: ShieldAlert, href: "/dean/blocked",
+      hint: t("dean.pendingApprovalHint") },
+    { label: t("dean.highCriticalRisks"), val: counts.highRisk, icon: ShieldAlert, href: "/dean/blocked",
       status: counts.highRisk > 0 ? STATUS.critical : STATUS.good,
-      hint: "Донишҷӯёни ҳанӯз ҳалнашуда" },
-    { label: "Парвандаҳои интизомии кушода", val: counts.disciplineOpen, icon: ShieldAlert, href: "/dean/blocked",
+      hint: t("dean.highCriticalRisksHint") },
+    { label: t("dean.openDisciplineCases"), val: counts.disciplineOpen, icon: ShieldAlert, href: "/dean/blocked",
       status: counts.disciplineOpen > 3 ? STATUS.critical : counts.disciplineOpen > 0 ? STATUS.warning : STATUS.good,
-      hint: "Пеш аз фармони расмии хориҷкунӣ" },
-    { label: "Гурӯҳҳои бе куратор", val: counts.vacantCurators, icon: UserCheck, href: "/dean/curators",
+      hint: t("dean.openDisciplineCasesHint") },
+    { label: t("dean.vacantCurators"), val: counts.vacantCurators, icon: UserCheck, href: "/dean/curators",
       status: counts.vacantCurators > 2 ? STATUS.critical : counts.vacantCurators > 0 ? STATUS.warning : STATUS.good,
-      hint: "Гурӯҳҳои фаъол бе таъиноти куратор" },
-    { label: "Нақшаҳои таълимии лоиҳавӣ", val: counts.curriculumDraft, icon: ClipboardList, href: "/dean/curriculum",
+      hint: t("dean.vacantCuratorsHint") },
+    { label: t("dean.draftCurricula"), val: counts.curriculumDraft, icon: ClipboardList, href: "/dean/curriculum",
       status: counts.curriculumDraft > 2 ? STATUS.critical : counts.curriculumDraft > 0 ? STATUS.warning : STATUS.good,
-      hint: "Ҳанӯз тасдиқ нашудааст" },
-    { label: "Ҳозирии факултет", val: attendanceRate != null ? `${attendanceRate}%` : "—", icon: Activity, href: "/dean/attendance",
+      hint: t("dean.draftCurriculaHint") },
+    { label: t("dean.facultyAttendance"), val: attendanceRate != null ? `${attendanceRate}%` : "—", icon: Activity, href: "/dean/attendance",
       status: attendanceRate == null ? STATUS.good : attendanceRate < 75 ? STATUS.critical : attendanceRate < 90 ? STATUS.warning : STATUS.good,
-      hint: "Фоизи умумии ҳозирӣ" },
+      hint: t("dean.facultyAttendanceHint") },
   ];
 
   if (!facultyId && !loading) {
@@ -360,20 +362,20 @@ export default function DeanDashboardPage() {
           <div className="space-y-4">
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-indigo-500/30 bg-indigo-500/10">
               <Activity className="h-3.5 w-3.5 text-emerald-400 animate-pulse" />
-              <span className="text-[11px] font-black text-indigo-300 uppercase tracking-[0.25em]">Панели декан</span>
+              <span className="text-[11px] font-black text-indigo-300 uppercase tracking-[0.25em]">{t("dean.dashboardTitle")}</span>
             </div>
             <h1 className="text-3xl xl:text-4xl font-black tracking-tight leading-none">
-              Хайр омадед, {profile?.first_name ?? ""}
+              {t("dean.welcome", { name: profile?.first_name ?? "" })}
             </h1>
             <p className="text-slate-400 text-sm">
-              {faculty?.name_tg ?? "—"} · Соли таҳсили {ctx?.year} · Семестри {ctx?.semester}
+              {faculty?.name_tg ?? "—"} · {t("dean.academicYearLabel", { year: ctx?.year })} · {t("dean.semesterLabel", { semester: ctx?.semester })}
             </p>
             <div className="flex flex-wrap gap-3 pt-1">
               {[
-                { l: "Балли миёна", v: lastPoint?.avgScore ?? "—", delta: lastPoint ? <DeltaBadge curr={lastPoint.avgScore} prev={prevPoint?.avgScore ?? null} /> : null, c: "#818cf8" },
-                { l: "Муваффақият", v: lastPoint ? `${lastPoint.passRate}%` : "—", delta: lastPoint ? <DeltaBadge curr={lastPoint.passRate} prev={prevPoint?.passRate ?? null} suffix="%" /> : null, c: "#34d399" },
-                { l: "Донишҷӯёни фаъол", v: counts.activeStudents, delta: null, c: "#38bdf8" },
-                { l: "Хатари баланд", v: counts.highRisk, delta: null, c: "#f87171" },
+                { l: t("dean.avgScoreLabel"), v: lastPoint?.avgScore ?? "—", delta: lastPoint ? <DeltaBadge curr={lastPoint.avgScore} prev={prevPoint?.avgScore ?? null} /> : null, c: "#818cf8" },
+                { l: t("dean.passRateLabel"), v: lastPoint ? `${lastPoint.passRate}%` : "—", delta: lastPoint ? <DeltaBadge curr={lastPoint.passRate} prev={prevPoint?.passRate ?? null} suffix="%" /> : null, c: "#34d399" },
+                { l: t("dean.activeStudents"), v: counts.activeStudents, delta: null, c: "#38bdf8" },
+                { l: t("dean.highRiskLabel"), v: counts.highRisk, delta: null, c: "#f87171" },
               ].map((m, i) => (
                 <div key={i} className="flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-white/5 border border-white/10">
                   <div className="w-2 h-2 rounded-full animate-pulse" style={{ backgroundColor: m.c }} />
@@ -392,11 +394,11 @@ export default function DeanDashboardPage() {
             <button onClick={() => navigate("/dean/reports")}
               className="h-12 px-8 rounded-2xl font-black gap-2 flex items-center justify-center text-sm"
               style={{ background: "linear-gradient(135deg, #6366f1, #8b5cf6)" }}>
-              <TrendingUp className="h-4 w-4" /> Гузоришҳо
+              <TrendingUp className="h-4 w-4" /> {t("dean.reportsBtn")}
             </button>
             <button onClick={() => setCaseDialogOpen(true)}
               className="h-12 px-8 rounded-2xl font-black bg-white/5 border border-white/20 text-white hover:bg-white/10 text-sm flex items-center justify-center">
-              <ShieldAlert className="h-4 w-4 mr-2" /> Кейси интизомии нав
+              <ShieldAlert className="h-4 w-4 mr-2" /> {t("dean.newDisciplineCaseBtn")}
             </button>
           </div>
         </div>
@@ -405,7 +407,7 @@ export default function DeanDashboardPage() {
       {/* ── Қарорҳои фаврӣ ── */}
       <div>
         <p className="text-[11px] font-semibold uppercase tracking-widest mb-3" style={{ color: "hsl(var(--muted-foreground))" }}>
-          Ниёз ба қарори Шумо
+          {t("dean.needsDecision")}
         </p>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {DECISIONS.map((d, i) => (
@@ -429,16 +431,16 @@ export default function DeanDashboardPage() {
       {/* ── Факултет дар як назар ── */}
       <div>
         <p className="text-[11px] font-semibold uppercase tracking-widest mb-3" style={{ color: "hsl(var(--muted-foreground))" }}>
-          Факултет дар як назар
+          {t("dean.facultyAtGlance")}
         </p>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
           {[
-            { label: "Кафедраҳо", val: counts.departments, icon: Building2, href: "/dean/departments" },
-            { label: "Гурӯҳҳо", val: counts.groups, icon: Users2, href: "/dean/groups" },
-            { label: "Омӯзгорон", val: counts.teachers, icon: BookOpen, href: "/dean/teachers" },
-            { label: "Кураторҳо", val: counts.curators, icon: UserCheck, href: "/dean/curators" },
-            { label: "Нақшаи таълимӣ", val: counts.curriculum, icon: FileText, href: "/dean/curriculum" },
-            { label: "Имтиҳонҳо", val: counts.exams, icon: ClipboardList, href: "/dean/exams" },
+            { label: t("dean.depts"), val: counts.departments, icon: Building2, href: "/dean/departments" },
+            { label: t("dean.groups"), val: counts.groups, icon: Users2, href: "/dean/groups" },
+            { label: t("dean.teachers"), val: counts.teachers, icon: BookOpen, href: "/dean/teachers" },
+            { label: t("dean.curators"), val: counts.curators, icon: UserCheck, href: "/dean/curators" },
+            { label: t("dean.curriculum"), val: counts.curriculum, icon: FileText, href: "/dean/curriculum" },
+            { label: t("dean.exams"), val: counts.exams, icon: ClipboardList, href: "/dean/exams" },
           ].map((g, i) => (
             <button key={i} onClick={() => navigate(g.href)}
               className="rounded-xl p-3 text-left transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md cursor-pointer"
@@ -460,15 +462,15 @@ export default function DeanDashboardPage() {
             <div className="flex items-center justify-between px-5 py-4" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
               <div className="flex items-center gap-2">
                 <Users2 className="h-4 w-4" style={{ color: "hsl(var(--muted-foreground))" }} />
-                <h2 className="text-[14px] font-bold" style={{ color: "hsl(var(--foreground))" }}>Муқоисаи самаранокии гурӯҳҳо</h2>
+                <h2 className="text-[14px] font-bold" style={{ color: "hsl(var(--foreground))" }}>{t("dean.groupPerfComparison")}</h2>
               </div>
               <Link to="/dean/groups" className="text-[11px] font-semibold flex items-center gap-0.5 hover:opacity-70" style={{ color: "hsl(var(--primary))" }}>
-                Ҳама <ChevronRight className="h-3.5 w-3.5" />
+                {t("dean.allBtn")} <ChevronRight className="h-3.5 w-3.5" />
               </Link>
             </div>
             <div className="p-5">
               {groupsPerf.length === 0 ? (
-                <p className="text-center py-8 text-[12px]" style={{ color: "hsl(var(--muted-foreground))" }}>Маълумот нест</p>
+                <p className="text-center py-8 text-[12px]" style={{ color: "hsl(var(--muted-foreground))" }}>{t("dean.noData")}</p>
               ) : (
                 <ResponsiveContainer width="100%" height={Math.max(180, groupsPerf.length * 38)}>
                   <BarChart data={groupsPerf.map(g => ({ name: g.name, avgScore: g.avgScore ?? 0 }))}
@@ -492,11 +494,11 @@ export default function DeanDashboardPage() {
           <div className="rounded-2xl overflow-hidden" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
             <div className="flex items-center gap-2 px-5 py-4" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
               <TrendingUp className="h-4 w-4" style={{ color: "hsl(var(--muted-foreground))" }} />
-              <h2 className="text-[14px] font-bold" style={{ color: "hsl(var(--foreground))" }}>Тамоюли балли миёна аз рӯи семестрҳо</h2>
+              <h2 className="text-[14px] font-bold" style={{ color: "hsl(var(--foreground))" }}>{t("dean.avgScoreTrend")}</h2>
             </div>
             <div className="p-5">
               {trend.length === 0 ? (
-                <p className="text-center py-8 text-[12px]" style={{ color: "hsl(var(--muted-foreground))" }}>Маълумот нест</p>
+                <p className="text-center py-8 text-[12px]" style={{ color: "hsl(var(--muted-foreground))" }}>{t("dean.noData")}</p>
               ) : (
                 <ResponsiveContainer width="100%" height={220}>
                   <LineChart data={trend} margin={{ left: -12, right: 16, top: 8, bottom: 4 }}>
@@ -515,7 +517,7 @@ export default function DeanDashboardPage() {
           <div className="rounded-2xl overflow-hidden" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
             <div className="flex items-center gap-2 px-5 py-4" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
               <GraduationCap className="h-4 w-4" style={{ color: "hsl(var(--muted-foreground))" }} />
-              <h2 className="text-[14px] font-bold" style={{ color: "hsl(var(--foreground))" }}>Тақсимоти донишҷӯёни фаъол аз рӯи курс</h2>
+              <h2 className="text-[14px] font-bold" style={{ color: "hsl(var(--foreground))" }}>{t("dean.activeStudentsCourseDist")}</h2>
             </div>
             <div className="p-5">
               <ResponsiveContainer width="100%" height={200}>
@@ -542,16 +544,16 @@ export default function DeanDashboardPage() {
             <div className="flex items-center justify-between px-5 py-4" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
               <div className="flex items-center gap-2">
                 <CalendarCheck className="h-4 w-4" style={{ color: "hsl(var(--muted-foreground))" }} />
-                <h3 className="text-[14px] font-bold" style={{ color: "hsl(var(--foreground))" }}>Ҳозирии факултет</h3>
+                <h3 className="text-[14px] font-bold" style={{ color: "hsl(var(--foreground))" }}>{t("dean.facultyAttendance")}</h3>
               </div>
               <Link to="/dean/attendance" className="text-[11px] font-semibold flex items-center gap-0.5 hover:opacity-70" style={{ color: "hsl(var(--primary))" }}>
-                Ҳама <ChevronRight className="h-3.5 w-3.5" />
+                {t("dean.allBtn")} <ChevronRight className="h-3.5 w-3.5" />
               </Link>
             </div>
             <div className="p-5 space-y-4">
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <span className="text-[11px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Фоизи ҳозирии умумӣ</span>
+                  <span className="text-[11px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>{t("dean.generalAttendanceRate")}</span>
                   <span className="text-[13px] font-black" style={{ color: (attendanceRate ?? 100) < 75 ? "hsl(0 84% 48%)" : "hsl(160 84% 30%)" }}>{attendanceRate ?? "—"}%</span>
                 </div>
                 <div className="h-2 rounded-full overflow-hidden" style={{ background: "hsl(var(--muted))" }}>
@@ -560,11 +562,11 @@ export default function DeanDashboardPage() {
               </div>
               <div className="grid grid-cols-2 gap-3 pt-1">
                 <div>
-                  <p className="text-[10.5px]" style={{ color: "hsl(var(--muted-foreground))" }}>Донишҷӯёни фаъол</p>
+                  <p className="text-[10.5px]" style={{ color: "hsl(var(--muted-foreground))" }}>{t("dean.activeStudents")}</p>
                   <p className="text-[13px] font-black" style={{ color: "hsl(var(--foreground))" }}>{counts.activeStudents}</p>
                 </div>
                 <div>
-                  <p className="text-[10.5px]" style={{ color: "hsl(var(--muted-foreground))" }}>Хатари ҳалношуда</p>
+                  <p className="text-[10.5px]" style={{ color: "hsl(var(--muted-foreground))" }}>{t("dean.unresolvedRisk")}</p>
                   <p className="text-[13px] font-black" style={{ color: counts.riskAlerts > 0 ? "hsl(38 92% 40%)" : "hsl(var(--foreground))" }}>{counts.riskAlerts}</p>
                 </div>
               </div>
@@ -576,20 +578,20 @@ export default function DeanDashboardPage() {
             <div className="flex items-center justify-between px-5 py-4" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
               <div className="flex items-center gap-2">
                 <UserCheck className="h-4 w-4" style={{ color: "hsl(var(--muted-foreground))" }} />
-                <h3 className="text-[14px] font-bold" style={{ color: "hsl(var(--foreground))" }}>Кадрҳо</h3>
+                <h3 className="text-[14px] font-bold" style={{ color: "hsl(var(--foreground))" }}>{t("dean.staff")}</h3>
               </div>
               <Link to="/dean/teachers" className="text-[11px] font-semibold flex items-center gap-0.5 hover:opacity-70" style={{ color: "hsl(var(--primary))" }}>
-                Ҳама <ChevronRight className="h-3.5 w-3.5" />
+                {t("dean.allBtn")} <ChevronRight className="h-3.5 w-3.5" />
               </Link>
             </div>
             <div className="p-5 grid grid-cols-2 gap-3">
               <div>
                 <p className="text-[20px] font-black leading-none" style={{ color: "hsl(var(--foreground))" }}>{counts.teachers}</p>
-                <p className="text-[10.5px] mt-1" style={{ color: "hsl(var(--muted-foreground))" }}>Омӯзгорон</p>
+                <p className="text-[10.5px] mt-1" style={{ color: "hsl(var(--muted-foreground))" }}>{t("dean.teachers")}</p>
               </div>
               <div>
                 <p className="text-[20px] font-black leading-none" style={{ color: "hsl(var(--foreground))" }}>1:{counts.teachers > 0 ? Math.round(counts.activeStudents / counts.teachers) : "—"}</p>
-                <p className="text-[10.5px] mt-1" style={{ color: "hsl(var(--muted-foreground))" }}>Нисбати ом./дон.</p>
+                <p className="text-[10.5px] mt-1" style={{ color: "hsl(var(--muted-foreground))" }}>{t("dean.studentTeacherRatio")}</p>
               </div>
             </div>
           </div>
@@ -599,15 +601,15 @@ export default function DeanDashboardPage() {
             <div className="flex items-center justify-between px-5 py-4" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
               <div className="flex items-center gap-2">
                 <Megaphone className="h-4 w-4" style={{ color: "hsl(var(--muted-foreground))" }} />
-                <h3 className="text-[14px] font-bold" style={{ color: "hsl(var(--foreground))" }}>Эълонҳои охирин</h3>
+                <h3 className="text-[14px] font-bold" style={{ color: "hsl(var(--foreground))" }}>{t("dean.recentAnnouncements")}</h3>
               </div>
               <Link to="/dean/announcements" className="text-[11px] font-semibold flex items-center gap-0.5 hover:opacity-70" style={{ color: "hsl(var(--primary))" }}>
-                Ҳама <ChevronRight className="h-3.5 w-3.5" />
+                {t("dean.allBtn")} <ChevronRight className="h-3.5 w-3.5" />
               </Link>
             </div>
             <div className="p-3">
               {feed.length === 0 ? (
-                <p className="text-center py-6 text-[12px]" style={{ color: "hsl(var(--muted-foreground))" }}>Ягон сабт нест</p>
+                <p className="text-center py-6 text-[12px]" style={{ color: "hsl(var(--muted-foreground))" }}>{t("dean.noRecords")}</p>
               ) : feed.map(a => (
                 <div key={a.id} className="flex items-center gap-3 px-2 py-2.5 rounded-xl hover:bg-[hsl(var(--accent)/0.5)] transition-colors cursor-pointer"
                   onClick={() => navigate("/dean/announcements")}>

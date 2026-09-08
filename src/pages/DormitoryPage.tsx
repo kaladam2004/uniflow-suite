@@ -216,7 +216,7 @@ export default function DormitoryPage() {
   // ── CURRENT ALLOCATION VIEW ────────────────────────────────
   if (myAllocation) {
     return (
-      <div className="space-y-5 max-w-3xl">
+      <div className="space-y-5 max-w-6xl w-full mx-auto">
         <PageHeader
           icon={Home}
           color="emerald"
@@ -308,7 +308,7 @@ export default function DormitoryPage() {
     ];
 
     return (
-      <div className="space-y-5 max-w-2xl">
+      <div className="space-y-5 max-w-6xl w-full mx-auto">
         <div className="flex items-center justify-between gap-3 nx-fade-up flex-wrap">
           <PageHeader
             icon={meta.icon}
@@ -463,7 +463,7 @@ export default function DormitoryPage() {
   const fullName = [p?.last_name, p?.first_name, p?.middle_name].filter(Boolean).join(" ") || "—";
 
   return (
-    <div className="space-y-5 max-w-3xl">
+    <div className="space-y-5 max-w-6xl w-full mx-auto">
       <PageHeader
         icon={Home}
         color="indigo"

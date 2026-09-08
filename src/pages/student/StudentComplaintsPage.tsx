@@ -119,7 +119,7 @@ export default function StudentComplaintsPage() {
   };
 
   return (
-    <div className="space-y-5 max-w-3xl">
+    <div className="space-y-5 max-w-6xl w-full mx-auto">
       {/* Header */}
       <div className="flex items-center gap-3 nx-fade-up">
         <div className="w-11 h-11 rounded-2xl nx-accent-cyan flex items-center justify-center">

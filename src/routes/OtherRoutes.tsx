@@ -128,6 +128,8 @@ const DormitoryApplicationsPage = lazy(() => import("../pages/dormitory/Dormitor
 const DormitoryWaitingListPage = lazy(() => import("../pages/dormitory/DormitoryWaitingListPage"));
 const DormitoryPaymentsPage = lazy(() => import("../pages/dormitory/DormitoryPaymentsPage"));
 
+const DormitoryResidentDetailPage = lazy(() => import("../pages/dormitory/DormitoryResidentDetailPage"));
+
 // Exam Manager
 const ExamManagerDashboard = lazy(() => import("../pages/ExamManagerDashboard"));
 const ExamSessionsPage = lazy(() => import("../pages/exam-manager/ExamSessionsPage"));
@@ -299,6 +301,7 @@ export const DormitoryRoutes = (
     <Route path="/dormitory-manager/buildings"          element={<DormitoryBuildingsPage />} />
     <Route path="/dormitory-manager/rooms"              element={<DormitoryRoomsPage />} />
     <Route path="/dormitory-manager/residents"          element={<DormitoryResidentsPage />} />
+    <Route path="/dormitory-manager/residents/:allocationId" element={<DormitoryResidentDetailPage />} />
     <Route path="/dormitory-manager/applications"       element={<DormitoryApplicationsPage />} />
     <Route path="/dormitory-manager/waiting-list"       element={<DormitoryWaitingListPage />} />
     <Route path="/dormitory-manager/payments"           element={<DormitoryPaymentsPage />} />

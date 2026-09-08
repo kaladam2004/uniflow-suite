@@ -75,8 +75,17 @@ export default function DeanSchedulePage() {
     queryKey: ["groups-by-faculty", myFacultyId],
     enabled: !!myFacultyId,
     queryFn: async () => {
-      const { data } = await supabase.from("groups").select("id, code, name, course, faculty_id").is("deleted_at", null).eq("is_active", true).eq("faculty_id", myFacultyId!).order("name");
+      const { data } = await supabase.from("groups").select("id, code, name, course, faculty_id, shift").is("deleted_at", null).eq("is_active", true).eq("faculty_id", myFacultyId!).order("name");
       return data ?? [];
+    },
+  });
+
+  const { data: scheduleRules } = useQuery({
+    queryKey: ["schedule-rules", myFacultyId],
+    enabled: !!myFacultyId,
+    queryFn: async () => {
+      const { data } = await supabase.from("scheduling_rules").select("shift1_slot_ids, shift2_slot_ids").eq("faculty_id", myFacultyId!).maybeSingle();
+      return data;
     },
   });
 
@@ -211,7 +220,20 @@ export default function DeanSchedulePage() {
         </div>
       ) : (
         <div className="space-y-8">
-          {visibleGroups.map((g) => (
+          {visibleGroups.map((g) => {
+            const shiftSlots = g.shift === "shift2"
+              ? (scheduleRules?.shift2_slot_ids ?? [])
+              : (scheduleRules?.shift1_slot_ids ?? []);
+
+            const groupLessonSlotIds = new Set(lessons.filter((l) => l.group_id === g.id).map((l) => l.time_slot_id));
+
+            const groupTimeSlots = timeSlots.filter((ts) =>
+              shiftSlots.includes(ts.id) || groupLessonSlotIds.has(ts.id)
+            );
+
+            const displaySlots = groupTimeSlots.length > 0 ? groupTimeSlots : timeSlots;
+
+            return (
             <div key={g.id}>
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-3">
@@ -245,7 +267,7 @@ export default function DeanSchedulePage() {
                       </tr>
                     </thead>
                     <tbody>
-                      {timeSlots.map((ts) => (
+                      {displaySlots.map((ts) => (
                         <tr key={ts.id} style={{ borderBottom: "1px solid hsl(var(--border))" }}>
                           <td className="sticky left-0 z-20 px-4 py-3" style={{ background: "hsl(var(--card))", borderRight: "1px solid hsl(var(--border))" }}>
                             <div className="flex items-center gap-1.5">
@@ -307,7 +329,8 @@ export default function DeanSchedulePage() {
                 </div>
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
 

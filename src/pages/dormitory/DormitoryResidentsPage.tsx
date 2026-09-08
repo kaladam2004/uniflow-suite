@@ -217,7 +217,7 @@ export default function DormitoryResidentsPage() {
             {pagedRows.map((r: any) => (
               <div
                 key={r.id}
-                onClick={() => navigate(`/shared/students/${r.student_id}`)}
+                onClick={() => navigate(`/dormitory-manager/residents/${r.id}`)}
                 className="group flex items-center gap-3.5 px-5 py-3.5 transition-colors cursor-pointer flex-wrap"
                 onMouseEnter={(e) => { e.currentTarget.style.background = "hsl(var(--accent)/0.4)"; }}
                 onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}

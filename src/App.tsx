@@ -165,7 +165,7 @@ const App = () => (
                 the signed-in user's own activeRole/primaryRole instead of a
                 hardcoded one, so the sidebar still matches whoever is viewing.
               */}
-              <Route element={<ProtectedRoute roles={["rector", "super_admin", "academic_council", "head_of_department", "curator", "registrar", "exam_manager", "test_center_admin", "parent"]}><SmartLayoutAuto /></ProtectedRoute>}>
+              <Route element={<ProtectedRoute roles={["rector", "super_admin", "academic_council", "head_of_department", "curator", "registrar", "exam_manager", "test_center_admin", "parent", "dormitory_manager", "dean", "vice_dean", "librarian"]}><SmartLayoutAuto /></ProtectedRoute>}>
                 {SharedProfileRoutes}
               </Route>
 

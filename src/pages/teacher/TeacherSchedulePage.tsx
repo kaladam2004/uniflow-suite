@@ -78,6 +78,28 @@ export default function TeacherSchedulePage() {
     ? WEEKDAYS.filter(d => d.key === DOW_TO_KEY[anchor.getDay()])
     : WEEKDAYS;
 
+  // Compute the continuous range of slots actually used by this teacher
+  const activeSlots = useMemo(() => {
+    if (!slots.length) return [];
+    if (!lessons.length) return slots;
+    
+    const usedSlotNumbers = lessons.map(l => l.time_slot?.slot_number).filter(Boolean) as number[];
+    if (!usedSlotNumbers.length) return slots;
+
+    const minSlot = Math.min(...usedSlotNumbers);
+    const maxSlot = Math.max(...usedSlotNumbers);
+
+    // University shifts are typically 5 hours long.
+    // Shift 1: slots 1 to 5. Shift 2: slots 6 to 10.
+    const expectedShiftStart = minSlot >= 6 ? 6 : 1;
+    const expectedShiftEnd = expectedShiftStart + 4;
+
+    const finalStart = Math.min(expectedShiftStart, minSlot);
+    const finalEnd = Math.max(expectedShiftEnd, maxSlot);
+
+    return slots.filter((s: any) => s.slot_number >= finalStart && s.slot_number <= finalEnd);
+  }, [slots, lessons]);
+
   return (
     <div className="space-y-5 w-full">
       {/* Header */}
@@ -112,13 +134,14 @@ export default function TeacherSchedulePage() {
       </div>
 
       {/* Calendar grid */}
-      <div className="overflow-hidden rounded-2xl" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
-        {/* Day header */}
-        <div className={cn(
-          "grid",
-          view === "day" ? "grid-cols-[80px_1fr]" : "grid-cols-[80px_repeat(6,1fr)]"
-        )} style={{ borderBottom: "1px solid hsl(var(--border))", background: "hsl(var(--muted)/0.4)" }}>
-          <div className="px-3 py-3 text-[10px] font-semibold uppercase tracking-wider" style={{ color: "hsl(var(--muted-foreground))" }}>Вақт</div>
+      <div className="overflow-x-auto rounded-2xl" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+        <div className="min-w-max lg:min-w-0">
+          {/* Day header */}
+          <div className={cn(
+            "grid",
+            view === "day" ? "grid-cols-[80px_1fr]" : "grid-cols-[80px_repeat(6,minmax(160px,1fr))]"
+          )} style={{ borderBottom: "1px solid hsl(var(--border))", background: "hsl(var(--muted)/0.4)" }}>
+          <div className="px-3 py-3 text-[10px] font-semibold uppercase tracking-wider sticky left-0 z-20 backdrop-blur-md" style={{ color: "hsl(var(--muted-foreground))", background: "hsl(var(--muted)/0.9)" }}>Вақт</div>
           {visibleDays.map((d, i) => {
             const date = view === "day" ? anchor : weekDays[i];
             const isCurrent = isSameDay(date, today);
@@ -143,20 +166,20 @@ export default function TeacherSchedulePage() {
         {/* Slot rows */}
         {isLoading ? (
           <div className="flex h-[400px] items-center justify-center text-sm" style={{ color: "hsl(var(--muted-foreground))" }}>Боргузорӣ…</div>
-        ) : slots.length === 0 ? (
+        ) : activeSlots.length === 0 ? (
           <div className="flex h-[300px] items-center justify-center text-sm" style={{ color: "hsl(var(--muted-foreground))" }}>Слотҳои вақт сабт нашудаанд</div>
         ) : (
           <div>
-            {slots.map((slot: any, i: number) => (
+            {activeSlots.map((slot: any, i: number) => (
               <div
                 key={slot.id}
                 className={cn(
                   "grid transition-colors hover:bg-[hsl(var(--muted)/0.2)]",
-                  view === "day" ? "grid-cols-[80px_1fr]" : "grid-cols-[80px_repeat(6,1fr)]"
+                  view === "day" ? "grid-cols-[80px_1fr]" : "grid-cols-[80px_repeat(6,minmax(160px,1fr))]"
                 )}
-                style={{ borderBottom: i === slots.length - 1 ? undefined : "1px solid hsl(var(--border))" }}
+                style={{ borderBottom: i === activeSlots.length - 1 ? undefined : "1px solid hsl(var(--border))" }}
               >
-                <div className="flex flex-col items-center justify-center px-2 py-3" style={{ borderRight: "1px solid hsl(var(--border))" }}>
+                <div className="flex flex-col items-center justify-center px-2 py-3 sticky left-0 z-10" style={{ background: "hsl(var(--card))", borderRight: "1px solid hsl(var(--border))" }}>
                   <span className="text-[10px] font-semibold uppercase" style={{ color: "hsl(var(--muted-foreground))" }}>№{slot.slot_number}</span>
                   <span className="mt-0.5 text-xs font-bold tabular-nums" style={{ color: "hsl(var(--foreground))" }}>{slot.start_time?.slice(0, 5)}</span>
                   <span className="text-[10px] tabular-nums" style={{ color: "hsl(var(--muted-foreground))" }}>{slot.end_time?.slice(0, 5)}</span>
@@ -179,6 +202,7 @@ export default function TeacherSchedulePage() {
             ))}
           </div>
         )}
+        </div>
       </div>
 
       {/* Legend */}
@@ -201,10 +225,10 @@ function LessonCard({ lesson }: { lesson: any }) {
     <HoverCard openDelay={150} closeDelay={80}>
       <HoverCardTrigger asChild>
         <div className="group relative h-full cursor-pointer overflow-hidden rounded-xl p-2 transition-all hover:shadow-md hover:-translate-y-0.5"
-          style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+          style={{ background: meta.bg, border: `1px solid ${meta.color.replace(')', ' / 0.15)')}` }}>
           <span className="absolute left-0 top-0 h-full w-1" style={{ background: meta.color }} />
           <div className="pl-1.5">
-            <div className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider" style={{ color: "hsl(var(--muted-foreground))" }}>
+            <div className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider" style={{ color: meta.color }}>
               <Icon className="h-3 w-3" /> {meta.label}
             </div>
             <div className="mt-0.5 line-clamp-2 text-xs font-bold leading-tight" style={{ color: "hsl(var(--foreground))" }}>
@@ -219,7 +243,7 @@ function LessonCard({ lesson }: { lesson: any }) {
           </div>
         </div>
       </HoverCardTrigger>
-      <HoverCardContent side="right" sideOffset={10} className="w-72 p-0 overflow-hidden rounded-2xl">
+      <HoverCardContent side="right" sideOffset={10} className="hidden lg:block w-72 p-0 overflow-hidden rounded-2xl z-50">
         <div className="h-1 w-full" style={{ background: meta.color }} />
         <div className="space-y-3 p-4">
           <div className="flex items-start justify-between">

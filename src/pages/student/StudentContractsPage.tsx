@@ -110,7 +110,7 @@ export default function StudentContractsPage() {
   };
 
   return (
-    <div className="space-y-5 max-w-5xl">
+    <div className="space-y-5 max-w-6xl w-full mx-auto">
       <div id="contract-print-area" style={{ display: "none" }}>
         <div className="header"><h1>ШАРТНОМАИ ТАҲСИЛ</h1><p>Донишгоҳи давлатӣ • Шӯъбаи молия</p>{myContract?.contract_number && <p>Рақам: <strong>{myContract.contract_number}</strong></p>}</div>
         <div className="row"><span className="label">Ҳолат:</span><span className="value">{cfg.label}</span></div>

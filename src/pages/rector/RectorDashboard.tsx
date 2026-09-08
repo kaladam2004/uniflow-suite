@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
+import { useTranslation } from "react-i18next";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AIInsightCard } from "@/components/profile360/AIInsightCard";
 import {
@@ -71,6 +72,7 @@ const CHART_TOOLTIP_STYLE = {
 export default function RectorDashboard() {
   const { profile } = useAuth();
   const navigate = useNavigate();
+  const { t } = useTranslation();
 
   const [loading, setLoading] = useState(true);
   const [ctx, setCtx] = useState<{ year: string; semester: string } | null>(null);
@@ -327,27 +329,27 @@ export default function RectorDashboard() {
   const primaryColor = "hsl(258 83% 58%)";
 
   const DECISIONS = [
-    { label: "Хориҷкунии дар интизор", val: pendingExpulsions, icon: ScrollText, href: "/rector/orders",
+    { label: t("rector.pendingExpulsions"), val: pendingExpulsions, icon: ScrollText, href: "/rector/orders",
       status: pendingExpulsions > 5 ? STATUS.critical : pendingExpulsions > 0 ? STATUS.warning : STATUS.good,
-      hint: "Фармонҳое, ки тасдиқи ректорро талаб мекунанд" },
-    { label: "Факултетҳои дар хатар", val: atRiskFaculties, icon: Building2, href: "/rector/faculties",
+      hint: t("rector.pendingExpulsionsHint") },
+    { label: t("rector.atRiskFaculties"), val: atRiskFaculties, icon: Building2, href: "/rector/faculties",
       status: atRiskFaculties > faculties.length / 2 ? STATUS.critical : atRiskFaculties > 0 ? STATUS.warning : STATUS.good,
-      hint: "Балли миёна <60 ё муваффақият <70%" },
-    { label: "Хатарҳои баланд/критикӣ", val: highRisk, icon: ShieldAlert, href: "/rector/results",
+      hint: t("rector.atRiskFacultiesHint") },
+    { label: t("rector.highCriticalRisks"), val: highRisk, icon: ShieldAlert, href: "/rector/results",
       status: highRisk > 0 ? STATUS.critical : STATUS.good,
-      hint: "Донишҷӯёни ҳанӯз ҳалнашуда" },
-    { label: "Шартномаҳои қарздор", val: debtorContracts, icon: Wallet, href: "/rector/contracts",
+      hint: t("rector.highCriticalRisksHint") },
+    { label: t("rector.debtorContracts"), val: debtorContracts, icon: Wallet, href: "/rector/contracts",
       status: debtorContracts > 0 ? STATUS.warning : STATUS.good,
-      hint: "Бақияи пардохт боқӣ мондааст" },
-    { label: "Парвандаҳои интизомии кушода", val: disciplineOpen, icon: ShieldAlert, href: "/rector/performance?pillar=risk",
+      hint: t("rector.debtorContractsHint") },
+    { label: t("rector.openDisciplineCases"), val: disciplineOpen, icon: ShieldAlert, href: "/rector/performance?pillar=risk",
       status: disciplineOpen > 3 ? STATUS.critical : disciplineOpen > 0 ? STATUS.warning : STATUS.good,
-      hint: "Пеш аз фармони расмии хориҷкунӣ" },
-    { label: "Нақшаҳои таълимӣ дар лоиҳа", val: pendingCurricula, icon: ClipboardList, href: "/rector/curriculum",
+      hint: t("rector.openDisciplineCasesHint") },
+    { label: t("rector.draftCurricula"), val: pendingCurricula, icon: ClipboardList, href: "/rector/curriculum",
       status: pendingCurricula > 3 ? STATUS.critical : pendingCurricula > 0 ? STATUS.warning : STATUS.good,
-      hint: "Ҳанӯз тасдиқ нашудааст" },
-    { label: "Шикоятҳои гузашта аз мӯҳлат", val: complaintsStats.overdue, icon: MessageSquareWarning, href: "/rector/complaints",
+      hint: t("rector.draftCurriculaHint") },
+    { label: t("rector.overdueComplaints"), val: complaintsStats.overdue, icon: MessageSquareWarning, href: "/rector/complaints",
       status: complaintsStats.overdue > 0 ? STATUS.critical : STATUS.good,
-      hint: "SLA гузаштааст" },
+      hint: t("rector.overdueComplaintsHint") },
   ];
 
   if (loading) {
@@ -376,18 +378,18 @@ export default function RectorDashboard() {
           <div className="space-y-4">
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-indigo-500/30 bg-indigo-500/10">
               <Activity className="h-3.5 w-3.5 text-emerald-400 animate-pulse" />
-              <span className="text-[11px] font-black text-indigo-300 uppercase tracking-[0.25em]">Панели иҷроияи Ректор</span>
+              <span className="text-[11px] font-black text-indigo-300 uppercase tracking-[0.25em]">{t("rector.dashboardTitle")}</span>
             </div>
             <h1 className="text-3xl xl:text-4xl font-black tracking-tight leading-none">
-              Хайр омадед, {profile?.first_name ?? ""}
+              {t("rector.welcome", { name: profile?.first_name ?? "" })}
             </h1>
-            <p className="text-slate-400 text-sm">Соли таҳсили {ctx?.year} · Семестри {ctx?.semester}</p>
+            <p className="text-slate-400 text-sm">{t("rector.academicYearLabel", { year: ctx?.year })} · {t("rector.semesterLabel", { semester: ctx?.semester })}</p>
             <div className="flex flex-wrap gap-3 pt-1">
               {[
-                { l: "Балли миёна", v: totalAvgScore || "0", delta: <DeltaBadge curr={totalAvgScore} prev={prevPoint?.avgScore ?? null} />, c: "#818cf8" },
-                { l: "Муваффақият", v: `${overallPassRate}%`, delta: <DeltaBadge curr={overallPassRate} prev={prevPoint?.passRate ?? null} suffix="%" />, c: "#34d399" },
-                { l: "Хатари баланд", v: highRisk, delta: null, c: "#f87171" },
-                { l: "Ситонии маблағ", v: `${collectionRate}%`, delta: null, c: "#fbbf24" },
+                { l: t("rector.avgScoreLabel"), v: totalAvgScore || "0", delta: <DeltaBadge curr={totalAvgScore} prev={prevPoint?.avgScore ?? null} />, c: "#818cf8" },
+                { l: t("rector.passRateLabel"), v: `${overallPassRate}%`, delta: <DeltaBadge curr={overallPassRate} prev={prevPoint?.passRate ?? null} suffix="%" />, c: "#34d399" },
+                { l: t("rector.highRiskLabel"), v: highRisk, delta: null, c: "#f87171" },
+                { l: t("rector.collectionRateLabel"), v: `${collectionRate}%`, delta: null, c: "#fbbf24" },
               ].map((m, i) => (
                 <div key={i} className="flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-white/5 border border-white/10">
                   <div className="w-2 h-2 rounded-full animate-pulse" style={{ backgroundColor: m.c }} />
@@ -406,11 +408,11 @@ export default function RectorDashboard() {
             <button onClick={() => navigate("/rector/strategic-reports")}
               className="h-12 px-8 rounded-2xl font-black gap-2 flex items-center justify-center text-sm"
               style={{ background: "linear-gradient(135deg, #6366f1, #8b5cf6)" }}>
-              <BarChart3 className="h-4 w-4" /> Гузоришҳои стратегӣ
+              <BarChart3 className="h-4 w-4" /> {t("rector.strategicReportsBtn")}
             </button>
             <button onClick={() => navigate("/rector/orders")}
               className="h-12 px-8 rounded-2xl font-black bg-white/5 border border-white/20 text-white hover:bg-white/10 text-sm flex items-center justify-center">
-              <ScrollText className="h-4 w-4 mr-2" /> Тасдиқоти ректорӣ
+              <ScrollText className="h-4 w-4 mr-2" /> {t("rector.rectorApprovalsBtn")}
             </button>
           </div>
         </div>
@@ -419,7 +421,7 @@ export default function RectorDashboard() {
       {/* ── Қарорҳои фаврӣ ── */}
       <div>
         <p className="text-[11px] font-semibold uppercase tracking-widest mb-3" style={{ color: "hsl(var(--muted-foreground))" }}>
-          Ниёз ба қарори Шумо
+          {t("rector.needsDecision")}
         </p>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           {DECISIONS.map((d, i) => (
@@ -443,18 +445,18 @@ export default function RectorDashboard() {
       {/* ── Донишгоҳ дар як назар ── */}
       <div>
         <p className="text-[11px] font-semibold uppercase tracking-widest mb-3" style={{ color: "hsl(var(--muted-foreground))" }}>
-          Донишгоҳ дар як назар
+          {t("rector.universityAtGlance")}
         </p>
         <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-8 gap-2.5">
           {[
-            { label: "Факултетҳо", val: faculties.length, icon: Building2, href: "/rector/faculties" },
-            { label: "Донишҷӯёни фаъол", val: activeStudents, icon: GraduationCap, href: "/rector/faculties" },
-            { label: "Кадрҳо", val: teacherCount, icon: UserCheck, href: "/rector/staff" },
-            { label: "Хобгоҳ", val: `${dormRate}%`, icon: Home, href: "/rector/dormitory", warn: dormRate >= 90 },
-            { label: "Китобхона", val: libraryStats.books, icon: BookMarked, href: "/rector/library" },
-            { label: "Аудиторияҳо", val: classroomCount, icon: DoorOpen, href: "/rector/auditoriums" },
-            { label: "Шикоятҳои ҳалнашуда", val: complaintsStats.unresolved, icon: MessageSquareWarning, href: "/rector/complaints", warn: complaintsStats.unresolved > 0 },
-            { label: "Амволи дар таъмир", val: assetsUnderRepair, icon: Package, warn: assetsUnderRepair > 0 },
+            { label: t("rector.faculties"), val: faculties.length, icon: Building2, href: "/rector/faculties" },
+            { label: t("rector.activeStudents"), val: activeStudents, icon: GraduationCap, href: "/rector/faculties" },
+            { label: t("rector.staffCount"), val: teacherCount, icon: UserCheck, href: "/rector/staff" },
+            { label: t("rector.dormitory"), val: `${dormRate}%`, icon: Home, href: "/rector/dormitory", warn: dormRate >= 90 },
+            { label: t("rector.library"), val: libraryStats.books, icon: BookMarked, href: "/rector/library" },
+            { label: t("rector.classrooms"), val: classroomCount, icon: DoorOpen, href: "/rector/auditoriums" },
+            { label: t("rector.unresolvedComplaints"), val: complaintsStats.unresolved, icon: MessageSquareWarning, href: "/rector/complaints", warn: complaintsStats.unresolved > 0 },
+            { label: t("rector.assetsUnderRepair"), val: assetsUnderRepair, icon: Package, warn: assetsUnderRepair > 0 },
           ].map((g, i) => (
             <button key={i} onClick={() => g.href && navigate(g.href)}
               disabled={!g.href}
@@ -477,15 +479,15 @@ export default function RectorDashboard() {
             <div className="flex items-center justify-between px-5 py-4" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
               <div className="flex items-center gap-2">
                 <Building2 className="h-4 w-4" style={{ color: "hsl(var(--muted-foreground))" }} />
-                <h2 className="text-[14px] font-bold" style={{ color: "hsl(var(--foreground))" }}>Муқоисаи самаранокии факултетҳо</h2>
+                <h2 className="text-[14px] font-bold" style={{ color: "hsl(var(--foreground))" }}>{t("rector.facultyPerfComparison")}</h2>
               </div>
               <Link to="/rector/faculties" className="text-[11px] font-semibold flex items-center gap-0.5 hover:opacity-70" style={{ color: "hsl(var(--primary))" }}>
-                Ҳама <ChevronRight className="h-3.5 w-3.5" />
+                {t("rector.allBtn")} <ChevronRight className="h-3.5 w-3.5" />
               </Link>
             </div>
             <div className="p-5">
               {faculties.length === 0 ? (
-                <p className="text-center py-8 text-[12px]" style={{ color: "hsl(var(--muted-foreground))" }}>Маълумот нест</p>
+                <p className="text-center py-8 text-[12px]" style={{ color: "hsl(var(--muted-foreground))" }}>{t("rector.noData")}</p>
               ) : (
                 <ResponsiveContainer width="100%" height={Math.max(180, faculties.length * 42)}>
                   <BarChart data={faculties.map(f => ({ name: f.name.length > 18 ? f.name.slice(0, 18) + "…" : f.name, avgScore: f.avgScore ?? 0 }))}
@@ -509,7 +511,7 @@ export default function RectorDashboard() {
           <div className="rounded-2xl overflow-hidden" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
             <div className="flex items-center gap-2 px-5 py-4" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
               <TrendingUp className="h-4 w-4" style={{ color: "hsl(var(--muted-foreground))" }} />
-              <h2 className="text-[14px] font-bold" style={{ color: "hsl(var(--foreground))" }}>Тамоюли балли миёна аз рӯи семестрҳо</h2>
+              <h2 className="text-[14px] font-bold" style={{ color: "hsl(var(--foreground))" }}>{t("rector.avgScoreTrend")}</h2>
             </div>
             <div className="p-5">
               <ResponsiveContainer width="100%" height={220}>
@@ -528,7 +530,7 @@ export default function RectorDashboard() {
           <div className="rounded-2xl overflow-hidden" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
             <div className="flex items-center gap-2 px-5 py-4" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
               <GraduationCap className="h-4 w-4" style={{ color: "hsl(var(--muted-foreground))" }} />
-              <h2 className="text-[14px] font-bold" style={{ color: "hsl(var(--foreground))" }}>Қабули донишҷӯён аз рӯи сол</h2>
+              <h2 className="text-[14px] font-bold" style={{ color: "hsl(var(--foreground))" }}>{t("rector.admissionsByYear")}</h2>
             </div>
             <div className="p-5">
               <ResponsiveContainer width="100%" height={200}>
@@ -555,16 +557,16 @@ export default function RectorDashboard() {
             <div className="flex items-center justify-between px-5 py-4" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
               <div className="flex items-center gap-2">
                 <Wallet className="h-4 w-4" style={{ color: "hsl(var(--muted-foreground))" }} />
-                <h3 className="text-[14px] font-bold" style={{ color: "hsl(var(--foreground))" }}>Саломатии молиявӣ</h3>
+                <h3 className="text-[14px] font-bold" style={{ color: "hsl(var(--foreground))" }}>{t("rector.financialHealth")}</h3>
               </div>
               <Link to="/rector/contracts" className="text-[11px] font-semibold flex items-center gap-0.5 hover:opacity-70" style={{ color: "hsl(var(--primary))" }}>
-                Ҳама <ChevronRight className="h-3.5 w-3.5" />
+                {t("rector.allBtn")} <ChevronRight className="h-3.5 w-3.5" />
               </Link>
             </div>
             <div className="p-5 space-y-4">
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <span className="text-[11px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Фоизи ситонии маблағ</span>
+                  <span className="text-[11px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>{t("rector.collectionRate")}</span>
                   <span className="text-[13px] font-black" style={{ color: collectionRate < 60 ? "hsl(0 84% 48%)" : "hsl(160 84% 30%)" }}>{collectionRate}%</span>
                 </div>
                 <div className="h-2 rounded-full overflow-hidden" style={{ background: "hsl(var(--muted))" }}>
@@ -573,15 +575,15 @@ export default function RectorDashboard() {
               </div>
               <div className="grid grid-cols-2 gap-3 pt-1">
                 <div>
-                  <p className="text-[10.5px]" style={{ color: "hsl(var(--muted-foreground))" }}>Шартномашуда</p>
+                  <p className="text-[10.5px]" style={{ color: "hsl(var(--muted-foreground))" }}>{t("rector.contractedAmt")}</p>
                   <p className="text-[13px] font-black" style={{ color: "hsl(var(--foreground))" }}>{fmtMoney(finance?.contracted ?? 0)}</p>
                 </div>
                 <div>
-                  <p className="text-[10.5px]" style={{ color: "hsl(var(--muted-foreground))" }}>Пардохтшуда</p>
+                  <p className="text-[10.5px]" style={{ color: "hsl(var(--muted-foreground))" }}>{t("rector.paidAmt")}</p>
                   <p className="text-[13px] font-black" style={{ color: "hsl(160 84% 30%)" }}>{fmtMoney(finance?.paid ?? 0)}</p>
                 </div>
                 <div className="col-span-2">
-                  <p className="text-[10.5px]" style={{ color: "hsl(var(--muted-foreground))" }}>Бақияи умумӣ</p>
+                  <p className="text-[10.5px]" style={{ color: "hsl(var(--muted-foreground))" }}>{t("rector.balanceAmt")}</p>
                   <p className="text-[13px] font-black" style={{ color: (finance?.balance ?? 0) > 0 ? "hsl(38 92% 40%)" : "hsl(var(--foreground))" }}>{fmtMoney(finance?.balance ?? 0)}</p>
                 </div>
               </div>
@@ -593,20 +595,20 @@ export default function RectorDashboard() {
             <div className="flex items-center justify-between px-5 py-4" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
               <div className="flex items-center gap-2">
                 <UserCheck className="h-4 w-4" style={{ color: "hsl(var(--muted-foreground))" }} />
-                <h3 className="text-[14px] font-bold" style={{ color: "hsl(var(--foreground))" }}>Кадрҳо</h3>
+                <h3 className="text-[14px] font-bold" style={{ color: "hsl(var(--foreground))" }}>{t("rector.staff")}</h3>
               </div>
               <Link to="/rector/staff" className="text-[11px] font-semibold flex items-center gap-0.5 hover:opacity-70" style={{ color: "hsl(var(--primary))" }}>
-                Ҳама <ChevronRight className="h-3.5 w-3.5" />
+                {t("rector.allBtn")} <ChevronRight className="h-3.5 w-3.5" />
               </Link>
             </div>
             <div className="p-5 grid grid-cols-2 gap-3">
               <div>
                 <p className="text-[20px] font-black leading-none" style={{ color: "hsl(var(--foreground))" }}>{teacherCount}</p>
-                <p className="text-[10.5px] mt-1" style={{ color: "hsl(var(--muted-foreground))" }}>Омӯзгорон</p>
+                <p className="text-[10.5px] mt-1" style={{ color: "hsl(var(--muted-foreground))" }}>{t("rector.teachersCount")}</p>
               </div>
               <div>
                 <p className="text-[20px] font-black leading-none" style={{ color: "hsl(var(--foreground))" }}>1:{studentTeacherRatio || "—"}</p>
-                <p className="text-[10.5px] mt-1" style={{ color: "hsl(var(--muted-foreground))" }}>Нисбати ом./дон.</p>
+                <p className="text-[10.5px] mt-1" style={{ color: "hsl(var(--muted-foreground))" }}>{t("rector.studentTeacherRatio")}</p>
               </div>
             </div>
           </div>
@@ -616,15 +618,15 @@ export default function RectorDashboard() {
             <div className="flex items-center justify-between px-5 py-4" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
               <div className="flex items-center gap-2">
                 <Megaphone className="h-4 w-4" style={{ color: "hsl(var(--muted-foreground))" }} />
-                <h3 className="text-[14px] font-bold" style={{ color: "hsl(var(--foreground))" }}>Эълону фармонҳои охирин</h3>
+                <h3 className="text-[14px] font-bold" style={{ color: "hsl(var(--foreground))" }}>{t("rector.recentAnnouncementsOrders")}</h3>
               </div>
               <Link to="/rector/orders" className="text-[11px] font-semibold flex items-center gap-0.5 hover:opacity-70" style={{ color: "hsl(var(--primary))" }}>
-                Ҳама <ChevronRight className="h-3.5 w-3.5" />
+                {t("rector.allBtn")} <ChevronRight className="h-3.5 w-3.5" />
               </Link>
             </div>
             <div className="p-3">
               {decrees.length === 0 ? (
-                <p className="text-center py-6 text-[12px]" style={{ color: "hsl(var(--muted-foreground))" }}>Ягон сабт нест</p>
+                <p className="text-center py-6 text-[12px]" style={{ color: "hsl(var(--muted-foreground))" }}>{t("rector.noRecords")}</p>
               ) : decrees.map(d => (
                 <div key={d.id} className="flex items-center gap-3 px-2 py-2.5 rounded-xl hover:bg-[hsl(var(--accent)/0.5)] transition-colors cursor-pointer"
                   onClick={() => navigate("/rector/announcements")}>

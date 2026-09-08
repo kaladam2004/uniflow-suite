@@ -303,9 +303,9 @@ export const MultilingualChat: React.FC<MultilingualChatProps> = ({
       </AnimatePresence>
 
       {/* ── Input ── */}
-      <div className="flex-shrink-0 border-t border-slate-200/70 bg-white px-4 py-3">
+      <div className="relative flex-shrink-0 bg-white px-4 py-4">
         <div
-          className="flex items-end gap-2.5 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2.5 transition-all focus-within:border-indigo-300 focus-within:bg-white focus-within:shadow-md"
+          className="group flex items-end gap-2.5 rounded-[32px] border border-slate-200 bg-white py-2.5 pl-6 pr-2.5 transition-all duration-300 focus-within:border-[#FBBF24] focus-within:shadow-[0_4px_16px_rgba(251,191,36,0.1)]"
         >
           <textarea
             ref={textareaRef}
@@ -315,19 +315,19 @@ export const MultilingualChat: React.FC<MultilingualChatProps> = ({
             onKeyDown={(e) => {
               if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
             }}
-            placeholder="Паёмтонро нависед…"
+            placeholder="Савол диҳед..."
             disabled={loading}
-            className="flex-1 resize-none bg-transparent text-[13.5px] text-slate-800 placeholder:text-slate-400 outline-none leading-relaxed disabled:opacity-50"
-            style={{ minHeight: '22px', maxHeight: '120px' }}
+            className="flex-1 resize-none bg-transparent text-[15px] text-slate-700 placeholder:text-[#94A3B8] outline-none leading-relaxed disabled:opacity-50 mt-1"
+            style={{ minHeight: '24px', maxHeight: '120px' }}
           />
           <button
             onClick={handleMicClick}
             disabled={loading || isTranscribing}
             className={cn(
-              'mb-0.5 flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl transition-all duration-200',
+              'mb-0.5 flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full transition-all duration-300',
               isRecording 
-                ? 'bg-red-500 text-white animate-pulse shadow-lg shadow-red-500/30' 
-                : 'bg-slate-100 text-slate-500 hover:bg-slate-200 active:scale-95'
+                ? 'bg-rose-50 text-rose-500 animate-pulse' 
+                : 'bg-slate-50 text-slate-500 hover:bg-slate-100'
             )}
             title={isRecording ? "Қатъи сабт" : "Сабти овоз"}
           >
@@ -337,23 +337,20 @@ export const MultilingualChat: React.FC<MultilingualChatProps> = ({
             onClick={() => send()}
             disabled={loading || !input.trim()}
             className={cn(
-              'mb-0.5 flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl transition-all duration-200',
+              'mb-0.5 flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full transition-all duration-300',
               input.trim() && !loading
-                ? 'text-white shadow-lg shadow-indigo-500/30 hover:opacity-90 active:scale-95'
-                : 'bg-slate-200 text-slate-400 cursor-not-allowed',
+                ? 'bg-indigo-50 text-indigo-500 hover:bg-indigo-100'
+                : 'bg-slate-50 text-slate-300 cursor-not-allowed',
             )}
-            style={
-              input.trim() && !loading
-                ? { background: 'linear-gradient(135deg, hsl(240 60% 22%), hsl(262 83% 52%))' }
-                : {}
-            }
           >
-            <Send className="h-4 w-4" style={{ transform: 'translateX(1px)' }} />
+            <Send className={cn("h-4 w-4", input.trim() && !loading ? "ml-0.5" : "")} />
           </button>
         </div>
-        <p className="mt-1.5 text-center text-[10px] text-slate-400">
-          Enter — фиристодан · Shift+Enter — сатри нав {isRecording && <span className="text-red-500 ml-2 font-semibold">Сабт: {recordingTime}с</span>}
-        </p>
+        {isRecording && (
+          <p className="mt-2 text-center text-xs font-semibold text-rose-500 animate-pulse">
+            Сабт: {recordingTime}с
+          </p>
+        )}
       </div>
     </div>
   );

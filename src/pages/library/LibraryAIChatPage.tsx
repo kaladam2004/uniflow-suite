@@ -363,49 +363,69 @@ export default function LibraryAIChatPage() {
               <div ref={bottomRef} />
             </div>
           </ScrollArea>
-          <div className="p-4 border-t" style={{ borderColor: "hsl(var(--nx-line))" }}>
-            <div
-              className="max-w-3xl mx-auto flex items-end gap-2 rounded-2xl p-2 transition-all"
-              style={{ background: "hsl(var(--nx-overlay))", border: "1px solid hsl(var(--nx-line))" }}
-            >
-              <Textarea
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                placeholder={
-                  selectedBooks.size > 0
-                    ? `Аз ${selectedBooks.size} китоб пурсед...`
-                    : "Аз ҳамаи китобхона пурсед..."
-                }
-                className="resize-none border-0 shadow-none focus-visible:ring-0 bg-transparent min-h-[40px] max-h-32 text-sm flex-1"
-                style={{ color: "hsl(var(--nx-t1))" }}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.shiftKey) {
-                    e.preventDefault();
-                    send();
-                  }
+          <div className="relative p-4 border-t bg-white" style={{ borderColor: "hsl(var(--nx-line))" }}>
+            <div className="max-w-3xl mx-auto relative">
+              {isRecording && (
+                <div className="absolute -top-7 right-6 text-[11px] font-bold text-rose-500 animate-pulse bg-rose-50 px-2 py-0.5 rounded-full shadow-sm border border-rose-100">
+                  Сабт: {recordingTime}с
+                </div>
+              )}
+              <div
+                className="group flex items-end gap-2.5 rounded-[32px] p-2 pl-6 pr-2.5 transition-all duration-300"
+                style={{ 
+                  background: "hsl(var(--nx-bg))", 
+                  border: "1px solid hsl(var(--nx-line))",
                 }}
-              />
-              <div className="flex gap-1 shrink-0">
-                <button
-                  onClick={handleMicClick}
+                onFocus={(e) => {
+                  e.currentTarget.style.borderColor = "#FBBF24";
+                  e.currentTarget.style.boxShadow = "0 4px 16px rgba(251,191,36,0.1)";
+                }}
+                onBlur={(e) => {
+                  e.currentTarget.style.borderColor = "hsl(var(--nx-line))";
+                  e.currentTarget.style.boxShadow = "none";
+                }}
+              >
+                <Textarea
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  placeholder="Савол диҳед..."
+                  className="resize-none border-0 shadow-none focus-visible:ring-0 bg-transparent min-h-[32px] max-h-32 text-[15px] flex-1 pt-2 outline-none mt-0.5 placeholder:text-[#94A3B8]"
+                  style={{ color: "hsl(var(--nx-t1))" }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.shiftKey) {
+                      e.preventDefault();
+                      send();
+                    }
+                  }}
                   disabled={loading || isTranscribing}
-                  className={cn(
-                    "h-9 w-9 flex items-center justify-center rounded-xl transition-all duration-200",
-                    isRecording
-                      ? "bg-red-500 text-white animate-pulse"
-                      : "nx-btn-ghost"
-                  )}
-                  title={isRecording ? "Қатъи сабт" : "Сабти овоз"}
-                >
-                  {isTranscribing ? <Loader2 className="h-4 w-4 animate-spin" /> : isRecording ? <Square className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
-                </button>
-                <button
-                  onClick={() => send()}
-                  disabled={loading || isTranscribing || !input.trim()}
-                  className="nx-btn-primary h-9 px-4 disabled:opacity-40 disabled:cursor-not-allowed"
-                >
-                  {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-                </button>
+                />
+                <div className="flex gap-1.5 shrink-0 mb-0.5">
+                  <button
+                    onClick={handleMicClick}
+                    disabled={loading || isTranscribing}
+                    className={cn(
+                      "h-10 w-10 flex items-center justify-center rounded-full transition-all duration-300",
+                      isRecording
+                        ? "bg-rose-50 text-rose-500 animate-pulse"
+                        : "bg-slate-50 hover:bg-slate-100 text-slate-500 hover:text-slate-700"
+                    )}
+                    title={isRecording ? "Қатъи сабт" : "Сабти овоз"}
+                  >
+                    {isTranscribing ? <Loader2 className="h-5 w-5 animate-spin" /> : isRecording ? <Square className="h-5 w-5" /> : <Mic className="h-5 w-5" />}
+                  </button>
+                  <button
+                    onClick={() => send()}
+                    disabled={loading || isTranscribing || !input.trim()}
+                    className={cn(
+                      "h-10 w-10 flex items-center justify-center rounded-full transition-all duration-300",
+                      input.trim() && !loading && !isTranscribing
+                        ? "bg-indigo-50 text-indigo-500 hover:bg-indigo-100"
+                        : "bg-slate-50 text-slate-300 cursor-not-allowed"
+                    )}
+                  >
+                    {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : <Send className={cn("h-5 w-5", input.trim() && !loading ? "ml-0.5" : "")} />}
+                  </button>
+                </div>
               </div>
             </div>
           </div>
