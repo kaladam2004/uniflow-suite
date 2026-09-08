@@ -2,8 +2,8 @@ import { lazyRetry as lazy } from "@/lib/lazyRetry";
 import { Route } from "react-router-dom";
 
 const StudentDashboardPage = lazy(() => import("../pages/student/StudentDashboardPage"));
-const MyCoursesPage = lazy(() => import("../pages/MyCoursesPage"));
-const CourseDetailPage = lazy(() => import("../pages/CourseDetailPage"));
+const StudentCoursesPage = lazy(() => import("../pages/student/StudentCoursesPage"));
+const StudentCourseDetailPage = lazy(() => import("../pages/student/StudentCourseDetailPage"));
 const StudentSchedulePage = lazy(() => import("../pages/student/StudentSchedulePage"));
 const StudentJournalPage = lazy(() => import("../pages/student/StudentJournalPage"));
 const StudentHomeworkPage = lazy(() => import("../pages/student/StudentHomeworkPage"));
@@ -27,8 +27,8 @@ const StudentAnnouncementsPage = lazy(() => import("../pages/student/StudentAnno
 export const StudentRoutes = (
   <>
     <Route path="/student"                      element={<StudentDashboardPage />} />
-    <Route path="/student/courses"              element={<MyCoursesPage />} />
-    <Route path="/student/courses/:id"          element={<CourseDetailPage />} />
+    <Route path="/student/courses"              element={<StudentCoursesPage />} />
+    <Route path="/student/courses/:id"          element={<StudentCourseDetailPage />} />
     <Route path="/student/schedule"             element={<StudentSchedulePage />} />
     <Route path="/student/journal"              element={<StudentJournalPage />} />
     <Route path="/student/homework"             element={<StudentHomeworkPage />} />
