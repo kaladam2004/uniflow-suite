@@ -147,8 +147,9 @@ export default function LibraryAIChatPage() {
             toast.info("Овоз шунида нашуд ё нофаҳмо буд");
           }
         } catch (e: any) {
-          toast.error("Хатогӣ ҳангоми сабти овоз");
           console.error("Transcribe error:", e);
+          const errMsg = e?.message || e?.error || "Хатогӣ ҳангоми коркарди овоз";
+          toast.error(`Хатогӣ: ${errMsg}`);
         } finally {
           setIsTranscribing(false);
         }

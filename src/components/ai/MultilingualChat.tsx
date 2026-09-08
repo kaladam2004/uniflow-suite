@@ -1,10 +1,12 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { SupabaseClient } from '@supabase/supabase-js';
-import { Send, Trash2, BrainCircuit, Sparkles, Zap, BookOpen, Calendar, GraduationCap } from 'lucide-react';
+import { Send, Trash2, BrainCircuit, Sparkles, Zap, BookOpen, Calendar, GraduationCap, Mic, Square, Loader2 } from 'lucide-react';
 import { sendAIMessage, type ChatHistoryItem } from '@/lib/aiChat';
+import { toast } from "sonner";
 import ReactMarkdown from 'react-markdown';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@/lib/utils';
+import { useAudioRecorder } from '@/hooks/useAudioRecorder';
 
 interface Msg {
   role: 'user' | 'bot';
@@ -82,8 +84,11 @@ export const MultilingualChat: React.FC<MultilingualChatProps> = ({
 
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
+  const [isTranscribing, setIsTranscribing] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  const { isRecording, recordingTime, startRecording, stopRecording, cancelRecording, error: audioError } = useAudioRecorder();
 
   // Persist
   useEffect(() => {
@@ -126,6 +131,35 @@ export const MultilingualChat: React.FC<MultilingualChatProps> = ({
       setMessages((prev) => [...prev, { role: 'bot', text: '❌ ' + (err.message ?? 'Хатогӣ рӯй дод. Дубора кӯшиш кунед.') }]);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleMicClick = async () => {
+    if (isRecording) {
+      const result = await stopRecording();
+      if (result) {
+        setIsTranscribing(true);
+        try {
+          const res = await supabase.functions.invoke('voice-to-text', {
+            body: { audioBase64: result.base64, mimeType: result.mimeType }
+          });
+          if (res.error) throw res.error;
+          const data = res.data;
+          if (data && data.text) {
+            setInput((prev) => (prev ? prev + ' ' + data.text : data.text));
+          } else {
+            toast.info("Овоз шунида нашуд ё нофаҳмо буд");
+          }
+        } catch (e: any) {
+          console.error("Transcribe error:", e);
+          const errMsg = e?.message || e?.error || "Хатогӣ ҳангоми коркарди овоз";
+          toast.error(`Хатогӣ: ${errMsg}`);
+        } finally {
+          setIsTranscribing(false);
+        }
+      }
+    } else {
+      await startRecording();
     }
   };
 
@@ -287,6 +321,19 @@ export const MultilingualChat: React.FC<MultilingualChatProps> = ({
             style={{ minHeight: '22px', maxHeight: '120px' }}
           />
           <button
+            onClick={handleMicClick}
+            disabled={loading || isTranscribing}
+            className={cn(
+              'mb-0.5 flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl transition-all duration-200',
+              isRecording 
+                ? 'bg-red-500 text-white animate-pulse shadow-lg shadow-red-500/30' 
+                : 'bg-slate-100 text-slate-500 hover:bg-slate-200 active:scale-95'
+            )}
+            title={isRecording ? "Қатъи сабт" : "Сабти овоз"}
+          >
+            {isTranscribing ? <Loader2 className="h-4 w-4 animate-spin" /> : isRecording ? <Square className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+          </button>
+          <button
             onClick={() => send()}
             disabled={loading || !input.trim()}
             className={cn(
@@ -305,7 +352,7 @@ export const MultilingualChat: React.FC<MultilingualChatProps> = ({
           </button>
         </div>
         <p className="mt-1.5 text-center text-[10px] text-slate-400">
-          Enter — фиристодан · Shift+Enter — сатри нав
+          Enter — фиристодан · Shift+Enter — сатри нав {isRecording && <span className="text-red-500 ml-2 font-semibold">Сабт: {recordingTime}с</span>}
         </p>
       </div>
     </div>
