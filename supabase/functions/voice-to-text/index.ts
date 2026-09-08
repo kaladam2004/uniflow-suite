@@ -77,8 +77,8 @@ serve(async (req) => {
 
     if (!res.ok) {
       const errorText = await res.text();
-      console.error("Gemini API error:", errorText);
-      throw new Error("Хатогӣ ҳангоми коркарди овоз бо Gemini API");
+      console.error("Gemini API error:", res.status, errorText);
+      throw new Error(`Хатогӣ ҳангоми коркарди овоз (${res.status})`);
     }
 
     const j = await res.json();
