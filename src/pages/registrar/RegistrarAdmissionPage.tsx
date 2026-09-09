@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
+import QRCode from "qrcode";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,10 +13,12 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn, initials } from "@/lib/utils";
+import { confirmDialog } from "@/lib/confirmDialog";
 import {
   UserPlus, KeyRound, Users, GraduationCap, UserX, BookOpen,
   Search, ChevronLeft, ChevronRight, Pencil, Loader2,
   Upload, FileCheck, FileX, FileClock, Trash2,
+  QrCode, UserCog, Clock, CheckCheck, X, Copy,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -43,6 +47,7 @@ const PAGE_SIZE = 15;
 
 export default function RegistrarAdmissionPage() {
   const qc = useQueryClient();
+  const { user } = useAuth();
   const [statusFilter, setStatusFilter] = useState("");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
@@ -51,6 +56,15 @@ export default function RegistrarAdmissionPage() {
   const [editingUserId, setEditingUserId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [credentials, setCredentials] = useState<{ email: string; password: string } | null>(null);
+  const [editingIntakeId, setEditingIntakeId] = useState<string | null>(null);
+
+  // ── QR self-service intake ──
+  const [chooserOpen, setChooserOpen] = useState(false);
+  const [qrDialogOpen, setQrDialogOpen] = useState(false);
+  const [qrForm, setQrForm] = useState({ faculty_id: "", group_id: "", department_id: "", course: 1, study_form: "full_time", funding_type: "budget", admission_year: new Date().getFullYear(), education_level: "bachelor" });
+  const [qrGenerating, setQrGenerating] = useState(false);
+  const [qrResult, setQrResult] = useState<{ token: string; student_id_number: string } | null>(null);
+  const [qrImage, setQrImage] = useState<string | null>(null);
 
   const emptyForm = {
     email: "", first_name: "", last_name: "", middle_name: "", phone: "",
@@ -114,6 +128,80 @@ export default function RegistrarAdmissionPage() {
 
   const filteredGroups = form.faculty_id ? (groups as any[]).filter((g) => g.faculty_id === form.faculty_id) : groups as any[];
   const filteredDepartments = form.faculty_id ? (departments as any[]).filter((d) => d.faculty_id === form.faculty_id) : departments as any[];
+  const qrFilteredGroups = qrForm.faculty_id ? (groups as any[]).filter((g) => g.faculty_id === qrForm.faculty_id) : groups as any[];
+
+  // Pending/submitted QR intake requests — polled instead of Realtime (no
+  // new supabase_realtime publication migration needed for this feature).
+  const { data: intakeRequests = [] } = useQuery({
+    queryKey: ["registrar-intake-requests"],
+    refetchInterval: 5000,
+    queryFn: async () => {
+      const { data } = await (supabase as any)
+        .from("student_intake_requests")
+        .select("id, token, status, student_id_number, admission_year, course, created_at, submitted_at, first_name, last_name, group:groups(name), faculty:faculties(name_tg)")
+        .in("status", ["pending", "submitted"])
+        .order("created_at", { ascending: false });
+      return data ?? [];
+    },
+  });
+  const submittedIntakeCount = (intakeRequests as any[]).filter((r) => r.status === "submitted").length;
+
+  const generateQr = async () => {
+    if (!qrForm.faculty_id || !qrForm.group_id || !qrForm.course) {
+      toast.error("Факултет, гурӯҳ ва курсро интихоб кунед"); return;
+    }
+    setQrGenerating(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("student-intake-create", { body: qrForm });
+      if (error) throw error;
+      const result = data as { id: string; token: string; student_id_number: string };
+      setQrResult(result);
+      const url = `${window.location.origin}/intake/${result.token}`;
+      const dataUrl = await QRCode.toDataURL(url, { margin: 1, width: 220 });
+      setQrImage(dataUrl);
+      qc.invalidateQueries({ queryKey: ["registrar-intake-requests"] });
+    } catch (e: any) {
+      toast.error(e.message ?? "Хато рӯй дод");
+    } finally {
+      setQrGenerating(false);
+    }
+  };
+
+  const closeQrDialog = () => {
+    setQrDialogOpen(false);
+    setQrResult(null);
+    setQrImage(null);
+    setQrForm({ faculty_id: "", group_id: "", department_id: "", course: 1, study_form: "full_time", funding_type: "budget", admission_year: new Date().getFullYear(), education_level: "bachelor" });
+  };
+
+  const openFromIntake = (row: any) => {
+    setForm({
+      ...emptyForm,
+      email: row.email || "", first_name: row.first_name || "", last_name: row.last_name || "", middle_name: row.middle_name || "", phone: row.phone || "",
+      student_id_number: row.student_id_number || "", group_id: row.group_id || "", faculty_id: row.faculty_id || "", department_id: row.department_id || "",
+      course: row.course || 1, study_form: row.study_form || "full_time", funding_type: row.funding_type || "budget", education_level: row.education_level || "bachelor",
+      admission_year: row.admission_year || new Date().getFullYear(), birth_date: row.birth_date || "", passport_number: row.passport_number || "",
+      address: row.address || "", citizenship: row.citizenship || "", pin: row.pin || "", specialty: row.specialty || "", gender: row.gender || "",
+      graduation_year: row.graduation_year ?? "", social_category: row.social_category || "none",
+      previous_institution_name: row.previous_institution_name || "", previous_institution_type: row.previous_institution_type || "",
+      previous_graduation_year: row.previous_graduation_year ?? "", previous_education_level: row.previous_education_level || "", certificate_number: row.certificate_number || "",
+      residence_country: row.residence_country || "TJ", residence_region: row.residence_region || "", residence_district: row.residence_district || "", residence_city_village: row.residence_city_village || "",
+      father_full_name: row.father_full_name || "", father_phone: row.father_phone || "", father_occupation: row.father_occupation || "", father_workplace: row.father_workplace || "", father_status: row.father_status || "",
+      mother_full_name: row.mother_full_name || "", mother_phone: row.mother_phone || "", mother_occupation: row.mother_occupation || "", mother_workplace: row.mother_workplace || "", mother_status: row.mother_status || "",
+      family_size: row.family_size ?? "", birth_order: row.birth_order ?? "", family_status: row.family_status || "",
+    });
+    setEditingId(null);
+    setEditingUserId(null);
+    setEditingIntakeId(row.id);
+    setOpen(true);
+  };
+
+  const cancelIntake = async (id: string) => {
+    const ok = await confirmDialog("Ин дархостро бекор кунам?");
+    if (!ok) return;
+    await (supabase as any).from("student_intake_requests").update({ status: "cancelled" }).eq("id", id);
+    qc.invalidateQueries({ queryKey: ["registrar-intake-requests"] });
+  };
 
   const submit = async () => {
     if (!form.first_name || !form.last_name || !form.student_id_number || !form.group_id || !form.faculty_id) {
@@ -205,6 +293,14 @@ export default function RegistrarAdmissionPage() {
             birth_order: form.birth_order ? Number(form.birth_order) : null,
             family_status: form.family_status || null,
           } as any);
+        }
+
+        if (editingIntakeId) {
+          await (supabase as any).from("student_intake_requests").update({
+            status: "confirmed", confirmed_by: user?.id ?? null, confirmed_at: new Date().toISOString(),
+            confirmed_student_id: result.student_id,
+          }).eq("id", editingIntakeId);
+          qc.invalidateQueries({ queryKey: ["registrar-intake-requests"] });
         }
 
         setCredentials({ email: result.email, password: result.temp_password });
@@ -348,6 +444,7 @@ export default function RegistrarAdmissionPage() {
     setForm(emptyForm);
     setEditingId(null);
     setEditingUserId(null);
+    setEditingIntakeId(null);
     setStudentDocs([]);
   };
 
@@ -405,12 +502,54 @@ export default function RegistrarAdmissionPage() {
         </div>
         <Button
           className="h-9 px-4 rounded-xl gap-1.5 font-semibold text-[12.5px]"
-          onClick={() => { setForm(emptyForm); setEditingId(null); setEditingUserId(null); setOpen(true); }}
+          onClick={() => setChooserOpen(true)}
         >
           <UserPlus className="h-4 w-4" />
           Донишҷӯи нав
         </Button>
       </div>
+
+      {/* QR intake requests needing attention */}
+      {(intakeRequests as any[]).length > 0 && (
+        <div className="rounded-2xl overflow-hidden" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+          <div className="px-5 py-3.5 flex items-center gap-2" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
+            <QrCode className="h-4 w-4" style={{ color: "hsl(var(--muted-foreground))" }} />
+            <h3 className="text-[13px] font-bold" style={{ color: "hsl(var(--foreground))" }}>Дархостҳои QR</h3>
+            {submittedIntakeCount > 0 && (
+              <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-lg text-white" style={{ background: "hsl(346 74% 48%)" }}>
+                {submittedIntakeCount} даркорӣ баррасӣ
+              </span>
+            )}
+          </div>
+          <div className="divide-y" style={{ borderColor: "hsl(var(--border))" }}>
+            {(intakeRequests as any[]).map((r) => (
+              <div key={r.id} className="flex items-center gap-3 px-5 py-3 flex-wrap">
+                <div className="min-w-[160px]">
+                  <p className="text-[12.5px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>
+                    {r.first_name || r.last_name ? `${r.last_name ?? ""} ${r.first_name ?? ""}`.trim() : "— ҳанӯз пур накардааст"}
+                  </p>
+                  <p className="text-[10.5px] font-mono" style={{ color: "hsl(var(--muted-foreground))" }}>{r.student_id_number}</p>
+                </div>
+                <div className="text-[11.5px]" style={{ color: "hsl(var(--muted-foreground))" }}>{r.faculty?.name_tg} · {r.group?.name} · {r.course}-курс</div>
+                <span
+                  className="flex items-center gap-1 text-[10.5px] font-semibold px-2 py-0.5 rounded-lg"
+                  style={r.status === "submitted" ? { background: "hsl(346 74% 58% / 0.12)", color: "hsl(346 74% 48%)" } : { background: "hsl(var(--muted))", color: "hsl(var(--muted-foreground))" }}
+                >
+                  {r.status === "submitted" ? <><CheckCheck className="h-3 w-3" />Донишҷӯ фиристод</> : <><Clock className="h-3 w-3" />Дар интизори студент</>}
+                </span>
+                <div className="flex items-center gap-2 ml-auto">
+                  {r.status === "submitted" && (
+                    <Button size="sm" className="h-7 px-2.5 rounded-lg text-[11px]" onClick={() => openFromIntake(r)}>Баррасӣ</Button>
+                  )}
+                  <Button size="sm" variant="ghost" className="h-7 w-7 p-0 rounded-lg" onClick={() => cancelIntake(r.id)}>
+                    <X className="h-3.5 w-3.5" style={{ color: "hsl(0 72% 44%)" }} />
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Stats */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -556,12 +695,124 @@ export default function RegistrarAdmissionPage() {
         )}
       </div>
 
+      {/* Chooser: fill in myself vs. QR self-service */}
+      <Dialog open={chooserOpen} onOpenChange={setChooserOpen}>
+        <DialogContent className="max-w-md rounded-2xl">
+          <DialogHeader><DialogTitle>Донишҷӯи навро чӣ тавр сабт мекунед?</DialogTitle></DialogHeader>
+          <div className="grid grid-cols-1 gap-3 pt-1">
+            <button
+              type="button"
+              className="flex items-center gap-3 p-4 rounded-xl text-left transition-colors hover:opacity-90"
+              style={{ border: "1px solid hsl(var(--border))", background: "hsl(var(--muted)/0.4)" }}
+              onClick={() => { setChooserOpen(false); setForm(emptyForm); setEditingId(null); setEditingUserId(null); setEditingIntakeId(null); setOpen(true); }}
+            >
+              <div className="h-10 w-10 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: "hsl(217 91% 60% / 0.12)" }}>
+                <UserCog className="h-5 w-5" style={{ color: "hsl(217 80% 48%)" }} />
+              </div>
+              <div>
+                <p className="text-[13px] font-bold" style={{ color: "hsl(var(--foreground))" }}>Худам пур мекунам</p>
+                <p className="text-[11.5px]" style={{ color: "hsl(var(--muted-foreground))" }}>Форма ва маълумоти донишҷӯро худатон ворид мекунед</p>
+              </div>
+            </button>
+            <button
+              type="button"
+              className="flex items-center gap-3 p-4 rounded-xl text-left transition-colors hover:opacity-90"
+              style={{ border: "1px solid hsl(var(--border))", background: "hsl(var(--muted)/0.4)" }}
+              onClick={() => { setChooserOpen(false); setQrDialogOpen(true); }}
+            >
+              <div className="h-10 w-10 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: "hsl(258 83% 58% / 0.12)" }}>
+                <QrCode className="h-5 w-5" style={{ color: "hsl(258 76% 50%)" }} />
+              </div>
+              <div>
+                <p className="text-[13px] font-bold" style={{ color: "hsl(var(--foreground))" }}>Тавассути QR</p>
+                <p className="text-[11.5px]" style={{ color: "hsl(var(--muted-foreground))" }}>Донишҷӯ бо телефони худ QR-ро скан мекунад ва худаш пур мекунад</p>
+              </div>
+            </button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* QR generation dialog */}
+      <Dialog open={qrDialogOpen} onOpenChange={(v) => !v && closeQrDialog()}>
+        <DialogContent className="max-w-md rounded-2xl">
+          <DialogHeader><DialogTitle>Тавлиди QR барои донишҷӯи нав</DialogTitle></DialogHeader>
+          {!qrResult ? (
+            <div className="space-y-3 pt-1">
+              <div>
+                <Label className="text-[12px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Факултет *</Label>
+                <Select value={qrForm.faculty_id} onValueChange={(v) => setQrForm((f) => ({ ...f, faculty_id: v, group_id: "" }))}>
+                  <SelectTrigger className="mt-1 h-9 rounded-lg text-[13px]"><SelectValue placeholder="Интихоб кунед" /></SelectTrigger>
+                  <SelectContent>{(faculties as any[]).map((f) => <SelectItem key={f.id} value={f.id}>{f.name_tg}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label className="text-[12px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Гурӯҳ *</Label>
+                <Select value={qrForm.group_id} onValueChange={(v) => setQrForm((f) => ({ ...f, group_id: v }))}>
+                  <SelectTrigger className="mt-1 h-9 rounded-lg text-[13px]"><SelectValue placeholder="Интихоб кунед" /></SelectTrigger>
+                  <SelectContent>{qrFilteredGroups.map((g: any) => <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <Label className="text-[12px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Курс *</Label>
+                  <Input type="number" value={qrForm.course} onChange={(e) => setQrForm((f) => ({ ...f, course: Number(e.target.value) }))} className="mt-1 h-9 rounded-lg text-[13px]" />
+                </div>
+                <div>
+                  <Label className="text-[12px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Соли қабул *</Label>
+                  <Input type="number" value={qrForm.admission_year} onChange={(e) => setQrForm((f) => ({ ...f, admission_year: Number(e.target.value) }))} className="mt-1 h-9 rounded-lg text-[13px]" />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <Label className="text-[12px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Шакли таҳсил</Label>
+                  <Select value={qrForm.study_form} onValueChange={(v) => setQrForm((f) => ({ ...f, study_form: v }))}>
+                    <SelectTrigger className="mt-1 h-9 rounded-lg text-[13px]"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="full_time">Рӯзона</SelectItem><SelectItem value="part_time">Ғоибона</SelectItem>
+                      <SelectItem value="evening">Шабона</SelectItem><SelectItem value="distance">Фосилавӣ</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label className="text-[12px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Асоси маблағ</Label>
+                  <Select value={qrForm.funding_type} onValueChange={(v) => setQrForm((f) => ({ ...f, funding_type: v }))}>
+                    <SelectTrigger className="mt-1 h-9 rounded-lg text-[13px]"><SelectValue /></SelectTrigger>
+                    <SelectContent><SelectItem value="budget">Буҷетӣ</SelectItem><SelectItem value="contract">Шартномавӣ</SelectItem></SelectContent>
+                  </Select>
+                </div>
+              </div>
+              <Button className="w-full h-10 rounded-xl gap-1.5" onClick={generateQr} disabled={qrGenerating}>
+                {qrGenerating && <Loader2 className="h-4 w-4 animate-spin" />}
+                <QrCode className="h-4 w-4" />
+                Тавлид кардан
+              </Button>
+            </div>
+          ) : (
+            <div className="flex flex-col items-center gap-3 pt-1 pb-2">
+              {qrImage && <img src={qrImage} alt="QR" className="rounded-xl border" style={{ borderColor: "hsl(var(--border))" }} />}
+              <p className="text-[12.5px] font-mono font-bold" style={{ color: "hsl(var(--foreground))" }}>{qrResult.student_id_number}</p>
+              <div className="flex items-center gap-2">
+                <Clock className="h-3.5 w-3.5" style={{ color: "hsl(var(--muted-foreground))" }} />
+                <p className="text-[12px]" style={{ color: "hsl(var(--muted-foreground))" }}>
+                  {(intakeRequests as any[]).find((r) => r.token === qrResult.token)?.status === "submitted"
+                    ? "Донишҷӯ маълумот фиристод — дар рӯйхати поён барраси кунед"
+                    : "Дар интизори он ки донишҷӯ скан ва пур кунад…"}
+                </p>
+              </div>
+              <Button variant="outline" className="rounded-xl gap-1.5 text-[12px] h-8" onClick={() => navigator.clipboard.writeText(`${window.location.origin}/intake/${qrResult.token}`)}>
+                <Copy className="h-3.5 w-3.5" />Нусхабардории пайванд
+              </Button>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
       {/* Create / Edit Dialog */}
       <Dialog open={open} onOpenChange={closeDialog}>
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl">
           <DialogHeader>
             <DialogTitle>
-              {editingId ? "Таҳрири донишҷӯ" : "Донишҷӯи нав қайд кардан"}
+              {editingId ? "Таҳрири донишҷӯ" : editingIntakeId ? "Баррасӣ ва тасдиқи дархости QR" : "Донишҷӯи нав қайд кардан"}
             </DialogTitle>
           </DialogHeader>
 
@@ -900,7 +1151,7 @@ export default function RegistrarAdmissionPage() {
             <Button variant="outline" className="rounded-xl" onClick={closeDialog}>Бекор</Button>
             <Button className="rounded-xl gap-1.5" onClick={submit} disabled={creating}>
               {creating && <Loader2 className="h-4 w-4 animate-spin" />}
-              Сабт
+              {editingIntakeId ? "Тасдиқ ва сабт" : "Сабт"}
             </Button>
           </DialogFooter>
         </DialogContent>

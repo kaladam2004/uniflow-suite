@@ -29,3 +29,12 @@ verify_jwt = false
 
 [functions.dorm-priority-score]
 verify_jwt = true
+
+[functions.student-intake-create]
+verify_jwt = true
+
+[functions.student-intake-get]
+verify_jwt = false
+
+[functions.student-intake-submit]
+verify_jwt = false
