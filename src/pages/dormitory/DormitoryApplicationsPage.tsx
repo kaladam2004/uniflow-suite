@@ -17,6 +17,9 @@ import {
 } from "lucide-react";
 import { format } from "date-fns";
 import { toast } from "sonner";
+import {
+  PriorityToolbar, ScoreCell, ScoreDetailDialog, useDormScores, type AppScore,
+} from "@/components/dormitory/DormPriority";
 
 type AppStatus = "submitted" | "under_review" | "approved" | "rejected" | "waitlisted" | "allocated";
 
@@ -62,7 +65,9 @@ export default function DormitoryApplicationsPage() {
   const [allocDialog, setAllocDialog] = useState<any | null>(null);
   const [selectedBed, setSelectedBed] = useState("");
   const [allocNotes, setAllocNotes] = useState("");
+  const [scoreRow, setScoreRow] = useState<any | null>(null);
   const pageSize = 12;
+  const { data: scores = {} } = useDormScores();
 
   const { data: applications = [], isLoading, isError, error: queryError } = useQuery({
     queryKey: ["dorm-applications", filter],
@@ -108,6 +113,12 @@ export default function DormitoryApplicationsPage() {
         p_review_notes: notes ?? null,
       } as any);
       if (error) throw error;
+      // Human decision is always recorded next to the engine recommendation (audit trail)
+      await supabase.rpc("dorm_record_review_decision" as any, {
+        p_application_id: id,
+        p_human_decision: status,
+        p_notes: notes ?? null,
+      } as any);
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["dorm-applications"] });
@@ -125,6 +136,11 @@ export default function DormitoryApplicationsPage() {
         p_review_notes: allocNotes || null,
       } as any);
       if (error) throw error;
+      await supabase.rpc("dorm_record_review_decision" as any, {
+        p_application_id: appId,
+        p_human_decision: "allocated",
+        p_notes: allocNotes || null,
+      } as any);
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["dorm-applications"] });
@@ -141,13 +157,17 @@ export default function DormitoryApplicationsPage() {
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return applications;
-    return applications.filter((r: any) =>
-      `${r.student?.profile?.last_name ?? ""} ${r.student?.profile?.first_name ?? ""}`.toLowerCase().includes(q) ||
-      String(r.student?.student_id_number ?? "").toLowerCase().includes(q) ||
-      String(r.student?.group?.name ?? "").toLowerCase().includes(q)
-    );
-  }, [applications, search]);
+    const base = !q
+      ? applications
+      : applications.filter((r: any) =>
+          `${r.student?.profile?.last_name ?? ""} ${r.student?.profile?.first_name ?? ""}`.toLowerCase().includes(q) ||
+          String(r.student?.student_id_number ?? "").toLowerCase().includes(q) ||
+          String(r.student?.group?.name ?? "").toLowerCase().includes(q)
+        );
+    // Ranked by priority score when the engine has scored them; otherwise keeps date order
+    const s = scores as Record<string, AppScore>;
+    return [...base].sort((a: any, b: any) => (s[b.id]?.total_score ?? -1) - (s[a.id]?.total_score ?? -1));
+  }, [applications, search, scores]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const pagedRows = filtered.slice((page - 1) * pageSize, page * pageSize);
@@ -192,6 +212,9 @@ export default function DormitoryApplicationsPage() {
           </div>
         ))}
       </div>
+
+      {/* AI priority engine */}
+      <PriorityToolbar canManage={canManage} />
 
       {/* Filter tabs + Search */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -245,6 +268,7 @@ export default function DormitoryApplicationsPage() {
                   <th className="px-4 py-3 text-[10px] font-semibold uppercase tracking-widest hidden md:table-cell" style={{ color: "hsl(var(--muted-foreground))" }}>Сабаб / Иттилоот</th>
                   <th className="px-4 py-3 text-[10px] font-semibold uppercase tracking-widest hidden sm:table-cell" style={{ color: "hsl(var(--muted-foreground))" }}>Навъ</th>
                   <th className="px-4 py-3 text-[10px] font-semibold uppercase tracking-widest hidden md:table-cell" style={{ color: "hsl(var(--muted-foreground))" }}>Сана</th>
+                  <th className="px-4 py-3 text-[10px] font-semibold uppercase tracking-widest" style={{ color: "hsl(var(--muted-foreground))" }}>Афзалият</th>
                   <th className="px-4 py-3 text-[10px] font-semibold uppercase tracking-widest" style={{ color: "hsl(var(--muted-foreground))" }}>Ҳолат</th>
                   {canManage && (
                     <th className="px-5 py-3 text-[10px] font-semibold uppercase tracking-widest text-right" style={{ color: "hsl(var(--muted-foreground))" }}>Амал</th>
@@ -307,6 +331,9 @@ export default function DormitoryApplicationsPage() {
                             Воридшавӣ: {r.desired_start_date}
                           </p>
                         )}
+                      </td>
+                      <td className="px-4 py-3.5">
+                        <ScoreCell score={(scores as Record<string, AppScore>)[r.id]} onOpen={() => setScoreRow(r)} />
                       </td>
                       <td className="px-4 py-3.5">
                         <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full" style={{ background: st.bg, color: st.color }}>
@@ -521,6 +548,12 @@ export default function DormitoryApplicationsPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <ScoreDetailDialog
+        score={scoreRow ? ((scores as Record<string, AppScore>)[scoreRow.id] ?? null) : null}
+        studentName={`${scoreRow?.student?.profile?.last_name ?? ""} ${scoreRow?.student?.profile?.first_name ?? ""}`.trim()}
+        onClose={() => setScoreRow(null)}
+      />
     </div>
   );
 }

@@ -2392,6 +2392,75 @@ export type Database = {
           },
         ]
       }
+      dorm_application_scores: {
+        Row: {
+          application_id: string
+          components: Json
+          computed_at: string
+          data_completeness: number | null
+          eligibility: Json
+          engine_version: string
+          explanation: string | null
+          fairness: Json
+          id: string
+          max_score: number | null
+          policy_id: string | null
+          policy_version: number | null
+          recommendation: string
+          total_score: number | null
+          unknown_fields: string[]
+        }
+        Insert: {
+          application_id: string
+          components?: Json
+          computed_at?: string
+          data_completeness?: number | null
+          eligibility?: Json
+          engine_version: string
+          explanation?: string | null
+          fairness?: Json
+          id?: string
+          max_score?: number | null
+          policy_id?: string | null
+          policy_version?: number | null
+          recommendation?: string
+          total_score?: number | null
+          unknown_fields?: string[]
+        }
+        Update: {
+          application_id?: string
+          components?: Json
+          computed_at?: string
+          data_completeness?: number | null
+          eligibility?: Json
+          engine_version?: string
+          explanation?: string | null
+          fairness?: Json
+          id?: string
+          max_score?: number | null
+          policy_id?: string | null
+          policy_version?: number | null
+          recommendation?: string
+          total_score?: number | null
+          unknown_fields?: string[]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dorm_application_scores_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: true
+            referencedRelation: "dorm_applications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dorm_application_scores_policy_id_fkey"
+            columns: ["policy_id"]
+            isOneToOne: false
+            referencedRelation: "dorm_priority_policies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       dorm_applications: {
         Row: {
           academic_year_id: string | null
@@ -2514,6 +2583,99 @@ export type Database = {
           },
         ]
       }
+      dorm_geo_points: {
+        Row: {
+          created_at: string
+          id: string
+          is_verified: boolean
+          key: string
+          kind: string
+          lat: number
+          lng: number
+          name_ru: string | null
+          name_tj: string
+          source: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_verified?: boolean
+          key: string
+          kind?: string
+          lat: number
+          lng: number
+          name_ru?: string | null
+          name_tj: string
+          source: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_verified?: boolean
+          key?: string
+          kind?: string
+          lat?: number
+          lng?: number
+          name_ru?: string | null
+          name_tj?: string
+          source?: string
+        }
+        Relationships: []
+      }
+      dorm_geo_resolutions: {
+        Row: {
+          accessibility: string | null
+          address_hash: string
+          created_at: string
+          distance_km: number | null
+          id: string
+          lat: number | null
+          lng: number | null
+          matched_point_key: string | null
+          notes: string | null
+          provider: string
+          raw_address: string
+          status: string
+          travel_method: string | null
+          travel_minutes: number | null
+          updated_at: string
+        }
+        Insert: {
+          accessibility?: string | null
+          address_hash: string
+          created_at?: string
+          distance_km?: number | null
+          id?: string
+          lat?: number | null
+          lng?: number | null
+          matched_point_key?: string | null
+          notes?: string | null
+          provider?: string
+          raw_address: string
+          status?: string
+          travel_method?: string | null
+          travel_minutes?: number | null
+          updated_at?: string
+        }
+        Update: {
+          accessibility?: string | null
+          address_hash?: string
+          created_at?: string
+          distance_km?: number | null
+          id?: string
+          lat?: number | null
+          lng?: number | null
+          matched_point_key?: string | null
+          notes?: string | null
+          provider?: string
+          raw_address?: string
+          status?: string
+          travel_method?: string | null
+          travel_minutes?: number | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       dorm_payment_logs: {
         Row: {
           allocation_id: string
@@ -2560,6 +2722,113 @@ export type Database = {
             columns: ["allocation_id"]
             isOneToOne: false
             referencedRelation: "dorm_allocations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      dorm_priority_policies: {
+        Row: {
+          activated_at: string | null
+          activated_by: string | null
+          campus_lat: number | null
+          campus_lng: number | null
+          created_at: string
+          created_by: string | null
+          description: string | null
+          id: string
+          is_active: boolean
+          is_configured: boolean
+          legal_basis: string | null
+          name: string
+          rules: Json
+          updated_at: string
+          version: number
+          weights: Json
+        }
+        Insert: {
+          activated_at?: string | null
+          activated_by?: string | null
+          campus_lat?: number | null
+          campus_lng?: number | null
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          is_configured?: boolean
+          legal_basis?: string | null
+          name: string
+          rules?: Json
+          updated_at?: string
+          version: number
+          weights?: Json
+        }
+        Update: {
+          activated_at?: string | null
+          activated_by?: string | null
+          campus_lat?: number | null
+          campus_lng?: number | null
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          is_configured?: boolean
+          legal_basis?: string | null
+          name?: string
+          rules?: Json
+          updated_at?: string
+          version?: number
+          weights?: Json
+        }
+        Relationships: []
+      }
+      dorm_review_decisions: {
+        Row: {
+          actor_id: string | null
+          agreed_with_ai: boolean | null
+          ai_policy_version: number | null
+          ai_recommendation: string | null
+          ai_score: number | null
+          application_id: string
+          created_at: string
+          human_decision: string
+          id: string
+          notes: string | null
+          override_reason: string | null
+        }
+        Insert: {
+          actor_id?: string | null
+          agreed_with_ai?: boolean | null
+          ai_policy_version?: number | null
+          ai_recommendation?: string | null
+          ai_score?: number | null
+          application_id: string
+          created_at?: string
+          human_decision: string
+          id?: string
+          notes?: string | null
+          override_reason?: string | null
+        }
+        Update: {
+          actor_id?: string | null
+          agreed_with_ai?: boolean | null
+          ai_policy_version?: number | null
+          ai_recommendation?: string | null
+          ai_score?: number | null
+          application_id?: string
+          created_at?: string
+          human_decision?: string
+          id?: string
+          notes?: string | null
+          override_reason?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dorm_review_decisions_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "dorm_applications"
             referencedColumns: ["id"]
           },
         ]
@@ -6821,6 +7090,33 @@ export type Database = {
         Args: { message_text: string }
         Returns: Database["public"]["Enums"]["chat_language"]
       }
+      dorm_activate_priority_policy: {
+        Args: { p_policy_id: string }
+        Returns: {
+          activated_at: string | null
+          activated_by: string | null
+          campus_lat: number | null
+          campus_lng: number | null
+          created_at: string
+          created_by: string | null
+          description: string | null
+          id: string
+          is_active: boolean
+          is_configured: boolean
+          legal_basis: string | null
+          name: string
+          rules: Json
+          updated_at: string
+          version: number
+          weights: Json
+        }
+        SetofOptions: {
+          from: "*"
+          to: "dorm_priority_policies"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       dorm_allocate_from_waitlist: {
         Args: {
           p_application_id: string
@@ -6974,6 +7270,33 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      dorm_record_review_decision: {
+        Args: {
+          p_application_id: string
+          p_human_decision: string
+          p_notes?: string
+          p_override_reason?: string
+        }
+        Returns: {
+          actor_id: string | null
+          agreed_with_ai: boolean | null
+          ai_policy_version: number | null
+          ai_recommendation: string | null
+          ai_score: number | null
+          application_id: string
+          created_at: string
+          human_decision: string
+          id: string
+          notes: string | null
+          override_reason: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "dorm_review_decisions"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       dorm_review_application: {
         Args: {
           p_application_id: string
@@ -7005,6 +7328,40 @@ export type Database = {
         SetofOptions: {
           from: "*"
           to: "dorm_applications"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      dorm_save_priority_policy: {
+        Args: {
+          p_campus_lat?: number
+          p_campus_lng?: number
+          p_legal_basis?: string
+          p_policy_id: string
+          p_rules: Json
+          p_weights: Json
+        }
+        Returns: {
+          activated_at: string | null
+          activated_by: string | null
+          campus_lat: number | null
+          campus_lng: number | null
+          created_at: string
+          created_by: string | null
+          description: string | null
+          id: string
+          is_active: boolean
+          is_configured: boolean
+          legal_basis: string | null
+          name: string
+          rules: Json
+          updated_at: string
+          version: number
+          weights: Json
+        }
+        SetofOptions: {
+          from: "*"
+          to: "dorm_priority_policies"
           isOneToOne: true
           isSetofReturn: false
         }
