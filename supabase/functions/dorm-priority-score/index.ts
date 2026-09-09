@@ -127,7 +127,6 @@ Deno.serve(async (req) => {
            profile:profiles!students_profile_fkey(first_name,last_name)
          )`,
       )
-      .is("deleted_at", null)
       .is("deleted_at", null);
     // Default cohort = open applications; an explicit list may target any application
     if (!onlyIds) q = q.in("status", ["submitted", "under_review", "waitlisted"]);
@@ -156,6 +155,7 @@ Deno.serve(async (req) => {
 
     const geoCache = new Map<string, Json>();
     const geoRows: Json[] = [];
+    const geoStats = { ok: 0, unknown: 0 };
 
     async function resolveGeo(rawAddress: string | null): Promise<Json> {
       if (!rawAddress || !rawAddress.trim()) {
