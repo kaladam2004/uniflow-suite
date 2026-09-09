@@ -58,7 +58,7 @@ export default function RegistrarAdmissionPage() {
     study_form: "full_time", funding_type: "budget",
     admission_year: new Date().getFullYear(), birth_date: "", passport_number: "",
     address: "", citizenship: "", pin: "", specialty: "", education_level: "bachelor", department_id: "",
-    gender: "",
+    gender: "", graduation_year: "", social_category: "none",
     // Таҳсилоти қаблӣ
     previous_institution_name: "", previous_institution_type: "", previous_graduation_year: "",
     previous_education_level: "", certificate_number: "",
@@ -80,7 +80,7 @@ export default function RegistrarAdmissionPage() {
     queryFn: async () => {
       let q = supabase
         .from("students")
-        .select("id, user_id, student_id_number, course, status, created_at, study_form, funding_type, admission_year, birth_date, passport_number, address, citizenship, pin, specialty, education_level, department_id, gender, previous_institution_name, previous_institution_type, previous_graduation_year, previous_education_level, certificate_number, residence_country, residence_region, residence_district, residence_city_village, profile:profiles(first_name, last_name, middle_name, phone, email), group:groups(id, name), faculty:faculties(id, name_tg)")
+        .select("id, user_id, student_id_number, course, status, created_at, study_form, funding_type, admission_year, birth_date, passport_number, address, citizenship, pin, specialty, education_level, department_id, gender, graduation_year, social_category, previous_institution_name, previous_institution_type, previous_graduation_year, previous_education_level, certificate_number, residence_country, residence_region, residence_district, residence_city_village, profile:profiles(first_name, last_name, middle_name, phone, email), group:groups(id, name), faculty:faculties(id, name_tg)")
         .order("created_at", { ascending: false });
       if (statusFilter) q = q.eq("status", statusFilter as any);
       const { data } = await q;
@@ -147,6 +147,8 @@ export default function RegistrarAdmissionPage() {
           pin: form.pin,
           specialty: form.specialty,
           gender: form.gender || null,
+          graduation_year: form.graduation_year ? Number(form.graduation_year) : null,
+          social_category: (form.social_category || "none") as any,
           previous_institution_name: form.previous_institution_name || null,
           previous_institution_type: (form.previous_institution_type || null) as any,
           previous_graduation_year: form.previous_graduation_year ? Number(form.previous_graduation_year) : null,
@@ -311,6 +313,8 @@ export default function RegistrarAdmissionPage() {
       pin: s.pin || "",
       specialty: s.specialty || "",
       gender: s.gender || "",
+      graduation_year: s.graduation_year ?? "",
+      social_category: s.social_category || "none",
       previous_institution_name: s.previous_institution_name || "",
       previous_institution_type: s.previous_institution_type || "",
       previous_graduation_year: s.previous_graduation_year ?? "",
@@ -473,7 +477,8 @@ export default function RegistrarAdmissionPage() {
             {pagedRows.map((s: any) => (
               <div
                 key={s.id}
-                className="flex items-center gap-3.5 px-5 py-3.5 transition-colors flex-wrap"
+                className="flex items-center gap-3.5 px-5 py-3.5 transition-colors flex-wrap cursor-pointer"
+                onClick={() => openEdit(s)}
                 onMouseEnter={(e) => { e.currentTarget.style.background = "hsl(var(--accent)/0.4)"; }}
                 onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
               >
@@ -485,6 +490,7 @@ export default function RegistrarAdmissionPage() {
                 <div className="min-w-[140px]">
                   <Link
                     to={`/registrar/students/${s.user_id}`}
+                    onClick={(e) => e.stopPropagation()}
                     className="text-[13px] font-semibold hover:underline"
                     style={{ color: "hsl(var(--foreground))" }}
                   >
@@ -505,7 +511,7 @@ export default function RegistrarAdmissionPage() {
                   {s.course}-курс
                 </div>
 
-                <div className="flex items-center gap-2.5 ml-auto">
+                <div className="flex items-center gap-2.5 ml-auto" onClick={(e) => e.stopPropagation()}>
                   <Badge className="font-semibold rounded-lg text-[10px] border-0" style={statusStyle(s.status)}>
                     {statusLabel(s.status)}
                   </Badge>
@@ -645,6 +651,27 @@ export default function RegistrarAdmissionPage() {
                     <SelectItem value="master">Магистр</SelectItem>
                     <SelectItem value="phd">PhD / Доктор</SelectItem>
                     <SelectItem value="specialist">Мутахассис</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label className="text-[12px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Соли хатми интизорӣ</Label>
+                <Input
+                  type="number"
+                  value={form.graduation_year}
+                  onChange={(e) => set("graduation_year", e.target.value)}
+                  className="mt-1 h-9 rounded-lg text-[13px]"
+                />
+              </div>
+              <div>
+                <Label className="text-[12px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Категорияи иҷтимоӣ</Label>
+                <Select value={form.social_category} onValueChange={(v) => set("social_category", v)}>
+                  <SelectTrigger className="mt-1 h-9 rounded-lg text-[13px]"><SelectValue placeholder="Интихоб кунед" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">Мавҷуд нест</SelectItem>
+                    <SelectItem value="half_orphan">Ятими нопурра</SelectItem>
+                    <SelectItem value="orphan">Ятим</SelectItem>
+                    <SelectItem value="disabled">Маъюб</SelectItem>
                   </SelectContent>
                 </Select>
               </div>

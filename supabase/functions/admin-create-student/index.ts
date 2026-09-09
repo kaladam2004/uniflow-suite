@@ -38,6 +38,8 @@ interface CreateStudentBody {
   education_level?: string;
   department_id?: string;
   gender?: string;
+  graduation_year?: number;
+  social_category?: string;
   previous_institution_name?: string;
   previous_institution_type?: string;
   previous_graduation_year?: number;
@@ -132,6 +134,8 @@ serve(async (req) => {
       education_level: body.education_level ?? null,
       department_id: body.department_id ?? null,
       gender: body.gender || null,
+      graduation_year: body.graduation_year ?? null,
+      social_category: body.social_category || "none",
       previous_institution_name: body.previous_institution_name ?? null,
       previous_institution_type: body.previous_institution_type ?? null,
       previous_graduation_year: body.previous_graduation_year ?? null,
