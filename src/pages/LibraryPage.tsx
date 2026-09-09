@@ -76,7 +76,7 @@ export default function LibraryPage() {
   const { data: categories = [] } = useQuery({
     queryKey: ["book-categories-v5"],
     queryFn: async () => {
-      const { data } = await supabase.from("book_categories").select("*").is("deleted_at",null).order("name_tg");
+      const { data } = await supabase.from("book_categories").select("*").order("name_tg");
       return data ?? [];
     },
   });

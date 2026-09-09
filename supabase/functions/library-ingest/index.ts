@@ -2,6 +2,7 @@
 // Triggered after a book file is uploaded to the book-files bucket
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { logAiOperation } from "../_shared/aiLog.ts";
+import { getGeminiApiKey, callGeminiEmbed } from "../_shared/geminiClient.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -13,42 +14,32 @@ const json = (b: unknown, s = 200) =>
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY") ?? "";
-const EMBEDDING_MODEL = "google/gemini-embedding-001";
+const GEMINI_API_KEY = getGeminiApiKey() ?? "";
+// Matches library-chat's real, working model/dims exactly — the old
+// "google/gemini-embedding-001" via ai.gateway.lovable.dev was the Lovable
+// Gateway's own model-naming convention and that gateway is defunct; direct
+// Gemini API calls (generativelanguage.googleapis.com) want the bare model
+// name "gemini-embedding-001".
+const EMBEDDING_MODEL = "gemini-embedding-001";
 const EMBEDDING_DIMS = 768;
 
+// callGeminiEmbed embeds one text at a time (no batch endpoint on the direct
+// Gemini API, unlike the old Lovable Gateway) — loop sequentially. A failed
+// individual embed degrades to `null` for just that chunk (chunk still gets
+// inserted, keyword-search-only) rather than failing the whole ingest.
 async function embedBatch(texts: string[]): Promise<(number[] | null)[]> {
-  if (!LOVABLE_API_KEY || texts.length === 0) return texts.map(() => null);
-  try {
-    const res = await fetch("https://ai.gateway.lovable.dev/v1/embeddings", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${LOVABLE_API_KEY}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: EMBEDDING_MODEL,
-        input: texts,
-        dimensions: EMBEDDING_DIMS,
-      }),
-    });
-    if (!res.ok) {
-      const txt = await res.text();
-      console.warn(`[library-ingest] embedding API ${res.status}: ${txt.slice(0, 200)}`);
-      return texts.map(() => null);
+  if (!GEMINI_API_KEY || texts.length === 0) return texts.map(() => null);
+  const out: (number[] | null)[] = [];
+  for (const text of texts) {
+    const result = await callGeminiEmbed(GEMINI_API_KEY, EMBEDDING_MODEL, text, EMBEDDING_DIMS);
+    if (!result.ok || !result.embedding) {
+      console.warn(`[library-ingest] embed failed: ${result.status ?? ""} ${result.errorText ?? ""}`.slice(0, 200));
+      out.push(null);
+    } else {
+      out.push(result.embedding);
     }
-    const j = await res.json();
-    const out: (number[] | null)[] = texts.map(() => null);
-    for (const item of j.data ?? []) {
-      if (typeof item.index === "number" && Array.isArray(item.embedding)) {
-        out[item.index] = item.embedding;
-      }
-    }
-    return out;
-  } catch (e) {
-    console.warn("[library-ingest] embedding fetch failed:", e);
-    return texts.map(() => null);
   }
+  return out;
 }
 
 // Simple chunker: split by ~800 chars, prefer paragraph boundaries

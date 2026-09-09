@@ -129,7 +129,7 @@ export default function HodExamsPage() {
     queryKey: ["all-classrooms"],
     queryFn: async () => {
       const { data } = await supabase.from("classrooms")
-        .select("id, name, building, number")
+        .select("id, building, number")
         .is("deleted_at", null).eq("is_active", true).order("building");
       return data ?? [];
     },
@@ -155,7 +155,7 @@ export default function HodExamsPage() {
       // in the select — resolved as a separate query below instead.
       const { data } = await supabase
         .from("exams")
-        .select("id, exam_date, session, status, duration_minutes, is_published, notes, subject_id, group_id, examiner_id, classroom_id, subject:subjects(name_tg, code), group:groups(name), classroom:classrooms(name, building, number)")
+        .select("id, exam_date, session, status, duration_minutes, is_published, notes, subject_id, group_id, examiner_id, classroom_id, subject:subjects(name_tg, code), group:groups(name), classroom:classrooms(building, number)")
         .in("subject_id", subjectIds)
         .in("semester_id", currentYearSemesterIds)
         .order("exam_date", { ascending: false });

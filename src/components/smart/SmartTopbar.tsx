@@ -59,12 +59,28 @@ export function SmartTopbar({ onSearchClick }: { onSearchClick?: () => void } = 
 
   useEffect(() => {
     if (!user) return;
-    void supabase
-      .from("notifications")
-      .select("id", { count: "exact", head: true })
-      .eq("user_id", user.id)
-      .eq("status", "unread")
-      .then(({ count }) => setUnread(count ?? 0));
+    const refetchUnread = () => {
+      void supabase
+        .from("notifications")
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", user.id)
+        .eq("status", "unread")
+        .then(({ count }) => setUnread(count ?? 0));
+    };
+    refetchUnread();
+
+    // Live badge: re-count on every INSERT/UPDATE affecting this user's own
+    // notifications (a new one arriving, or one being marked read elsewhere),
+    // instead of only ever fetching once on mount.
+    const channel = supabase
+      .channel(`topbar-notifications-${user.id}`)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "notifications", filter: `user_id=eq.${user.id}` },
+        refetchUnread,
+      )
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
   }, [user]);
 
   const dateStr = now.toLocaleDateString(lang === "tg" ? "tg-TJ" : "ru-RU", {

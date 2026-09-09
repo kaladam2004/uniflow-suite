@@ -8,7 +8,7 @@ import {
   Database, Key, Search, Monitor, Users, Shield, Eye, Lock, Server,
   Maximize2, Minimize2, UserX, LogOut, Clock, ArrowLeft, RotateCcw,
   ChevronRight, ArrowLeftRight, Zap, Hash, Globe,
-  WifiOff, PlusCircle,
+  WifiOff,
 } from "lucide-react";
 
 /* ═══════════════════════════════════════════════
@@ -67,9 +67,8 @@ type InvTab = "timeline"|"data"|"related"|"risk";
 /* ═══════════════════════════════════════════════
    EMPTY STATE
 ═══════════════════════════════════════════════ */
-function EmptyState({ icon: Icon, title, reason, onGenerate, generating }: {
+function EmptyState({ icon: Icon, title, reason }: {
   icon: React.ElementType; title: string; reason: string;
-  onGenerate: () => void; generating: boolean;
 }) {
   return (
     <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", minHeight: 200 }}>
@@ -78,12 +77,7 @@ function EmptyState({ icon: Icon, title, reason, onGenerate, generating }: {
           <Icon style={{ width: 26, height: 26, color: a(BLUE,"0.55") }} />
         </div>
         <p style={{ fontSize: 15, fontWeight: 700, color: "hsl(var(--foreground))", marginBottom: 8 }}>{title}</p>
-        <p style={{ fontSize: 12, color: "hsl(var(--muted-foreground))", lineHeight: 1.6, marginBottom: 20 }}>{reason}</p>
-        <button onClick={onGenerate} disabled={generating}
-          style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "9px 18px", borderRadius: 10, border: `1px solid ${a(VIOLET,"0.4")}`, background: a(VIOLET,"0.1"), cursor: generating ? "not-allowed" : "pointer", fontSize: 12, fontWeight: 700, color: VIOLET, opacity: generating ? 0.6 : 1 }}>
-          <PlusCircle style={{ width: 13, height: 13 }} />
-          {generating ? "Сохта истодааст…" : "Маълумоти нишонӣ созед"}
-        </button>
+        <p style={{ fontSize: 12, color: "hsl(var(--muted-foreground))", lineHeight: 1.6 }}>{reason}</p>
       </div>
     </div>
   );
@@ -188,7 +182,6 @@ export default function AuditLogsPage() {
   const [toast, setToast]             = useState<{ msg: string; col: string } | null>(null);
   const [search, setSearch]           = useState("");
   const [liveFilter, setLiveFilter]   = useState<"all"|"crit"|"auth"|"perms"|"ai"|"db"|"err">("all");
-  const [generating, setGenerating]   = useState(false);
   const [focusUser, setFocusUser]     = useState<string | null>(null);
   const [compareMode, setCompareMode] = useState(false);
 
@@ -280,21 +273,6 @@ export default function AuditLogsPage() {
   const aiData    = aiQ.data    ?? [];
   const devData   = devicesQ.data ?? [];
   const sessData  = sessQ.data  ?? [];
-
-  /* ── DEMO DATA GENERATOR ─────────────────────────────────────────────── */
-  const generateDemo = useCallback(async () => {
-    setGenerating(true);
-    try {
-      const { error } = await (supabase as any).rpc("generate_security_demo_data");
-      if (error) throw error;
-      await qc.invalidateQueries();
-      notify("Маълумоти нишонӣ бо муваффақият сохта шуд!", EMERALD);
-    } catch {
-      notify("Хатогӣ ҳангоми сохтани маълумот. Миграцияро тафтиш кунед.", ROSE);
-    } finally {
-      setGenerating(false);
-    }
-  }, [qc]);
 
   /* ── TIME WINDOW ─────────────────────────────────────────────────────── */
   const winStart = useMemo(() => {
@@ -753,7 +731,7 @@ export default function AuditLogsPage() {
             {module === "incidents" && (() => {
               const unresolved = secEvData.filter((e: any) => !e.resolved);
               if (!secEvQ.isLoading && secEvData.length === 0) {
-                return <EmptyState icon={AlertTriangle} title="Ҳодисаҳои амниятӣ вуҷуд надорад" reason="Ҷадвали security_events холӣ аст. Маълумоти нишонӣ созед ё системаи ошкоркуниро пайваст кунед." onGenerate={generateDemo} generating={generating} />;
+                return <EmptyState icon={AlertTriangle} title="Ҳодисаҳои амниятӣ вуҷуд надорад" reason="Ҷадвали security_events холӣ аст — ҳодисаи амниятӣ то ҳол сабт нашудааст." />;
               }
               return (
                 <div style={{ flex: 1, overflow: "hidden", display: "grid", gridTemplateColumns: "380px 1fr" }}>
@@ -795,7 +773,7 @@ export default function AuditLogsPage() {
                       <span style={{ marginLeft: "auto", fontSize: 10, color: "hsl(var(--muted-foreground))" }}>{winLogs.length} рӯйдод</span>
                     </div>
                     {auditQ.isLoading ? [1,2,3,4].map(i => <div key={i} style={{ height: 56, background: "hsl(var(--muted))", margin: "6px 12px", borderRadius: 8, opacity: 0.3 }} />) :
-                      winLogs.length === 0 ? <EmptyState icon={Activity} title="audit_logs холӣ аст" reason="Дар мӯҳлати интихобшуда амал сабт нашудааст." onGenerate={generateDemo} generating={generating} /> :
+                      winLogs.length === 0 ? <EmptyState icon={Activity} title="audit_logs холӣ аст" reason="Дар мӯҳлати интихобшуда амал сабт нашудааст." /> :
                       winLogs.slice(0, 80).map((l: any) => <EventRow key={l.id} l={l} onSelect={ev => { setSelectedEv(ev); setInvTab("timeline"); }} />)}
                   </div>
                 </div>
@@ -829,7 +807,7 @@ export default function AuditLogsPage() {
                 </div>
                 <div style={{ flex: 1, overflowY: "auto" }}>
                   {auditQ.isLoading ? [1,2,3,4,5].map(i => <div key={i} style={{ height: 56, background: "hsl(var(--muted))", margin: "6px 12px", borderRadius: 8, opacity: 0.3 }} />) :
-                    filteredLive.length === 0 ? <EmptyState icon={Activity} title="Рӯйдод ёфт нашуд" reason="audit_logs дар ин давра холӣ аст ё филтр мувофиқ нест." onGenerate={generateDemo} generating={generating} /> :
+                    filteredLive.length === 0 ? <EmptyState icon={Activity} title="Рӯйдод ёфт нашуд" reason="audit_logs дар ин давра холӣ аст ё филтр мувофиқ нест." /> :
                     filteredLive.map((l: any) => <EventRow key={l.id} l={l} onSelect={ev => { setSelectedEv(ev); setInvTab("timeline"); }} />)}
                 </div>
               </div>
@@ -839,7 +817,7 @@ export default function AuditLogsPage() {
             {module === "users" && (
               <div style={{ flex: 1, overflow: "hidden", display: "grid", gridTemplateColumns: "280px 1fr" }}>
                 <div style={{ borderRight: "1px solid hsl(var(--border))", overflowY: "auto" }}>
-                  {uniqueUsers.length === 0 ? <EmptyState icon={Users} title="Корбар ёфт нашуд" reason="audit_logs дар ин давра корбари фаъол надорад." onGenerate={generateDemo} generating={generating} /> :
+                  {uniqueUsers.length === 0 ? <EmptyState icon={Users} title="Корбар ёфт нашуд" reason="audit_logs дар ин давра корбари фаъол надорад." /> :
                     uniqueUsers.map(u => {
                       const rc = u.danger > 3 ? ROSE : u.danger > 0 ? AMBER : EMERALD;
                       const active = focusUser === u.email;
@@ -890,7 +868,7 @@ export default function AuditLogsPage() {
             {/* ── SESSIONS ── */}
             {module === "sessions" && (() => {
               if (!sessQ.isLoading && sessData.length === 0) {
-                return <EmptyState icon={Key} title="Сессияҳо ёфт нашуд" reason="Ҷадвали user_sessions холӣ аст. Маълумоти нишонӣ созед ё корбарон ворид шаванд." onGenerate={generateDemo} generating={generating} />;
+                return <EmptyState icon={Key} title="Сессияҳо ёфт нашуд" reason="Ҷадвали user_sessions холӣ аст — сессияи фаъол то ҳол сабт нашудааст." />;
               }
               return (
                 <div style={{ flex: 1, overflowY: "auto", padding: "12px 14px" }}>
@@ -939,7 +917,7 @@ export default function AuditLogsPage() {
             {/* ── DEVICES ── */}
             {module === "devices" && (() => {
               if (!devicesQ.isLoading && devData.length === 0) {
-                return <EmptyState icon={Monitor} title="Дастгоҳҳо сабт нашудаанд" reason="Ҷадвали active_devices холӣ аст. Маълумоти нишонӣ созед." onGenerate={generateDemo} generating={generating} />;
+                return <EmptyState icon={Monitor} title="Дастгоҳҳо сабт нашудаанд" reason="Ҷадвали active_devices холӣ аст — дастгоҳ то ҳол сабт нашудааст." />;
               }
               return (
                 <div style={{ flex: 1, overflowY: "auto", padding: "12px 14px" }}>
@@ -985,7 +963,7 @@ export default function AuditLogsPage() {
             {/* ── THREATS ── */}
             {module === "threats" && (() => {
               if (!secEvQ.isLoading && secEvData.length === 0) {
-                return <EmptyState icon={ShieldAlert} title="Таҳдид ошкор нашуд" reason="Ҷадвали security_events холӣ аст. Маълумоти нишонӣ созед." onGenerate={generateDemo} generating={generating} />;
+                return <EmptyState icon={ShieldAlert} title="Таҳдид ошкор нашуд" reason="Ҷадвали security_events холӣ аст — таҳдид то ҳол ошкор нашудааст." />;
               }
               return (
                 <div style={{ flex: 1, overflowY: "auto", padding: "14px 16px" }}>
@@ -1025,7 +1003,7 @@ export default function AuditLogsPage() {
             {/* ── PERMISSIONS ── */}
             {module === "permissions" && (() => {
               if (!roleQ.isLoading && roleData.length === 0) {
-                return <EmptyState icon={Lock} title="Тағйири иҷозат сабт нашудааст" reason="Ҷадвали role_changes холӣ аст. Маълумоти нишонӣ созед." onGenerate={generateDemo} generating={generating} />;
+                return <EmptyState icon={Lock} title="Тағйири иҷозат сабт нашудааст" reason="Ҷадвали role_changes холӣ аст — тағйири иҷозат то ҳол сабт нашудааст." />;
               }
               return (
                 <div style={{ flex: 1, overflowY: "auto" }}>
@@ -1060,7 +1038,7 @@ export default function AuditLogsPage() {
             {/* ── AI ── */}
             {module === "ai" && (() => {
               if (!aiQ.isLoading && aiData.length === 0) {
-                return <EmptyState icon={Sparkles} title="AI логҳо вуҷуд надорад" reason="Ҷадвали ai_logs холӣ аст. Маълумоти нишонӣ созед ё AI функцияҳоро истифода баред." onGenerate={generateDemo} generating={generating} />;
+                return <EmptyState icon={Sparkles} title="AI логҳо вуҷуд надорад" reason="Ҷадвали ai_logs холӣ аст — то ҳол ягон AI функсия истифода нашудааст." />;
               }
               const success = aiData.filter((d: any) => d.status === "success").length;
               const failed  = aiData.filter((d: any) => d.status === "failed").length;
@@ -1111,7 +1089,7 @@ export default function AuditLogsPage() {
             {/* ── DATABASE ── */}
             {module === "database" && (() => {
               if (!auditQ.isLoading && dbEvents.length === 0) {
-                return <EmptyState icon={Database} title="База тағйир нашудааст" reason="Дар мӯҳлати интихобшуда INSERT/UPDATE/DELETE дар audit_logs сабт нашудааст." onGenerate={generateDemo} generating={generating} />;
+                return <EmptyState icon={Database} title="База тағйир нашудааст" reason="Дар мӯҳлати интихобшуда INSERT/UPDATE/DELETE дар audit_logs сабт нашудааст." />;
               }
               const inserts = dbEvents.filter((l: any) => (l.action||"").toUpperCase().includes("INSERT")).length;
               const updates = dbEvents.filter((l: any) => (l.action||"").toUpperCase().includes("UPDATE")).length;
@@ -1173,7 +1151,7 @@ export default function AuditLogsPage() {
                   </div>
                 </div>
                 <div style={{ flex: 1, overflowY: "auto" }}>
-                  {winLogs.length === 0 ? <EmptyState icon={Clock} title="Рӯйдод ёфт нашуд" reason="audit_logs дар ин давра холӣ аст." onGenerate={generateDemo} generating={generating} /> :
+                  {winLogs.length === 0 ? <EmptyState icon={Clock} title="Рӯйдод ёфт нашуд" reason="audit_logs дар ин давра холӣ аст." /> :
                     filteredLive.map((l: any) => <EventRow key={l.id} l={l} onSelect={ev => { setSelectedEv(ev); setInvTab("timeline"); }} />)}
                 </div>
               </div>
