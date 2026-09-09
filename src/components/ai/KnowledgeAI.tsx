@@ -133,24 +133,14 @@ export function KnowledgeAI({ embedded = false }: KnowledgeAIProps) {
 
   const handleMicClick = async () => {
     if (isRecording) {
-      const audioBlob = await stopRecording();
-      if (audioBlob) {
+      const recorded = await stopRecording();
+      if (recorded) {
         setIsTranscribing(true);
         try {
-          const reader = new FileReader();
-          const base64Promise = new Promise<string>((resolve, reject) => {
-            reader.onloadend = () => {
-              const base64 = (reader.result as string).split(',')[1];
-              resolve(base64);
-            };
-            reader.onerror = reject;
-          });
-          reader.readAsDataURL(audioBlob);
-          const base64Audio = await base64Promise;
-
           const { data, error } = await supabase.functions.invoke('voice-to-text', {
-            body: { audioData: base64Audio },
+            body: { audioData: recorded.base64, mimeType: recorded.mimeType },
           });
+
 
           if (error) throw error;
           
