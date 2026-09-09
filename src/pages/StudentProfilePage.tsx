@@ -28,6 +28,7 @@ import { initials } from "@/lib/utils";
 
 const TABS = [
   { key: "overview",   label: "Обзор",              icon: LayoutGrid },
+  { key: "family",     label: "Оила",                icon: Users2 },
   { key: "schedule",   label: "Ҷадвал",              icon: CalendarClock },
   { key: "results",    label: "Рейтинг ва натиҷа",   icon: TrendingUp },
   { key: "risk",       label: "Иштирок ва хатар",    icon: ShieldAlert },
@@ -44,6 +45,28 @@ const RISK_LABEL: Record<string, string> = { low: "Паст", medium: "Миён�
 const ORDER_TYPE_LABEL: Record<string, string> = { admission: "Қабул", enroll: "Қабул", expulsion: "Хориҷкунӣ", expel: "Хориҷкунӣ", transfer: "Интиқол", academic_leave: "Таътили академӣ", graduation: "Хатм", reinstatement: "Барқарорсозӣ" };
 const WEEKDAY_LABEL: Record<string, string> = { mon: "Душанбе", tue: "Сешанбе", wed: "Чоршанбе", thu: "Панҷшанбе", fri: "Ҷумъа", sat: "Шанбе" };
 const SOCIAL_CATEGORY_LABEL: Record<string, string> = { half_orphan: "Ятими нопурра", orphan: "Ятим", disabled: "Маъюб" };
+const PRIOR_INST_LABEL: Record<string, string> = { school: "Мактаби миёна", lyceum: "Литсей", college: "Коллеҷ", university: "Донишгоҳ" };
+const LIFE_STATUS_LABEL: Record<string, string> = { alive: "Зинда", deceased: "Фавтида", unknown: "Номаълум" };
+const STUDENT_DOC_LABEL: Record<string, string> = { passport: "Шиноснома", certificate: "Шаҳодатнома", photo: "Сурат", residence_certificate: "Маълумотнома аз ҷои зист", graduation_certificate: "Аттестат / диплом", health_form38: "Маълумотномаи тиббӣ (форма 38)" };
+const DOC_STATUS_LABEL: Record<string, string> = { pending: "Дар интизори тасдиқ", verified: "Тасдиқшуда", rejected: "Радшуда" };
+const NOT_SET = "Ворид карда нашудааст";
+
+function InfoRows({ rows }: { rows: { label: string; value?: string | number | null }[] }) {
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-1">
+      {rows.map((r, i) => {
+        const empty = r.value === null || r.value === undefined || r.value === "";
+        return (
+          <div key={i} className="flex items-start gap-2.5 py-2 border-b last:border-0" style={{ borderColor: "hsl(var(--border))" }}>
+            <span className="text-[11.5px] w-40 flex-shrink-0" style={{ color: "hsl(var(--muted-foreground))" }}>{r.label}</span>
+            <span className="text-[12.5px] font-semibold" style={{ color: empty ? "hsl(var(--muted-foreground))" : "hsl(var(--foreground))" }}>{empty ? NOT_SET : r.value}</span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 
 export default function StudentProfilePage() {
   const { studentId } = useParams<{ studentId?: string }>();
@@ -221,6 +244,25 @@ export default function StudentProfilePage() {
     enabled: !!sid,
   });
 
+  const { data: familyInfo, isLoading: familyLoading } = useQuery({
+    queryKey: ["s360-family", sid],
+    queryFn: async () => { const { data } = await supabase.from("student_family_info").select("*").eq("student_id", sid!).maybeSingle(); return data; },
+    enabled: !!sid,
+  });
+
+  const { data: admissionDocs = [], isLoading: admissionDocsLoading } = useQuery({
+    queryKey: ["s360-admission-docs", sid],
+    queryFn: async () => { const { data } = await supabase.from("student_documents").select("*").eq("student_id", sid!).order("uploaded_at", { ascending: false }); return data ?? []; },
+    enabled: !!sid,
+  });
+
+  const openStudentDoc = async (filePath: string) => {
+    const { data, error } = await supabase.storage.from("student-documents").createSignedUrl(filePath, 120);
+    if (error || !data?.signedUrl) { toast.error("Файлро кушода нашуд"); return; }
+    window.open(data.signedUrl, "_blank", "noopener");
+  };
+
+
   // ── edit (super_admin — safe contact fields only) ──
   const [editOpen, setEditOpen] = useState(false);
   const [editForm, setEditForm] = useState({ phone: "", address: "", notes: "" });
@@ -381,6 +423,25 @@ export default function StudentProfilePage() {
                 </div>
               )}
             </Panel>
+            <Panel title="Таҳсилоти қаблӣ" icon={GraduationCap} accent="amber">
+              <InfoRows rows={[
+                { label: "Муассисаи қаблӣ", value: student?.previous_institution_name },
+                { label: "Навъи муассиса", value: student?.previous_institution_type ? (PRIOR_INST_LABEL[student.previous_institution_type] ?? student.previous_institution_type) : null },
+                { label: "Соли хатм", value: student?.previous_graduation_year },
+                { label: "Дараҷаи таҳсилоти қаблӣ", value: student?.previous_education_level ? (EDU_LEVEL[student.previous_education_level] ?? student.previous_education_level) : null },
+                { label: "Рақами аттестат/шаҳодатнома", value: student?.certificate_number },
+              ]} />
+            </Panel>
+            <Panel title="Ҷои зист" icon={MapPin} accent="cyan">
+              <InfoRows rows={[
+                { label: "Кишвар", value: student?.residence_country },
+                { label: "Вилоят", value: student?.residence_region },
+                { label: "Ноҳия", value: student?.residence_district },
+                { label: "Шаҳр / деҳа", value: student?.residence_city_village },
+                { label: "Кӯча, хона", value: student?.address },
+              ]} />
+            </Panel>
+
             <Panel title="Таърихи академӣ" icon={ScrollText} accent="blue">
               <Timeline entries={timeline} />
             </Panel>
@@ -411,6 +472,46 @@ export default function StudentProfilePage() {
           </div>
         </div>
       )}
+
+      {tab === "family" && (
+        <div className="space-y-5">
+          {familyLoading ? <LoadingBlock /> : !familyInfo ? (
+            <Panel title="Маълумоти оила" icon={Users2} accent="amber"><EmptyBlock text="Маълумоти оила ворид карда нашудааст" /></Panel>
+          ) : (
+            <>
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                <Panel title="Падар" icon={User} accent="blue">
+                  <InfoRows rows={[
+                    { label: "Ному насаб", value: familyInfo.father_full_name },
+                    { label: "Телефон", value: familyInfo.father_phone },
+                    { label: "Касб", value: familyInfo.father_occupation },
+                    { label: "Ҷои кор", value: familyInfo.father_workplace },
+                    { label: "Ҳолат", value: familyInfo.father_status ? (LIFE_STATUS_LABEL[familyInfo.father_status] ?? familyInfo.father_status) : null },
+                  ]} />
+                </Panel>
+                <Panel title="Модар" icon={User} accent="violet">
+                  <InfoRows rows={[
+                    { label: "Ному насаб", value: familyInfo.mother_full_name },
+                    { label: "Телефон", value: familyInfo.mother_phone },
+                    { label: "Касб", value: familyInfo.mother_occupation },
+                    { label: "Ҷои кор", value: familyInfo.mother_workplace },
+                    { label: "Ҳолат", value: familyInfo.mother_status ? (LIFE_STATUS_LABEL[familyInfo.mother_status] ?? familyInfo.mother_status) : null },
+                  ]} />
+                </Panel>
+              </div>
+              <Panel title="Маълумоти умумии оила" icon={HeartHandshake} accent="emerald">
+                <InfoRows rows={[
+                  { label: "Шумораи аъзои оила", value: familyInfo.family_size },
+                  { label: "Фарзанди чандум", value: familyInfo.birth_order },
+                  { label: "Вазъи оила", value: familyInfo.family_status },
+                ]} />
+              </Panel>
+            </>
+          )}
+        </div>
+      )}
+
+
 
       {tab === "schedule" && (
         <Panel title={schedule.length > 0 && (schedule[0] as any).semester ? `Ҷадвали дарсӣ (${(schedule[0] as any).semester.academic_year?.name}, семестри ${(schedule[0] as any).semester.number})` : "Ҷадвали дарсӣ"} icon={CalendarClock} accent="violet">
@@ -593,10 +694,32 @@ export default function StudentProfilePage() {
       )}
 
       {tab === "documents" && (
-        <Panel title="Ҳуҷҷатҳо" icon={FolderOpen} accent="slate">
-          {targetUserId && <PersonDocuments userId={targetUserId} canEdit={canEditDocuments || !isViewingOther} />}
-        </Panel>
+        <div className="space-y-5">
+          <Panel title="Ҳуҷҷатҳои умумӣ" icon={FolderOpen} accent="slate">
+            {targetUserId && <PersonDocuments userId={targetUserId} canEdit={canEditDocuments || !isViewingOther} />}
+          </Panel>
+          <Panel title="Ҳуҷҷатҳои қабул" icon={FileCheck} accent="emerald">
+            {admissionDocsLoading ? <LoadingBlock /> : admissionDocs.length === 0 ? <EmptyBlock text="Ҳуҷҷатҳои қабул ворид карда нашудааст" /> : (
+              <div className="space-y-2">
+                {admissionDocs.map(d => (
+                  <div key={d.id} className="flex items-center gap-3 p-3 rounded-2xl" style={{ border: "1px solid hsl(var(--border))" }}>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-[12.5px] font-semibold truncate" style={{ color: "hsl(var(--foreground))" }}>{STUDENT_DOC_LABEL[d.doc_type] ?? d.doc_type}</p>
+                      <p className="text-[11px] truncate" style={{ color: "hsl(var(--muted-foreground))" }}>
+                        {d.original_filename ?? "—"}{d.uploaded_at ? ` · ${new Date(d.uploaded_at).toLocaleDateString("tg-TJ")}` : ""}
+                      </p>
+                      {d.notes && <p className="text-[11px] mt-1" style={{ color: "hsl(var(--muted-foreground))" }}>{d.notes}</p>}
+                    </div>
+                    <Chip accent={d.status === "verified" ? "emerald" : d.status === "rejected" ? "rose" : "amber"}>{DOC_STATUS_LABEL[d.status] ?? d.status}</Chip>
+                    {d.file_path && <Button size="sm" variant="outline" onClick={() => openStudentDoc(d.file_path)}>Кушодан</Button>}
+                  </div>
+                ))}
+              </div>
+            )}
+          </Panel>
+        </div>
       )}
+
 
       {tab === "activity" && (
         <Panel title="Фаъолияти охирин" icon={Activity} accent="rose">
