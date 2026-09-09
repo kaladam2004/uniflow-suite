@@ -38,6 +38,15 @@ interface CreateStudentBody {
   education_level?: string;
   department_id?: string;
   gender?: string;
+  previous_institution_name?: string;
+  previous_institution_type?: string;
+  previous_graduation_year?: number;
+  previous_education_level?: string;
+  certificate_number?: string;
+  residence_country?: string;
+  residence_region?: string;
+  residence_district?: string;
+  residence_city_village?: string;
 }
 
 function generateTempPassword(): string {
@@ -105,7 +114,7 @@ serve(async (req) => {
     }).eq("user_id", newUserId);
 
     // Insert students record
-    const { error: studErr } = await admin.from("students").insert({
+    const { data: studentRow, error: studErr } = await admin.from("students").insert({
       user_id: newUserId,
       student_id_number: body.student_id_number,
       group_id: body.group_id,
@@ -123,7 +132,16 @@ serve(async (req) => {
       education_level: body.education_level ?? null,
       department_id: body.department_id ?? null,
       gender: body.gender || null,
-    });
+      previous_institution_name: body.previous_institution_name ?? null,
+      previous_institution_type: body.previous_institution_type ?? null,
+      previous_graduation_year: body.previous_graduation_year ?? null,
+      previous_education_level: body.previous_education_level ?? null,
+      certificate_number: body.certificate_number ?? null,
+      residence_country: body.residence_country ?? "TJ",
+      residence_region: body.residence_region ?? null,
+      residence_district: body.residence_district ?? null,
+      residence_city_village: body.residence_city_village ?? null,
+    }).select("id").single();
     if (studErr) {
       // rollback auth user
       await admin.auth.admin.deleteUser(newUserId);
@@ -140,7 +158,7 @@ serve(async (req) => {
     });
 
     return new Response(
-      JSON.stringify({ user_id: newUserId, temp_password: tempPassword, email: body.email }),
+      JSON.stringify({ user_id: newUserId, student_id: studentRow.id, temp_password: tempPassword, email: body.email }),
       { headers: { ...headers, "Content-Type": "application/json" } },
     );
   } catch (e) {
