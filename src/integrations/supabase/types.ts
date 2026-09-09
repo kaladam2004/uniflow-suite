@@ -3446,6 +3446,7 @@ export type Database = {
           id: string
           is_active: boolean
           name: string
+          shift: Database["public"]["Enums"]["study_shift"]
           updated_at: string
         }
         Insert: {
@@ -3459,6 +3460,7 @@ export type Database = {
           id?: string
           is_active?: boolean
           name: string
+          shift?: Database["public"]["Enums"]["study_shift"]
           updated_at?: string
         }
         Update: {
@@ -3472,6 +3474,7 @@ export type Database = {
           id?: string
           is_active?: boolean
           name?: string
+          shift?: Database["public"]["Enums"]["study_shift"]
           updated_at?: string
         }
         Relationships: [
@@ -7434,7 +7437,6 @@ export type Database = {
           isSetofReturn: false
         }
       }
-      generate_security_demo_data: { Args: never; Returns: Json }
       group_curator_user_id: { Args: { _group_id: string }; Returns: string }
       has_any_role: {
         Args: {

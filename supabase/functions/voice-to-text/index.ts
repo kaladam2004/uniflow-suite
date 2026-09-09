@@ -32,7 +32,10 @@ serve(async (req) => {
   }
 
   try {
-    const { audioBase64, mimeType = "audio/webm" } = await req.json();
+    const payload = await req.json();
+    const audioBase64: string | undefined =
+      payload?.audioBase64 ?? payload?.audioData ?? payload?.audio;
+    const mimeType: string = payload?.mimeType ?? "audio/webm";
 
     if (!audioBase64) {
       throw new Error("Аудио файл ёфт нашуд (audioBase64 is required)");
