@@ -654,10 +654,32 @@ export default function StudentProfilePage() {
       )}
 
       {tab === "documents" && (
-        <Panel title="Ҳуҷҷатҳо" icon={FolderOpen} accent="slate">
-          {targetUserId && <PersonDocuments userId={targetUserId} canEdit={canEditDocuments || !isViewingOther} />}
-        </Panel>
+        <div className="space-y-5">
+          <Panel title="Ҳуҷҷатҳои умумӣ" icon={FolderOpen} accent="slate">
+            {targetUserId && <PersonDocuments userId={targetUserId} canEdit={canEditDocuments || !isViewingOther} />}
+          </Panel>
+          <Panel title="Ҳуҷҷатҳои қабул" icon={FileCheck} accent="emerald">
+            {admissionDocsLoading ? <LoadingBlock /> : admissionDocs.length === 0 ? <EmptyBlock text="Ҳуҷҷатҳои қабул ворид карда нашудааст" /> : (
+              <div className="space-y-2">
+                {admissionDocs.map(d => (
+                  <div key={d.id} className="flex items-center gap-3 p-3 rounded-2xl" style={{ border: "1px solid hsl(var(--border))" }}>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-[12.5px] font-semibold truncate" style={{ color: "hsl(var(--foreground))" }}>{STUDENT_DOC_LABEL[d.doc_type] ?? d.doc_type}</p>
+                      <p className="text-[11px] truncate" style={{ color: "hsl(var(--muted-foreground))" }}>
+                        {d.original_filename ?? "—"}{d.uploaded_at ? ` · ${new Date(d.uploaded_at).toLocaleDateString("tg-TJ")}` : ""}
+                      </p>
+                      {d.notes && <p className="text-[11px] mt-1" style={{ color: "hsl(var(--muted-foreground))" }}>{d.notes}</p>}
+                    </div>
+                    <Chip accent={d.status === "verified" ? "emerald" : d.status === "rejected" ? "rose" : "amber"}>{DOC_STATUS_LABEL[d.status] ?? d.status}</Chip>
+                    {d.file_path && <Button size="sm" variant="outline" onClick={() => openStudentDoc(d.file_path)}>Кушодан</Button>}
+                  </div>
+                ))}
+              </div>
+            )}
+          </Panel>
+        </div>
       )}
+
 
       {tab === "activity" && (
         <Panel title="Фаъолияти охирин" icon={Activity} accent="rose">
