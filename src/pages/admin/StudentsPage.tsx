@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
   UserPlus, KeyRound, Search, GraduationCap, Loader2, Pencil,
@@ -394,14 +395,14 @@ export default function StudentsPage() {
                               {initials(p?.first_name, p?.last_name)}
                             </AvatarFallback>
                           </Avatar>
-                          <div className="min-w-[170px]">
+                          <Link to={`/super-admin/students/${s.user_id}`} className="min-w-[170px] hover:underline block cursor-pointer">
                             <p className="text-[13px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>
                               {p ? `${p.last_name ?? ""} ${p.first_name ?? ""}` : "—"}
                             </p>
                             <p className="text-[10.5px] font-semibold tracking-wide" style={{ color: "hsl(var(--muted-foreground))" }}>
                               {s.student_id_number}{p?.email ? ` · ${p.email}` : ""}
                             </p>
-                          </div>
+                          </Link>
                         </div>
                       </td>
                       <td className="px-5 py-3 whitespace-nowrap">

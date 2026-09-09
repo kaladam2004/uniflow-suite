@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, Link } from "react-router-dom";
 import {
   ArrowLeft, Users2, Hash, ChevronRight, Users, RefreshCw,
   Edit2, Check, Loader2, Search, ExternalLink, Building2,
@@ -23,6 +23,7 @@ import { logAudit } from "@/lib/auditLog";
 import { useAuth } from "@/contexts/AuthContext";
 import { cn, initials } from "@/lib/utils";
 import { useGroupDetail } from "@/hooks/useGroupDetail";
+import { useEnumLabels } from "@/lib/enums";
 
 // ─── Course palette ───────────────────────────────────────────────────────────
 
@@ -65,6 +66,7 @@ export default function GroupDetailPage() {
   const { id }             = useParams<{ id: string }>();
   const navigate           = useNavigate();
   const { user: authUser } = useAuth();
+  const labels             = useEnumLabels();
 
   const { grp, faculty, curator, students, loading, notFound, reload: load } = useGroupDetail(id);
   const [search,   setSearch]   = useState("");
@@ -293,47 +295,93 @@ export default function GroupDetailPage() {
                 </p>
               </div>
             ) : (
-              <div className="space-y-2">
-                {filteredStudents.map((s, i) => {
-                  const name = `${s.last_name ?? ""} ${s.first_name ?? ""}`.trim() || s.email || "Донишҷӯ";
-                  const st   = STATUS_LABEL[s.status] ?? { label: s.status, bg: "hsl(var(--muted))", color: "hsl(var(--muted-foreground))" };
-                  return (
-                    <div key={s.id}
-                      className="group flex items-center gap-3.5 px-4 py-3 rounded-2xl cursor-pointer transition-colors"
-                      style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}
-                      onClick={() => navigate(`/super-admin/students/${s.user_id}`)}
-                      onMouseEnter={(e) => { e.currentTarget.style.borderColor = `${a.color}44`; }}
-                      onMouseLeave={(e) => { e.currentTarget.style.borderColor = "hsl(var(--border))"; }}
-                    >
-                      <span className="text-[11px] font-semibold w-6 text-right flex-shrink-0"
-                        style={{ color: "hsl(var(--muted-foreground))" }}>{i + 1}</span>
-                      <Avatar className="h-9 w-9 rounded-xl flex-shrink-0">
-                        <AvatarFallback className="rounded-xl text-[11px] font-bold"
-                          style={{ background: a.bg, color: a.color }}>
-                          {initials(s.last_name, s.first_name)}
-                        </AvatarFallback>
-                      </Avatar>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-[13px] font-semibold truncate" style={{ color: "hsl(var(--foreground))" }}>
-                          {name}
-                        </p>
-                        <p className="text-[11.5px] truncate font-mono" style={{ color: "hsl(var(--muted-foreground))" }}>
-                          {s.student_id_number}
-                        </p>
-                      </div>
-                      {s.gpa !== null && (
-                        <span className="text-[12px] font-bold tabular-nums flex-shrink-0"
-                          style={{ color: s.gpa >= 3.5 ? "hsl(160 68% 30%)" : s.gpa >= 2.5 ? a.color : "hsl(0 72% 44%)" }}>
-                          {s.gpa.toFixed(2)}
-                        </span>
-                      )}
-                      <span className="text-[11px] font-semibold px-2 py-0.5 rounded-lg flex-shrink-0"
-                        style={{ background: st.bg, color: st.color }}>{st.label}</span>
-                      <ExternalLink className="h-3.5 w-3.5 opacity-0 group-hover:opacity-60 transition-opacity flex-shrink-0"
-                        style={{ color: "hsl(var(--muted-foreground))" }} />
-                    </div>
-                  );
-                })}
+              <div className="overflow-x-auto rounded-xl" style={{ border: "1px solid hsl(var(--border))" }}>
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr style={{ borderBottom: "1px solid hsl(var(--border))", background: "hsl(var(--muted)/0.3)" }}>
+                      <th className="px-5 py-3 text-[11px] font-bold uppercase tracking-widest" style={{ color: "hsl(var(--muted-foreground))" }}>#</th>
+                      <th className="px-5 py-3 text-[11px] font-bold uppercase tracking-widest" style={{ color: "hsl(var(--muted-foreground))" }}>Донишҷӯ</th>
+                      <th className="px-5 py-3 text-[11px] font-bold uppercase tracking-widest" style={{ color: "hsl(var(--muted-foreground))" }}>Тамос</th>
+                      <th className="px-5 py-3 text-[11px] font-bold uppercase tracking-widest" style={{ color: "hsl(var(--muted-foreground))" }}>Шакл ва Намуд</th>
+                      <th className="px-5 py-3 text-[11px] font-bold uppercase tracking-widest text-center" style={{ color: "hsl(var(--muted-foreground))" }}>GPA</th>
+                      <th className="px-5 py-3 text-[11px] font-bold uppercase tracking-widest text-right" style={{ color: "hsl(var(--muted-foreground))" }}>Ҳолат</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y" style={{ borderColor: "hsl(var(--border))" }}>
+                    {filteredStudents.map((s, i) => {
+                      const name = `${s.last_name ?? ""} ${s.first_name ?? ""}`.trim() || s.email || "Донишҷӯ";
+                      const st   = STATUS_LABEL[s.status] ?? { label: s.status, bg: "hsl(var(--muted))", color: "hsl(var(--muted-foreground))" };
+                      return (
+                        <tr key={s.id}
+                          className="group transition-colors"
+                          onMouseEnter={(e) => { e.currentTarget.style.background = "hsl(var(--accent)/0.4)"; }}
+                          onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
+                        >
+                          <td className="px-5 py-3">
+                            <span className="text-[11px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>{i + 1}</span>
+                          </td>
+                          <td className="px-5 py-3">
+                            <div className="flex items-center gap-3.5">
+                              <Avatar className="h-9 w-9 rounded-xl flex-shrink-0">
+                                <AvatarFallback className="rounded-xl text-[11px] font-bold"
+                                  style={{ background: a.bg, color: a.color }}>
+                                  {initials(s.last_name, s.first_name)}
+                                </AvatarFallback>
+                              </Avatar>
+                              <Link to={`/super-admin/students/${s.user_id}`} className="min-w-[170px] hover:underline block cursor-pointer">
+                                <p className="text-[13px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>
+                                  {name}
+                                </p>
+                                <p className="text-[10.5px] font-semibold tracking-wide" style={{ color: "hsl(var(--muted-foreground))" }}>
+                                  {s.student_id_number}
+                                </p>
+                              </Link>
+                            </div>
+                          </td>
+                          <td className="px-5 py-3 whitespace-nowrap">
+                            <div className="flex flex-col gap-0.5">
+                              {s.phone && <span className="text-[11.5px] font-medium" style={{ color: "hsl(var(--foreground))" }}>{s.phone}</span>}
+                              {s.email && <span className="text-[11px]" style={{ color: "hsl(var(--muted-foreground))" }}>{s.email}</span>}
+                              {!s.phone && !s.email && <span className="text-[11px]" style={{ color: "hsl(var(--muted-foreground))" }}>—</span>}
+                            </div>
+                          </td>
+                          <td className="px-5 py-3 whitespace-nowrap">
+                            <div className="flex flex-col gap-1">
+                              {s.study_form && (
+                                <span className="text-[10.5px] font-medium px-2 py-0.5 rounded-lg inline-block w-fit" style={{ background: "hsl(var(--muted)/0.6)", color: "hsl(var(--muted-foreground))" }}>
+                                  {labels.studyForm(s.study_form)}
+                                </span>
+                              )}
+                              {s.funding_type && (
+                                <span className="text-[11px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>
+                                  {labels.fundingType(s.funding_type)}
+                                </span>
+                              )}
+                            </div>
+                          </td>
+                          <td className="px-5 py-3 whitespace-nowrap text-center">
+                            {s.gpa !== null ? (
+                              <span className="text-[12px] font-bold tabular-nums"
+                                style={{ color: s.gpa >= 3.5 ? "hsl(160 68% 30%)" : s.gpa >= 2.5 ? a.color : "hsl(0 72% 44%)" }}>
+                                {s.gpa.toFixed(2)}
+                              </span>
+                            ) : <span className="text-[12px] font-bold tabular-nums text-muted-foreground">—</span>}
+                          </td>
+                          <td className="px-5 py-3 whitespace-nowrap text-right">
+                            <div className="flex items-center justify-end gap-3">
+                              <span className="text-[11px] font-semibold px-2 py-0.5 rounded-lg flex-shrink-0"
+                                style={{ background: st.bg, color: st.color }}>{st.label}</span>
+                              <Link to={`/super-admin/students/${s.user_id}`}>
+                                <ExternalLink className="h-3.5 w-3.5 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0"
+                                  style={{ color: "hsl(var(--primary))" }} />
+                              </Link>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
               </div>
             )}
           </TabsContent>
