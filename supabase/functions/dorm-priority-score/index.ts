@@ -225,6 +225,7 @@ Deno.serve(async (req) => {
     for (const app of applications) {
       const s: any = app.student ?? {};
       const geo = await resolveGeo(s.address ?? null);
+      if (geo.status === "OK") geoStats.ok++; else geoStats.unknown++;
       const components: Json[] = [];
       const unknown: string[] = [];
 
