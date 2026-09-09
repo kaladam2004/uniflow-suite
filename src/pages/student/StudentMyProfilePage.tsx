@@ -9,12 +9,28 @@ import { Panel, Chip, KpiTile, Timeline, EmptyBlock, type TimelineEntry, type Ac
 import {
   User, Mail, Phone, MapPin, TrendingUp, BookOpen, CalendarClock, ShieldAlert,
   FolderOpen, ScrollText, IdCard, Fingerprint, Building2, GraduationCap, HeartHandshake, Cake,
+  Landmark, MapPinned, Users, Upload, Loader2, FileCheck, FileX, FileClock,
 } from "lucide-react";
+import { useState } from "react";
+import { toast } from "sonner";
 
 const STATUS_MAP: Record<string, string> = { applicant: "Довталаб", active: "Фаъол", academic_leave: "Таътили академӣ", expelled: "Ихроҷ", graduated: "Хатмкарда", transferred: "Кӯчонда шуд" };
 const EDU_LEVEL: Record<string, string> = { bachelor: "Бакалавр", specialist: "Мутахассис", master: "Магистр", phd: "PhD" };
 const ORDER_TYPE_LABEL: Record<string, string> = { admission: "Қабул", enroll: "Қабул", expulsion: "Хориҷкунӣ", expel: "Хориҷкунӣ", transfer: "Интиқол", academic_leave: "Таътили академӣ", graduation: "Хатм", reinstatement: "Барқарорсозӣ" };
 const SOCIAL_CATEGORY_LABEL: Record<string, string> = { half_orphan: "Ятими нопурра", orphan: "Ятим", disabled: "Маъюб" };
+const PRIOR_INSTITUTION_LABEL: Record<string, string> = { school: "Мактаб", lyceum: "Литсей", college: "Коллеҷ", university: "Донишгоҳ" };
+const LIFE_STATUS_LABEL: Record<string, string> = { alive: "Зинда", deceased: "Фавтида", unknown: "Номаълум" };
+const DOC_TYPE_LABEL: Record<string, string> = {
+  passport: "Шиноснома", certificate: "Атестат/Диплом", photo: "Акс 3×4",
+  residence_certificate: "Маълумотномаи ҳои зист", graduation_certificate: "Маълумотномаи хатм",
+  health_form38: "Маълумотномаи тиббӣ (форма 38)",
+};
+const DOC_STATUS_META: Record<string, { label: string; color: string; bg: string; icon: any }> = {
+  pending: { label: "Дар интизори тасдиқ", color: "hsl(38 84% 38%)", bg: "hsl(38 92% 50% / 0.12)", icon: FileClock },
+  verified: { label: "Тасдиқшуда", color: "hsl(160 68% 30%)", bg: "hsl(160 70% 36% / 0.12)", icon: FileCheck },
+  rejected: { label: "Радшуда", color: "hsl(0 72% 44%)", bg: "hsl(0 78% 52% / 0.1)", icon: FileX },
+};
+const nz = (v: unknown) => (v === null || v === undefined || v === "" ? "Ворид карда нашудааст" : String(v));
 
 export default function StudentMyProfilePage() {
   const { user } = useAuth();
@@ -57,6 +73,36 @@ export default function StudentMyProfilePage() {
       return (data ?? []) as { id: string; type?: string; order_type?: string; status: string; order_date: string | null; created_at: string; reason: string | null }[];
     },
   });
+  const { data: familyInfo } = useQuery({
+    queryKey: ["smp-family", sid],
+    enabled: !!sid,
+    queryFn: async () => (await (supabase as any).from("student_family_info").select("*").eq("student_id", sid!).maybeSingle()).data,
+  });
+  const { data: admissionDocs = [], refetch: refetchDocs } = useQuery({
+    queryKey: ["smp-admission-docs", sid],
+    enabled: !!sid,
+    queryFn: async () => (await (supabase as any).from("student_documents").select("*").eq("student_id", sid!)).data ?? [],
+  });
+  const [uploadingDoc, setUploadingDoc] = useState<string | null>(null);
+  const uploadAdmissionDoc = async (docType: string, file: File) => {
+    if (!sid || !user?.id) return;
+    setUploadingDoc(docType);
+    try {
+      const path = `${user.id}/${docType}_${Date.now()}_${file.name}`;
+      const { error: upErr } = await supabase.storage.from("student-documents").upload(path, file, { upsert: false });
+      if (upErr) throw upErr;
+      const { error: rowErr } = await (supabase as any).from("student_documents").upsert({
+        student_id: sid, doc_type: docType, file_path: path, original_filename: file.name, mime_type: file.type, status: "pending",
+      }, { onConflict: "student_id,doc_type" });
+      if (rowErr) throw rowErr;
+      toast.success("Ҳуҷҷат бор карда шуд");
+      await refetchDocs();
+    } catch (e: any) {
+      toast.error(e.message ?? "Хато ҳангоми боркунӣ");
+    } finally {
+      setUploadingDoc(null);
+    }
+  };
 
   const loading = profileLoading || studentLoading;
   if (loading) {
@@ -158,8 +204,136 @@ export default function StudentMyProfilePage() {
               </div>
             </Panel>
 
+            <Panel title="Таҳсилоти қаблӣ" icon={Landmark} accent="cyan">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-3">
+                {[
+                  { label: "Муассисаи қаблӣ", value: nz(student?.previous_institution_name) },
+                  { label: "Навъи муассиса", value: student?.previous_institution_type ? (PRIOR_INSTITUTION_LABEL[student.previous_institution_type] ?? student.previous_institution_type) : nz(null) },
+                  { label: "Соли хатм", value: nz(student?.previous_graduation_year) },
+                  { label: "Дараҷаи таҳсилоти қаблӣ", value: nz(student?.previous_education_level) },
+                  { label: "Рақами аттестат/шаҳодатнома", value: nz(student?.certificate_number) },
+                ].map((r, i) => (
+                  <div key={i} className="flex items-center gap-2.5 py-2 border-b last:border-0" style={{ borderColor: "hsl(var(--border))" }}>
+                    <span className="text-[11.5px] w-36 flex-shrink-0" style={{ color: "hsl(var(--muted-foreground))" }}>{r.label}</span>
+                    <span className="text-[12.5px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>{r.value}</span>
+                  </div>
+                ))}
+              </div>
+            </Panel>
+
+            <Panel title="Ҷои зист" icon={MapPinned} accent="emerald">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-3">
+                {[
+                  { label: "Кишвар", value: nz(student?.residence_country) },
+                  { label: "Вилоят/Шаҳр", value: nz(student?.residence_region) },
+                  { label: "Ноҳия", value: nz(student?.residence_district) },
+                  { label: "Шаҳр/деҳа", value: nz(student?.residence_city_village) },
+                  { label: "Кӯча, хона", value: nz(student?.address) },
+                ].map((r, i) => (
+                  <div key={i} className="flex items-center gap-2.5 py-2 border-b last:border-0" style={{ borderColor: "hsl(var(--border))" }}>
+                    <span className="text-[11.5px] w-36 flex-shrink-0" style={{ color: "hsl(var(--muted-foreground))" }}>{r.label}</span>
+                    <span className="text-[12.5px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>{r.value}</span>
+                  </div>
+                ))}
+              </div>
+            </Panel>
+
+            <Panel title="Оила" icon={Users} accent="violet">
+              <div className="space-y-4">
+                <div>
+                  <p className="text-[12px] font-bold mb-2" style={{ color: "hsl(var(--foreground))" }}>Падар</p>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-2.5">
+                    {[
+                      { label: "Ному насаб", value: nz(familyInfo?.father_full_name) },
+                      { label: "Телефон", value: nz(familyInfo?.father_phone) },
+                      { label: "Касб", value: nz(familyInfo?.father_occupation) },
+                      { label: "Ҷои кор", value: nz(familyInfo?.father_workplace) },
+                      { label: "Ҳолат", value: familyInfo?.father_status ? (LIFE_STATUS_LABEL[familyInfo.father_status] ?? familyInfo.father_status) : nz(null) },
+                    ].map((r, i) => (
+                      <div key={i} className="flex items-center gap-2.5 py-1.5 border-b last:border-0" style={{ borderColor: "hsl(var(--border))" }}>
+                        <span className="text-[11.5px] w-28 flex-shrink-0" style={{ color: "hsl(var(--muted-foreground))" }}>{r.label}</span>
+                        <span className="text-[12.5px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>{r.value}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <p className="text-[12px] font-bold mb-2" style={{ color: "hsl(var(--foreground))" }}>Модар</p>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-2.5">
+                    {[
+                      { label: "Ному насаб", value: nz(familyInfo?.mother_full_name) },
+                      { label: "Телефон", value: nz(familyInfo?.mother_phone) },
+                      { label: "Касб", value: nz(familyInfo?.mother_occupation) },
+                      { label: "Ҷои кор", value: nz(familyInfo?.mother_workplace) },
+                      { label: "Ҳолат", value: familyInfo?.mother_status ? (LIFE_STATUS_LABEL[familyInfo.mother_status] ?? familyInfo.mother_status) : nz(null) },
+                    ].map((r, i) => (
+                      <div key={i} className="flex items-center gap-2.5 py-1.5 border-b last:border-0" style={{ borderColor: "hsl(var(--border))" }}>
+                        <span className="text-[11.5px] w-28 flex-shrink-0" style={{ color: "hsl(var(--muted-foreground))" }}>{r.label}</span>
+                        <span className="text-[12.5px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>{r.value}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <p className="text-[12px] font-bold mb-2" style={{ color: "hsl(var(--foreground))" }}>Маълумоти умумии оила</p>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-2.5">
+                    {[
+                      { label: "Шумораи аъзои оила", value: nz(familyInfo?.family_size) },
+                      { label: "Фарзанди чандум", value: nz(familyInfo?.birth_order) },
+                      { label: "Вазъи оила", value: nz(familyInfo?.family_status) },
+                    ].map((r, i) => (
+                      <div key={i} className="flex items-center gap-2.5 py-1.5 border-b last:border-0" style={{ borderColor: "hsl(var(--border))" }}>
+                        <span className="text-[11.5px] w-36 flex-shrink-0" style={{ color: "hsl(var(--muted-foreground))" }}>{r.label}</span>
+                        <span className="text-[12.5px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>{r.value}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </Panel>
+
             <Panel title="Ҳуҷҷатҳо" icon={FolderOpen} accent="slate">
-              {user?.id && <PersonDocuments userId={user.id} canEdit />}
+              <div className="space-y-4">
+                <div>
+                  <p className="text-[12px] font-bold mb-2" style={{ color: "hsl(var(--foreground))" }}>Ҳуҷҷатҳои умумӣ</p>
+                  {user?.id && <PersonDocuments userId={user.id} canEdit />}
+                </div>
+                <div>
+                  <p className="text-[12px] font-bold mb-2" style={{ color: "hsl(var(--foreground))" }}>Ҳуҷҷатҳои қабул</p>
+                  <div className="space-y-2">
+                    {Object.entries(DOC_TYPE_LABEL).map(([docType, label]) => {
+                      const existing = (admissionDocs as any[]).find((d) => d.doc_type === docType);
+                      const meta = existing ? DOC_STATUS_META[existing.status] : null;
+                      return (
+                        <div key={docType} className="flex items-center gap-3 p-2.5 rounded-xl" style={{ border: "1px solid hsl(var(--border))" }}>
+                          <div className="flex-1 min-w-0">
+                            <p className="text-[12px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>{label}</p>
+                            <p className="text-[10.5px] truncate" style={{ color: "hsl(var(--muted-foreground))" }}>
+                              {existing ? existing.original_filename : "Бор карда нашудааст"}
+                            </p>
+                          </div>
+                          {meta && (
+                            <span className="flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-semibold flex-shrink-0" style={{ background: meta.bg, color: meta.color }}>
+                              <meta.icon className="h-3 w-3" />{meta.label}
+                            </span>
+                          )}
+                          <label className="flex-shrink-0">
+                            <input
+                              type="file" className="hidden" accept=".png,.jpg,.jpeg,.pdf,.webp"
+                              disabled={uploadingDoc === docType}
+                              onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadAdmissionDoc(docType, f); e.target.value = ""; }}
+                            />
+                            <span className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg text-[11px] font-semibold cursor-pointer" style={{ background: "hsl(var(--muted))", color: "hsl(var(--foreground))" }}>
+                              {uploadingDoc === docType ? <Loader2 className="h-3 w-3 animate-spin" /> : <Upload className="h-3 w-3" />}
+                              {existing ? "Иваз" : "Бор кардан"}
+                            </span>
+                          </label>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
             </Panel>
           </div>
 
