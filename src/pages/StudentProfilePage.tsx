@@ -212,6 +212,15 @@ export default function StudentProfilePage() {
     enabled: !!student?.group_id,
   });
 
+  const { data: archiveRecord } = useQuery({
+    queryKey: ["s360-archive", sid],
+    queryFn: async () => {
+      const { data } = await supabase.from("archive_records").select("*").eq("student_id", sid!).order("created_at", { ascending: false }).limit(1).maybeSingle();
+      return data;
+    },
+    enabled: !!sid,
+  });
+
   // ── edit (super_admin — safe contact fields only) ──
   const [editOpen, setEditOpen] = useState(false);
   const [editForm, setEditForm] = useState({ phone: "", address: "", notes: "" });
@@ -314,6 +323,25 @@ export default function StudentProfilePage() {
           <KpiTile label="Хатар" value={activeRisk} accent={activeRisk > 0 ? "rose" : "emerald"} icon={ShieldAlert} />
         </>}
       />
+
+      {archiveRecord && (
+        <div className="flex items-start gap-4 p-5 rounded-2xl animate-in fade-in" style={{ background: "hsl(0 78% 52% / 0.1)", border: "1px solid hsl(0 78% 52% / 0.2)" }}>
+          <div className="h-12 w-12 flex-shrink-0 flex items-center justify-center rounded-xl" style={{ background: "hsl(0 78% 52% / 0.15)" }}>
+            <ShieldAlert className="h-6 w-6" style={{ color: "hsl(0 72% 44%)" }} />
+          </div>
+          <div className="flex-1">
+            <h3 className="text-[16px] font-bold" style={{ color: "hsl(0 72% 44%)" }}>
+              Донишҷӯ ба бойгонӣ гузаронида шудааст ({archiveRecord.archive_type === "expelled" ? "Ихроҷшуда" : archiveRecord.archive_type === "graduated" ? "Хатмкарда" : archiveRecord.archive_type})
+            </h3>
+            <p className="text-[14px] mt-1.5 font-medium leading-relaxed" style={{ color: "hsl(0 72% 44% / 0.9)" }}>
+              <span className="font-bold">Сабаб:</span> {archiveRecord.notes || "Сабаб ё тафсилот ворид карда нашудааст."}
+            </p>
+            <p className="text-[12px] mt-2 font-mono font-semibold" style={{ color: "hsl(0 72% 44% / 0.7)" }}>
+              Санаи бойгонӣ: {archiveRecord.archived_at ? archiveRecord.archived_at.slice(0, 10) : "—"}
+            </p>
+          </div>
+        </div>
+      )}
 
       <PillTabs items={TABS} active={tab} onChange={setTab} />
 

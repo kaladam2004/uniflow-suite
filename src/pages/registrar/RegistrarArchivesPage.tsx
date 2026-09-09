@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Archive, Search, Layers, Calendar, FileText, Hash, FileArchive, Plus, Pencil, Trash2 } from "lucide-react";
 import { format } from "date-fns";
@@ -42,6 +43,7 @@ const emptyForm = { student_id: "", archive_type: "graduated", notes: "" };
 export default function RegistrarArchivesPage() {
   const { user } = useAuth();
   const qc = useQueryClient();
+  const navigate = useNavigate();
   const [search, setSearch] = useState("");
   const [filterType, setFilterType] = useState<string>("all");
   const [selectedRecord, setSelectedRecord] = useState<any>(null);
@@ -246,7 +248,13 @@ export default function RegistrarArchivesPage() {
           {filtered.map(r => (
             <div
               key={r.id}
-              onClick={() => setSelectedRecord(r)}
+              onClick={() => {
+                if (r.student?.id) {
+                  navigate(`/registrar/students/${r.student.id}`);
+                } else {
+                  toast.error("Профили ин донишҷӯ ёфт нашуд");
+                }
+              }}
               className="group flex flex-col p-5 rounded-2xl cursor-pointer transition-shadow hover:shadow-md"
               style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}
             >
