@@ -138,7 +138,7 @@ export function KnowledgeAI({ embedded = false }: KnowledgeAIProps) {
         setIsTranscribing(true);
         try {
           const { data, error } = await supabase.functions.invoke('voice-to-text', {
-            body: { audioData: recorded.base64, mimeType: recorded.mimeType },
+            body: { audioBase64: recorded.base64, audioData: recorded.base64, mimeType: recorded.mimeType },
           });
 
 
