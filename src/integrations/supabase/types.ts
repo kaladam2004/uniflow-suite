@@ -5484,6 +5484,139 @@ export type Database = {
           },
         ]
       }
+      student_documents: {
+        Row: {
+          doc_type: Database["public"]["Enums"]["student_document_type"]
+          file_path: string
+          id: string
+          mime_type: string | null
+          notes: string | null
+          original_filename: string | null
+          status: Database["public"]["Enums"]["document_verification_status"]
+          student_id: string
+          uploaded_at: string
+          uploaded_by: string | null
+          verified_at: string | null
+          verified_by: string | null
+        }
+        Insert: {
+          doc_type: Database["public"]["Enums"]["student_document_type"]
+          file_path: string
+          id?: string
+          mime_type?: string | null
+          notes?: string | null
+          original_filename?: string | null
+          status?: Database["public"]["Enums"]["document_verification_status"]
+          student_id: string
+          uploaded_at?: string
+          uploaded_by?: string | null
+          verified_at?: string | null
+          verified_by?: string | null
+        }
+        Update: {
+          doc_type?: Database["public"]["Enums"]["student_document_type"]
+          file_path?: string
+          id?: string
+          mime_type?: string | null
+          notes?: string | null
+          original_filename?: string | null
+          status?: Database["public"]["Enums"]["document_verification_status"]
+          student_id?: string
+          uploaded_at?: string
+          uploaded_by?: string | null
+          verified_at?: string | null
+          verified_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_documents_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      student_family_info: {
+        Row: {
+          birth_order: number | null
+          created_at: string
+          family_size: number | null
+          family_status: string | null
+          father_full_name: string | null
+          father_occupation: string | null
+          father_phone: string | null
+          father_status:
+            | Database["public"]["Enums"]["person_life_status"]
+            | null
+          father_workplace: string | null
+          id: string
+          mother_full_name: string | null
+          mother_occupation: string | null
+          mother_phone: string | null
+          mother_status:
+            | Database["public"]["Enums"]["person_life_status"]
+            | null
+          mother_workplace: string | null
+          student_id: string
+          updated_at: string
+        }
+        Insert: {
+          birth_order?: number | null
+          created_at?: string
+          family_size?: number | null
+          family_status?: string | null
+          father_full_name?: string | null
+          father_occupation?: string | null
+          father_phone?: string | null
+          father_status?:
+            | Database["public"]["Enums"]["person_life_status"]
+            | null
+          father_workplace?: string | null
+          id?: string
+          mother_full_name?: string | null
+          mother_occupation?: string | null
+          mother_phone?: string | null
+          mother_status?:
+            | Database["public"]["Enums"]["person_life_status"]
+            | null
+          mother_workplace?: string | null
+          student_id: string
+          updated_at?: string
+        }
+        Update: {
+          birth_order?: number | null
+          created_at?: string
+          family_size?: number | null
+          family_status?: string | null
+          father_full_name?: string | null
+          father_occupation?: string | null
+          father_phone?: string | null
+          father_status?:
+            | Database["public"]["Enums"]["person_life_status"]
+            | null
+          father_workplace?: string | null
+          id?: string
+          mother_full_name?: string | null
+          mother_occupation?: string | null
+          mother_phone?: string | null
+          mother_status?:
+            | Database["public"]["Enums"]["person_life_status"]
+            | null
+          mother_workplace?: string | null
+          student_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_family_info_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: true
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       student_orders: {
         Row: {
           created_at: string
@@ -5554,6 +5687,7 @@ export type Database = {
           address: string | null
           admission_year: number
           birth_date: string | null
+          certificate_number: string | null
           citizenship: string | null
           course: number
           created_at: string
@@ -5570,6 +5704,16 @@ export type Database = {
           notes: string | null
           passport_number: string | null
           pin: string | null
+          previous_education_level: string | null
+          previous_graduation_year: number | null
+          previous_institution_name: string | null
+          previous_institution_type:
+            | Database["public"]["Enums"]["prior_institution_type"]
+            | null
+          residence_city_village: string | null
+          residence_country: string | null
+          residence_district: string | null
+          residence_region: string | null
           social_category: Database["public"]["Enums"]["social_category"]
           specialty: string | null
           status: Database["public"]["Enums"]["student_status"]
@@ -5584,6 +5728,7 @@ export type Database = {
           address?: string | null
           admission_year: number
           birth_date?: string | null
+          certificate_number?: string | null
           citizenship?: string | null
           course: number
           created_at?: string
@@ -5600,6 +5745,16 @@ export type Database = {
           notes?: string | null
           passport_number?: string | null
           pin?: string | null
+          previous_education_level?: string | null
+          previous_graduation_year?: number | null
+          previous_institution_name?: string | null
+          previous_institution_type?:
+            | Database["public"]["Enums"]["prior_institution_type"]
+            | null
+          residence_city_village?: string | null
+          residence_country?: string | null
+          residence_district?: string | null
+          residence_region?: string | null
           social_category?: Database["public"]["Enums"]["social_category"]
           specialty?: string | null
           status?: Database["public"]["Enums"]["student_status"]
@@ -5614,6 +5769,7 @@ export type Database = {
           address?: string | null
           admission_year?: number
           birth_date?: string | null
+          certificate_number?: string | null
           citizenship?: string | null
           course?: number
           created_at?: string
@@ -5630,6 +5786,16 @@ export type Database = {
           notes?: string | null
           passport_number?: string | null
           pin?: string | null
+          previous_education_level?: string | null
+          previous_graduation_year?: number | null
+          previous_institution_name?: string | null
+          previous_institution_type?:
+            | Database["public"]["Enums"]["prior_institution_type"]
+            | null
+          residence_city_village?: string | null
+          residence_country?: string | null
+          residence_district?: string | null
+          residence_region?: string | null
           social_category?: Database["public"]["Enums"]["social_category"]
           specialty?: string | null
           status?: Database["public"]["Enums"]["student_status"]
@@ -7609,6 +7775,7 @@ export type Database = {
         | "pending"
         | "paid"
       curriculum_status: "draft" | "approved" | "archived"
+      document_verification_status: "pending" | "verified" | "rejected"
       dorm_app_status:
         | "submitted"
         | "under_review"
@@ -7639,6 +7806,8 @@ export type Database = {
         | "transfer"
         | "graduate"
         | "other"
+      person_life_status: "alive" | "deceased" | "unknown"
+      prior_institution_type: "school" | "lyceum" | "college" | "university"
       question_type: "multiple_choice" | "true_false" | "text" | "drag_drop"
       quiz_attempt_status: "in_progress" | "submitted" | "graded" | "expired"
       quiz_difficulty: "easy" | "medium" | "hard" | "mixed"
@@ -7662,6 +7831,13 @@ export type Database = {
         | "rejected"
       semester_type: "autumn" | "spring" | "summer"
       social_category: "none" | "half_orphan" | "orphan" | "disabled"
+      student_document_type:
+        | "passport"
+        | "certificate"
+        | "photo"
+        | "residence_certificate"
+        | "graduation_certificate"
+        | "health_form38"
       student_status:
         | "applicant"
         | "active"
@@ -7879,6 +8055,7 @@ export const Constants = {
         "paid",
       ],
       curriculum_status: ["draft", "approved", "archived"],
+      document_verification_status: ["pending", "verified", "rejected"],
       dorm_app_status: [
         "submitted",
         "under_review",
@@ -7912,6 +8089,8 @@ export const Constants = {
         "graduate",
         "other",
       ],
+      person_life_status: ["alive", "deceased", "unknown"],
+      prior_institution_type: ["school", "lyceum", "college", "university"],
       question_type: ["multiple_choice", "true_false", "text", "drag_drop"],
       quiz_attempt_status: ["in_progress", "submitted", "graded", "expired"],
       quiz_difficulty: ["easy", "medium", "hard", "mixed"],
@@ -7937,6 +8116,14 @@ export const Constants = {
       ],
       semester_type: ["autumn", "spring", "summer"],
       social_category: ["none", "half_orphan", "orphan", "disabled"],
+      student_document_type: [
+        "passport",
+        "certificate",
+        "photo",
+        "residence_certificate",
+        "graduation_certificate",
+        "health_form38",
+      ],
       student_status: [
         "applicant",
         "active",
