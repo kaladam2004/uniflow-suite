@@ -51,6 +51,22 @@ const STUDENT_DOC_LABEL: Record<string, string> = { passport: "Шиносном�
 const DOC_STATUS_LABEL: Record<string, string> = { pending: "Дар интизори тасдиқ", verified: "Тасдиқшуда", rejected: "Радшуда" };
 const NOT_SET = "Ворид карда нашудааст";
 
+function InfoRows({ rows }: { rows: { label: string; value?: string | number | null }[] }) {
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-1">
+      {rows.map((r, i) => {
+        const empty = r.value === null || r.value === undefined || r.value === "";
+        return (
+          <div key={i} className="flex items-start gap-2.5 py-2 border-b last:border-0" style={{ borderColor: "hsl(var(--border))" }}>
+            <span className="text-[11.5px] w-40 flex-shrink-0" style={{ color: "hsl(var(--muted-foreground))" }}>{r.label}</span>
+            <span className="text-[12.5px] font-semibold" style={{ color: empty ? "hsl(var(--muted-foreground))" : "hsl(var(--foreground))" }}>{empty ? NOT_SET : r.value}</span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 
 export default function StudentProfilePage() {
   const { studentId } = useParams<{ studentId?: string }>();
