@@ -88,6 +88,7 @@ const CuratorSchedulePage = lazy(() => import("../pages/curator/CuratorScheduleP
 const CuratorJournalPage = lazy(() => import("../pages/curator/CuratorJournalPage"));
 const CuratorHomeworkPage = lazy(() => import("../pages/curator/CuratorHomeworkPage"));
 const CuratorRatingsPage = lazy(() => import("../pages/curator/CuratorRatingsPage"));
+const CuratorAnnouncementsPage = lazy(() => import("../pages/curator/CuratorAnnouncementsPage"));
 const SmartProfileRouter = lazy(() => import("../pages/_shared/SmartProfileRouter"));
 
 // Registrar
@@ -250,6 +251,7 @@ export const CuratorRoutes = (
     <Route path="/curator/schedule"         element={<CuratorSchedulePage />} />
     <Route path="/curator/homework"         element={<CuratorHomeworkPage />} />
     <Route path="/curator/journal"          element={<CuratorJournalPage />} />
+    <Route path="/curator/announcements"    element={<CuratorAnnouncementsPage />} />
     <Route path="/curator/profile"          element={<SmartProfileRouter />} />
   </>
 );

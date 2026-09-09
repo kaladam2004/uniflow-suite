@@ -1,7 +1,7 @@
 import {
   LayoutDashboard, Users, ClipboardCheck,
   CalendarDays, ScrollText, BookOpen, GraduationCap,
-  FileText,
+  FileText, Megaphone
 } from "lucide-react";
 import type { SmartSidebarItem } from "@/components/smart";
 
@@ -14,4 +14,5 @@ export const CURATOR_NAV: SmartSidebarItem[] = [
   { to: "/curator/homework",    label: "Вазифаҳои хонагӣ",   labelRu: "Домашние задания",   icon: BookOpen },
   { to: "/curator/journal",     label: "Журнали электронӣ",  labelRu: "Электронный журнал", icon: ScrollText },
   { to: "/curator/performance", label: "Натиҷаҳо",           labelRu: "Результаты",          icon: GraduationCap },
+  { to: "/curator/announcements", label: "Эълонҳо",         labelRu: "Объявления",          icon: Megaphone, group: "Иртибот", groupRu: "Связь" },
 ];
