@@ -38,7 +38,7 @@ export default function StudentDashboardPage() {
 
       const { data: student } = await supabase
         .from("students")
-        .select("id, group_id, course, total_credits_earned, group:groups(id, name, faculty:faculties(name_tg))")
+        .select("id, group_id, course, total_credits_earned, gpa, group:groups(id, name, faculty:faculties(name_tg))")
         .eq("user_id", profile.user_id)
         .maybeSingle();
 
@@ -80,10 +80,12 @@ export default function StudentDashboardPage() {
       const present = attendance?.filter((a) => a.status === "present").length || 0;
       const attRate = totalAtt > 0 ? Math.round((present / totalAtt) * 100) : 100;
 
-      const validGrades = results?.filter((r) => r.final_score != null) || [];
-      const gpa = validGrades.length > 0
-        ? (validGrades.reduce((s, r) => s + (r.final_score || 0), 0) / validGrades.length).toFixed(1)
-        : "0.0";
+      // GPA is the real, authoritative students.gpa column (spans every
+      // semester she's completed) — NOT an average of the current
+      // semester's final_results, which is legitimately empty this early
+      // in a new semester (exams haven't happened yet) and would show a
+      // misleading "0.0" despite a real, non-zero GPA already on record.
+      const gpa = student.gpa != null ? Number(student.gpa).toFixed(1) : "0.0";
 
       const weekdays = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
       const today = weekdays[new Date().getDay()];
