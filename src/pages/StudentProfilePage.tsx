@@ -407,6 +407,25 @@ export default function StudentProfilePage() {
                 </div>
               )}
             </Panel>
+            <Panel title="Таҳсилоти қаблӣ" icon={GraduationCap} accent="amber">
+              <InfoRows rows={[
+                { label: "Муассисаи қаблӣ", value: student?.previous_institution_name },
+                { label: "Навъи муассиса", value: student?.previous_institution_type ? (PRIOR_INST_LABEL[student.previous_institution_type] ?? student.previous_institution_type) : null },
+                { label: "Соли хатм", value: student?.previous_graduation_year },
+                { label: "Дараҷаи таҳсилоти қаблӣ", value: student?.previous_education_level ? (EDU_LEVEL[student.previous_education_level] ?? student.previous_education_level) : null },
+                { label: "Рақами аттестат/шаҳодатнома", value: student?.certificate_number },
+              ]} />
+            </Panel>
+            <Panel title="Ҷои зист" icon={MapPin} accent="cyan">
+              <InfoRows rows={[
+                { label: "Кишвар", value: student?.residence_country },
+                { label: "Вилоят", value: student?.residence_region },
+                { label: "Ноҳия", value: student?.residence_district },
+                { label: "Шаҳр / деҳа", value: student?.residence_city_village },
+                { label: "Кӯча, хона", value: student?.address },
+              ]} />
+            </Panel>
+
             <Panel title="Таърихи академӣ" icon={ScrollText} accent="blue">
               <Timeline entries={timeline} />
             </Panel>
