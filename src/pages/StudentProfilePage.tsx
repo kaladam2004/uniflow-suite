@@ -228,6 +228,25 @@ export default function StudentProfilePage() {
     enabled: !!sid,
   });
 
+  const { data: familyInfo, isLoading: familyLoading } = useQuery({
+    queryKey: ["s360-family", sid],
+    queryFn: async () => { const { data } = await supabase.from("student_family_info").select("*").eq("student_id", sid!).maybeSingle(); return data; },
+    enabled: !!sid,
+  });
+
+  const { data: admissionDocs = [], isLoading: admissionDocsLoading } = useQuery({
+    queryKey: ["s360-admission-docs", sid],
+    queryFn: async () => { const { data } = await supabase.from("student_documents").select("*").eq("student_id", sid!).order("uploaded_at", { ascending: false }); return data ?? []; },
+    enabled: !!sid,
+  });
+
+  const openStudentDoc = async (filePath: string) => {
+    const { data, error } = await supabase.storage.from("student-documents").createSignedUrl(filePath, 120);
+    if (error || !data?.signedUrl) { toast.error("Файлро кушода нашуд"); return; }
+    window.open(data.signedUrl, "_blank", "noopener");
+  };
+
+
   // ── edit (super_admin — safe contact fields only) ──
   const [editOpen, setEditOpen] = useState(false);
   const [editForm, setEditForm] = useState({ phone: "", address: "", notes: "" });
