@@ -127,8 +127,9 @@ Deno.serve(async (req) => {
            profile:profiles!students_profile_fkey(first_name,last_name)
          )`,
       )
-      .is("deleted_at", null)
-      .in("status", ["submitted", "under_review", "waitlisted"]);
+      .is("deleted_at", null);
+    // Default cohort = open applications; an explicit list may target any application
+    if (!onlyIds) q = q.in("status", ["submitted", "under_review", "waitlisted"]);
     if (onlyIds) q = q.in("id", onlyIds);
     const { data: apps, error: appErr } = await q;
     if (appErr) return json({ error: appErr.message }, 400);
@@ -154,6 +155,7 @@ Deno.serve(async (req) => {
 
     const geoCache = new Map<string, Json>();
     const geoRows: Json[] = [];
+    const geoStats = { ok: 0, unknown: 0 };
 
     async function resolveGeo(rawAddress: string | null): Promise<Json> {
       if (!rawAddress || !rawAddress.trim()) {
@@ -223,6 +225,7 @@ Deno.serve(async (req) => {
     for (const app of applications) {
       const s: any = app.student ?? {};
       const geo = await resolveGeo(s.address ?? null);
+      if (geo.status === "OK") geoStats.ok++; else geoStats.unknown++;
       const components: Json[] = [];
       const unknown: string[] = [];
 
@@ -454,9 +457,10 @@ Deno.serve(async (req) => {
       engine_version: ENGINE_VERSION,
       scored: rows.length,
       geospatial: {
-        resolved: geoRows.filter((g) => g.status === "OK").length,
-        unknown: geoRows.filter((g) => g.status !== "OK").length,
+        resolved: geoStats.ok,
+        unknown: geoStats.unknown,
         provider: "internal_gazetteer",
+
       },
       fairness,
     });
