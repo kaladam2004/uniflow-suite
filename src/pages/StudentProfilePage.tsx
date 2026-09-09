@@ -473,6 +473,46 @@ export default function StudentProfilePage() {
         </div>
       )}
 
+      {tab === "family" && (
+        <div className="space-y-5">
+          {familyLoading ? <LoadingBlock /> : !familyInfo ? (
+            <Panel title="Маълумоти оила" icon={Users2} accent="amber"><EmptyBlock text="Маълумоти оила ворид карда нашудааст" /></Panel>
+          ) : (
+            <>
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                <Panel title="Падар" icon={User} accent="blue">
+                  <InfoRows rows={[
+                    { label: "Ному насаб", value: familyInfo.father_full_name },
+                    { label: "Телефон", value: familyInfo.father_phone },
+                    { label: "Касб", value: familyInfo.father_occupation },
+                    { label: "Ҷои кор", value: familyInfo.father_workplace },
+                    { label: "Ҳолат", value: familyInfo.father_status ? (LIFE_STATUS_LABEL[familyInfo.father_status] ?? familyInfo.father_status) : null },
+                  ]} />
+                </Panel>
+                <Panel title="Модар" icon={User} accent="violet">
+                  <InfoRows rows={[
+                    { label: "Ному насаб", value: familyInfo.mother_full_name },
+                    { label: "Телефон", value: familyInfo.mother_phone },
+                    { label: "Касб", value: familyInfo.mother_occupation },
+                    { label: "Ҷои кор", value: familyInfo.mother_workplace },
+                    { label: "Ҳолат", value: familyInfo.mother_status ? (LIFE_STATUS_LABEL[familyInfo.mother_status] ?? familyInfo.mother_status) : null },
+                  ]} />
+                </Panel>
+              </div>
+              <Panel title="Маълумоти умумии оила" icon={HeartHandshake} accent="emerald">
+                <InfoRows rows={[
+                  { label: "Шумораи аъзои оила", value: familyInfo.family_size },
+                  { label: "Фарзанди чандум", value: familyInfo.birth_order },
+                  { label: "Вазъи оила", value: familyInfo.family_status },
+                ]} />
+              </Panel>
+            </>
+          )}
+        </div>
+      )}
+
+
+
       {tab === "schedule" && (
         <Panel title={schedule.length > 0 && (schedule[0] as any).semester ? `Ҷадвали дарсӣ (${(schedule[0] as any).semester.academic_year?.name}, семестри ${(schedule[0] as any).semester.number})` : "Ҷадвали дарсӣ"} icon={CalendarClock} accent="violet">
           {schedule.length === 0 ? <EmptyBlock text="Ҷадвал нест" /> : (
