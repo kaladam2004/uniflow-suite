@@ -389,21 +389,24 @@ export default function StudentsPage() {
                       onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
                     >
                       <td className="px-5 py-3">
-                        <div className="flex items-center gap-3.5">
-                          <Avatar className="h-9 w-9 flex-shrink-0">
-                            <AvatarFallback className="text-[11px] font-bold" style={{ background: "hsl(217 91% 60% / 0.12)", color: "hsl(217 80% 48%)" }}>
-                              {initials(p?.first_name, p?.last_name)}
-                            </AvatarFallback>
-                          </Avatar>
-                          <Link to={`/super-admin/students/${s.user_id}`} className="min-w-[170px] hover:underline block cursor-pointer">
-                            <p className="text-[13px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>
-                              {p ? `${p.last_name ?? ""} ${p.first_name ?? ""}` : "—"}
-                            </p>
-                            <p className="text-[10.5px] font-semibold tracking-wide" style={{ color: "hsl(var(--muted-foreground))" }}>
-                              {s.student_id_number}{p?.email ? ` · ${p.email}` : ""}
-                            </p>
+                          <Link 
+                            to={`/super-admin/students/${s.user_id}`} 
+                            className="flex items-center gap-3.5 min-w-[170px] cursor-pointer hover:scale-[1.02] transform transition-all rounded-xl px-3 py-2 -ml-3"
+                          >
+                            <Avatar className="h-9 w-9 flex-shrink-0">
+                              <AvatarFallback className="text-[11px] font-bold" style={{ background: "hsl(217 91% 60% / 0.12)", color: "hsl(217 80% 48%)" }}>
+                                {initials(p?.first_name, p?.last_name)}
+                              </AvatarFallback>
+                            </Avatar>
+                            <div>
+                              <p className="text-[13px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>
+                                {p ? `${p.last_name ?? ""} ${p.first_name ?? ""}` : "—"}
+                              </p>
+                              <p className="text-[10.5px] font-semibold tracking-wide" style={{ color: "hsl(var(--muted-foreground))" }}>
+                                {s.student_id_number}{p?.email ? ` · ${p.email}` : ""}
+                              </p>
+                            </div>
                           </Link>
-                        </div>
                       </td>
                       <td className="px-5 py-3 whitespace-nowrap">
                         <div className="inline-flex items-center px-2.5 py-1 rounded-lg" style={{ background: "hsl(var(--muted))" }}>
