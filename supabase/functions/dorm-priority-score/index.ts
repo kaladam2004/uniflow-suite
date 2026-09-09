@@ -128,7 +128,9 @@ Deno.serve(async (req) => {
          )`,
       )
       .is("deleted_at", null)
-      .in("status", ["submitted", "under_review", "waitlisted"]);
+      .is("deleted_at", null);
+    // Default cohort = open applications; an explicit list may target any application
+    if (!onlyIds) q = q.in("status", ["submitted", "under_review", "waitlisted"]);
     if (onlyIds) q = q.in("id", onlyIds);
     const { data: apps, error: appErr } = await q;
     if (appErr) return json({ error: appErr.message }, 400);
@@ -454,9 +456,10 @@ Deno.serve(async (req) => {
       engine_version: ENGINE_VERSION,
       scored: rows.length,
       geospatial: {
-        resolved: geoRows.filter((g) => g.status === "OK").length,
-        unknown: geoRows.filter((g) => g.status !== "OK").length,
+        resolved: geoStats.ok,
+        unknown: geoStats.unknown,
         provider: "internal_gazetteer",
+
       },
       fairness,
     });
