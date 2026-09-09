@@ -75,8 +75,11 @@ export default function DeanSchedulePage() {
     queryKey: ["groups-by-faculty", myFacultyId],
     enabled: !!myFacultyId,
     queryFn: async () => {
-      const { data } = await supabase.from("groups").select("id, code, name, course, faculty_id, shift").is("deleted_at", null).eq("is_active", true).eq("faculty_id", myFacultyId!).order("name");
-      return data ?? [];
+      const { data } = await supabase
+        .from("groups")
+        .select("id, code, name, course, faculty_id, configs:group_schedule_configs(shift)")
+        .is("deleted_at", null).eq("is_active", true).eq("faculty_id", myFacultyId!).order("name");
+      return (data ?? []).map((g: any) => ({ ...g, shift: g.configs?.[0]?.shift ?? "shift1" }));
     },
   });
 
