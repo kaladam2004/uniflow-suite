@@ -8,6 +8,53 @@ import { initials } from "@/lib/utils";
 import { ChevronLeft, MapPin, Receipt, History, AlertCircle, CheckCircle2, User, Phone, Mail, Building2, BedDouble, CalendarDays } from "lucide-react";
 import { format } from "date-fns";
 
+function ParentInfoRow({ studentId }: { studentId: string }) {
+  const { data: parents, isLoading } = useQuery({
+    queryKey: ["student-parents", studentId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("parent_students")
+        .select(`
+          is_primary,
+          parent:parent_profiles(
+            relation, phone_alt,
+            profile:profiles!parent_profiles_user_id_fkey(first_name, last_name, phone)
+          )
+        `)
+        .eq("student_id", studentId);
+      if (error) {
+        console.error("Error fetching parents:", error);
+        return [];
+      }
+      return data as any[];
+    },
+    enabled: !!studentId,
+  });
+
+  if (isLoading) return <div className="text-[11px] text-muted-foreground animate-pulse">Боргузории маълумоти волидайн...</div>;
+  if (!parents || parents.length === 0) return <div className="text-[12px] text-muted-foreground">Маълумоти волидайн ёфт нашуд</div>;
+
+  return (
+    <div className="flex flex-col gap-2 mt-2 pt-2 border-t border-dashed">
+      <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">Волидайн / Сарпараст</p>
+      {parents.map((p, i) => {
+        const profile = p.parent?.profile;
+        const name = profile ? `${profile.last_name || ""} ${profile.first_name || ""}`.trim() : "Номаълум";
+        return (
+          <div key={i} className="flex flex-col gap-0.5">
+            <span className="text-[12.5px] font-semibold text-foreground">
+              {name} <span className="text-[11px] font-normal text-muted-foreground">({p.parent?.relation || "Сарпараст"})</span>
+            </span>
+            <span className="text-[12px] font-mono text-muted-foreground">
+              {profile?.phone || p.parent?.phone_alt || "Телефон нест"}
+            </span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export default function DormitoryResidentDetailPage() {
   const { allocationId } = useParams<{ allocationId: string }>();
   const navigate = useNavigate();
@@ -20,7 +67,7 @@ export default function DormitoryResidentDetailPage() {
         .select(`
           id, start_date, end_date, is_active, checked_in_at, student_id,
           student:students!dorm_allocations_student_id_fkey(
-            student_id_number,
+            student_id_number, course, address,
             profile:profiles!students_profile_fkey(first_name, last_name, avatar_url, phone, email),
             group:groups(name)
           ),
@@ -120,6 +167,27 @@ export default function DormitoryResidentDetailPage() {
                 <div className="min-w-0 flex-1">
                   <p className="text-[11px] uppercase tracking-wider font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Телефон</p>
                   <p className="text-[13px] font-semibold truncate" style={{ color: "hsl(var(--foreground))" }}>{profile?.phone || "Нишон дода нашудааст"}</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-3">
+                <User className="h-4 w-4 text-muted-foreground" />
+                <div>
+                  <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">Гурӯҳ ва Курс</p>
+                  <p className="text-[13px] font-semibold text-foreground">
+                    {allocation.student?.group?.name || "—"} 
+                    {allocation.student?.course ? ` (Курси ${allocation.student.course})` : ""}
+                  </p>
+                </div>
+              </div>
+              
+              <div className="flex items-start gap-3">
+                <MapPin className="h-4 w-4 text-muted-foreground mt-0.5" />
+                <div className="w-full">
+                  <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">Ҷои истиқомат</p>
+                  <p className="text-[13px] font-semibold text-foreground leading-tight">
+                    {allocation.student?.address || "Нишон дода нашудааст"}
+                  </p>
+                  <ParentInfoRow studentId={allocation.student_id} />
                 </div>
               </div>
               <div className="flex items-center gap-3">

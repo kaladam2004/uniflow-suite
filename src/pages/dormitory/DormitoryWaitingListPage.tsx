@@ -7,7 +7,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Badge } from "@/components/ui/badge";
 import {
   Clock, BedDouble, UserCheck, Users, Search,
   ChevronLeft, ChevronRight, Loader2, X, Check,
@@ -15,6 +17,52 @@ import {
 import { format } from "date-fns";
 import { confirmDialog } from "@/lib/confirmDialog";
 import { toast } from "sonner";
+
+function ParentInfoRow({ studentId }: { studentId: string }) {
+  const { data: parents, isLoading } = useQuery({
+    queryKey: ["student-parents", studentId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("parent_students")
+        .select(`
+          is_primary,
+          parent:parent_profiles(
+            relation, phone_alt,
+            profile:profiles!parent_profiles_user_id_fkey(first_name, last_name, phone)
+          )
+        `)
+        .eq("student_id", studentId);
+      if (error) return [];
+      return data as any[];
+    },
+    enabled: !!studentId,
+  });
+
+  if (isLoading) return <div className="text-[11px] text-muted-foreground animate-pulse mt-2">Боргузории маълумоти волидайн...</div>;
+  if (!parents || parents.length === 0) return null;
+
+  return (
+    <div className="flex flex-col gap-1.5 mt-3 pt-3 border-t border-dashed">
+      <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">Волидайн / Сарпараст</p>
+      {parents.map((p, i) => {
+        const profile = p.parent?.profile;
+        const name = profile ? `${profile.last_name || ""} ${profile.first_name || ""}`.trim() : "Номаълум";
+        return (
+          <div key={i} className="flex justify-between items-center bg-muted/30 p-2 rounded-lg border">
+            <div>
+              <span className="text-[12px] font-semibold text-foreground">
+                {name} <span className="text-[10.5px] font-normal text-muted-foreground">({p.parent?.relation || "Сарпараст"})</span>
+              </span>
+            </div>
+            <span className="text-[11px] font-mono text-muted-foreground">
+              {profile?.phone || p.parent?.phone_alt || "Телефон нест"}
+            </span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
 
 function Avatar({ lastName, firstName }: { lastName?: string; firstName?: string }) {
   const initials = `${lastName?.[0] ?? ""}${firstName?.[0] ?? ""}`.toUpperCase() || "?";
@@ -33,6 +81,7 @@ export default function DormitoryWaitingListPage() {
   const [allocDialog, setAllocDialog] = useState<any>(null);
   const [selectedBed, setSelectedBed] = useState("");
   const [allocNotes, setAllocNotes] = useState("");
+  const [selectedApp, setSelectedApp] = useState<any | null>(null);
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const pageSize = 12;
@@ -45,7 +94,7 @@ export default function DormitoryWaitingListPage() {
         .select(`
           id, created_at, reason,
           student:students!dorm_applications_student_id_fkey(
-            student_id_number, gender,
+            student_id_number, gender, course, address,
             profile:profiles!students_profile_fkey(first_name, last_name),
             group:groups(name)
           )
@@ -199,7 +248,8 @@ export default function DormitoryWaitingListPage() {
                 {pagedRows.map((r: any, idx) => {
                   const pos = (page - 1) * pageSize + idx + 1;
                   return (
-                    <tr key={r.id} className="transition-colors"
+                    <tr key={r.id} className="transition-colors cursor-pointer"
+                      onClick={() => setSelectedApp(r)}
                       onMouseEnter={(e) => { e.currentTarget.style.background = "hsl(var(--accent)/0.4)"; }}
                       onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}>
                       <td className="px-4 py-3.5 text-center">
@@ -237,7 +287,7 @@ export default function DormitoryWaitingListPage() {
                         </span>
                       </td>
                       {canManage && (
-                        <td className="px-5 py-3.5 text-right">
+                        <td className="px-5 py-3.5 text-right" onClick={(e) => e.stopPropagation()}>
                           <div className="flex gap-2 justify-end">
                             <Button size="sm" className="h-7 px-3 text-[11px] rounded-lg text-white"
                               style={{ background: "hsl(258 76% 50%)" }}
@@ -347,6 +397,110 @@ export default function DormitoryWaitingListPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* ── Sliding Sheet for Waitlist Details ── */}
+      <Sheet open={!!selectedApp} onOpenChange={(o) => !o && setSelectedApp(null)}>
+        <SheetContent className="w-full sm:max-w-md overflow-y-auto">
+          <SheetHeader className="mb-6">
+            <SheetTitle>Тафсилоти дархост (Дар навбат)</SheetTitle>
+            <SheetDescription>
+              Маълумоти пурраи донишҷӯи дар навбат буда
+            </SheetDescription>
+          </SheetHeader>
+          
+          {selectedApp && (
+            <div className="space-y-6">
+              <div className="flex flex-col gap-4 p-4 rounded-2xl" style={{ background: "hsl(var(--muted)/0.5)", border: "1px solid hsl(var(--border))" }}>
+                <div className="flex items-center gap-4">
+                  <div className="h-12 w-12 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center text-lg font-bold shrink-0">
+                    <Avatar firstName={selectedApp.student?.profile?.first_name} lastName={selectedApp.student?.profile?.last_name} />
+                  </div>
+                  <div>
+                    <h3 className="font-bold text-[16px] leading-tight text-foreground">
+                      {selectedApp.student?.profile?.last_name} {selectedApp.student?.profile?.first_name}
+                    </h3>
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3 mt-1">
+                      <p className="text-[12px] font-mono text-muted-foreground">{selectedApp.student?.student_id_number || selectedApp.student_id?.slice(0, 8)}</p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {selectedApp.student?.group?.name && (
+                          <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-5">{selectedApp.student.group.name}</Badge>
+                        )}
+                        {selectedApp.student?.course && (
+                          <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-5">Курси {selectedApp.student.course}</Badge>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex flex-col gap-2 pt-3 border-t border-dashed" style={{ borderColor: "hsl(var(--border))" }}>
+                  <div className="flex items-start gap-2 text-[12.5px]">
+                    <span className="font-semibold text-muted-foreground mt-0.5">Суроға:</span>
+                    <span className="text-foreground font-medium leading-tight">{selectedApp.student?.address || "Нишон дода нашудааст"}</span>
+                  </div>
+                  {selectedApp.student?.id && <ParentInfoRow studentId={selectedApp.student.id} />}
+                </div>
+              </div>
+
+              <div className="space-y-3">
+                <div className="flex items-center justify-between p-3 rounded-xl border">
+                  <span className="text-[12.5px] font-semibold text-muted-foreground">Ҳолати дархост</span>
+                  <span className="inline-flex items-center gap-1 text-[10.5px] font-semibold px-2.5 py-1 rounded-full"
+                    style={{ background: "hsl(38 92% 50% / 0.12)", color: "hsl(38 84% 38%)" }}>
+                    <span className="h-1.5 w-1.5 rounded-full" style={{ background: "hsl(38 92% 50%)" }} /> Интизорӣ
+                  </span>
+                </div>
+                
+                <div className="flex items-center justify-between p-3 rounded-xl border">
+                  <span className="text-[12.5px] font-semibold text-muted-foreground">Санаи дархост</span>
+                  <span className="text-[13px] font-bold text-foreground">{selectedApp.created_at ? format(new Date(selectedApp.created_at), "dd.MM.yyyy") : "—"}</span>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <h4 className="text-[13px] font-bold text-foreground px-1">Сабаби дархост</h4>
+                <div className="p-4 rounded-xl border text-[13.5px] text-muted-foreground leading-relaxed italic bg-muted/30">
+                  {selectedApp.reason ? `"${selectedApp.reason}"` : "Сабаб нишон дода нашудааст."}
+                </div>
+              </div>
+
+              {canManage && (
+                <div className="pt-4 flex flex-col gap-2">
+                  <Button
+                    className="w-full h-11 rounded-xl text-white"
+                    style={{ background: "hsl(258 76% 50%)" }}
+                    disabled={freeBeds.length === 0 || allocate.isPending}
+                    onClick={() => {
+                      setAllocDialog(selectedApp);
+                      setSelectedBed("");
+                      setAllocNotes("");
+                      setSelectedApp(null);
+                    }}
+                  >
+                    Таъин кардан ба хобгоҳ
+                  </Button>
+                  <Button
+                    variant="outline"
+                    className="w-full h-11 rounded-xl"
+                    style={{ color: "hsl(0 72% 44%)", borderColor: "hsl(0 78% 52% / 0.25)" }}
+                    disabled={rejectApp.isPending}
+                    onClick={async () => {
+                      const ok = await confirmDialog({
+                        title: "Рад кардани дархост",
+                        description: `${selectedApp.student?.profile?.last_name} ${selectedApp.student?.profile?.first_name} — аз навбат хориҷ карда мешавад.`,
+                      });
+                      if (ok) rejectApp.mutate(selectedApp.id);
+                      setSelectedApp(null);
+                    }}
+                  >
+                    Рад кардан (хориҷ аз навбат)
+                  </Button>
+                </div>
+              )}
+            </div>
+          )}
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }

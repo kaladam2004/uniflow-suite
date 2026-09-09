@@ -8,6 +8,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
+import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { initials } from "@/lib/utils";
@@ -20,6 +22,52 @@ import { toast } from "sonner";
 import {
   PriorityToolbar, ScoreCell, ScoreDetailDialog, useDormScores, type AppScore,
 } from "@/components/dormitory/DormPriority";
+
+function ParentInfoRow({ studentId }: { studentId: string }) {
+  const { data: parents, isLoading } = useQuery({
+    queryKey: ["student-parents", studentId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("parent_students")
+        .select(`
+          is_primary,
+          parent:parent_profiles(
+            relation, phone_alt,
+            profile:profiles!parent_profiles_user_id_fkey(first_name, last_name, phone)
+          )
+        `)
+        .eq("student_id", studentId);
+      if (error) return [];
+      return data as any[];
+    },
+    enabled: !!studentId,
+  });
+
+  if (isLoading) return <div className="text-[11px] text-muted-foreground animate-pulse mt-2">Боргузории маълумоти волидайн...</div>;
+  if (!parents || parents.length === 0) return null;
+
+  return (
+    <div className="flex flex-col gap-1.5 mt-3 pt-3 border-t border-dashed">
+      <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">Волидайн / Сарпараст</p>
+      {parents.map((p, i) => {
+        const profile = p.parent?.profile;
+        const name = profile ? `${profile.last_name || ""} ${profile.first_name || ""}`.trim() : "Номаълум";
+        return (
+          <div key={i} className="flex justify-between items-center bg-muted/30 p-2 rounded-lg border">
+            <div>
+              <span className="text-[12px] font-semibold text-foreground">
+                {name} <span className="text-[10.5px] font-normal text-muted-foreground">({p.parent?.relation || "Сарпараст"})</span>
+              </span>
+            </div>
+            <span className="text-[11px] font-mono text-muted-foreground">
+              {profile?.phone || p.parent?.phone_alt || "Телефон нест"}
+            </span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
 
 type AppStatus = "submitted" | "under_review" | "approved" | "rejected" | "waitlisted" | "allocated";
 
@@ -66,6 +114,7 @@ export default function DormitoryApplicationsPage() {
   const [selectedBed, setSelectedBed] = useState("");
   const [allocNotes, setAllocNotes] = useState("");
   const [scoreRow, setScoreRow] = useState<any | null>(null);
+  const [selectedApp, setSelectedApp] = useState<any | null>(null);
   const pageSize = 12;
   const { data: scores = {} } = useDormScores();
 
@@ -78,7 +127,7 @@ export default function DormitoryApplicationsPage() {
           id, reason, status, created_at, review_notes,
           preferred_room_type, desired_start_date, phone,
           student:students!dorm_applications_student_id_fkey(
-            student_id_number, gender,
+            student_id_number, gender, course, address,
             profile:profiles!students_profile_fkey(first_name, last_name),
             group:groups(name)
           )
@@ -280,7 +329,8 @@ export default function DormitoryApplicationsPage() {
                   const status = r.status as AppStatus;
                   const st = STATUS_STYLE[status] ?? { label: status, bg: "hsl(var(--muted))", color: "hsl(var(--muted-foreground))" };
                   return (
-                    <tr key={r.id} style={{ borderBottom: "1px solid hsl(var(--border))" }}
+                    <tr key={r.id} className="cursor-pointer transition-colors" style={{ borderBottom: "1px solid hsl(var(--border))" }}
+                      onClick={() => setSelectedApp(r)}
                       onMouseEnter={(e) => { e.currentTarget.style.background = "hsl(var(--accent)/0.4)"; }}
                       onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}>
                       <td className="px-5 py-3.5">
@@ -332,7 +382,7 @@ export default function DormitoryApplicationsPage() {
                           </p>
                         )}
                       </td>
-                      <td className="px-4 py-3.5">
+                      <td className="px-4 py-3.5" onClick={(e) => e.stopPropagation()}>
                         <ScoreCell score={(scores as Record<string, AppScore>)[r.id]} onOpen={() => setScoreRow(r)} />
                       </td>
                       <td className="px-4 py-3.5">
@@ -350,7 +400,8 @@ export default function DormitoryApplicationsPage() {
                                   size="sm"
                                   className="h-7 px-3 text-[11px] rounded-lg"
                                   disabled={allocate.isPending}
-                                  onClick={() => {
+                                  onClick={(e) => {
+                                    e.stopPropagation();
                                     setAllocDialog(r);
                                     setSelectedBed("");
                                     setAllocNotes("");
@@ -366,7 +417,8 @@ export default function DormitoryApplicationsPage() {
                                   className="h-7 px-3 text-[11px] rounded-lg"
                                   style={{ color: "hsl(258 76% 50%)", borderColor: "hsl(258 83% 58% / 0.3)" }}
                                   disabled={updateStatus.isPending}
-                                  onClick={() => {
+                                  onClick={(e) => {
+                                    e.stopPropagation();
                                     setReviewRow(r);
                                     setTargetStatus("waitlisted");
                                     setReviewNotes("");
@@ -382,7 +434,8 @@ export default function DormitoryApplicationsPage() {
                                   className="h-7 px-3 text-[11px] rounded-lg"
                                   style={{ color: "hsl(0 72% 44%)", borderColor: "hsl(0 78% 52% / 0.25)" }}
                                   disabled={updateStatus.isPending}
-                                  onClick={() => {
+                                  onClick={(e) => {
+                                    e.stopPropagation();
                                     setReviewRow(r);
                                     setTargetStatus("rejected");
                                     setReviewNotes("");
@@ -554,6 +607,131 @@ export default function DormitoryApplicationsPage() {
         studentName={`${scoreRow?.student?.profile?.last_name ?? ""} ${scoreRow?.student?.profile?.first_name ?? ""}`.trim()}
         onClose={() => setScoreRow(null)}
       />
+
+      {/* ── Sliding Sheet for Application Details ── */}
+      <Sheet open={!!selectedApp} onOpenChange={(o) => !o && setSelectedApp(null)}>
+        <SheetContent className="w-full sm:max-w-md overflow-y-auto">
+          <SheetHeader className="mb-6">
+            <SheetTitle>Тафсилоти дархост</SheetTitle>
+            <SheetDescription>
+              Маълумоти пурраи дархости хобгоҳ аз ҷониби донишҷӯ
+            </SheetDescription>
+          </SheetHeader>
+          
+          {selectedApp && (
+            <div className="space-y-6">
+              <div className="flex flex-col gap-4 p-4 rounded-2xl" style={{ background: "hsl(var(--muted)/0.5)", border: "1px solid hsl(var(--border))" }}>
+                <div className="flex items-center gap-4">
+                  <div className="h-12 w-12 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center text-lg font-bold shrink-0">
+                    {initials(selectedApp.student?.profile?.last_name, selectedApp.student?.profile?.first_name)}
+                  </div>
+                  <div>
+                    <h3 className="font-bold text-[16px] leading-tight text-foreground">
+                      {selectedApp.student?.profile?.last_name} {selectedApp.student?.profile?.first_name}
+                    </h3>
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3 mt-1">
+                      <p className="text-[12px] font-mono text-muted-foreground">{selectedApp.student?.student_id_number || selectedApp.student_id?.slice(0, 8)}</p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {selectedApp.student?.group?.name && (
+                          <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-5">{selectedApp.student.group.name}</Badge>
+                        )}
+                        {selectedApp.student?.course && (
+                          <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-5">Курси {selectedApp.student.course}</Badge>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex flex-col gap-2 pt-3 border-t border-dashed" style={{ borderColor: "hsl(var(--border))" }}>
+                  <div className="flex items-start gap-2 text-[12.5px]">
+                    <span className="font-semibold text-muted-foreground mt-0.5">Суроға:</span>
+                    <span className="text-foreground font-medium leading-tight">{selectedApp.student?.address || "Нишон дода нашудааст"}</span>
+                  </div>
+                  {selectedApp.student?.id && <ParentInfoRow studentId={selectedApp.student.id} />}
+                </div>
+              </div>
+
+              <div className="space-y-3">
+                <div className="flex items-center justify-between p-3 rounded-xl border">
+                  <span className="text-[12.5px] font-semibold text-muted-foreground">Ҳолати дархост</span>
+                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full" style={{ background: STATUS_STYLE[selectedApp.status as AppStatus]?.bg, color: STATUS_STYLE[selectedApp.status as AppStatus]?.color }}>
+                    <span className="w-1.5 h-1.5 rounded-full" style={{ background: STATUS_STYLE[selectedApp.status as AppStatus]?.color }} />
+                    {STATUS_STYLE[selectedApp.status as AppStatus]?.label}
+                  </span>
+                </div>
+                
+                <div className="flex items-center justify-between p-3 rounded-xl border">
+                  <span className="text-[12.5px] font-semibold text-muted-foreground">Санаи пешниҳод</span>
+                  <span className="text-[13px] font-bold text-foreground">{selectedApp.created_at ? new Date(selectedApp.created_at).toLocaleDateString("tg-TJ") : "—"}</span>
+                </div>
+                
+                <div className="flex items-center justify-between p-3 rounded-xl border">
+                  <span className="text-[12.5px] font-semibold text-muted-foreground">Навъи ҳуҷра</span>
+                  <span className="text-[13px] font-bold text-foreground">
+                    {selectedApp.preferred_room_type ? `${selectedApp.preferred_room_type}-нафара` : "Номуайян"}
+                  </span>
+                </div>
+                
+                <div className="flex items-center justify-between p-3 rounded-xl border">
+                  <span className="text-[12.5px] font-semibold text-muted-foreground">Санаи воридшавӣ (пешниҳодӣ)</span>
+                  <span className="text-[13px] font-bold text-foreground">{selectedApp.desired_start_date || "—"}</span>
+                </div>
+
+                <div className="flex items-center justify-between p-3 rounded-xl border">
+                  <span className="text-[12.5px] font-semibold text-muted-foreground">Телефон</span>
+                  <div className="flex items-center gap-1.5 text-[13px] font-bold text-foreground">
+                    <Phone className="h-3.5 w-3.5 text-muted-foreground" />
+                    {selectedApp.phone || "—"}
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <h4 className="text-[13px] font-bold text-foreground px-1">Сабаби дархост</h4>
+                <div className="p-4 rounded-xl border text-[13.5px] text-muted-foreground leading-relaxed italic bg-muted/30">
+                  {selectedApp.reason ? `"${selectedApp.reason}"` : "Сабаб нишон дода нашудааст."}
+                </div>
+              </div>
+
+              {canManage && ["submitted", "under_review", "waitlisted"].includes(selectedApp.status) && (
+                <div className="pt-4 flex flex-col gap-2">
+                  <div className="flex gap-2">
+                    <Button
+                      variant="outline"
+                      className="flex-1 h-10 rounded-xl"
+                      style={{ color: "hsl(0 72% 44%)", borderColor: "hsl(0 78% 52% / 0.25)" }}
+                      disabled={updateStatus.isPending}
+                      onClick={() => {
+                        setReviewRow(selectedApp);
+                        setTargetStatus("rejected");
+                        setReviewNotes("");
+                        setSelectedApp(null);
+                      }}
+                    >
+                      Рад кардан
+                    </Button>
+                    <Button
+                      variant="outline"
+                      className="flex-1 h-10 rounded-xl"
+                      style={{ color: "hsl(258 76% 50%)", borderColor: "hsl(258 83% 58% / 0.3)" }}
+                      disabled={updateStatus.isPending}
+                      onClick={() => {
+                        setReviewRow(selectedApp);
+                        setTargetStatus("waitlisted");
+                        setReviewNotes("");
+                        setSelectedApp(null);
+                      }}
+                    >
+                      Ба навбат мондан
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }

@@ -1,230 +1,571 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { supabase } from "@/integrations/supabase/client";
 import {
-  Building2, Users, DollarSign, Wrench, Calendar, BedDouble,
-  ClipboardList, ArrowUpRight, Activity, ShieldCheck, Clock, AlertTriangle,
+  Building2, Users, DollarSign, BedDouble,
+  ClipboardList, Activity, ShieldCheck,
+  FolderOpen, ScrollText, CheckCircle2, XCircle, Search, LogIn, LogOut, Phone, ChevronRight
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { calcOccupancyRate } from "@/lib/dormitory";
 import { AIInsightCard, type QuickInsight } from "@/components/profile360/AIInsightCard";
+import { Panel, PillTabs, Chip, EmptyBlock } from "@/components/profile360/primitives";
+import { initials } from "@/lib/utils";
+
+function ParentInfoRow({ studentId }: { studentId: string }) {
+  const { data: parents, isLoading } = useQuery({
+    queryKey: ["student-parents", studentId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("parent_students")
+        .select(`
+          is_primary,
+          parent:parent_profiles(
+            relation, phone_alt,
+            profile:profiles!parent_profiles_user_id_fkey(first_name, last_name, phone)
+          )
+        `)
+        .eq("student_id", studentId);
+      if (error) return [];
+      return data as any[];
+    },
+    enabled: !!studentId,
+  });
+
+  if (isLoading) return <div className="text-[11px] text-muted-foreground animate-pulse mt-2">Боргузории маълумоти волидайн...</div>;
+  if (!parents || parents.length === 0) return null;
+
+  return (
+    <div className="flex flex-col gap-1.5 mt-3 pt-3 border-t border-dashed">
+      <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">Волидайн / Сарпараст</p>
+      {parents.map((p, i) => {
+        const profile = p.parent?.profile;
+        const name = profile ? `${profile.last_name || ""} ${profile.first_name || ""}`.trim() : "Номаълум";
+        return (
+          <div key={i} className="flex justify-between items-center bg-muted/30 p-2 rounded-lg border">
+            <div>
+              <span className="text-[12px] font-semibold text-foreground">
+                {name} <span className="text-[10.5px] font-normal text-muted-foreground">({p.parent?.relation || "Сарпараст"})</span>
+              </span>
+            </div>
+            <span className="text-[11px] font-mono text-muted-foreground">
+              {profile?.phone || p.parent?.phone_alt || "Телефон нест"}
+            </span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+const TABS = [
+  { key: "applications", label: "Дархостҳо", icon: ClipboardList },
+  { key: "residents", label: "Сокинон", icon: Users },
+  { key: "rooms", label: "Ҳуҷраҳо", icon: Building2 },
+];
 
 export default function DormitoryManagerDashboard() {
   const navigate = useNavigate();
   const { t } = useTranslation();
+  const [activeTab, setActiveTab] = useState("applications");
+  const [selectedApp, setSelectedApp] = useState<any>(null);
 
-  const { data: stats, isLoading } = useQuery({
-    queryKey: ["dormitory-manager-stats"],
+  const { data, isLoading } = useQuery({
+    queryKey: ["dormitory-command-center"],
     queryFn: async () => {
       const [
-        { count: totalRooms },
-        { count: occupiedBeds },
-        { count: freeBeds },
-        { count: maintenanceBeds },
-        { count: pendingApplications },
-        { count: activeResidents },
+        dormsRes,
+        roomsRes,
+        bedsRes,
+        appsRes,
+        allocsRes
       ] = await Promise.all([
-        supabase.from("dorm_rooms").select("id", { count: "exact", head: true }),
-        supabase.from("dorm_beds").select("id", { count: "exact", head: true }).eq("status", "occupied"),
-        supabase.from("dorm_beds").select("id", { count: "exact", head: true }).eq("status", "free"),
-        supabase.from("dorm_beds").select("id", { count: "exact", head: true }).eq("status", "maintenance"),
-        supabase.from("dorm_applications").select("id", { count: "exact", head: true }).in("status", ["submitted", "under_review", "waitlisted"]).is("deleted_at", null),
-        supabase.from("dorm_allocations").select("id", { count: "exact", head: true }).eq("is_active", true),
+        supabase.from("dormitories").select("*").eq("is_active", true),
+        supabase.from("dorm_rooms").select("*"),
+        supabase.from("dorm_beds").select("*"),
+        supabase.from("dorm_applications").select(`*, student:students!dorm_applications_student_id_fkey(id, user_id, student_id_number, group:groups(name))`).order("created_at", { ascending: false }),
+        supabase.from("dorm_allocations").select(`*, bed:dorm_beds!dorm_allocations_bed_id_fkey(room_id, bed_number, room:dorm_rooms!dorm_beds_room_id_fkey(dormitory_id, room_number)), student:students!dorm_allocations_student_id_fkey(id, user_id)`).eq("is_active", true).order("created_at", { ascending: false })
       ]);
+
+      if (allocsRes.error) console.error("Allocations Error:", allocsRes.error);
+      if (appsRes.error) console.error("Applications Error:", appsRes.error);
+
+      const dorms = dormsRes.data;
+      const rooms = roomsRes.data;
+      const beds = bedsRes.data;
+      const apps = appsRes.data;
+      const allocs = allocsRes.data;
+
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const userIds = new Set([
+        ...(apps || []).map((a: any) => a.student?.user_id),
+        ...(allocs || []).map((a: any) => a.student?.user_id)
+      ].filter(Boolean));
+
+      const { data: profiles } = await supabase
+        .from("profiles")
+        .select("user_id, first_name, last_name, avatar_url")
+        .in("user_id", Array.from(userIds));
+        
+      const profileMap = new Map(profiles?.map(p => [p.user_id, p]) || []);
+
       return {
-        totalRooms: totalRooms ?? 0,
-        occupiedBeds: occupiedBeds ?? 0,
-        freeBeds: freeBeds ?? 0,
-        maintenanceBeds: maintenanceBeds ?? 0,
-        pendingApplications: pendingApplications ?? 0,
-        activeResidents: activeResidents ?? 0,
+        dorms: dorms || [],
+        rooms: rooms || [],
+        beds: beds || [],
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        apps: (apps || []).map(a => ({ ...a, profile: profileMap.get((a.student as any)?.user_id) })),
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        allocs: (allocs || []).map(a => ({ ...a, profile: profileMap.get((a.student as any)?.user_id) })),
       };
     },
   });
 
-  const totalBeds = (stats?.occupiedBeds ?? 0) + (stats?.freeBeds ?? 0) + (stats?.maintenanceBeds ?? 0);
-  const occupancyRate = stats ? calcOccupancyRate(stats.occupiedBeds, totalBeds) : 0;
+  const totalBeds = data?.beds.length || 0;
+  const occupiedBeds = data?.beds.filter(b => b.status === "occupied").length || 0;
+  const freeBeds = data?.beds.filter(b => b.status === "free").length || 0;
+  const maintenanceBeds = data?.beds.filter(b => b.status === "maintenance").length || 0;
+  const occupancyRate = calcOccupancyRate(occupiedBeds, totalBeds);
+
+  const pendingApps = data?.apps.filter(a => ["submitted", "under_review", "waitlisted"].includes(a.status)) || [];
+  const activeResidentsCount = data?.allocs.length || 0;
+
+  const vipRooms = data?.rooms.filter(r => r.capacity <= 2) || [];
+  const normalRooms = data?.rooms.filter(r => r.capacity > 2) || [];
 
   const mainStats = [
-    { label: t('dormitoryManager.statRooms'), value: stats?.totalRooms ?? 0, icon: Building2, color: "hsl(217 80% 48%)", bg: "hsl(217 91% 60% / 0.12)" },
-    { label: t('dormitoryManager.statFree'), value: stats?.freeBeds ?? 0, icon: BedDouble, color: "hsl(160 68% 30%)", bg: "hsl(160 70% 36% / 0.12)" },
-    { label: t('dormitoryManager.statApplications'), value: stats?.pendingApplications ?? 0, icon: ClipboardList, color: "hsl(258 76% 50%)", bg: "hsl(258 83% 58% / 0.12)" },
-    { label: t('dormitoryManager.statResidents'), value: stats?.activeResidents ?? 0, icon: Users, color: "hsl(346 74% 48%)", bg: "hsl(346 74% 58% / 0.12)" },
-  ];
-
-  const quickLinks = [
-    { label: t('dormitoryManager.roomsLink'), icon: Building2, path: "/dormitory-manager/rooms" },
-    { label: t('dormitoryManager.residentsLink'), icon: Users, path: "/dormitory-manager/residents" },
-    { label: t('dormitoryManager.applicationsLink'), icon: ClipboardList, path: "/dormitory-manager/applications" },
-    { label: t('dormitoryManager.paymentsLink'), icon: DollarSign, path: "/dormitory-manager/payments" },
-    { label: t('dormitoryManager.buildingsLink'), icon: Calendar, path: "/dormitory-manager/buildings" },
-    { label: "Рӯйхати интизорӣ", icon: Clock, path: "/dormitory-manager/waiting-list" },
+    { label: "Биноҳо", value: data?.dorms.length || 0, icon: Building2, color: "hsl(217 80% 48%)", bg: "hsl(217 91% 60% / 0.12)" },
+    { label: "Ҳуҷраҳо", value: data?.rooms.length || 0, icon: BedDouble, color: "hsl(160 68% 30%)", bg: "hsl(160 70% 36% / 0.12)" },
+    { label: "Дархостҳои нав", value: pendingApps.length, icon: ClipboardList, color: "hsl(258 76% 50%)", bg: "hsl(258 83% 58% / 0.12)" },
+    { label: "Сокинони фаъол", value: activeResidentsCount, icon: Users, color: "hsl(346 74% 48%)", bg: "hsl(346 74% 58% / 0.12)" },
   ];
 
   const quickInsights: QuickInsight[] = [];
-  if (stats) {
-    quickInsights.push({ text: `Дараҷаи ишғол: ${occupancyRate}% (${stats.occupiedBeds}/${totalBeds} ҷой)`, tone: occupancyRate >= 90 ? "critical" : occupancyRate >= 75 ? "warning" : "good" });
-    if (stats.maintenanceBeds > 0) quickInsights.push({ text: `${stats.maintenanceBeds} ҷой дар ҳолати таъмир аст`, tone: "warning" });
-    if (stats.pendingApplications > 0) quickInsights.push({ text: `${stats.pendingApplications} дархост дар интизории баррасӣ`, tone: stats.pendingApplications > 10 ? "critical" : "warning" });
+  if (data) {
+    quickInsights.push({ text: `Дараҷаи ишғол: ${occupancyRate}% (${occupiedBeds}/${totalBeds} ҷой)`, tone: occupancyRate >= 90 ? "critical" : occupancyRate >= 75 ? "warning" : "good" });
+    if (maintenanceBeds > 0) quickInsights.push({ text: `${maintenanceBeds} ҷой дар ҳолати таъмир қарор дорад`, tone: "warning" });
+    if (pendingApps.length > 0) quickInsights.push({ text: `${pendingApps.length} дархост интизори баррасӣ мебошад`, tone: pendingApps.length > 10 ? "critical" : "warning" });
   }
-  const aiPrompt = stats
-    ? `Ту ёрдамчии идоракунии хобгоҳ ҳастӣ. Дар асоси ин рақамҳо дар 2 ҷумлаи кӯтоҳи тоҷикӣ як маслиҳати амалӣ пешниҳод кун: ${totalBeds} ҷои умумӣ, дараҷаи ишғол ${occupancyRate}%, ${stats.freeBeds} ҷои холӣ, ${stats.maintenanceBeds} ҷой дар таъмир, ${stats.pendingApplications} дархости баррасинашуда. Танҳо матн, бе рӯйхат.`
+
+  const aiPrompt = data
+    ? `Ту ёрдамчии идоракунии хобгоҳ ҳастӣ. Дар асоси ин рақамҳо дар 2 ҷумлаи кӯтоҳи тоҷикӣ маслиҳати амалӣ пешниҳод кун: ${totalBeds} ҷои умумӣ, дараҷаи ишғол ${occupancyRate}%, ${freeBeds} ҷои холӣ, ${maintenanceBeds} ҷой дар таъмир, ${pendingApps.length} дархости баррасинашуда. Танҳо матн, бе рӯйхат.`
     : null;
 
   return (
-    <div className="space-y-5 w-full pb-6">
-      {/* ── Aurora Hero ── */}
-      <div className="relative overflow-hidden rounded-3xl p-7 text-white"
+    <div className="space-y-6 w-full pb-10">
+      {/* ── Aurora Hero Command Center ── */}
+      <div className="relative overflow-hidden rounded-[32px] p-8 text-white"
         style={{ background: "linear-gradient(135deg, #0f172a 0%, #1e1b4b 40%, #1e0a3c 70%, #0f172a 100%)" }}>
-        <div className="absolute top-0 left-1/4 w-96 h-96 rounded-full opacity-20 blur-3xl pointer-events-none"
+        <div className="absolute top-0 left-1/4 w-[500px] h-[500px] rounded-full opacity-20 blur-3xl pointer-events-none"
           style={{ background: "radial-gradient(circle, #6366f1, transparent)" }} />
-        <div className="absolute bottom-0 right-1/4 w-64 h-64 rounded-full opacity-15 blur-3xl pointer-events-none"
+        <div className="absolute bottom-0 right-1/4 w-[400px] h-[400px] rounded-full opacity-15 blur-3xl pointer-events-none"
           style={{ background: "radial-gradient(circle, #8b5cf6, transparent)" }} />
         <div className="relative z-10 flex flex-col xl:flex-row justify-between items-start xl:items-end gap-8">
-          <div className="space-y-4">
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-indigo-500/30 bg-indigo-500/10">
-              <Activity className="h-3.5 w-3.5 text-emerald-400 animate-pulse" />
-              <span className="text-[11px] font-black text-indigo-300 uppercase tracking-[0.25em]">{t('dormitoryManager.portal')}</span>
+          <div className="space-y-5">
+            <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full border border-indigo-500/30 bg-indigo-500/10 backdrop-blur-md">
+              <Activity className="h-4 w-4 text-emerald-400 animate-pulse" />
+              <span className="text-[12px] font-black text-indigo-300 uppercase tracking-[0.2em]">Маркази идоракунӣ</span>
             </div>
-            <h1 className="text-3xl xl:text-4xl font-black tracking-tight leading-none">{t('dormitoryManager.badgeLabel')}</h1>
-            <p className="text-slate-400 text-sm">{t('dormitoryManager.subtitle')}</p>
-            <div className="flex flex-wrap gap-3 pt-1">
+            <div>
+              <h1 className="text-3xl xl:text-5xl font-black tracking-tight leading-none mb-3">Хобгоҳ</h1>
+              <p className="text-indigo-200/70 text-[15px] max-w-xl">
+                Назорат ва идоракунии пурраи биноҳо, ҳуҷраҳо, сокинон ва дархостҳо дар вақти воқеӣ.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-4 pt-2">
               {mainStats.map((s, i) => (
-                <div key={s.label} className="flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-white/5 border border-white/10">
-                  <div className="w-2 h-2 rounded-full animate-pulse" style={{ backgroundColor: ["#818cf8", "#34d399", "#a78bfa", "#f87171"][i] }} />
+                <div key={s.label} className="flex items-center gap-3.5 px-5 py-3 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-sm">
+                  <div className="w-2 h-2 rounded-full shadow-[0_0_10px_currentColor]" style={{ backgroundColor: ["#818cf8", "#34d399", "#a78bfa", "#f87171"][i] }} />
                   <div>
-                    <div className="text-[9px] font-black uppercase tracking-widest text-white/40">{s.label}</div>
-                    <span className="text-lg font-black leading-none" style={{ color: ["#818cf8", "#34d399", "#a78bfa", "#f87171"][i] }}>{isLoading ? "—" : s.value}</span>
+                    <div className="text-[10px] font-black uppercase tracking-widest text-white/50 mb-0.5">{s.label}</div>
+                    <span className="text-xl font-black leading-none" style={{ color: ["#818cf8", "#34d399", "#a78bfa", "#f87171"][i] }}>{isLoading ? "—" : s.value}</span>
                   </div>
                 </div>
               ))}
             </div>
           </div>
-          <button onClick={() => navigate("/dormitory-manager/applications")}
-            className="h-12 px-8 rounded-2xl font-black gap-2 flex items-center justify-center text-sm flex-shrink-0"
-            style={{ background: "linear-gradient(135deg, #6366f1, #8b5cf6)" }}>
-            <ClipboardList className="h-4 w-4" />{t('dormitoryManager.newApplicationsBtn')}
-          </button>
+          <div className="flex flex-col gap-3 w-full xl:w-auto">
+            <button onClick={() => navigate("/dormitory-manager/applications")}
+              className="h-14 px-8 rounded-2xl font-black gap-2.5 flex items-center justify-center text-[15px] flex-shrink-0 shadow-lg shadow-indigo-500/25 transition-transform hover:scale-[1.02] active:scale-[0.98]"
+              style={{ background: "linear-gradient(135deg, #6366f1, #8b5cf6)" }}>
+              <ClipboardList className="h-5 w-5" />Баррасии дархостҳои нав
+            </button>
+            <button onClick={() => navigate("/dormitory-manager/residents")}
+              className="h-14 px-8 rounded-2xl font-bold gap-2.5 flex items-center justify-center text-[15px] flex-shrink-0 bg-white/10 hover:bg-white/15 backdrop-blur-md transition-colors border border-white/10">
+              <Users className="h-5 w-5 opacity-70" />Ҷойгиркунии донишҷӯён
+            </button>
+          </div>
         </div>
       </div>
 
-      {/* ── Stats ── */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        {mainStats.map((s) => (
-          <div key={s.label} className="flex items-center gap-3 p-4 rounded-2xl" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
-            <div className="h-9 w-9 flex items-center justify-center rounded-xl flex-shrink-0" style={{ background: s.bg }}>
-              <s.icon style={{ width: 16, height: 16, color: s.color }} strokeWidth={2} />
+      {/* ── Secondary Metrics ── */}
+      <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3">
+        <div className="p-4 rounded-2xl flex flex-col justify-between" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+          <p className="text-[11px] font-bold uppercase tracking-wider mb-2" style={{ color: "hsl(var(--muted-foreground))" }}>Ҷойҳои холӣ</p>
+          <p className="text-[24px] font-black leading-none" style={{ color: "hsl(160 68% 39%)" }}>{isLoading ? "—" : freeBeds}</p>
+        </div>
+        <div className="p-4 rounded-2xl flex flex-col justify-between" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+          <p className="text-[11px] font-bold uppercase tracking-wider mb-2" style={{ color: "hsl(var(--muted-foreground))" }}>Дар таъмир</p>
+          <p className="text-[24px] font-black leading-none" style={{ color: "hsl(38 92% 50%)" }}>{isLoading ? "—" : maintenanceBeds}</p>
+        </div>
+        <div className="p-4 rounded-2xl flex flex-col justify-between" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+          <p className="text-[11px] font-bold uppercase tracking-wider mb-2" style={{ color: "hsl(var(--muted-foreground))" }}>Ҳуҷраҳои VIP</p>
+          <p className="text-[24px] font-black leading-none" style={{ color: "hsl(258 76% 50%)" }}>{isLoading ? "—" : vipRooms.length}</p>
+        </div>
+        <div className="p-4 rounded-2xl flex flex-col justify-between" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+          <p className="text-[11px] font-bold uppercase tracking-wider mb-2" style={{ color: "hsl(var(--muted-foreground))" }}>Ҳуҷраҳои оддӣ</p>
+          <p className="text-[24px] font-black leading-none" style={{ color: "hsl(217 80% 48%)" }}>{isLoading ? "—" : normalRooms.length}</p>
+        </div>
+        <div className="p-4 rounded-2xl flex flex-col justify-between col-span-2" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+          <div className="flex items-center justify-between mb-2">
+            <p className="text-[11px] font-bold uppercase tracking-wider" style={{ color: "hsl(var(--muted-foreground))" }}>Ишғол (Гендер)</p>
+            <ShieldCheck className="h-4 w-4" style={{ color: "hsl(var(--muted-foreground))" }} />
+          </div>
+          <div className="flex items-end gap-4">
+            <div>
+              <span className="text-[24px] font-black leading-none mr-1.5" style={{ color: "hsl(217 80% 48%)" }}>
+                {isLoading ? "—" : data?.rooms.filter(r => r.gender === "male").reduce((acc, r) => acc + r.capacity, 0) || 0}
+              </span>
+              <span className="text-[11px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Писарон</span>
             </div>
             <div>
-              <p className="text-[20px] font-bold tabular-nums leading-none" style={{ color: "hsl(var(--foreground))" }}>{isLoading ? "—" : s.value}</p>
-              <p className="text-[11px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>{s.label}</p>
+              <span className="text-[24px] font-black leading-none mr-1.5" style={{ color: "hsl(346 74% 48%)" }}>
+                {isLoading ? "—" : data?.rooms.filter(r => r.gender === "female").reduce((acc, r) => acc + r.capacity, 0) || 0}
+              </span>
+              <span className="text-[11px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Дӯхтарон</span>
             </div>
           </div>
-        ))}
+        </div>
       </div>
 
       {quickInsights.length > 0 && (
-        <AIInsightCard prompt={aiPrompt} insights={quickInsights} gradientFrom="#4338ca" gradientTo="#7c3aed" />
+        <AIInsightCard prompt={aiPrompt} insights={quickInsights} gradientFrom="hsl(258 76% 40%)" gradientTo="hsl(280 76% 40%)" />
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        <div className="lg:col-span-2 space-y-5">
-          {/* Occupancy */}
-          <div className="rounded-2xl p-5" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
-            <div className="flex items-center gap-3 mb-4">
-              <div className="h-9 w-9 rounded-xl flex items-center justify-center" style={{ background: "hsl(258 83% 58% / 0.12)" }}>
-                <ShieldCheck className="h-4.5 w-4.5" style={{ color: "hsl(258 76% 50%)" }} />
-              </div>
-              <h3 className="text-[14px] font-bold" style={{ color: "hsl(var(--foreground))" }}>{t('dormitoryManager.statusTitle')}</h3>
-            </div>
-            <div className="flex justify-between text-[11px] font-semibold uppercase mb-1.5" style={{ color: "hsl(var(--muted-foreground))" }}>
-              <span>{t('dormitoryManager.occupied')}</span>
-              <span>{occupancyRate}%</span>
-            </div>
-            <div className="h-2 rounded-full overflow-hidden mb-3" style={{ background: "hsl(var(--muted))" }}>
-              <div className="h-full rounded-full" style={{ width: `${occupancyRate}%`, background: occupancyRate > 90 ? "hsl(0 84% 60%)" : occupancyRate > 70 ? "hsl(38 92% 50%)" : "hsl(160 84% 39%)" }} />
-            </div>
-            <p className="text-[12.5px]" style={{ color: "hsl(var(--muted-foreground))" }}>{t('dormitoryManager.freeBedsDesc', { count: stats?.freeBeds ?? 0 })}</p>
-          </div>
-
-          {/* Maintenance */}
-          <div className="rounded-2xl overflow-hidden" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
-            <div className="px-5 py-4 flex items-center justify-between" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
-              <div className="flex items-center gap-3">
-                <div className="h-9 w-9 rounded-xl flex items-center justify-center" style={{ background: "hsl(38 92% 50% / 0.12)" }}>
-                  <Wrench className="h-4.5 w-4.5" style={{ color: "hsl(38 84% 38%)" }} />
-                </div>
-                <h3 className="text-[14px] font-bold" style={{ color: "hsl(var(--foreground))" }}>{t('dormitoryManager.maintenanceTitle')}</h3>
-              </div>
-              <Button variant="ghost" className="text-[12px] font-semibold h-8" style={{ color: "hsl(258 76% 50%)" }} onClick={() => navigate("/dormitory-manager/rooms")}>
-                {t('dormitoryManager.maintenanceMgmt')}
-              </Button>
-            </div>
-            <div className="p-4">
-              {isLoading ? (
-                <div className="h-14 rounded-xl animate-pulse" style={{ background: "hsl(var(--muted))" }} />
-              ) : (stats?.maintenanceBeds ?? 0) === 0 ? (
-                <div className="py-8 text-center text-[13px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Ҷои дар таъмир нест</div>
-              ) : (
-                <div className="flex items-center gap-3 p-4 rounded-xl" style={{ background: "hsl(38 92% 50% / 0.08)", border: "1px solid hsl(38 92% 50% / 0.2)" }}>
-                  <div className="h-9 w-9 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: "hsl(38 92% 50% / 0.15)" }}>
-                    <AlertTriangle className="h-4.5 w-4.5" style={{ color: "hsl(38 84% 38%)" }} />
+      {/* ── Building Capacity Breakdown ── */}
+      <Panel title="Таҳлили биноҳо ва ишғолият" icon={Building2} accent="violet">
+        {isLoading ? (
+          <div className="flex gap-4">{[1, 2].map(i => <div key={i} className="h-24 w-full rounded-2xl bg-muted animate-pulse" />)}</div>
+        ) : data?.dorms.length === 0 ? (
+          <EmptyBlock text="Биноҳо ёфт нашуданд" />
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            {data?.dorms.map(dorm => {
+              const dormRooms = data.rooms.filter(r => r.dormitory_id === dorm.id);
+              const dormBeds = data.beds.filter(b => dormRooms.some(r => r.id === b.room_id));
+              const bOccupied = dormBeds.filter(b => b.status === "occupied").length;
+              const bFree = dormBeds.filter(b => b.status === "free").length;
+              const bPct = calcOccupancyRate(bOccupied, dormBeds.length);
+              
+              return (
+                <div key={dorm.id} className="p-4 rounded-2xl" style={{ background: "hsl(var(--muted)/0.4)", border: "1px solid hsl(var(--border))" }}>
+                  <div className="flex items-start justify-between mb-3">
+                    <div>
+                      <h4 className="text-[14px] font-bold" style={{ color: "hsl(var(--foreground))" }}>{dorm.name || dorm.code || `Бинои ${dorm.id.slice(0,4)}`}</h4>
+                      <p className="text-[11.5px]" style={{ color: "hsl(var(--muted-foreground))" }}>{dorm.floors} ошёна · {dormRooms.length} ҳуҷра</p>
+                    </div>
+                    <Chip accent={bPct >= 90 ? "rose" : bPct >= 75 ? "amber" : "emerald"}>{bPct}% Ишғол</Chip>
                   </div>
-                  <div>
-                    <p className="text-[13px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>{t('dormitoryManager.maintenanceCount', { count: stats?.maintenanceBeds ?? 0 })}</p>
-                    <p className="text-[10.5px] font-semibold uppercase tracking-wide" style={{ color: "hsl(var(--muted-foreground))" }}>{t('dormitoryManager.maintenanceNote')}</p>
+                  <div className="h-2.5 rounded-full overflow-hidden mb-3" style={{ background: "hsl(var(--muted))" }}>
+                    <div className="h-full rounded-full transition-all" style={{ width: `${bPct}%`, background: bPct >= 90 ? "hsl(0 84% 60%)" : bPct >= 75 ? "hsl(38 92% 50%)" : "hsl(160 84% 39%)" }} />
+                  </div>
+                  <div className="flex justify-between text-[11px] font-semibold">
+                    <span style={{ color: "hsl(var(--muted-foreground))" }}>Ҷойҳои холӣ: <b style={{ color: "hsl(var(--foreground))" }}>{bFree}</b></span>
+                    <span style={{ color: "hsl(var(--muted-foreground))" }}>Ҳамагӣ: {dormBeds.length}</span>
                   </div>
                 </div>
-              )}
-            </div>
+              );
+            })}
           </div>
-        </div>
+        )}
+      </Panel>
 
-        {/* ── Side panel ── */}
-        <div className="space-y-3">
-          <div className="rounded-2xl p-4" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
-            <p className="text-[11px] font-semibold uppercase tracking-widest mb-3" style={{ color: "hsl(var(--muted-foreground))" }}>{t('dormitoryManager.quickActions')}</p>
-            <div className="space-y-1.5">
-              {quickLinks.map((l) => (
-                <button key={l.path} type="button" onClick={() => navigate(l.path)}
-                  className="w-full flex items-center justify-between p-3 rounded-xl transition-colors"
-                  style={{ background: "hsl(var(--muted)/0.5)" }}
-                  onMouseEnter={(e) => { e.currentTarget.style.background = "hsl(var(--accent)/0.6)"; }}
-                  onMouseLeave={(e) => { e.currentTarget.style.background = "hsl(var(--muted)/0.5)"; }}>
-                  <div className="flex items-center gap-2.5">
-                    <l.icon className="h-4 w-4" style={{ color: "hsl(258 76% 50%)" }} />
-                    <span className="text-[12.5px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>{l.label}</span>
-                  </div>
-                  <ArrowUpRight className="h-3.5 w-3.5" style={{ color: "hsl(var(--muted-foreground))" }} />
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="rounded-2xl p-4" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
-            <div className="flex items-center justify-between mb-3">
-              <h4 className="text-[12.5px] font-bold" style={{ color: "hsl(var(--foreground))" }}>{t('dormitoryManager.applications')}</h4>
-              <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-lg" style={{ background: (stats?.pendingApplications ?? 0) > 0 ? "hsl(0 78% 52% / 0.1)" : "hsl(var(--muted))", color: (stats?.pendingApplications ?? 0) > 0 ? "hsl(0 72% 44%)" : "hsl(var(--muted-foreground))" }}>
-                {stats?.pendingApplications ?? 0}
-              </span>
-            </div>
-            {isLoading ? (
-              <div className="space-y-2">{[1, 2].map((i) => <div key={i} className="h-10 rounded-xl animate-pulse" style={{ background: "hsl(var(--muted))" }} />)}</div>
-            ) : !stats?.pendingApplications ? (
-              <p className="text-center py-4 text-[12px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>{t('dormitoryManager.noApplications')}</p>
-            ) : (
-              <div className="flex items-center gap-3 p-3 rounded-xl" style={{ background: "hsl(38 92% 50% / 0.08)", border: "1px solid hsl(38 92% 50% / 0.2)" }}>
-                <AlertTriangle className="h-4 w-4 flex-shrink-0" style={{ color: "hsl(38 84% 38%)" }} />
-                <span className="text-[12px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>{t('dormitoryManager.pendingApplications', { count: stats.pendingApplications })}</span>
+      {/* ── Operational Area ── */}
+      <div className="mt-8">
+        <PillTabs items={TABS} active={activeTab} onChange={setActiveTab} />
+        
+        {activeTab === "applications" && (
+          <Panel title="Дархостҳои охирин" icon={ClipboardList} accent="blue" 
+            actions={<Button variant="outline" size="sm" className="h-8 text-xs rounded-xl" onClick={() => navigate("/dormitory-manager/applications")}>Ҳамаи дархостҳо</Button>}>
+            {isLoading ? <div className="h-32 bg-muted rounded-2xl animate-pulse" /> : pendingApps.length === 0 ? <EmptyBlock text="Дархости нав нест" /> : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b text-xs text-muted-foreground">
+                      <th className="text-left py-3 font-semibold uppercase tracking-wider">Донишҷӯ</th>
+                      <th className="text-left py-3 font-semibold uppercase tracking-wider">Сана</th>
+                      <th className="text-left py-3 font-semibold uppercase tracking-wider">Ҳолат</th>
+                      <th className="text-right py-3 font-semibold uppercase tracking-wider">Амал</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {pendingApps.slice(0, 5).map((app: any) => (
+                      <tr key={app.id} className="border-b last:border-0 hover:bg-muted/30 transition-colors cursor-pointer" onClick={() => setSelectedApp(app)}>
+                        <td className="py-3">
+                          <div className="flex items-center gap-3">
+                            <div className="h-8 w-8 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center text-xs font-bold shrink-0">
+                              {app.profile?.avatar_url ? <img src={app.profile.avatar_url} className="h-full w-full rounded-full object-cover" /> : initials(app.profile?.last_name, app.profile?.first_name)}
+                            </div>
+                            <div>
+                              <p className="font-semibold text-[13px]">{app.profile?.last_name} {app.profile?.first_name}</p>
+                              <p className="text-[11px] text-muted-foreground">ID: {app.student_id?.slice(0, 8)}</p>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="py-3 text-[13px]">{new Date(app.created_at).toLocaleDateString("tg-TJ")}</td>
+                        <td className="py-3">
+                          <Chip accent={app.status === "submitted" ? "blue" : app.status === "waitlisted" ? "amber" : "slate"}>
+                            {app.status}
+                          </Chip>
+                        </td>
+                        <td className="py-3 text-right">
+                          <div className="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground">
+                            <ChevronRight className="h-4 w-4" />
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             )}
-            <Button variant="ghost" className="w-full mt-3 text-[12px] font-semibold h-8" style={{ color: "hsl(var(--muted-foreground))" }} onClick={() => navigate("/dormitory-manager/applications")}>
-              {t('dormitoryManager.allApplicationsBtn')}
-            </Button>
-          </div>
-        </div>
+          </Panel>
+        )}
+
+        {activeTab === "residents" && (
+          <Panel title="Сокинони фаъол" icon={Users} accent="rose"
+            actions={<Button variant="outline" size="sm" className="h-8 text-xs rounded-xl" onClick={() => navigate("/dormitory-manager/residents")}>Ҳамаи сокинон</Button>}>
+            {isLoading ? <div className="h-32 bg-muted rounded-2xl animate-pulse" /> : data?.allocs.length === 0 ? <EmptyBlock text="Сокини фаъол нест" /> : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b text-xs text-muted-foreground">
+                      <th className="text-left py-3 font-semibold uppercase tracking-wider">Донишҷӯ</th>
+                      <th className="text-left py-3 font-semibold uppercase tracking-wider">Бино / Ҳуҷра</th>
+                      <th className="text-left py-3 font-semibold uppercase tracking-wider">Вуруд</th>
+                      <th className="text-right py-3 font-semibold uppercase tracking-wider">Амал</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data?.allocs.slice(0, 5).map((alloc: any) => (
+                      <tr key={alloc.id} className="border-b last:border-0 hover:bg-muted/30 transition-colors cursor-pointer" onClick={() => navigate(`/dormitory-manager/residents/${alloc.id}`)}>
+                        <td className="py-3">
+                          <div className="flex items-center gap-3">
+                            <div className="h-8 w-8 rounded-full bg-rose-100 text-rose-700 flex items-center justify-center text-xs font-bold shrink-0">
+                              {alloc.profile?.avatar_url ? <img src={alloc.profile.avatar_url} className="h-full w-full rounded-full object-cover" /> : initials(alloc.profile?.last_name, alloc.profile?.first_name)}
+                            </div>
+                            <div>
+                              <p className="font-semibold text-[13px]">{alloc.profile?.last_name} {alloc.profile?.first_name}</p>
+                              <p className="text-[11px] text-muted-foreground">ID: {alloc.student_id?.slice(0, 8)}</p>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="py-3">
+                          <div className="flex items-center gap-1.5">
+                            <Badge variant="outline" className="text-[11px]">{alloc.bed?.room?.dormitory_id?.slice(0, 4)}</Badge>
+                            <span className="text-[13px] font-semibold">Ҳуҷраи {alloc.bed?.room?.room_number}</span>
+                          </div>
+                        </td>
+                        <td className="py-3 text-[13px]">{alloc.checked_in_at ? new Date(alloc.checked_in_at).toLocaleDateString("tg-TJ") : "—"}</td>
+                        <td className="py-3 text-right">
+                          <div className="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground">
+                            <ChevronRight className="h-4 w-4" />
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Panel>
+        )}
+
+        {activeTab === "rooms" && (
+          <Panel title="Ҳуҷраҳои дастрас ва таъмирӣ" icon={Building2} accent="emerald"
+            actions={<Button variant="outline" size="sm" className="h-8 text-xs rounded-xl" onClick={() => navigate("/dormitory-manager/rooms")}>Идоракунӣ</Button>}>
+            {isLoading ? <div className="h-32 bg-muted rounded-2xl animate-pulse" /> : data?.rooms.length === 0 ? <EmptyBlock text="Ҳуҷра ёфт нашуд" /> : (() => {
+              // Get rooms that have free beds or maintenance beds
+              const roomsWithStats = data.rooms.map(room => {
+                const roomBeds = data.beds.filter(b => b.room_id === room.id);
+                return {
+                  ...room,
+                  freeCount: roomBeds.filter(b => b.status === "free").length,
+                  maintenanceCount: roomBeds.filter(b => b.status === "maintenance").length,
+                  dorm: data.dorms.find(d => d.id === room.dormitory_id)
+                };
+              }).filter(r => r.freeCount > 0 || r.maintenanceCount > 0)
+                .sort((a, b) => b.freeCount - a.freeCount || b.maintenanceCount - a.maintenanceCount);
+
+              if (roomsWithStats.length === 0) return <EmptyBlock text="Ҳамаи ҳуҷраҳо пур мебошанд" />;
+
+              return (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b text-xs text-muted-foreground">
+                        <th className="text-left py-3 font-semibold uppercase tracking-wider">Бино / Ҳуҷра</th>
+                        <th className="text-center py-3 font-semibold uppercase tracking-wider">Ғунҷоиш</th>
+                        <th className="text-center py-3 font-semibold uppercase tracking-wider">Холӣ</th>
+                        <th className="text-center py-3 font-semibold uppercase tracking-wider">Таъмир</th>
+                        <th className="text-right py-3 font-semibold uppercase tracking-wider">Амал</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {roomsWithStats.slice(0, 5).map((room: any) => (
+                        <tr key={room.id} className="border-b last:border-0 hover:bg-muted/30 transition-colors cursor-pointer" onClick={() => navigate(`/dormitory-manager/rooms`)}>
+                          <td className="py-3">
+                            <div className="flex items-center gap-2">
+                              <Badge variant="outline" className="text-[11px] font-bold">{room.dorm?.name || room.dorm?.code || `Б-${room.dormitory_id.slice(0,4)}`}</Badge>
+                              <span className="text-[13px] font-semibold">Ҳуҷраи {room.room_number}</span>
+                              {room.gender === "male" ? (
+                                <Badge className="text-[9px] bg-blue-100 text-blue-700 hover:bg-blue-100 border-0">Писарон</Badge>
+                              ) : room.gender === "female" ? (
+                                <Badge className="text-[9px] bg-pink-100 text-pink-700 hover:bg-pink-100 border-0">Дӯхтарон</Badge>
+                              ) : null}
+                            </div>
+                          </td>
+                          <td className="py-3 text-center text-[13px] font-bold">{room.capacity}</td>
+                          <td className="py-3 text-center">
+                            {room.freeCount > 0 ? (
+                              <span className="inline-flex items-center justify-center h-6 w-6 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold">{room.freeCount}</span>
+                            ) : (
+                              <span className="text-muted-foreground text-xs">—</span>
+                            )}
+                          </td>
+                          <td className="py-3 text-center">
+                            {room.maintenanceCount > 0 ? (
+                              <span className="inline-flex items-center justify-center h-6 w-6 rounded-full bg-amber-100 text-amber-700 text-xs font-bold">{room.maintenanceCount}</span>
+                            ) : (
+                              <span className="text-muted-foreground text-xs">—</span>
+                            )}
+                          </td>
+                          <td className="py-3 text-right">
+                            <div className="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground">
+                              <ChevronRight className="h-4 w-4" />
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              );
+            })()}
+          </Panel>
+        )}
       </div>
+
+      {/* ── Sliding Sheet for Application Details ── */}
+      <Sheet open={!!selectedApp} onOpenChange={(o) => !o && setSelectedApp(null)}>
+        <SheetContent className="w-full sm:max-w-md overflow-y-auto">
+          <SheetHeader className="mb-6">
+            <SheetTitle>Тафсилоти дархост</SheetTitle>
+            <SheetDescription>
+              Маълумоти пурраи дархости хобгоҳ аз ҷониби донишҷӯ
+            </SheetDescription>
+          </SheetHeader>
+          
+          {selectedApp && (
+            <div className="space-y-6">
+              <div className="flex flex-col gap-4 p-4 rounded-2xl" style={{ background: "hsl(var(--muted)/0.5)", border: "1px solid hsl(var(--border))" }}>
+                <div className="flex items-center gap-4">
+                  <div className="h-12 w-12 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center text-lg font-bold shrink-0">
+                    {selectedApp.profile?.avatar_url ? (
+                      <img src={selectedApp.profile.avatar_url} className="h-full w-full rounded-full object-cover" />
+                    ) : initials(selectedApp.profile?.last_name, selectedApp.profile?.first_name)}
+                  </div>
+                  <div>
+                    <h3 className="font-bold text-[16px] leading-tight text-foreground">
+                      {selectedApp.profile?.last_name} {selectedApp.profile?.first_name}
+                    </h3>
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3 mt-1">
+                      <p className="text-[12px] font-mono text-muted-foreground">{selectedApp.student?.student_id_number || selectedApp.student_id?.slice(0, 8)}</p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {selectedApp.student?.group?.name && (
+                          <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-5">{selectedApp.student.group.name}</Badge>
+                        )}
+                        {selectedApp.student?.course && (
+                          <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-5">Курси {selectedApp.student.course}</Badge>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex flex-col gap-2 pt-3 border-t border-dashed" style={{ borderColor: "hsl(var(--border))" }}>
+                  <div className="flex items-start gap-2 text-[12.5px]">
+                    <span className="font-semibold text-muted-foreground mt-0.5">Суроға:</span>
+                    <span className="text-foreground font-medium leading-tight">{selectedApp.student?.address || "Нишон дода нашудааст"}</span>
+                  </div>
+                  {selectedApp.student?.id && <ParentInfoRow studentId={selectedApp.student.id} />}
+                </div>
+              </div>
+
+              <div className="space-y-3">
+                <div className="flex items-center justify-between p-3 rounded-xl border">
+                  <span className="text-[12.5px] font-semibold text-muted-foreground">Ҳолати дархост</span>
+                  <Chip accent={selectedApp.status === "submitted" ? "blue" : selectedApp.status === "waitlisted" ? "amber" : "slate"}>
+                    {selectedApp.status}
+                  </Chip>
+                </div>
+                
+                <div className="flex items-center justify-between p-3 rounded-xl border">
+                  <span className="text-[12.5px] font-semibold text-muted-foreground">Санаи пешниҳод</span>
+                  <span className="text-[13px] font-bold text-foreground">{new Date(selectedApp.created_at).toLocaleDateString("tg-TJ")}</span>
+                </div>
+                
+                <div className="flex items-center justify-between p-3 rounded-xl border">
+                  <span className="text-[12.5px] font-semibold text-muted-foreground">Навъи ҳуҷра</span>
+                  <span className="text-[13px] font-bold text-foreground">
+                    {selectedApp.preferred_room_type ? `${selectedApp.preferred_room_type}-нафара` : "Номуайян"}
+                  </span>
+                </div>
+                
+                <div className="flex items-center justify-between p-3 rounded-xl border">
+                  <span className="text-[12.5px] font-semibold text-muted-foreground">Санаи воридшавӣ (пешниҳодӣ)</span>
+                  <span className="text-[13px] font-bold text-foreground">{selectedApp.desired_start_date || "—"}</span>
+                </div>
+
+                <div className="flex items-center justify-between p-3 rounded-xl border">
+                  <span className="text-[12.5px] font-semibold text-muted-foreground">Телефон</span>
+                  <div className="flex items-center gap-1.5 text-[13px] font-bold text-foreground">
+                    <Phone className="h-3.5 w-3.5 text-muted-foreground" />
+                    {selectedApp.phone || "—"}
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <h4 className="text-[13px] font-bold text-foreground px-1">Сабаби дархост</h4>
+                <div className="p-4 rounded-xl border text-[13.5px] text-muted-foreground leading-relaxed italic bg-muted/30">
+                  {selectedApp.reason ? `"${selectedApp.reason}"` : "Сабаб нишон дода нашудааст."}
+                </div>
+              </div>
+
+              <div className="pt-4 flex flex-col gap-2">
+                <Button className="w-full h-11 rounded-xl" onClick={() => navigate("/dormitory-manager/applications")}>
+                  Гузаштан ба идоракунии дархост
+                </Button>
+              </div>
+            </div>
+          )}
+        </SheetContent>
+      </Sheet>
     </div>
+  );
+}
+
+// Minimal Badge polyfill for the tables if missing in context
+function Badge({ children, className, variant = "default" }: { children: React.ReactNode, className?: string, variant?: string }) {
+  return (
+    <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium ring-1 ring-inset ${
+      variant === "outline" ? "text-gray-600 ring-gray-500/10" : "bg-gray-50 text-gray-600 ring-gray-500/10"
+    } ${className || ""}`}>
+      {children}
+    </span>
   );
 }
