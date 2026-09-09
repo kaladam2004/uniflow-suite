@@ -28,6 +28,7 @@ import { initials } from "@/lib/utils";
 
 const TABS = [
   { key: "overview",   label: "Обзор",              icon: LayoutGrid },
+  { key: "family",     label: "Оила",                icon: Users2 },
   { key: "schedule",   label: "Ҷадвал",              icon: CalendarClock },
   { key: "results",    label: "Рейтинг ва натиҷа",   icon: TrendingUp },
   { key: "risk",       label: "Иштирок ва хатар",    icon: ShieldAlert },
@@ -44,6 +45,12 @@ const RISK_LABEL: Record<string, string> = { low: "Паст", medium: "Миён�
 const ORDER_TYPE_LABEL: Record<string, string> = { admission: "Қабул", enroll: "Қабул", expulsion: "Хориҷкунӣ", expel: "Хориҷкунӣ", transfer: "Интиқол", academic_leave: "Таътили академӣ", graduation: "Хатм", reinstatement: "Барқарорсозӣ" };
 const WEEKDAY_LABEL: Record<string, string> = { mon: "Душанбе", tue: "Сешанбе", wed: "Чоршанбе", thu: "Панҷшанбе", fri: "Ҷумъа", sat: "Шанбе" };
 const SOCIAL_CATEGORY_LABEL: Record<string, string> = { half_orphan: "Ятими нопурра", orphan: "Ятим", disabled: "Маъюб" };
+const PRIOR_INST_LABEL: Record<string, string> = { school: "Мактаби миёна", lyceum: "Литсей", college: "Коллеҷ", university: "Донишгоҳ" };
+const LIFE_STATUS_LABEL: Record<string, string> = { alive: "Зинда", deceased: "Фавтида", unknown: "Номаълум" };
+const STUDENT_DOC_LABEL: Record<string, string> = { passport: "Шиноснома", certificate: "Шаҳодатнома", photo: "Сурат", residence_certificate: "Маълумотнома аз ҷои зист", graduation_certificate: "Аттестат / диплом", health_form38: "Маълумотномаи тиббӣ (форма 38)" };
+const DOC_STATUS_LABEL: Record<string, string> = { pending: "Дар интизори тасдиқ", verified: "Тасдиқшуда", rejected: "Радшуда" };
+const NOT_SET = "Ворид карда нашудааст";
+
 
 export default function StudentProfilePage() {
   const { studentId } = useParams<{ studentId?: string }>();
