@@ -4,7 +4,16 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Loader2, CheckCircle2, AlertTriangle, GraduationCap } from "lucide-react";
+import { Loader2, CheckCircle2, AlertTriangle, GraduationCap, Upload, FileCheck } from "lucide-react";
+
+const DOCUMENT_TYPES: { value: string; label: string }[] = [
+  { value: "passport", label: "Шиноснома" },
+  { value: "certificate", label: "Атестат/Диплом" },
+  { value: "photo", label: "Акс 3×4" },
+  { value: "residence_certificate", label: "Маълумотномаи ҷои зист" },
+  { value: "graduation_certificate", label: "Маълумотномаи хатм" },
+  { value: "health_form38", label: "Маълумотномаи тиббӣ (форма 38)" },
+];
 
 const emptyForm = {
   email: "", first_name: "", last_name: "", middle_name: "", phone: "",
@@ -31,6 +40,45 @@ export default function StudentIntakeFormPage() {
   const [submitted, setSubmitted] = useState(false);
   const [form, setForm] = useState(emptyForm);
   const set = (k: string, v: string) => setForm((f) => ({ ...f, [k]: v }));
+  const [uploadedDocs, setUploadedDocs] = useState<Record<string, string>>({});
+  const [uploadingDoc, setUploadingDoc] = useState<string | null>(null);
+
+  const fileToBase64 = (file: File): Promise<string> =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve((reader.result as string).split(",")[1] ?? "");
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+
+  const uploadDoc = async (docType: string, file: File) => {
+    if (!token) return;
+    if (file.size > 8 * 1024 * 1024) {
+      setLoadError(null);
+      alert("Файл хеле калон аст (ҳадди аксар 8MB)");
+      return;
+    }
+    setUploadingDoc(docType);
+    try {
+      const file_base64 = await fileToBase64(file);
+      const url = `${SUPABASE_URL}/functions/v1/student-intake-upload-document`;
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY },
+        body: JSON.stringify({ token, doc_type: docType, filename: file.name, mime_type: file.type, file_base64 }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        alert(json.error ?? "Хатогӣ ҳангоми боркунӣ");
+        return;
+      }
+      setUploadedDocs((d) => ({ ...d, [docType]: file.name }));
+    } catch {
+      alert("Хатогии пайваст. Дубора кӯшиш кунед.");
+    } finally {
+      setUploadingDoc(null);
+    }
+  };
 
   useEffect(() => {
     if (!token) return;
@@ -226,6 +274,31 @@ export default function StudentIntakeFormPage() {
             <div><Label className="text-xs font-semibold text-slate-500">Шумораи аъзои оила</Label><Input type="number" value={form.family_size} onChange={(e) => set("family_size", e.target.value)} className="mt-1 h-9" /></div>
             <div><Label className="text-xs font-semibold text-slate-500">Фарзанди чандум</Label><Input type="number" value={form.birth_order} onChange={(e) => set("birth_order", e.target.value)} className="mt-1 h-9" /></div>
           </div>
+        </div>
+
+        <div className="rounded-2xl bg-white border border-slate-200 p-5 space-y-3">
+          <p className="font-bold text-slate-800">Ҳуҷҷатҳо</p>
+          <p className="text-xs text-slate-500 -mt-2">Аксҳо ё сканҳоро бор кунед (то 8MB, ҳар кадом).</p>
+          {DOCUMENT_TYPES.map((dt) => (
+            <div key={dt.value} className="flex items-center gap-3 p-2.5 rounded-xl border border-slate-200">
+              <div className="flex-1 min-w-0">
+                <p className="text-[13px] font-semibold text-slate-700">{dt.label}</p>
+                <p className="text-[11px] text-slate-400 truncate">{uploadedDocs[dt.value] ?? "Бор карда нашудааст"}</p>
+              </div>
+              {uploadedDocs[dt.value] && <FileCheck className="h-4 w-4 text-emerald-500 flex-shrink-0" />}
+              <label className="flex-shrink-0">
+                <input
+                  type="file" className="hidden" accept=".png,.jpg,.jpeg,.pdf,.webp" capture="environment"
+                  disabled={uploadingDoc === dt.value}
+                  onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadDoc(dt.value, f); e.target.value = ""; }}
+                />
+                <span className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-[12px] font-semibold cursor-pointer bg-slate-100 text-slate-700">
+                  {uploadingDoc === dt.value ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
+                  {uploadedDocs[dt.value] ? "Иваз" : "Бор кардан"}
+                </span>
+              </label>
+            </div>
+          ))}
         </div>
 
         <Button disabled={submitting || !form.first_name || !form.last_name || !form.email} onClick={submit} className="w-full h-11 rounded-xl font-bold">

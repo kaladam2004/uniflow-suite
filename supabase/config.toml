@@ -38,3 +38,6 @@ verify_jwt = false
 
 [functions.student-intake-submit]
 verify_jwt = false
+
+[functions.student-intake-upload-document]
+verify_jwt = false

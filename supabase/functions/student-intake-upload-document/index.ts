@@ -1,0 +1,77 @@
+// Public (no auth) — the student uploads one of their admission documents
+// (passport/certificate/photo/residence cert/graduation cert/health form
+// 38) during the same self-service intake, before any real account
+// exists. Gated purely by the token, exactly like student-intake-submit.
+// File arrives as base64 in the JSON body (edge functions here don't take
+// multipart) and is written with a service-role client — storage RLS never
+// has to model an anonymous caller.
+import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+
+const DOC_TYPES = ["passport", "certificate", "photo", "residence_certificate", "graduation_certificate", "health_form38"];
+const MAX_BYTES = 8 * 1024 * 1024; // 8MB decoded
+
+function base64ToBytes(b64: string): Uint8Array {
+  const bin = atob(b64.includes(",") ? b64.split(",")[1] : b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
+
+serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+  try {
+    const body = await req.json();
+    const { token, doc_type, filename, mime_type, file_base64 } = body as {
+      token?: string; doc_type?: string; filename?: string; mime_type?: string; file_base64?: string;
+    };
+    if (!token) return json({ error: "token лозим аст" }, 400);
+    if (!doc_type || !DOC_TYPES.includes(doc_type)) return json({ error: "doc_type нодуруст" }, 400);
+    if (!file_base64) return json({ error: "файл лозим аст" }, 400);
+
+    const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    const { data: intake, error: findErr } = await admin
+      .from("student_intake_requests").select("id, status, expires_at").eq("token", token).maybeSingle();
+    if (findErr || !intake) return json({ error: "Дархост ёфт нашуд" }, 404);
+    if (intake.status !== "pending") return json({ error: "Ин пайванд аллакай истифода шудааст" }, 409);
+    if (new Date(intake.expires_at) < new Date()) return json({ error: "Мӯҳлати ин пайванд гузаштааст" }, 410);
+
+    let bytes: Uint8Array;
+    try {
+      bytes = base64ToBytes(file_base64);
+    } catch {
+      return json({ error: "Файл хондан нашуд" }, 400);
+    }
+    if (bytes.length > MAX_BYTES) return json({ error: "Файл хеле калон аст (ҳадди аксар 8MB)" }, 413);
+
+    const safeName = (filename ?? "file").replace(/[^a-zA-Z0-9._-]/g, "_");
+    const path = `intake/${intake.id}/${doc_type}_${Date.now()}_${safeName}`;
+    const { error: upErr } = await admin.storage.from("student-documents").upload(path, bytes, {
+      contentType: mime_type || "application/octet-stream",
+      upsert: false,
+    });
+    if (upErr) return json({ error: upErr.message }, 400);
+
+    const { error: rowErr } = await admin.from("student_documents").upsert({
+      intake_request_id: intake.id,
+      student_id: null,
+      doc_type,
+      file_path: path,
+      original_filename: filename ?? null,
+      mime_type: mime_type ?? null,
+      status: "pending",
+    }, { onConflict: "intake_request_id,doc_type" });
+    if (rowErr) return json({ error: rowErr.message }, 400);
+
+    return json({ ok: true });
+  } catch (e) {
+    return json({ error: (e as Error).message }, 500);
+  }
+});

@@ -175,6 +175,7 @@ export default function RegistrarAdmissionPage() {
   };
 
   const openFromIntake = (row: any) => {
+    refreshDocs(null, row.id);
     setForm({
       ...emptyForm,
       email: row.email || "", first_name: row.first_name || "", last_name: row.last_name || "", middle_name: row.middle_name || "", phone: row.phone || "",
@@ -307,6 +308,11 @@ export default function RegistrarAdmissionPage() {
             status: "confirmed", confirmed_by: user?.id ?? null, confirmed_at: new Date().toISOString(),
             confirmed_student_id: result.student_id,
           }).eq("id", editingIntakeId);
+          // Re-point any documents the student uploaded during intake (tied
+          // to intake_request_id, student_id NULL) to the real new student.
+          await (supabase as any).from("student_documents")
+            .update({ student_id: result.student_id })
+            .eq("intake_request_id", editingIntakeId);
           qc.invalidateQueries({ queryKey: ["registrar-intake-requests"] });
         }
 
@@ -331,8 +337,10 @@ export default function RegistrarAdmissionPage() {
     }
   };
 
-  const refreshDocs = async (studentId: string) => {
-    const { data: docs } = await supabase.from("student_documents" as any).select("*").eq("student_id", studentId);
+  const refreshDocs = async (studentId?: string | null, intakeId?: string | null) => {
+    let q = supabase.from("student_documents" as any).select("*");
+    q = studentId ? q.eq("student_id", studentId) : q.eq("intake_request_id", intakeId);
+    const { data: docs } = await q;
     setStudentDocs(docs ?? []);
   };
 
@@ -369,7 +377,7 @@ export default function RegistrarAdmissionPage() {
         status, verified_at: new Date().toISOString(),
       } as any).eq("id", doc.id);
       if (error) throw error;
-      await refreshDocs(doc.student_id);
+      await refreshDocs(doc.student_id, doc.intake_request_id);
       toast.success(status === "verified" ? "Тасдиқ шуд" : "Рад шуд");
     } catch (e: any) {
       toast.error(e.message ?? "Хато рӯй дод");
@@ -381,7 +389,7 @@ export default function RegistrarAdmissionPage() {
       await supabase.storage.from("student-documents").remove([doc.file_path]);
       const { error } = await supabase.from("student_documents" as any).delete().eq("id", doc.id);
       if (error) throw error;
-      await refreshDocs(doc.student_id);
+      await refreshDocs(doc.student_id, doc.intake_request_id);
       toast.success("Ҳуҷҷат нест карда шуд");
     } catch (e: any) {
       toast.error(e.message ?? "Хато рӯй дод");
@@ -833,7 +841,7 @@ export default function RegistrarAdmissionPage() {
               <TabsTrigger value="prior_edu" className="text-[11.5px]">Таҳсилот</TabsTrigger>
               <TabsTrigger value="residence" className="text-[11.5px]">Ҷои зист</TabsTrigger>
               <TabsTrigger value="family" className="text-[11.5px]">Оила</TabsTrigger>
-              <TabsTrigger value="docs" disabled={!editingId} className="text-[11.5px]">Ҳуҷҷатҳо</TabsTrigger>
+              <TabsTrigger value="docs" disabled={!editingId && !editingIntakeId} className="text-[11.5px]">Ҳуҷҷатҳо</TabsTrigger>
             </TabsList>
 
             {/* ── Асосӣ ── */}
@@ -1104,7 +1112,7 @@ export default function RegistrarAdmissionPage() {
 
             {/* ── Ҳуҷҷатҳо (танҳо ҳангоми таҳрир) ── */}
             <TabsContent value="docs" className="space-y-2.5 pt-3">
-              {!editingId ? (
+              {!editingId && !editingIntakeId ? (
                 <p className="text-[12.5px] py-6 text-center" style={{ color: "hsl(var(--muted-foreground))" }}>
                   Аввал донишҷӯро сабт кунед, баъд ҳуҷҷатҳоро бор кунед.
                 </p>
@@ -1138,19 +1146,24 @@ export default function RegistrarAdmissionPage() {
                           <Trash2 className="h-3.5 w-3.5" style={{ color: "hsl(0 72% 44%)" }} />
                         </Button>
                       )}
-                      <label className="flex-shrink-0">
-                        <input
-                          type="file"
-                          className="hidden"
-                          accept=".png,.jpg,.jpeg,.pdf,.webp"
-                          disabled={uploadingDoc === dt.value}
-                          onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadDocument(dt.value, f); e.target.value = ""; }}
-                        />
-                        <span className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg text-[11px] font-semibold cursor-pointer" style={{ background: "hsl(var(--muted))", color: "hsl(var(--foreground))" }}>
-                          {uploadingDoc === dt.value ? <Loader2 className="h-3 w-3 animate-spin" /> : <Upload className="h-3 w-3" />}
-                          {existing ? "Иваз" : "Бор кардан"}
-                        </span>
-                      </label>
+                      {editingId && (
+                        <label className="flex-shrink-0">
+                          <input
+                            type="file"
+                            className="hidden"
+                            accept=".png,.jpg,.jpeg,.pdf,.webp"
+                            disabled={uploadingDoc === dt.value}
+                            onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadDocument(dt.value, f); e.target.value = ""; }}
+                          />
+                          <span className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg text-[11px] font-semibold cursor-pointer" style={{ background: "hsl(var(--muted))", color: "hsl(var(--foreground))" }}>
+                            {uploadingDoc === dt.value ? <Loader2 className="h-3 w-3 animate-spin" /> : <Upload className="h-3 w-3" />}
+                            {existing ? "Иваз" : "Бор кардан"}
+                          </span>
+                        </label>
+                      )}
+                      {!editingId && editingIntakeId && !existing && (
+                        <span className="text-[11px] italic flex-shrink-0" style={{ color: "hsl(var(--muted-foreground))" }}>Донишҷӯ ҳанӯз бор накардааст</span>
+                      )}
                     </div>
                   );
                 })
