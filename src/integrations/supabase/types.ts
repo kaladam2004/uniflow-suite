@@ -5617,6 +5617,231 @@ export type Database = {
           },
         ]
       }
+      student_intake_requests: {
+        Row: {
+          address: string | null
+          admission_year: number
+          birth_date: string | null
+          birth_order: number | null
+          certificate_number: string | null
+          citizenship: string | null
+          confirmed_at: string | null
+          confirmed_by: string | null
+          confirmed_student_id: string | null
+          course: number
+          created_at: string
+          created_by: string | null
+          department_id: string | null
+          education_level: Database["public"]["Enums"]["education_level"]
+          email: string | null
+          expires_at: string
+          faculty_id: string
+          family_size: number | null
+          family_status: string | null
+          father_full_name: string | null
+          father_occupation: string | null
+          father_phone: string | null
+          father_status:
+            | Database["public"]["Enums"]["person_life_status"]
+            | null
+          father_workplace: string | null
+          first_name: string | null
+          funding_type: Database["public"]["Enums"]["funding_type"]
+          gender: string | null
+          graduation_year: number | null
+          group_id: string
+          id: string
+          last_name: string | null
+          middle_name: string | null
+          mother_full_name: string | null
+          mother_occupation: string | null
+          mother_phone: string | null
+          mother_status:
+            | Database["public"]["Enums"]["person_life_status"]
+            | null
+          mother_workplace: string | null
+          passport_number: string | null
+          phone: string | null
+          pin: string | null
+          previous_education_level: string | null
+          previous_graduation_year: number | null
+          previous_institution_name: string | null
+          previous_institution_type:
+            | Database["public"]["Enums"]["prior_institution_type"]
+            | null
+          residence_city_village: string | null
+          residence_country: string | null
+          residence_district: string | null
+          residence_region: string | null
+          social_category: Database["public"]["Enums"]["social_category"] | null
+          specialty: string | null
+          status: Database["public"]["Enums"]["student_intake_status"]
+          student_id_number: string
+          study_form: Database["public"]["Enums"]["study_form"]
+          submitted_at: string | null
+          token: string
+        }
+        Insert: {
+          address?: string | null
+          admission_year: number
+          birth_date?: string | null
+          birth_order?: number | null
+          certificate_number?: string | null
+          citizenship?: string | null
+          confirmed_at?: string | null
+          confirmed_by?: string | null
+          confirmed_student_id?: string | null
+          course: number
+          created_at?: string
+          created_by?: string | null
+          department_id?: string | null
+          education_level?: Database["public"]["Enums"]["education_level"]
+          email?: string | null
+          expires_at?: string
+          faculty_id: string
+          family_size?: number | null
+          family_status?: string | null
+          father_full_name?: string | null
+          father_occupation?: string | null
+          father_phone?: string | null
+          father_status?:
+            | Database["public"]["Enums"]["person_life_status"]
+            | null
+          father_workplace?: string | null
+          first_name?: string | null
+          funding_type?: Database["public"]["Enums"]["funding_type"]
+          gender?: string | null
+          graduation_year?: number | null
+          group_id: string
+          id?: string
+          last_name?: string | null
+          middle_name?: string | null
+          mother_full_name?: string | null
+          mother_occupation?: string | null
+          mother_phone?: string | null
+          mother_status?:
+            | Database["public"]["Enums"]["person_life_status"]
+            | null
+          mother_workplace?: string | null
+          passport_number?: string | null
+          phone?: string | null
+          pin?: string | null
+          previous_education_level?: string | null
+          previous_graduation_year?: number | null
+          previous_institution_name?: string | null
+          previous_institution_type?:
+            | Database["public"]["Enums"]["prior_institution_type"]
+            | null
+          residence_city_village?: string | null
+          residence_country?: string | null
+          residence_district?: string | null
+          residence_region?: string | null
+          social_category?:
+            | Database["public"]["Enums"]["social_category"]
+            | null
+          specialty?: string | null
+          status?: Database["public"]["Enums"]["student_intake_status"]
+          student_id_number: string
+          study_form?: Database["public"]["Enums"]["study_form"]
+          submitted_at?: string | null
+          token?: string
+        }
+        Update: {
+          address?: string | null
+          admission_year?: number
+          birth_date?: string | null
+          birth_order?: number | null
+          certificate_number?: string | null
+          citizenship?: string | null
+          confirmed_at?: string | null
+          confirmed_by?: string | null
+          confirmed_student_id?: string | null
+          course?: number
+          created_at?: string
+          created_by?: string | null
+          department_id?: string | null
+          education_level?: Database["public"]["Enums"]["education_level"]
+          email?: string | null
+          expires_at?: string
+          faculty_id?: string
+          family_size?: number | null
+          family_status?: string | null
+          father_full_name?: string | null
+          father_occupation?: string | null
+          father_phone?: string | null
+          father_status?:
+            | Database["public"]["Enums"]["person_life_status"]
+            | null
+          father_workplace?: string | null
+          first_name?: string | null
+          funding_type?: Database["public"]["Enums"]["funding_type"]
+          gender?: string | null
+          graduation_year?: number | null
+          group_id?: string
+          id?: string
+          last_name?: string | null
+          middle_name?: string | null
+          mother_full_name?: string | null
+          mother_occupation?: string | null
+          mother_phone?: string | null
+          mother_status?:
+            | Database["public"]["Enums"]["person_life_status"]
+            | null
+          mother_workplace?: string | null
+          passport_number?: string | null
+          phone?: string | null
+          pin?: string | null
+          previous_education_level?: string | null
+          previous_graduation_year?: number | null
+          previous_institution_name?: string | null
+          previous_institution_type?:
+            | Database["public"]["Enums"]["prior_institution_type"]
+            | null
+          residence_city_village?: string | null
+          residence_country?: string | null
+          residence_district?: string | null
+          residence_region?: string | null
+          social_category?:
+            | Database["public"]["Enums"]["social_category"]
+            | null
+          specialty?: string | null
+          status?: Database["public"]["Enums"]["student_intake_status"]
+          student_id_number?: string
+          study_form?: Database["public"]["Enums"]["study_form"]
+          submitted_at?: string | null
+          token?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_intake_requests_confirmed_student_id_fkey"
+            columns: ["confirmed_student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_intake_requests_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "departments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_intake_requests_faculty_id_fkey"
+            columns: ["faculty_id"]
+            isOneToOne: false
+            referencedRelation: "faculties"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_intake_requests_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       student_orders: {
         Row: {
           created_at: string
@@ -7838,6 +8063,7 @@ export type Database = {
         | "residence_certificate"
         | "graduation_certificate"
         | "health_form38"
+      student_intake_status: "pending" | "submitted" | "confirmed" | "cancelled"
       student_status:
         | "applicant"
         | "active"
@@ -8124,6 +8350,7 @@ export const Constants = {
         "graduation_certificate",
         "health_form38",
       ],
+      student_intake_status: ["pending", "submitted", "confirmed", "cancelled"],
       student_status: [
         "applicant",
         "active",
