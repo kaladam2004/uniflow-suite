@@ -349,12 +349,12 @@ export default function GroupDetailPage() {
                             <div className="flex flex-col gap-1">
                               {s.study_form && (
                                 <span className="text-[10.5px] font-medium px-2 py-0.5 rounded-lg inline-block w-fit" style={{ background: "hsl(var(--muted)/0.6)", color: "hsl(var(--muted-foreground))" }}>
-                                  {labels.studyForm(s.study_form)}
+                                  {labels.studyForm(s.study_form as Parameters<typeof labels.studyForm>[0])}
                                 </span>
                               )}
                               {s.funding_type && (
                                 <span className="text-[11px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>
-                                  {labels.fundingType(s.funding_type)}
+                                  {labels.fundingType(s.funding_type as Parameters<typeof labels.fundingType>[0])}
                                 </span>
                               )}
                             </div>
