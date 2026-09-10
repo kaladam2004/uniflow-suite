@@ -1,8 +1,6 @@
 import React from "react";
 import { motion } from "framer-motion";
 import { Link, useNavigate } from "react-router-dom";
-import { useAuth } from "@/contexts/AuthContext";
-import { toast } from "sonner";
 import { SmartBadge } from "@/components/smart/SmartBadge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -10,7 +8,7 @@ import {
   Layers, Building2, CheckCircle2, GraduationCap,
   Sparkles, MonitorPlay, ChevronRight, Workflow, ArrowRight,
   FileText, Home, Landmark, UserCog, Mic, MessageSquareText, Wand2,
-  Target, ShieldCheck, TrendingUp, Map, Cpu, Server, Database as DbIcon,
+  Target, ShieldCheck, TrendingUp, Map, Cpu, Server, Database as DbIcon, Zap,
 } from "lucide-react";
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -199,21 +197,21 @@ type TechItem = { name: string; note: string };
 type TechGroup = { key: string; label: string; icon: React.ElementType; items: TechItem[] };
 
 const TECH_STACK: TechGroup[] = [
-  { key: "frontend", label: "Frontend", icon: Layers, items: [
-    { name: "React 18 + TypeScript", note: "" }, { name: "Vite", note: "" }, { name: "Tailwind CSS + shadcn/ui", note: "" },
-    { name: "TanStack Query", note: "" }, { name: "React Router", note: "" }, { name: "react-i18next", note: "тоҷикӣ/русӣ" },
+  { key: "frontend", label: "Frontend Architecture", icon: Layers, items: [
+    { name: "React 18 + TypeScript", note: "Strict Typing" }, { name: "Vite", note: "Optimized Build Engine" }, { name: "Tailwind CSS", note: "Utility-first Design System" },
+    { name: "TanStack Query", note: "Server-State & Caching" }, { name: "React Router v6", note: "Client-side Routing" }, { name: "i18next", note: "L10N (TJ/RU)" },
   ] },
-  { key: "backend", label: "Backend / Инфрасохтор", icon: Server, items: [
-    { name: "Supabase (PostgreSQL)", note: "" }, { name: "Row Level Security", note: "RLS дар ҳар ҷадвал" }, { name: "Edge Functions", note: "Deno" },
-    { name: "PostgREST", note: "" }, { name: "Supabase Auth", note: "" }, { name: "Supabase Storage", note: "" },
+  { key: "backend", label: "Backend Infrastructure", icon: Server, items: [
+    { name: "Supabase", note: "BaaS" }, { name: "PostgreSQL 15", note: "Relational Engine" }, { name: "Row Level Security", note: "Enterprise RBAC" },
+    { name: "Edge Functions", note: "Deno Serverless" }, { name: "PostgREST", note: "Auto REST API" }, { name: "Supabase Storage", note: "CDN Assets" },
   ] },
-  { key: "ai", label: "AI / Маълумот", icon: BrainCircuit, items: [
-    { name: "Google Gemini API", note: "" }, { name: "GROQ (Llama)", note: "fallback" }, { name: "pgvector (HNSW)", note: "RAG" },
-    { name: "scikit-learn", note: "Logistic Regression" }, { name: "Web Speech API", note: "" },
+  { key: "ai", label: "Artificial Intelligence", icon: BrainCircuit, items: [
+    { name: "Gemini / GROQ API", note: "LLM Engine" }, { name: "pgvector (HNSW)", note: "Vector Database" }, { name: "RAG Pipeline", note: "Semantic Search" },
+    { name: "scikit-learn (LR)", note: "Machine Learning" }, { name: "Web Speech API", note: "Voice Wake-word" },
   ] },
-  { key: "algo", label: "Алгоритмҳо", icon: Cpu, items: [
-    { name: "CSP (Greedy + Backtracking)", note: "" }, { name: "Simulated Annealing", note: "" }, { name: "Haversine geodistance", note: "" },
-    { name: "Google OR-Tools CP-SAT", note: "иловагӣ, пешфарз хомӯш" },
+  { key: "algo", label: "Advanced Algorithms", icon: Cpu, items: [
+    { name: "Constraint Satisfaction (CSP)", note: "Greedy approach" }, { name: "Simulated Annealing", note: "Metaheuristic Opt" }, { name: "Haversine", note: "Geo-distance Math" },
+    { name: "OR-Tools CP-SAT", note: "Google Solver" },
   ] },
 ];
 
@@ -256,18 +254,6 @@ const OPTIMIZATION_FLOW: FlowNode[] = [
 const HARD_CONSTRAINTS = ["Омӯзгор дар ду ҷо не", "Толор дар ду ҷо не", "Гурӯҳ дар ду дарс не", "Навъи толор мувофиқ"];
 const SOFT_CONSTRAINTS = ["Дарсҳои пагоҳирӯзӣ", "Сарбории баробар", "Тавозуни рӯзҳо", "Кам кардани холигӣ"];
 
-type DemoButton = { label: string; email: string; icon: React.ElementType; go: string };
-const DEMO_BUTTONS: DemoButton[] = [
-  { label: "Explore as Rector", email: "rector@smartums.tj", icon: Landmark, go: "/rector" },
-  { label: "Explore as Dean", email: "dean@smartums.tj", icon: Building2, go: "/dean" },
-  { label: "Explore as Vice Dean", email: "vicedean@smartums.tj", icon: Clock, go: "/vice-dean" },
-  { label: "Explore as Teacher", email: "teacher1@smartums.tj", icon: BookOpen, go: "/teacher" },
-  { label: "Explore as Student", email: "student1@smartums.tj", icon: Users, go: "/student" },
-  { label: "Explore AI", email: "student1@smartums.tj", icon: BrainCircuit, go: "/student/library/chat" },
-  { label: "Explore Schedule", email: "vicedean@smartums.tj", icon: Workflow, go: "/vice-dean/ai-schedule" },
-  { label: "Explore Dormitory", email: "dorm@smartums.tj", icon: Home, go: "/dormitory-manager" },
-];
-
 // ─────────────────────────────────────────────────────────────────────────
 
 function SectionHeader({ eyebrow, title, desc, icon: Icon }: { eyebrow: string; title: string; desc?: string; icon?: React.ElementType }) {
@@ -304,20 +290,6 @@ function FlowPipeline({ nodes, vertical = false }: { nodes: FlowNode[]; vertical
 
 const AboutPage = () => {
   const navigate = useNavigate();
-  const { signIn } = useAuth();
-  const [loadingEmail, setLoadingEmail] = React.useState<string | null>(null);
-
-  const quickLogin = async (demo: DemoButton) => {
-    setLoadingEmail(demo.email);
-    const { error } = await signIn(demo.email, "Smart2026");
-    setLoadingEmail(null);
-    if (error) {
-      toast.error(`Хато: ${error.message}`);
-    } else {
-      toast.success("Хуш омадед");
-      navigate(demo.go);
-    }
-  };
 
   return (
     <div className="min-h-screen bg-background text-foreground overflow-x-hidden">
@@ -340,22 +312,46 @@ const AboutPage = () => {
 
       <main className="container mx-auto px-4 sm:px-6 py-12 max-w-7xl">
         {/* HERO */}
-        <section className="mb-16 text-center max-w-3xl mx-auto pt-6">
+        <section className="mb-16 text-center max-w-4xl mx-auto pt-6">
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs sm:text-sm font-medium mb-6">
-              <Sparkles className="h-4 w-4" /> Системаи ягонаи идоракунии донишгоҳ
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs sm:text-sm font-medium mb-6 uppercase tracking-wider">
+              <Sparkles className="h-4 w-4" /> Архитектураи Корпоратсионӣ (Enterprise)
             </div>
-            <h1 className="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight mb-5 leading-tight">Smart UMS</h1>
-            <p className="text-base sm:text-lg text-muted-foreground leading-relaxed mb-8 max-w-2xl mx-auto">
-              15 нақш, 300+ маршрут, оптимизатсияи воқеии ҷадвал ва модели омӯзонидашудаи ML — ҳама дар як система.
+            <h1 className="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight mb-6 leading-tight text-balance">
+              Smart UMS Architecture
+            </h1>
+            <p className="text-base sm:text-lg text-muted-foreground leading-relaxed mb-10 max-w-3xl mx-auto text-balance">
+              Маҷмааи муосири рақамии донишгоҳӣ, ки дар асоси меъмории мустаҳками додаҳо (Data-Driven Architecture), амнияти сатҳи корпоративӣ (Row-Level Security), ва коркарди воқеии зеҳни сунъӣ (Native AI Processing) сохта шудааст. Ин як лоиҳаи одию ҳаваскорона нест — ин системаи пурқудрати саноатӣ мебошад.
             </p>
             <div className="flex flex-wrap items-center justify-center gap-3">
-              <button onClick={() => navigate("/login")} className="px-6 py-3 rounded-xl text-primary-foreground font-semibold hover:opacity-90 transition-opacity flex items-center gap-2" style={{ backgroundImage: "var(--gradient-primary)" }}>
+              <button onClick={() => navigate("/login")} className="px-6 py-3 rounded-xl text-primary-foreground font-semibold hover:opacity-90 transition-opacity flex items-center gap-2 shadow-lg hover:-translate-y-0.5 duration-200" style={{ backgroundImage: "var(--gradient-primary)" }}>
                 <MonitorPlay className="h-5 w-5" /> Демо-намоиш
               </button>
               <a href="#overview" className="px-6 py-3 rounded-xl bg-card text-card-foreground font-medium hover:bg-accent transition-colors border border-border">Харитаи система</a>
             </div>
           </motion.div>
+        </section>
+
+        {/* ENTERPRISE STANDARDS */}
+        <section className="mb-16">
+          <SectionHeader eyebrow="Стандартҳои саноатӣ" title="Меъмории сатҳи Enterprise" icon={Building2} desc="Smart UMS бо риояи қатъии стандартҳои муосири муҳандисии нармафзор сохта шудааст." />
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="p-6 rounded-3xl bg-card border border-border shadow-sm hover:shadow-md transition-shadow">
+              <div className="h-12 w-12 rounded-xl bg-primary/10 flex items-center justify-center mb-5"><Shield className="h-6 w-6 text-primary" /></div>
+              <h3 className="text-lg font-bold text-foreground mb-2">Амнияти Мутлақ (Zero-Trust)</h3>
+              <p className="text-sm text-muted-foreground leading-relaxed">Системаи 15-нақшаии мо бо истифода аз PostgreSQL Row Level Security (RLS) ҳимоя шудааст. Ҳеҷ як дархости API бе тафтиши қатъии ҳуқуқи дастрасӣ (RBAC) дар сатҳи базаи маълумот иҷро намешавад.</p>
+            </div>
+            <div className="p-6 rounded-3xl bg-card border border-border shadow-sm hover:shadow-md transition-shadow">
+              <div className="h-12 w-12 rounded-xl bg-primary/10 flex items-center justify-center mb-5"><Zap className="h-6 w-6 text-primary" /></div>
+              <h3 className="text-lg font-bold text-foreground mb-2">Миқёспазирии Баланд</h3>
+              <p className="text-sm text-muted-foreground leading-relaxed">Истифодаи Edge Functions (Deno), кэшкунии оптимизатсияшуда бо TanStack Query ва меъмории Serverless имкон медиҳад, ки система ҳазорон корбарро дар як вақт бе пастшавии суръат хизмат расонад.</p>
+            </div>
+            <div className="p-6 rounded-3xl bg-card border border-border shadow-sm hover:shadow-md transition-shadow">
+              <div className="h-12 w-12 rounded-xl bg-primary/10 flex items-center justify-center mb-5"><BrainCircuit className="h-6 w-6 text-primary" /></div>
+              <h3 className="text-lg font-bold text-foreground mb-2">Интегратсияи Амиқи AI</h3>
+              <p className="text-sm text-muted-foreground leading-relaxed">Ин на танҳо як "чатботи оддӣ" аст. Система дорои RAG-и мураккаб (бо pgvector), моделҳои воқеан омӯзонидашудаи ML (scikit-learn) ва алгоритмҳои мураккаби оптимизатсия мебошад.</p>
+            </div>
+          </div>
         </section>
 
         {/* SYSTEM OVERVIEW */}
@@ -513,25 +509,19 @@ const AboutPage = () => {
           </div>
         </section>
 
-        {/* DEMO / QUICK ACCESS */}
+        {/* CTA SECTION */}
         <section className="mb-6">
           <div className="p-6 sm:p-10 rounded-3xl border border-border text-center" style={{ backgroundImage: "var(--gradient-hero)" }}>
-            <div className="bg-background/90 rounded-2xl p-5 sm:p-8">
-              <h2 className="text-xl sm:text-2xl font-bold text-foreground mb-2">Системаро худатон санҷед</h2>
-              <p className="text-sm text-muted-foreground mb-6 max-w-2xl mx-auto">Бо як пахш ба ҳар нақш ворид шавед.</p>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-4xl mx-auto">
-                {DEMO_BUTTONS.map((d) => (
-                  <button
-                    key={d.label}
-                    disabled={loadingEmail !== null}
-                    onClick={() => quickLogin(d)}
-                    className="flex flex-col items-center justify-center gap-2 p-3 sm:p-4 rounded-xl bg-card border border-border hover:border-primary/50 hover:bg-accent transition-all text-foreground/80 hover:text-foreground disabled:opacity-50"
-                  >
-                    {loadingEmail === d.email ? <div className="h-5 w-5 rounded-full border-2 border-primary border-t-transparent animate-spin" /> : <d.icon className="h-5 w-5" />}
-                    <span className="text-[11px] sm:text-xs font-semibold text-center leading-tight">{d.label}</span>
-                  </button>
-                ))}
-              </div>
+            <div className="bg-background/90 rounded-2xl p-8 sm:p-12 flex flex-col items-center justify-center">
+              <h2 className="text-2xl sm:text-3xl font-bold text-foreground mb-3">Омодаед, ки системаро худатон санҷед?</h2>
+              <p className="text-sm sm:text-base text-muted-foreground mb-8 max-w-2xl mx-auto">Ба система ворид шавед ва бо истифода аз аккаунтҳои мавҷуда имкониятҳои ҳар як нақшро бевосита таҷриба кунед.</p>
+              <button
+                onClick={() => navigate("/login")}
+                className="px-8 py-4 rounded-xl text-primary-foreground font-semibold hover:opacity-90 transition-opacity flex items-center gap-2 text-lg shadow-lg hover:shadow-primary/20 hover:-translate-y-0.5 duration-200"
+                style={{ backgroundImage: "var(--gradient-primary)" }}
+              >
+                <MonitorPlay className="h-6 w-6" /> Ба система ворид шавед
+              </button>
             </div>
           </div>
         </section>

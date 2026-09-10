@@ -103,8 +103,17 @@ export function AuthLayout({ children, title, subtitle }: AuthLayoutProps) {
       {/* ── Right form panel ──────────────────────────────── */}
       <div className="flex flex-1 flex-col">
 
-        {/* Language switcher */}
-        <div className="flex justify-end p-4">
+        {/* Top Bar: Logo (Mobile) + Language Switcher */}
+        <div className="flex justify-between items-center p-4">
+          {/* Logo — mobile only */}
+          <div className="lg:hidden">
+            <img
+              src="/logoUMS.jpg"
+              alt="SMART UMS"
+              className="h-[58px] w-auto rounded-lg object-contain"
+            />
+          </div>
+
           <div className="flex items-center overflow-hidden rounded-md border border-[hsl(var(--sm-border))] bg-card shadow-sm">
             <button
               type="button"
@@ -134,15 +143,6 @@ export function AuthLayout({ children, title, subtitle }: AuthLayoutProps) {
         {/* Form content */}
         <div className="flex flex-1 items-center justify-center px-6 pb-12">
           <div className="w-full max-w-md space-y-6">
-
-            {/* Logo — mobile only */}
-            <div className="flex justify-center mb-6 lg:hidden">
-              <img
-                src="/logoUMS.jpg"
-                alt="SMART UMS"
-                className="h-12 w-auto rounded-lg object-contain"
-              />
-            </div>
 
             <div className="space-y-2">
               <h2 className="text-2xl font-bold tracking-tight text-foreground">{title}</h2>

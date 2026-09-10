@@ -28,19 +28,19 @@ export const UnifiedAISystem: React.FC = () => {
   const userRole = roles[0]?.role || 'student';
 
   return (
-    <div className="fixed bottom-12 right-6 z-50 sm:bottom-16 sm:right-8">
+    <div className="fixed bottom-4 right-4 z-50 sm:bottom-8 sm:right-8 flex flex-col items-end pointer-events-none">
       <AnimatePresence mode="wait">
         {isOpen && (
           <motion.div
             key="panel"
-            initial={{ opacity: 0, y: 24, scale: 0.92 }}
+            initial={{ opacity: 0, y: 24, scale: 0.92, transformOrigin: "bottom right" }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 24, scale: 0.92 }}
             transition={{ type: 'spring', stiffness: 380, damping: 28 }}
-            className="mb-4 flex flex-col overflow-hidden rounded-2xl shadow-[0_32px_80px_-12px_rgba(0,0,0,0.35)] border border-white/10"
+            className="mb-4 flex flex-col overflow-hidden rounded-2xl sm:rounded-3xl shadow-[0_20px_60px_-12px_rgba(0,0,0,0.4)] border border-white/20 pointer-events-auto"
             style={{
               width: 'min(480px, calc(100vw - 2rem))',
-              height: 'min(680px, calc(100dvh - 7rem))',
+              height: 'min(680px, calc(100dvh - 8rem))',
               background: 'hsl(220 25% 98%)',
             }}
           >
@@ -152,9 +152,9 @@ export const UnifiedAISystem: React.FC = () => {
             </div>
 
             {/* ── Footer ── */}
-            <div className="flex-shrink-0 border-t border-slate-200/60 bg-slate-50 px-5 py-2 text-center">
-              <span className="text-[9.5px] font-bold uppercase tracking-[0.2em] text-slate-400">
-                AI хато карда метавонад · Натиҷаҳоро тасдиқ кунед
+            <div className="flex-shrink-0 border-t border-slate-200/60 bg-slate-50/50 px-4 py-2 text-center backdrop-blur-sm">
+              <span className="text-[9px] font-bold uppercase tracking-[0.15em] text-slate-400">
+                AI хато карда метавонад · Натиҷаҳоро санҷед
               </span>
             </div>
           </motion.div>
@@ -164,11 +164,11 @@ export const UnifiedAISystem: React.FC = () => {
 
       {/* ── Online Aura (Behind Button) ── */}
       {!isOpen && (
-        <div className="absolute inset-0 m-auto flex items-center justify-center -z-10 pointer-events-none">
+        <div className="absolute bottom-3 right-3 flex items-center justify-center -z-10 pointer-events-none">
           {[0, 1, 2].map((i) => (
             <motion.div
               key={i}
-              className="absolute h-[70px] w-[70px] rounded-full bg-emerald-400"
+              className="absolute h-[60px] w-[60px] sm:h-[70px] sm:w-[70px] rounded-full bg-emerald-400"
               initial={{ scale: 0, opacity: 0 }}
               animate={{ scale: [0, 1.75], opacity: [0, 0.15, 0] }}
               transition={{
@@ -199,7 +199,7 @@ export const UnifiedAISystem: React.FC = () => {
         whileHover={{ scale: 1.06 }}
         whileTap={{ scale: 0.94 }}
         onClick={() => setIsOpen((v) => !v)}
-        className="relative flex h-[70px] w-[70px] items-center justify-center overflow-hidden rounded-full shadow-2xl transition-colors duration-300"
+        className="relative flex h-[60px] w-[60px] sm:h-[70px] sm:w-[70px] items-center justify-center overflow-hidden rounded-full shadow-2xl transition-colors duration-300 pointer-events-auto shrink-0 z-50"
         style={{
           background: isOpen
             ? 'hsl(350 90% 56%)'
