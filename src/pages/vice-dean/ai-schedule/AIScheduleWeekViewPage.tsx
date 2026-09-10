@@ -10,10 +10,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { logAudit } from "@/lib/auditLog";
 import { useScheduleDraftConflicts } from "@/hooks/useScheduleDraftConflicts";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useAIScheduleData, type AIScheduleLesson, WEEKDAYS } from "./useAIScheduleData";
+import { useAIScheduleData, type AIScheduleLesson, WEEKDAYS, relevantSlots } from "./useAIScheduleData";
 import { AIScheduleMiniGrid } from "./AIScheduleMiniGrid";
 
-type Axis = "all" | "group" | "teacher" | "room";
+const ALL = "__all__";
 
 // Same real-clock "current week" computation as AIScheduleOverviewPage.tsx —
 // schedule_lessons is a recurring weekday template (no calendar date), so
@@ -36,23 +36,38 @@ export default function AIScheduleWeekViewPage() {
   const { data, isLoading, error, groupNameById, facultyId, semester } = useAIScheduleData();
   const qc = useQueryClient();
   const dateLabels = useMemo(() => currentWeekDates(), []);
-  const [axis, setAxis] = useState<Axis>("all");
-  const [entityId, setEntityId] = useState<string>("");
+  const [groupFilter, setGroupFilter] = useState(ALL);
+  const [teacherFilter, setTeacherFilter] = useState(ALL);
+  const [roomFilter, setRoomFilter] = useState(ALL);
   const [dismissedDraftWarning, setDismissedDraftWarning] = useState(false);
 
   const groups = data?.groups ?? [];
   const teacherIds = data?.teacherIds ?? [];
   const rooms = data?.rooms ?? [];
+  const allSlots = data?.slots ?? [];
   const allLessons = data?.lessons ?? [];
 
-  const visibleLessons = useMemo(() => {
-    if (axis === "all" || !entityId) return allLessons;
-    if (axis === "group") return allLessons.filter((l) => l.group_id === entityId);
-    if (axis === "teacher") return allLessons.filter((l) => l.teacher_id === entityId);
-    return allLessons.filter((l) => l.classroom_id === entityId);
-  }, [allLessons, axis, entityId]);
+  // Never a single merged "all groups" table — groups run different shifts
+  // and never share a real timetable, so (like AIScheduleOverviewPage) each
+  // group always gets its own separate, editable grid. Teacher/room filters
+  // narrow WHICH groups' sections appear (and which lessons show inside
+  // them), they never merge distinct groups into one shared grid.
+  const visibleLessons = useMemo(() => allLessons.filter((l) =>
+    (groupFilter === ALL || l.group_id === groupFilter) &&
+    (teacherFilter === ALL || l.teacher_id === teacherFilter) &&
+    (roomFilter === ALL || l.classroom_id === roomFilter),
+  ), [allLessons, groupFilter, teacherFilter, roomFilter]);
 
-  const visibleGroupIds = useMemo(() => [...new Set(visibleLessons.map((l) => l.group_id))], [visibleLessons]);
+  const groupSections = useMemo(() => {
+    const byGroup = new Map<string, AIScheduleLesson[]>();
+    for (const l of visibleLessons) byGroup.set(l.group_id, [...(byGroup.get(l.group_id) ?? []), l]);
+    return groups
+      .filter((g) => byGroup.has(g.id))
+      .map((g) => ({ group: g, lessons: byGroup.get(g.id)! }))
+      .sort((a, b) => a.group.name.localeCompare(b.group.name));
+  }, [visibleLessons, groups]);
+
+  const visibleGroupIds = useMemo(() => groupSections.map((s) => s.group.id), [groupSections]);
   const { data: draftConflicts } = useScheduleDraftConflicts(visibleGroupIds, semester?.id);
   const groupsWithPendingDraft = useMemo(
     () => visibleGroupIds.filter((gid) => draftConflicts?.has(gid)),
@@ -192,36 +207,31 @@ export default function AIScheduleWeekViewPage() {
 
         <div className="h-5 w-px flex-shrink-0" style={{ background: "hsl(var(--border))" }} />
 
-        <Select value={axis} onValueChange={(v) => { setAxis(v as Axis); setEntityId(""); }}>
-          <SelectTrigger className="h-9 w-[170px] rounded-xl text-[12.5px]"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">{isRu ? "Все вместе" : "Ҳама якҷоя"}</SelectItem>
-            <SelectItem value="group">{isRu ? "По группе" : "Аз рӯи гурӯҳ"}</SelectItem>
-            <SelectItem value="teacher">{isRu ? "По преподавателю" : "Аз рӯи омӯзгор"}</SelectItem>
-            <SelectItem value="room">{isRu ? "По аудитории" : "Аз рӯи аудитория"}</SelectItem>
-          </SelectContent>
-        </Select>
+        <div className="flex flex-1 flex-wrap items-center gap-2">
+          <Select value={groupFilter} onValueChange={setGroupFilter}>
+            <SelectTrigger className="h-9 w-[184px] rounded-xl text-[12.5px]"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL}>{isRu ? "Все группы" : "Ҳамаи гурӯҳҳо"}</SelectItem>
+              {groups.map((g) => <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <Select value={teacherFilter} onValueChange={setTeacherFilter}>
+            <SelectTrigger className="h-9 w-[190px] rounded-xl text-[12.5px]"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL}>{isRu ? "Все преподаватели" : "Ҳамаи омӯзгорон"}</SelectItem>
+              {teacherIds.map((tid) => <SelectItem key={tid} value={tid}>{data?.teacherById.get(tid) ?? tid}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <Select value={roomFilter} onValueChange={setRoomFilter}>
+            <SelectTrigger className="h-9 w-[178px] rounded-xl text-[12.5px]"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL}>{isRu ? "Все аудитории" : "Ҳамаи аудиторияҳо"}</SelectItem>
+              {rooms.map((r) => <SelectItem key={r.id} value={r.id}>{r.building}-{r.number}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div>
 
-        {axis === "group" && (
-          <Select value={entityId} onValueChange={setEntityId}>
-            <SelectTrigger className="h-9 w-[220px] rounded-xl text-[12.5px]"><SelectValue placeholder={isRu ? "Выберите группу" : "Гурӯҳро интихоб кунед"} /></SelectTrigger>
-            <SelectContent>{groups.map((g) => <SelectItem key={g.id} value={g.id}>{g.name} ({g.code})</SelectItem>)}</SelectContent>
-          </Select>
-        )}
-        {axis === "teacher" && (
-          <Select value={entityId} onValueChange={setEntityId}>
-            <SelectTrigger className="h-9 w-[220px] rounded-xl text-[12.5px]"><SelectValue placeholder={isRu ? "Выберите преподавателя" : "Омӯзгорро интихоб кунед"} /></SelectTrigger>
-            <SelectContent>{teacherIds.map((tid) => <SelectItem key={tid} value={tid}>{data?.teacherById.get(tid) ?? tid}</SelectItem>)}</SelectContent>
-          </Select>
-        )}
-        {axis === "room" && (
-          <Select value={entityId} onValueChange={setEntityId}>
-            <SelectTrigger className="h-9 w-[220px] rounded-xl text-[12.5px]"><SelectValue placeholder={isRu ? "Выберите аудиторию" : "Аудиторияро интихоб кунед"} /></SelectTrigger>
-            <SelectContent>{rooms.map((r) => <SelectItem key={r.id} value={r.id}>{r.building}-{r.number}</SelectItem>)}</SelectContent>
-          </Select>
-        )}
-
-        <span className="ml-auto text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>
+        <span className="text-[11.5px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>
           {visibleLessons.length} {isRu ? "занятий" : "дарс"}
         </span>
       </div>
@@ -273,19 +283,37 @@ export default function AIScheduleWeekViewPage() {
         </div>
       ) : isLoading ? (
         <div className="flex h-40 items-center justify-center"><Loader2 className="h-6 w-6 animate-spin" style={{ color: "hsl(var(--muted-foreground))" }} /></div>
+      ) : groupSections.length === 0 ? (
+        <div className="rounded-2xl p-10 text-center" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+          <p className="text-[12.5px]" style={{ color: "hsl(var(--muted-foreground))" }}>
+            {isRu ? "По текущим фильтрам занятий не найдено" : "Аз рӯи филтрҳои ҷорӣ дарсе ёфт нашуд"}
+          </p>
+        </div>
       ) : (
-        <AIScheduleMiniGrid
-          lessons={visibleLessons}
-          slots={data?.slots ?? []}
-          subjectById={data?.subjectById ?? new Map()}
-          teacherById={data?.teacherById ?? new Map()}
-          roomById={data?.roomById ?? new Map()}
-          groupNameById={groupNameById}
-          axis={axis === "all" ? undefined : axis}
-          editable
-          onMove={handleDrop}
-          pendingIds={new Set(pending.keys())}
-        />
+        <div className="space-y-4">
+          {groupSections.map(({ group, lessons }) => (
+            <div key={group.id} className="space-y-2">
+              <div className="flex items-center gap-2 px-1">
+                <h2 className="text-[14px] font-bold" style={{ color: "hsl(var(--foreground))" }}>{group.name}</h2>
+                <span className="text-[11.5px]" style={{ color: "hsl(var(--muted-foreground))" }}>
+                  {lessons.length} {isRu ? "занятий/нед" : "дарс/ҳафта"}
+                </span>
+              </div>
+              <AIScheduleMiniGrid
+                lessons={lessons}
+                slots={relevantSlots(lessons, allSlots)}
+                subjectById={data?.subjectById ?? new Map()}
+                teacherById={data?.teacherById ?? new Map()}
+                roomById={data?.roomById ?? new Map()}
+                groupNameById={groupNameById}
+                axis="group"
+                editable
+                onMove={handleDrop}
+                pendingIds={new Set(pending.keys())}
+              />
+            </div>
+          ))}
+        </div>
       )}
     </div>
   );
