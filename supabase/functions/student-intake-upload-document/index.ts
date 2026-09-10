@@ -59,7 +59,9 @@ serve(async (req) => {
     });
     if (upErr) return json({ error: upErr.message }, 400);
 
-    const { error: rowErr } = await admin.from("student_documents").upsert({
+    const { data: existingDoc } = await admin.from("student_documents")
+      .select("id").eq("intake_request_id", intake.id).eq("doc_type", doc_type).maybeSingle();
+    const docPayload = {
       intake_request_id: intake.id,
       student_id: null,
       doc_type,
@@ -67,7 +69,10 @@ serve(async (req) => {
       original_filename: filename ?? null,
       mime_type: mime_type ?? null,
       status: "pending",
-    }, { onConflict: "intake_request_id,doc_type" });
+    };
+    const { error: rowErr } = existingDoc
+      ? await admin.from("student_documents").update(docPayload).eq("id", existingDoc.id)
+      : await admin.from("student_documents").insert(docPayload);
     if (rowErr) return json({ error: rowErr.message }, 400);
 
     return json({ ok: true });

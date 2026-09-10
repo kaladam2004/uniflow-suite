@@ -352,14 +352,19 @@ export default function RegistrarAdmissionPage() {
       const { error: upErr } = await supabase.storage.from("student-documents").upload(path, file, { upsert: false });
       if (upErr) throw upErr;
 
-      const { error: rowErr } = await supabase.from("student_documents" as any).upsert({
+      const { data: existingDoc } = await supabase.from("student_documents" as any)
+        .select("id").eq("student_id", editingId).eq("doc_type", docType).maybeSingle();
+      const docPayload = {
         student_id: editingId,
         doc_type: docType as any,
         file_path: path,
         original_filename: file.name,
         mime_type: file.type,
         status: "pending",
-      } as any, { onConflict: "student_id,doc_type" });
+      };
+      const { error: rowErr } = existingDoc
+        ? await supabase.from("student_documents" as any).update(docPayload as any).eq("id", (existingDoc as any).id)
+        : await supabase.from("student_documents" as any).insert(docPayload as any);
       if (rowErr) throw rowErr;
 
       toast.success("Ҳуҷҷат бор карда шуд");
