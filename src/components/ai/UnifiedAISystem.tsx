@@ -6,6 +6,7 @@ import { useWakeWord } from '@/hooks/useWakeWord';
 import { MultilingualChat } from './MultilingualChat';
 import { KnowledgeAI } from './KnowledgeAI';
 import { motion, AnimatePresence } from 'framer-motion';
+import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 
 export const UnifiedAISystem: React.FC = () => {
@@ -16,6 +17,10 @@ export const UnifiedAISystem: React.FC = () => {
   const { isListening, isSupported, toggleListening } = useWakeWord({
     onWakeWordDetected: () => setIsOpen(true),
     autoStart: false,
+    onPermissionDenied: () =>
+      toast.error('Рухсати микрофон лозим аст', {
+        description: 'Барои фаъол кардани фармони овозӣ ба микрофон иҷозат диҳед.',
+      }),
   });
 
   if (!user) return null;
@@ -175,6 +180,17 @@ export const UnifiedAISystem: React.FC = () => {
               }}
             />
           ))}
+        </div>
+      )}
+
+      {/* ── Listening indicator ── */}
+      {isListening && !isOpen && (
+        <div className="absolute bottom-[78px] right-0 flex items-center gap-2 whitespace-nowrap rounded-full border border-emerald-200 bg-white px-3 py-1.5 shadow-lg">
+          <span className="relative flex h-2 w-2">
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-70" />
+            <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+          </span>
+          <span className="text-[11px] font-bold text-emerald-700">Гӯш карда истодааст…</span>
         </div>
       )}
 

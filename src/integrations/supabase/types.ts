@@ -5489,11 +5489,12 @@ export type Database = {
           doc_type: Database["public"]["Enums"]["student_document_type"]
           file_path: string
           id: string
+          intake_request_id: string | null
           mime_type: string | null
           notes: string | null
           original_filename: string | null
           status: Database["public"]["Enums"]["document_verification_status"]
-          student_id: string
+          student_id: string | null
           uploaded_at: string
           uploaded_by: string | null
           verified_at: string | null
@@ -5503,11 +5504,12 @@ export type Database = {
           doc_type: Database["public"]["Enums"]["student_document_type"]
           file_path: string
           id?: string
+          intake_request_id?: string | null
           mime_type?: string | null
           notes?: string | null
           original_filename?: string | null
           status?: Database["public"]["Enums"]["document_verification_status"]
-          student_id: string
+          student_id?: string | null
           uploaded_at?: string
           uploaded_by?: string | null
           verified_at?: string | null
@@ -5517,17 +5519,25 @@ export type Database = {
           doc_type?: Database["public"]["Enums"]["student_document_type"]
           file_path?: string
           id?: string
+          intake_request_id?: string | null
           mime_type?: string | null
           notes?: string | null
           original_filename?: string | null
           status?: Database["public"]["Enums"]["document_verification_status"]
-          student_id?: string
+          student_id?: string | null
           uploaded_at?: string
           uploaded_by?: string | null
           verified_at?: string | null
           verified_by?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "student_documents_intake_request_id_fkey"
+            columns: ["intake_request_id"]
+            isOneToOne: false
+            referencedRelation: "student_intake_requests"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "student_documents_student_id_fkey"
             columns: ["student_id"]
