@@ -88,7 +88,7 @@ export const UnifiedAISystem: React.FC = () => {
                       title={isListening ? "Овози худро хомӯш кардан" : "Бо гуфтани 'Ҳей UMS' фаъол кунед"}
                       className={cn(
                         "flex h-8 w-8 items-center justify-center rounded-xl transition-all",
-                        isListening 
+                        isListening
                           ? "bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30"
                           : "bg-white/8 text-white/60 hover:bg-white/15 hover:text-white"
                       )}

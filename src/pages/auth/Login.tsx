@@ -169,8 +169,22 @@ export default function Login() {
         </Button>
       </form>
 
+      {/* === Link to About Page (Showcase Center) === */}
+      <div className="mt-8">
+        <Link 
+          to="/about" 
+          className="flex items-center justify-center gap-2 w-full p-3.5 bg-gradient-to-r from-indigo-500/10 via-purple-500/10 to-emerald-500/10 border border-indigo-500/20 rounded-xl hover:bg-indigo-500/20 transition-colors group"
+        >
+          <Sparkles className="h-5 w-5 text-indigo-500 group-hover:animate-pulse" />
+          <span className="font-bold bg-clip-text text-transparent bg-gradient-to-r from-indigo-500 to-purple-600">
+            {isRu ? "Архитектура и Презентация (About)" : "Меъморӣ ва Муаррифӣ (About)"}
+          </span>
+          <ChevronRight className="h-4 w-4 text-indigo-500 ml-auto group-hover:translate-x-1 transition-transform" />
+        </Link>
+      </div>
+
       {/* === Quick Login Demo Panel === */}
-      <div className="mt-8 pt-6 border-t border-border/60">
+      <div className="mt-6 pt-6 border-t border-border/60">
         <div className="flex items-center gap-2 mb-3">
           <Sparkles className="h-4 w-4 text-primary" />
           <h3 className="text-sm font-semibold tracking-tight">
