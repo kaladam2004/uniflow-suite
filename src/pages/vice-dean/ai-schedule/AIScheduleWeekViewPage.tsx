@@ -1,5 +1,8 @@
 import { useMemo, useState } from "react";
-import { Loader2, TriangleAlert, X, Check, Undo2 } from "lucide-react";
+import {
+  Loader2, TriangleAlert, X, Check, Undo2, GripVertical,
+  CalendarIcon, CalendarDays, Users2, GraduationCap, Presentation,
+} from "lucide-react";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import i18n from "@/i18n";
@@ -7,15 +10,32 @@ import { supabase } from "@/integrations/supabase/client";
 import { logAudit } from "@/lib/auditLog";
 import { useScheduleDraftConflicts } from "@/hooks/useScheduleDraftConflicts";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useAIScheduleData, type AIScheduleLesson } from "./useAIScheduleData";
+import { useAIScheduleData, type AIScheduleLesson, WEEKDAYS } from "./useAIScheduleData";
 import { AIScheduleMiniGrid } from "./AIScheduleMiniGrid";
 
 type Axis = "all" | "group" | "teacher" | "room";
+
+// Same real-clock "current week" computation as AIScheduleOverviewPage.tsx —
+// schedule_lessons is a recurring weekday template (no calendar date), so
+// this is purely informational, never a hardcoded/fake date range.
+function currentWeekDates(): string[] {
+  const now = new Date();
+  const day = now.getDay();
+  const mondayOffset = day === 0 ? -6 : 1 - day;
+  const monday = new Date(now);
+  monday.setDate(now.getDate() + mondayOffset);
+  return WEEKDAYS.map((_, i) => {
+    const d = new Date(monday);
+    d.setDate(monday.getDate() + i);
+    return `${String(d.getDate()).padStart(2, "0")}.${String(d.getMonth() + 1).padStart(2, "0")}`;
+  });
+}
 
 export default function AIScheduleWeekViewPage() {
   const isRu = i18n.language === "ru";
   const { data, isLoading, error, groupNameById, facultyId, semester } = useAIScheduleData();
   const qc = useQueryClient();
+  const dateLabels = useMemo(() => currentWeekDates(), []);
   const [axis, setAxis] = useState<Axis>("all");
   const [entityId, setEntityId] = useState<string>("");
   const [dismissedDraftWarning, setDismissedDraftWarning] = useState(false);
@@ -125,14 +145,53 @@ export default function AIScheduleWeekViewPage() {
 
   return (
     <div className="space-y-5 pb-10">
-      <div>
-        <h1 className="text-[22px] font-bold tracking-tight" style={{ color: "hsl(var(--foreground))" }}>{isRu ? "Вид недели" : "Намоиши ҳафта"}</h1>
-        <p className="mt-1 text-[13px]" style={{ color: "hsl(var(--muted-foreground))" }}>
-          {isRu ? "Полное недельное расписание для всех групп, преподавателей и аудиторий в одном виде." : "Ҷадвали пурраи ҳафтаина барои ҳамаи гурӯҳҳо, омӯзгорон ва аудиторияҳо дар як назар."}
-        </p>
+      {/* ── Header — same title/eyebrow rhythm as AIScheduleOverviewPage ── */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div className="flex items-center gap-2">
+            <h1 className="text-[22px] font-bold tracking-tight" style={{ color: "hsl(var(--foreground))" }}>{isRu ? "Вид недели" : "Намоиши ҳафта"}</h1>
+            <span className="flex items-center gap-1 rounded-full px-2.5 py-1 text-[10.5px] font-bold uppercase tracking-wide" style={{ background: "hsl(160 70% 36% / 0.12)", color: "hsl(160 68% 30%)" }}>
+              <GripVertical className="h-3 w-3" /> {isRu ? "Редактируемо" : "Таҳрирпазир"}
+            </span>
+          </div>
+          <p className="mt-1 text-[13px]" style={{ color: "hsl(var(--muted-foreground))" }}>
+            {isRu ? "Перетащите занятие на новый день/время — сохраняется только по кнопке «Сохранить»." : "Дарсро ба рӯз/вақти дигар кашола кунед — танҳо бо тугмаи «Захира кардан» сабт мешавад."}
+          </p>
+        </div>
       </div>
 
+      {error ? null : isLoading ? null : (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {[
+            { icon: CalendarDays, label: isRu ? "Занятий (текущий фильтр)" : "Дарсҳо (бо филтри ҷорӣ)", v: visibleLessons.length, color: "hsl(217 80% 48%)", bg: "hsl(217 91% 60% / 0.12)" },
+            { icon: Users2, label: isRu ? "Группы" : "Гурӯҳҳо", v: groups.length, color: "hsl(160 68% 30%)", bg: "hsl(160 70% 36% / 0.12)" },
+            { icon: GraduationCap, label: isRu ? "Преподаватели" : "Омӯзгорон", v: teacherIds.length, color: "hsl(38 84% 38%)", bg: "hsl(38 92% 50% / 0.12)" },
+            { icon: Presentation, label: isRu ? "Аудитории" : "Аудиторияҳо", v: rooms.length, color: "hsl(258 76% 50%)", bg: "hsl(258 83% 58% / 0.12)" },
+          ].map((s) => (
+            <div key={s.label} className="flex items-center gap-3 rounded-2xl p-4" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+              <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl" style={{ background: s.bg }}>
+                <s.icon style={{ width: 16, height: 16, color: s.color }} strokeWidth={2} />
+              </div>
+              <div>
+                <p className="text-[20px] font-bold leading-none tabular-nums" style={{ color: "hsl(var(--foreground))" }}>{s.v}</p>
+                <p className="mt-0.5 text-[11px]" style={{ color: "hsl(var(--muted-foreground))" }}>{s.label}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* ── Controls — same segmented-bar pattern as AIScheduleOverviewPage ── */}
       <div className="flex flex-wrap items-center gap-2.5 rounded-2xl p-3" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+        <div className="flex items-center gap-1.5 rounded-xl px-3 py-2" style={{ background: "hsl(var(--muted)/0.5)" }}>
+          <CalendarIcon className="h-3.5 w-3.5" style={{ color: "hsl(var(--muted-foreground))" }} />
+          <span className="text-[12px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>
+            {isRu ? "Текущая неделя" : "Ҳафтаи ҷорӣ"}: {dateLabels[0]}–{dateLabels[5]}
+          </span>
+        </div>
+
+        <div className="h-5 w-px flex-shrink-0" style={{ background: "hsl(var(--border))" }} />
+
         <Select value={axis} onValueChange={(v) => { setAxis(v as Axis); setEntityId(""); }}>
           <SelectTrigger className="h-9 w-[170px] rounded-xl text-[12.5px]"><SelectValue /></SelectTrigger>
           <SelectContent>
