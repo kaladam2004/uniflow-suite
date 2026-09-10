@@ -17,7 +17,10 @@ const json = (b: unknown, s = 200) =>
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const GROQ_API_KEY = Deno.env.get("GROQ_API_KEY") ?? "";
+// The project's GROQ secret is saved under "librari" (not the "GROQ_API_KEY"
+// convention every other provider uses in this codebase) — check both names,
+// same reasoning as getGeminiApiKey()'s multi-name lookup.
+const GROQ_API_KEY = Deno.env.get("GROQ_API_KEY") ?? Deno.env.get("librari") ?? "";
 const GEMINI_API_KEY = getGeminiApiKey() ?? "";
 const EMBEDDING_MODEL = "gemini-embedding-001";
 const EMBEDDING_DIMS = 768;
