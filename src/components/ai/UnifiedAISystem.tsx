@@ -183,6 +183,17 @@ export const UnifiedAISystem: React.FC = () => {
         </div>
       )}
 
+      {/* ── Listening indicator ── */}
+      {isListening && !isOpen && (
+        <div className="absolute bottom-[78px] right-0 flex items-center gap-2 whitespace-nowrap rounded-full border border-emerald-200 bg-white px-3 py-1.5 shadow-lg">
+          <span className="relative flex h-2 w-2">
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-70" />
+            <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+          </span>
+          <span className="text-[11px] font-bold text-emerald-700">Гӯш карда истодааст…</span>
+        </div>
+      )}
+
       {/* ── FAB Button ── */}
       <motion.button
         whileHover={{ scale: 1.06 }}
