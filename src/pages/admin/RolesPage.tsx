@@ -7,7 +7,7 @@ import {
   Shield, Users2, GraduationCap, LayoutDashboard, BookOpen,
   Wallet, BookMarked, BarChart3, Settings2, Search, Save,
   Loader2, AlertTriangle, CheckCircle2, ChevronDown,
-  Info, UserCheck,
+  Info, UserCheck, ShieldCheck
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -169,21 +169,21 @@ const ALL_PERM_KEYS = PERM_GROUPS.flatMap((g) => g.permissions.map((p) => p.key)
 // ─── Role config ──────────────────────────────────────────────────────────────
 
 const ROLES: { id: string; accent: RoleAccent }[] = [
-  { id: "super_admin",        accent: { bg: "hsl(0 78% 52% / 0.1)",   color: "hsl(0 72% 44%)",   label: "Маъмури кул",    tier: "admin"    } },
-  { id: "rector",             accent: { bg: "hsl(263 80% 60% / 0.1)", color: "hsl(263 76% 52%)", label: "Ректор",          tier: "admin"    } },
-  { id: "academic_council",   accent: { bg: "hsl(239 84% 60% / 0.1)", color: "hsl(239 80% 54%)", label: "Шурои академӣ",   tier: "admin"    } },
-  { id: "dean",               accent: { bg: "hsl(217 91% 60% / 0.1)", color: "hsl(217 80% 48%)", label: "Декан",           tier: "academic" } },
-  { id: "vice_dean",          accent: { bg: "hsl(200 84% 54% / 0.1)", color: "hsl(200 76% 44%)", label: "Муовини декан",   tier: "academic" } },
-  { id: "head_of_department", accent: { bg: "hsl(187 70% 42% / 0.1)", color: "hsl(187 68% 32%)", label: "Мудири кафедра",  tier: "academic" } },
-  { id: "teacher",            accent: { bg: "hsl(160 70% 36% / 0.1)", color: "hsl(160 68% 30%)", label: "Устод",           tier: "academic" } },
-  { id: "curator",            accent: { bg: "hsl(142 64% 38% / 0.1)", color: "hsl(142 58% 30%)", label: "Куратор",         tier: "academic" } },
-  { id: "student",            accent: { bg: "hsl(38  92% 50% / 0.1)", color: "hsl(38  84% 38%)", label: "Донишҷӯ",         tier: "learner"  } },
-  { id: "parent",             accent: { bg: "hsl(22  90% 52% / 0.1)", color: "hsl(22  82% 40%)", label: "Волидайн",        tier: "learner"  } },
-  { id: "registrar",          accent: { bg: "hsl(38  60% 45% / 0.1)", color: "hsl(38  56% 36%)", label: "Регистратор",     tier: "support"  } },
-  { id: "librarian",          accent: { bg: "hsl(160 56% 42% / 0.1)", color: "hsl(160 50% 32%)", label: "Китобдор",        tier: "support"  } },
-  { id: "dormitory_manager",  accent: { bg: "hsl(142 52% 44% / 0.1)", color: "hsl(142 48% 32%)", label: "Мудири хобгоҳ",   tier: "support"  } },
-  { id: "exam_manager",       accent: { bg: "hsl(263 64% 56% / 0.1)", color: "hsl(263 58% 46%)", label: "Мудири имтиҳон",  tier: "support"  } },
-  { id: "test_center_admin",  accent: { bg: "hsl(346 78% 52% / 0.1)", color: "hsl(346 72% 42%)", label: "Маъмури тест",    tier: "support"  } },
+  { id: "super_admin",        accent: { bg: "hsl(0 78% 52% / 0.12)",   color: "hsl(0 72% 44%)",   label: "Маъмури кул",    tier: "admin"    } },
+  { id: "rector",             accent: { bg: "hsl(263 80% 60% / 0.12)", color: "hsl(263 76% 52%)", label: "Ректор",          tier: "admin"    } },
+  { id: "academic_council",   accent: { bg: "hsl(239 84% 60% / 0.12)", color: "hsl(239 80% 54%)", label: "Шурои академӣ",   tier: "admin"    } },
+  { id: "dean",               accent: { bg: "hsl(217 91% 60% / 0.12)", color: "hsl(217 80% 48%)", label: "Декан",           tier: "academic" } },
+  { id: "vice_dean",          accent: { bg: "hsl(200 84% 54% / 0.12)", color: "hsl(200 76% 44%)", label: "Муовини декан",   tier: "academic" } },
+  { id: "head_of_department", accent: { bg: "hsl(187 70% 42% / 0.12)", color: "hsl(187 68% 32%)", label: "Мудири кафедра",  tier: "academic" } },
+  { id: "teacher",            accent: { bg: "hsl(160 70% 36% / 0.12)", color: "hsl(160 68% 30%)", label: "Устод",           tier: "academic" } },
+  { id: "curator",            accent: { bg: "hsl(142 64% 38% / 0.12)", color: "hsl(142 58% 30%)", label: "Куратор",         tier: "academic" } },
+  { id: "student",            accent: { bg: "hsl(38  92% 50% / 0.12)", color: "hsl(38  84% 38%)", label: "Донишҷӯ",         tier: "learner"  } },
+  { id: "parent",             accent: { bg: "hsl(22  90% 52% / 0.12)", color: "hsl(22  82% 40%)", label: "Волидайн",        tier: "learner"  } },
+  { id: "registrar",          accent: { bg: "hsl(38  60% 45% / 0.12)", color: "hsl(38  56% 36%)", label: "Регистратор",     tier: "support"  } },
+  { id: "librarian",          accent: { bg: "hsl(160 56% 42% / 0.12)", color: "hsl(160 50% 32%)", label: "Китобдор",        tier: "support"  } },
+  { id: "dormitory_manager",  accent: { bg: "hsl(142 52% 44% / 0.12)", color: "hsl(142 48% 32%)", label: "Мудири хобгоҳ",   tier: "support"  } },
+  { id: "exam_manager",       accent: { bg: "hsl(263 64% 56% / 0.12)", color: "hsl(263 58% 46%)", label: "Мудири имтиҳон",  tier: "support"  } },
+  { id: "test_center_admin",  accent: { bg: "hsl(346 78% 52% / 0.12)", color: "hsl(346 72% 42%)", label: "Маъмури тест",    tier: "support"  } },
 ];
 
 const TIERS: { id: RoleAccent["tier"]; label: string }[] = [
@@ -212,63 +212,52 @@ function RoleChip({ role, isActive, isDirty, saveStatus, grantedCount, permCount
       type="button"
       onClick={onClick}
       className={cn(
-        "relative flex flex-col items-start gap-2.5 p-3 rounded-xl w-full text-left",
-        "transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[hsl(var(--ring))]",
-        isActive ? "shadow-md" : "hover:shadow-sm",
+        "relative flex flex-col items-start gap-3 p-3.5 rounded-[1.25rem] w-full text-left overflow-hidden group transition-all duration-300",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[hsl(var(--ring))]",
+        isActive ? "shadow-[0_8px_24px_rgba(0,0,0,0.06)]" : "hover:shadow-sm border border-transparent",
       )}
       style={isActive ? {
-        background: role.accent.bg,
-        border: `1.5px solid ${role.accent.color}44`,
-        boxShadow: `0 2px 10px ${role.accent.color}22`,
+        background: "hsl(var(--card))",
+        border: `1.5px solid ${role.accent.color}40`,
       } : {
         background: "hsl(var(--card))",
         border: "1px solid hsl(var(--border))",
       }}
-      aria-pressed={isActive}
     >
-      {/* Top row: icon + status */}
-      <div className="flex items-center justify-between w-full">
+      {/* Background fill */}
+      {isActive && <div className="absolute inset-0 opacity-[0.03]" style={{ background: role.accent.bg }} />}
+
+      {/* Top row */}
+      <div className="flex items-center justify-between w-full relative z-10">
         <div
-          className="h-7 w-7 flex items-center justify-center rounded-lg flex-shrink-0"
+          className="h-8 w-8 flex items-center justify-center rounded-xl flex-shrink-0 transition-transform group-hover:scale-105"
           style={{ background: role.accent.bg }}
         >
-          <UserCheck style={{ width: 13, height: 13, color: role.accent.color }} strokeWidth={2.5} />
+          <UserCheck style={{ width: 14, height: 14, color: role.accent.color }} strokeWidth={2.5} />
         </div>
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1.5 bg-background/50 backdrop-blur-sm px-2 py-1 rounded-full border border-border/50">
           {saveStatus === "saving" && <Loader2 className="h-3 w-3 animate-spin" style={{ color: role.accent.color }} />}
-          {saveStatus === "success" && <CheckCircle2 className="h-3 w-3" style={{ color: "hsl(160 84% 39%)" }} />}
-          {saveStatus === "error"   && <AlertTriangle className="h-3 w-3" style={{ color: "hsl(0 84% 50%)" }} />}
-          {saveStatus === "idle" && isDirty && (
-            <span className="h-2 w-2 rounded-full bg-amber-400 animate-pulse block" />
-          )}
+          {saveStatus === "success" && <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />}
+          {saveStatus === "error"   && <AlertTriangle className="h-3.5 w-3.5 text-red-500" />}
+          {saveStatus === "idle" && isDirty && <span className="h-2 w-2 rounded-full bg-amber-400 animate-pulse shadow-[0_0_8px_rgba(251,191,36,0.6)]" />}
+          {saveStatus === "idle" && !isDirty && <span className="text-[10px] font-bold text-muted-foreground tabular-nums">{grantedCount}/{permCount}</span>}
         </div>
       </div>
 
-      {/* Role name */}
-      <div className="w-full space-y-1.5">
-        <p
-          className="text-[11.5px] font-semibold leading-tight truncate"
-          style={{ color: isActive ? role.accent.color : "hsl(var(--foreground))" }}
-        >
+      <div className="w-full space-y-2 relative z-10">
+        <p className={cn("text-[13px] font-bold leading-tight truncate transition-colors", isActive ? "text-foreground" : "text-foreground/80")}>
           {role.accent.label}
         </p>
 
-        {/* Progress bar + count */}
-        <div className="flex items-center gap-1.5">
-          <div className="flex-1 h-[3px] rounded-full overflow-hidden" style={{ background: "hsl(var(--border))" }}>
+        <div className="flex items-center gap-2">
+          <div className="flex-1 h-1.5 rounded-full overflow-hidden bg-border/50">
             <div
-              className="h-full rounded-full transition-all duration-700"
-              style={{
-                width: `${pct}%`,
-                background: pct > 0 ? role.accent.color : "transparent",
-              }}
+              className="h-full rounded-full transition-all duration-700 ease-out"
+              style={{ width: `${pct}%`, background: pct > 0 ? role.accent.color : "transparent" }}
             />
           </div>
-          <span
-            className="text-[9.5px] font-bold flex-shrink-0 tabular-nums"
-            style={{ color: isActive ? role.accent.color : "hsl(var(--muted-foreground))" }}
-          >
-            {grantedCount}/{permCount}
+          <span className="text-[10px] font-bold tabular-nums" style={{ color: isActive ? role.accent.color : "hsl(var(--muted-foreground))" }}>
+            {pct}%
           </span>
         </div>
       </div>
@@ -295,42 +284,31 @@ function PermissionRow({ perm, granted, isDirty, onChange, onDangerConfirm }: Pe
   return (
     <div
       className={cn(
-        "flex items-center justify-between gap-4 px-4 py-3 rounded-lg",
-        "transition-all duration-150 group",
-        "hover:bg-[hsl(var(--accent)/0.35)]",
-        isDirty && "bg-amber-500/[0.05]",
-        granted && "border-l-2 border-emerald-500/40 pl-3.5",
-        !granted && "border-l-2 border-transparent pl-3.5",
+        "flex items-start sm:items-center justify-between gap-4 px-4 py-3.5 rounded-xl transition-colors group",
+        "hover:bg-[hsl(var(--accent)/0.4)] border border-transparent",
+        isDirty && "bg-amber-500/[0.04] border-amber-500/20",
+        granted && "border-emerald-500/20 bg-emerald-500/[0.02]",
       )}
     >
       <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2 flex-wrap">
-          <span className="text-[12.5px] font-medium" style={{ color: "hsl(var(--foreground))" }}>
+        <div className="flex items-center gap-2 flex-wrap mb-1">
+          <span className={cn("text-[13px] font-semibold transition-colors", granted ? "text-foreground" : "text-foreground/80")}>
             {perm.label}
           </span>
-          {isDirty && (
-            <span className="h-1.5 w-1.5 rounded-full bg-amber-400 flex-shrink-0 animate-pulse" />
-          )}
+          {isDirty && <span className="h-1.5 w-1.5 rounded-full bg-amber-400 animate-pulse shadow-[0_0_6px_rgba(251,191,36,0.5)]" />}
           {perm.dangerous && (
-            <span
-              className="inline-flex items-center gap-0.5 text-[9px] font-bold px-1.5 py-0.5 rounded"
-              style={{ background: "hsl(0 84% 60% / 0.1)", color: "hsl(0 62% 42%)" }}
-            >
-              <AlertTriangle className="h-2.5 w-2.5" />
-              Ҳассос
+            <span className="inline-flex items-center gap-1 text-[9px] font-bold px-1.5 py-0.5 rounded uppercase tracking-wider bg-red-500/10 text-red-600 border border-red-500/20">
+              <AlertTriangle className="h-2.5 w-2.5" /> Ҳассос
             </span>
           )}
         </div>
-        <p className="text-[11px] leading-relaxed mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>
-          {perm.desc}
-        </p>
+        <p className="text-[11.5px] leading-relaxed text-muted-foreground">{perm.desc}</p>
       </div>
 
       <Switch
         checked={granted}
         onCheckedChange={handleChange}
-        className="flex-shrink-0"
-        aria-label={perm.label}
+        className="mt-1 sm:mt-0 shadow-sm data-[state=checked]:bg-emerald-500"
       />
     </div>
   );
@@ -369,76 +347,59 @@ function PermGroupAccordion({
   const allGranted   = grantedCount === visiblePerms.length;
 
   return (
-    <Collapsible open={open || !!searchQuery} onOpenChange={setOpen}>
+    <Collapsible open={open || !!searchQuery} onOpenChange={setOpen} className="group/col">
       <CollapsibleTrigger asChild>
         <div
           className={cn(
-            "flex items-center justify-between gap-3 px-4 py-3.5 cursor-pointer select-none",
-            "transition-colors duration-150 rounded-lg",
-            "hover:bg-[hsl(var(--accent)/0.3)]",
-            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[hsl(var(--ring))]",
+            "flex items-center justify-between gap-4 px-5 py-4 cursor-pointer select-none transition-all rounded-[1.25rem] border border-transparent",
+            "hover:bg-[hsl(var(--accent)/0.5)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            open && "bg-[hsl(var(--muted)/0.3)] border-border/50 rounded-b-none"
           )}
           role="button"
           tabIndex={0}
           onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") setOpen((v) => !v); }}
         >
-          <div className="flex items-center gap-3 flex-1 min-w-0">
-            <div
-              className="h-7 w-7 flex items-center justify-center rounded-lg flex-shrink-0"
-              style={{ background: "hsl(var(--muted))" }}
-            >
-              <GroupIcon className="h-3.5 w-3.5" style={{ color: "hsl(var(--muted-foreground))" }} />
+          <div className="flex items-center gap-3.5 flex-1 min-w-0">
+            <div className={cn("w-10 h-10 flex items-center justify-center rounded-xl flex-shrink-0 transition-colors border shadow-sm", open ? "bg-background" : "bg-muted")}>
+              <GroupIcon className="h-4 w-4 text-foreground" strokeWidth={2.5} />
             </div>
-            <span className="text-[13px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>
-              {group.label}
-            </span>
-
-            <span
-              className="text-[10.5px] font-bold px-2 py-0.5 rounded-full flex-shrink-0"
-              style={grantedCount === visiblePerms.length
-                ? { background: "hsl(160 84% 39% / 0.1)", color: "hsl(160 84% 34%)" }
-                : grantedCount === 0
-                  ? { background: "hsl(var(--muted))", color: "hsl(var(--muted-foreground))" }
-                  : { background: "hsl(38 92% 50% / 0.1)", color: "hsl(38 86% 30%)" }}
-            >
-              {grantedCount}/{visiblePerms.length}
-            </span>
-
-            {dirtyCount > 0 && (
-              <span className="h-1.5 w-1.5 rounded-full bg-amber-400 flex-shrink-0 animate-pulse" />
-            )}
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="text-[14px] font-bold text-foreground">{group.label}</span>
+                {dirtyCount > 0 && <span className="h-1.5 w-1.5 rounded-full bg-amber-400 animate-pulse shadow-[0_0_6px_rgba(251,191,36,0.6)]" />}
+              </div>
+              <p className="text-[11.5px] text-muted-foreground mt-0.5">{grantedCount} аз {visiblePerms.length} иҷозат фаъол аст</p>
+            </div>
           </div>
 
-          <div className="flex items-center gap-2 flex-shrink-0">
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                const newVal = !allGranted;
+          <div className="flex items-center gap-4 flex-shrink-0">
+            <Switch
+              checked={allGranted}
+              onCheckedChange={(v) => {
+                const newVal = v;
                 visiblePerms.forEach((p) => {
-                  if (p.dangerous && newVal) onDangerPending(p);
+                  if (p.dangerous && newVal && !permState[p.key]) onDangerPending(p);
                   else onToggle(p.key, newVal);
                 });
               }}
-              className="text-[11px] font-semibold px-2.5 py-1 rounded-lg transition-colors duration-150 hover:bg-[hsl(var(--accent))]"
-              style={{ color: allGranted ? "hsl(160 84% 34%)" : "hsl(var(--muted-foreground))" }}
-            >
-              {allGranted ? "Ҳама фаъол" : grantedCount === 0 ? "Ҳеҷ кадом" : "Қисман"}
-            </button>
-
+              onClick={(e) => e.stopPropagation()}
+              className="data-[state=checked]:bg-emerald-500 shadow-sm"
+            />
+            <div className="w-[1px] h-6 bg-border/50 hidden sm:block" />
             <ChevronDown
               className={cn(
-                "h-4 w-4 transition-transform duration-200 flex-shrink-0",
+                "h-4 w-4 text-muted-foreground transition-transform duration-200",
                 (open || !!searchQuery) && "rotate-180",
               )}
-              style={{ color: "hsl(var(--muted-foreground))" }}
             />
           </div>
         </div>
       </CollapsibleTrigger>
 
       <CollapsibleContent>
-        <div className="pl-2 pb-2 space-y-0.5">
+        <div className={cn(
+          "px-3 pb-3 pt-1 space-y-1 rounded-b-[1.25rem] border border-t-0 border-border/50 bg-[hsl(var(--muted)/0.1)]",
+        )}>
           {visiblePerms.map((perm) => (
             <PermissionRow
               key={perm.key}
@@ -592,19 +553,21 @@ export default function RolesPage() {
         open={dangerPending !== null}
         onOpenChange={(o) => { if (!o) setDangerPending(null); }}
       >
-        <AlertDialogContent>
+        <AlertDialogContent className="rounded-[2rem]">
           <AlertDialogHeader>
-            <AlertDialogTitle className="flex items-center gap-2.5">
-              <AlertTriangle className="h-5 w-5 text-amber-500" />
+            <AlertDialogTitle className="flex items-center gap-2.5 text-[18px]">
+              <div className="w-10 h-10 rounded-2xl bg-red-500/10 flex items-center justify-center text-red-500">
+                <AlertTriangle className="h-5 w-5" />
+              </div>
               Иҷозати ҳассос
             </AlertDialogTitle>
-            <AlertDialogDescription className="text-[13px] leading-relaxed">
+            <AlertDialogDescription className="text-[13.5px] leading-relaxed pt-2">
               {dangerPending?.perm.dangerMessage}
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Бекор кун</AlertDialogCancel>
-            <AlertDialogAction onClick={confirmDanger} style={{ background: "hsl(0 84% 50%)", color: "#fff" }}>
+          <AlertDialogFooter className="mt-4">
+            <AlertDialogCancel className="rounded-xl h-10 text-[13px]">Бекор кун</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmDanger} className="rounded-xl h-10 text-[13px] bg-red-500 hover:bg-red-600 text-white border-transparent">
               Иҷозат деҳ
             </AlertDialogAction>
           </AlertDialogFooter>
@@ -614,37 +577,28 @@ export default function RolesPage() {
       <div className="w-full pb-16 space-y-6">
 
         {/* ── Page header ──────────────────────────────────────────────── */}
-        <div className="flex items-center justify-between gap-4 flex-wrap">
-          <div className="space-y-1">
-            <h1 className="text-[22px] font-bold tracking-tight" style={{ color: "hsl(var(--foreground))" }}>
+        <div className="flex items-end justify-between gap-6 flex-wrap">
+          <div className="space-y-1.5">
+            <h1 className="text-[26px] font-black tracking-tight text-foreground">
               Нақшҳо ва иҷозатҳо
             </h1>
-            <p className="text-[13.5px]" style={{ color: "hsl(var(--muted-foreground))" }}>
+            <p className="text-[14px] text-muted-foreground">
               Танзими дастрасии ҳар нақш ба модулҳои система
             </p>
           </div>
-          <div
-            className="flex items-center gap-2 px-3 py-2 rounded-xl text-[12px]"
-            style={{ background: "hsl(var(--muted))", border: "1px solid hsl(var(--border))", color: "hsl(var(--muted-foreground))" }}
-          >
-            <Shield className="h-3.5 w-3.5" />
-            {ROLES.length} нақш · {ALL_PERM_KEYS.length} иҷозат
+          <div className="flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-card border shadow-sm text-[12.5px] font-semibold text-muted-foreground">
+            <ShieldCheck className="h-4 w-4 text-primary" />
+            <span>{ROLES.length} нақш</span>
+            <span className="w-1 h-1 rounded-full bg-border mx-1" />
+            <Settings2 className="h-4 w-4" />
+            <span>{ALL_PERM_KEYS.length} иҷозат</span>
           </div>
         </div>
 
         {/* ── Tier filter + Role grid ───────────────────────────────────── */}
-        <div
-          className="rounded-2xl overflow-hidden"
-          style={{
-            background: "hsl(var(--card))",
-            border: "1px solid hsl(var(--border))",
-          }}
-        >
+        <div className="rounded-[1.5rem] overflow-hidden bg-card border shadow-sm">
           {/* Tier filter tabs */}
-          <div
-            className="flex items-center gap-1 px-4 pt-4 pb-3"
-            style={{ borderBottom: "1px solid hsl(var(--border)/0.5)" }}
-          >
+          <div className="flex items-center gap-1 p-2 bg-muted/40 border-b border-border/50 overflow-x-auto custom-scrollbar">
             {TIERS.map((tier) => {
               const isActive = activeTier === tier.id;
               const tierCount = ROLES.filter((r) => r.accent.tier === tier.id).length;
@@ -658,20 +612,19 @@ export default function RolesPage() {
                     if (first) setActiveRoleId(first.id);
                   }}
                   className={cn(
-                    "flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-[12.5px] font-medium",
-                    "transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[hsl(var(--ring))]",
+                    "flex items-center gap-2 px-4 py-2 rounded-xl text-[12.5px] font-bold whitespace-nowrap transition-all duration-300",
                     isActive
-                      ? "bg-[hsl(var(--foreground))] text-[hsl(var(--background))] shadow-sm"
-                      : "text-[hsl(var(--muted-foreground))] hover:bg-[hsl(var(--accent)/0.5)]",
+                      ? "bg-background text-foreground shadow-sm ring-1 ring-border/50"
+                      : "text-muted-foreground hover:bg-accent/50 hover:text-foreground",
                   )}
                 >
                   {tier.label}
                   <span
                     className={cn(
-                      "text-[10px] font-bold px-1.5 py-0.5 rounded-full",
+                      "text-[10px] font-black px-1.5 py-0.5 rounded-md",
                       isActive
-                        ? "bg-[rgba(255,255,255,0.2)] text-current"
-                        : "bg-[hsl(var(--muted))] text-[hsl(var(--muted-foreground))]",
+                        ? "bg-muted text-muted-foreground"
+                        : "bg-muted/50 text-muted-foreground/70",
                     )}
                   >
                     {tierCount}
@@ -682,7 +635,7 @@ export default function RolesPage() {
           </div>
 
           {/* Role chips grid */}
-          <div className="p-4 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2.5">
+          <div className="p-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
             {tierRoles.map((role) => {
               const rolePerms    = localState[role.id] ?? {};
               const grantedCount = ALL_PERM_KEYS.filter((k) => rolePerms[k] === true).length;
@@ -707,124 +660,87 @@ export default function RolesPage() {
 
           {/* Role header */}
           <div
-            className="flex items-center justify-between gap-4 p-5 rounded-2xl flex-wrap"
+            className="flex flex-col sm:flex-row sm:items-center justify-between gap-5 p-6 rounded-[1.5rem] relative overflow-hidden"
             style={{
               background: "hsl(var(--card))",
-              border: `1.5px solid ${activeRole.accent.color}33`,
-              boxShadow: `0 2px 12px ${activeRole.accent.color}10`,
+              border: `1.5px solid ${activeRole.accent.color}40`,
+              boxShadow: `0 8px 32px ${activeRole.accent.color}15`,
             }}
           >
+            {/* Subtle glow */}
+            <div className="absolute top-0 right-0 w-64 h-64 opacity-[0.04] blur-3xl rounded-full pointer-events-none" style={{ background: activeRole.accent.color }} />
+
             {/* Left: icon + name + progress */}
-            <div className="flex items-center gap-4 flex-1 min-w-0">
+            <div className="flex items-center gap-5 flex-1 min-w-0 relative z-10">
               <div
-                className="h-12 w-12 flex items-center justify-center rounded-2xl flex-shrink-0"
-                style={{ background: activeRole.accent.bg }}
+                className="w-14 h-14 flex items-center justify-center rounded-[1.25rem] flex-shrink-0 shadow-sm border"
+                style={{ background: activeRole.accent.bg, borderColor: `${activeRole.accent.color}40` }}
               >
-                <Shield style={{ width: 22, height: 22, color: activeRole.accent.color }} strokeWidth={2} />
+                <Shield style={{ width: 26, height: 26, color: activeRole.accent.color }} strokeWidth={2.5} />
               </div>
               <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2.5 flex-wrap">
-                  <h2 className="text-[15px] font-bold" style={{ color: "hsl(var(--foreground))" }}>
+                <div className="flex items-center gap-3 flex-wrap">
+                  <h2 className="text-[18px] font-black text-foreground">
                     {activeRole.accent.label}
                   </h2>
                   <span
-                    className="text-[11px] font-semibold px-2 py-0.5 rounded-full"
-                    style={{
-                      background: activeRole.accent.bg,
-                      color: activeRole.accent.color,
-                    }}
+                    className="text-[11px] font-bold px-2 py-0.5 rounded-md border"
+                    style={{ background: activeRole.accent.bg, color: activeRole.accent.color, borderColor: `${activeRole.accent.color}30` }}
                   >
-                    {activeGrantedCount}/{ALL_PERM_KEYS.length} иҷозат
+                    {activeGrantedCount} / {ALL_PERM_KEYS.length} иҷозат фаъол
                   </span>
                   {activeDirtyCount > 0 && (
-                    <span
-                      className="flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full"
-                      style={{ background: "hsl(38 96% 54% / 0.12)", color: "hsl(30 80% 36%)" }}
-                    >
-                      <span className="h-1.5 w-1.5 rounded-full bg-amber-400 animate-pulse" />
+                    <span className="flex items-center gap-1.5 text-[11px] font-bold px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-600 border border-amber-500/20">
+                      <span className="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse" />
                       {activeDirtyCount} тағйирот
                     </span>
                   )}
                 </div>
                 {/* Progress bar */}
-                <div className="flex items-center gap-2 mt-2">
-                  <div className="flex-1 h-1.5 rounded-full overflow-hidden" style={{ background: "hsl(var(--border))" }}>
+                <div className="flex items-center gap-3 mt-2.5">
+                  <div className="flex-1 h-2 rounded-full overflow-hidden bg-border/50">
                     <div
-                      className="h-full rounded-full transition-all duration-700"
-                      style={{
-                        width: `${activeGrantedPct}%`,
-                        background: activeRole.accent.color,
-                      }}
+                      className="h-full rounded-full transition-all duration-1000 ease-out"
+                      style={{ width: `${activeGrantedPct}%`, background: activeRole.accent.color }}
                     />
                   </div>
-                  <span className="text-[11px] font-semibold flex-shrink-0 tabular-nums"
-                    style={{ color: activeRole.accent.color }}>
+                  <span className="text-[12px] font-black tabular-nums" style={{ color: activeRole.accent.color }}>
                     {activeGrantedPct}%
                   </span>
                 </div>
               </div>
             </div>
 
-            {/* Right: status + save button */}
-            <div className="flex items-center gap-2.5 flex-shrink-0">
-              {activeStatus === "success" && (
-                <div
-                  className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[11.5px] font-semibold"
-                  style={{ background: "hsl(160 60% 36% / 0.1)", color: "hsl(160 52% 34%)" }}
-                >
-                  <CheckCircle2 className="h-3.5 w-3.5" />
-                  Захира шуд
-                </div>
-              )}
-              {activeStatus === "error" && (
-                <div
-                  className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[11.5px] font-semibold"
-                  style={{ background: "hsl(0 84% 60% / 0.1)", color: "hsl(0 60% 42%)" }}
-                >
-                  <AlertTriangle className="h-3.5 w-3.5" />
-                  Хато
-                </div>
-              )}
-
+            {/* Right: save button + search */}
+            <div className="flex items-center gap-3 flex-shrink-0 w-full sm:w-auto relative z-10">
+              <div className="relative flex-1 sm:w-56">
+                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input
+                  placeholder="Ҷустуҷӯи иҷозат..."
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  className="pl-10 h-11 bg-background/50 backdrop-blur-sm border-border/60 focus-visible:bg-transparent rounded-xl text-[13px] shadow-sm transition-colors w-full"
+                />
+              </div>
               <Button
-                size="sm"
                 disabled={activeDirtyCount === 0 || isSaving || isLoading}
                 onClick={() => saveRole.mutate(activeRoleId)}
                 className={cn(
-                  "h-9 gap-1.5 text-[12.5px] min-w-[120px] transition-all duration-300",
-                  activeDirtyCount > 0
-                    ? "opacity-100 translate-y-0"
-                    : "opacity-50",
+                  "h-11 px-6 rounded-xl text-[13px] font-bold shadow-sm transition-all duration-300 gap-2",
+                  activeDirtyCount > 0 ? "shadow-[0_4px_14px_rgba(0,0,0,0.1)]" : "opacity-60",
                 )}
+                style={activeDirtyCount > 0 ? { background: activeRole.accent.color, color: "#fff" } : undefined}
               >
-                {isSaving ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <Save className="h-3.5 w-3.5" />
-                )}
-                {isSaving ? "Захира мешавад..." : "Захира кун"}
+                {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+                Захира
               </Button>
             </div>
-          </div>
-
-          {/* Search */}
-          <div className="relative">
-            <Search
-              className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 pointer-events-none"
-              style={{ color: "hsl(var(--muted-foreground))" }}
-            />
-            <Input
-              placeholder="Ҷустуҷӯи иҷозат..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="pl-9 h-10 text-[13px]"
-            />
           </div>
 
           {/* Permission groups */}
           {isError ? (
             <div
-              className="flex flex-col items-center gap-3 py-12 px-6 rounded-2xl text-center"
+              className="flex flex-col items-center gap-3 py-12 px-6 rounded-[1.5rem] text-center"
               style={{ background: "hsl(var(--card))", border: "1px solid hsl(0 84% 60% / 0.18)" }}
             >
               <AlertTriangle className="h-8 w-8" style={{ color: "hsl(0 65% 50%)" }} />
@@ -839,20 +755,19 @@ export default function RolesPage() {
               </div>
             </div>
           ) : isLoading ? (
-            <div className="space-y-3">
+            <div className="space-y-4">
               {[...Array(4)].map((_, i) => (
-                <div key={i} className="rounded-xl p-4 space-y-3"
-                  style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
-                  <div className="flex items-center gap-3">
-                    <Skeleton className="h-7 w-7 rounded-lg" />
-                    <Skeleton className="h-4 w-36" />
-                    <Skeleton className="h-5 w-10 rounded-full ml-auto" />
+                <div key={i} className="rounded-[1.5rem] p-5 space-y-4 bg-card border shadow-sm">
+                  <div className="flex items-center gap-4">
+                    <Skeleton className="h-10 w-10 rounded-xl" />
+                    <Skeleton className="h-4 w-40" />
+                    <Skeleton className="h-5 w-14 rounded-full ml-auto" />
                   </div>
                   {[...Array(2)].map((_, j) => (
-                    <div key={j} className="flex items-center justify-between px-4 py-2">
-                      <div className="space-y-1.5 flex-1">
-                        <Skeleton className="h-3.5 w-40" />
-                        <Skeleton className="h-3 w-60" />
+                    <div key={j} className="flex items-center justify-between px-5 py-3">
+                      <div className="space-y-2 flex-1">
+                        <Skeleton className="h-3.5 w-48" />
+                        <Skeleton className="h-3 w-72" />
                       </div>
                       <Skeleton className="h-6 w-11 rounded-full" />
                     </div>
@@ -862,51 +777,38 @@ export default function RolesPage() {
             </div>
           ) : !hasSearchResults ? (
             <div
-              className="flex flex-col items-center justify-center py-14 rounded-2xl"
-              style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}
+              className="flex flex-col items-center justify-center py-16 rounded-[1.5rem] bg-card border shadow-sm"
             >
-              <Search className="h-8 w-8 mb-3" style={{ color: "hsl(var(--muted-foreground))" }} />
-              <p className="text-[14px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>
+              <Search className="h-8 w-8 mb-3 text-muted-foreground" />
+              <p className="text-[15px] font-bold text-foreground">
                 Ягон иҷозат ёфт нашуд
               </p>
-              <p className="text-[12.5px] mt-1" style={{ color: "hsl(var(--muted-foreground))" }}>
+              <p className="text-[13px] mt-1 text-muted-foreground">
                 «{search}» — дархостро тағйир деҳ
               </p>
             </div>
           ) : (
-            <div
-              className="rounded-2xl overflow-hidden"
-              style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}
-            >
+            <div className="space-y-3">
               {/* Info banner */}
-              <div
-                className="flex items-center gap-2.5 px-4 py-2.5 text-[11.5px]"
-                style={{
-                  borderBottom: "1px solid hsl(var(--border))",
-                  background: "hsl(var(--muted)/0.4)",
-                  color: "hsl(var(--muted-foreground))",
-                }}
-              >
-                <Info className="h-3.5 w-3.5 flex-shrink-0" />
-                Диққат: ин ҷадвал ҳуҷҷатест барои назорат — ҳеҷ route, компонент ё RLS policy онро ҳанӯз намесанҷад. Тағйир додани тугмаҳо дар поён дастрасии воқеии корбаронро иваз намекунад; амнияти воқеӣ танҳо тавассути RLS policy-ҳои пойгоҳи маълумот таъмин мешавад.
+              <div className="flex items-center gap-3 px-5 py-3.5 text-[12.5px] font-medium border rounded-[1.25rem] bg-sky-500/10 text-sky-700 border-sky-500/20 shadow-sm">
+                <Info className="h-4 w-4 flex-shrink-0" />
+                <span>Диққат: Тағйирот дар ин ҷадвал пас аз пахши "Захира" татбиқ мегардад. Амнияти воқеӣ дар сатҳи пойгоҳи маълумот (RLS) назорат мешавад.</span>
               </div>
 
               {/* Groups */}
-              <div className="divide-y divide-[hsl(var(--border)/0.5)]">
-                {PERM_GROUPS.map((group, i) => (
-                  <div key={group.id} className="px-2 py-1">
-                    <PermGroupAccordion
-                      group={group}
-                      permState={activePerms}
-                      dirtyKeys={activeDirty}
-                      searchQuery={search}
-                      onToggle={(key, v) => handleToggle(activeRoleId, key, v)}
-                      onDangerPending={(perm) => setDangerPending({ roleId: activeRoleId, perm })}
-                      defaultOpen={i === 0}
-                    />
-                  </div>
-                ))}
-              </div>
+              {PERM_GROUPS.map((group, i) => (
+                <div key={group.id} className="bg-card border rounded-[1.5rem] shadow-sm">
+                  <PermGroupAccordion
+                    group={group}
+                    permState={activePerms}
+                    dirtyKeys={activeDirty}
+                    searchQuery={search}
+                    onToggle={(key, v) => handleToggle(activeRoleId, key, v)}
+                    onDangerPending={(perm) => setDangerPending({ roleId: activeRoleId, perm })}
+                    defaultOpen={i === 0}
+                  />
+                </div>
+              ))}
             </div>
           )}
         </div>

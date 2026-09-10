@@ -31,16 +31,16 @@ const COURSE_PALETTE: Record<number, { bg: string; color: string; border: string
   1: { bg: "hsl(160 70% 36% / 0.12)", color: "hsl(160 68% 30%)", border: "hsl(160 68% 30% / 0.3)" },
   2: { bg: "hsl(217 91% 60% / 0.12)", color: "hsl(217 80% 48%)", border: "hsl(217 80% 48% / 0.3)" },
   3: { bg: "hsl(263 80% 60% / 0.12)", color: "hsl(263 76% 52%)", border: "hsl(263 76% 52% / 0.3)" },
-  4: { bg: "hsl(38  92% 50% / 0.12)", color: "hsl(38  84% 38%)", border: "hsl(38  84% 38% / 0.3)"  },
+  4: { bg: "hsl(38  92% 50% / 0.12)", color: "hsl(38  84% 38%)", border: "hsl(38  84% 38% / 0.3)" },
   5: { bg: "hsl(346 78% 52% / 0.12)", color: "hsl(346 72% 42%)", border: "hsl(346 72% 42% / 0.3)" },
   6: { bg: "hsl(187 70% 42% / 0.12)", color: "hsl(187 68% 32%)", border: "hsl(187 68% 32% / 0.3)" },
 };
 
 const STATUS_LABEL: Record<string, { label: string; bg: string; color: string }> = {
-  active:         { label: "Фаъол",      bg: "hsl(160 70% 36% / 0.12)", color: "hsl(160 68% 30%)" },
-  graduated:      { label: "Хатм кард",  bg: "hsl(217 91% 60% / 0.1)",  color: "hsl(217 80% 48%)" },
-  expelled:       { label: "Хориҷ шуд",  bg: "hsl(0 78% 52% / 0.1)",    color: "hsl(0 72% 44%)"   },
-  academic_leave: { label: "Таътил",     bg: "hsl(38 92% 50% / 0.1)",   color: "hsl(38 84% 38%)"  },
+  active: { label: "Фаъол", bg: "hsl(160 70% 36% / 0.12)", color: "hsl(160 68% 30%)" },
+  graduated: { label: "Хатм кард", bg: "hsl(217 91% 60% / 0.1)", color: "hsl(217 80% 48%)" },
+  expelled: { label: "Хориҷ шуд", bg: "hsl(0 78% 52% / 0.1)", color: "hsl(0 72% 44%)" },
+  academic_leave: { label: "Таътил", bg: "hsl(38 92% 50% / 0.1)", color: "hsl(38 84% 38%)" },
 };
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -53,8 +53,8 @@ interface Group {
   created_at: string;
 }
 interface Faculty { id: string; name_tg: string; code: string }
-interface Curator  { user_id: string; first_name: string | null; last_name: string | null; email: string | null }
-interface Student  {
+interface Curator { user_id: string; first_name: string | null; last_name: string | null; email: string | null }
+interface Student {
   id: string; user_id: string; student_id_number: string;
   first_name: string | null; last_name: string | null; email: string | null;
   course: number; status: string; gpa: number | null;
@@ -63,17 +63,17 @@ interface Student  {
 // ─── GroupDetailPage ──────────────────────────────────────────────────────────
 
 export default function GroupDetailPage() {
-  const { id }             = useParams<{ id: string }>();
-  const navigate           = useNavigate();
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
   const { user: authUser } = useAuth();
-  const labels             = useEnumLabels();
+  const labels = useEnumLabels();
 
   const { grp, faculty, curator, students, loading, notFound, reload: load } = useGroupDetail(id);
-  const [search,   setSearch]   = useState("");
+  const [search, setSearch] = useState("");
 
   // Edit dialog
   const [dlgOpen, setDlgOpen] = useState(false);
-  const [form,    setForm]    = useState({
+  const [form, setForm] = useState({
     name: "", code: "", course: "1", enrollment_year: "", is_active: true,
   });
   const [saving, setSaving] = useState(false);
@@ -99,8 +99,10 @@ export default function GroupDetailPage() {
         is_active: form.is_active,
       }).eq("id", id!);
       if (error) throw error;
-      await logAudit({ action: "group.updated", resource_type: "groups",
-        resource_id: id, details: form, user_id: authUser?.id });
+      await logAudit({
+        action: "group.updated", resource_type: "groups",
+        resource_id: id, details: form, user_id: authUser?.id
+      });
       toast.success("Гурӯҳ навсозӣ шуд");
       setDlgOpen(false);
       void load();
@@ -233,8 +235,8 @@ export default function GroupDetailPage() {
         {/* Stats */}
         <div className="grid grid-cols-3 gap-3">
           {[
-            { icon: Users,   label: "Донишҷӯён",  value: students.length,  hint: `${activeCount} фаъол` },
-            { icon: GraduationCap, label: "Курс",  value: `${grp.course}-к`, hint: `${grp.enrollment_year ?? "—"} й. қабул` },
+            { icon: Users, label: "Донишҷӯён", value: students.length, hint: `${activeCount} фаъол` },
+            { icon: GraduationCap, label: "Курс", value: `${grp.course}-к`, hint: `${grp.enrollment_year ?? "—"} й. қабул` },
             { icon: Building2, label: "Ўртача GPA", value: students.length > 0 ? avgGpa.toFixed(2) : "—", hint: "Фаъол донишҷӯён" },
           ].map((s) => (
             <div key={s.label}
@@ -310,7 +312,7 @@ export default function GroupDetailPage() {
                   <tbody className="divide-y" style={{ borderColor: "hsl(var(--border))" }}>
                     {filteredStudents.map((s, i) => {
                       const name = `${s.last_name ?? ""} ${s.first_name ?? ""}`.trim() || s.email || "Донишҷӯ";
-                      const st   = STATUS_LABEL[s.status] ?? { label: s.status, bg: "hsl(var(--muted))", color: "hsl(var(--muted-foreground))" };
+                      const st = STATUS_LABEL[s.status] ?? { label: s.status, bg: "hsl(var(--muted))", color: "hsl(var(--muted-foreground))" };
                       return (
                         <tr key={s.id}
                           className="group transition-colors"
@@ -422,7 +424,7 @@ export default function GroupDetailPage() {
                 <Select value={form.course} onValueChange={(v) => setForm({ ...form, course: v })}>
                   <SelectTrigger className="h-10 rounded-xl text-[13px]"><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    {[1,2,3,4,5,6].map((c) => <SelectItem key={c} value={String(c)}>{c}-курс</SelectItem>)}
+                    {[1, 2, 3, 4, 5, 6].map((c) => <SelectItem key={c} value={String(c)}>{c}-курс</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>
