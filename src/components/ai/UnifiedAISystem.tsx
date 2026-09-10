@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
-import { Sparkles, MessageSquare, X, BrainCircuit, Zap } from 'lucide-react';
+import { Sparkles, MessageSquare, X, BrainCircuit, Zap, Mic, MicOff } from 'lucide-react';
+import { useWakeWord } from '@/hooks/useWakeWord';
 import { MultilingualChat } from './MultilingualChat';
 import { KnowledgeAI } from './KnowledgeAI';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -11,6 +12,11 @@ export const UnifiedAISystem: React.FC = () => {
   const { user, roles, profile } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<'chat' | 'assistant'>('chat');
+
+  const { isListening, isSupported, toggleListening } = useWakeWord({
+    onWakeWordDetected: () => setIsOpen(true),
+    autoStart: false,
+  });
 
   if (!user) return null;
 
@@ -70,12 +76,28 @@ export const UnifiedAISystem: React.FC = () => {
                   </div>
                 </div>
 
-                <button
-                  onClick={() => setIsOpen(false)}
-                  className="flex h-8 w-8 items-center justify-center rounded-xl bg-white/8 text-white/60 transition-all hover:bg-white/15 hover:text-white"
-                >
-                  <X className="h-4 w-4" />
-                </button>
+                <div className="flex items-center gap-2">
+                  {isSupported && (
+                    <button
+                      onClick={toggleListening}
+                      title={isListening ? "Овози худро хомӯш кардан" : "Бо гуфтани 'Ҳей UMS' фаъол кунед"}
+                      className={cn(
+                        "flex h-8 w-8 items-center justify-center rounded-xl transition-all",
+                        isListening 
+                          ? "bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30"
+                          : "bg-white/8 text-white/60 hover:bg-white/15 hover:text-white"
+                      )}
+                    >
+                      {isListening ? <Mic className="h-4 w-4 animate-pulse" /> : <MicOff className="h-4 w-4" />}
+                    </button>
+                  )}
+                  <button
+                    onClick={() => setIsOpen(false)}
+                    className="flex h-8 w-8 items-center justify-center rounded-xl bg-white/8 text-white/60 transition-all hover:bg-white/15 hover:text-white"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
               </div>
 
               {/* Tab selector */}
