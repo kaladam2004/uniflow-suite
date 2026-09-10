@@ -194,7 +194,7 @@ export default function AIScheduleOverviewPage() {
       ) : (
         <>
           {/* ── Summary — real counts from the live schedule, not a mock list ── */}
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 print:hidden">
             {[
               { icon: CalendarDays, label: isRu ? "Занятий (текущий фильтр)" : "Дарсҳо (бо филтри ҷорӣ)", v: visibleLessons.length, color: "hsl(217 80% 48%)", bg: "hsl(217 91% 60% / 0.12)" },
               { icon: Users2, label: isRu ? "Группы" : "Гурӯҳҳо", v: groups.length, color: "hsl(160 68% 30%)", bg: "hsl(160 70% 36% / 0.12)" },
@@ -214,7 +214,7 @@ export default function AIScheduleOverviewPage() {
           </div>
 
           {/* ── Controls ── */}
-          <div className="flex flex-wrap items-center gap-2.5 rounded-2xl p-3" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+          <div className="flex flex-wrap items-center gap-2.5 rounded-2xl p-3 print:hidden" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
             <div className="flex items-center gap-1.5 rounded-xl px-3 py-2" style={{ background: "hsl(var(--muted)/0.5)" }}>
               <CalendarIcon className="h-3.5 w-3.5" style={{ color: "hsl(var(--muted-foreground))" }} />
               <span className="text-[12px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>
@@ -276,6 +276,14 @@ export default function AIScheduleOverviewPage() {
             </div>
           ) : (
             <div className="space-y-4">
+              <div className="hidden print:block mb-6 text-center">
+                <h2 className="text-[20px] font-bold" style={{ color: "hsl(var(--foreground))" }}>
+                  {isRu ? "Расписание занятий" : "Ҷадвали дарсӣ"}
+                </h2>
+                <p className="text-[14px] mt-1" style={{ color: "hsl(var(--muted-foreground))" }}>
+                  {dateLabels[0]}–{dateLabels[5]}
+                </p>
+              </div>
               {groupSections.map(({ group, lessons }) => (
                 <div key={group.id} className="space-y-2">
                   <div className="flex items-center gap-2 px-1">

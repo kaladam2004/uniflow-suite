@@ -287,7 +287,7 @@ export default function DeanSchedulePage() {
                               <td key={d} className="p-1.5 align-top min-w-[170px]" style={{ borderLeft: "1px solid hsl(var(--border))" }}>
                                 {lesson && ks ? (
                                   <div onClick={() => openEdit(g.id, d, ts.id, lesson)}
-                                    className="group relative p-3 rounded-xl cursor-pointer transition-all hover:-translate-y-0.5"
+                                    className="group relative p-3 rounded-xl cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.03] hover:shadow-md"
                                     style={{ background: ks.bg, border: `1px solid ${ks.border}` }}>
                                     <div className="flex items-center justify-between mb-1.5">
                                       <span className="text-[9px] font-bold uppercase tracking-widest" style={{ color: ks.color }}>{KIND_LABEL[lesson.lesson_kind] ?? lesson.lesson_kind}</span>

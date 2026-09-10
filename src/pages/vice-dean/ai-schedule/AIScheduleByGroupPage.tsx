@@ -30,7 +30,7 @@ export default function AIScheduleByGroupPage() {
 
   return (
     <div className="space-y-5 pb-10">
-      <div>
+      <div className="print:hidden">
         <h1 className="text-[22px] font-bold tracking-tight" style={{ color: "hsl(var(--foreground))" }}>{isRu ? "По группам" : "Намоиши гурӯҳҳо"}</h1>
         <p className="mt-1 text-[13px]" style={{ color: "hsl(var(--muted-foreground))" }}>
           {isRu ? "Расписание в разрезе каждой группы, с возможностью сравнения нагрузки между группами." : "Ҷадвали дарсӣ аз рӯи ҳар гурӯҳ, бо имконияти муқоисаи борҳо дар байни гурӯҳҳо."}
@@ -50,9 +50,9 @@ export default function AIScheduleByGroupPage() {
       ) : (
         <div className="space-y-2">
           {rows.map(({ group, lessons, subjectCount }) => (
-            <div key={group.id} className="rounded-2xl overflow-hidden" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+            <div key={group.id} className={`rounded-2xl overflow-hidden print:border-none print:shadow-none print:bg-transparent ${expanded && expanded !== group.id ? 'print:hidden' : ''}`} style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
               <button
-                className="flex w-full items-center gap-3 px-4 py-3 text-left"
+                className="flex w-full items-center gap-3 px-4 py-3 text-left print:hidden"
                 onClick={() => setExpanded(expanded === group.id ? null : group.id)}
               >
                 {expanded === group.id ? <ChevronDown className="h-4 w-4 flex-shrink-0" style={{ color: "hsl(var(--muted-foreground))" }} /> : <ChevronRight className="h-4 w-4 flex-shrink-0" style={{ color: "hsl(var(--muted-foreground))" }} />}
@@ -70,7 +70,15 @@ export default function AIScheduleByGroupPage() {
                 </div>
               </button>
               {expanded === group.id && (
-                <div className="px-4 pb-4">
+                <div className="px-4 pb-4 print:p-0">
+                  <div className="hidden print:block mb-6 text-center">
+                    <h2 className="text-[20px] font-bold" style={{ color: "hsl(var(--foreground))" }}>
+                      Ҷадвали дарсии гурӯҳи {group.name}
+                    </h2>
+                    <p className="text-[14px] mt-1" style={{ color: "hsl(var(--muted-foreground))" }}>
+                      Нимсолаи ҷорӣ
+                    </p>
+                  </div>
                   <AIScheduleMiniGrid
                     lessons={lessons}
                     slots={relevantSlots(lessons, data?.slots ?? [])}

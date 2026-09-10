@@ -64,7 +64,7 @@ export function SmartShell({
   return (
     <TooltipProvider delayDuration={200}>
       {/* h-screen + overflow-hidden: only main scrolls, sidebar scrolls independently */}
-      <div className={cn("flex h-screen w-full overflow-hidden", className)}>
+      <div className={cn("flex h-screen w-full overflow-hidden print:h-auto print:overflow-visible", className)}>
 
         {/* Desktop sidebar — has its own overflow-y-auto on the nav */}
         <SmartSidebar
@@ -76,11 +76,11 @@ export function SmartShell({
         />
 
         {/* Right column: topbar (fixed height) + scrollable main */}
-        <div className="flex min-w-0 flex-1 flex-col bg-[hsl(var(--background))] overflow-hidden">
+        <div className="flex min-w-0 flex-1 flex-col bg-[hsl(var(--background))] overflow-hidden print:overflow-visible print:h-auto">
 
           {/* ── Topbar ── same dark-violet ecosystem as sidebar */}
           <div
-            className="flex items-center flex-shrink-0 z-30"
+            className="flex items-center flex-shrink-0 z-30 print:hidden"
             style={{ background: TOPBAR_BG, borderBottom: TOPBAR_BORDER }}
           >
             {/* Mobile menu */}
@@ -141,7 +141,7 @@ export function SmartShell({
 
           {/* ── Scrollable content — only this area scrolls ── */}
           <main
-            className="flex-1 overflow-y-auto custom-scrollbar min-h-0"
+            className="flex-1 overflow-y-auto custom-scrollbar min-h-0 print:overflow-visible print:h-auto"
             style={{ background: "hsl(var(--sm-bg, var(--background)))" }}
           >
             <div className="px-4 md:px-7 py-5 md:py-7 max-w-[1840px] mx-auto w-full">

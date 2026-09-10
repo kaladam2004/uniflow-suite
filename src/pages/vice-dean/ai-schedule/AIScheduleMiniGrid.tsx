@@ -46,8 +46,8 @@ export function AIScheduleMiniGrid({ lessons, slots, subjectById, teacherById, r
   }
 
   return (
-    <div className="overflow-x-auto rounded-2xl" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
-      <table className="w-full min-w-[900px] border-collapse text-left">
+    <div className="overflow-x-auto rounded-2xl print:overflow-visible print:border-none print:shadow-none" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+      <table className="w-full min-w-[900px] print:min-w-0 border-collapse text-left text-[11px] print:text-[9px]">
         <thead>
           <tr>
             <th className="sticky left-0 z-10 w-[104px] px-3 py-3" style={{ background: "hsl(var(--card))", borderBottom: "1px solid hsl(var(--border))" }}>
@@ -110,7 +110,7 @@ export function AIScheduleMiniGrid({ lessons, slots, subjectById, teacherById, r
                           const ks = KIND_STYLE[l.lesson_kind] ?? KIND_STYLE.lecture;
                           const kindLabel = KIND_LABEL[l.lesson_kind] ?? KIND_LABEL.lecture;
                           return (
-                            <div key={l.id} className="rounded-xl p-2" style={{ background: ks.bg, border: `1px solid ${ks.border}` }}>
+                            <div key={l.id} className="rounded-xl p-2 transition-all duration-200 hover:scale-[1.03] hover:shadow-md cursor-pointer" style={{ background: ks.bg, border: `1px solid ${ks.border}` }}>
                               <span className="text-[8.5px] font-bold uppercase tracking-widest" style={{ color: ks.color }}>{isRu ? kindLabel.ru : kindLabel.tg}</span>
                               <p className="mt-0.5 truncate text-[11px] font-bold leading-tight" style={{ color: "hsl(var(--foreground))" }}>
                                 {subjectById.get(l.subject_id) ?? l.subject_id}
