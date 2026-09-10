@@ -207,12 +207,9 @@ export const MultilingualChat: React.FC<MultilingualChatProps> = ({
               className={cn('flex gap-3', m.role === 'user' ? 'flex-row-reverse' : 'flex-row')}
             >
               {/* Avatar */}
-              {m.role === 'bot' ? (
-                <div
-                  className="mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-xl shadow-md"
-                  style={{ background: 'linear-gradient(135deg, hsl(262 83% 58%), hsl(240 80% 55%))' }}
-                >
-                  <BrainCircuit className="h-4 w-4 text-white" />
+              {m.role === "bot" ? (
+                <div className="mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-xl bg-white shadow-md overflow-hidden">
+                  <img src="/logoUMS.jpg" alt="AI" className="h-full w-full object-cover" />
                 </div>
               ) : (
                 <div className="mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-[11px] font-black text-white shadow-md">

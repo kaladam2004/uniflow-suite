@@ -107,13 +107,8 @@ export function SmartSidebar({
           )}
           style={{ borderBottom: "1px solid hsl(var(--sm-sidebar-border, 240 7% 16%))" }}
         >
-          <div
-            className="h-8 w-8 flex-shrink-0 flex items-center justify-center rounded-xl shadow-lg"
-            style={{
-              background: `linear-gradient(135deg, ${accent} 0%, ${accent.replace(")", " / 0.7)").replace("hsl(", "hsl(")} 100%)`,
-            }}
-          >
-            <span className="text-[11px] font-black text-white">S</span>
+          <div className="h-8 w-8 flex-shrink-0 flex items-center justify-center rounded-xl overflow-hidden shadow-lg bg-white">
+            <img src="/logoUMS.jpg" alt="Logo" className="h-full w-full object-cover" />
           </div>
           {!isCollapsed && (
             <span className="text-[14px] font-bold tracking-tight text-white/90 truncate">

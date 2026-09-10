@@ -30,6 +30,13 @@ export default function AIScheduleByGroupPage() {
 
   return (
     <div className="space-y-5 pb-10">
+      <style type="text/css">
+        {`
+          @media print {
+            @page { size: landscape; margin: 10mm; }
+          }
+        `}
+      </style>
       <div className="print:hidden">
         <h1 className="text-[22px] font-bold tracking-tight" style={{ color: "hsl(var(--foreground))" }}>{isRu ? "По группам" : "Намоиши гурӯҳҳо"}</h1>
         <p className="mt-1 text-[13px]" style={{ color: "hsl(var(--muted-foreground))" }}>

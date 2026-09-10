@@ -141,8 +141,15 @@ export default function AIScheduleOverviewPage() {
 
   return (
     <div className="space-y-5 pb-10">
+      <style type="text/css">
+        {`
+          @media print {
+            @page { size: landscape; margin: 10mm; }
+          }
+        `}
+      </style>
       {/* ── Header ── */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
         <h1 className="text-[22px] font-bold tracking-tight" style={{ color: "hsl(var(--foreground))" }}>
           {isRu ? "Расписание занятий" : "Ҷадвали дарсӣ"}
         </h1>

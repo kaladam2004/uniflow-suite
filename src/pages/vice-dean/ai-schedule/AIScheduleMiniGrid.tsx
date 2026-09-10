@@ -50,7 +50,7 @@ export function AIScheduleMiniGrid({ lessons, slots, subjectById, teacherById, r
       <table className="w-full min-w-[900px] print:min-w-0 border-collapse text-left text-[11px] print:text-[9px]">
         <thead>
           <tr>
-            <th className="sticky left-0 z-10 w-[104px] px-3 py-3" style={{ background: "hsl(var(--card))", borderBottom: "1px solid hsl(var(--border))" }}>
+            <th className="sticky left-0 z-10 w-[104px] print:w-[60px] px-3 py-3 print:px-1 print:py-1" style={{ background: "hsl(var(--card))", borderBottom: "1px solid hsl(var(--border))" }}>
               <span className="text-[10px] font-black uppercase tracking-wider" style={{ color: "hsl(var(--muted-foreground))" }}>
                 {isRu ? "Время" : "Вақт"}
               </span>
@@ -60,14 +60,14 @@ export function AIScheduleMiniGrid({ lessons, slots, subjectById, teacherById, r
               return (
                 <th
                   key={d.key}
-                  className="px-3 py-2.5"
+                  className="px-3 py-2.5 print:px-1 print:py-1"
                   style={{
                     borderBottom: "1px solid hsl(var(--border))",
                     borderLeft: "1px solid hsl(var(--border))",
                     background: isToday ? "hsl(217 91% 60% / 0.07)" : undefined,
                   }}
                 >
-                  <p className="flex items-center gap-1.5 text-[11.5px] font-bold" style={{ color: isToday ? "hsl(217 80% 42%)" : "hsl(var(--foreground))" }}>
+                  <p className="flex items-center gap-1.5 text-[11.5px] print:text-[9px] font-bold" style={{ color: isToday ? "hsl(217 80% 42%)" : "hsl(var(--foreground))" }}>
                     {isRu ? d.ru : d.tg}
                     {isToday && <span className="h-1.5 w-1.5 rounded-full" style={{ background: "hsl(217 91% 60%)" }} />}
                   </p>
@@ -94,11 +94,10 @@ export function AIScheduleMiniGrid({ lessons, slots, subjectById, teacherById, r
                 return (
                   <td
                     key={d.key}
-                    className="p-1.5 align-top"
+                    className="p-1.5 align-top min-w-[150px] print:min-w-[80px] print:p-0.5"
                     style={{
                       borderBottom: "1px solid hsl(var(--border))",
                       borderLeft: "1px solid hsl(var(--border))",
-                      minWidth: 150,
                       background: isToday ? "hsl(217 91% 60% / 0.025)" : undefined,
                     }}
                   >
@@ -111,8 +110,8 @@ export function AIScheduleMiniGrid({ lessons, slots, subjectById, teacherById, r
                           const kindLabel = KIND_LABEL[l.lesson_kind] ?? KIND_LABEL.lecture;
                           return (
                             <div key={l.id} className="rounded-xl p-2 transition-all duration-200 hover:scale-[1.03] hover:shadow-md cursor-pointer" style={{ background: ks.bg, border: `1px solid ${ks.border}` }}>
-                              <span className="text-[8.5px] font-bold uppercase tracking-widest" style={{ color: ks.color }}>{isRu ? kindLabel.ru : kindLabel.tg}</span>
-                              <p className="mt-0.5 truncate text-[11px] font-bold leading-tight" style={{ color: "hsl(var(--foreground))" }}>
+                              <span className="text-[8.5px] print:text-[7px] font-bold uppercase tracking-widest" style={{ color: ks.color }}>{isRu ? kindLabel.ru : kindLabel.tg}</span>
+                              <p className="mt-0.5 truncate text-[11px] print:text-[8px] print:whitespace-normal font-bold leading-tight" style={{ color: "hsl(var(--foreground))" }}>
                                 {subjectById.get(l.subject_id) ?? l.subject_id}
                               </p>
                               {axis !== "group" && (
