@@ -584,10 +584,10 @@ export default function TeacherQuizBuilderPage() {
               </Label>
               <Select value={subjId ?? "none"} onValueChange={(v) => setSubjId(v === "none" ? null : v)}>
                 <SelectTrigger className="mt-1.5 h-11 rounded-xl text-[13px]">
-                  <SelectValue placeholder="Танланг…" />
+                  <SelectValue placeholder="Интихоб…" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="none">— Барчаси —</SelectItem>
+                  <SelectItem value="none">— Ҳама —</SelectItem>
                   {(subjects as any[]).map((s) => (
                     <SelectItem key={s.id} value={s.id}>{s.code} — {s.name_tg ?? s.name_ru}</SelectItem>
                   ))}
@@ -600,10 +600,10 @@ export default function TeacherQuizBuilderPage() {
               </Label>
               <Select value={grpId ?? "none"} onValueChange={(v) => setGrpId(v === "none" ? null : v)}>
                 <SelectTrigger className="mt-1.5 h-11 rounded-xl text-[13px]">
-                  <SelectValue placeholder="Танланг…" />
+                  <SelectValue placeholder="Интихоб…" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="none">— Барчаси —</SelectItem>
+                  <SelectItem value="none">— Ҳама —</SelectItem>
                   {(groups as any[]).map((g) => (
                     <SelectItem key={g.id} value={g.id}>{g.code} — {g.name}</SelectItem>
                   ))}

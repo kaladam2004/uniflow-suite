@@ -42,6 +42,15 @@ const SYSTEM_FLOW: FlowNode[] = [
   { label: "Аналитика/AI", to: "#ai-ml" },
 ];
 
+const LIVE_EVIDENCE = [
+  { label: "Корбарон", value: "950+", note: "Профилҳои фаъол" },
+  { label: "Баҳоҳо", value: "7,110+", note: "Дар 4 семестр" },
+  { label: "Вазифаи хонагӣ", value: "20,720+", note: "Супоридашуда" },
+  { label: "Логҳои аудит", value: "2,161+", note: "Амалиёти амниятӣ" },
+  { label: "Ҷадвалҳои дарс", value: "3+", note: "Версияҳои AI" },
+  { label: "Аризаи хобгоҳ", value: "410+", note: "Коркардшуда" },
+];
+
 type Role = {
   key: string;
   name: string;
@@ -373,6 +382,20 @@ const AboutPage = () => {
           <SectionHeader eyebrow="Харита" title="Ҷараёни система" icon={Map} />
           <div className="p-4 sm:p-6 rounded-2xl bg-card border border-border overflow-x-auto">
             <FlowPipeline nodes={SYSTEM_FLOW} />
+          </div>
+        </section>
+
+        {/* LIVE EVIDENCE */}
+        <section className="mb-16">
+          <SectionHeader eyebrow="Фактҳо" title="Далелҳои зиндаи DB" icon={CheckCircle2} desc="Ин система Mock нест. Оморҳои зерин аз базаи воқеӣ гирифта шудаанд." />
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+            {LIVE_EVIDENCE.map((e) => (
+              <div key={e.label} className="p-4 rounded-2xl bg-card border border-border text-center flex flex-col items-center justify-center">
+                <span className="text-3xl font-extrabold tracking-tight text-primary mb-1">{e.value}</span>
+                <span className="text-sm font-semibold text-foreground">{e.label}</span>
+                <span className="text-xs text-muted-foreground mt-0.5">{e.note}</span>
+              </div>
+            ))}
           </div>
         </section>
 

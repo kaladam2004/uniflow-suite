@@ -140,7 +140,7 @@ export default function ParentPerformancePage() {
                 </div>
                 <div className="grid grid-cols-3 gap-3">
                   {[
-                    { icon: Star, label: "Ўртача", value: s.avg, color: "hsl(258 76% 50%)", bg: "hsl(258 83% 58% / 0.12)" },
+                    { icon: Star, label: "Миёна", value: s.avg, color: "hsl(258 76% 50%)", bg: "hsl(258 83% 58% / 0.12)" },
                     { icon: Award, label: "Максимал", value: s.max != null ? s.max : "—", color: "hsl(160 68% 30%)", bg: "hsl(160 70% 36% / 0.12)" },
                     { icon: BookOpen, label: "Минимал", value: s.min != null ? s.min : "—", color: "hsl(var(--muted-foreground))", bg: "hsl(var(--muted))" },
                   ].map(({ icon: Icon, label, value, color, bg }) => (

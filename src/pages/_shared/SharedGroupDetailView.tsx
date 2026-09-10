@@ -178,8 +178,8 @@ export function SharedGroupDetailView({
         <div className="grid grid-cols-3 gap-3">
           {[
             { icon: Users, label: "Донишҷӯён", value: students.length, hint: `${activeCount} фаъол` },
-            { icon: GraduationCap, label: "Курс", value: `${grp.course}-к`, hint: `${grp.enrollment_year ?? "—"} й. қабул` },
-            { icon: Building2, label: "Ўртача GPA", value: students.length > 0 ? avgGpa.toFixed(2) : "—", hint: "Фаъол донишҷӯён" },
+            { icon: GraduationCap, label: "Курс", value: `${grp.course}-к`, hint: `${grp.enrollment_year ?? "—"} с. қабул` },
+            { icon: Building2, label: "Миёна GPA", value: students.length > 0 ? avgGpa.toFixed(2) : "—", hint: "Фаъол донишҷӯён" },
           ].map((s) => (
             <div key={s.label}
               className="flex flex-col gap-2 p-4 rounded-2xl"

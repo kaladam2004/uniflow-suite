@@ -43,7 +43,7 @@ const STATUS_LABELS: Record<StatusType, string> = {
   inactive: "Ғайрифаъол",
   pending: "Дар интизор",
   completed: "Булуғ ёфт",
-  failed: "Шикст хўрд",
+  failed: "Шикаст хӯрд",
   warning: "Огоҳӣ",
 };
 
