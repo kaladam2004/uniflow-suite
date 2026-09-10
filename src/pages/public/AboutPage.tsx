@@ -3,22 +3,21 @@ import { motion } from "framer-motion";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
-import { SmartCard, type SmartCardTone } from "@/components/smart/SmartCard";
 import { SmartBadge } from "@/components/smart/SmartBadge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
-  Network, Shield, Users, BookOpen, Clock, BrainCircuit, Activity,
-  Database, Lock, Layers, Building2, CheckCircle2, GraduationCap,
-  Sparkles, MonitorPlay, ChevronRight, ChevronDown, Workflow, ArrowRight,
-  FileText, ClipboardCheck, Bell, BarChart3, Home, Landmark, UserCog,
-  Mic, MessageSquareText, Wand2, Target, ShieldCheck, TrendingUp, Map,
+  Network, Shield, Users, BookOpen, Clock, BrainCircuit,
+  Layers, Building2, CheckCircle2, GraduationCap,
+  Sparkles, MonitorPlay, ChevronRight, Workflow, ArrowRight,
+  FileText, Home, Landmark, UserCog, Mic, MessageSquareText, Wand2,
+  Target, ShieldCheck, TrendingUp, Map, Cpu, Server, Database as DbIcon,
 } from "lucide-react";
 
 // ─────────────────────────────────────────────────────────────────────────
-// Real data — every entry here is grounded in the actual repo (routes,
-// roles, edge functions, migrations). See AUDITS/ and the /about rebuild
-// plan for how each claim was verified. Nothing below is aspirational
-// copy — status labels are deliberately conservative.
+// Real data — grounded in the actual repo (App.tsx / src/routes/*, the
+// app_role enum, edge functions, migrations). Route paths below are the
+// real top-level routes each role's sidebar exposes (dynamic `:id` detail
+// routes omitted for scannability, everything else kept).
 // ─────────────────────────────────────────────────────────────────────────
 
 type FlowNode = { label: string; to?: string };
@@ -49,28 +48,119 @@ type Role = {
   key: string;
   name: string;
   group: "lead" | "academic" | "service";
-  responsibility: string;
-  modules: string[];
+  base: string;
+  routes: FlowNode[];
   actions: string[];
-  tone: SmartCardTone;
 };
 
 const ROLES: Role[] = [
-  { key: "super_admin", name: "Super Admin", group: "lead", tone: "indigo", responsibility: "Идоракунии пурраи система, нақшҳо ва танзимоти AI.", modules: ["Корбарон", "Нақшҳо ва иҷозатҳо", "Маркази амалиёти AI", "Маркази идораи система"], actions: ["Танзими нақшҳо", "Назорати Audit Log"] },
-  { key: "rector", name: "Ректор", group: "lead", tone: "violet", responsibility: "Назорати стратегии донишгоҳ дар сатҳи болоӣ.", modules: ["Факултетҳо", "Кадрҳо", "Гузоришҳои стратегӣ", "Протоколи натиҷаҳо"], actions: ["Тасдиқи фармонҳо", "Таҳлили натиҷабахшӣ"] },
-  { key: "academic_council", name: "Шӯрои илмӣ", group: "lead", tone: "cyan", responsibility: "Тасдиқи нақшаву силлабусҳо ва сиёсати таълимӣ.", modules: ["Нақшаҳои таълимӣ", "Силлабусҳо", "Натиҷаҳои донишгоҳ"], actions: ["Тасдиқи имтиҳонот"] },
-  { key: "dean", name: "Декан", group: "lead", tone: "blue", responsibility: "Идораи як факултет — кадр, гурӯҳ, натиҷа.", modules: ["Кафедраҳо", "Гурӯҳҳо", "Кураторҳо", "Донишҷӯёни дар хатар"], actions: ["Тасдиқи фармонҳо", "Назорати иштирок"] },
-  { key: "vice_dean", name: "Муовини декан", group: "lead", tone: "indigo", responsibility: "Ҷадвали дарсӣ ва оптимизатсияи он бо алгоритми AI.", modules: ["AI Генератори ҷадвал", "Сарбории омӯзгорон", "Тақвим"], actions: ["Нашри ҷадвал", "Ҳалли ихтилофҳо"] },
-  { key: "head_of_department", name: "Мудири кафедра", group: "lead", tone: "violet", responsibility: "Идораи кафедра — сарбор ва силлабус.", modules: ["Омӯзгорон", "Сарбор", "Силлабусҳои кафедра"], actions: ["Тақсими сарбор"] },
-  { key: "teacher", name: "Омӯзгор", group: "academic", tone: "green", responsibility: "Дарсдиҳӣ, журнали электронӣ ва арзёбӣ.", modules: ["Журнали электронӣ", "Силлабус", "AI Тестсоз", "Рейтинг"], actions: ["Гузоштани баҳо", "Тавлиди тест бо AI"] },
-  { key: "curator", name: "Куратор", group: "academic", tone: "emerald", responsibility: "Роҳбарии як гурӯҳи донишҷӯён.", modules: ["Донишҷӯёни ман", "Иштирок", "Журнал"], actions: ["Назорати иштирок"] },
-  { key: "student", name: "Донишҷӯ", group: "academic", tone: "amber", responsibility: "Иштироки таҳсилӣ ва хидматрасониҳои шахсӣ.", modules: ["Курсҳои ман", "AI Тестҳо", "Транскрипт", "Хобгоҳ"], actions: ["Иҷрои тест", "Дархости хобгоҳ"] },
-  { key: "parent", name: "Волидайн", group: "academic", tone: "orange", responsibility: "Назорати таҳсили фарзанд.", modules: ["Натиҷаҳо", "Иштирок", "Шартнома"], actions: ["Дидани транскрипт"] },
-  { key: "registrar", name: "Котиботи қабул", group: "service", tone: "rose", responsibility: "Қабул ва бақайдгирии донишҷӯён.", modules: ["Қабули донишҷӯ (QR)", "Довталабон", "Гурӯҳҳо", "Бойгонӣ"], actions: ["Тасдиқи дархости QR", "Бастани шартнома"] },
-  { key: "librarian", name: "Китобдор", group: "service", tone: "cyan", responsibility: "Идораи китобхона ва чат бо AI (RAG).", modules: ["Каталоги китобҳо", "Китобҳои AI", "Фиристодаҳо"], actions: ["Тасдиқи китоб"] },
-  { key: "dormitory_manager", name: "Мудири хобгоҳ", group: "service", tone: "blue", responsibility: "Идораи хобгоҳ ва тахсиси ҳуҷра.", modules: ["Биноҳо", "Дархостҳо", "Рӯйхати интизорӣ"], actions: ["Тасдиқи дархост", "Тахсиси ҳуҷра"] },
-  { key: "exam_manager", name: "Мудири имтиҳонот", group: "service", tone: "amber", responsibility: "Ташкили сесияҳои имтиҳонот.", modules: ["Сесияҳо", "Иҷозат", "Такрорӣ", "Назоратчиён"], actions: ["Тасдиқи иштирок"] },
-  { key: "test_center_admin", name: "Маркази тестгирӣ", group: "service", tone: "violet", responsibility: "Маркази тестгирии AI барои ҳамаи фанҳо.", modules: ["AI Quiz Builder", "Сесияҳо", "Таҳлилҳо"], actions: ["Сохтани тест"] },
+  { key: "super_admin", name: "Super Admin", group: "lead", base: "/super-admin", actions: ["Танзими нақшҳо", "Audit Log"], routes: [
+    { label: "Дашборд", to: "/super-admin" }, { label: "Корбарон", to: "/super-admin/users" }, { label: "Нақшҳо", to: "/super-admin/roles" },
+    { label: "Факултетҳо", to: "/super-admin/faculties" }, { label: "Кафедраҳо", to: "/super-admin/departments" }, { label: "Гурӯҳҳо", to: "/super-admin/groups" },
+    { label: "Донишҷӯён", to: "/super-admin/students" }, { label: "Аудиторияҳо", to: "/super-admin/classrooms" }, { label: "Фанҳо", to: "/super-admin/subjects" },
+    { label: "Нақшаи таълим", to: "/super-admin/curriculum" }, { label: "Силлабус", to: "/super-admin/syllabus" }, { label: "Вазифаи хонагӣ", to: "/super-admin/homework" },
+    { label: "Ҷадвал", to: "/super-admin/schedule" }, { label: "Журнал", to: "/super-admin/journal" }, { label: "Рейтингҳо", to: "/super-admin/ratings" },
+    { label: "Имтиҳонҳо", to: "/super-admin/exams" }, { label: "Натиҷаҳо", to: "/super-admin/results" }, { label: "Давраи рейтинг", to: "/super-admin/rating-periods" },
+    { label: "Шартномаҳо", to: "/super-admin/contracts" }, { label: "Китобхона", to: "/super-admin/library" }, { label: "Хобгоҳ", to: "/super-admin/dormitory" },
+    { label: "Эълонҳо", to: "/super-admin/announcements" }, { label: "Audit Log", to: "/super-admin/audit-logs" }, { label: "Тақвим", to: "/super-admin/calendar" },
+    { label: "Тасдиқҳо", to: "/super-admin/approvals" }, { label: "Мубодилаи маълумот", to: "/super-admin/import-export" }, { label: "Маркази AI", to: "/super-admin/ai-settings" },
+    { label: "Танзимоти система", to: "/super-admin/settings" },
+  ] },
+  { key: "rector", name: "Ректор", group: "lead", base: "/rector", actions: ["Тасдиқи фармонҳо", "Таҳлили натиҷабахшӣ"], routes: [
+    { label: "Дашборд", to: "/rector" }, { label: "Факултетҳо", to: "/rector/faculties" }, { label: "Кафедраҳо", to: "/rector/departments" },
+    { label: "Гурӯҳҳо", to: "/rector/groups" }, { label: "Донишҷӯён", to: "/rector/students" }, { label: "Натиҷабахшӣ", to: "/rector/performance" },
+    { label: "Кадрҳо", to: "/rector/staff" }, { label: "Фармонҳо", to: "/rector/orders" }, { label: "Нақшаи таълим", to: "/rector/curriculum" },
+    { label: "Силлабус", to: "/rector/syllabus" }, { label: "Тақвим", to: "/rector/calendar" }, { label: "Имтиҳонҳо", to: "/rector/exams" },
+    { label: "Натиҷаҳо", to: "/rector/results" }, { label: "Эълонҳо", to: "/rector/announcements" }, { label: "Транскрипт", to: "/rector/transcript" },
+    { label: "Шартномаҳо", to: "/rector/contracts" }, { label: "Гузоришҳои стратегӣ", to: "/rector/strategic-reports" }, { label: "Аудиторияҳо", to: "/rector/auditoriums" },
+    { label: "Хобгоҳ", to: "/rector/dormitory" }, { label: "Китобхона", to: "/rector/library" }, { label: "Шикоятҳо", to: "/rector/complaints" },
+    { label: "Танзимот", to: "/rector/settings" }, { label: "Корбарон", to: "/rector/users" }, { label: "Давраи рейтинг", to: "/rector/rating-periods" },
+  ] },
+  { key: "academic_council", name: "Шӯрои илмӣ", group: "lead", base: "/academic-council", actions: ["Тасдиқи имтиҳонот"], routes: [
+    { label: "Дашборд", to: "/academic-council" }, { label: "Нақшаи таълим", to: "/academic-council/curriculum" }, { label: "Силлабусҳо", to: "/academic-council/syllabi" },
+    { label: "Фанҳо", to: "/academic-council/subjects" }, { label: "Натиҷаҳо", to: "/academic-council/results" }, { label: "Тақвим", to: "/academic-council/calendar" },
+    { label: "Имтиҳонҳо", to: "/academic-council/exams" }, { label: "Эълонҳо", to: "/academic-council/announcements" }, { label: "Огоҳиномаҳо", to: "/academic-council/notifications" },
+  ] },
+  { key: "dean", name: "Декан", group: "lead", base: "/dean", actions: ["Тасдиқи фармонҳо", "Назорати иштирок"], routes: [
+    { label: "Дашборд", to: "/dean" }, { label: "Кафедраҳо", to: "/dean/departments" }, { label: "Гурӯҳҳо", to: "/dean/groups" },
+    { label: "Фанҳо", to: "/dean/subjects" }, { label: "Силлабус", to: "/dean/syllabus" }, { label: "Аудиторияҳо", to: "/dean/classrooms" },
+    { label: "Журнал", to: "/dean/journal" }, { label: "Натиҷаҳо", to: "/dean/results" }, { label: "Донишҷӯён", to: "/dean/students" },
+    { label: "Кадрҳо", to: "/dean/teachers" }, { label: "Кураторҳо", to: "/dean/curators" }, { label: "Иштирок", to: "/dean/attendance" },
+    { label: "Ҷадвал", to: "/dean/schedule" }, { label: "Нақшаи таълим", to: "/dean/curriculum" }, { label: "Натиҷабахшӣ", to: "/dean/performance" },
+    { label: "Имтиҳонҳо", to: "/dean/exams" }, { label: "Шартномаҳо", to: "/dean/contracts" }, { label: "Дар хатар", to: "/dean/blocked" },
+    { label: "Эълонҳо", to: "/dean/announcements" }, { label: "Гузоришҳо", to: "/dean/reports" }, { label: "Фармонҳо", to: "/dean/orders" },
+    { label: "AI Ассистент", to: "/dean/ai-assistant" }, { label: "Тақвим", to: "/dean/calendar" }, { label: "Давраи рейтинг", to: "/dean/rating-periods" },
+  ] },
+  { key: "vice_dean", name: "Муовини декан", group: "lead", base: "/vice-dean", actions: ["Нашри ҷадвал", "Ҳалли ихтилофҳо"], routes: [
+    { label: "Дашборд", to: "/vice-dean" }, { label: "Ҷадвал", to: "/vice-dean/schedule" }, { label: "AI Ҷадвалсоз", to: "/vice-dean/ai-schedule" },
+    { label: "Шартномаҳо", to: "/vice-dean/contracts" }, { label: "Иштирок", to: "/vice-dean/attendance" }, { label: "Гурӯҳҳо", to: "/vice-dean/groups" },
+    { label: "Фанҳо", to: "/vice-dean/subjects" }, { label: "Силлабус", to: "/vice-dean/syllabus" }, { label: "Фармонҳо", to: "/vice-dean/orders" },
+    { label: "Донишҷӯён", to: "/vice-dean/students" }, { label: "Дар хатар", to: "/vice-dean/blocked" }, { label: "Натиҷабахшӣ", to: "/vice-dean/performance" },
+    { label: "Нақшаи таълим", to: "/vice-dean/curriculum" }, { label: "Кафедраҳо", to: "/vice-dean/departments" }, { label: "Имтиҳонҳо", to: "/vice-dean/exams" },
+    { label: "Эълонҳо", to: "/vice-dean/announcements" }, { label: "Кадрҳо", to: "/vice-dean/teachers" }, { label: "Гузоришҳо", to: "/vice-dean/reports" },
+    { label: "AI Ассистент", to: "/vice-dean/ai-assistant" }, { label: "Тақвим", to: "/vice-dean/calendar" }, { label: "Давраи рейтинг", to: "/vice-dean/rating-periods" },
+  ] },
+  { key: "head_of_department", name: "Мудири кафедра", group: "lead", base: "/hod", actions: ["Тақсими сарбор"], routes: [
+    { label: "Дашборд", to: "/hod" }, { label: "Омӯзгорон", to: "/hod/teachers" }, { label: "Сарбор", to: "/hod/loads" },
+    { label: "Силлабусҳо", to: "/hod/syllabi" }, { label: "Гурӯҳҳо", to: "/hod/groups" }, { label: "Донишҷӯён", to: "/hod/students" },
+    { label: "Фанҳо", to: "/hod/subjects" }, { label: "Нақшаи таълим", to: "/hod/curriculum" }, { label: "Натиҷаи омӯзгорон", to: "/hod/performance" },
+    { label: "Имтиҳонҳо", to: "/hod/exams" }, { label: "Ҷадвал", to: "/hod/schedule" }, { label: "Журналҳо", to: "/hod/journals" },
+    { label: "Гузоришҳо", to: "/hod/reports" }, { label: "Эълонҳо", to: "/hod/announcements" }, { label: "Огоҳиномаҳо", to: "/hod/notifications" },
+  ] },
+  { key: "teacher", name: "Омӯзгор", group: "academic", base: "/teacher", actions: ["Гузоштани баҳо", "Тавлиди тест бо AI"], routes: [
+    { label: "Дашборд", to: "/teacher" }, { label: "Ҷадвали ман", to: "/teacher/schedule" }, { label: "Гурӯҳҳои ман", to: "/teacher/groups" },
+    { label: "Журнал", to: "/teacher/journal" }, { label: "Силлабус", to: "/teacher/syllabus" }, { label: "Вазифаи хонагӣ", to: "/teacher/homework" },
+    { label: "Рейтингҳо", to: "/teacher/ratings" }, { label: "Имтиҳонҳо", to: "/teacher/exams" }, { label: "Натиҷаҳо", to: "/teacher/results" },
+    { label: "AI Тестсоз", to: "/teacher/quizzes" }, { label: "Гузоришҳо", to: "/teacher/reports" }, { label: "Ирсоли китоб", to: "/teacher/library" },
+    { label: "Каталоги китоб", to: "/teacher/library/catalog" }, { label: "AI Китобхона", to: "/teacher/library/chat" }, { label: "Курсҳои ман", to: "/teacher/courses" },
+    { label: "Эълонҳо", to: "/teacher/announcements" },
+  ] },
+  { key: "curator", name: "Куратор", group: "academic", base: "/curator", actions: ["Назорати иштирок"], routes: [
+    { label: "Дашборд", to: "/curator" }, { label: "Донишҷӯёни ман", to: "/curator/students" }, { label: "Иштирок", to: "/curator/attendance" },
+    { label: "Ҷадвали гурӯҳ", to: "/curator/schedule" }, { label: "Рейтингҳо", to: "/curator/performance" }, { label: "Вазифаи хонагӣ", to: "/curator/homework" },
+    { label: "Журнал", to: "/curator/journal" }, { label: "Эълонҳо", to: "/curator/announcements" },
+  ] },
+  { key: "student", name: "Донишҷӯ", group: "academic", base: "/student", actions: ["Иҷрои тест", "Дархости хобгоҳ"], routes: [
+    { label: "Кабинет", to: "/student" }, { label: "Курсҳои ман", to: "/student/courses" }, { label: "Ҷадвал", to: "/student/schedule" },
+    { label: "Журнал", to: "/student/journal" }, { label: "Вазифаҳо", to: "/student/homework" }, { label: "Имтиҳонҳо", to: "/student/exams" },
+    { label: "Рейтинг", to: "/student/ratings" }, { label: "AI Тестҳо", to: "/student/quizzes" }, { label: "Транскрипт", to: "/student/transcript" },
+    { label: "Шартнома", to: "/student/contracts" }, { label: "Китобхона", to: "/student/library" }, { label: "AI Китобхона", to: "/student/library/chat" },
+    { label: "Хобгоҳ", to: "/student/dormitory" }, { label: "Шикоят", to: "/student/complaints" }, { label: "Дастовардҳо", to: "/student/badges" },
+    { label: "Эълонҳо", to: "/student/announcements" }, { label: "Огоҳиномаҳо", to: "/student/notifications" },
+  ] },
+  { key: "parent", name: "Волидайн", group: "academic", base: "/parent", actions: ["Дидани транскрипт"], routes: [
+    { label: "Дашборд", to: "/parent" }, { label: "Фарзандони ман", to: "/parent/children" }, { label: "Натиҷаҳо", to: "/parent/performance" },
+    { label: "Иштирок", to: "/parent/attendance" }, { label: "Ҷадвал", to: "/parent/schedule" }, { label: "Шартнома", to: "/parent/contracts" },
+    { label: "Транскрипт", to: "/parent/transcript" }, { label: "Эълонҳо", to: "/parent/announcements" }, { label: "Огоҳиномаҳо", to: "/parent/notifications" },
+  ] },
+  { key: "registrar", name: "Котиботи қабул", group: "service", base: "/registrar", actions: ["Тасдиқи дархости QR", "Бастани шартнома"], routes: [
+    { label: "Дашборд", to: "/registrar" }, { label: "Довталабон", to: "/registrar/applicants" }, { label: "Қабули донишҷӯ", to: "/registrar/admission" },
+    { label: "Рӯйхати донишҷӯён", to: "/registrar/students" }, { label: "Гурӯҳҳо", to: "/registrar/groups" }, { label: "Ҷадвал", to: "/registrar/schedule" },
+    { label: "Нақшаи таълим", to: "/registrar/curriculum" }, { label: "Фармонҳо", to: "/registrar/orders" }, { label: "Транскриптҳо", to: "/registrar/transcripts" },
+    { label: "Шартномаҳо", to: "/registrar/contracts" }, { label: "Бойгонӣ", to: "/registrar/archives" }, { label: "Факултетҳо", to: "/registrar/faculties" },
+    { label: "Эълонҳо", to: "/registrar/announcements" }, { label: "Огоҳиномаҳо", to: "/registrar/notifications" },
+  ] },
+  { key: "librarian", name: "Китобдор", group: "service", base: "/librarian", actions: ["Тасдиқи китоб"], routes: [
+    { label: "Дашборд", to: "/librarian" }, { label: "Каталог", to: "/librarian/catalog" }, { label: "Китобҳо", to: "/librarian/books" },
+    { label: "Фиристодаҳо", to: "/librarian/submissions" }, { label: "Таърихи зеркашӣ", to: "/librarian/loans" }, { label: "Хонандагон", to: "/librarian/readers" },
+    { label: "Гузоришҳо", to: "/librarian/reports" }, { label: "Эълонҳо", to: "/librarian/announcements" }, { label: "Огоҳиномаҳо", to: "/librarian/notifications" },
+  ] },
+  { key: "dormitory_manager", name: "Мудири хобгоҳ", group: "service", base: "/dormitory-manager", actions: ["Тасдиқи дархост", "Тахсиси ҳуҷра"], routes: [
+    { label: "Дашборд", to: "/dormitory-manager" }, { label: "Биноҳо", to: "/dormitory-manager/buildings" }, { label: "Ҳуҷраҳо", to: "/dormitory-manager/rooms" },
+    { label: "Сокинон", to: "/dormitory-manager/residents" }, { label: "Дархостҳо", to: "/dormitory-manager/applications" }, { label: "Рӯйхати интизорӣ", to: "/dormitory-manager/waiting-list" },
+    { label: "Пардохтҳо", to: "/dormitory-manager/payments" }, { label: "Эълонҳо", to: "/dormitory-manager/announcements" }, { label: "Огоҳиномаҳо", to: "/dormitory-manager/notifications" },
+  ] },
+  { key: "exam_manager", name: "Мудири имтиҳонот", group: "service", base: "/exam-manager", actions: ["Тасдиқи иштирок"], routes: [
+    { label: "Дашборд", to: "/exam-manager" }, { label: "Сесияҳо", to: "/exam-manager/sessions" }, { label: "Ҷадвали имтиҳон", to: "/exam-manager/schedule" },
+    { label: "Иҷозат", to: "/exam-manager/eligibility" }, { label: "Натиҷаҳо", to: "/exam-manager/results" }, { label: "Такрорӣ", to: "/exam-manager/retakes" },
+    { label: "Назоратчиён", to: "/exam-manager/proctors" }, { label: "Толорҳо", to: "/exam-manager/halls" }, { label: "Гузоришҳо", to: "/exam-manager/reports" },
+    { label: "Бойгонӣ", to: "/exam-manager/archive" }, { label: "Эълонҳо", to: "/exam-manager/announcements" }, { label: "Огоҳиномаҳо", to: "/exam-manager/notifications" },
+  ] },
+  { key: "test_center_admin", name: "Маркази тестгирӣ", group: "service", base: "/test-center", actions: ["Сохтани тест бо AI"], routes: [
+    { label: "Дашборд", to: "/test-center" }, { label: "Базаи тестҳо", to: "/test-center/quizzes" }, { label: "AI Quiz Builder", to: "/test-center/ai-builder" },
+    { label: "Сесияҳо", to: "/test-center/sessions" }, { label: "Иштирокчиён", to: "/test-center/students" }, { label: "Таҳлилҳо", to: "/test-center/analytics" },
+    { label: "Эълонҳо", to: "/test-center/announcements" }, { label: "Огоҳиномаҳо", to: "/test-center/notifications" },
+  ] },
 ];
 
 const ROLE_GROUPS: { key: Role["group"]; label: string }[] = [
@@ -79,36 +169,8 @@ const ROLE_GROUPS: { key: Role["group"]; label: string }[] = [
   { key: "service", label: "Хидматрасонӣ" },
 ];
 
-type ModuleEntry = { name: string; icon: React.ElementType; does: string; who: string; workflow: string; to: string };
-
-const MODULES: ModuleEntry[] = [
-  { name: "Қабул (Admissions)", icon: FileText, does: "Бақайдгирии донишҷӯи нав — дастӣ ё тавассути QR (донишҷӯ худаш пур мекунад).", who: "Регистратор", workflow: "QR тавлид → донишҷӯ пур мекунад → регистр тасдиқ → аккаунти воқеӣ", to: "/registrar/admission" },
-  { name: "Донишҷӯён", icon: Users, does: "Профили пурраи донишҷӯ: шахсӣ, таҳсилот, оила, ҳуҷҷатҳо.", who: "Super Admin, Декан, Регистратор, Куратор", workflow: "Сабт → таҳрир → назорат аз ҷониби чанд нақш (RLS)", to: "/registrar/students" },
-  { name: "Факултетҳо", icon: Landmark, does: "Сохтори факултетҳои донишгоҳ.", who: "Super Admin, Ректор, Регистратор", workflow: "Эҷод → таъини декан → пайвасти кафедраҳо", to: "/super-admin/faculties" },
-  { name: "Кафедраҳо", icon: Building2, does: "Сохтори кафедраҳо дар дохили факултет.", who: "Super Admin, Декан", workflow: "Эҷод → таъини мудир → пайвасти омӯзгорон", to: "/super-admin/departments" },
-  { name: "Гурӯҳҳо", icon: Users, does: "Гурӯҳҳои таълимӣ ва кураторашон.", who: "Super Admin, Декан, Куратор", workflow: "Эҷод → таъини куратор → пайвасти донишҷӯён", to: "/super-admin/groups" },
-  { name: "Нақшаи таълим", icon: BookOpen, does: "Нақшаи таълимии ихтисос — фанҳо аз рӯи семестр.", who: "Шӯрои илмӣ, Декан, Мудири кафедра", workflow: "Лоиҳа → баррасӣ → тасдиқи Шӯрои илмӣ", to: "/super-admin/curriculum" },
-  { name: "Силлабус", icon: FileText, does: "Барномаи фанни таълимӣ, аз ҷумла тавлиди AI аз рӯи китобҳо.", who: "Омӯзгор, Мудири кафедра, Шӯрои илмӣ", workflow: "Тавлид (AI/дастӣ) → баррасӣ → тасдиқ", to: "/teacher/syllabus" },
-  { name: "Омӯзгорон / Сарбор", icon: UserCog, does: "Рӯйхати омӯзгорон ва тақсими сарбории таълимӣ.", who: "Мудири кафедра, Декан", workflow: "Ҳисоби соатҳо → тақсими сарбор → тасдиқ", to: "/hod/loads" },
-  { name: "Ҷадвали дарсӣ", icon: Clock, does: "Тавлиди худкори ҷадвал бо алгоритми CSP + оптимизатсия.", who: "Муовини декан", workflow: "Маълумот → маҳдудиятҳо → тавлид → оптимизатсия → нашр", to: "/vice-dean/ai-schedule" },
-  { name: "Журнал", icon: ClipboardCheck, does: "Журнали электронии баҳо ва дарсҳо.", who: "Омӯзгор, Куратор, Донишҷӯ", workflow: "Гузоштани баҳо/иштирок дар вақти воқеӣ", to: "/teacher/journal" },
-  { name: "Иштирок (Attendance)", icon: Activity, does: "Назорати иштироки донишҷӯён дар дарсҳо.", who: "Декан, Куратор, Волидайн", workflow: "Сабт дар журнал → ҳисобот → огоҳинома ба волидайн", to: "/dean/attendance" },
-  { name: "Арзёбӣ (тестҳои AI)", icon: Wand2, does: "Тавлид ва гузаронидани тест — саволҳо аз AI, баҳодиҳии омехта.", who: "Омӯзгор, Донишҷӯ, Маркази тестгирӣ", workflow: "Боркунии силлабус → тавлиди AI → иҷрои донишҷӯ → баҳодиҳӣ", to: "/teacher/quizzes" },
-  { name: "Имтиҳонҳо", icon: GraduationCap, does: "Сесияҳои имтиҳонот, иҷозат, такрорӣ, назоратчиён.", who: "Мудири имтиҳонот, Декан", workflow: "Сохтани сесия → иҷозат → гузаронидан → натиҷа", to: "/exam-manager" },
-  { name: "Натиҷаҳо", icon: BarChart3, does: "Натиҷаҳои умумии таҳсилӣ ва GPA.", who: "Декан, Ректор, Шӯрои илмӣ", workflow: "Ҷамъоварии баҳо → ҳисоби GPA → чоп/транскрипт", to: "/dean/results" },
-  { name: "Хобгоҳ", icon: Home, does: "Дархост, баррасӣ ва тахсиси ҳуҷраи хобгоҳ бо рутбабандии AI.", who: "Донишҷӯ, Мудири хобгоҳ, Ректор", workflow: "Дархост → балли AI → тасдиқ → тахсис → огоҳинома", to: "/dormitory-manager" },
-  { name: "Дархостҳо", icon: FileText, does: "Шикоят ва дархости ҳуҷҷат/фармон — на системаи ягонаи тикет, балки якчанд ҷараёни ҷудогона.", who: "Донишҷӯ, Регистратор, Ректор", workflow: "Дархост → баррасӣ → тасдиқ/рад", to: "/student/complaints" },
-  { name: "Огоҳиномаҳо", icon: Bell, does: "Огоҳиномаҳои система дар вақти воқеӣ.", who: "Аксари нақшҳо (на ҳама — дар боло Section 8 бинед)", workflow: "Ҳодиса → сабти audit → огоҳинома дар пойгоҳ", to: "/student/notifications" },
-  { name: "Аналитика / AI", icon: BrainCircuit, does: "Маркази назорати AI: провайдерҳо, харҷ, амнияти дархостҳо.", who: "Super Admin", workflow: "Дархости AI → санҷиши амният → сабти audit → ҷавоб", to: "/super-admin/ai-settings" },
-];
-
 type AiFeature = {
-  name: string;
-  icon: React.ElementType;
-  tech: string;
-  purpose: string;
-  input: string;
-  output: string;
+  name: string; icon: React.ElementType; tech: string; purpose: string; input: string; output: string;
   status: "ml" | "algo" | "rag" | "wrapper" | "browser";
 };
 
@@ -133,59 +195,66 @@ const AI_FEATURES: AiFeature[] = [
   { name: "Тавзеҳи AI (Explanations)", icon: Sparkles, tech: "LLM танҳо натиҷаи сохторёфтаро (move_log) нақл мекунад — ҳеҷ гоҳ худаш ҷобаҷогузорӣ намекунад", purpose: "Фаҳмондани тағйирот ба забони одӣ", input: "Натиҷаи алгоритм (рақамҳо)", output: "2–3 ҷумлаи тоҷикӣ", status: "wrapper" },
 ];
 
-type Capability = { name: string; status: "verified" | "implemented" | "partial" | "planned"; note: string };
+type TechItem = { name: string; note: string };
+type TechGroup = { key: string; label: string; icon: React.ElementType; items: TechItem[] };
 
+const TECH_STACK: TechGroup[] = [
+  { key: "frontend", label: "Frontend", icon: Layers, items: [
+    { name: "React 18 + TypeScript", note: "" }, { name: "Vite", note: "" }, { name: "Tailwind CSS + shadcn/ui", note: "" },
+    { name: "TanStack Query", note: "" }, { name: "React Router", note: "" }, { name: "react-i18next", note: "тоҷикӣ/русӣ" },
+  ] },
+  { key: "backend", label: "Backend / Инфрасохтор", icon: Server, items: [
+    { name: "Supabase (PostgreSQL)", note: "" }, { name: "Row Level Security", note: "RLS дар ҳар ҷадвал" }, { name: "Edge Functions", note: "Deno" },
+    { name: "PostgREST", note: "" }, { name: "Supabase Auth", note: "" }, { name: "Supabase Storage", note: "" },
+  ] },
+  { key: "ai", label: "AI / Маълумот", icon: BrainCircuit, items: [
+    { name: "Google Gemini API", note: "" }, { name: "GROQ (Llama)", note: "fallback" }, { name: "pgvector (HNSW)", note: "RAG" },
+    { name: "scikit-learn", note: "Logistic Regression" }, { name: "Web Speech API", note: "" },
+  ] },
+  { key: "algo", label: "Алгоритмҳо", icon: Cpu, items: [
+    { name: "CSP (Greedy + Backtracking)", note: "" }, { name: "Simulated Annealing", note: "" }, { name: "Haversine geodistance", note: "" },
+    { name: "Google OR-Tools CP-SAT", note: "иловагӣ, пешфарз хомӯш" },
+  ] },
+];
+
+type Capability = { name: string; status: "verified" | "implemented" | "partial" | "planned"; note: string };
 const CAP_META: Record<Capability["status"], { label: string; variant: "success" | "info" | "warn" | "neutral" }> = {
   verified: { label: "Тасдиқшуда", variant: "success" },
   implemented: { label: "Амалисозишуда", variant: "info" },
   partial: { label: "Қисман", variant: "warn" },
   planned: { label: "Дар нақша", variant: "neutral" },
 };
-
 const CAPABILITIES: Capability[] = [
-  { name: "RBAC + RLS (15 нақш)", status: "verified", note: "Санҷида шудааст дар сатҳи routing ва дар сатҳи Postgres RLS." },
-  { name: "Модели ML-и хатари таҳсил", status: "verified", note: "Омӯзонидашуда, санҷидашуда (ROC-AUC 0.786), pg_cron ҳаррӯза." },
-  { name: "Ҷадвалбандии CSP + Simulated Annealing", status: "verified", note: "Дар истеҳсолот истифода мешавад, функсияи арзиши воқеӣ." },
-  { name: "RAG-и китобхона (pgvector)", status: "verified", note: "Бо fallback ба ҷустуҷӯи калидвожа агар embedding дастнорас бошад." },
-  { name: "Балли AI-и хобгоҳ", status: "verified", note: "Формулаи детерминистӣ бо аудити адолат (bias audit)." },
-  { name: "Санҷиши тест бо AI", status: "partial", note: "Асосан детерминистӣ; AI танҳо барои ҷавоби кӯтоҳи номуайян." },
-  { name: "CP-SAT (Google OR-Tools)", status: "implemented", note: "Хидмати воқеӣ дар репо мавҷуд аст, вале пешфарз фаъол нест — истеҳсолот Simulated Annealing истифода мебарад." },
-  { name: "Огоҳиномаҳо барои ҳамаи нақшҳо", status: "partial", note: "Барои super_admin, rector, teacher, curator ҳанӯз route вуҷуд надорад." },
-  { name: "Системаи ягонаи дархостҳо", status: "planned", note: "Ҳозир танҳо шикоят ва фармон ҷудогона мавҷуданд, на як тикет-система." },
+  { name: "RBAC + RLS (15 нақш)", status: "verified", note: "Routing + Postgres RLS" },
+  { name: "ML-и хатари таҳсил", status: "verified", note: "ROC-AUC 0.786, pg_cron ҳаррӯза" },
+  { name: "CSP + Simulated Annealing", status: "verified", note: "Дар истеҳсолот" },
+  { name: "RAG-и китобхона", status: "verified", note: "Бо fallback калидвожа" },
+  { name: "Балли AI-и хобгоҳ", status: "verified", note: "Бо аудити адолат" },
+  { name: "Санҷиши тест бо AI", status: "partial", note: "Асосан детерминистӣ" },
+  { name: "CP-SAT (OR-Tools)", status: "implemented", note: "Пешфарз фаъол нест" },
+  { name: "Огоҳиномаҳо (ҳама нақш)", status: "partial", note: "4 нақш надоранд" },
+  { name: "Системаи ягонаи дархостҳо", status: "planned", note: "" },
 ];
 
-type Journey = { title: string; steps: string[] };
+const ROADMAP: { now: string[]; next: string[]; future: string[] } = {
+  now: ["15 нақш, 300+ маршрут", "ML-и хатари таҳсил", "CSP + Simulated Annealing", "RAG-и китобхона"],
+  next: ["Фаъол кардани CP-SAT", "Огоҳинома барои 4 нақши боқимонда", "Ислоҳи номи /registrar/schedule"],
+  future: ["Системаи ягонаи дархостҳо", "Васеъ кардани баҳодиҳии AI"],
+};
 
-const JOURNEYS: Journey[] = [
-  { title: "Довталаб → Донишҷӯ", steps: ["QR тавлид (регистр)", "Донишҷӯ худаш пур мекунад", "Ҳуҷҷатҳоро бор мекунад", "Регистр баррасӣ ва тасдиқ", "Аккаунти воқеӣ сохта мешавад"] },
-  { title: "Донишҷӯ → Натиҷа", steps: ["Нақшаи таълим", "Силлабус", "Ҷадвал", "Журнал", "Иштирок", "Арзёбӣ", "Имтиҳон", "Натиҷа"] },
-  { title: "Дархости хобгоҳ → Тахсис", steps: ["Дархост", "Баррасӣ", "Балли AI", "Тасдиқ", "Тахсиси ҳуҷра", "Огоҳинома"] },
-  { title: "AI/ML → Қарори инсон → Аудит", steps: ["Маълумоти воқеӣ", "Таҳлили AI/ML", "Пешниҳод (на амали худкор)", "Қарори инсон", "Сабт дар Audit Log"] },
+const JOURNEYS: { title: string; steps: string[] }[] = [
+  { title: "Довталаб → Донишҷӯ", steps: ["QR тавлид", "Донишҷӯ пур мекунад", "Регистр тасдиқ", "Аккаунт сохта мешавад"] },
+  { title: "Донишҷӯ → Натиҷа", steps: ["Нақша", "Силлабус", "Ҷадвал", "Журнал", "Иштирок", "Арзёбӣ", "Имтиҳон", "Натиҷа"] },
+  { title: "Дархости хобгоҳ → Тахсис", steps: ["Дархост", "Балли AI", "Тасдиқ", "Тахсис", "Огоҳинома"] },
+  { title: "AI/ML → Қарор → Аудит", steps: ["Таҳлил", "Пешниҳод", "Қарори инсон", "Audit Log"] },
 ];
 
 const OPTIMIZATION_FLOW: FlowNode[] = [
   { label: "Маълумот" }, { label: "Маҳдудиятҳо" }, { label: "CSP" }, { label: "Оптимизатсия (SA)" },
   { label: "Санҷиш" }, { label: "Пешнамоиш" }, { label: "Тасдиқ" }, { label: "Нашр" },
 ];
-
-const HARD_CONSTRAINTS = ["Омӯзгор дар ду ҷо ҳамзамон набошад", "Толор дар ду ҷо ҳамзамон истифода нашавад", "Гурӯҳ дар ду дарс ҳамзамон набошад", "Навъ ва ҳаҷми толор ба дарс мувофиқ бошад"];
-const SOFT_CONSTRAINTS = ["Афзалияти дарсҳои пагоҳирӯзӣ", "Сарбории баробари омӯзгорон", "Тавозуни рӯзҳо дар ҳафта", "Пароканда набудани фанҳо", "Кам кардани холигиҳо дар ҷадвали донишҷӯ"];
-
-const EVIDENCE_BULLETS = [
-  "Модели воқеии ML (Logistic Regression), на формулаи дастӣ — бо санҷиши leakage ва 5-fold cross-validation.",
-  "RAG-и воқеӣ: embedding-ҳои 768-ченака дар pgvector бо ҷустуҷӯи HNSW cosine, на танҳо калидвожа.",
-  "Ҷадвалбандӣ бо алгоритми воқеии CSP + Simulated Annealing (функсияи арзиши воқеӣ, на тасодуфӣ).",
-  "Балли AI-и хобгоҳ шаффоф ва тавзеҳшаванда аст, бо аудити адолат аз рӯи ҷинс.",
-  "RBAC + RLS дар ҳар ҷадвали пойгоҳи додаҳо — на танҳо дар сатҳи интерфейс.",
-  "Ҳар амали AI дар Audit Log сабт мешавад — қарори ниҳоӣ ҳамеша аз они инсон аст.",
-];
-
-type RoadmapItem = { label: string };
-const ROADMAP: { now: RoadmapItem[]; next: RoadmapItem[]; future: RoadmapItem[] } = {
-  now: [{ label: "15 нақш, 300+ маршрут дар истеҳсолот" }, { label: "ML-и хатари таҳсил бо pg_cron ҳаррӯза" }, { label: "Ҷадвалбандии CSP + Simulated Annealing" }, { label: "RAG-и китобхона бо fallback" }],
-  next: [{ label: "Фаъол кардани CP-SAT (OR-Tools) ҳамчун варианти иловагӣ" }, { label: "Иловаи route-и огоҳиномаҳо барои 4 нақши боқимонда" }, { label: "Ислоҳи номгузории /registrar/schedule" }],
-  future: [{ label: "Системаи ягонаи дархостҳо (тикет) барои ҳамаи нақшҳо" }, { label: "Васеъ кардани баҳодиҳии AI ба саволҳои мураккабтар" }],
-};
+const HARD_CONSTRAINTS = ["Омӯзгор дар ду ҷо не", "Толор дар ду ҷо не", "Гурӯҳ дар ду дарс не", "Навъи толор мувофиқ"];
+const SOFT_CONSTRAINTS = ["Дарсҳои пагоҳирӯзӣ", "Сарбории баробар", "Тавозуни рӯзҳо", "Кам кардани холигӣ"];
 
 type DemoButton = { label: string; email: string; icon: React.ElementType; go: string };
 const DEMO_BUTTONS: DemoButton[] = [
@@ -200,50 +269,33 @@ const DEMO_BUTTONS: DemoButton[] = [
 ];
 
 // ─────────────────────────────────────────────────────────────────────────
-// Small building blocks
-// ─────────────────────────────────────────────────────────────────────────
 
-function SectionHeader({ eyebrow, title, desc, icon: Icon }: { eyebrow: string; title: string; desc: string; icon?: React.ElementType }) {
+function SectionHeader({ eyebrow, title, desc, icon: Icon }: { eyebrow: string; title: string; desc?: string; icon?: React.ElementType }) {
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 12 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-80px" }}
-      transition={{ duration: 0.4 }}
-      className="mb-10"
-    >
-      <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-primary mb-3">
+    <motion.div initial={{ opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-80px" }} transition={{ duration: 0.4 }} className="mb-6">
+      <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-primary mb-2">
         {Icon && <Icon className="h-4 w-4" />}
         {eyebrow}
       </div>
-      <h2 className="text-2xl md:text-3xl font-bold text-foreground mb-3">{title}</h2>
-      <p className="text-muted-foreground max-w-3xl leading-relaxed">{desc}</p>
+      <h2 className="text-xl md:text-2xl font-bold text-foreground mb-2">{title}</h2>
+      {desc && <p className="text-sm text-muted-foreground max-w-3xl leading-relaxed">{desc}</p>}
     </motion.div>
   );
 }
 
 function FlowPipeline({ nodes, vertical = false }: { nodes: FlowNode[]; vertical?: boolean }) {
   return (
-    <div className={vertical ? "flex flex-col gap-1" : "flex flex-wrap items-center gap-2"}>
+    <div className={vertical ? "flex flex-wrap items-center gap-1.5" : "flex flex-wrap items-center gap-1.5"}>
       {nodes.map((n, i) => (
         <React.Fragment key={n.label}>
           {n.to ? (
-            <Link
-              to={n.to}
-              className="px-3.5 py-2 rounded-lg border border-border bg-card text-card-foreground text-sm font-medium hover:border-primary/50 hover:bg-primary/5 hover:text-primary transition-colors"
-            >
+            <Link to={n.to} className="px-2.5 py-1.5 rounded-md border border-border bg-card text-card-foreground text-xs md:text-sm font-medium hover:border-primary/50 hover:bg-primary/5 hover:text-primary transition-colors">
               {n.label}
             </Link>
           ) : (
-            <span className="px-3.5 py-2 rounded-lg border border-border bg-card text-card-foreground text-sm font-medium">
-              {n.label}
-            </span>
+            <span className="px-2.5 py-1.5 rounded-md border border-border bg-card text-card-foreground text-xs md:text-sm font-medium">{n.label}</span>
           )}
-          {i < nodes.length - 1 && (
-            vertical
-              ? <ChevronDown className="h-4 w-4 text-muted-foreground/50 ml-4" />
-              : <ChevronRight className="h-4 w-4 text-muted-foreground/50 flex-shrink-0" />
-          )}
+          {i < nodes.length - 1 && <ChevronRight className="h-3.5 w-3.5 text-muted-foreground/50 flex-shrink-0" />}
         </React.Fragment>
       ))}
     </div>
@@ -262,107 +314,85 @@ const AboutPage = () => {
     if (error) {
       toast.error(`Хато: ${error.message}`);
     } else {
-      toast.success(`Хуш омадед`);
+      toast.success("Хуш омадед");
       navigate(demo.go);
     }
   };
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="min-h-screen bg-background text-foreground overflow-x-hidden">
       <header className="sticky top-0 z-50 border-b border-border bg-background/80 backdrop-blur-xl">
-        <div className="container mx-auto px-6 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="h-8 w-8 rounded-lg flex items-center justify-center" style={{ backgroundImage: "var(--gradient-primary)" }}>
+        <div className="container mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+          <div className="flex items-center gap-2 sm:gap-3">
+            <div className="h-8 w-8 rounded-lg flex items-center justify-center flex-shrink-0" style={{ backgroundImage: "var(--gradient-primary)" }}>
               <Network className="h-4 w-4 text-white" />
             </div>
             <span className="font-bold tracking-tight">Smart UMS</span>
           </div>
-          <div className="flex items-center gap-4">
-            <button onClick={() => navigate("/login")} className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">
-              Вуруд
-            </button>
-            <button
-              onClick={() => navigate("/login")}
-              className="px-4 py-2 text-sm font-medium rounded-full text-primary-foreground hover:opacity-90 transition-opacity"
-              style={{ backgroundImage: "var(--gradient-primary)" }}
-            >
-              Дастрасии система
+          <div className="flex items-center gap-2 sm:gap-4">
+            <button onClick={() => navigate("/login")} className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">Вуруд</button>
+            <button onClick={() => navigate("/login")} className="px-3 sm:px-4 py-2 text-sm font-medium rounded-full text-primary-foreground hover:opacity-90 transition-opacity" style={{ backgroundImage: "var(--gradient-primary)" }}>
+              Дастрасӣ
             </button>
           </div>
         </div>
       </header>
 
-      <main className="container mx-auto px-6 py-16 max-w-7xl">
-        {/* 1. HERO */}
-        <section className="mb-28 text-center max-w-4xl mx-auto pt-8">
+      <main className="container mx-auto px-4 sm:px-6 py-12 max-w-7xl">
+        {/* HERO */}
+        <section className="mb-16 text-center max-w-3xl mx-auto pt-6">
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 border border-primary/20 text-primary text-sm font-medium mb-8">
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs sm:text-sm font-medium mb-6">
               <Sparkles className="h-4 w-4" /> Системаи ягонаи идоракунии донишгоҳ
             </div>
-            <h1 className="text-4xl md:text-6xl font-extrabold tracking-tight mb-6 leading-tight">
-              Smart UMS
-            </h1>
-            <p className="text-lg text-muted-foreground leading-relaxed mb-4 max-w-2xl mx-auto">
-              Донишгоҳҳо ҳанӯз бо коғаз, Excel ва даҳҳо системаи ҷудогона кор мекунанд — қабул, ҷадвал, журнал, имтиҳон ва хобгоҳ ба ҳам пайваст нестанд.
+            <h1 className="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight mb-5 leading-tight">Smart UMS</h1>
+            <p className="text-base sm:text-lg text-muted-foreground leading-relaxed mb-8 max-w-2xl mx-auto">
+              15 нақш, 300+ маршрут, оптимизатсияи воқеии ҷадвал ва модели омӯзонидашудаи ML — ҳама дар як система.
             </p>
-            <p className="text-lg font-medium mb-10 max-w-2xl mx-auto">
-              Smart UMS ҳамаи инро дар як система бо 15 нақши RBAC-и ҷудошуда, алгоритмҳои воқеии оптимизатсия ва модели омӯзонидашудаи ML муттаҳид мекунад.
-            </p>
-            <div className="flex flex-wrap items-center justify-center gap-4">
-              <button
-                onClick={() => navigate("/login")}
-                className="px-7 py-3.5 rounded-xl text-primary-foreground font-semibold hover:opacity-90 transition-opacity flex items-center gap-2"
-                style={{ backgroundImage: "var(--gradient-primary)" }}
-              >
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              <button onClick={() => navigate("/login")} className="px-6 py-3 rounded-xl text-primary-foreground font-semibold hover:opacity-90 transition-opacity flex items-center gap-2" style={{ backgroundImage: "var(--gradient-primary)" }}>
                 <MonitorPlay className="h-5 w-5" /> Демо-намоиш
               </button>
-              <a href="#overview" className="px-7 py-3.5 rounded-xl bg-card text-card-foreground font-medium hover:bg-accent transition-colors border border-border">
-                Харитаи система
-              </a>
+              <a href="#overview" className="px-6 py-3 rounded-xl bg-card text-card-foreground font-medium hover:bg-accent transition-colors border border-border">Харитаи система</a>
             </div>
           </motion.div>
         </section>
 
-        {/* 2. SYSTEM OVERVIEW */}
-        <section id="overview" className="mb-28">
-          <SectionHeader eyebrow="Харитаи система" title="Ҷараёни умумии система" icon={Map}
-            desc="Ҳар гиреҳ ба маршрути воқеии система пайваст аст — пахш карда ба он бахш гузаред (пас аз вуруд)." />
-          <div className="p-6 md:p-8 rounded-2xl bg-card border border-border">
+        {/* SYSTEM OVERVIEW */}
+        <section id="overview" className="mb-16">
+          <SectionHeader eyebrow="Харита" title="Ҷараёни система" icon={Map} />
+          <div className="p-4 sm:p-6 rounded-2xl bg-card border border-border overflow-x-auto">
             <FlowPipeline nodes={SYSTEM_FLOW} />
           </div>
         </section>
 
-        {/* 3. ALL ROLES */}
-        <section className="mb-28">
-          <SectionHeader eyebrow="RBAC" title="15 нақши система" icon={Shield}
-            desc="Ҳар нақш дастрасии худро дорад — санҷидашуда ҳам дар сатҳи маршрутизатсия ва ҳам дар сатҳи Row Level Security-и Postgres." />
+        {/* ROLES + ALL ROUTES */}
+        <section className="mb-16">
+          <SectionHeader eyebrow="RBAC" title="15 нақш ва тамоми маршрутҳояшон" icon={Shield} />
           <Tabs defaultValue="lead">
-            <TabsList>
-              {ROLE_GROUPS.map((g) => (
-                <TabsTrigger key={g.key} value={g.key}>{g.label}</TabsTrigger>
-              ))}
+            <TabsList className="flex-wrap h-auto">
+              {ROLE_GROUPS.map((g) => <TabsTrigger key={g.key} value={g.key}>{g.label}</TabsTrigger>)}
             </TabsList>
             {ROLE_GROUPS.map((g) => (
-              <TabsContent key={g.key} value={g.key} className="mt-6">
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              <TabsContent key={g.key} value={g.key} className="mt-5">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                   {ROLES.filter((r) => r.group === g.key).map((r) => (
-                    <SmartCard key={r.key} title={r.name} tone={r.tone}>
-                      <div className="px-5 pb-5 pt-1 space-y-3">
-                        <p className="text-sm text-muted-foreground leading-relaxed">{r.responsibility}</p>
-                        <div>
-                          <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-1.5">Модулҳои асосӣ</div>
-                          <div className="flex flex-wrap gap-1.5">
-                            {r.modules.map((m) => <SmartBadge key={m} variant="neutral">{m}</SmartBadge>)}
-                          </div>
-                        </div>
-                        <div>
-                          <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-1.5">Амалҳои калидӣ</div>
-                          <ul className="text-sm text-foreground/80 space-y-0.5">
-                            {r.actions.map((a) => <li key={a} className="flex items-center gap-1.5"><ArrowRight className="h-3 w-3 text-primary flex-shrink-0" />{a}</li>)}
-                          </ul>
-                        </div>
+                    <div key={r.key} className="p-4 rounded-2xl bg-card border border-border">
+                      <div className="flex items-center justify-between gap-3 mb-2.5">
+                        <h3 className="font-bold text-foreground">{r.name}</h3>
+                        <code className="text-[11px] text-muted-foreground">{r.base}</code>
                       </div>
-                    </SmartCard>
+                      <div className="flex flex-wrap gap-1.5 mb-2.5">
+                        {r.routes.map((route) => (
+                          <Link key={route.to} to={route.to!} className="px-2 py-1 rounded-md bg-accent/60 text-accent-foreground text-xs hover:bg-primary/10 hover:text-primary transition-colors">
+                            {route.label}
+                          </Link>
+                        ))}
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {r.actions.map((a) => <SmartBadge key={a} variant="neutral">{a}</SmartBadge>)}
+                      </div>
+                    </div>
                   ))}
                 </div>
               </TabsContent>
@@ -370,46 +400,25 @@ const AboutPage = () => {
           </Tabs>
         </section>
 
-        {/* 4. KEY MODULES */}
-        <section className="mb-28">
-          <SectionHeader eyebrow="Модулҳо" title="Модулҳои калидӣ" icon={Layers}
-            desc="Ҳар модул воқеан амалисозӣ шудааст ва бо маршрути мушаххас дар система дастрас аст." />
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {MODULES.map((m) => (
-              <Link key={m.name} to={m.to} className="group block">
-                <div className="h-full p-5 rounded-2xl bg-card border border-border hover:border-primary/40 transition-colors">
-                  <div className="flex items-center gap-3 mb-3">
-                    <div className="p-2 rounded-lg bg-primary/10 text-primary"><m.icon className="h-5 w-5" /></div>
-                    <h3 className="font-bold text-foreground group-hover:text-primary transition-colors">{m.name}</h3>
-                  </div>
-                  <p className="text-sm text-muted-foreground mb-2 leading-relaxed">{m.does}</p>
-                  <p className="text-xs text-foreground/70 mb-1"><span className="font-semibold">Истифодабарандагон:</span> {m.who}</p>
-                  <p className="text-xs text-foreground/70">{m.workflow}</p>
-                </div>
-              </Link>
-            ))}
-          </div>
-        </section>
-
-        {/* 5. AI/ML CENTER */}
-        <section id="ai-ml" className="mb-28">
+        {/* AI/ML CENTER */}
+        <section id="ai-ml" className="mb-16">
           <SectionHeader eyebrow="AI / ML" title="Маркази AI ва ML" icon={BrainCircuit}
-            desc="Барчаспи «AI» маънои қобилияти AI надорад — ҳар қатор дар поён аниқ мегӯяд, ки кадоме модели воқеан омӯзонидашуда аст, кадоме алгоритми воқеӣ ва кадоме танҳо wrapper-и LLM." />
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            desc="Барчаспи «AI» маънои қобилияти AI надорад — ҳар қатор аниқ мегӯяд, ки кадоме модели воқеан омӯзонидашуда аст, кадоме алгоритми воқеӣ ва кадоме танҳо wrapper-и LLM." />
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {AI_FEATURES.map((f) => {
               const meta = STATUS_META[f.status];
               return (
-                <div key={f.name} className="p-5 rounded-2xl bg-card border border-border">
-                  <div className="flex items-start justify-between gap-3 mb-3">
-                    <div className="flex items-center gap-3">
-                      <div className="p-2 rounded-lg bg-primary/10 text-primary"><f.icon className="h-5 w-5" /></div>
-                      <h3 className="font-bold text-foreground">{f.name}</h3>
+                <div key={f.name} className="p-4 rounded-2xl bg-card border border-border">
+                  <div className="flex items-start justify-between gap-2 mb-2">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="p-1.5 rounded-lg bg-primary/10 text-primary flex-shrink-0"><f.icon className="h-4 w-4" /></div>
+                      <h3 className="font-bold text-foreground text-sm">{f.name}</h3>
                     </div>
                     <SmartBadge variant={meta.variant}>{meta.label}</SmartBadge>
                   </div>
-                  <p className="text-xs font-mono text-primary/80 mb-2 leading-relaxed">{f.tech}</p>
-                  <p className="text-sm text-muted-foreground mb-2">{f.purpose}</p>
-                  <div className="text-xs text-foreground/70 grid grid-cols-1 gap-0.5">
+                  <p className="text-[11px] font-mono text-primary/80 mb-1.5 leading-relaxed">{f.tech}</p>
+                  <p className="text-xs text-muted-foreground mb-1.5">{f.purpose}</p>
+                  <div className="text-[11px] text-foreground/70 flex flex-col gap-0.5">
                     <span><span className="font-semibold">Вуруд:</span> {f.input}</span>
                     <span><span className="font-semibold">Барориш:</span> {f.output}</span>
                   </div>
@@ -419,114 +428,107 @@ const AboutPage = () => {
           </div>
         </section>
 
-        {/* 6. MATH / OPTIMIZATION */}
-        <section className="mb-28">
-          <SectionHeader eyebrow="Математика" title="Оптимизатсияи ҷадвали дарсӣ" icon={Target}
-            desc="Тавлиди ҷадвал алгоритми воқеии CSP (Greedy + Backtracking) аст, ки бо Simulated Annealing такмил меёбад — на тахминии AI." />
-          <div className="p-6 md:p-8 rounded-2xl bg-card border border-border mb-6 overflow-x-auto">
-            <FlowPipeline nodes={OPTIMIZATION_FLOW} />
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="p-6 rounded-2xl bg-card border border-border">
-              <h3 className="font-bold text-foreground mb-3">Маҳдудиятҳои сахт (Hard)</h3>
-              <ul className="space-y-2 text-sm text-muted-foreground">
-                {HARD_CONSTRAINTS.map((c) => <li key={c} className="flex gap-2"><CheckCircle2 className="h-4 w-4 text-primary flex-shrink-0 mt-0.5" />{c}</li>)}
-              </ul>
-            </div>
-            <div className="p-6 rounded-2xl bg-card border border-border">
-              <h3 className="font-bold text-foreground mb-3">Маҳдудиятҳои нарм (Soft)</h3>
-              <ul className="space-y-2 text-sm text-muted-foreground">
-                {SOFT_CONSTRAINTS.map((c) => <li key={c} className="flex gap-2"><ArrowRight className="h-4 w-4 text-primary flex-shrink-0 mt-0.5" />{c}</li>)}
-              </ul>
-            </div>
-          </div>
-          <p className="text-xs text-muted-foreground mt-4">
-            Хидмати воқеии CP-SAT (Google OR-Tools) низ дар репо мавҷуд аст — вале пешфарз фаъол нест; истеҳсолот ҳамеша аз алгоритми дохилии Simulated Annealing истифода мебарад.
-          </p>
-        </section>
-
-        {/* 7. END-TO-END WORKFLOWS */}
-        <section className="mb-28">
-          <SectionHeader eyebrow="Ҷараёнҳо" title="Ҷараёнҳои сарусар" icon={Workflow}
-            desc="Ҳар қарори AI/ML дар система тавсиявӣ аст — амали ниҳоиро ҳамеша инсон қабул мекунад ва он дар Audit Log сабт мешавад." />
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {JOURNEYS.map((j) => (
-              <div key={j.title} className="p-6 rounded-2xl bg-card border border-border">
-                <h3 className="font-bold text-foreground mb-4">{j.title}</h3>
-                <FlowPipeline nodes={j.steps.map((s) => ({ label: s }))} vertical />
+        {/* TECHNOLOGY STACK */}
+        <section className="mb-16">
+          <SectionHeader eyebrow="Технология" title="Технологияҳои калидӣ" icon={DbIcon} />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {TECH_STACK.map((g) => (
+              <div key={g.key} className="p-4 rounded-2xl bg-card border border-border">
+                <div className="flex items-center gap-2 mb-3">
+                  <div className="p-1.5 rounded-lg bg-primary/10 text-primary"><g.icon className="h-4 w-4" /></div>
+                  <h3 className="font-bold text-foreground text-sm">{g.label}</h3>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {g.items.map((t) => (
+                    <span key={t.name} className="px-2.5 py-1 rounded-md bg-accent/60 text-accent-foreground text-xs" title={t.note}>
+                      {t.name}{t.note && <span className="text-muted-foreground"> · {t.note}</span>}
+                    </span>
+                  ))}
+                </div>
               </div>
             ))}
           </div>
         </section>
 
-        {/* 8. REAL CAPABILITIES */}
-        <section className="mb-28">
-          <SectionHeader eyebrow="Ҳолати воқеӣ" title="Ҷадвали санҷиши имкониятҳо" icon={ShieldCheck}
-            desc="Мо чизеро, ки насохтаем, даъво намекунем. Дар поён ҳолати воқеии ҳар қисм оварда шудааст, аз ҷумла камбудиҳо." />
-          <div className="rounded-2xl bg-card border border-border divide-y divide-border">
+        {/* MATH / OPTIMIZATION */}
+        <section className="mb-16">
+          <SectionHeader eyebrow="Математика" title="Оптимизатсияи ҷадвал" icon={Target} />
+          <div className="p-4 sm:p-6 rounded-2xl bg-card border border-border mb-4 overflow-x-auto">
+            <FlowPipeline nodes={OPTIMIZATION_FLOW} />
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="p-4 rounded-2xl bg-card border border-border">
+              <h3 className="font-bold text-foreground text-sm mb-2">Маҳдудиятҳои сахт (Hard)</h3>
+              <div className="flex flex-wrap gap-1.5">{HARD_CONSTRAINTS.map((c) => <SmartBadge key={c} variant="info">{c}</SmartBadge>)}</div>
+            </div>
+            <div className="p-4 rounded-2xl bg-card border border-border">
+              <h3 className="font-bold text-foreground text-sm mb-2">Маҳдудиятҳои нарм (Soft)</h3>
+              <div className="flex flex-wrap gap-1.5">{SOFT_CONSTRAINTS.map((c) => <SmartBadge key={c} variant="neutral">{c}</SmartBadge>)}</div>
+            </div>
+          </div>
+        </section>
+
+        {/* WORKFLOWS */}
+        <section className="mb-16">
+          <SectionHeader eyebrow="Ҷараён" title="Ҷараёнҳои сарусар" icon={Workflow} />
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {JOURNEYS.map((j) => (
+              <div key={j.title} className="p-4 rounded-2xl bg-card border border-border overflow-x-auto">
+                <h3 className="font-bold text-foreground text-sm mb-2.5">{j.title}</h3>
+                <FlowPipeline nodes={j.steps.map((s) => ({ label: s }))} />
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* CAPABILITIES */}
+        <section className="mb-16">
+          <SectionHeader eyebrow="Ҳолат" title="Ҷадвали санҷиш" icon={ShieldCheck} />
+          <div className="rounded-2xl bg-card border border-border divide-y divide-border overflow-x-auto">
             {CAPABILITIES.map((c) => {
               const meta = CAP_META[c.status];
               return (
-                <div key={c.name} className="p-4 md:p-5 flex flex-col md:flex-row md:items-center gap-2 md:gap-4">
-                  <div className="md:w-64 flex-shrink-0 font-semibold text-foreground text-sm">{c.name}</div>
+                <div key={c.name} className="p-3.5 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
+                  <div className="sm:w-56 flex-shrink-0 font-semibold text-foreground text-sm">{c.name}</div>
                   <SmartBadge variant={meta.variant}>{meta.label}</SmartBadge>
-                  <div className="text-sm text-muted-foreground">{c.note}</div>
+                  {c.note && <div className="text-xs text-muted-foreground">{c.note}</div>}
                 </div>
               );
             })}
           </div>
         </section>
 
-        {/* 9. COMPETITION / RESEARCH VALUE */}
-        <section className="mb-28">
-          <SectionHeader eyebrow="Арзиши илмӣ" title="Далелҳо барои довар" icon={Sparkles}
-            desc="Ҳар банди зерин бо рақами воқеӣ ё файли санҷидашуда тасдиқ карда мешавад — на шиори маркетингӣ." />
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {EVIDENCE_BULLETS.map((e) => (
-              <div key={e} className="p-4 rounded-xl bg-card border border-border flex gap-3">
-                <CheckCircle2 className="h-5 w-5 text-primary flex-shrink-0 mt-0.5" />
-                <span className="text-sm text-foreground/90 leading-relaxed">{e}</span>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* 10. ROADMAP */}
-        <section className="mb-28">
-          <SectionHeader eyebrow="Роҳхарита" title="Ҳозира → Баъдӣ → Оянда" icon={TrendingUp}
-            desc="Қадамҳои минбаъда танҳо аз камбудиҳои воқеии система гирифта шудаанд." />
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {([["Ҳозира", ROADMAP.now, "success"], ["Баъдӣ", ROADMAP.next, "warn"], ["Оянда", ROADMAP.future, "neutral"]] as const).map(([label, items, variant]) => (
-              <div key={label} className="p-5 rounded-2xl bg-card border border-border">
-                <SmartBadge variant={variant}>{label}</SmartBadge>
-                <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
-                  {items.map((it) => <li key={it.label} className="flex gap-2"><ArrowRight className="h-4 w-4 text-primary flex-shrink-0 mt-0.5" />{it.label}</li>)}
-                </ul>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* 11. DEMO / QUICK ACCESS */}
+        {/* ROADMAP */}
         <section className="mb-16">
-          <div className="p-8 md:p-12 rounded-3xl border border-border text-center" style={{ backgroundImage: "var(--gradient-hero)", opacity: 1 }}>
-            <div className="bg-background/90 rounded-2xl p-6 md:p-8 -m-2">
-              <h2 className="text-2xl md:text-3xl font-bold text-foreground mb-3">Системаро худатон санҷед</h2>
-              <p className="text-muted-foreground mb-8 max-w-2xl mx-auto">
-                Бо як пахш ба ҳар нақш ворид шавед — интерфейс мутобиқи иҷозати ҳамон нақш тағйир меёбад.
-              </p>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3 max-w-4xl mx-auto">
+          <SectionHeader eyebrow="Роҳхарита" title="Ҳозира → Баъдӣ → Оянда" icon={TrendingUp} />
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            {([["Ҳозира", ROADMAP.now, "success"], ["Баъдӣ", ROADMAP.next, "warn"], ["Оянда", ROADMAP.future, "neutral"]] as const).map(([label, items, variant]) => (
+              <div key={label} className="p-4 rounded-2xl bg-card border border-border">
+                <SmartBadge variant={variant}>{label}</SmartBadge>
+                <div className="mt-2.5 flex flex-wrap gap-1.5">
+                  {items.map((it) => <span key={it} className="px-2.5 py-1 rounded-md bg-accent/60 text-accent-foreground text-xs">{it}</span>)}
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* DEMO / QUICK ACCESS */}
+        <section className="mb-6">
+          <div className="p-6 sm:p-10 rounded-3xl border border-border text-center" style={{ backgroundImage: "var(--gradient-hero)" }}>
+            <div className="bg-background/90 rounded-2xl p-5 sm:p-8">
+              <h2 className="text-xl sm:text-2xl font-bold text-foreground mb-2">Системаро худатон санҷед</h2>
+              <p className="text-sm text-muted-foreground mb-6 max-w-2xl mx-auto">Бо як пахш ба ҳар нақш ворид шавед.</p>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-4xl mx-auto">
                 {DEMO_BUTTONS.map((d) => (
                   <button
                     key={d.label}
                     disabled={loadingEmail !== null}
                     onClick={() => quickLogin(d)}
-                    className="flex flex-col items-center justify-center gap-2 p-4 rounded-xl bg-card border border-border hover:border-primary/50 hover:bg-accent transition-all text-foreground/80 hover:text-foreground disabled:opacity-50"
+                    className="flex flex-col items-center justify-center gap-2 p-3 sm:p-4 rounded-xl bg-card border border-border hover:border-primary/50 hover:bg-accent transition-all text-foreground/80 hover:text-foreground disabled:opacity-50"
                   >
-                    {loadingEmail === d.email
-                      ? <div className="h-5 w-5 rounded-full border-2 border-primary border-t-transparent animate-spin" />
-                      : <d.icon className="h-5 w-5" />}
-                    <span className="text-xs font-semibold text-center">{d.label}</span>
+                    {loadingEmail === d.email ? <div className="h-5 w-5 rounded-full border-2 border-primary border-t-transparent animate-spin" /> : <d.icon className="h-5 w-5" />}
+                    <span className="text-[11px] sm:text-xs font-semibold text-center leading-tight">{d.label}</span>
                   </button>
                 ))}
               </div>
@@ -535,9 +537,7 @@ const AboutPage = () => {
         </section>
       </main>
 
-      <footer className="border-t border-border py-8 text-center text-muted-foreground text-sm">
-        © {new Date().getFullYear()} Smart UMS
-      </footer>
+      <footer className="border-t border-border py-6 text-center text-muted-foreground text-sm">© {new Date().getFullYear()} Smart UMS</footer>
     </div>
   );
 };
