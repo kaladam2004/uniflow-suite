@@ -43,6 +43,7 @@ const StudentProfilePage = lazy(() => import("./pages/StudentProfilePage"));
 const TeacherProfilePage = lazy(() => import("./pages/TeacherProfilePage"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const AIScheduleLayout = lazy(() => import("./pages/vice-dean/ai-schedule/AIScheduleLayout"));
+const AboutPage = lazy(() => import("./pages/public/AboutPage"));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -73,6 +74,7 @@ const App = () => (
               <Route path="/intake/:token" element={<StudentIntakeFormPage />} />
               <Route path="/change-password" element={<ProtectedRoute><ChangePassword /></ProtectedRoute>} />
               <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+              <Route path="/about" element={<AboutPage />} />
               <Route path="/" element={<Navigate to="/login" replace />} />
 
               {/* ── Role-based routes (Modularized) ─────────────────────────── */}
