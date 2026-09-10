@@ -119,7 +119,6 @@ export function AIScheduleMiniGrid({ lessons, slots, subjectById, teacherById, r
                 const visible = cell.slice(0, MAX_CARDS_PER_CELL);
                 const overflow = cell.length - visible.length;
                 const cellProps = {
-                  key: d.key,
                   className: "p-1.5 align-top min-w-[150px] print:min-w-[80px] print:p-0.5",
                   style: {
                     borderBottom: "1px solid hsl(var(--border))",
@@ -146,11 +145,11 @@ export function AIScheduleMiniGrid({ lessons, slots, subjectById, teacherById, r
                   </div>
                 );
                 return editable ? (
-                  <DropCell {...cellProps} weekday={d.key} timeSlotId={slot.id} activeLesson={activeLesson} busyMap={busyMap} isRu={isRu}>
+                  <DropCell key={d.key} {...cellProps} weekday={d.key} timeSlotId={slot.id} activeLesson={activeLesson} busyMap={busyMap} isRu={isRu}>
                     {body}
                   </DropCell>
                 ) : (
-                  <td {...cellProps}>{body}</td>
+                  <td key={d.key} {...cellProps}>{body}</td>
                 );
               })}
             </tr>
