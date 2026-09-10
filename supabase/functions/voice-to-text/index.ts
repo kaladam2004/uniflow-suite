@@ -74,19 +74,45 @@ serve(async (req) => {
       }
     };
 
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      }
-    );
+    // Gemini бо 429/500/503 метавонад муваққатан ҷавоб надиҳад — такрор мекунем
+    let res: Response | null = null;
+    let lastStatus = 0;
+    let lastBody = "";
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const r = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        }
+      );
+      if (r.ok) { res = r; break; }
+      lastStatus = r.status;
+      lastBody = await r.text();
+      console.error("Gemini API error:", r.status, lastBody.slice(0, 300));
+      if (r.status !== 429 && r.status !== 500 && r.status !== 502 && r.status !== 503) break;
+      await new Promise((resolve) => setTimeout(resolve, 700 * (attempt + 1)));
+    }
 
-    if (!res.ok) {
-      const errorText = await res.text();
-      console.error("Gemini API error:", res.status, errorText);
-      throw new Error(`Хатогӣ ҳангоми коркарди овоз (${res.status})`);
+    if (!res) {
+      // Fallback: Lovable AI transcription endpoint
+      const fallback = await transcribeViaLovable(audioBase64, mimeType);
+      if (fallback !== null) {
+        return new Response(JSON.stringify({ text: cleanTranscript(fallback) }), {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+          status: 200,
+        });
+      }
+      return new Response(
+        JSON.stringify({
+          error:
+            lastStatus === 429
+              ? "Лимити хидмати овоз тамом шуд. Каме баъдтар кӯшиш кунед."
+              : "Хидмати табдили овоз муваққатан дастрас нест. Лутфан такрор кунед.",
+        }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 503 }
+      );
     }
 
     const j = await res.json();
@@ -104,3 +130,31 @@ serve(async (req) => {
     });
   }
 });
+
+/** Захиравӣ: транскрипсия тавассути Lovable AI, агар Gemini дастрас набошад */
+async function transcribeViaLovable(audioBase64: string, mimeType: string): Promise<string | null> {
+  const key = Deno.env.get("LOVABLE_API_KEY");
+  if (!key) return null;
+  try {
+    const bin = Uint8Array.from(atob(audioBase64), (c) => c.charCodeAt(0));
+    const base = mimeType.split(";")[0];
+    const ext = ({ "audio/webm": "webm", "audio/mp4": "mp4", "audio/mpeg": "mp3", "audio/wav": "wav", "audio/ogg": "ogg" } as Record<string, string>)[base] ?? "webm";
+    const form = new FormData();
+    form.append("model", "google/gemini-3.5-transcribe");
+    form.append("file", new Blob([bin], { type: base || "audio/webm" }), `recording.${ext}`);
+    const r = await fetch("https://ai.gateway.lovable.dev/v1/audio/transcriptions", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key}` },
+      body: form,
+    });
+    if (!r.ok) {
+      console.error("Lovable STT fallback error:", r.status, (await r.text()).slice(0, 300));
+      return null;
+    }
+    const data = await r.json();
+    return typeof data?.text === "string" ? data.text : null;
+  } catch (e) {
+    console.error("Lovable STT fallback exception:", e);
+    return null;
+  }
+}
