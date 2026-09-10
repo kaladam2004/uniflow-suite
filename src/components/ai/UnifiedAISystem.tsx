@@ -6,6 +6,7 @@ import { useWakeWord } from '@/hooks/useWakeWord';
 import { MultilingualChat } from './MultilingualChat';
 import { KnowledgeAI } from './KnowledgeAI';
 import { motion, AnimatePresence } from 'framer-motion';
+import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 
 export const UnifiedAISystem: React.FC = () => {
@@ -16,6 +17,10 @@ export const UnifiedAISystem: React.FC = () => {
   const { isListening, isSupported, toggleListening } = useWakeWord({
     onWakeWordDetected: () => setIsOpen(true),
     autoStart: false,
+    onPermissionDenied: () =>
+      toast.error('Рухсати микрофон лозим аст', {
+        description: 'Барои фаъол кардани фармони овозӣ ба микрофон иҷозат диҳед.',
+      }),
   });
 
   if (!user) return null;
