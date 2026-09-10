@@ -197,9 +197,16 @@ export default function RegistrarAdmissionPage() {
   };
 
   const cancelIntake = async (id: string) => {
-    const ok = await confirmDialog("Ин дархостро бекор кунам?");
+    const ok = await confirmDialog({
+      title: "Дархости QR-ро бекор кунам?",
+      description: "Пайванди QR дигар кор намекунад ва аз рӯйхат нест мешавад.",
+      confirmText: "Ҳа, бекор кун",
+      cancelText: "Не, монад",
+    });
     if (!ok) return;
-    await (supabase as any).from("student_intake_requests").update({ status: "cancelled" }).eq("id", id);
+    const { error } = await (supabase as any).from("student_intake_requests").update({ status: "cancelled" }).eq("id", id);
+    if (error) { toast.error(error.message); return; }
+    toast.success("Дархост бекор карда шуд");
     qc.invalidateQueries({ queryKey: ["registrar-intake-requests"] });
   };
 
