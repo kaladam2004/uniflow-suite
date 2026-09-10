@@ -24,6 +24,7 @@ interface Body {
   funding_type: string;
   admission_year: number;
   education_level?: string;
+  specialty?: string;
 }
 
 serve(async (req) => {
@@ -74,6 +75,7 @@ serve(async (req) => {
         funding_type: body.funding_type || "budget",
         admission_year: body.admission_year,
         education_level: body.education_level || "bachelor",
+        specialty: body.specialty || null,
         created_by: user.id,
       }).select("id, token, student_id_number").single();
       if (!error) {

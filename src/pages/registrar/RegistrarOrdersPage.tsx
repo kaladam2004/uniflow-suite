@@ -9,6 +9,7 @@ import {
   FileText, CheckCircle, Plus, Search, Calendar, Clock, CheckCircle2,
 } from "lucide-react";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -49,6 +50,7 @@ export default function RegistrarOrdersPage() {
   const [search, setSearch] = useState("");
 
   const [open, setOpen] = useState(false);
+  const [viewOrder, setViewOrder] = useState<any>(null);
   const [creating, setCreating] = useState(false);
   const [form, setForm] = useState({
     student_id: "",
@@ -241,7 +243,8 @@ export default function RegistrarOrdersPage() {
               return (
                 <div
                   key={o.id}
-                  className="flex items-center gap-3.5 px-5 py-3.5 transition-colors flex-wrap"
+                  className="flex items-center gap-3.5 px-5 py-3.5 transition-colors flex-wrap cursor-pointer"
+                  onClick={() => setViewOrder(o)}
                   onMouseEnter={(e) => { e.currentTarget.style.background = "hsl(var(--accent)/0.4)"; }}
                   onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
                 >
@@ -282,7 +285,7 @@ export default function RegistrarOrdersPage() {
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-2 sm:ml-auto md:ml-0">
+                  <div className="flex items-center gap-2 sm:ml-auto md:ml-0" onClick={(e) => e.stopPropagation()}>
                     {o.status === "draft" && (
                       <>
                         <Button
@@ -416,6 +419,66 @@ export default function RegistrarOrdersPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <Sheet open={!!viewOrder} onOpenChange={(open) => !open && setViewOrder(null)}>
+        <SheetContent className="w-full sm:max-w-md md:max-w-lg overflow-y-auto">
+          <SheetHeader className="mb-6">
+            <SheetTitle className="text-[18px] font-bold" style={{ color: "hsl(var(--foreground))" }}>
+              Тафсилоти фармон
+            </SheetTitle>
+          </SheetHeader>
+
+          {viewOrder && (
+            <div className="space-y-6">
+              <div className="flex items-center gap-4 p-4 rounded-xl" style={{ background: "hsl(var(--muted)/0.4)" }}>
+                <div className="w-12 h-12 rounded-xl flex flex-col items-center justify-center flex-shrink-0" style={{ background: "hsl(var(--background))", border: "1px solid hsl(var(--border))" }}>
+                  <span className="text-[8px] font-semibold uppercase" style={{ color: "hsl(var(--muted-foreground))" }}>№</span>
+                  <span className="text-[13px] font-bold tracking-tight" style={{ color: "hsl(var(--foreground))" }}>{viewOrder.order_number || "—"}</span>
+                </div>
+                <div>
+                  <h3 className="font-semibold text-[14px]" style={{ color: "hsl(var(--foreground))" }}>
+                    {ORDER_TYPE_LABEL[viewOrder.order_type] || viewOrder.order_type}
+                  </h3>
+                  <p className="text-[12px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>
+                    Санаи эҷод: {viewOrder.order_date ? format(new Date(viewOrder.order_date), "dd.MM.yyyy") : "—"}
+                  </p>
+                </div>
+                <Badge className="ml-auto font-semibold rounded-lg text-[11px] border-0" 
+                  style={{ background: (STATUS_STYLE[viewOrder.status] ?? STATUS_STYLE.draft).bg, color: (STATUS_STYLE[viewOrder.status] ?? STATUS_STYLE.draft).color }}>
+                  {STATUS_LABEL[viewOrder.status] || viewOrder.status}
+                </Badge>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <p className="text-[11px] font-semibold uppercase tracking-wide" style={{ color: "hsl(var(--muted-foreground))" }}>Донишҷӯ</p>
+                  <p className="text-[13px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>
+                    {viewOrder.student?.profile?.last_name} {viewOrder.student?.profile?.first_name}
+                  </p>
+                  <p className="text-[11px]" style={{ color: "hsl(var(--muted-foreground))" }}>
+                    ID: {viewOrder.student?.student_id_number}
+                  </p>
+                </div>
+                <div className="space-y-1.5">
+                  <p className="text-[11px] font-semibold uppercase tracking-wide" style={{ color: "hsl(var(--muted-foreground))" }}>Санаи иҷро (Effective)</p>
+                  <p className="text-[13px] font-semibold flex items-center gap-1.5" style={{ color: "hsl(var(--foreground))" }}>
+                    <Calendar className="h-3.5 w-3.5" style={{ color: "hsl(var(--muted-foreground))" }} />
+                    {viewOrder.effective_date ? format(new Date(viewOrder.effective_date), "dd.MM.yyyy") : "—"}
+                  </p>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <p className="text-[11px] font-semibold uppercase tracking-wide" style={{ color: "hsl(var(--muted-foreground))" }}>Сабаб / Асос</p>
+                <div className="p-4 rounded-xl text-[13.5px] leading-relaxed whitespace-pre-wrap" style={{ background: "hsl(var(--muted)/0.3)", border: "1px solid hsl(var(--border))", color: "hsl(var(--foreground))" }}>
+                  {viewOrder.reason || "Сабаб нишон дода нашудааст."}
+                </div>
+              </div>
+
+            </div>
+          )}
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }

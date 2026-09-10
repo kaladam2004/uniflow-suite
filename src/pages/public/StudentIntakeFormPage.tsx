@@ -8,7 +8,7 @@ import { Loader2, CheckCircle2, AlertTriangle, GraduationCap } from "lucide-reac
 
 const emptyForm = {
   email: "", first_name: "", last_name: "", middle_name: "", phone: "",
-  birth_date: "", passport_number: "", address: "", citizenship: "TJ", pin: "", specialty: "", gender: "",
+  birth_date: "", passport_number: "", address: "", citizenship: "TJ", pin: "", gender: "",
   previous_institution_name: "", previous_institution_type: "", previous_graduation_year: "",
   previous_education_level: "", certificate_number: "",
   residence_country: "TJ", residence_region: "", residence_district: "", residence_city_village: "",
@@ -17,7 +17,7 @@ const emptyForm = {
   family_size: "", birth_order: "", family_status: "",
 };
 
-type Ctx = { student_id_number: string; admission_year: number; course: number; group_name: string | null; faculty_name: string | null };
+type Ctx = { student_id_number: string; admission_year: number; course: number; group_name: string | null; faculty_name: string | null; specialty: string | null };
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string;
 const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string;
@@ -111,7 +111,12 @@ export default function StudentIntakeFormPage() {
           {ctx && (
             <p className="text-sm text-white/80">
               Рақами донишҷӯи шумо: <span className="font-mono font-bold text-white">{ctx.student_id_number}</span> ·
-              {" "}{ctx.faculty_name} · {ctx.group_name} · {ctx.course}-курс
+              {" "}{ctx.faculty_name} · {ctx.group_name} · {ctx.course}-курс{ctx.specialty ? ` · ${ctx.specialty}` : ""}
+            </p>
+          )}
+          {ctx && (
+            <p className="text-xs text-white/60 mt-1">
+              Гурӯҳ, курс ва ихтисос аз тарафи сабтхона муайян шудаанд — тағйир додан лозим нест.
             </p>
           )}
         </div>
@@ -129,7 +134,6 @@ export default function StudentIntakeFormPage() {
               { label: "Рақами шиноснома", key: "passport_number" },
               { label: "Шаҳрвандӣ", key: "citizenship" },
               { label: "ПИН / ИНН", key: "pin" },
-              { label: "Ихтисос", key: "specialty" },
             ].map((f) => (
               <div key={f.key}>
                 <Label className="text-xs font-semibold text-slate-500">{f.label}</Label>

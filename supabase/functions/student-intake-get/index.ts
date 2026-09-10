@@ -22,7 +22,7 @@ serve(async (req) => {
     const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
     const { data: row, error } = await admin
       .from("student_intake_requests")
-      .select("status, student_id_number, admission_year, course, expires_at, group:groups(name), faculty:faculties(name_tg)")
+      .select("status, student_id_number, admission_year, course, specialty, expires_at, group:groups(name), faculty:faculties(name_tg)")
       .eq("token", token)
       .maybeSingle();
 
@@ -38,6 +38,7 @@ serve(async (req) => {
       student_id_number: row.student_id_number,
       admission_year: row.admission_year,
       course: row.course,
+      specialty: row.specialty ?? null,
       group_name: (row as any).group?.name ?? null,
       faculty_name: (row as any).faculty?.name_tg ?? null,
     }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });

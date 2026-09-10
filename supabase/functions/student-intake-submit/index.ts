@@ -17,7 +17,7 @@ const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: 
 // overwritable here.
 const ALLOWED_FIELDS = [
   "email", "first_name", "last_name", "middle_name", "phone",
-  "birth_date", "passport_number", "address", "citizenship", "pin", "specialty", "gender",
+  "birth_date", "passport_number", "address", "citizenship", "pin", "gender",
   "graduation_year", "social_category",
   "previous_institution_name", "previous_institution_type", "previous_graduation_year",
   "previous_education_level", "certificate_number",

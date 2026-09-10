@@ -61,7 +61,7 @@ export default function RegistrarAdmissionPage() {
   // ── QR self-service intake ──
   const [chooserOpen, setChooserOpen] = useState(false);
   const [qrDialogOpen, setQrDialogOpen] = useState(false);
-  const [qrForm, setQrForm] = useState({ faculty_id: "", group_id: "", department_id: "", course: 1, study_form: "full_time", funding_type: "budget", admission_year: new Date().getFullYear(), education_level: "bachelor" });
+  const [qrForm, setQrForm] = useState({ faculty_id: "", group_id: "", department_id: "", course: 1, study_form: "full_time", funding_type: "budget", admission_year: new Date().getFullYear(), education_level: "bachelor", specialty: "" });
   const [qrGenerating, setQrGenerating] = useState(false);
   const [qrResult, setQrResult] = useState<{ token: string; student_id_number: string } | null>(null);
   const [qrImage, setQrImage] = useState<string | null>(null);
@@ -138,7 +138,7 @@ export default function RegistrarAdmissionPage() {
     queryFn: async () => {
       const { data } = await (supabase as any)
         .from("student_intake_requests")
-        .select("id, token, status, student_id_number, admission_year, course, created_at, submitted_at, first_name, last_name, group:groups(name), faculty:faculties(name_tg)")
+        .select("*, group:groups(name), faculty:faculties(name_tg)")
         .in("status", ["pending", "submitted"])
         .order("created_at", { ascending: false });
       return data ?? [];
@@ -171,7 +171,7 @@ export default function RegistrarAdmissionPage() {
     setQrDialogOpen(false);
     setQrResult(null);
     setQrImage(null);
-    setQrForm({ faculty_id: "", group_id: "", department_id: "", course: 1, study_form: "full_time", funding_type: "budget", admission_year: new Date().getFullYear(), education_level: "bachelor" });
+    setQrForm({ faculty_id: "", group_id: "", department_id: "", course: 1, study_form: "full_time", funding_type: "budget", admission_year: new Date().getFullYear(), education_level: "bachelor", specialty: "" });
   };
 
   const openFromIntake = (row: any) => {
@@ -768,6 +768,10 @@ export default function RegistrarAdmissionPage() {
                   <Label className="text-[12px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Соли қабул *</Label>
                   <Input type="number" value={qrForm.admission_year} onChange={(e) => setQrForm((f) => ({ ...f, admission_year: Number(e.target.value) }))} className="mt-1 h-9 rounded-lg text-[13px]" />
                 </div>
+              </div>
+              <div>
+                <Label className="text-[12px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>Ихтисос</Label>
+                <Input value={qrForm.specialty} onChange={(e) => setQrForm((f) => ({ ...f, specialty: e.target.value }))} className="mt-1 h-9 rounded-lg text-[13px]" placeholder="Масалан: Информатика ва барномасозӣ" />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
