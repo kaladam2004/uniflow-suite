@@ -1,6 +1,8 @@
 import React from "react";
 import { motion } from "framer-motion";
 import { Link, useNavigate } from "react-router-dom";
+import { toast } from "sonner";
+import { useAuth } from "@/contexts/AuthContext";
 import { SmartBadge } from "@/components/smart/SmartBadge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -9,6 +11,7 @@ import {
   Sparkles, MonitorPlay, ChevronRight, Workflow, ArrowRight,
   FileText, Home, Landmark, UserCog, Mic, MessageSquareText, Wand2,
   Target, ShieldCheck, TrendingUp, Map, Cpu, Server, Database as DbIcon,
+  GripVertical, Loader2,
 } from "lucide-react";
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -44,10 +47,10 @@ const SYSTEM_FLOW: FlowNode[] = [
 
 const LIVE_EVIDENCE = [
   { label: "Корбарон", value: "950+", note: "Профилҳои фаъол" },
-  { label: "Баҳоҳо", value: "7,110+", note: "Дар 4 семестр" },
+  { label: "Сабти рейтинг", value: "14,218+", note: "Баҳоҳои R1/R2" },
   { label: "Вазифаи хонагӣ", value: "20,720+", note: "Супоридашуда" },
-  { label: "Логҳои аудит", value: "2,161+", note: "Амалиёти амниятӣ" },
-  { label: "Ҷадвалҳои дарс", value: "3+", note: "Версияҳои AI" },
+  { label: "Логҳои аудит", value: "2,162+", note: "Амалиёти амниятӣ" },
+  { label: "Версияҳои ҷадвал", value: "3+", note: "Лоиҳаҳои AI" },
   { label: "Аризаи хобгоҳ", value: "410+", note: "Коркардшуда" },
 ];
 
@@ -221,11 +224,12 @@ const STATUS_META: Record<AiFeature["status"], { label: string; variant: "succes
 
 const AI_FEATURES: AiFeature[] = [
   { name: "AI Ассистент", icon: MessageSquareText, tech: "Gemini / GROQ + маълумоти воқеии DB дар prompt (нақш-мушаххас)", purpose: "Ёрии контекстӣ барои ҳар нақш", input: "Савол + маълумоти воқеии корбар", output: "Ҷавоби чат", status: "wrapper" },
-  { name: "RAG / Китобхона", icon: BookOpen, tech: "Gemini embeddings (768-dim) → pgvector HNSW cosine search → fallback ба ҷустуҷӯи калидвожа", purpose: "Ҷустуҷӯи семантикӣ дар китобҳо бо иқтибос", input: "Саволи донишҷӯ/омӯзгор", output: "Ҷавоб бо иқтибоси рақамдор [1][2]", status: "rag" },
+  { name: "RAG / Китобхона", icon: BookOpen, tech: "Gemini embeddings (RETRIEVAL_QUERY/DOCUMENT) → pgvector HNSW + ҷустуҷӯи калидвожа якҷоя, RRF-fusion → санҷиши иқтибос", purpose: "Ҷустуҷӯи семантикии hybrid бо иқтибоси кафолатнок", input: "Саволи донишҷӯ/омӯзгор (тоҷикӣ/русӣ)", output: "Ҷавоб бо иқтибоси рақамдор [1][2] — рақамҳои сохта = 0", status: "rag" },
   { name: "Тавлиди тест (Quiz Generation)", icon: Wand2, tech: "PDF → матн → Gemini/GROQ prompt (JSON-и сохторёфта)", purpose: "Сохтани тест аз файли силлабус", input: "Файли PDF/матн", output: "Саволҳо (MCQ/TF/кӯтоҳ/drag-drop)", status: "wrapper" },
   { name: "Санҷиши тест (Quiz Grading)", icon: CheckCircle2, tech: "Муқоисаи дақиқи детерминистӣ барои MCQ/TF/drag-drop; AI танҳо барои ҷавоби кӯтоҳи номуайян", purpose: "Баҳодиҳии худкор", input: "Ҷавоби донишҷӯ", output: "Балл (пурра/қисман/сифр)", status: "algo" },
   { name: "Силлабуси AI", icon: FileText, tech: "Ҳамон стеки RAG + тавлиди 2-марҳилавии Gemini", purpose: "Тавлиди силлабус аз рӯи китобҳои интихобшуда", input: "Мавзӯъ + китобҳои интихобшуда", output: "Силлабуси сохторёфта", status: "rag" },
   { name: "Таҳлили ҷадвал (AI Schedule)", icon: Clock, tech: "Greedy CSP + Backtracking → Simulated Annealing (функсияи арзиши воқеӣ)", purpose: "Тавлид ва оптимизатсияи ҷадвали дарсӣ бе ихтилоф", input: "Сарбор, маҳдудиятҳо, толорҳо", output: "Ҷадвали беихтилоф", status: "algo" },
+  { name: "Муҳаррири interactive-и ҷадвал", icon: GripVertical, tech: "Drag-and-drop (@dnd-kit) + RPC-и транзаксионӣ (SECURITY DEFINER): санҷиши дастрасӣ/сарбор/утоқ/такрор → сабт → огоҳинома → аудит, ҳама дар як транзаксия", purpose: "Ҷобаҷогузории дасти дарс бо санҷиши воқеии вақти воқеӣ", input: "Кашолакунии корт ба рӯз/вақти нав", output: "Auto-save агар дуруст бошад, auto-revert агар ихтилоф бошад", status: "algo" },
   { name: "Хатари таҳсилии донишҷӯ", icon: TrendingUp, tech: "Logistic Regression-и воқеан омӯзонидашуда (852 донишҷӯ, 5-fold CV, ROC-AUC 0.786)", purpose: "Пешгӯии хатари партофтани таҳсил", input: "Иштирок, вазифаи хонагӣ, курс, семестрҳо", output: "Балли хатар + сабаб", status: "ml" },
   { name: "Афзалияти хобгоҳ (Dormitory AI)", icon: Home, tech: "Формулаи вазншудаи детерминистӣ + масофаи geo (haversine) + аудити адолат", purpose: "Рутбабандии шаффофи дархостҳои хобгоҳ", input: "Категорияи иҷтимоӣ, GPA, масофа, вақти дархост", output: "Балли афзалият (шарҳдиҳанда)", status: "algo" },
   { name: "Wake Word (овоз)", icon: Mic, tech: "Browser SpeechRecognition + ҷадвали Кириллик→Лотинӣ + муқоисаи Levenshtein", purpose: "Фаъолсозии ёрдамчии AI бо овоз", input: "Садои микрофон", output: "Фаъолсозии чат", status: "browser" },
@@ -273,7 +277,8 @@ const CAPABILITIES: Capability[] = [
   { name: "RBAC + RLS (15 нақш)", status: "verified", note: "Routing + Postgres RLS" },
   { name: "ML-и хатари таҳсил", status: "verified", note: "ROC-AUC 0.786, pg_cron ҳаррӯза" },
   { name: "CSP + Simulated Annealing", status: "verified", note: "Дар истеҳсолот" },
-  { name: "RAG-и китобхона", status: "verified", note: "Бо fallback калидвожа" },
+  { name: "Муҳаррири interactive-и ҷадвал", status: "verified", note: "Drag-drop + RPC-и транзаксионӣ, санҷида шуд" },
+  { name: "RAG-и китобхона", status: "verified", note: "Hybrid (vector+калидвожа), иқтибоси кафолатнок" },
   { name: "Балли AI-и хобгоҳ", status: "verified", note: "Бо аудити адолат" },
   { name: "Санҷиши тест бо AI", status: "partial", note: "Асосан детерминистӣ" },
   { name: "CP-SAT (OR-Tools)", status: "implemented", note: "Пешфарз фаъол нест" },
@@ -282,7 +287,7 @@ const CAPABILITIES: Capability[] = [
 ];
 
 const ROADMAP: { now: string[]; next: string[]; future: string[] } = {
-  now: ["15 нақш, 300+ маршрут", "ML-и хатари таҳсил", "CSP + Simulated Annealing", "RAG-и китобхона"],
+  now: ["15 нақш, 300+ маршрут", "ML-и хатари таҳсил", "CSP + Simulated Annealing", "RAG-и hybrid бо иқтибоси кафолатнок", "Муҳаррири interactive-и ҷадвал"],
   next: ["Фаъол кардани CP-SAT", "Огоҳинома барои 4 нақши боқимонда", "Ислоҳи номи /registrar/schedule"],
   future: ["Системаи ягонаи дархостҳо", "Васеъ кардани баҳодиҳии AI"],
 };
@@ -300,6 +305,18 @@ const OPTIMIZATION_FLOW: FlowNode[] = [
 ];
 const HARD_CONSTRAINTS = ["Омӯзгор дар ду ҷо не", "Толор дар ду ҷо не", "Гурӯҳ дар ду дарс не", "Навъи толор мувофиқ"];
 const SOFT_CONSTRAINTS = ["Дарсҳои пагоҳирӯзӣ", "Сарбории баробар", "Тавозуни рӯзҳо", "Кам кардани холигӣ"];
+
+type DemoButton = { label: string; email: string; icon: React.ElementType; go: string };
+const DEMO_BUTTONS: DemoButton[] = [
+  { label: "Ректор", email: "rector@smartums.tj", icon: Landmark, go: "/rector" },
+  { label: "Декан", email: "dean@smartums.tj", icon: Building2, go: "/dean" },
+  { label: "Муовини декан", email: "vicedean@smartums.tj", icon: Clock, go: "/vice-dean" },
+  { label: "Омӯзгор", email: "teacher1@smartums.tj", icon: BookOpen, go: "/teacher" },
+  { label: "Донишҷӯ", email: "student1@smartums.tj", icon: Users, go: "/student" },
+  { label: "AI Китобхона", email: "student1@smartums.tj", icon: BrainCircuit, go: "/student/library/chat" },
+  { label: "Муҳаррири ҷадвал", email: "vicedean@smartums.tj", icon: GripVertical, go: "/vice-dean/ai-schedule/week" },
+  { label: "Хобгоҳ", email: "dorm@smartums.tj", icon: Home, go: "/dormitory-manager" },
+];
 
 // ─────────────────────────────────────────────────────────────────────────
 
@@ -337,6 +354,20 @@ function FlowPipeline({ nodes, vertical = false }: { nodes: FlowNode[]; vertical
 
 const AboutPage = () => {
   const navigate = useNavigate();
+  const { signIn } = useAuth();
+  const [loadingEmail, setLoadingEmail] = React.useState<string | null>(null);
+
+  const quickLogin = async (demo: DemoButton) => {
+    setLoadingEmail(demo.email);
+    const { error } = await signIn(demo.email, "Smart2026");
+    setLoadingEmail(null);
+    if (error) {
+      toast.error(`Хато: ${error.message}`);
+    } else {
+      toast.success("Хуш омадед");
+      navigate(demo.go);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-background text-foreground overflow-x-hidden">
@@ -546,18 +577,30 @@ const AboutPage = () => {
           </div>
         </section>
 
-        {/* CTA SECTION */}
+        {/* DEMO / QUICK ACCESS */}
         <section className="mb-6">
           <div className="p-6 sm:p-10 rounded-3xl border border-border text-center" style={{ backgroundImage: "var(--gradient-hero)" }}>
-            <div className="bg-background/90 rounded-2xl p-8 sm:p-12 flex flex-col items-center justify-center">
-              <h2 className="text-2xl sm:text-3xl font-bold text-foreground mb-3">Омодаед, ки системаро худатон санҷед?</h2>
-              <p className="text-sm sm:text-base text-muted-foreground mb-8 max-w-2xl mx-auto">Ба система ворид шавед ва бо истифода аз аккаунтҳои мавҷуда имкониятҳои ҳар як нақшро бевосита таҷриба кунед.</p>
+            <div className="bg-background/90 rounded-2xl p-6 sm:p-8">
+              <h2 className="text-2xl sm:text-3xl font-bold text-foreground mb-3">Системаро худатон санҷед</h2>
+              <p className="text-sm sm:text-base text-muted-foreground mb-8 max-w-2xl mx-auto">Бо як пахш ба ҳар нақш ворид шавед — интерфейс мутобиқи иҷозати ҳамон нақш тағйир меёбад.</p>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-4xl mx-auto">
+                {DEMO_BUTTONS.map((d) => (
+                  <button
+                    key={d.label}
+                    disabled={loadingEmail !== null}
+                    onClick={() => void quickLogin(d)}
+                    className="flex flex-col items-center justify-center gap-2 p-4 rounded-xl bg-card border border-border hover:border-primary/50 hover:bg-accent transition-all text-foreground/80 hover:text-foreground disabled:opacity-50"
+                  >
+                    {loadingEmail === d.email ? <Loader2 className="h-5 w-5 animate-spin text-primary" /> : <d.icon className="h-5 w-5" />}
+                    <span className="text-xs font-semibold text-center leading-tight">{d.label}</span>
+                  </button>
+                ))}
+              </div>
               <button
                 onClick={() => navigate("/login")}
-                className="px-8 py-4 rounded-xl text-primary-foreground font-semibold hover:opacity-90 transition-opacity flex items-center gap-2 text-lg shadow-lg hover:shadow-primary/20 hover:-translate-y-0.5 duration-200"
-                style={{ backgroundImage: "var(--gradient-primary)" }}
+                className="mt-6 text-sm font-medium text-primary hover:underline"
               >
-                <MonitorPlay className="h-6 w-6" /> Ба система ворид шавед
+                ё бо аккаунти худ ворид шавед →
               </button>
             </div>
           </div>
