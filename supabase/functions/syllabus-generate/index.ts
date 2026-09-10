@@ -6,6 +6,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { logAiOperation } from "../_shared/aiLog.ts";
 import { getConfiguredModel, isProviderDisabled } from "../_shared/aiConfig.ts";
 import { getGeminiApiKey, callGeminiChat, callGeminiEmbed } from "../_shared/geminiClient.ts";
+import { hybridRetrieve } from "../_shared/libraryRetrieval.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -330,29 +331,28 @@ Deno.serve(async (req) => {
       const query = body.subject_name + " " + (body.description_input ?? "");
       let chunks: any[] | null = null;
 
-      // Try semantic search if pgvector + embedding API are available
+      // Hybrid retrieval (vector + keyword, RRF-fused) — same shared helper
+      // and RETRIEVAL_QUERY task type as library-chat, instead of a
+      // divergent semantic-then-keyword-fallback copy of the same logic.
+      let embedding: number[] | null = null;
       if (GEMINI_API_KEY) {
         try {
-          const emb = await callGeminiEmbed(GEMINI_API_KEY, "gemini-embedding-001", query, 768);
-          if (emb.ok && emb.embedding) {
-            const { data: sem } = await userClient.rpc("match_book_chunks", {
-              query_embedding: JSON.stringify(emb.embedding),
-              match_count: 12,
-              similarity_threshold: 0.3,
-              filter_book_ids: body.source_book_ids,
-            });
-            if (sem && (sem as any[]).length) chunks = sem as any[];
-          }
+          const emb = await callGeminiEmbed(GEMINI_API_KEY, "gemini-embedding-001", query, 768, "RETRIEVAL_QUERY");
+          if (emb.ok && emb.embedding) embedding = emb.embedding;
         } catch (e) {
-          console.warn("Semantic search failed, will use keyword:", e);
+          console.warn("Query embedding failed, will use keyword-only:", e);
         }
       }
-      if (!chunks) {
-        const { data: kw } = await userClient.rpc("search_book_chunks_text", {
-          query_text: query, match_count: 12, filter_book_ids: body.source_book_ids,
-        });
-        chunks = (kw as any[]) ?? null;
-      }
+      const retrieval = await hybridRetrieve({
+        supaClient: userClient,
+        question: query,
+        embedding,
+        bookIds: body.source_book_ids,
+        candidateCount: 15,
+        topN: 12,
+        threshold: 0.3,
+      });
+      chunks = retrieval.chunks;
       if (chunks && chunks.length) {
         sourcesText = chunks
           .map((c, i) => `[${i + 1}] ${c.book_title ?? ""} — ${(c.content ?? "").slice(0, 600)}`)

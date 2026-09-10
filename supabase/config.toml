@@ -41,3 +41,9 @@ verify_jwt = false
 
 [functions.student-intake-upload-document]
 verify_jwt = false
+
+[functions.library-backfill-embeddings]
+verify_jwt = true
+
+[functions.library-eval]
+verify_jwt = true

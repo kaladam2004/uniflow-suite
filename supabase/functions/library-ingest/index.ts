@@ -22,16 +22,26 @@ const GEMINI_API_KEY = getGeminiApiKey() ?? "";
 // name "gemini-embedding-001".
 const EMBEDDING_MODEL = "gemini-embedding-001";
 const EMBEDDING_DIMS = 768;
+// Single source of truth for both the stored `content` length and the text
+// sent to the embedding API — previously these were two different literals
+// (8000 vs 6000), so any chunk between them had its tail silently excluded
+// from the embedding while still being shown/cited in full. The hard chunk
+// cap below (HARD_MAX_CHUNK_CHARS) keeps real chunks far under this anyway.
+const MAX_CHUNK_CHARS = 6000;
 
 // callGeminiEmbed embeds one text at a time (no batch endpoint on the direct
 // Gemini API, unlike the old Lovable Gateway) — loop sequentially. A failed
 // individual embed degrades to `null` for just that chunk (chunk still gets
 // inserted, keyword-search-only) rather than failing the whole ingest.
+// taskType=RETRIEVAL_DOCUMENT — this is the indexed-content side of
+// Gemini's asymmetric retrieval embedding pair (library-chat's query side
+// uses RETRIEVAL_QUERY); using the matching pair is what the retrieval
+// embedding space is actually designed and tuned for.
 async function embedBatch(texts: string[]): Promise<(number[] | null)[]> {
   if (!GEMINI_API_KEY || texts.length === 0) return texts.map(() => null);
   const out: (number[] | null)[] = [];
   for (const text of texts) {
-    const result = await callGeminiEmbed(GEMINI_API_KEY, EMBEDDING_MODEL, text, EMBEDDING_DIMS);
+    const result = await callGeminiEmbed(GEMINI_API_KEY, EMBEDDING_MODEL, text, EMBEDDING_DIMS, "RETRIEVAL_DOCUMENT");
     if (!result.ok || !result.embedding) {
       console.warn(`[library-ingest] embed failed: ${result.status ?? ""} ${result.errorText ?? ""}`.slice(0, 200));
       out.push(null);
@@ -42,7 +52,15 @@ async function embedBatch(texts: string[]): Promise<(number[] | null)[]> {
   return out;
 }
 
-// Simple chunker: split by ~800 chars, prefer paragraph boundaries
+// Simple chunker: split by ~800 chars, prefer paragraph boundaries. A single
+// paragraph with no blank lines (common in OCR'd/unformatted source text)
+// used to be appended whole with no upper bound, producing occasional
+// multi-thousand-char chunks that diluted their own embedding and got
+// truncated inconsistently downstream — HARD_MAX_CHUNK_CHARS below closes
+// that gap by hard-splitting (with overlap) anything that still exceeds it
+// after the normal paragraph-based pass.
+const HARD_MAX_CHUNK_CHARS = 1600;
+
 function chunkText(text: string, target = 800, overlap = 100): { content: string; index: number }[] {
   const cleaned = text.replace(/\r\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
   if (!cleaned) return [];
@@ -60,7 +78,22 @@ function chunkText(text: string, target = 800, overlap = 100): { content: string
     }
   }
   if (current.trim()) chunks.push(current.trim());
-  return chunks.map((c, i) => ({ content: c, index: i }));
+
+  const capped: string[] = [];
+  for (const c of chunks) {
+    if (c.length <= HARD_MAX_CHUNK_CHARS) {
+      capped.push(c);
+      continue;
+    }
+    let start = 0;
+    while (start < c.length) {
+      const end = Math.min(start + HARD_MAX_CHUNK_CHARS, c.length);
+      capped.push(c.slice(start, end));
+      if (end >= c.length) break;
+      start = end - overlap;
+    }
+  }
+  return capped.map((c, i) => ({ content: c, index: i }));
 }
 
 // Extract text from PDF using pdfjs (server-friendly)
@@ -199,7 +232,7 @@ Deno.serve(async (req) => {
       return {
         book_id,
         chunk_index: c.index,
-        content: c.content.replace(/\[PAGE \d+\]\s*/g, "").slice(0, 8000),
+        content: c.content.replace(/\[PAGE \d+\]\s*/g, "").slice(0, MAX_CHUNK_CHARS),
         page_number: pageMatch ? parseInt(pageMatch[1]) : null,
         token_count: Math.round(c.content.length / 4),
       };
@@ -214,7 +247,7 @@ Deno.serve(async (req) => {
     const embeddings: (number[] | null)[] = new Array(rows.length).fill(null);
     for (let i = 0; i < rows.length; i += EMBED_BATCH) {
       const slice = rows.slice(i, i + EMBED_BATCH);
-      const inputs = slice.map((r) => r.content.slice(0, 6000));
+      const inputs = slice.map((r) => r.content.slice(0, MAX_CHUNK_CHARS));
       const vecs = await embedBatch(inputs);
       for (let k = 0; k < vecs.length; k++) {
         embeddings[i + k] = vecs[k];

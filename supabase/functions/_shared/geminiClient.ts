@@ -89,12 +89,19 @@ interface GeminiEmbedResult {
  * book_chunks.embedding vectors use (768) — pgvector similarity search
  * breaks if a query embedding has a different dimension than the stored
  * document embeddings it's compared against.
+ *
+ * `taskType` selects Gemini's asymmetric retrieval embedding space —
+ * RETRIEVAL_DOCUMENT for indexed content, RETRIEVAL_QUERY for search
+ * queries. Omitting it (previously always the case here) makes the API
+ * fall back to a generic/symmetric embedding, which measurably degrades
+ * top-k retrieval relevance for exactly this store-then-search RAG shape.
  */
 export async function callGeminiEmbed(
   apiKey: string,
   model: string,
   text: string,
   outputDimensionality: number,
+  taskType?: "RETRIEVAL_DOCUMENT" | "RETRIEVAL_QUERY",
 ): Promise<GeminiEmbedResult> {
   try {
     const res = await fetch(
@@ -105,6 +112,7 @@ export async function callGeminiEmbed(
         body: JSON.stringify({
           content: { parts: [{ text }] },
           outputDimensionality,
+          ...(taskType ? { taskType } : {}),
         }),
       },
     );

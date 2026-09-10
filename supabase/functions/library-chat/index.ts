@@ -5,6 +5,7 @@ import { checkAiRateLimit } from "../_shared/aiGovernance.ts";
 import { getConfiguredModel, isProviderDisabled } from "../_shared/aiConfig.ts";
 import { cacheKeyFor, getCachedResponse, setCachedResponse } from "../_shared/aiCache.ts";
 import { getGeminiApiKey, callGeminiChat, callGeminiEmbed } from "../_shared/geminiClient.ts";
+import { hybridRetrieve, sanitizeCitationMarkers } from "../_shared/libraryRetrieval.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -30,7 +31,7 @@ async function embedQuery(text: string): Promise<number[] | null> {
   const cacheKey = await cacheKeyFor("library-chat-embedding", text);
   const cached = await getCachedResponse(admin, cacheKey);
   if (cached) return cached as number[];
-  const result = await callGeminiEmbed(GEMINI_API_KEY, EMBEDDING_MODEL, text, EMBEDDING_DIMS);
+  const result = await callGeminiEmbed(GEMINI_API_KEY, EMBEDDING_MODEL, text, EMBEDDING_DIMS, "RETRIEVAL_QUERY");
   if (!result.ok || !result.embedding) {
     console.warn("[library-chat] embed query failed:", result.status, result.errorText);
     return null;
@@ -74,43 +75,32 @@ Deno.serve(async (req) => {
     }
 
     const body = await req.json();
-    const { question, book_ids, history } = body as {
+    const { question, book_ids, history, filter_language } = body as {
       question: string;
       book_ids?: string[];
       history?: { role: "user" | "assistant"; content: string }[];
+      filter_language?: string;
     };
 
     if (!question?.trim()) return json({ error: "question required" }, 400);
 
-    // 1. Try semantic search first (pgvector), fallback to keyword tsvector
-    let chunks: any[] | null = null;
-    let searchMode: "semantic" | "keyword" = "keyword";
-
+    // 1. Hybrid retrieval — vector (pgvector cosine) AND keyword (tsvector)
+    //    search always run together, then fused by Reciprocal Rank Fusion
+    //    (the pipeline's "Rerank" step) instead of the old strict
+    //    keyword-only-on-zero-semantic-hits fallback, so a query that gets
+    //    a couple of weak vector matches still benefits from exact keyword
+    //    hits the vector search missed, and vice versa.
     const qEmbedding = await embedQuery(question);
-    if (qEmbedding) {
-      const { data: semChunks, error: semErr } = await userClient.rpc("match_book_chunks", {
-        query_embedding: qEmbedding as unknown as string,
-        match_count: 8,
-        filter_book_ids: book_ids && book_ids.length > 0 ? book_ids : null,
-        similarity_threshold: 0.3,
-      });
-      if (!semErr && semChunks && semChunks.length > 0) {
-        chunks = semChunks;
-        searchMode = "semantic";
-      } else if (semErr) {
-        console.warn("[library-chat] semantic search failed, falling back:", semErr.message);
-      }
-    }
-
-    if (!chunks || chunks.length === 0) {
-      const { data: kwChunks, error: kwErr } = await userClient.rpc("search_book_chunks_text", {
-        query_text: question,
-        match_count: 8,
-        filter_book_ids: book_ids && book_ids.length > 0 ? book_ids : null,
-      });
-      if (kwErr) return json({ error: kwErr.message }, 500);
-      chunks = kwChunks ?? [];
-    }
+    const { chunks, searchMode } = await hybridRetrieve({
+      supaClient: userClient,
+      question,
+      embedding: qEmbedding,
+      bookIds: book_ids && book_ids.length > 0 ? book_ids : null,
+      language: filter_language ?? null,
+      candidateCount: 15,
+      topN: 8,
+      threshold: 0.3,
+    });
 
     if (!chunks || chunks.length === 0) {
       return json({
@@ -217,6 +207,11 @@ ${context}`;
       await logAiOperation(admin, { userId: userData.user.id, actorEmail: userData.user.email, operation: "library_chat", status: "failed", errorMsg: "no_provider_reply", durationMs: Date.now() - t0 });
       return json({ error: "AI сервис дастрас нест. Дубора кӯшиш кунед." }, 502);
     }
+
+    // Hard guarantee against fake citations: strip any [n] marker the model
+    // emitted whose n doesn't correspond to a real retrieved chunk, instead
+    // of relying only on the system-prompt instruction to number correctly.
+    answer = sanitizeCitationMarkers(answer, citations.length);
 
     await logAiOperation(admin, {
       userId: userData.user.id, actorEmail: userData.user.email, operation: "library_chat",
