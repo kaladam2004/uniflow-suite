@@ -162,27 +162,6 @@ export const UnifiedAISystem: React.FC = () => {
       </AnimatePresence>
 
 
-      {/* ── Online Aura (Behind Button) ── */}
-      {!isOpen && (
-        <div className="absolute bottom-3 right-3 flex items-center justify-center -z-10 pointer-events-none">
-          {[0, 1, 2].map((i) => (
-            <motion.div
-              key={i}
-              className="absolute h-[60px] w-[60px] sm:h-[70px] sm:w-[70px] rounded-full bg-emerald-400"
-              initial={{ scale: 0, opacity: 0 }}
-              animate={{ scale: [0, 1.75], opacity: [0, 0.15, 0] }}
-              transition={{
-                duration: 4,
-                repeat: Infinity,
-                repeatType: "loop",
-                delay: i * 1.33,
-                ease: "easeOut",
-              }}
-            />
-          ))}
-        </div>
-      )}
-
       {/* ── Listening indicator ── */}
       {isListening && !isOpen && (
         <div className="absolute bottom-[78px] right-0 flex items-center gap-2 whitespace-nowrap rounded-full border border-emerald-200 bg-white px-3 py-1.5 shadow-lg">
@@ -194,36 +173,57 @@ export const UnifiedAISystem: React.FC = () => {
         </div>
       )}
 
-      {/* ── FAB Button ── */}
-      <motion.button
-        whileHover={{ scale: 1.06 }}
-        whileTap={{ scale: 0.94 }}
-        onClick={() => setIsOpen((v) => !v)}
-        className="relative flex h-[60px] w-[60px] sm:h-[70px] sm:w-[70px] items-center justify-center overflow-hidden rounded-full shadow-2xl transition-colors duration-300 pointer-events-auto shrink-0 z-50"
-        style={{
-          background: isOpen
-            ? 'hsl(350 90% 56%)'
-            : 'transparent',
-          boxShadow: isOpen
-            ? '0 8px 32px hsl(350 90% 56% / 0.45)'
-            : 'none',
-        }}
-      >
-        <AnimatePresence mode="wait">
-          {isOpen ? (
-            <motion.span key="x" initial={{ rotate: -90, opacity: 0 }} animate={{ rotate: 0, opacity: 1 }} exit={{ rotate: 90, opacity: 0 }} transition={{ duration: 0.2 }}>
-              <X className="h-5 w-5 text-white" />
-            </motion.span>
-          ) : (
-            <motion.span key="s" initial={{ rotate: 90, opacity: 0 }} animate={{ rotate: 0, opacity: 1 }} exit={{ rotate: -90, opacity: 0 }} transition={{ duration: 0.2 }} className="absolute inset-0">
-              <img src="/ai.png" alt="AI" className="h-full w-full object-cover" />
-            </motion.span>
-          )}
-        </AnimatePresence>
+      {/* ── FAB Wrapper ── */}
+      <div className="relative shrink-0 flex items-center justify-center">
+        {/* ── Online Aura (Behind Button) ── */}
+        {!isOpen && (
+          <div className="absolute inset-0 flex items-center justify-center -z-10 pointer-events-none">
+            {[0, 1, 2].map((i) => (
+              <motion.div
+                key={i}
+                className="absolute h-[60px] w-[60px] sm:h-[70px] sm:w-[70px] rounded-full bg-emerald-400"
+                initial={{ scale: 0, opacity: 0 }}
+                animate={{ scale: [0, 1.75], opacity: [0, 0.15, 0] }}
+                transition={{
+                  duration: 4,
+                  repeat: Infinity,
+                  repeatType: "loop",
+                  delay: i * 1.33,
+                  ease: "easeOut",
+                }}
+              />
+            ))}
+          </div>
+        )}
 
-        {/* Text removed to save space */}
-
-      </motion.button>
+        {/* ── FAB Button ── */}
+        <motion.button
+          whileHover={{ scale: 1.06 }}
+          whileTap={{ scale: 0.94 }}
+          onClick={() => setIsOpen((v) => !v)}
+          className="relative flex h-[60px] w-[60px] sm:h-[70px] sm:w-[70px] items-center justify-center overflow-hidden rounded-full shadow-2xl transition-colors duration-300 pointer-events-auto shrink-0 z-50"
+          style={{
+            background: isOpen
+              ? 'hsl(350 90% 56%)'
+              : 'transparent',
+            boxShadow: isOpen
+              ? '0 8px 32px hsl(350 90% 56% / 0.45)'
+              : 'none',
+          }}
+        >
+          <AnimatePresence mode="wait">
+            {isOpen ? (
+              <motion.span key="x" initial={{ rotate: -90, opacity: 0 }} animate={{ rotate: 0, opacity: 1 }} exit={{ rotate: 90, opacity: 0 }} transition={{ duration: 0.2 }}>
+                <X className="h-5 w-5 text-white" />
+              </motion.span>
+            ) : (
+              <motion.span key="s" initial={{ rotate: 90, opacity: 0 }} animate={{ rotate: 0, opacity: 1 }} exit={{ rotate: -90, opacity: 0 }} transition={{ duration: 0.2 }} className="absolute inset-0">
+                <img src="/ai.png" alt="AI" className="h-full w-full object-cover" />
+              </motion.span>
+            )}
+          </AnimatePresence>
+        </motion.button>
+      </div>
     </div>
   );
 };

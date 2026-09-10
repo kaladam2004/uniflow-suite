@@ -8,7 +8,7 @@ import {
   Layers, Building2, CheckCircle2, GraduationCap,
   Sparkles, MonitorPlay, ChevronRight, Workflow, ArrowRight,
   FileText, Home, Landmark, UserCog, Mic, MessageSquareText, Wand2,
-  Target, ShieldCheck, TrendingUp, Map, Cpu, Server, Database as DbIcon, Zap,
+  Target, ShieldCheck, TrendingUp, Map, Cpu, Server, Database as DbIcon,
 } from "lucide-react";
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -52,113 +52,143 @@ type Role = {
 };
 
 const ROLES: Role[] = [
-  { key: "super_admin", name: "Super Admin", group: "lead", base: "/super-admin", actions: ["Танзими нақшҳо", "Audit Log"], routes: [
-    { label: "Дашборд", to: "/super-admin" }, { label: "Корбарон", to: "/super-admin/users" }, { label: "Нақшҳо", to: "/super-admin/roles" },
-    { label: "Факултетҳо", to: "/super-admin/faculties" }, { label: "Кафедраҳо", to: "/super-admin/departments" }, { label: "Гурӯҳҳо", to: "/super-admin/groups" },
-    { label: "Донишҷӯён", to: "/super-admin/students" }, { label: "Аудиторияҳо", to: "/super-admin/classrooms" }, { label: "Фанҳо", to: "/super-admin/subjects" },
-    { label: "Нақшаи таълим", to: "/super-admin/curriculum" }, { label: "Силлабус", to: "/super-admin/syllabus" }, { label: "Вазифаи хонагӣ", to: "/super-admin/homework" },
-    { label: "Ҷадвал", to: "/super-admin/schedule" }, { label: "Журнал", to: "/super-admin/journal" }, { label: "Рейтингҳо", to: "/super-admin/ratings" },
-    { label: "Имтиҳонҳо", to: "/super-admin/exams" }, { label: "Натиҷаҳо", to: "/super-admin/results" }, { label: "Давраи рейтинг", to: "/super-admin/rating-periods" },
-    { label: "Шартномаҳо", to: "/super-admin/contracts" }, { label: "Китобхона", to: "/super-admin/library" }, { label: "Хобгоҳ", to: "/super-admin/dormitory" },
-    { label: "Эълонҳо", to: "/super-admin/announcements" }, { label: "Audit Log", to: "/super-admin/audit-logs" }, { label: "Тақвим", to: "/super-admin/calendar" },
-    { label: "Тасдиқҳо", to: "/super-admin/approvals" }, { label: "Мубодилаи маълумот", to: "/super-admin/import-export" }, { label: "Маркази AI", to: "/super-admin/ai-settings" },
-    { label: "Танзимоти система", to: "/super-admin/settings" },
-  ] },
-  { key: "rector", name: "Ректор", group: "lead", base: "/rector", actions: ["Тасдиқи фармонҳо", "Таҳлили натиҷабахшӣ"], routes: [
-    { label: "Дашборд", to: "/rector" }, { label: "Факултетҳо", to: "/rector/faculties" }, { label: "Кафедраҳо", to: "/rector/departments" },
-    { label: "Гурӯҳҳо", to: "/rector/groups" }, { label: "Донишҷӯён", to: "/rector/students" }, { label: "Натиҷабахшӣ", to: "/rector/performance" },
-    { label: "Кадрҳо", to: "/rector/staff" }, { label: "Фармонҳо", to: "/rector/orders" }, { label: "Нақшаи таълим", to: "/rector/curriculum" },
-    { label: "Силлабус", to: "/rector/syllabus" }, { label: "Тақвим", to: "/rector/calendar" }, { label: "Имтиҳонҳо", to: "/rector/exams" },
-    { label: "Натиҷаҳо", to: "/rector/results" }, { label: "Эълонҳо", to: "/rector/announcements" }, { label: "Транскрипт", to: "/rector/transcript" },
-    { label: "Шартномаҳо", to: "/rector/contracts" }, { label: "Гузоришҳои стратегӣ", to: "/rector/strategic-reports" }, { label: "Аудиторияҳо", to: "/rector/auditoriums" },
-    { label: "Хобгоҳ", to: "/rector/dormitory" }, { label: "Китобхона", to: "/rector/library" }, { label: "Шикоятҳо", to: "/rector/complaints" },
-    { label: "Танзимот", to: "/rector/settings" }, { label: "Корбарон", to: "/rector/users" }, { label: "Давраи рейтинг", to: "/rector/rating-periods" },
-  ] },
-  { key: "academic_council", name: "Шӯрои илмӣ", group: "lead", base: "/academic-council", actions: ["Тасдиқи имтиҳонот"], routes: [
-    { label: "Дашборд", to: "/academic-council" }, { label: "Нақшаи таълим", to: "/academic-council/curriculum" }, { label: "Силлабусҳо", to: "/academic-council/syllabi" },
-    { label: "Фанҳо", to: "/academic-council/subjects" }, { label: "Натиҷаҳо", to: "/academic-council/results" }, { label: "Тақвим", to: "/academic-council/calendar" },
-    { label: "Имтиҳонҳо", to: "/academic-council/exams" }, { label: "Эълонҳо", to: "/academic-council/announcements" }, { label: "Огоҳиномаҳо", to: "/academic-council/notifications" },
-  ] },
-  { key: "dean", name: "Декан", group: "lead", base: "/dean", actions: ["Тасдиқи фармонҳо", "Назорати иштирок"], routes: [
-    { label: "Дашборд", to: "/dean" }, { label: "Кафедраҳо", to: "/dean/departments" }, { label: "Гурӯҳҳо", to: "/dean/groups" },
-    { label: "Фанҳо", to: "/dean/subjects" }, { label: "Силлабус", to: "/dean/syllabus" }, { label: "Аудиторияҳо", to: "/dean/classrooms" },
-    { label: "Журнал", to: "/dean/journal" }, { label: "Натиҷаҳо", to: "/dean/results" }, { label: "Донишҷӯён", to: "/dean/students" },
-    { label: "Кадрҳо", to: "/dean/teachers" }, { label: "Кураторҳо", to: "/dean/curators" }, { label: "Иштирок", to: "/dean/attendance" },
-    { label: "Ҷадвал", to: "/dean/schedule" }, { label: "Нақшаи таълим", to: "/dean/curriculum" }, { label: "Натиҷабахшӣ", to: "/dean/performance" },
-    { label: "Имтиҳонҳо", to: "/dean/exams" }, { label: "Шартномаҳо", to: "/dean/contracts" }, { label: "Дар хатар", to: "/dean/blocked" },
-    { label: "Эълонҳо", to: "/dean/announcements" }, { label: "Гузоришҳо", to: "/dean/reports" }, { label: "Фармонҳо", to: "/dean/orders" },
-    { label: "AI Ассистент", to: "/dean/ai-assistant" }, { label: "Тақвим", to: "/dean/calendar" }, { label: "Давраи рейтинг", to: "/dean/rating-periods" },
-  ] },
-  { key: "vice_dean", name: "Муовини декан", group: "lead", base: "/vice-dean", actions: ["Нашри ҷадвал", "Ҳалли ихтилофҳо"], routes: [
-    { label: "Дашборд", to: "/vice-dean" }, { label: "Ҷадвал", to: "/vice-dean/schedule" }, { label: "AI Ҷадвалсоз", to: "/vice-dean/ai-schedule" },
-    { label: "Шартномаҳо", to: "/vice-dean/contracts" }, { label: "Иштирок", to: "/vice-dean/attendance" }, { label: "Гурӯҳҳо", to: "/vice-dean/groups" },
-    { label: "Фанҳо", to: "/vice-dean/subjects" }, { label: "Силлабус", to: "/vice-dean/syllabus" }, { label: "Фармонҳо", to: "/vice-dean/orders" },
-    { label: "Донишҷӯён", to: "/vice-dean/students" }, { label: "Дар хатар", to: "/vice-dean/blocked" }, { label: "Натиҷабахшӣ", to: "/vice-dean/performance" },
-    { label: "Нақшаи таълим", to: "/vice-dean/curriculum" }, { label: "Кафедраҳо", to: "/vice-dean/departments" }, { label: "Имтиҳонҳо", to: "/vice-dean/exams" },
-    { label: "Эълонҳо", to: "/vice-dean/announcements" }, { label: "Кадрҳо", to: "/vice-dean/teachers" }, { label: "Гузоришҳо", to: "/vice-dean/reports" },
-    { label: "AI Ассистент", to: "/vice-dean/ai-assistant" }, { label: "Тақвим", to: "/vice-dean/calendar" }, { label: "Давраи рейтинг", to: "/vice-dean/rating-periods" },
-  ] },
-  { key: "head_of_department", name: "Мудири кафедра", group: "lead", base: "/hod", actions: ["Тақсими сарбор"], routes: [
-    { label: "Дашборд", to: "/hod" }, { label: "Омӯзгорон", to: "/hod/teachers" }, { label: "Сарбор", to: "/hod/loads" },
-    { label: "Силлабусҳо", to: "/hod/syllabi" }, { label: "Гурӯҳҳо", to: "/hod/groups" }, { label: "Донишҷӯён", to: "/hod/students" },
-    { label: "Фанҳо", to: "/hod/subjects" }, { label: "Нақшаи таълим", to: "/hod/curriculum" }, { label: "Натиҷаи омӯзгорон", to: "/hod/performance" },
-    { label: "Имтиҳонҳо", to: "/hod/exams" }, { label: "Ҷадвал", to: "/hod/schedule" }, { label: "Журналҳо", to: "/hod/journals" },
-    { label: "Гузоришҳо", to: "/hod/reports" }, { label: "Эълонҳо", to: "/hod/announcements" }, { label: "Огоҳиномаҳо", to: "/hod/notifications" },
-  ] },
-  { key: "teacher", name: "Омӯзгор", group: "academic", base: "/teacher", actions: ["Гузоштани баҳо", "Тавлиди тест бо AI"], routes: [
-    { label: "Дашборд", to: "/teacher" }, { label: "Ҷадвали ман", to: "/teacher/schedule" }, { label: "Гурӯҳҳои ман", to: "/teacher/groups" },
-    { label: "Журнал", to: "/teacher/journal" }, { label: "Силлабус", to: "/teacher/syllabus" }, { label: "Вазифаи хонагӣ", to: "/teacher/homework" },
-    { label: "Рейтингҳо", to: "/teacher/ratings" }, { label: "Имтиҳонҳо", to: "/teacher/exams" }, { label: "Натиҷаҳо", to: "/teacher/results" },
-    { label: "AI Тестсоз", to: "/teacher/quizzes" }, { label: "Гузоришҳо", to: "/teacher/reports" }, { label: "Ирсоли китоб", to: "/teacher/library" },
-    { label: "Каталоги китоб", to: "/teacher/library/catalog" }, { label: "AI Китобхона", to: "/teacher/library/chat" }, { label: "Курсҳои ман", to: "/teacher/courses" },
-    { label: "Эълонҳо", to: "/teacher/announcements" },
-  ] },
-  { key: "curator", name: "Куратор", group: "academic", base: "/curator", actions: ["Назорати иштирок"], routes: [
-    { label: "Дашборд", to: "/curator" }, { label: "Донишҷӯёни ман", to: "/curator/students" }, { label: "Иштирок", to: "/curator/attendance" },
-    { label: "Ҷадвали гурӯҳ", to: "/curator/schedule" }, { label: "Рейтингҳо", to: "/curator/performance" }, { label: "Вазифаи хонагӣ", to: "/curator/homework" },
-    { label: "Журнал", to: "/curator/journal" }, { label: "Эълонҳо", to: "/curator/announcements" },
-  ] },
-  { key: "student", name: "Донишҷӯ", group: "academic", base: "/student", actions: ["Иҷрои тест", "Дархости хобгоҳ"], routes: [
-    { label: "Кабинет", to: "/student" }, { label: "Курсҳои ман", to: "/student/courses" }, { label: "Ҷадвал", to: "/student/schedule" },
-    { label: "Журнал", to: "/student/journal" }, { label: "Вазифаҳо", to: "/student/homework" }, { label: "Имтиҳонҳо", to: "/student/exams" },
-    { label: "Рейтинг", to: "/student/ratings" }, { label: "AI Тестҳо", to: "/student/quizzes" }, { label: "Транскрипт", to: "/student/transcript" },
-    { label: "Шартнома", to: "/student/contracts" }, { label: "Китобхона", to: "/student/library" }, { label: "AI Китобхона", to: "/student/library/chat" },
-    { label: "Хобгоҳ", to: "/student/dormitory" }, { label: "Шикоят", to: "/student/complaints" }, { label: "Дастовардҳо", to: "/student/badges" },
-    { label: "Эълонҳо", to: "/student/announcements" }, { label: "Огоҳиномаҳо", to: "/student/notifications" },
-  ] },
-  { key: "parent", name: "Волидайн", group: "academic", base: "/parent", actions: ["Дидани транскрипт"], routes: [
-    { label: "Дашборд", to: "/parent" }, { label: "Фарзандони ман", to: "/parent/children" }, { label: "Натиҷаҳо", to: "/parent/performance" },
-    { label: "Иштирок", to: "/parent/attendance" }, { label: "Ҷадвал", to: "/parent/schedule" }, { label: "Шартнома", to: "/parent/contracts" },
-    { label: "Транскрипт", to: "/parent/transcript" }, { label: "Эълонҳо", to: "/parent/announcements" }, { label: "Огоҳиномаҳо", to: "/parent/notifications" },
-  ] },
-  { key: "registrar", name: "Котиботи қабул", group: "service", base: "/registrar", actions: ["Тасдиқи дархости QR", "Бастани шартнома"], routes: [
-    { label: "Дашборд", to: "/registrar" }, { label: "Довталабон", to: "/registrar/applicants" }, { label: "Қабули донишҷӯ", to: "/registrar/admission" },
-    { label: "Рӯйхати донишҷӯён", to: "/registrar/students" }, { label: "Гурӯҳҳо", to: "/registrar/groups" }, { label: "Ҷадвал", to: "/registrar/schedule" },
-    { label: "Нақшаи таълим", to: "/registrar/curriculum" }, { label: "Фармонҳо", to: "/registrar/orders" }, { label: "Транскриптҳо", to: "/registrar/transcripts" },
-    { label: "Шартномаҳо", to: "/registrar/contracts" }, { label: "Бойгонӣ", to: "/registrar/archives" }, { label: "Факултетҳо", to: "/registrar/faculties" },
-    { label: "Эълонҳо", to: "/registrar/announcements" }, { label: "Огоҳиномаҳо", to: "/registrar/notifications" },
-  ] },
-  { key: "librarian", name: "Китобдор", group: "service", base: "/librarian", actions: ["Тасдиқи китоб"], routes: [
-    { label: "Дашборд", to: "/librarian" }, { label: "Каталог", to: "/librarian/catalog" }, { label: "Китобҳо", to: "/librarian/books" },
-    { label: "Фиристодаҳо", to: "/librarian/submissions" }, { label: "Таърихи зеркашӣ", to: "/librarian/loans" }, { label: "Хонандагон", to: "/librarian/readers" },
-    { label: "Гузоришҳо", to: "/librarian/reports" }, { label: "Эълонҳо", to: "/librarian/announcements" }, { label: "Огоҳиномаҳо", to: "/librarian/notifications" },
-  ] },
-  { key: "dormitory_manager", name: "Мудири хобгоҳ", group: "service", base: "/dormitory-manager", actions: ["Тасдиқи дархост", "Тахсиси ҳуҷра"], routes: [
-    { label: "Дашборд", to: "/dormitory-manager" }, { label: "Биноҳо", to: "/dormitory-manager/buildings" }, { label: "Ҳуҷраҳо", to: "/dormitory-manager/rooms" },
-    { label: "Сокинон", to: "/dormitory-manager/residents" }, { label: "Дархостҳо", to: "/dormitory-manager/applications" }, { label: "Рӯйхати интизорӣ", to: "/dormitory-manager/waiting-list" },
-    { label: "Пардохтҳо", to: "/dormitory-manager/payments" }, { label: "Эълонҳо", to: "/dormitory-manager/announcements" }, { label: "Огоҳиномаҳо", to: "/dormitory-manager/notifications" },
-  ] },
-  { key: "exam_manager", name: "Мудири имтиҳонот", group: "service", base: "/exam-manager", actions: ["Тасдиқи иштирок"], routes: [
-    { label: "Дашборд", to: "/exam-manager" }, { label: "Сесияҳо", to: "/exam-manager/sessions" }, { label: "Ҷадвали имтиҳон", to: "/exam-manager/schedule" },
-    { label: "Иҷозат", to: "/exam-manager/eligibility" }, { label: "Натиҷаҳо", to: "/exam-manager/results" }, { label: "Такрорӣ", to: "/exam-manager/retakes" },
-    { label: "Назоратчиён", to: "/exam-manager/proctors" }, { label: "Толорҳо", to: "/exam-manager/halls" }, { label: "Гузоришҳо", to: "/exam-manager/reports" },
-    { label: "Бойгонӣ", to: "/exam-manager/archive" }, { label: "Эълонҳо", to: "/exam-manager/announcements" }, { label: "Огоҳиномаҳо", to: "/exam-manager/notifications" },
-  ] },
-  { key: "test_center_admin", name: "Маркази тестгирӣ", group: "service", base: "/test-center", actions: ["Сохтани тест бо AI"], routes: [
-    { label: "Дашборд", to: "/test-center" }, { label: "Базаи тестҳо", to: "/test-center/quizzes" }, { label: "AI Quiz Builder", to: "/test-center/ai-builder" },
-    { label: "Сесияҳо", to: "/test-center/sessions" }, { label: "Иштирокчиён", to: "/test-center/students" }, { label: "Таҳлилҳо", to: "/test-center/analytics" },
-    { label: "Эълонҳо", to: "/test-center/announcements" }, { label: "Огоҳиномаҳо", to: "/test-center/notifications" },
-  ] },
+  {
+    key: "super_admin", name: "Super Admin", group: "lead", base: "/super-admin", actions: ["Танзими нақшҳо", "Audit Log"], routes: [
+      { label: "Дашборд", to: "/super-admin" }, { label: "Корбарон", to: "/super-admin/users" }, { label: "Нақшҳо", to: "/super-admin/roles" },
+      { label: "Факултетҳо", to: "/super-admin/faculties" }, { label: "Кафедраҳо", to: "/super-admin/departments" }, { label: "Гурӯҳҳо", to: "/super-admin/groups" },
+      { label: "Донишҷӯён", to: "/super-admin/students" }, { label: "Аудиторияҳо", to: "/super-admin/classrooms" }, { label: "Фанҳо", to: "/super-admin/subjects" },
+      { label: "Нақшаи таълим", to: "/super-admin/curriculum" }, { label: "Силлабус", to: "/super-admin/syllabus" }, { label: "Вазифаи хонагӣ", to: "/super-admin/homework" },
+      { label: "Ҷадвал", to: "/super-admin/schedule" }, { label: "Журнал", to: "/super-admin/journal" }, { label: "Рейтингҳо", to: "/super-admin/ratings" },
+      { label: "Имтиҳонҳо", to: "/super-admin/exams" }, { label: "Натиҷаҳо", to: "/super-admin/results" }, { label: "Давраи рейтинг", to: "/super-admin/rating-periods" },
+      { label: "Шартномаҳо", to: "/super-admin/contracts" }, { label: "Китобхона", to: "/super-admin/library" }, { label: "Хобгоҳ", to: "/super-admin/dormitory" },
+      { label: "Эълонҳо", to: "/super-admin/announcements" }, { label: "Audit Log", to: "/super-admin/audit-logs" }, { label: "Тақвим", to: "/super-admin/calendar" },
+      { label: "Тасдиқҳо", to: "/super-admin/approvals" }, { label: "Мубодилаи маълумот", to: "/super-admin/import-export" }, { label: "Маркази AI", to: "/super-admin/ai-settings" },
+      { label: "Танзимоти система", to: "/super-admin/settings" },
+    ]
+  },
+  {
+    key: "rector", name: "Ректор", group: "lead", base: "/rector", actions: ["Тасдиқи фармонҳо", "Таҳлили натиҷабахшӣ"], routes: [
+      { label: "Дашборд", to: "/rector" }, { label: "Факултетҳо", to: "/rector/faculties" }, { label: "Кафедраҳо", to: "/rector/departments" },
+      { label: "Гурӯҳҳо", to: "/rector/groups" }, { label: "Донишҷӯён", to: "/rector/students" }, { label: "Натиҷабахшӣ", to: "/rector/performance" },
+      { label: "Кадрҳо", to: "/rector/staff" }, { label: "Фармонҳо", to: "/rector/orders" }, { label: "Нақшаи таълим", to: "/rector/curriculum" },
+      { label: "Силлабус", to: "/rector/syllabus" }, { label: "Тақвим", to: "/rector/calendar" }, { label: "Имтиҳонҳо", to: "/rector/exams" },
+      { label: "Натиҷаҳо", to: "/rector/results" }, { label: "Эълонҳо", to: "/rector/announcements" }, { label: "Транскрипт", to: "/rector/transcript" },
+      { label: "Шартномаҳо", to: "/rector/contracts" }, { label: "Гузоришҳои стратегӣ", to: "/rector/strategic-reports" }, { label: "Аудиторияҳо", to: "/rector/auditoriums" },
+      { label: "Хобгоҳ", to: "/rector/dormitory" }, { label: "Китобхона", to: "/rector/library" }, { label: "Шикоятҳо", to: "/rector/complaints" },
+      { label: "Танзимот", to: "/rector/settings" }, { label: "Корбарон", to: "/rector/users" }, { label: "Давраи рейтинг", to: "/rector/rating-periods" },
+    ]
+  },
+  {
+    key: "academic_council", name: "Шӯрои илмӣ", group: "lead", base: "/academic-council", actions: ["Тасдиқи имтиҳонот"], routes: [
+      { label: "Дашборд", to: "/academic-council" }, { label: "Нақшаи таълим", to: "/academic-council/curriculum" }, { label: "Силлабусҳо", to: "/academic-council/syllabi" },
+      { label: "Фанҳо", to: "/academic-council/subjects" }, { label: "Натиҷаҳо", to: "/academic-council/results" }, { label: "Тақвим", to: "/academic-council/calendar" },
+      { label: "Имтиҳонҳо", to: "/academic-council/exams" }, { label: "Эълонҳо", to: "/academic-council/announcements" }, { label: "Огоҳиномаҳо", to: "/academic-council/notifications" },
+    ]
+  },
+  {
+    key: "dean", name: "Декан", group: "lead", base: "/dean", actions: ["Тасдиқи фармонҳо", "Назорати иштирок"], routes: [
+      { label: "Дашборд", to: "/dean" }, { label: "Кафедраҳо", to: "/dean/departments" }, { label: "Гурӯҳҳо", to: "/dean/groups" },
+      { label: "Фанҳо", to: "/dean/subjects" }, { label: "Силлабус", to: "/dean/syllabus" }, { label: "Аудиторияҳо", to: "/dean/classrooms" },
+      { label: "Журнал", to: "/dean/journal" }, { label: "Натиҷаҳо", to: "/dean/results" }, { label: "Донишҷӯён", to: "/dean/students" },
+      { label: "Кадрҳо", to: "/dean/teachers" }, { label: "Кураторҳо", to: "/dean/curators" }, { label: "Иштирок", to: "/dean/attendance" },
+      { label: "Ҷадвал", to: "/dean/schedule" }, { label: "Нақшаи таълим", to: "/dean/curriculum" }, { label: "Натиҷабахшӣ", to: "/dean/performance" },
+      { label: "Имтиҳонҳо", to: "/dean/exams" }, { label: "Шартномаҳо", to: "/dean/contracts" }, { label: "Дар хатар", to: "/dean/blocked" },
+      { label: "Эълонҳо", to: "/dean/announcements" }, { label: "Гузоришҳо", to: "/dean/reports" }, { label: "Фармонҳо", to: "/dean/orders" },
+      { label: "AI Ассистент", to: "/dean/ai-assistant" }, { label: "Тақвим", to: "/dean/calendar" }, { label: "Давраи рейтинг", to: "/dean/rating-periods" },
+    ]
+  },
+  {
+    key: "vice_dean", name: "Муовини декан", group: "lead", base: "/vice-dean", actions: ["Нашри ҷадвал", "Ҳалли ихтилофҳо"], routes: [
+      { label: "Дашборд", to: "/vice-dean" }, { label: "Ҷадвал", to: "/vice-dean/schedule" }, { label: "AI Ҷадвалсоз", to: "/vice-dean/ai-schedule" },
+      { label: "Шартномаҳо", to: "/vice-dean/contracts" }, { label: "Иштирок", to: "/vice-dean/attendance" }, { label: "Гурӯҳҳо", to: "/vice-dean/groups" },
+      { label: "Фанҳо", to: "/vice-dean/subjects" }, { label: "Силлабус", to: "/vice-dean/syllabus" }, { label: "Фармонҳо", to: "/vice-dean/orders" },
+      { label: "Донишҷӯён", to: "/vice-dean/students" }, { label: "Дар хатар", to: "/vice-dean/blocked" }, { label: "Натиҷабахшӣ", to: "/vice-dean/performance" },
+      { label: "Нақшаи таълим", to: "/vice-dean/curriculum" }, { label: "Кафедраҳо", to: "/vice-dean/departments" }, { label: "Имтиҳонҳо", to: "/vice-dean/exams" },
+      { label: "Эълонҳо", to: "/vice-dean/announcements" }, { label: "Кадрҳо", to: "/vice-dean/teachers" }, { label: "Гузоришҳо", to: "/vice-dean/reports" },
+      { label: "AI Ассистент", to: "/vice-dean/ai-assistant" }, { label: "Тақвим", to: "/vice-dean/calendar" }, { label: "Давраи рейтинг", to: "/vice-dean/rating-periods" },
+    ]
+  },
+  {
+    key: "head_of_department", name: "Мудири кафедра", group: "lead", base: "/hod", actions: ["Тақсими сарбор"], routes: [
+      { label: "Дашборд", to: "/hod" }, { label: "Омӯзгорон", to: "/hod/teachers" }, { label: "Сарбор", to: "/hod/loads" },
+      { label: "Силлабусҳо", to: "/hod/syllabi" }, { label: "Гурӯҳҳо", to: "/hod/groups" }, { label: "Донишҷӯён", to: "/hod/students" },
+      { label: "Фанҳо", to: "/hod/subjects" }, { label: "Нақшаи таълим", to: "/hod/curriculum" }, { label: "Натиҷаи омӯзгорон", to: "/hod/performance" },
+      { label: "Имтиҳонҳо", to: "/hod/exams" }, { label: "Ҷадвал", to: "/hod/schedule" }, { label: "Журналҳо", to: "/hod/journals" },
+      { label: "Гузоришҳо", to: "/hod/reports" }, { label: "Эълонҳо", to: "/hod/announcements" }, { label: "Огоҳиномаҳо", to: "/hod/notifications" },
+    ]
+  },
+  {
+    key: "teacher", name: "Омӯзгор", group: "academic", base: "/teacher", actions: ["Гузоштани баҳо", "Тавлиди тест бо AI"], routes: [
+      { label: "Дашборд", to: "/teacher" }, { label: "Ҷадвали ман", to: "/teacher/schedule" }, { label: "Гурӯҳҳои ман", to: "/teacher/groups" },
+      { label: "Журнал", to: "/teacher/journal" }, { label: "Силлабус", to: "/teacher/syllabus" }, { label: "Вазифаи хонагӣ", to: "/teacher/homework" },
+      { label: "Рейтингҳо", to: "/teacher/ratings" }, { label: "Имтиҳонҳо", to: "/teacher/exams" }, { label: "Натиҷаҳо", to: "/teacher/results" },
+      { label: "AI Тестсоз", to: "/teacher/quizzes" }, { label: "Гузоришҳо", to: "/teacher/reports" }, { label: "Ирсоли китоб", to: "/teacher/library" },
+      { label: "Каталоги китоб", to: "/teacher/library/catalog" }, { label: "AI Китобхона", to: "/teacher/library/chat" }, { label: "Курсҳои ман", to: "/teacher/courses" },
+      { label: "Эълонҳо", to: "/teacher/announcements" },
+    ]
+  },
+  {
+    key: "curator", name: "Куратор", group: "academic", base: "/curator", actions: ["Назорати иштирок"], routes: [
+      { label: "Дашборд", to: "/curator" }, { label: "Донишҷӯёни ман", to: "/curator/students" }, { label: "Иштирок", to: "/curator/attendance" },
+      { label: "Ҷадвали гурӯҳ", to: "/curator/schedule" }, { label: "Рейтингҳо", to: "/curator/performance" }, { label: "Вазифаи хонагӣ", to: "/curator/homework" },
+      { label: "Журнал", to: "/curator/journal" }, { label: "Эълонҳо", to: "/curator/announcements" },
+    ]
+  },
+  {
+    key: "student", name: "Донишҷӯ", group: "academic", base: "/student", actions: ["Иҷрои тест", "Дархости хобгоҳ"], routes: [
+      { label: "Кабинет", to: "/student" }, { label: "Курсҳои ман", to: "/student/courses" }, { label: "Ҷадвал", to: "/student/schedule" },
+      { label: "Журнал", to: "/student/journal" }, { label: "Вазифаҳо", to: "/student/homework" }, { label: "Имтиҳонҳо", to: "/student/exams" },
+      { label: "Рейтинг", to: "/student/ratings" }, { label: "AI Тестҳо", to: "/student/quizzes" }, { label: "Транскрипт", to: "/student/transcript" },
+      { label: "Шартнома", to: "/student/contracts" }, { label: "Китобхона", to: "/student/library" }, { label: "AI Китобхона", to: "/student/library/chat" },
+      { label: "Хобгоҳ", to: "/student/dormitory" }, { label: "Шикоят", to: "/student/complaints" }, { label: "Дастовардҳо", to: "/student/badges" },
+      { label: "Эълонҳо", to: "/student/announcements" }, { label: "Огоҳиномаҳо", to: "/student/notifications" },
+    ]
+  },
+  {
+    key: "parent", name: "Волидайн", group: "academic", base: "/parent", actions: ["Дидани транскрипт"], routes: [
+      { label: "Дашборд", to: "/parent" }, { label: "Фарзандони ман", to: "/parent/children" }, { label: "Натиҷаҳо", to: "/parent/performance" },
+      { label: "Иштирок", to: "/parent/attendance" }, { label: "Ҷадвал", to: "/parent/schedule" }, { label: "Шартнома", to: "/parent/contracts" },
+      { label: "Транскрипт", to: "/parent/transcript" }, { label: "Эълонҳо", to: "/parent/announcements" }, { label: "Огоҳиномаҳо", to: "/parent/notifications" },
+    ]
+  },
+  {
+    key: "registrar", name: "Котиботи қабул", group: "service", base: "/registrar", actions: ["Тасдиқи дархости QR", "Бастани шартнома"], routes: [
+      { label: "Дашборд", to: "/registrar" }, { label: "Довталабон", to: "/registrar/applicants" }, { label: "Қабули донишҷӯ", to: "/registrar/admission" },
+      { label: "Рӯйхати донишҷӯён", to: "/registrar/students" }, { label: "Гурӯҳҳо", to: "/registrar/groups" }, { label: "Ҷадвал", to: "/registrar/schedule" },
+      { label: "Нақшаи таълим", to: "/registrar/curriculum" }, { label: "Фармонҳо", to: "/registrar/orders" }, { label: "Транскриптҳо", to: "/registrar/transcripts" },
+      { label: "Шартномаҳо", to: "/registrar/contracts" }, { label: "Бойгонӣ", to: "/registrar/archives" }, { label: "Факултетҳо", to: "/registrar/faculties" },
+      { label: "Эълонҳо", to: "/registrar/announcements" }, { label: "Огоҳиномаҳо", to: "/registrar/notifications" },
+    ]
+  },
+  {
+    key: "librarian", name: "Китобдор", group: "service", base: "/librarian", actions: ["Тасдиқи китоб"], routes: [
+      { label: "Дашборд", to: "/librarian" }, { label: "Каталог", to: "/librarian/catalog" }, { label: "Китобҳо", to: "/librarian/books" },
+      { label: "Фиристодаҳо", to: "/librarian/submissions" }, { label: "Таърихи зеркашӣ", to: "/librarian/loans" }, { label: "Хонандагон", to: "/librarian/readers" },
+      { label: "Гузоришҳо", to: "/librarian/reports" }, { label: "Эълонҳо", to: "/librarian/announcements" }, { label: "Огоҳиномаҳо", to: "/librarian/notifications" },
+    ]
+  },
+  {
+    key: "dormitory_manager", name: "Мудири хобгоҳ", group: "service", base: "/dormitory-manager", actions: ["Тасдиқи дархост", "Тахсиси ҳуҷра"], routes: [
+      { label: "Дашборд", to: "/dormitory-manager" }, { label: "Биноҳо", to: "/dormitory-manager/buildings" }, { label: "Ҳуҷраҳо", to: "/dormitory-manager/rooms" },
+      { label: "Сокинон", to: "/dormitory-manager/residents" }, { label: "Дархостҳо", to: "/dormitory-manager/applications" }, { label: "Рӯйхати интизорӣ", to: "/dormitory-manager/waiting-list" },
+      { label: "Пардохтҳо", to: "/dormitory-manager/payments" }, { label: "Эълонҳо", to: "/dormitory-manager/announcements" }, { label: "Огоҳиномаҳо", to: "/dormitory-manager/notifications" },
+    ]
+  },
+  {
+    key: "exam_manager", name: "Мудири имтиҳонот", group: "service", base: "/exam-manager", actions: ["Тасдиқи иштирок"], routes: [
+      { label: "Дашборд", to: "/exam-manager" }, { label: "Сесияҳо", to: "/exam-manager/sessions" }, { label: "Ҷадвали имтиҳон", to: "/exam-manager/schedule" },
+      { label: "Иҷозат", to: "/exam-manager/eligibility" }, { label: "Натиҷаҳо", to: "/exam-manager/results" }, { label: "Такрорӣ", to: "/exam-manager/retakes" },
+      { label: "Назоратчиён", to: "/exam-manager/proctors" }, { label: "Толорҳо", to: "/exam-manager/halls" }, { label: "Гузоришҳо", to: "/exam-manager/reports" },
+      { label: "Бойгонӣ", to: "/exam-manager/archive" }, { label: "Эълонҳо", to: "/exam-manager/announcements" }, { label: "Огоҳиномаҳо", to: "/exam-manager/notifications" },
+    ]
+  },
+  {
+    key: "test_center_admin", name: "Маркази тестгирӣ", group: "service", base: "/test-center", actions: ["Сохтани тест бо AI"], routes: [
+      { label: "Дашборд", to: "/test-center" }, { label: "Базаи тестҳо", to: "/test-center/quizzes" }, { label: "AI Quiz Builder", to: "/test-center/ai-builder" },
+      { label: "Сесияҳо", to: "/test-center/sessions" }, { label: "Иштирокчиён", to: "/test-center/students" }, { label: "Таҳлилҳо", to: "/test-center/analytics" },
+      { label: "Эълонҳо", to: "/test-center/announcements" }, { label: "Огоҳиномаҳо", to: "/test-center/notifications" },
+    ]
+  },
 ];
 
 const ROLE_GROUPS: { key: Role["group"]; label: string }[] = [
@@ -197,22 +227,30 @@ type TechItem = { name: string; note: string };
 type TechGroup = { key: string; label: string; icon: React.ElementType; items: TechItem[] };
 
 const TECH_STACK: TechGroup[] = [
-  { key: "frontend", label: "Frontend Architecture", icon: Layers, items: [
-    { name: "React 18 + TypeScript", note: "Strict Typing" }, { name: "Vite", note: "Optimized Build Engine" }, { name: "Tailwind CSS", note: "Utility-first Design System" },
-    { name: "TanStack Query", note: "Server-State & Caching" }, { name: "React Router v6", note: "Client-side Routing" }, { name: "i18next", note: "L10N (TJ/RU)" },
-  ] },
-  { key: "backend", label: "Backend Infrastructure", icon: Server, items: [
-    { name: "Supabase", note: "BaaS" }, { name: "PostgreSQL 15", note: "Relational Engine" }, { name: "Row Level Security", note: "Enterprise RBAC" },
-    { name: "Edge Functions", note: "Deno Serverless" }, { name: "PostgREST", note: "Auto REST API" }, { name: "Supabase Storage", note: "CDN Assets" },
-  ] },
-  { key: "ai", label: "Artificial Intelligence", icon: BrainCircuit, items: [
-    { name: "Gemini / GROQ API", note: "LLM Engine" }, { name: "pgvector (HNSW)", note: "Vector Database" }, { name: "RAG Pipeline", note: "Semantic Search" },
-    { name: "scikit-learn (LR)", note: "Machine Learning" }, { name: "Web Speech API", note: "Voice Wake-word" },
-  ] },
-  { key: "algo", label: "Advanced Algorithms", icon: Cpu, items: [
-    { name: "Constraint Satisfaction (CSP)", note: "Greedy approach" }, { name: "Simulated Annealing", note: "Metaheuristic Opt" }, { name: "Haversine", note: "Geo-distance Math" },
-    { name: "OR-Tools CP-SAT", note: "Google Solver" },
-  ] },
+  {
+    key: "frontend", label: "Frontend", icon: Layers, items: [
+      { name: "React 18 + TypeScript", note: "" }, { name: "Vite", note: "" }, { name: "Tailwind CSS + shadcn/ui", note: "" },
+      { name: "TanStack Query", note: "" }, { name: "React Router", note: "" }, { name: "react-i18next", note: "тоҷикӣ/русӣ" },
+    ]
+  },
+  {
+    key: "backend", label: "Backend / Инфрасохтор", icon: Server, items: [
+      { name: "Supabase (PostgreSQL)", note: "" }, { name: "Row Level Security", note: "RLS дар ҳар ҷадвал" }, { name: "Edge Functions", note: "Deno" },
+      { name: "PostgREST", note: "" }, { name: "Supabase Auth", note: "" }, { name: "Supabase Storage", note: "" },
+    ]
+  },
+  {
+    key: "ai", label: "AI / Маълумот", icon: BrainCircuit, items: [
+      { name: "Google Gemini API", note: "" }, { name: "GROQ (Llama)", note: "fallback" }, { name: "pgvector (HNSW)", note: "RAG" },
+      { name: "scikit-learn", note: "Logistic Regression" }, { name: "Web Speech API", note: "" },
+    ]
+  },
+  {
+    key: "algo", label: "Алгоритмҳо", icon: Cpu, items: [
+      { name: "CSP (Greedy + Backtracking)", note: "" }, { name: "Simulated Annealing", note: "" }, { name: "Haversine geodistance", note: "" },
+      { name: "Google OR-Tools CP-SAT", note: "иловагӣ, пешфарз хомӯш" },
+    ]
+  },
 ];
 
 type Capability = { name: string; status: "verified" | "implemented" | "partial" | "planned"; note: string };
@@ -312,46 +350,22 @@ const AboutPage = () => {
 
       <main className="container mx-auto px-4 sm:px-6 py-12 max-w-7xl">
         {/* HERO */}
-        <section className="mb-16 text-center max-w-4xl mx-auto pt-6">
+        <section className="mb-16 text-center max-w-3xl mx-auto pt-6">
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs sm:text-sm font-medium mb-6 uppercase tracking-wider">
-              <Sparkles className="h-4 w-4" /> Архитектураи Корпоратсионӣ (Enterprise)
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs sm:text-sm font-medium mb-6">
+              <Sparkles className="h-4 w-4" /> Системаи ягонаи идоракунии донишгоҳ
             </div>
-            <h1 className="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight mb-6 leading-tight text-balance">
-              Smart UMS Architecture
-            </h1>
-            <p className="text-base sm:text-lg text-muted-foreground leading-relaxed mb-10 max-w-3xl mx-auto text-balance">
-              Маҷмааи муосири рақамии донишгоҳӣ, ки дар асоси меъмории мустаҳками додаҳо (Data-Driven Architecture), амнияти сатҳи корпоративӣ (Row-Level Security), ва коркарди воқеии зеҳни сунъӣ (Native AI Processing) сохта шудааст. Ин як лоиҳаи одию ҳаваскорона нест — ин системаи пурқудрати саноатӣ мебошад.
+            <h1 className="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight mb-5 leading-tight">Smart UMS</h1>
+            <p className="text-base sm:text-lg text-muted-foreground leading-relaxed mb-8 max-w-2xl mx-auto">
+              15 нақш, 300+ маршрут, оптимизатсияи воқеии ҷадвал ва модели омӯзонидашудаи ML — ҳама дар як система.
             </p>
             <div className="flex flex-wrap items-center justify-center gap-3">
-              <button onClick={() => navigate("/login")} className="px-6 py-3 rounded-xl text-primary-foreground font-semibold hover:opacity-90 transition-opacity flex items-center gap-2 shadow-lg hover:-translate-y-0.5 duration-200" style={{ backgroundImage: "var(--gradient-primary)" }}>
+              <button onClick={() => navigate("/login")} className="px-6 py-3 rounded-xl text-primary-foreground font-semibold hover:opacity-90 transition-opacity flex items-center gap-2" style={{ backgroundImage: "var(--gradient-primary)" }}>
                 <MonitorPlay className="h-5 w-5" /> Демо-намоиш
               </button>
               <a href="#overview" className="px-6 py-3 rounded-xl bg-card text-card-foreground font-medium hover:bg-accent transition-colors border border-border">Харитаи система</a>
             </div>
           </motion.div>
-        </section>
-
-        {/* ENTERPRISE STANDARDS */}
-        <section className="mb-16">
-          <SectionHeader eyebrow="Стандартҳои саноатӣ" title="Меъмории сатҳи Enterprise" icon={Building2} desc="Smart UMS бо риояи қатъии стандартҳои муосири муҳандисии нармафзор сохта шудааст." />
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="p-6 rounded-3xl bg-card border border-border shadow-sm hover:shadow-md transition-shadow">
-              <div className="h-12 w-12 rounded-xl bg-primary/10 flex items-center justify-center mb-5"><Shield className="h-6 w-6 text-primary" /></div>
-              <h3 className="text-lg font-bold text-foreground mb-2">Амнияти Мутлақ (Zero-Trust)</h3>
-              <p className="text-sm text-muted-foreground leading-relaxed">Системаи 15-нақшаии мо бо истифода аз PostgreSQL Row Level Security (RLS) ҳимоя шудааст. Ҳеҷ як дархости API бе тафтиши қатъии ҳуқуқи дастрасӣ (RBAC) дар сатҳи базаи маълумот иҷро намешавад.</p>
-            </div>
-            <div className="p-6 rounded-3xl bg-card border border-border shadow-sm hover:shadow-md transition-shadow">
-              <div className="h-12 w-12 rounded-xl bg-primary/10 flex items-center justify-center mb-5"><Zap className="h-6 w-6 text-primary" /></div>
-              <h3 className="text-lg font-bold text-foreground mb-2">Миқёспазирии Баланд</h3>
-              <p className="text-sm text-muted-foreground leading-relaxed">Истифодаи Edge Functions (Deno), кэшкунии оптимизатсияшуда бо TanStack Query ва меъмории Serverless имкон медиҳад, ки система ҳазорон корбарро дар як вақт бе пастшавии суръат хизмат расонад.</p>
-            </div>
-            <div className="p-6 rounded-3xl bg-card border border-border shadow-sm hover:shadow-md transition-shadow">
-              <div className="h-12 w-12 rounded-xl bg-primary/10 flex items-center justify-center mb-5"><BrainCircuit className="h-6 w-6 text-primary" /></div>
-              <h3 className="text-lg font-bold text-foreground mb-2">Интегратсияи Амиқи AI</h3>
-              <p className="text-sm text-muted-foreground leading-relaxed">Ин на танҳо як "чатботи оддӣ" аст. Система дорои RAG-и мураккаб (бо pgvector), моделҳои воқеан омӯзонидашудаи ML (scikit-learn) ва алгоритмҳои мураккаби оптимизатсия мебошад.</p>
-            </div>
-          </div>
         </section>
 
         {/* SYSTEM OVERVIEW */}
