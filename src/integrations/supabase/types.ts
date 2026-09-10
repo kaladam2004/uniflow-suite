@@ -7888,6 +7888,14 @@ export type Database = {
           source_url: string
         }[]
       }
+      move_schedule_lesson: {
+        Args: {
+          p_lesson_id: string
+          p_time_slot_id: string
+          p_weekday: Database["public"]["Enums"]["weekday"]
+        }
+        Returns: Json
+      }
       publish_schedule_version: {
         Args: { p_version_id: string }
         Returns: Json
