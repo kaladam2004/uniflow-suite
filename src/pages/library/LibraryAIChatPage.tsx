@@ -134,6 +134,12 @@ export default function LibraryAIChatPage() {
     });
   };
 
+  const selectAllVisible = () => setSelectedBooks(new Set(filteredBooks.map((b: any) => b.id)));
+  const selectedBookList = useMemo(
+    () => (books ?? []).filter((b: any) => selectedBooks.has(b.id)),
+    [books, selectedBooks],
+  );
+
   const handleMicClick = async () => {
     if (isRecording) {
       const result = await stopRecording();
@@ -188,9 +194,14 @@ export default function LibraryAIChatPage() {
               <h3 className="text-sm font-bold flex items-center gap-2" style={{ color: "hsl(var(--nx-t1))" }}>
                 <BookOpen className="h-4 w-4" style={{ color: "hsl(var(--nx-indigo))" }} /> Манбаъҳо
               </h3>
-              <span className="text-[11px] font-semibold" style={{ color: "hsl(var(--nx-t4))" }}>
-                {selectedBooks.size === 0 ? "Ҳама" : `${selectedBooks.size} интихоб`}
-              </span>
+              <button
+                onClick={selectedBooks.size > 0 ? () => setSelectedBooks(new Set()) : selectAllVisible}
+                disabled={!filteredBooks.length}
+                className="text-[11px] font-semibold hover:underline disabled:opacity-40 disabled:no-underline"
+                style={{ color: selectedBooks.size > 0 ? "hsl(var(--nx-indigo))" : "hsl(var(--nx-t4))" }}
+              >
+                {selectedBooks.size === 0 ? "Ҳамаро интихоб" : `${selectedBooks.size} интихоб · тоза кардан`}
+              </button>
             </div>
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5" style={{ color: "hsl(var(--nx-t4))" }} />
@@ -276,16 +287,6 @@ export default function LibraryAIChatPage() {
               )}
             </div>
           </ScrollArea>
-          {selectedBooks.size > 0 && (
-            <div className="p-3 border-t" style={{ borderColor: "hsl(var(--nx-line))" }}>
-              <button
-                onClick={() => setSelectedBooks(new Set())}
-                className="nx-btn-ghost w-full justify-center"
-              >
-                <X className="h-3.5 w-3.5" /> Тоза кардан ({selectedBooks.size})
-              </button>
-            </div>
-          )}
         </div>
 
         {/* Chat */}
@@ -333,7 +334,7 @@ export default function LibraryAIChatPage() {
               )}
 
               {messages.map((m, i) => (
-                <ChatBubble key={i} msg={m} />
+                <ChatBubble key={i} msg={m} index={i} />
               ))}
 
               {loading && (
@@ -363,8 +364,38 @@ export default function LibraryAIChatPage() {
               <div ref={bottomRef} />
             </div>
           </ScrollArea>
-          <div className="relative p-4 border-t bg-white" style={{ borderColor: "hsl(var(--nx-line))" }}>
+          <div className="relative p-4 border-t" style={{ borderColor: "hsl(var(--nx-line))", background: "hsl(var(--nx-base))" }}>
             <div className="max-w-3xl mx-auto relative">
+              {selectedBookList.length > 0 && (
+                selectedBookList.length > 6 ? (
+                  <div className="flex items-center gap-1.5 mb-2.5">
+                    <span
+                      className="inline-flex items-center gap-1.5 text-[11px] font-semibold pl-2.5 pr-2 py-1 rounded-full"
+                      style={{ background: "hsl(var(--nx-indigo) / 0.10)", color: "hsl(var(--nx-indigo))", border: "1px solid hsl(var(--nx-indigo) / 0.25)" }}
+                    >
+                      <BookOpen className="h-3 w-3" /> {selectedBookList.length} китоб интихобшуда
+                      <button onClick={() => setSelectedBooks(new Set())} className="rounded-full hover:bg-black/5 p-0.5">
+                        <X className="h-2.5 w-2.5" />
+                      </button>
+                    </span>
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap items-center gap-1.5 mb-2.5 max-h-16 overflow-y-auto">
+                    {selectedBookList.map((b: any) => (
+                      <span
+                        key={b.id}
+                        className="inline-flex items-center gap-1 text-[11px] font-medium pl-2.5 pr-1.5 py-1 rounded-full"
+                        style={{ background: "hsl(var(--nx-indigo) / 0.10)", color: "hsl(var(--nx-indigo))", border: "1px solid hsl(var(--nx-indigo) / 0.25)" }}
+                      >
+                        <span className="truncate max-w-[140px]">{b.title}</span>
+                        <button onClick={() => toggleBook(b.id)} className="rounded-full hover:bg-black/5 p-0.5">
+                          <X className="h-2.5 w-2.5" />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                )
+              )}
               {isRecording && (
                 <div className="absolute -top-7 right-6 text-[11px] font-bold text-rose-500 animate-pulse bg-rose-50 px-2 py-0.5 rounded-full shadow-sm border border-rose-100">
                   Сабт: {recordingTime}с
@@ -435,7 +466,29 @@ export default function LibraryAIChatPage() {
   );
 }
 
-function ChatBubble({ msg }: { msg: Msg }) {
+// Turns plain "[1]" / "[2]" markers the model writes into real markdown
+// links to a per-citation anchor id, so ReactMarkdown's `a` renderer can
+// turn them into clickable in-text badges (NotebookLM's signature
+// click-a-citation-to-jump-to-its-source interaction) instead of static text.
+function linkifyCitations(text: string, msgIndex: number): string {
+  return text.replace(/\[(\d+)\]/g, (_match, n) => `[${n}](#cite-${msgIndex}-${n})`);
+}
+
+function scrollToCitation(id: string) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.scrollIntoView({ behavior: "smooth", block: "center" });
+  const prevBg = el.style.background;
+  const prevBorder = el.style.borderColor;
+  el.style.background = "hsl(var(--nx-indigo) / 0.22)";
+  el.style.borderColor = "hsl(var(--nx-indigo) / 0.55)";
+  window.setTimeout(() => {
+    el.style.background = prevBg;
+    el.style.borderColor = prevBorder;
+  }, 1200);
+}
+
+function ChatBubble({ msg, index }: { msg: Msg; index: number }) {
   const isUser = msg.role === "user";
   return (
     <div className={cn("flex gap-3", isUser ? "justify-end" : "justify-start")}>
@@ -459,7 +512,27 @@ function ChatBubble({ msg }: { msg: Msg }) {
             className="prose prose-sm max-w-none prose-p:leading-relaxed prose-headings:text-inherit prose-strong:text-inherit"
             style={{ color: "hsl(var(--nx-t2))" }}
           >
-            <ReactMarkdown>{msg.content}</ReactMarkdown>
+            <ReactMarkdown
+              components={{
+                a: ({ href, children }) => {
+                  if (href?.startsWith("#cite-")) {
+                    return (
+                      <button
+                        type="button"
+                        onClick={() => scrollToCitation(href.slice(1))}
+                        className="inline-flex items-center justify-center align-super mx-0.5 h-4 min-w-4 px-1 rounded text-[10px] font-bold leading-none no-underline hover:brightness-110 transition-all"
+                        style={{ background: "hsl(var(--nx-indigo))", color: "white" }}
+                      >
+                        {children}
+                      </button>
+                    );
+                  }
+                  return <a href={href} target="_blank" rel="noopener noreferrer">{children}</a>;
+                },
+              }}
+            >
+              {msg.citations?.length ? linkifyCitations(msg.content, index) : msg.content}
+            </ReactMarkdown>
           </div>
         )}
 
@@ -474,6 +547,7 @@ function ChatBubble({ msg }: { msg: Msg }) {
               {msg.citations.map((c, j) => (
                 <div
                   key={j}
+                  id={`cite-${index}-${j + 1}`}
                   className="text-xs rounded-xl px-3 py-2.5 transition-all cursor-default"
                   style={{ background: "hsl(var(--nx-indigo) / 0.08)", border: "1px solid hsl(var(--nx-indigo) / 0.20)" }}
                   onMouseEnter={(e) => {
