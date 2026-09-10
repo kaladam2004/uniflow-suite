@@ -7868,6 +7868,7 @@ export type Database = {
       match_book_chunks: {
         Args: {
           filter_book_ids?: string[]
+          filter_language?: string
           match_count?: number
           query_embedding: string
           similarity_threshold?: number
@@ -7916,6 +7917,7 @@ export type Database = {
       search_book_chunks_text: {
         Args: {
           filter_book_ids?: string[]
+          filter_language?: string
           match_count?: number
           query_text: string
         }
