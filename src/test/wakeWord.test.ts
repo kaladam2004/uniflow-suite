@@ -31,3 +31,25 @@ describe('matchesWakeWord', () => {
     }
   });
 });
+
+import { classifyUtterance } from '@/hooks/useWakeWord';
+
+describe('classifyUtterance', () => {
+  it('privet ums opens the chat', () => {
+    expect(classifyUtterance('Привет UMS')).toEqual({ type: 'chat' });
+  });
+
+  it('hey ums + command returns the command text', () => {
+    const r = classifyUtterance('Ҳей UMS, саҳифаи корбаронро кушо');
+    expect(r?.type).toBe('command');
+    expect((r as { text: string }).text.toLowerCase()).toContain('корбарон');
+  });
+
+  it('bare hey ums is an empty command, not a chat open', () => {
+    expect(classifyUtterance('hey ums')).toEqual({ type: 'command', text: '' });
+  });
+
+  it('ordinary speech is ignored', () => {
+    expect(classifyUtterance('имрӯз ҳаво хуб аст')).toBeNull();
+  });
+});
