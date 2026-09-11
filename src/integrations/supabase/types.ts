@@ -6127,6 +6127,12 @@ export type Database = {
           deleted_at: string | null
           description: string | null
           detected_language: string | null
+          file_name: string | null
+          file_path: string | null
+          file_size: number | null
+          file_type: string | null
+          file_uploaded_at: string | null
+          file_uploaded_by: string | null
           group_id: string
           id: string
           objectives: string | null
@@ -6166,6 +6172,12 @@ export type Database = {
           deleted_at?: string | null
           description?: string | null
           detected_language?: string | null
+          file_name?: string | null
+          file_path?: string | null
+          file_size?: number | null
+          file_type?: string | null
+          file_uploaded_at?: string | null
+          file_uploaded_by?: string | null
           group_id: string
           id?: string
           objectives?: string | null
@@ -6205,6 +6217,12 @@ export type Database = {
           deleted_at?: string | null
           description?: string | null
           detected_language?: string | null
+          file_name?: string | null
+          file_path?: string | null
+          file_size?: number | null
+          file_type?: string | null
+          file_uploaded_at?: string | null
+          file_uploaded_by?: string | null
           group_id?: string
           id?: string
           objectives?: string | null
