@@ -10,10 +10,13 @@ declare global {
 
 interface UseWakeWordProps {
   onWakeWordDetected: () => void;
+  /** Called when the wake word was followed by a spoken command ("Hey UMS, кушо…"). */
+  onVoiceCommand?: (command: string) => void;
   wakeWords?: string[];
   autoStart?: boolean;
   onPermissionDenied?: () => void;
 }
+
 
 /** Canonical wake phrases (normalised, latin) */
 const DEFAULT_WAKE_WORDS = [
