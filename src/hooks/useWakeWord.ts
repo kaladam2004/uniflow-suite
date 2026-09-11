@@ -259,15 +259,21 @@ export function useWakeWord({
         for (let a = 0; a < result.length; a++) {
           const transcript = String(result[a]?.transcript ?? '');
           if (!transcript) continue;
-          if (matchesWakeWord(transcript, wakeWordsRef.current)) {
+          const utterance = classifyUtterance(transcript, wakeWordsRef.current);
+          if (utterance) {
             const now = Date.now();
             if (now - lastTriggerRef.current < 2000) return;
             lastTriggerRef.current = now;
-            onWakeWordRef.current();
+            if (utterance.type === 'command' && onCommandRef.current) {
+              onCommandRef.current(utterance.text);
+            } else {
+              onWakeWordRef.current();
+            }
             return;
           }
         }
       }
+
     };
 
     recognition.onerror = (event: any) => {
