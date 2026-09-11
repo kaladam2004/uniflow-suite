@@ -494,9 +494,27 @@ export default function UsersPage() {
   const [loading,     setLoading]     = useState(true);
 
   // ── Filters ─────────────────────────────────────────────────────────────
-  const [search,          setSearch]          = useState("");
-  const [activeRoles,     setActiveRoles]     = useState<Set<AppRole>>(new Set());
-  const [statusFilter,    setStatusFilter]    = useState<"all" | "active" | "blocked" | "noroles">("all");
+  const [search,          setSearch]          = useState(searchParams.get("q") ?? "");
+  const [activeRoles,     setActiveRoles]     = useState<Set<AppRole>>(
+    () => new Set(searchParams.get("role") ? [searchParams.get("role") as AppRole] : []),
+  );
+  const [statusFilter,    setStatusFilter]    = useState<"all" | "active" | "blocked" | "noroles">(
+    () => {
+      const s = searchParams.get("status");
+      return s === "active" || s === "blocked" || s === "noroles" ? s : "all";
+    },
+  );
+
+  // Voice / deep-link filters: keep the UI in sync when the URL changes.
+  useEffect(() => {
+    const q = searchParams.get("q");
+    const role = searchParams.get("role");
+    const status = searchParams.get("status");
+    if (q !== null) setSearch(q);
+    if (role) setActiveRoles(new Set([role as AppRole]));
+    if (status === "active" || status === "blocked" || status === "noroles") setStatusFilter(status);
+  }, [searchParams]);
+
 
   // ── Selection ───────────────────────────────────────────────────────────
   const [selectedIds,  setSelectedIds]  = useState<Set<string>>(new Set());
