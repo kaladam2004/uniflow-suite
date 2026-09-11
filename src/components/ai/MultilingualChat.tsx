@@ -19,7 +19,10 @@ interface MultilingualChatProps {
   userId: string;
   userRole: string;
   userInitials?: string;
+  /** Increments when the chat was opened by voice — starts recording automatically. */
+  autoRecordSignal?: number;
 }
+
 
 function detectLang(text: string): string {
   if (/[؀-ۿ]/.test(text)) return 'fa';
@@ -68,7 +71,9 @@ export const MultilingualChat: React.FC<MultilingualChatProps> = ({
   userId,
   userRole,
   userInitials = 'U',
+  autoRecordSignal = 0,
 }) => {
+
   const storageKey = `${STORAGE_PREFIX}${userId}:${userRole}`;
 
   const [messages, setMessages] = useState<Msg[]>(() => {
@@ -89,6 +94,13 @@ export const MultilingualChat: React.FC<MultilingualChatProps> = ({
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const { isRecording, recordingTime, startRecording, stopRecording, cancelRecording, error: audioError } = useAudioRecorder();
+
+  // Opened by voice ("Привет UMS") → start recording immediately.
+  useEffect(() => {
+    if (autoRecordSignal > 0) void startRecording();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoRecordSignal]);
+
 
   // Persist
   useEffect(() => {

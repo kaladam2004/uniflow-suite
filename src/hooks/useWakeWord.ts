@@ -10,10 +10,13 @@ declare global {
 
 interface UseWakeWordProps {
   onWakeWordDetected: () => void;
+  /** Called when the wake word was followed by a spoken command ("Hey UMS, кушо…"). */
+  onVoiceCommand?: (command: string) => void;
   wakeWords?: string[];
   autoStart?: boolean;
   onPermissionDenied?: () => void;
 }
+
 
 /** Canonical wake phrases (normalised, latin) */
 const DEFAULT_WAKE_WORDS = [
@@ -101,8 +104,61 @@ export function matchesWakeWord(transcript: string, extraPhrases: string[] = [])
   return false;
 }
 
+/** Greetings that mean "just open the chat and start recording". */
+const CHAT_GREETINGS = ['privet', 'privt', 'privet'];
+
+export type WakeUtterance =
+  | { type: 'chat' }
+  | { type: 'command'; text: string };
+
+/**
+ * Classify a heard utterance:
+ *  - "Привет UMS"            → open AI chat and start recording
+ *  - "Hey UMS, <фармон>"     → execute the spoken command (no chat)
+ *  - "Hey UMS" (alone)       → command mode with an empty command
+ */
+export function classifyUtterance(
+  transcript: string,
+  extraPhrases: string[] = [],
+): WakeUtterance | null {
+  if (!transcript.trim()) return null;
+
+  const rawWords = transcript.trim().split(/\s+/);
+  const normWords = rawWords.map((w) => normalise(w)).filter(() => true);
+
+  const buildCommand = (fromIndex: number) => rawWords.slice(fromIndex).join(' ').trim();
+
+  for (let i = 0; i < normWords.length; i++) {
+    const g = normWords[i];
+    const next = normWords[i + 1];
+    const isGreeting = g ? GREETINGS.some((w) => distance(g, w) <= 1) : false;
+    const isChatGreeting = g ? CHAT_GREETINGS.some((w) => distance(g, w) <= 1) : false;
+
+    if (isGreeting && next && tokenIsUms(next)) {
+      if (isChatGreeting) return { type: 'chat' };
+      return { type: 'command', text: buildCommand(i + 2) };
+    }
+    // Standalone product name as the whole utterance
+    if (normWords.length === 1 && tokenIsUms(g)) return { type: 'command', text: '' };
+    // "UMS <command>" without a greeting
+    if (i === 0 && tokenIsUms(g) && normWords.length > 1) {
+      return { type: 'command', text: buildCommand(1) };
+    }
+  }
+
+  // Custom configured phrase (e.g. from settings) → chat
+  const norm = normalise(transcript);
+  for (const phrase of extraPhrases) {
+    const p = normalise(phrase);
+    if (p && norm.includes(p)) return { type: 'chat' };
+  }
+
+  return null;
+}
+
 export function useWakeWord({
   onWakeWordDetected,
+  onVoiceCommand,
   wakeWords = DEFAULT_WAKE_WORDS,
   autoStart = false,
   onPermissionDenied,
@@ -120,13 +176,16 @@ export function useWakeWord({
   const unmountedRef = useRef(false);
 
   const onWakeWordRef = useRef(onWakeWordDetected);
+  const onCommandRef = useRef(onVoiceCommand);
   const onDeniedRef = useRef(onPermissionDenied);
   const wakeWordsRef = useRef(wakeWords);
   useEffect(() => {
     onWakeWordRef.current = onWakeWordDetected;
+    onCommandRef.current = onVoiceCommand;
     onDeniedRef.current = onPermissionDenied;
     wakeWordsRef.current = wakeWords;
   });
+
 
   const clearRestartTimer = useCallback(() => {
     if (restartTimerRef.current) {
@@ -200,15 +259,21 @@ export function useWakeWord({
         for (let a = 0; a < result.length; a++) {
           const transcript = String(result[a]?.transcript ?? '');
           if (!transcript) continue;
-          if (matchesWakeWord(transcript, wakeWordsRef.current)) {
+          const utterance = classifyUtterance(transcript, wakeWordsRef.current);
+          if (utterance) {
             const now = Date.now();
             if (now - lastTriggerRef.current < 2000) return;
             lastTriggerRef.current = now;
-            onWakeWordRef.current();
+            if (utterance.type === 'command' && onCommandRef.current) {
+              onCommandRef.current(utterance.text);
+            } else {
+              onWakeWordRef.current();
+            }
             return;
           }
         }
       }
+
     };
 
     recognition.onerror = (event: any) => {

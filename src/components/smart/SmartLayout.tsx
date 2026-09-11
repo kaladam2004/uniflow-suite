@@ -17,67 +17,8 @@ import { EXAM_MANAGER_NAV } from "@/pages/exam-manager/_examManagerNav";
 import { TEST_CENTER_NAV } from "@/pages/test-center/_testCenterNav";
 import { ACADEMIC_COUNCIL_NAV } from "@/pages/academic-council/_academicCouncilNav";
 
-import {
-  LayoutDashboard,
-  Users,
-  Network,
-  Building2,
-  GraduationCap,
-  Users2,
-  Presentation,
-  BookOpen,
-  ClipboardList,
-  FileText,
-  ScrollText,
-  CalendarDays,
-  Award,
-  Megaphone,
-  History,
-  Settings as SettingsIcon,
-  BookMarked,
-  Home as HomeIcon,
-  GanttChartSquare,
-  Receipt,
-  Download,
-  Sparkles,
-  Star,
-  Shield,
-  ClipboardCheck,
-} from "lucide-react";
+import { SUPER_ADMIN_NAV } from "@/pages/admin/_superAdminNav";
 
-const SUPER_ADMIN_NAV: SmartSidebarItem[] = [
-  { to: "/super-admin", label: "Панели асосӣ", labelRu: "Главная панель", icon: LayoutDashboard, end: true, group: "Асосӣ", groupRu: "Главное" },
-
-  { to: "/super-admin/users", label: "Корбарон", labelRu: "Пользователи", icon: Users, group: "Идоракунӣ", groupRu: "Управление" },
-  { to: "/super-admin/roles", label: "Нақшҳо ва иҷозатҳо", labelRu: "Роли и права", icon: Shield, group: "Идоракунӣ", groupRu: "Управление" },
-  { to: "/super-admin/faculties", label: "Факултетҳо", labelRu: "Факультеты", icon: Building2, group: "Идоракунӣ", groupRu: "Управление" },
-  { to: "/super-admin/departments", label: "Кафедраҳо", labelRu: "Кафедры", icon: GraduationCap, group: "Идоракунӣ", groupRu: "Управление" },
-  { to: "/super-admin/groups", label: "Гурӯҳҳо", labelRu: "Группы", icon: Users2, group: "Идоракунӣ", groupRu: "Управление" },
-  { to: "/super-admin/students", label: "Донишҷӯён", labelRu: "Студенты", icon: GraduationCap, group: "Идоракунӣ", groupRu: "Управление" },
-  { to: "/super-admin/classrooms", label: "Аудиторияҳо", labelRu: "Аудитории", icon: Presentation, group: "Идоракунӣ", groupRu: "Управление" },
-
-  { to: "/super-admin/subjects", label: "Фанҳо", labelRu: "Дисциплины", icon: BookOpen, group: "Таълим", groupRu: "Учёба" },
-  { to: "/super-admin/curriculum", label: "Нақшаи таълим", labelRu: "Учебный план", icon: ClipboardList, group: "Таълим", groupRu: "Учёба" },
-  { to: "/super-admin/syllabus", label: "Силлабусҳо", labelRu: "Силлабусы", icon: FileText, group: "Таълим", groupRu: "Учёба" },
-  { to: "/super-admin/schedule", label: "Ҷадвал", labelRu: "Расписание", icon: CalendarDays, group: "Таълим", groupRu: "Учёба" },
-  { to: "/super-admin/journal", label: "Журнал", labelRu: "Журнал", icon: ScrollText, group: "Таълим", groupRu: "Учёба" },
-  { to: "/super-admin/ratings", label: "Рейтингҳо", labelRu: "Рейтинги", icon: Star, group: "Таълим", groupRu: "Учёба" },
-  { to: "/super-admin/exams", label: "Имтиҳонҳо", labelRu: "Экзамены", icon: GanttChartSquare, group: "Таълим", groupRu: "Учёба" },
-  { to: "/super-admin/results", label: "Натиҷаҳо", labelRu: "Результаты", icon: Award, group: "Таълим", groupRu: "Учёба" },
-  { to: "/super-admin/rating-periods", label: "Давраҳои рейтинг", labelRu: "Рейтинговые периоды", icon: ClipboardCheck, group: "Таълим", groupRu: "Учёба" },
-
-  { to: "/super-admin/contracts", label: "Шартномаҳо", labelRu: "Договоры", icon: Receipt, group: "Модулҳо", groupRu: "Модули" },
-  { to: "/super-admin/library", label: "Китобхона", labelRu: "Библиотека", icon: BookMarked, group: "Модулҳо", groupRu: "Модули" },
-  { to: "/super-admin/dormitory", label: "Хобгоҳ", labelRu: "Общежитие", icon: HomeIcon, group: "Модулҳо", groupRu: "Модули" },
-  { to: "/super-admin/announcements", label: "Эълонҳо", labelRu: "Объявления", icon: Megaphone, group: "Модулҳо", groupRu: "Модули" },
-
-  { to: "/super-admin/audit-logs", label: "Audit Logs", labelRu: "Журнал аудита", icon: History, group: "Система", groupRu: "Система" },
-  { to: "/super-admin/calendar", label: "Тақвими таълим", labelRu: "Учебный календарь", icon: CalendarDays, group: "Система", groupRu: "Система" },
-  { to: "/super-admin/approvals", label: "Тасдиқҳо", labelRu: "Утверждения", icon: ClipboardList, group: "Система", groupRu: "Система" },
-  { to: "/super-admin/import-export", label: "Маркази мубодилаи маълумот", labelRu: "Центр обмена данными", icon: Download, group: "Система", groupRu: "Система" },
-  { to: "/super-admin/ai-settings", label: "Маркази амалиёти AI", labelRu: "Центр AI-операций", icon: Sparkles, group: "Система", groupRu: "Система" },
-  { to: "/super-admin/settings", label: "Маркази идораи система", labelRu: "Центр управления системой", icon: SettingsIcon, group: "Система", groupRu: "Система" },
-];
 
 /**
  * Smart shell layout for Rector and Super Admin.
