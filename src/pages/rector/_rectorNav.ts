@@ -19,6 +19,7 @@ import {
   MessageSquareWarning,
   GraduationCap,
   Users2,
+  FileDown,
 } from "lucide-react";
 import type { SmartSidebarItem } from "@/components/smart";
 
@@ -47,6 +48,7 @@ export const RECTOR_NAV: SmartSidebarItem[] = [
   { to: "/rector/auditoriums",       label: "Аудиторияҳо",           labelRu: "Аудитории",            icon: DoorOpen,      group: "Академӣ", groupRu: "Академический" },
 
   { to: "/rector/strategic-reports", label: "Гузоришҳои стратегӣ", labelRu: "Стратегические отчёты", icon: LineChart,  group: "Иловагӣ", groupRu: "Дополнительно" },
+  { to: "/rector/export",            label: "Содироти маълумот",   labelRu: "Экспорт данных",         icon: FileDown,   group: "Иловагӣ", groupRu: "Дополнительно" },
   { to: "/rector/announcements",     label: "Эълонҳо",              labelRu: "Объявления",            icon: Megaphone, group: "Иловагӣ", groupRu: "Дополнительно" },
   { to: "/rector/settings",          label: "Танзимот",             labelRu: "Настройки",             icon: Settings,  group: "Иловагӣ", groupRu: "Дополнительно" },
 ];

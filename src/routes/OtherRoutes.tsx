@@ -49,6 +49,7 @@ const RectorAuditoriumsPage = lazy(() => import("../pages/rector/facilities/Rect
 const RectorDormitoryPage = lazy(() => import("../pages/rector/dormitory/RectorDormitoryPage"));
 const RectorLibraryPage = lazy(() => import("../pages/rector/library/RectorLibraryPage"));
 const RectorComplaintsPage = lazy(() => import("../pages/rector/complaints/RectorComplaintsPage"));
+const RectorAcademicExportPage = lazy(() => import("../pages/rector/RectorAcademicExportPage"));
 
 // Academic Council
 const AcademicCouncilDashboard = lazy(() => import("../pages/AcademicCouncilDashboard"));
@@ -181,6 +182,7 @@ export const RectorRoutes = (
     <Route path="/rector/library"             element={<RectorLibraryPage />} />
     <Route path="/rector/complaints"          element={<RectorComplaintsPage />} />
     <Route path="/rector/settings"            element={<RectorSettingsPage />} />
+    <Route path="/rector/export"              element={<RectorAcademicExportPage />} />
     <Route path="/rector/departments"         element={<RectorDepartmentsPage />} />
     <Route path="/rector/departments/:id"     element={<RectorDepartmentDetailPage />} />
     <Route path="/rector/groups"              element={<RectorGroupsPage />} />
