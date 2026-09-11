@@ -170,7 +170,7 @@ export default function LibraryAIChatPage() {
   };
 
   return (
-    <div className="space-y-5 max-w-6xl">
+    <div className="space-y-5 w-full">
       {/* Header */}
       <div className="flex items-center gap-3 nx-fade-up">
         <div className="w-11 h-11 rounded-2xl nx-accent-amber flex items-center justify-center">
@@ -292,26 +292,27 @@ export default function LibraryAIChatPage() {
         {/* Chat */}
         <div className="nx-card overflow-hidden flex flex-col">
           <ScrollArea className="flex-1">
-            <div className="p-6 space-y-5 max-w-3xl mx-auto">
-              {messages.length === 0 && (
-                <div className="py-8">
-                  <div className="flex flex-col items-center text-center mb-8">
-                    <div className="w-16 h-16 rounded-2xl nx-accent-amber flex items-center justify-center mb-4">
-                      <Sparkles className="h-7 w-7" />
+            <div className="p-6 h-full min-h-[calc(100vh-360px)] flex flex-col">
+              {messages.length === 0 ? (
+                <div className="flex-1 flex flex-col items-center justify-center text-center max-w-2xl mx-auto w-full py-10">
+                  <div className="relative mb-6">
+                    <div className="absolute inset-0 rounded-full blur-2xl opacity-40" style={{ background: "hsl(var(--nx-amber))" }} />
+                    <div className="relative w-20 h-20 rounded-3xl nx-accent-amber flex items-center justify-center">
+                      <Sparkles className="h-9 w-9" />
                     </div>
-                    <h2 className="text-xl font-bold tracking-tight mb-2" style={{ color: "hsl(var(--nx-t1))" }}>
-                      Аз китобҳо пурсед
-                    </h2>
-                    <p className="text-sm max-w-md" style={{ color: "hsl(var(--nx-t3))" }}>
-                      Агар китобе интихоб накунед, AI тамоми китобхонаи нашршударо ҷустуҷӯ мекунад; вагарна танҳо аз китобҳои интихобшуда ҷавоб медиҳад ва саҳифаҳои аслиро нишон медиҳад
-                    </p>
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <h2 className="text-2xl font-black tracking-tight mb-3" style={{ color: "hsl(var(--nx-t1))" }}>
+                    Аз китобҳо пурсед
+                  </h2>
+                  <p className="text-sm max-w-md mb-8" style={{ color: "hsl(var(--nx-t3))" }}>
+                    Агар китобе интихоб накунед, AI тамоми китобхонаи нашршударо ҷустуҷӯ мекунад; вагарна танҳо аз китобҳои интихобшуда ҷавоб медиҳад ва саҳифаҳои аслиро нишон медиҳад
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full">
                     {EXAMPLES.map((ex) => (
                       <button
                         key={ex}
                         onClick={() => send(ex)}
-                        className="text-left text-sm p-3 rounded-xl transition-all"
+                        className="text-left text-sm p-3.5 rounded-2xl transition-all"
                         style={{
                           border: "1px solid hsl(var(--nx-line))",
                           background: "hsl(var(--nx-overlay) / 0.5)",
@@ -331,33 +332,35 @@ export default function LibraryAIChatPage() {
                     ))}
                   </div>
                 </div>
-              )}
+              ) : (
+                <div className="space-y-5 max-w-3xl mx-auto w-full">
+                  {messages.map((m, i) => (
+                    <ChatBubble key={i} msg={m} index={i} />
+                  ))}
 
-              {messages.map((m, i) => (
-                <ChatBubble key={i} msg={m} index={i} />
-              ))}
-
-              {loading && (
-                <div className="flex gap-3 justify-start">
-                  <div className="w-8 h-8 rounded-full flex items-center justify-center shrink-0" style={{ background: "var(--nx-grad-indigo)" }}>
-                    <Sparkles className="h-4 w-4 text-white animate-pulse" />
-                  </div>
-                  <div
-                    className="rounded-2xl px-5 py-3.5 min-w-[240px]"
-                    style={{ background: "hsl(var(--nx-overlay))", border: "1px solid hsl(var(--nx-line))" }}
-                  >
-                    <div className="flex items-center gap-2.5">
-                      <div className="flex items-center gap-1">
-                        <span className="w-1.5 h-1.5 rounded-full animate-bounce" style={{ background: "hsl(var(--nx-indigo))", animationDelay: "0ms" }} />
-                        <span className="w-1.5 h-1.5 rounded-full animate-bounce" style={{ background: "hsl(var(--nx-indigo))", animationDelay: "150ms" }} />
-                        <span className="w-1.5 h-1.5 rounded-full animate-bounce" style={{ background: "hsl(var(--nx-indigo))", animationDelay: "300ms" }} />
+                  {loading && (
+                    <div className="flex gap-3 justify-start">
+                      <div className="w-8 h-8 rounded-full flex items-center justify-center shrink-0" style={{ background: "var(--nx-grad-indigo)" }}>
+                        <Sparkles className="h-4 w-4 text-white animate-pulse" />
                       </div>
-                      <span className="text-sm font-medium" style={{ color: "hsl(var(--nx-t3))" }}>{LOADING_STAGES[loadingStage]}</span>
+                      <div
+                        className="rounded-2xl px-5 py-3.5 min-w-[240px]"
+                        style={{ background: "hsl(var(--nx-overlay))", border: "1px solid hsl(var(--nx-line))" }}
+                      >
+                        <div className="flex items-center gap-2.5">
+                          <div className="flex items-center gap-1">
+                            <span className="w-1.5 h-1.5 rounded-full animate-bounce" style={{ background: "hsl(var(--nx-indigo))", animationDelay: "0ms" }} />
+                            <span className="w-1.5 h-1.5 rounded-full animate-bounce" style={{ background: "hsl(var(--nx-indigo))", animationDelay: "150ms" }} />
+                            <span className="w-1.5 h-1.5 rounded-full animate-bounce" style={{ background: "hsl(var(--nx-indigo))", animationDelay: "300ms" }} />
+                          </div>
+                          <span className="text-sm font-medium" style={{ color: "hsl(var(--nx-t3))" }}>{LOADING_STAGES[loadingStage]}</span>
+                        </div>
+                        <p className="text-[10.5px] mt-1.5" style={{ color: "hsl(var(--nx-t4))" }}>
+                          {selectedBooks.size > 0 ? `дар ${selectedBooks.size} китоби интихобшуда` : "дар тамоми китобхона"}
+                        </p>
+                      </div>
                     </div>
-                    <p className="text-[10.5px] mt-1.5" style={{ color: "hsl(var(--nx-t4))" }}>
-                      {selectedBooks.size > 0 ? `дар ${selectedBooks.size} китоби интихобшуда` : "дар тамоми китобхона"}
-                    </p>
-                  </div>
+                  )}
                 </div>
               )}
 
