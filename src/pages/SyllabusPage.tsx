@@ -164,8 +164,15 @@ export default function SyllabusPage() {
         .select("id, teacher_id, subject:subjects(id, name_tg, code), group:groups(id, name)")
         .eq("semester_id", activeSemester!.id).is("deleted_at", null);
       if (isTeacher) q = q.eq("teacher_id", user!.id);
-      const { data: loads } = await q;
-      if (!loads?.length) return [];
+      const { data: allLoads } = await q;
+      if (!allLoads?.length) return [];
+      // teacher_load_id is UNIQUE on syllabi — a load that already has one
+      // must not be offered again, or "Эҷод кун" hits a duplicate-key error.
+      const { data: existing } = await supabase.from("syllabi")
+        .select("teacher_load_id").in("teacher_load_id", allLoads.map((l: any) => l.id)).is("deleted_at", null);
+      const usedLoadIds = new Set((existing ?? []).map((s: any) => s.teacher_load_id));
+      const loads = allLoads.filter((l: any) => !usedLoadIds.has(l.id));
+      if (!loads.length) return [];
       if (!isTeacher) {
         const tIds = [...new Set(loads.map((l: any) => l.teacher_id).filter(Boolean))];
         const { data: profiles } = await supabase.from("profiles").select("user_id, first_name, last_name").in("user_id", tIds);
@@ -198,11 +205,15 @@ export default function SyllabusPage() {
         semester_id: activeSemester!.id, status: "draft",
       }).select(`*, subject:subjects(name_tg, code, department_id, department:departments(id, name_tg)),
         group:groups(name, course), teacher:profiles!syllabi_teacher_id_fkey(first_name, last_name)`).single();
-      if (error) throw error;
+      if (error) {
+        if (error.code === "23505") throw new Error("Барои ин сарбор аллакай силлабус вуҷуд дорад");
+        throw error;
+      }
       return data;
     },
     onSuccess: (created) => {
       queryClient.invalidateQueries({ queryKey: ["syllabi"] });
+      queryClient.invalidateQueries({ queryKey: ["loads-for-syllabus"] });
       setCreateOpen(false); setNewLoadId(""); toast.success("Силлабус эҷод шуд");
       handleEdit(created);
     },
@@ -1174,7 +1185,7 @@ export default function SyllabusPage() {
                         </SelectItem>
                       ))}
                       {(teacherLoads as any[]).length === 0 && (
-                        <div className="px-3 py-2 text-[12px]" style={{ color: "hsl(var(--muted-foreground))" }}>Сарбор ёфт нашуд</div>
+                        <div className="px-3 py-2 text-[12px]" style={{ color: "hsl(var(--muted-foreground))" }}>Сарбори озод нест — ё сарборе таъин нашудааст, ё барои ҳамаи сарборҳо аллакай силлабус эҷод шудааст</div>
                       )}
                     </SelectContent>
                   </Select>
