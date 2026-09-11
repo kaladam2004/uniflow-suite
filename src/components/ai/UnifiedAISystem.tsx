@@ -163,7 +163,9 @@ export const UnifiedAISystem: React.FC = () => {
                   userInitials={
                     [profile?.first_name?.[0], profile?.last_name?.[0]].filter(Boolean).join('').toUpperCase() || 'U'
                   }
+                  autoRecordSignal={autoRecordSignal}
                 />
+
               ) : (
                 <KnowledgeAI embedded />
               )}
