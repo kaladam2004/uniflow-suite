@@ -71,7 +71,9 @@ export const MultilingualChat: React.FC<MultilingualChatProps> = ({
   userId,
   userRole,
   userInitials = 'U',
+  autoRecordSignal = 0,
 }) => {
+
   const storageKey = `${STORAGE_PREFIX}${userId}:${userRole}`;
 
   const [messages, setMessages] = useState<Msg[]>(() => {
