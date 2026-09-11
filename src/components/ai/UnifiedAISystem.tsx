@@ -3,6 +3,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { Sparkles, MessageSquare, X, BrainCircuit, Zap, Mic, MicOff } from 'lucide-react';
 import { useWakeWord } from '@/hooks/useWakeWord';
+import { useVoiceCommands } from '@/hooks/useVoiceCommands';
 import { MultilingualChat } from './MultilingualChat';
 import { KnowledgeAI } from './KnowledgeAI';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -13,15 +14,32 @@ export const UnifiedAISystem: React.FC = () => {
   const { user, roles, profile } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<'chat' | 'assistant'>('chat');
+  /** Bumped every time the chat is opened by voice, so it starts recording. */
+  const [autoRecordSignal, setAutoRecordSignal] = useState(0);
+
+  const openChatByVoice = () => {
+    setActiveTab('chat');
+    setIsOpen(true);
+    setAutoRecordSignal((n) => n + 1);
+  };
+
+  const { runVoiceCommand } = useVoiceCommands({
+    onEmptyCommand: () =>
+      toast.info('Фармонро гӯед', {
+        description: 'Масалан: «Ҳей UMS, саҳифаи корбаронро кушо».',
+      }),
+  });
 
   const { isListening, isSupported, toggleListening } = useWakeWord({
-    onWakeWordDetected: () => setIsOpen(true),
+    onWakeWordDetected: openChatByVoice,
+    onVoiceCommand: (command) => void runVoiceCommand(command),
     autoStart: false,
     onPermissionDenied: () =>
       toast.error('Рухсати микрофон лозим аст', {
         description: 'Барои фаъол кардани фармони овозӣ ба микрофон иҷозат диҳед.',
       }),
   });
+
 
   if (!user) return null;
 
