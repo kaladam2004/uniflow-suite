@@ -24,6 +24,8 @@ import {
   Save, Sparkles, BookOpen, Trash2,
   Loader2, LayoutGrid, List, X, ShieldAlert,
   Upload, Download, ExternalLink, FileArchive,
+  Bold as BoldIcon, Italic as ItalicIcon, Heading3,
+  List as ListIcon, ListOrdered, Undo2, Redo2,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useConfirm } from "@/components/smart";
@@ -32,6 +34,9 @@ import SyllabusAIWizard from "@/components/syllabus/SyllabusAIWizard";
 import { logAudit } from "@/lib/auditLog";
 import { syllabusCompleteness, SYLLABUS_COMPLETENESS_LABEL as COMPLETENESS_LABEL, SYLLABUS_COMPLETENESS_PAL as COMPLETENESS_PAL } from "@/lib/syllabusCompleteness";
 import mammoth from "mammoth";
+import { useEditor, EditorContent } from "@tiptap/react";
+import StarterKit from "@tiptap/starter-kit";
+import Placeholder from "@tiptap/extension-placeholder";
 
 const DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 const DOC_MIME = "application/msword";
@@ -1235,20 +1240,82 @@ function DocInput({ val, onChange, disabled, placeholder }: { val: string; onCha
   );
 }
 
+/* ─── Матни озод (мисли Ворд): сарлавҳача, рӯйхат, bold/italic дар дохили ҳамон майдон ─── */
+const RICH_PROSE_CLASSES = "text-[12.5px] text-gray-800 leading-relaxed " +
+  "[&_p]:mb-2 [&_p:last-child]:mb-0 [&_h3]:font-bold [&_h3]:text-[13.5px] [&_h3]:mt-2 [&_h3]:mb-1 " +
+  "[&_h4]:font-bold [&_h4]:text-[12.5px] [&_h4]:mt-2 [&_h4]:mb-1 " +
+  "[&_ul]:list-disc [&_ul]:pl-5 [&_ul]:mb-2 [&_ol]:list-decimal [&_ol]:pl-5 [&_ol]:mb-2 [&_li]:mb-0.5 " +
+  "[&_strong]:font-bold [&_em]:italic";
+
+function looksLikeHtml(v: string): boolean {
+  return /^\s*<(p|h[1-6]|ul|ol)[ >]/i.test(v);
+}
+function escapeHtml(s: string): string {
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+function plainTextToHtml(v: string): string {
+  if (!v?.trim()) return "";
+  return v.split(/\n+/).map(line => `<p>${escapeHtml(line) || "<br>"}</p>`).join("");
+}
+
+function RichToolbarBtn({ active, onClick, children, title }: { active?: boolean; onClick: () => void; children: any; title: string }) {
+  return (
+    <button type="button" title={title} onMouseDown={e => e.preventDefault()} onClick={onClick}
+      className="p-1.5 rounded-md transition-colors"
+      style={{ background: active ? "hsl(var(--accent))" : "transparent", color: active ? "hsl(var(--foreground))" : "hsl(var(--muted-foreground))" }}>
+      {children}
+    </button>
+  );
+}
+
 function DocProse({ label, val, onChange, disabled }: { label: string; val: string; onChange: (v: string) => void; disabled: boolean }) {
+  const editor = useEditor({
+    editable: !disabled,
+    extensions: [
+      StarterKit.configure({ heading: { levels: [3, 4] }, codeBlock: false, code: false, blockquote: false, horizontalRule: false }),
+      Placeholder.configure({ placeholder: "Матнро дохил кунед..." }),
+    ],
+    content: looksLikeHtml(val ?? "") ? val : plainTextToHtml(val ?? ""),
+    onUpdate: ({ editor }) => onChange(editor.isEmpty ? "" : editor.getHTML()),
+    editorProps: { attributes: { class: `${RICH_PROSE_CLASSES} focus:outline-none min-h-[48px]` } },
+  }, [disabled]);
+
+  if (disabled) {
+    const hasVal = !!val?.trim();
+    return (
+      <div className="mt-4 space-y-1.5">
+        <p className="text-[11.5px] font-bold text-gray-500 uppercase tracking-wide">{label}</p>
+        {!hasVal ? (
+          <p className="text-[12.5px] text-gray-300 italic min-h-[48px]">—</p>
+        ) : looksLikeHtml(val) ? (
+          <div className={`${RICH_PROSE_CLASSES} min-h-[48px]`} dangerouslySetInnerHTML={{ __html: val }} />
+        ) : (
+          <p className="text-[12.5px] text-gray-700 leading-relaxed whitespace-pre-wrap min-h-[48px]">{val}</p>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="mt-4 space-y-1.5">
       <p className="text-[11.5px] font-bold text-gray-500 uppercase tracking-wide">{label}</p>
-      {disabled
-        ? <p className="text-[12.5px] text-gray-700 leading-relaxed whitespace-pre-wrap min-h-[48px]">
-            {val || <span className="text-gray-300 italic">—</span>}
-          </p>
-        : <textarea value={val ?? ""} onChange={e => onChange(e.target.value)}
-            style={{ fontFamily: "inherit" }}
-            rows={4}
-            className="w-full text-[12.5px] text-gray-800 leading-relaxed border-0 border-b border-dashed border-gray-300 bg-transparent focus:outline-none focus:border-blue-400 resize-none pb-1"
-            placeholder="Матнро дохил кунед..." />
-      }
+      <div className="rounded-lg border border-gray-200 bg-white/60 overflow-hidden">
+        {editor && (
+          <div className="flex items-center gap-0.5 px-1.5 py-1 border-b border-gray-200 print:hidden" style={{ fontFamily: "inherit" }}>
+            <RichToolbarBtn title="Ғафс" active={editor.isActive("bold")} onClick={() => editor.chain().focus().toggleBold().run()}><BoldIcon className="h-3.5 w-3.5" /></RichToolbarBtn>
+            <RichToolbarBtn title="Курсив" active={editor.isActive("italic")} onClick={() => editor.chain().focus().toggleItalic().run()}><ItalicIcon className="h-3.5 w-3.5" /></RichToolbarBtn>
+            <RichToolbarBtn title="Сарлавҳача" active={editor.isActive("heading", { level: 3 })} onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}><Heading3 className="h-3.5 w-3.5" /></RichToolbarBtn>
+            <RichToolbarBtn title="Рӯйхати нуқтадор" active={editor.isActive("bulletList")} onClick={() => editor.chain().focus().toggleBulletList().run()}><ListIcon className="h-3.5 w-3.5" /></RichToolbarBtn>
+            <RichToolbarBtn title="Рӯйхати рақамдор" active={editor.isActive("orderedList")} onClick={() => editor.chain().focus().toggleOrderedList().run()}><ListOrdered className="h-3.5 w-3.5" /></RichToolbarBtn>
+            <div className="w-px h-4 mx-1" style={{ background: "hsl(var(--border))" }} />
+            <RichToolbarBtn title="Бекор кардан" onClick={() => editor.chain().focus().undo().run()}><Undo2 className="h-3.5 w-3.5" /></RichToolbarBtn>
+            <RichToolbarBtn title="Такрор" onClick={() => editor.chain().focus().redo().run()}><Redo2 className="h-3.5 w-3.5" /></RichToolbarBtn>
+          </div>
+        )}
+        <div style={{ fontFamily: "inherit" }} className="px-2.5 py-2">
+          <EditorContent editor={editor} />
+        </div>
+      </div>
     </div>
   );
 }
