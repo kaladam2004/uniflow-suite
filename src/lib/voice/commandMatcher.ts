@@ -51,6 +51,22 @@ export interface VoiceRouteMatch {
   score: number;
 }
 
+/** Levenshtein distance for short words (ASR + grammar endings tolerance). */
+function distance(a: string, b: string): number {
+  if (a === b) return 0;
+  const prev = new Array(b.length + 1).fill(0).map((_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    let last = prev[0];
+    prev[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const tmp = prev[j];
+      prev[j] = Math.min(prev[j] + 1, prev[j - 1] + 1, last + (a[i - 1] === b[j - 1] ? 0 : 1));
+      last = tmp;
+    }
+  }
+  return prev[b.length];
+}
+
 /** Score how well a command matches one navigation item. */
 function scoreItem(cmdWords: string[], item: SmartSidebarItem): number {
   const targetWords = new Set(
@@ -62,10 +78,12 @@ function scoreItem(cmdWords: string[], item: SmartSidebarItem): number {
     for (const t of targetWords) {
       if (t === w) { score += 3; break; }
       if (t.length > 3 && w.length > 3 && (t.startsWith(w) || w.startsWith(t))) { score += 2; break; }
+      if (t.length > 4 && w.length > 4 && distance(t, w) <= 2) { score += 2; break; }
     }
   }
   return score;
 }
+
 
 /** Best local (offline) match of a spoken command against the role's menu. */
 export function matchRoute(command: string, items: SmartSidebarItem[]): VoiceRouteMatch | null {
