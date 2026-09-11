@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
@@ -23,6 +23,7 @@ import {
   Send, ChevronLeft, ChevronRight,
   Save, Sparkles, BookOpen, Trash2,
   Loader2, LayoutGrid, List, X, ShieldAlert,
+  Upload, Download, ExternalLink, FileArchive,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useConfirm } from "@/components/smart";
@@ -30,6 +31,16 @@ import { Skeleton } from "@/components/ui/skeleton";
 import SyllabusAIWizard from "@/components/syllabus/SyllabusAIWizard";
 import { logAudit } from "@/lib/auditLog";
 import { syllabusCompleteness, SYLLABUS_COMPLETENESS_LABEL as COMPLETENESS_LABEL, SYLLABUS_COMPLETENESS_PAL as COMPLETENESS_PAL } from "@/lib/syllabusCompleteness";
+import mammoth from "mammoth";
+
+const DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+const DOC_MIME = "application/msword";
+
+function fmtFileSize(bytes: number | null | undefined): string {
+  if (!bytes) return "";
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
 
 /* ─── Status ─── */
 const STATUS_LABEL: Record<string, string> = {
@@ -82,6 +93,13 @@ export default function SyllabusPage() {
   const [topicForm,  setTopicForm]  = useState({ ...BLANK_TOPIC });
   const [aiWizard,   setAiWizard]   = useState<any>(null);
   const [searchParams, setSearchParams] = useSearchParams();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [uploadingFile, setUploadingFile] = useState(false);
+  const [filePreviewOpen, setFilePreviewOpen] = useState(false);
+  const [filePreviewLoading, setFilePreviewLoading] = useState(false);
+  const [filePreviewUrl, setFilePreviewUrl] = useState<string | null>(null);
+  const [filePreviewHtml, setFilePreviewHtml] = useState<string | null>(null);
+  const [filePreviewError, setFilePreviewError] = useState<string | null>(null);
 
   const isOwner = user?.id === selected?.teacher_id;
   const canEdit = (isOwner || isSuperAdmin) &&
@@ -245,6 +263,83 @@ export default function SyllabusPage() {
 
   const handleEdit = (syl: any) => { setSelected(syl); setFormData(syl); setActiveTab("editor"); };
 
+  /* ─── Боркунии файли PDF/WORD-и силлабус ─── */
+  const ALLOWED_FILE_EXT = ["pdf", "doc", "docx"];
+  const handleUploadFile = async (file: File) => {
+    const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
+    if (!ALLOWED_FILE_EXT.includes(ext)) { toast.error("Танҳо файли PDF ё WORD (.doc/.docx) қабул мешавад"); return; }
+    if (file.size > 20 * 1024 * 1024) { toast.error("Ҳаҷми файл набояд аз 20 MB зиёд бошад"); return; }
+    setUploadingFile(true);
+    try {
+      const oldPath = selected.file_path as string | null;
+      const path = `${selected.id}/${Date.now()}.${ext}`;
+      const { error: upErr } = await supabase.storage.from("syllabus-files").upload(path, file);
+      if (upErr) throw upErr;
+      const patch = {
+        file_path: path, file_name: file.name, file_type: file.type,
+        file_size: file.size, file_uploaded_at: new Date().toISOString(), file_uploaded_by: user!.id,
+      };
+      const { error: dbErr } = await supabase.from("syllabi").update(patch).eq("id", selected.id);
+      if (dbErr) throw dbErr;
+      if (oldPath) await supabase.storage.from("syllabus-files").remove([oldPath]);
+      await logAudit({ action: "update", resource_type: "syllabi", resource_id: selected.id, details: { file_name: file.name } });
+      setSelected((p: any) => ({ ...p, ...patch }));
+      setFormData((p: any) => ({ ...p, ...patch }));
+      queryClient.invalidateQueries({ queryKey: ["syllabi"] });
+      toast.success("Файл бор карда шуд");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Хатои боркунӣ");
+    } finally {
+      setUploadingFile(false);
+    }
+  };
+
+  const handleRemoveFile = async () => {
+    const ok = await confirm({ title: "Нест кардани файл", description: "Файли боркардашударо нест мекунед?" });
+    if (!ok) return;
+    try {
+      await supabase.storage.from("syllabus-files").remove([selected.file_path]);
+      const patch = { file_path: null, file_name: null, file_type: null, file_size: null, file_uploaded_at: null, file_uploaded_by: null };
+      const { error } = await supabase.from("syllabi").update(patch).eq("id", selected.id);
+      if (error) throw error;
+      await logAudit({ action: "update", resource_type: "syllabi", resource_id: selected.id, details: { file_removed: true } });
+      setSelected((p: any) => ({ ...p, ...patch }));
+      setFormData((p: any) => ({ ...p, ...patch }));
+      queryClient.invalidateQueries({ queryKey: ["syllabi"] });
+      toast.success("Файл нест карда шуд");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Хато");
+    }
+  };
+
+  const handleDownloadFile = async () => {
+    const { data, error } = await supabase.storage.from("syllabus-files").createSignedUrl(selected.file_path, 60);
+    if (error || !data) { toast.error("Хато ҳангоми кушодани файл"); return; }
+    window.open(data.signedUrl, "_blank");
+  };
+
+  const handlePreviewFile = async () => {
+    setFilePreviewOpen(true);
+    setFilePreviewLoading(true);
+    setFilePreviewHtml(null);
+    setFilePreviewError(null);
+    const { data, error } = await supabase.storage.from("syllabus-files").createSignedUrl(selected.file_path, 300);
+    if (error || !data) { setFilePreviewLoading(false); setFilePreviewError("Хато ҳангоми кушодани файл"); return; }
+    setFilePreviewUrl(data.signedUrl);
+    if (selected.file_type === DOCX_MIME) {
+      try {
+        const buf = await fetch(data.signedUrl).then(r => r.arrayBuffer());
+        const result = await mammoth.convertToHtml({ arrayBuffer: buf });
+        setFilePreviewHtml(result.value);
+      } catch {
+        setFilePreviewError("Дидани WORD имконнопазир аст — файлро гиред");
+      }
+    }
+    setFilePreviewLoading(false);
+  };
+
+  const closeFilePreview = () => { setFilePreviewOpen(false); setFilePreviewUrl(null); setFilePreviewHtml(null); setFilePreviewError(null); };
+
   /* Кушодани силлабуси мушаххас аз Document Viewer (?open=<id>) */
   const openId = searchParams.get("open");
   useEffect(() => {
@@ -342,6 +437,88 @@ export default function SyllabusPage() {
             </span>
           )}
         </div>
+
+        {/* Ҳуҷҷати расмии силлабус — боркунии PDF/WORD дар баробари нависондани дастӣ */}
+        <div className="rounded-xl p-4 flex items-center gap-3 flex-wrap" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+          <div className="h-10 w-10 rounded-lg flex items-center justify-center flex-shrink-0" style={{ background: "hsl(var(--muted)/0.6)" }}>
+            {selected.file_type?.includes("pdf") ? <FileArchive className="h-4.5 w-4.5" style={{ color: "hsl(var(--muted-foreground))" }} /> : <FileText className="h-4.5 w-4.5" style={{ color: "hsl(var(--muted-foreground))" }} />}
+          </div>
+          {selected.file_path ? (
+            <>
+              <button onClick={handlePreviewFile} className="flex-1 min-w-[160px] text-left">
+                <p className="text-[13px] font-semibold truncate hover:underline" style={{ color: "hsl(var(--foreground))" }}>{selected.file_name}</p>
+                <p className="text-[11px]" style={{ color: "hsl(var(--muted-foreground))" }}>
+                  Ҳуҷҷати расмӣ{selected.file_size ? ` · ${fmtFileSize(selected.file_size)}` : ""}
+                  {selected.file_uploaded_at ? ` · ${new Date(selected.file_uploaded_at).toLocaleDateString("tg-TJ")}` : ""}
+                </p>
+              </button>
+              <div className="flex items-center gap-1.5 flex-shrink-0">
+                <Button size="sm" variant="outline" onClick={handleDownloadFile} className="h-8 rounded-lg gap-1.5 text-[12px]">
+                  <Download className="h-3.5 w-3.5" />Гирифтан
+                </Button>
+                {canEdit && (
+                  <>
+                    <Button size="sm" variant="outline" disabled={uploadingFile} onClick={() => fileInputRef.current?.click()} className="h-8 rounded-lg gap-1.5 text-[12px]">
+                      {uploadingFile ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}Иваз кардан
+                    </Button>
+                    <button onClick={handleRemoveFile} className="p-1.5 rounded-lg hover:bg-[hsl(0_84%_60%/0.1)] transition-colors" title="Нест кардан">
+                      <Trash2 className="h-4 w-4" style={{ color: "hsl(0 84% 60%)" }} />
+                    </button>
+                  </>
+                )}
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="flex-1 min-w-[160px]">
+                <p className="text-[13px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>Ҳуҷҷати расмии силлабус</p>
+                <p className="text-[11px]" style={{ color: "hsl(var(--muted-foreground))" }}>PDF ё WORD-ро бор кунед — ба ҷои ё илова ба матни дастӣ</p>
+              </div>
+              {canEdit && (
+                <Button size="sm" variant="outline" disabled={uploadingFile} onClick={() => fileInputRef.current?.click()} className="h-8 rounded-lg gap-1.5 text-[12px] flex-shrink-0">
+                  {uploadingFile ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}Боркунии PDF/WORD
+                </Button>
+              )}
+            </>
+          )}
+          <input ref={fileInputRef} type="file" accept=".pdf,.doc,.docx" className="hidden"
+            onChange={e => { const f = e.target.files?.[0]; if (f) handleUploadFile(f); e.target.value = ""; }} />
+        </div>
+
+        <Dialog open={filePreviewOpen} onOpenChange={o => { if (!o) closeFilePreview(); }}>
+          <DialogContent className="sm:max-w-3xl p-0 overflow-hidden">
+            <DialogHeader className="px-5 pt-5 pb-3">
+              <DialogTitle className="text-[14px] flex items-center gap-2 pr-8">
+                <FileText className="h-4 w-4 flex-shrink-0" style={{ color: "hsl(var(--muted-foreground))" }} />
+                <span className="truncate">{selected.file_name}</span>
+              </DialogTitle>
+            </DialogHeader>
+            <div className="px-5 pb-5">
+              {filePreviewLoading ? (
+                <div className="flex justify-center py-16"><Loader2 className="h-6 w-6 animate-spin" style={{ color: "hsl(var(--muted-foreground))" }} /></div>
+              ) : filePreviewError ? (
+                <p className="text-[13px] py-8 text-center" style={{ color: "hsl(var(--muted-foreground))" }}>{filePreviewError}</p>
+              ) : selected.file_type === "application/pdf" && filePreviewUrl ? (
+                <iframe src={filePreviewUrl} title={selected.file_name} className="w-full h-[75vh] rounded-lg" style={{ border: "1px solid hsl(var(--border))" }} />
+              ) : selected.file_type === DOCX_MIME && filePreviewHtml ? (
+                <div className="w-full h-[75vh] overflow-y-auto rounded-lg p-6 text-[13.5px] leading-relaxed docx-preview"
+                  style={{ border: "1px solid hsl(var(--border))", background: "#fff", color: "#111827" }}
+                  dangerouslySetInnerHTML={{ __html: filePreviewHtml }} />
+              ) : selected.file_type === DOC_MIME ? (
+                <p className="text-[13px] py-8 text-center" style={{ color: "hsl(var(--muted-foreground))" }}>
+                  Дидани файлҳои .doc-и кӯҳна дар барнома дастрас нест — лутфан онро гиред.
+                </p>
+              ) : null}
+              {filePreviewUrl && (
+                <div className="pt-3 flex justify-end">
+                  <a href={filePreviewUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold hover:underline" style={{ color: "hsl(var(--primary))" }}>
+                    <ExternalLink className="h-3.5 w-3.5" />Кушодан дар варақаи нав
+                  </a>
+                </div>
+              )}
+            </div>
+          </DialogContent>
+        </Dialog>
 
         {/* Варақаи ҳуҷҷат */}
         <div className="mx-auto max-w-4xl shadow-[0_4px_40px_rgba(0,0,0,0.14)] rounded-sm print:shadow-none"
