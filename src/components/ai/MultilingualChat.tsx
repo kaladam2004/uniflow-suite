@@ -19,7 +19,10 @@ interface MultilingualChatProps {
   userId: string;
   userRole: string;
   userInitials?: string;
+  /** Increments when the chat was opened by voice — starts recording automatically. */
+  autoRecordSignal?: number;
 }
+
 
 function detectLang(text: string): string {
   if (/[؀-ۿ]/.test(text)) return 'fa';
