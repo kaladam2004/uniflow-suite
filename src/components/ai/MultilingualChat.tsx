@@ -95,6 +95,13 @@ export const MultilingualChat: React.FC<MultilingualChatProps> = ({
 
   const { isRecording, recordingTime, startRecording, stopRecording, cancelRecording, error: audioError } = useAudioRecorder();
 
+  // Opened by voice ("Привет UMS") → start recording immediately.
+  useEffect(() => {
+    if (autoRecordSignal > 0) void startRecording();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoRecordSignal]);
+
+
   // Persist
   useEffect(() => {
     try { localStorage.setItem(storageKey, JSON.stringify(messages.slice(-50))); } catch {}
