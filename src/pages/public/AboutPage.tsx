@@ -11,7 +11,7 @@ import {
   Sparkles, MonitorPlay, ChevronRight, Workflow, ArrowRight,
   FileText, Home, Landmark, UserCog, Mic, MessageSquareText, Wand2,
   Target, ShieldCheck, TrendingUp, Map, Cpu, Server, Database as DbIcon,
-  GripVertical, Loader2,
+  GripVertical, Loader2, CalendarDays, UserPlus,
 } from "lucide-react";
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -391,29 +391,136 @@ const AboutPage = () => {
 
       <main className="container mx-auto px-4 sm:px-6 py-12 max-w-7xl">
         {/* HERO */}
-        <section className="mb-16 text-center max-w-3xl mx-auto pt-6">
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs sm:text-sm font-medium mb-6">
-              <Sparkles className="h-4 w-4" /> Системаи ягонаи идоракунии донишгоҳ
-            </div>
-            <h1 className="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight mb-5 leading-tight">Smart UMS</h1>
-            <p className="text-base sm:text-lg text-muted-foreground leading-relaxed mb-8 max-w-2xl mx-auto">
-              15 нақш, 300+ маршрут, оптимизатсияи воқеии ҷадвал ва модели омӯзонидашудаи ML — ҳама дар як система.
-            </p>
-            <div className="flex flex-wrap items-center justify-center gap-3">
-              <button onClick={() => navigate("/login")} className="px-6 py-3 rounded-xl text-primary-foreground font-semibold hover:opacity-90 transition-opacity flex items-center gap-2" style={{ backgroundImage: "var(--gradient-primary)" }}>
-                <MonitorPlay className="h-5 w-5" /> Демо-намоиш
-              </button>
-              <a href="#overview" className="px-6 py-3 rounded-xl bg-card text-card-foreground font-medium hover:bg-accent transition-colors border border-border">Харитаи система</a>
-            </div>
-          </motion.div>
+        <section className="relative mb-12 pt-0 pb-8 overflow-visible mt-2 md:-mt-4">
+          {/* Background glow effects */}
+          <div className="absolute top-[40%] left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-[900px] h-[400px] bg-primary/15 blur-[120px] rounded-full pointer-events-none" />
+          
+          <div className="text-center max-w-5xl mx-auto relative z-10">
+            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/5 border border-primary/20 text-primary text-xs sm:text-sm font-medium mb-6 shadow-sm backdrop-blur-md">
+                <Sparkles className="h-4 w-4 text-amber-500" /> 
+                <span className="opacity-90">Системаи ягонаи идоракунии донишгоҳ</span>
+              </div>
+              
+              <h1 className="text-5xl sm:text-6xl md:text-[5rem] font-extrabold tracking-tight mb-6 leading-[1.05]">
+                Ояндаи таълим бо <br className="hidden sm:block" />
+                <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary via-blue-500 to-indigo-600 drop-shadow-sm">Smart UMS</span>
+              </h1>
+              
+              <p className="text-lg sm:text-xl text-muted-foreground/90 leading-relaxed mb-8 max-w-2xl mx-auto font-medium">
+                15 нақш, 300+ маршрут, оптимизатсияи воқеии ҷадвал ва модели омӯзонидашудаи ML — экосистемаи мукаммал барои донишгоҳ.
+              </p>
+              
+
+            </motion.div>
+
+            </motion.div>
+          </div>
+
+          {/* HERO VIDEO SHOWCASE */}
+          <motion.div initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.2 }}
+            className="relative mt-8 md:mt-12 mx-auto w-full z-20">
+              
+              {/* Decorative glow behind video */}
+              <div className="absolute inset-0 bg-gradient-to-b from-primary/30 to-transparent blur-3xl opacity-40 -z-10 rounded-[100px] pointer-events-none" />
+              
+              <div className="relative rounded-t-2xl md:rounded-t-3xl border-t border-x border-border/50 bg-card/30 backdrop-blur-md pt-3 sm:pt-4 px-3 sm:px-4 shadow-[0_-10px_50px_-12px_rgba(0,0,0,0.2)] overflow-hidden border-b-0">
+                {/* Mac OS like window controls just for aesthetics */}
+                <div className="flex items-center gap-1.5 px-2 pb-3 pt-1 opacity-80">
+                  <div className="w-2.5 h-2.5 rounded-full bg-[#FF5F56]" />
+                  <div className="w-2.5 h-2.5 rounded-full bg-[#FFBD2E]" />
+                  <div className="w-2.5 h-2.5 rounded-full bg-[#27C93F]" />
+                </div>
+                
+                <div className="relative rounded-t-xl md:rounded-t-2xl overflow-hidden bg-black border-t border-x border-border/30 shadow-inner border-b-0">
+                  <video 
+                    src="/hero-demo.mp4" 
+                    autoPlay 
+                    loop 
+                    muted 
+                    playsInline 
+                    controls
+                    className="w-full h-auto block opacity-90 transition-opacity hover:opacity-100"
+                    style={{ marginTop: "-5.8%" }}
+                  />
+                </div>
+              </div>
+            </motion.div>
         </section>
 
-        {/* SYSTEM OVERVIEW */}
-        <section id="overview" className="mb-16">
-          <SectionHeader eyebrow="Харита" title="Ҷараёни система" icon={Map} />
-          <div className="p-4 sm:p-6 rounded-2xl bg-card border border-border overflow-x-auto">
-            <FlowPipeline nodes={SYSTEM_FLOW} />
+        {/* INTELLIGENT SYSTEM MAP */}
+        <section id="overview" className="mb-20">
+          <SectionHeader eyebrow="Харитаи Интеллектуалӣ" title="Экосистемаи Smart UMS" icon={Map} desc="Харитаи пурраи ҷараёни таълим, идоракунӣ ва AI дар дохили як системаи ягона." />
+          
+          <div className="relative mt-8">
+            {/* Desktop connecting line */}
+            <div className="hidden lg:block absolute top-[100px] left-0 right-0 h-1 bg-border z-0" style={{ background: "linear-gradient(90deg, transparent 0%, hsl(var(--border)) 10%, hsl(var(--border)) 90%, transparent 100%)" }} />
+            
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 relative z-10">
+              {[
+                {
+                  id: "01", title: "Вуруд ва Бақайдгирӣ", desc: "Дарвозаи асосии донишгоҳ барои довталабон ва донишҷӯён", icon: Users, color: "hsl(220 70% 50%)",
+                  modules: [{ l: "Қабул", t: "/registrar/admission" }, { l: "Донишҷӯён", t: "/registrar/students" }, { l: "Шартномаҳо", t: "/registrar/contracts" }]
+                },
+                {
+                  id: "02", title: "Инфрасохтори Академӣ", desc: "Пояи асосии сохтори таълимӣ ва маъмурӣ", icon: Building2, color: "hsl(280 70% 50%)",
+                  modules: [{ l: "Факултетҳо", t: "/super-admin/faculties" }, { l: "Кафедраҳо", t: "/super-admin/departments" }, { l: "Гурӯҳҳо", t: "/super-admin/groups" }]
+                },
+                {
+                  id: "03", title: "Банақшагирии Таълим", desc: "Таҳияи нақшаҳо ва ҷадвалҳои зеҳнӣ", icon: CalendarDays, color: "hsl(340 70% 50%)",
+                  modules: [{ l: "Нақшаи таълим", t: "/super-admin/curriculum" }, { l: "Силлабус", t: "/teacher/syllabus" }, { l: "AI Ҷадвалсоз", t: "/vice-dean/ai-schedule" }]
+                },
+                {
+                  id: "04", title: "Ҷараёни Дарс ва Назорат", desc: "Идоракунии ҳаррӯзаи таълим ва иштирок", icon: BookOpen, color: "hsl(160 70% 40%)",
+                  modules: [{ l: "Журнали электронӣ", t: "/teacher/journal" }, { l: "Давомот", t: "/dean/attendance" }, { l: "AI Тестҳо", t: "/teacher/quizzes" }]
+                },
+                {
+                  id: "05", title: "Арзёбӣ ва Натиҷаҳо", desc: "Имтиҳонҳо, баҳогузорӣ ва ҷамъбасти академикӣ", icon: GraduationCap, color: "hsl(30 90% 50%)",
+                  modules: [{ l: "Имтиҳонҳо", t: "/exam-manager" }, { l: "Рейтингҳо", t: "/teacher/ratings" }, { l: "Натиҷаҳо", t: "/dean/results" }]
+                },
+                {
+                  id: "06", title: "Хидматрасонӣ ва AI", desc: "Экосистемаи ёрирасон ва таҳлилгари зеҳнӣ", icon: BrainCircuit, color: "hsl(190 90% 40%)",
+                  modules: [{ l: "AI Китобхона", t: "/student/library/chat" }, { l: "Хатари таҳсил (ML)", t: "/dean/blocked" }, { l: "Мубодилаи маълумот", t: "/dean/reports" }]
+                }
+              ].map((phase, i) => (
+                <motion.div key={phase.id} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.4, delay: i * 0.1 }}
+                  className="relative group rounded-2xl bg-card border border-border p-5 sm:p-6 shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1 overflow-hidden">
+                  
+                  {/* Glowing Top Border */}
+                  <div className="absolute top-0 left-0 right-0 h-1" style={{ background: phase.color }} />
+                  {/* Background Glow on Hover */}
+                  <div className="absolute inset-0 opacity-0 group-hover:opacity-[0.03] transition-opacity duration-300 pointer-events-none" style={{ background: phase.color }} />
+
+                  <div className="flex items-start justify-between mb-4 relative z-10 bg-card rounded-xl">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-xl flex items-center justify-center text-white shadow-sm" style={{ background: phase.color }}>
+                        <phase.icon className="h-5 w-5" />
+                      </div>
+                      <div>
+                        <div className="text-[10px] font-black tracking-widest uppercase mb-0.5" style={{ color: phase.color }}>Фазаи {phase.id}</div>
+                        <h3 className="font-bold text-foreground text-sm sm:text-base leading-tight">{phase.title}</h3>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <p className="text-xs sm:text-sm text-muted-foreground mb-5 leading-relaxed relative z-10 bg-card">{phase.desc}</p>
+                  
+                  <div className="relative pl-4 mt-6 z-10">
+                    {/* Vertical connecting line */}
+                    <div className="absolute top-2 bottom-2 left-[3.5px] w-[2px] rounded-full opacity-30" style={{ background: phase.color }} />
+                    
+                    <div className="space-y-3.5">
+                      {phase.modules.map(mod => (
+                        <div key={mod.l} className="relative flex items-center gap-3">
+                          <div className="absolute -left-[14.5px] w-2.5 h-2.5 rounded-full border-2 border-card shadow-sm z-10" style={{ background: phase.color }} />
+                          <span className="text-sm font-bold text-foreground/90">{mod.l}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </motion.div>
+              ))}
+            </div>
           </div>
         </section>
 
