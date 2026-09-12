@@ -11,7 +11,7 @@ import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 
 export const UnifiedAISystem: React.FC = () => {
-  const { user, roles, profile } = useAuth();
+  const { user, activeRole, primaryRole, profile } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<'chat' | 'assistant'>('chat');
   /** Bumped every time the chat is opened by voice, so it starts recording. */
@@ -43,7 +43,7 @@ export const UnifiedAISystem: React.FC = () => {
 
   if (!user) return null;
 
-  const userRole = roles[0]?.role || 'student';
+  const userRole = activeRole ?? primaryRole ?? 'student';
 
   return (
     <div className="fixed bottom-4 right-4 z-50 sm:bottom-8 sm:right-8 flex flex-col items-end pointer-events-none">

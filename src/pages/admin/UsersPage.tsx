@@ -510,9 +510,9 @@ export default function UsersPage() {
     const q = searchParams.get("q");
     const role = searchParams.get("role");
     const status = searchParams.get("status");
-    if (q !== null) setSearch(q);
-    if (role) setActiveRoles(new Set([role as AppRole]));
-    if (status === "active" || status === "blocked" || status === "noroles") setStatusFilter(status);
+    setSearch(q ?? "");
+    setActiveRoles(new Set(role ? [role as AppRole] : []));
+    setStatusFilter(status === "active" || status === "blocked" || status === "noroles" ? status : "all");
   }, [searchParams]);
 
 

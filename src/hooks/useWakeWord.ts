@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { normalizeVoiceText } from '@/lib/voice/voiceText';
 
 // Extend window object for webkitSpeechRecognition
 declare global {
@@ -27,24 +28,8 @@ const DEFAULT_WAKE_WORDS = [
   'ums',
 ];
 
-/** Cyrillic → latin transliteration for cross-alphabet matching */
-const CYR_MAP: Record<string, string> = {
-  а: 'a', б: 'b', в: 'v', г: 'g', ғ: 'g', д: 'd', е: 'e', ё: 'yo', ж: 'j',
-  з: 'z', и: 'i', ӣ: 'i', й: 'y', к: 'k', қ: 'k', л: 'l', м: 'm', н: 'n',
-  о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ӯ: 'u', ф: 'f', х: 'h',
-  ҳ: 'h', ц: 'ts', ч: 'ch', ҷ: 'j', ш: 'sh', щ: 'sh', ъ: '', ы: 'i', ь: '',
-  э: 'e', ю: 'yu', я: 'ya',
-};
-
 function normalise(input: string): string {
-  return input
-    .toLowerCase()
-    .split('')
-    .map((ch) => (CYR_MAP[ch] !== undefined ? CYR_MAP[ch] : ch))
-    .join('')
-    .replace(/[^a-z0-9 ]+/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
+  return normalizeVoiceText(input);
 }
 
 /** Levenshtein distance (small strings only) */
@@ -105,7 +90,7 @@ export function matchesWakeWord(transcript: string, extraPhrases: string[] = [])
 }
 
 /** Greetings that mean "just open the chat and start recording". */
-const CHAT_GREETINGS = ['privet', 'privt', 'privet'];
+const CHAT_GREETINGS = ['privet', 'privt'];
 
 export type WakeUtterance =
   | { type: 'chat' }
@@ -135,8 +120,9 @@ export function classifyUtterance(
     const isChatGreeting = g ? CHAT_GREETINGS.some((w) => distance(g, w) <= 1) : false;
 
     if (isGreeting && next && tokenIsUms(next)) {
-      if (isChatGreeting) return { type: 'chat' };
-      return { type: 'command', text: buildCommand(i + 2) };
+      const command = buildCommand(i + 2);
+      if (isChatGreeting && !command) return { type: 'chat' };
+      return { type: 'command', text: command };
     }
     // Standalone product name as the whole utterance
     if (normWords.length === 1 && tokenIsUms(g)) return { type: 'command', text: '' };
@@ -171,6 +157,8 @@ export function useWakeWord({
   const shouldListenRef = useRef(false);
   const startingRef = useRef(false);
   const restartTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const commandTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const awaitingCommandRef = useRef(false);
   const backoffRef = useRef(300);
   const lastTriggerRef = useRef(0);
   const unmountedRef = useRef(false);
@@ -191,6 +179,13 @@ export function useWakeWord({
     if (restartTimerRef.current) {
       clearTimeout(restartTimerRef.current);
       restartTimerRef.current = null;
+    }
+  }, []);
+
+  const clearCommandTimer = useCallback(() => {
+    if (commandTimerRef.current) {
+      clearTimeout(commandTimerRef.current);
+      commandTimerRef.current = null;
     }
   }, []);
 
@@ -256,16 +251,45 @@ export function useWakeWord({
     recognition.onresult = (event: any) => {
       for (let i = event.resultIndex; i < event.results.length; i++) {
         const result = event.results[i];
+        if (result?.isFinal === false) continue;
         for (let a = 0; a < result.length; a++) {
           const transcript = String(result[a]?.transcript ?? '');
           if (!transcript) continue;
+
+          // SpeechRecognition often finalizes "Hey UMS" and the command as
+          // separate results. Once armed, the next final segment is the command.
+          if (awaitingCommandRef.current) {
+            const repeatedWake = classifyUtterance(transcript, wakeWordsRef.current);
+            if (!repeatedWake) {
+              awaitingCommandRef.current = false;
+              clearCommandTimer();
+              lastTriggerRef.current = Date.now();
+              onCommandRef.current?.(transcript.trim());
+              return;
+            }
+          }
+
           const utterance = classifyUtterance(transcript, wakeWordsRef.current);
           if (utterance) {
             const now = Date.now();
             if (now - lastTriggerRef.current < 2000) return;
+            if (utterance.type === 'command' && !utterance.text) {
+              awaitingCommandRef.current = true;
+              clearCommandTimer();
+              commandTimerRef.current = setTimeout(() => {
+                commandTimerRef.current = null;
+                if (!awaitingCommandRef.current || unmountedRef.current) return;
+                awaitingCommandRef.current = false;
+                onCommandRef.current?.('');
+              }, 6000);
+              // Continue: the command may already be the next result in this event.
+              break;
+            }
+            awaitingCommandRef.current = false;
+            clearCommandTimer();
             lastTriggerRef.current = now;
-            if (utterance.type === 'command' && onCommandRef.current) {
-              onCommandRef.current(utterance.text);
+            if (utterance.type === 'command') {
+              onCommandRef.current?.(utterance.text);
             } else {
               onWakeWordRef.current();
             }
@@ -309,6 +333,8 @@ export function useWakeWord({
       unmountedRef.current = true;
       shouldListenRef.current = false;
       clearRestartTimer();
+      clearCommandTimer();
+      awaitingCommandRef.current = false;
       try {
         recognition.onstart = null;
         recognition.onresult = null;
@@ -336,13 +362,15 @@ export function useWakeWord({
   const stopListening = useCallback(() => {
     shouldListenRef.current = false;
     clearRestartTimer();
+    clearCommandTimer();
+    awaitingCommandRef.current = false;
     setIsListening(false);
     try {
       recognitionRef.current?.stop?.();
     } catch {
       /* ignore */
     }
-  }, [clearRestartTimer]);
+  }, [clearCommandTimer, clearRestartTimer]);
 
   const toggleListening = useCallback(() => {
     if (shouldListenRef.current) stopListening();
