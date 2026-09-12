@@ -11,7 +11,7 @@ import {
   Sparkles, MonitorPlay, ChevronRight, Workflow, ArrowRight,
   FileText, Home, Landmark, UserCog, Mic, MessageSquareText, Wand2,
   Target, ShieldCheck, TrendingUp, Map, Cpu, Server, Database as DbIcon,
-  GripVertical, Loader2, CalendarDays, UserPlus,
+  GripVertical, Loader2, CalendarDays, UserPlus, UserCheck,
 } from "lucide-react";
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -309,14 +309,14 @@ const SOFT_CONSTRAINTS = ["Дарсҳои пагоҳирӯзӣ", "Сарбори
 
 type DemoButton = { label: string; email: string; icon: React.ElementType; go: string };
 const DEMO_BUTTONS: DemoButton[] = [
+  { label: "Маъмури кулл", email: "superadmin@smartums.tj", icon: ShieldCheck, go: "/super-admin" },
   { label: "Ректор", email: "rector@smartums.tj", icon: Landmark, go: "/rector" },
   { label: "Декан", email: "dean@smartums.tj", icon: Building2, go: "/dean" },
-  { label: "Муовини декан", email: "vicedean@smartums.tj", icon: Clock, go: "/vice-dean" },
-  { label: "Омӯзгор", email: "teacher1@smartums.tj", icon: BookOpen, go: "/teacher" },
-  { label: "Донишҷӯ", email: "student1@smartums.tj", icon: Users, go: "/student" },
-  { label: "AI Китобхона", email: "student1@smartums.tj", icon: BrainCircuit, go: "/student/library/chat" },
-  { label: "Муҳаррири ҷадвал", email: "vicedean@smartums.tj", icon: GripVertical, go: "/vice-dean/ai-schedule/week" },
   { label: "Хобгоҳ", email: "dorm@smartums.tj", icon: Home, go: "/dormitory-manager" },
+  { label: "Регистратор", email: "registrar@smartums.tj", icon: UserCog, go: "/registrar" },
+  { label: "Мудири кафедра", email: "hod@smartums.tj", icon: Network, go: "/hod" },
+  { label: "Омӯзгор", email: "teacher1@smartums.tj", icon: BookOpen, go: "/teacher" },
+  { label: "Куратор", email: "curator@smartums.tj", icon: UserCheck, go: "/curator" },
 ];
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -411,8 +411,6 @@ const AboutPage = () => {
                 15 нақш, 300+ маршрут, оптимизатсияи воқеии ҷадвал ва модели омӯзонидашудаи ML — экосистемаи мукаммал барои донишгоҳ.
               </p>
               
-
-            </motion.div>
 
             </motion.div>
           </div>
