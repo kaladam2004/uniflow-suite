@@ -237,7 +237,11 @@ export function useWakeWord({
     recognition.continuous = true;
     recognition.interimResults = false;
     recognition.maxAlternatives = 3;
-    recognition.lang = 'ru-RU';
+    // Tajik (the language wake words/commands are actually spoken in) —
+    // was hardcoded to 'ru-RU', which mismatches Tajik-only phonemes
+    // (ғ, қ, ҳ, ҷ, ӣ, ӯ) that don't exist in Russian and made real
+    // Tajik commands transcribe poorly.
+    recognition.lang = 'tg-TJ';
 
     recognition.onstart = () => {
       startingRef.current = false;
@@ -310,6 +314,11 @@ export function useWakeWord({
         setError('Рухсати микрофон лозим аст');
         onDeniedRef.current?.();
         return;
+      }
+      // Some engines don't ship a Tajik acoustic model — fall back to
+      // Russian (closest available) rather than staying silently broken.
+      if (code === 'language-not-supported' && recognition.lang !== 'ru-RU') {
+        recognition.lang = 'ru-RU';
       }
       if (code === 'aborted') return;
       // no-speech / network / audio-capture → recoverable, onend will restart

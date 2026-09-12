@@ -10,12 +10,23 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 
+/** Persists whether the user has opted in to background "Ҳей UMS" listening,
+ *  so it survives navigation/reload instead of silently resetting every time. */
+const LISTENING_PREF_KEY = 'smartums:voice-listening-enabled';
+
 export const UnifiedAISystem: React.FC = () => {
   const { user, activeRole, primaryRole, profile } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<'chat' | 'assistant'>('chat');
   /** Bumped every time the chat is opened by voice, so it starts recording. */
   const [autoRecordSignal, setAutoRecordSignal] = useState(0);
+  const [voicePrefEnabled] = useState(() => {
+    try {
+      return localStorage.getItem(LISTENING_PREF_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
 
   const openChatByVoice = () => {
     setActiveTab('chat');
@@ -30,15 +41,43 @@ export const UnifiedAISystem: React.FC = () => {
       }),
   });
 
-  const { isListening, isSupported, toggleListening } = useWakeWord({
+  const { isListening, isSupported, startListening, stopListening } = useWakeWord({
     onWakeWordDetected: openChatByVoice,
     onVoiceCommand: (command) => void runVoiceCommand(command),
-    autoStart: false,
-    onPermissionDenied: () =>
+    // Was hardcoded to false, so background listening reset on every
+    // navigation/reload with no way to re-enable it without first opening
+    // the panel — which is exactly the hands-free step this feature exists
+    // to skip. Now resumes automatically if the user turned it on before.
+    autoStart: voicePrefEnabled,
+    onPermissionDenied: () => {
+      try {
+        localStorage.setItem(LISTENING_PREF_KEY, '0');
+      } catch {
+        /* ignore */
+      }
       toast.error('Рухсати микрофон лозим аст', {
         description: 'Барои фаъол кардани фармони овозӣ ба микрофон иҷозат диҳед.',
-      }),
+      });
+    },
   });
+
+  const handleToggleListening = () => {
+    if (isListening) {
+      stopListening();
+      try {
+        localStorage.setItem(LISTENING_PREF_KEY, '0');
+      } catch {
+        /* ignore */
+      }
+    } else {
+      startListening();
+      try {
+        localStorage.setItem(LISTENING_PREF_KEY, '1');
+      } catch {
+        /* ignore */
+      }
+    }
+  };
 
 
   if (!user) return null;
@@ -102,7 +141,7 @@ export const UnifiedAISystem: React.FC = () => {
                 <div className="flex items-center gap-2">
                   {isSupported && (
                     <button
-                      onClick={toggleListening}
+                      onClick={handleToggleListening}
                       title={isListening ? "Овози худро хомӯш кардан" : "Бо гуфтани 'Ҳей UMS' фаъол кунед"}
                       className={cn(
                         "flex h-8 w-8 items-center justify-center rounded-xl transition-all",
@@ -183,15 +222,34 @@ export const UnifiedAISystem: React.FC = () => {
       </AnimatePresence>
 
 
-      {/* ── Listening indicator ── */}
-      {isListening && !isOpen && (
-        <div className="absolute bottom-[78px] right-0 flex items-center gap-2 whitespace-nowrap rounded-full border border-emerald-200 bg-white px-3 py-1.5 shadow-lg">
-          <span className="relative flex h-2 w-2">
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-70" />
-            <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
-          </span>
-          <span className="text-[11px] font-bold text-emerald-700">Гӯш карда истодааст…</span>
-        </div>
+      {/* ── Listening toggle — reachable without opening the panel, since the
+             whole point of "Ҳей UMS" is not having to click the FAB first. ── */}
+      {isSupported && !isOpen && (
+        <button
+          onClick={handleToggleListening}
+          title={isListening ? "Овози худро хомӯш кардан" : "Бо гуфтани 'Ҳей UMS' фаъол кунед"}
+          className={cn(
+            "pointer-events-auto absolute bottom-[78px] right-0 flex items-center gap-2 whitespace-nowrap rounded-full border px-3 py-1.5 shadow-lg transition-colors",
+            isListening
+              ? "border-emerald-200 bg-white hover:bg-emerald-50"
+              : "border-slate-200 bg-white/90 hover:bg-white"
+          )}
+        >
+          {isListening ? (
+            <>
+              <span className="relative flex h-2 w-2">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-70" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+              </span>
+              <span className="text-[11px] font-bold text-emerald-700">Гӯш карда истодааст…</span>
+            </>
+          ) : (
+            <>
+              <MicOff className="h-3.5 w-3.5 text-slate-400" />
+              <span className="text-[11px] font-bold text-slate-500">Бо овоз фаъол кунед</span>
+            </>
+          )}
+        </button>
       )}
 
       {/* ── FAB Wrapper ── */}
