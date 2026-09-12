@@ -25,10 +25,10 @@ interface UseVoiceCommandsOptions {
  */
 export function useVoiceCommands({ onEmptyCommand }: UseVoiceCommandsOptions = {}) {
   const navigate = useNavigate();
-  const { roles } = useAuth();
+  const { activeRole, primaryRole } = useAuth();
   const busyRef = useRef(false);
 
-  const role = roles?.[0]?.role ?? "student";
+  const role = activeRole ?? primaryRole ?? "student";
 
   const run = useCallback(
     async (command: string) => {

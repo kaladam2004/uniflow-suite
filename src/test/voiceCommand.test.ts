@@ -20,7 +20,15 @@ describe('voice command matcher', () => {
   });
 
   it('extracts a teacher role filter', () => {
-    expect(extractFilters('саҳифаи корбаронро кушо ва омӯзгоронро филтр кун').role).toBe('teacher');
+    const command = 'саҳифаи корбаронро кушо ва омӯзгоронро филтр кун';
+    expect(matchRoute(command, SUPER_ADMIN_NAV)?.item.to).toBe('/super-admin/users');
+    expect(extractFilters(command).role).toBe('teacher');
+  });
+
+  it('opens students in Tajik, Russian and English', () => {
+    for (const command of ['саҳифаи донишҷӯёнро кушо', 'открой студентов', 'open students']) {
+      expect(matchRoute(command, SUPER_ADMIN_NAV)?.item.to).toBe('/super-admin/students');
+    }
   });
 
   it('extracts a russian teacher filter and status', () => {

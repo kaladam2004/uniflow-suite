@@ -21,6 +21,8 @@ interface MultilingualChatProps {
   userInitials?: string;
   /** Increments when the chat was opened by voice — starts recording automatically. */
   autoRecordSignal?: number;
+  /** Clears the one-time voice-open signal after this mounted chat consumes it. */
+  onAutoRecordConsumed?: () => void;
 }
 
 
@@ -72,6 +74,7 @@ export const MultilingualChat: React.FC<MultilingualChatProps> = ({
   userRole,
   userInitials = 'U',
   autoRecordSignal = 0,
+  onAutoRecordConsumed,
 }) => {
 
   const storageKey = `${STORAGE_PREFIX}${userId}:${userRole}`;
@@ -97,7 +100,10 @@ export const MultilingualChat: React.FC<MultilingualChatProps> = ({
 
   // Opened by voice ("Привет UMS") → start recording immediately.
   useEffect(() => {
-    if (autoRecordSignal > 0) void startRecording();
+    if (autoRecordSignal > 0) {
+      void startRecording();
+      onAutoRecordConsumed?.();
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoRecordSignal]);
 

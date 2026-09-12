@@ -39,6 +39,13 @@ describe('classifyUtterance', () => {
     expect(classifyUtterance('Привет UMS')).toEqual({ type: 'chat' });
   });
 
+  it('privet ums with a command executes the command instead of opening chat', () => {
+    expect(classifyUtterance('Привет UMS открой пользователей')).toEqual({
+      type: 'command',
+      text: 'открой пользователей',
+    });
+  });
+
   it('hey ums + command returns the command text', () => {
     const r = classifyUtterance('Ҳей UMS, саҳифаи корбаронро кушо');
     expect(r?.type).toBe('command');

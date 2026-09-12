@@ -1,23 +1,8 @@
 import type { SmartSidebarItem } from "@/components/smart";
-
-/** Cyrillic → latin transliteration so tg/ru/en commands compare on one alphabet. */
-const CYR_MAP: Record<string, string> = {
-  а: "a", б: "b", в: "v", г: "g", ғ: "g", д: "d", е: "e", ё: "yo", ж: "j",
-  з: "z", и: "i", ӣ: "i", й: "y", к: "k", қ: "k", л: "l", м: "m", н: "n",
-  о: "o", п: "p", р: "r", с: "s", т: "t", у: "u", ӯ: "u", ф: "f", х: "h",
-  ҳ: "h", ц: "ts", ч: "ch", ҷ: "j", ш: "sh", щ: "sh", ъ: "", ы: "i", ь: "",
-  э: "e", ю: "yu", я: "ya",
-};
+import { normalizeVoiceText } from "@/lib/voice/voiceText";
 
 export function translit(input: string): string {
-  return input
-    .toLowerCase()
-    .split("")
-    .map((ch) => (CYR_MAP[ch] !== undefined ? CYR_MAP[ch] : ch))
-    .join("")
-    .replace(/[^a-z0-9 ]+/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
+  return normalizeVoiceText(input);
 }
 
 /** Strip common Tajik/Russian grammatical endings so "донишҷӯёнро" ≈ "донишҷӯ". */
@@ -87,7 +72,10 @@ function scoreItem(cmdWords: string[], item: SmartSidebarItem): number {
 
 /** Best local (offline) match of a spoken command against the role's menu. */
 export function matchRoute(command: string, items: SmartSidebarItem[]): VoiceRouteMatch | null {
-  const cmdWords = tokens(command).filter((w) => !STOP.has(w));
+  // Filter values must not compete with the requested destination. For example,
+  // "open users and filter teachers" must route to users, not a teacher page.
+  const routeClause = command.split(/(?:\s+ва\s+|\s+и\s+|\s+and\s+)?(?:филтр|фильтр|filter)/i)[0] || command;
+  const cmdWords = tokens(routeClause).filter((w) => !STOP.has(w));
   if (cmdWords.length === 0 || items.length === 0) return null;
 
   let best: VoiceRouteMatch | null = null;
