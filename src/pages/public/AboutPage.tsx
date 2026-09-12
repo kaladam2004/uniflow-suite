@@ -98,14 +98,14 @@ const ROLES: Role[] = [
     ]
   },
   {
-    key: "dean", name: "Декан", group: "lead", base: "/dean", actions: ["Тасдиқи фармонҳо", "Назорати иштирок"], routes: [
+    key: "dean", name: "Декан", group: "lead", base: "/dean", actions: ["Тасдиқи фармонҳо", "Назорати иштирок", "Мубодилаи интеллектуалии маълумот"], routes: [
       { label: "Дашборд", to: "/dean" }, { label: "Кафедраҳо", to: "/dean/departments" }, { label: "Гурӯҳҳо", to: "/dean/groups" },
       { label: "Фанҳо", to: "/dean/subjects" }, { label: "Силлабус", to: "/dean/syllabus" }, { label: "Аудиторияҳо", to: "/dean/classrooms" },
       { label: "Журнал", to: "/dean/journal" }, { label: "Натиҷаҳо", to: "/dean/results" }, { label: "Донишҷӯён", to: "/dean/students" },
       { label: "Кадрҳо", to: "/dean/teachers" }, { label: "Кураторҳо", to: "/dean/curators" }, { label: "Иштирок", to: "/dean/attendance" },
       { label: "Ҷадвал", to: "/dean/schedule" }, { label: "Нақшаи таълим", to: "/dean/curriculum" }, { label: "Натиҷабахшӣ", to: "/dean/performance" },
       { label: "Имтиҳонҳо", to: "/dean/exams" }, { label: "Шартномаҳо", to: "/dean/contracts" }, { label: "Дар хатар", to: "/dean/blocked" },
-      { label: "Эълонҳо", to: "/dean/announcements" }, { label: "Гузоришҳо", to: "/dean/reports" }, { label: "Фармонҳо", to: "/dean/orders" },
+      { label: "Эълонҳо", to: "/dean/announcements" }, { label: "Мубодилаи маълумот", to: "/dean/reports" }, { label: "Фармонҳо", to: "/dean/orders" },
       { label: "AI Ассистент", to: "/dean/ai-assistant" }, { label: "Тақвим", to: "/dean/calendar" }, { label: "Давраи рейтинг", to: "/dean/rating-periods" },
     ]
   },
@@ -275,6 +275,7 @@ const CAP_META: Record<Capability["status"], { label: string; variant: "success"
 };
 const CAPABILITIES: Capability[] = [
   { name: "RBAC + RLS (15 нақш)", status: "verified", note: "Routing + Postgres RLS" },
+  { name: "Маркази мубодилаи маълумот", status: "verified", note: "Устоди 6-қадамаи содирот (ExportStepper) бо RLS-и худкор барои Декан ва Super Admin" },
   { name: "ML-и хатари таҳсил", status: "verified", note: "ROC-AUC 0.786, pg_cron ҳаррӯза" },
   { name: "CSP + Simulated Annealing", status: "verified", note: "Дар истеҳсолот" },
   { name: "Муҳаррири interactive-и ҷадвал", status: "verified", note: "Drag-drop + RPC-и транзаксионӣ, санҷида шуд" },
