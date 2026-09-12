@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback } from 'react';
+import { useState, useRef, useCallback, useEffect } from 'react';
 
 interface UseAudioRecorderResult {
   isRecording: boolean;
@@ -108,6 +108,19 @@ export function useAudioRecorder(): UseAudioRecorderResult {
       };
       mediaRecorder.stop();
     }
+  }, []);
+
+  useEffect(() => () => {
+    if (timerRef.current) clearInterval(timerRef.current);
+    const recorder = mediaRecorderRef.current;
+    recorder?.stream.getTracks().forEach((track) => track.stop());
+    if (recorder && recorder.state !== 'inactive') {
+      recorder.ondataavailable = null;
+      recorder.onstop = null;
+      try { recorder.stop(); } catch { /* already stopping */ }
+    }
+    resolveRef.current?.(null);
+    resolveRef.current = null;
   }, []);
 
   return {

@@ -164,6 +164,7 @@ export const UnifiedAISystem: React.FC = () => {
                     [profile?.first_name?.[0], profile?.last_name?.[0]].filter(Boolean).join('').toUpperCase() || 'U'
                   }
                   autoRecordSignal={autoRecordSignal}
+                  onAutoRecordConsumed={() => setAutoRecordSignal(0)}
                 />
 
               ) : (
