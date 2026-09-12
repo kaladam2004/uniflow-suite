@@ -543,7 +543,7 @@ function SemesterWorkspace({
               <button onClick={() => onEdit(sem)}
                 className="flex items-center gap-1.5 px-3 h-8 rounded-xl text-[12px] font-semibold transition-colors hover:opacity-80"
                 style={{ background: "hsl(var(--muted)/0.5)", color: "hsl(var(--foreground))", border: "1px solid hsl(var(--border))" }}>
-                <Pencil className="h-3.5 w-3.5" />Вироиш
+                <Pencil className="h-3.5 w-3.5" />Таҳрир
               </button>
             )}
           </div>

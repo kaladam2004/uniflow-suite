@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   ShieldAlert, Search, AlertTriangle, CheckCircle2,
-  RefreshCw, FileWarning, Activity, AlertCircle, X, ChevronRight,
+  RefreshCw, FileWarning, Activity, AlertCircle, X, ChevronRight, Sparkles,
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
@@ -113,6 +113,23 @@ export default function DeanBlockedPage() {
       (riskFilter === "all" || s.risk_level === riskFilter);
   }), [students, search, categoryFilter, riskFilter]);
 
+  
+  const aiSummary = useMemo(() => {
+    if (filteredStudents.length === 0) return null;
+    const counts: Record<string, number> = {};
+    filteredStudents.forEach(s => {
+      s.reasons.forEach(r => {
+        let key = r;
+        if (r.startsWith("Қарздорӣ")) key = "Қарздории молиявӣ";
+        else if (r.startsWith("GPA паст")) key = "Пешрафти сусти академӣ (GPA паст)";
+        else if (r.startsWith("Шартнома нест")) key = "Надоштани шартнома";
+        else if (r.startsWith("Блокшавии маъмурӣ")) key = "Қоидавайронкунии интизомӣ (Блок)";
+        counts[key] = (counts[key] || 0) + 1;
+      });
+    });
+    return Object.entries(counts).sort((a,b) => b[1] - a[1]).slice(0, 5);
+  }, [filteredStudents]);
+
   const stats = useMemo(() => ({
     critical: students.filter((s) => s.risk_level === "critical").length,
     high: students.filter((s) => s.risk_level === "high").length,
@@ -183,6 +200,56 @@ export default function DeanBlockedPage() {
           </button>
         )}
       </div>
+
+      
+      
+      {/* AI Summary */}
+      {!loading && filteredStudents.length > 0 && (
+        <div className="rounded-3xl p-6 relative overflow-hidden mb-5 text-white" style={{ background: "hsl(253, 73%, 55%)", boxShadow: "0 10px 40px -10px hsl(253 73% 55% / 0.5)" }}>
+          <div className="flex items-center gap-3 mb-5">
+            <div className="h-10 w-10 rounded-full flex items-center justify-center bg-white/10">
+              <Sparkles className="h-5 w-5 text-white" />
+            </div>
+            <h3 className="text-[17px] font-bold tracking-wide">Хулосаи AI</h3>
+          </div>
+          
+          {(() => {
+            const total = stats.critical + stats.high;
+            const reasonsList = aiSummary || [];
+            const topReason = reasonsList[0];
+            const secondReason = reasonsList[1];
+            return (
+              <div className="space-y-6">
+                <div className="pl-4 py-1 border-l-2 border-white/20 text-[14.5px] leading-relaxed text-white/90">
+                  Таҳлили ман нишон медиҳад, ки айни замон {total} донишҷӯ дар ҳолати хатари баланд ва критикӣ қарор доранд. 
+                  Сабаби асосии ин ҳолат <b>{topReason?.[0]?.toLowerCase()}</b> мебошад, ки ба {topReason?.[1]} донишҷӯ таъсир мерасонад. 
+                  Агар ба ин масъала таваҷҷӯҳи ҷиддӣ дода нашавад, он метавонад ба хориҷшавии оммавии донишҷӯён ва паст шудани нишондоди умумии факултет оварда расонад. 
+                  Тавсия медиҳам, ки фавран бо кураторони ин гурӯҳҳо ҷаласа ташкил карда, барномаи дастгирии инфиродӣ барои донишҷӯёни дар хатар қарордошта таҳия карда шавад.
+                </div>
+                
+                <ul className="space-y-3 text-[14px] text-white/90">
+                  <li className="flex items-start gap-3">
+                    <span className="h-2 w-2 rounded-full bg-red-400 mt-1.5 flex-shrink-0 shadow-[0_0_8px_rgba(248,113,113,0.8)]" />
+                    <span>{stats.critical} донишҷӯ дар зинаи хатари критикӣ ва {stats.high} донишҷӯ дар хатари баланд қарор доранд.</span>
+                  </li>
+                  {topReason && (
+                    <li className="flex items-start gap-3">
+                      <span className="h-2 w-2 rounded-full bg-amber-400 mt-1.5 flex-shrink-0 shadow-[0_0_8px_rgba(251,191,36,0.8)]" />
+                      <span>{topReason[0]} ҳамчун мушкилоти асосӣ ({topReason[1]} ҳолат) муайян карда шуд.</span>
+                    </li>
+                  )}
+                  {secondReason && (
+                    <li className="flex items-start gap-3">
+                      <span className="h-2 w-2 rounded-full bg-yellow-400 mt-1.5 flex-shrink-0 shadow-[0_0_8px_rgba(250,204,21,0.8)]" />
+                      <span>{secondReason[0]} низ ба {secondReason[1]} донишҷӯ таъсир расонида истодааст.</span>
+                    </li>
+                  )}
+                </ul>
+              </div>
+            );
+          })()}
+        </div>
+      )}
 
       <div className="rounded-2xl overflow-hidden" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
         <div className="flex items-center justify-between px-5 py-4" style={{ borderBottom: "1px solid hsl(var(--border))" }}>

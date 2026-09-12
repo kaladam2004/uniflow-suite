@@ -109,13 +109,15 @@ export default function DeanCuratorsPage() {
           <h1 className="text-[22px] font-bold tracking-tight" style={{ color: "hsl(var(--foreground))" }}>Кураторони факултет</h1>
           <p className="text-[13px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>Таъини омӯзгорон ба вазифаи куратор барои ҳар гурӯҳ</p>
         </div>
-        <div className="flex items-center gap-2">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5" style={{ color: "hsl(var(--muted-foreground))" }} />
+        <div className="flex items-center gap-3">
+          <div className="relative group transition-all duration-300 focus-within:ring-2 focus-within:ring-[hsl(var(--primary)/0.3)] rounded-xl">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 transition-colors group-focus-within:text-[hsl(var(--primary))]" style={{ color: "hsl(var(--muted-foreground))" }} />
             <input type="text" placeholder="Ҷустуҷӯи гурӯҳ..." value={search} onChange={(e) => setSearch(e.target.value)}
-              className="h-9 pl-9 pr-3 w-[200px] text-[12.5px] rounded-xl outline-none" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", color: "hsl(var(--foreground))" }} />
+              className="h-10 pl-9 pr-3 w-[220px] text-[13px] font-medium rounded-xl outline-none transition-all" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", color: "hsl(var(--foreground))" }} />
           </div>
-          <Button size="sm" onClick={handleAssign} className="h-9 px-4 gap-1.5 text-[12.5px] rounded-xl"><Plus className="h-3.5 w-3.5" />Куратор таъин кун</Button>
+          <Button size="sm" onClick={handleAssign} className="h-10 px-5 gap-2 text-[13px] font-bold rounded-xl shadow-sm hover:shadow-md transition-all duration-300 hover:scale-[1.02] active:scale-[0.98]">
+            <Plus className="h-4 w-4" />Куратор таъин кун
+          </Button>
         </div>
       </div>
 
@@ -125,11 +127,12 @@ export default function DeanCuratorsPage() {
           { label: "Бо куратор", value: groupsWithCurator.length, color: "hsl(160 68% 30%)", bg: "hsl(160 70% 36% / 0.12)" },
           { label: "Бе куратор", value: groups.length - groupsWithCurator.length, color: "hsl(0 72% 44%)", bg: "hsl(0 78% 52% / 0.1)" },
         ].map((s) => (
-          <div key={s.label} className="flex items-center gap-3 p-4 rounded-2xl" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
-            <div className="h-9 w-9 flex items-center justify-center rounded-xl flex-shrink-0" style={{ background: s.bg }}><UserCheck style={{ width: 16, height: 16, color: s.color }} /></div>
-            <div>
-              <p className="text-[20px] font-bold tabular-nums leading-none" style={{ color: "hsl(var(--foreground))" }}>{isLoading ? "—" : s.value}</p>
-              <p className="text-[11px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>{s.label}</p>
+          <div key={s.label} className="group relative overflow-hidden flex items-center gap-4 p-5 rounded-2xl transition-all duration-300 hover:shadow-lg hover:-translate-y-1 cursor-default" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+            <div className="absolute top-0 right-0 w-32 h-32 opacity-[0.03] group-hover:opacity-[0.08] transition-opacity blur-2xl rounded-full translate-x-1/3 -translate-y-1/3" style={{ background: s.color }} />
+            <div className="h-12 w-12 flex items-center justify-center rounded-2xl flex-shrink-0 transition-transform group-hover:scale-110 duration-300 shadow-sm" style={{ background: s.bg }}><UserCheck style={{ width: 22, height: 22, color: s.color }} /></div>
+            <div className="z-10">
+              <p className="text-[24px] font-black tabular-nums tracking-tight leading-none mb-1" style={{ color: "hsl(var(--foreground))" }}>{isLoading ? "—" : s.value}</p>
+              <p className="text-[12px] font-medium uppercase tracking-wider" style={{ color: "hsl(var(--muted-foreground))" }}>{s.label}</p>
             </div>
           </div>
         ))}
@@ -156,27 +159,30 @@ export default function DeanCuratorsPage() {
                   const cr = curatorMap.get(g.id)!;
                   const profile = profileMap.get(cr.user_id);
                   return (
-                    <div key={g.id} className="group rounded-2xl p-4" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
-                      <div className="flex items-start justify-between mb-3">
+                    <div key={g.id} className="group relative rounded-2xl p-5 transition-all duration-300 hover:shadow-lg hover:-translate-y-1" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+                      <div className="flex items-start justify-between mb-4">
                         <div>
-                          <h4 className="text-[13.5px] font-bold" style={{ color: "hsl(var(--foreground))" }}>{g.name}</h4>
-                          <p className="text-[10.5px]" style={{ color: "hsl(var(--muted-foreground))" }}>Курс {g.course} · {g.code}</p>
+                          <h4 className="text-[15px] font-extrabold tracking-tight" style={{ color: "hsl(var(--foreground))" }}>{g.name}</h4>
+                          <p className="text-[11px] mt-1 font-medium" style={{ color: "hsl(var(--muted-foreground))" }}>Курси {g.course} <span className="mx-1.5 opacity-40">•</span> <span className="font-mono bg-[hsl(var(--muted))] px-1.5 py-0.5 rounded-md text-[10px]">{g.code}</span></p>
                         </div>
-                        <span className="text-[9.5px] font-bold uppercase px-2 py-0.5 rounded-lg" style={{ background: "hsl(160 70% 36% / 0.12)", color: "hsl(160 68% 30%)" }}>Таъин шуд</span>
+                        <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-lg shadow-sm" style={{ background: "hsl(160 70% 36% / 0.12)", color: "hsl(160 68% 30%)" }}>Таъин шуд</span>
                       </div>
+                      
+                      <div className="h-[1px] w-full mb-4" style={{ background: "linear-gradient(90deg, hsl(var(--border)) 0%, transparent 100%)" }} />
+
                       <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2.5">
-                          <Avatar className="h-9 w-9 rounded-xl">
+                        <div className="flex items-center gap-3">
+                          <Avatar className="h-10 w-10 rounded-xl shadow-sm border border-[hsl(var(--border)/0.5)]">
                             {profile?.avatar_url && <AvatarImage src={profile.avatar_url} className="object-cover" />}
-                            <AvatarFallback className="rounded-xl text-[11px] font-bold" style={{ background: "hsl(160 70% 36% / 0.12)", color: "hsl(160 68% 30%)" }}>{initials(profile?.last_name ?? null, profile?.first_name ?? null)}</AvatarFallback>
+                            <AvatarFallback className="rounded-xl text-[12px] font-bold" style={{ background: "hsl(160 70% 36% / 0.12)", color: "hsl(160 68% 30%)" }}>{initials(profile?.last_name ?? null, profile?.first_name ?? null)}</AvatarFallback>
                           </Avatar>
                           <div>
-                            <p className="text-[13px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>{profile ? `${profile.last_name} ${profile.first_name}` : "—"}</p>
-                            <p className="text-[10.5px]" style={{ color: "hsl(var(--muted-foreground))" }}>Куратор</p>
+                            <p className="text-[13.5px] font-bold" style={{ color: "hsl(var(--foreground))" }}>{profile ? `${profile.last_name} ${profile.first_name}` : "—"}</p>
+                            <p className="text-[11px] font-medium mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>Куратори гурӯҳ</p>
                           </div>
                         </div>
-                        <Button variant="ghost" size="icon" onClick={() => removeCurator(cr.id, g.name)} className="h-8 w-8 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity hover:text-rose-600">
-                          <Trash2 className="h-3.5 w-3.5" />
+                        <Button variant="ghost" size="icon" onClick={() => removeCurator(cr.id, g.name)} className="h-8 w-8 rounded-lg opacity-0 group-hover:opacity-100 transition-all hover:bg-rose-50 hover:text-rose-600">
+                          <Trash2 className="h-4 w-4" />
                         </Button>
                       </div>
                     </div>
@@ -193,16 +199,16 @@ export default function DeanCuratorsPage() {
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {groupsWithoutCurator.map((g) => (
-                  <div key={g.id} className="rounded-2xl p-4" style={{ background: "hsl(var(--card))", border: "2px dashed hsl(var(--border))" }}>
-                    <div className="flex items-start justify-between mb-3">
+                  <div key={g.id} className="rounded-2xl p-5 transition-all duration-300 hover:shadow-md hover:border-[hsl(0_72%_44%/0.3)] hover:bg-[hsl(0_78%_52%/0.02)]" style={{ background: "hsl(var(--card))", border: "2px dashed hsl(var(--border))" }}>
+                    <div className="flex items-start justify-between mb-4">
                       <div>
-                        <h4 className="text-[13.5px] font-bold" style={{ color: "hsl(var(--foreground))" }}>{g.name}</h4>
-                        <p className="text-[10.5px]" style={{ color: "hsl(var(--muted-foreground))" }}>Курс {g.course} · {g.code}</p>
+                        <h4 className="text-[15px] font-extrabold tracking-tight" style={{ color: "hsl(var(--foreground))" }}>{g.name}</h4>
+                        <p className="text-[11px] mt-1 font-medium" style={{ color: "hsl(var(--muted-foreground))" }}>Курси {g.course} <span className="mx-1.5 opacity-40">•</span> <span className="font-mono bg-[hsl(var(--muted))] px-1.5 py-0.5 rounded-md text-[10px]">{g.code}</span></p>
                       </div>
-                      <span className="text-[9.5px] font-bold uppercase px-2 py-0.5 rounded-lg" style={{ background: "hsl(0 78% 52% / 0.1)", color: "hsl(0 72% 44%)" }}>Бе куратор</span>
+                      <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-lg" style={{ background: "hsl(0 78% 52% / 0.08)", color: "hsl(0 72% 44%)" }}>Бе куратор</span>
                     </div>
-                    <Button variant="outline" size="sm" onClick={() => { setForm({ group_id: g.id, teacher_user_id: "" }); setOpen(true); }} className="w-full h-9 rounded-xl text-[12px] gap-1.5">
-                      <Plus className="h-3.5 w-3.5" />Куратор таъин кун
+                    <Button variant="outline" size="sm" onClick={() => { setForm({ group_id: g.id, teacher_user_id: "" }); setOpen(true); }} className="w-full h-10 rounded-xl text-[12.5px] font-bold gap-2 transition-colors hover:bg-[hsl(0_78%_52%/0.05)] hover:text-[hsl(0_72%_44%)] hover:border-[hsl(0_72%_44%/0.3)]">
+                      <Plus className="h-4 w-4" />Куратор таъин кун
                     </Button>
                   </div>
                 ))}

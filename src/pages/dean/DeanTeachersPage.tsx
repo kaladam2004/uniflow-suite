@@ -167,31 +167,58 @@ export default function DeanTeachersPage() {
           <p className="text-[15px] font-bold" style={{ color: "hsl(var(--foreground))" }}>{search || roleFilter !== "all" ? "Корманд ёфт нашуд" : "Кормандон мавҷуд нестанд"}</p>
         </div>
       ) : (
-        <div className="space-y-2">
-          {filtered.map((t) => {
-            const rl = ROLE_BG[t.role] ?? { bg: "hsl(258 83% 58% / 0.12)", color: "hsl(258 76% 50%)" };
-            return (
-              <div key={`${t.userId}-${t.role}`}
-                className="group flex items-center gap-3.5 px-4 py-3 rounded-2xl cursor-pointer transition-colors"
-                style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}
-                onClick={() => navigate(`/${base}/teachers/${t.userId}`)}
-                onMouseEnter={(e) => { e.currentTarget.style.borderColor = `${rl.color}44`; }}
-                onMouseLeave={(e) => { e.currentTarget.style.borderColor = "hsl(var(--border))"; }}>
-                <Avatar className="h-9 w-9 rounded-xl flex-shrink-0">
-                  {t.avatarUrl && <AvatarImage src={t.avatarUrl} className="object-cover" />}
-                  <AvatarFallback className="rounded-xl text-[11px] font-bold" style={{ background: rl.bg, color: rl.color }}>{initials(t.fullName.split(" ")[0] ?? null, t.fullName.split(" ")[1] ?? null)}</AvatarFallback>
-                </Avatar>
-                <div className="flex-1 min-w-0">
-                  <p className="text-[13px] font-semibold truncate" style={{ color: "hsl(var(--foreground))" }}>{t.fullName}</p>
-                  <p className="text-[11.5px] truncate" style={{ color: "hsl(var(--muted-foreground))" }}>
-                    {t.email ?? "—"}{t.departmentName && <span className="ml-2 opacity-60">· {t.departmentName}</span>}
-                  </p>
-                </div>
-                <span className="text-[11px] font-semibold px-2 py-0.5 rounded-lg flex-shrink-0" style={{ background: rl.bg, color: rl.color }}>{ROLE_LABEL[t.role] ?? t.role}</span>
-                <ExternalLink className="h-3.5 w-3.5 opacity-0 group-hover:opacity-60 transition-opacity flex-shrink-0" style={{ color: "hsl(var(--muted-foreground))" }} />
-              </div>
-            );
-          })}
+        <div className="rounded-2xl overflow-hidden shadow-sm" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+          <div className="overflow-x-auto custom-scrollbar">
+            <table className="w-full text-left border-collapse min-w-[700px]">
+              <thead>
+                <tr className="border-b transition-colors" style={{ borderBottomColor: "hsl(var(--border))", background: "hsl(var(--muted)/0.3)" }}>
+                  <th className="h-10 px-4 align-middle text-[11.5px] font-semibold uppercase tracking-wider" style={{ color: "hsl(var(--muted-foreground))" }}>Корманд</th>
+                  <th className="h-10 px-4 align-middle text-[11.5px] font-semibold uppercase tracking-wider" style={{ color: "hsl(var(--muted-foreground))" }}>Нақш</th>
+                  <th className="h-10 px-4 align-middle text-[11.5px] font-semibold uppercase tracking-wider" style={{ color: "hsl(var(--muted-foreground))" }}>Почтаи электронӣ</th>
+                  <th className="h-10 px-4 align-middle text-[11.5px] font-semibold uppercase tracking-wider text-right" style={{ color: "hsl(var(--muted-foreground))" }}>Кафедра</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.map((t) => {
+                  const rl = ROLE_BG[t.role] ?? { bg: "hsl(258 83% 58% / 0.12)", color: "hsl(258 76% 50%)" };
+                  return (
+                    <tr key={`${t.userId}-${t.role}`}
+                      className="group cursor-pointer transition-colors border-b last:border-0 hover:bg-[hsl(var(--muted)/0.2)]"
+                      style={{ borderBottomColor: "hsl(var(--border))" }}
+                      onClick={() => navigate(`/${base}/teachers/${t.userId}`)}>
+                      <td className="p-4 align-middle">
+                        <div className="flex items-center gap-3.5">
+                          <Avatar className="h-9 w-9 rounded-xl flex-shrink-0">
+                            {t.avatarUrl && <AvatarImage src={t.avatarUrl} className="object-cover" />}
+                            <AvatarFallback className="rounded-xl text-[11px] font-bold" style={{ background: rl.bg, color: rl.color }}>{initials(t.fullName.split(" ")[0] ?? null, t.fullName.split(" ")[1] ?? null)}</AvatarFallback>
+                          </Avatar>
+                          <div>
+                            <p className="text-[13px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>{t.fullName}</p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="p-4 align-middle">
+                        <span className="text-[11px] font-semibold px-2 py-0.5 rounded-lg flex-shrink-0" style={{ background: rl.bg, color: rl.color }}>{ROLE_LABEL[t.role] ?? t.role}</span>
+                      </td>
+                      <td className="p-4 align-middle">
+                        <p className="text-[12.5px]" style={{ color: "hsl(var(--muted-foreground))" }}>
+                          {t.email ?? "—"}
+                        </p>
+                      </td>
+                      <td className="p-4 align-middle text-right">
+                        <div className="flex items-center justify-end gap-3">
+                          <p className="text-[12.5px] truncate max-w-[250px]" style={{ color: "hsl(var(--muted-foreground))" }}>
+                            {t.departmentName ?? "—"}
+                          </p>
+                          <ExternalLink className="h-3.5 w-3.5 opacity-0 group-hover:opacity-60 transition-opacity flex-shrink-0" style={{ color: "hsl(var(--muted-foreground))" }} />
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
     </div>

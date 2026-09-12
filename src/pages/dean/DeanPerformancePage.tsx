@@ -269,12 +269,12 @@ export default function DeanPerformancePage() {
       ) : (
         <div className="space-y-2">
           {filteredRows.map((r) => (
-            <div key={r.id} className="flex items-center gap-4 px-4 py-3.5 rounded-2xl flex-wrap sm:flex-nowrap" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+            <div key={r.id} onClick={() => navigate(`/${base}/groups/${r.id}`)} className="group flex items-center gap-4 px-4 py-3.5 rounded-2xl flex-wrap sm:flex-nowrap cursor-pointer hover:shadow-sm transition-all" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
               <div className="h-10 w-10 flex items-center justify-center rounded-xl flex-shrink-0" style={{ background: "hsl(258 83% 58% / 0.12)" }}>
                 <Users className="h-4.5 w-4.5" style={{ color: "hsl(258 76% 50%)" }} />
               </div>
               <div className="min-w-[120px]">
-                <p className="text-[13.5px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>{r.name}</p>
+                <p className="text-[13.5px] font-semibold transition-colors group-hover:text-[hsl(258,76%,50%)]" style={{ color: "hsl(var(--foreground))" }}>{r.name}</p>
                 <p className="text-[10.5px] font-semibold uppercase tracking-widest" style={{ color: "hsl(var(--muted-foreground))" }}>{r.course}-курс</p>
               </div>
               <div className="flex-shrink-0 min-w-[90px]">
@@ -302,9 +302,9 @@ export default function DeanPerformancePage() {
                   : r.avgGpa != null ? { background: "hsl(160 70% 36% / 0.12)", color: "hsl(160 68% 30%)" } : { background: "hsl(var(--muted))", color: "hsl(var(--muted-foreground))" }}>
                 {r.atRiskCount > 0 ? `${r.atRiskCount} хатар` : r.avgGpa != null ? "мӯътадил" : "бе баҳо"}
               </span>
-              <button onClick={() => navigate(`/${base}/groups/${r.id}`)} className="h-8 w-8 flex items-center justify-center rounded-lg flex-shrink-0 hover:bg-[hsl(var(--accent))] transition-colors">
+              <div className="h-8 w-8 flex items-center justify-center rounded-lg flex-shrink-0 transition-colors group-hover:bg-[hsl(var(--accent))]">
                 <ChevronRight className="h-4 w-4" style={{ color: "hsl(var(--muted-foreground))" }} />
-              </button>
+              </div>
             </div>
           ))}
         </div>

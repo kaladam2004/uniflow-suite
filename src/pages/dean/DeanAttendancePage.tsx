@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as ChartTooltip, ResponsiveContainer, Cell, Legend } from "recharts";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { ClipboardCheck, TrendingDown, Users2, BarChart3, AlertCircle, Search, ChevronRight, User } from "lucide-react";
@@ -118,6 +119,13 @@ export default function DeanAttendancePage() {
   }), { present: 0, absent: 0, late: 0, total: 0 }), [rows]);
 
   const overallRate = totalStats.total > 0 ? Math.round((totalStats.present / totalStats.total) * 100) : null;
+
+  const chartData = useMemo(() => rows
+    .filter((r) => r.rate !== null)
+    .map((r) => ({ name: r.name, rate: r.rate, absent: r.absent, present: r.present }))
+    .sort((a, b) => b.rate! - a.rate!)
+    .slice(0, 15), [rows]);
+
   const courses = [...new Set(groups.map((g) => g.course))].sort();
   const riskyGroups = filtered.filter((r) => r.rate !== null && r.rate < 75);
 
@@ -158,6 +166,35 @@ export default function DeanAttendancePage() {
             <p className="text-[22px] font-bold tabular-nums mt-1" style={{ color: isLoading ? "hsl(var(--muted-foreground))" : s.color }}>{isLoading ? "—" : s.value}</p>
           </div>
         ))}
+      </div>
+
+      {/* Chart Section */}
+      <div className="rounded-2xl overflow-hidden" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+        <div className="flex items-center gap-2 px-5 py-4" style={{ borderBottom: "1px solid hsl(var(--border))" }}>
+          <BarChart3 className="h-4 w-4" style={{ color: "hsl(var(--muted-foreground))" }} />
+          <h2 className="text-[14px] font-bold" style={{ color: "hsl(var(--foreground))" }}>Давомоти гурӯҳҳо (Топ 15)</h2>
+        </div>
+        <div className="p-5">
+          {isLoading ? (
+            <Skeleton className="h-[240px] w-full rounded-2xl" />
+          ) : chartData.length > 0 ? (
+            <ResponsiveContainer width="100%" height={260}>
+              <BarChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 20 }}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
+                <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }} interval={0} angle={-15} textAnchor="end" />
+                <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }} domain={[0, 100]} />
+                <ChartTooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 12, fontSize: 12 }} labelStyle={{ color: "hsl(var(--foreground))", fontWeight: 600 }} cursor={{ fill: "hsl(var(--muted))" }} />
+                <Bar dataKey="rate" name="Фоизи давомот" radius={[6, 6, 0, 0]} maxBarSize={30}>
+                  {chartData.map((entry, index) => (
+                    <Cell key={index} fill={entry.rate! >= 90 ? "hsl(160 84% 39%)" : entry.rate! >= 75 ? "hsl(38 92% 50%)" : "hsl(0 84% 60%)"} />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          ) : (
+            <div className="h-[200px] flex items-center justify-center text-[13px]" style={{ color: "hsl(var(--muted-foreground))" }}>Маълумот барои таҳлил кифоя нест</div>
+          )}
+        </div>
       </div>
 
       <div className="rounded-2xl overflow-hidden" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
@@ -226,6 +263,7 @@ export default function DeanAttendancePage() {
           </table>
         </div>
       </div>
+
 
       {!isLoading && riskyGroups.length > 0 && (
         <div className="p-5 rounded-2xl flex gap-4" style={{ background: "hsl(0 78% 52% / 0.06)", border: "1px solid hsl(0 72% 44% / 0.2)" }}>

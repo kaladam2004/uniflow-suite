@@ -68,7 +68,9 @@ export default function ResultsPage() {
   useTranslation();
   const labels  = useEnumLabels();
   const { hasAnyRole } = useAuth();
-  const isAdmin = hasAnyRole(["super_admin", "rector", "dean", "academic_council"]);
+  const isSuperAdmin = hasAnyRole(["super_admin", "rector", "academic_council"]);
+  const isDean = hasAnyRole(["dean", "vice_dean"]) && !isSuperAdmin;
+  const isAdmin = isSuperAdmin || isDean;
 
   /* ── State ── */
   const [semesterId,    setSemesterId]    = useState("current");
@@ -101,13 +103,27 @@ export default function ResultsPage() {
     },
   });
 
+  const { data: myFacultyId } = useQuery({
+    queryKey: ["my-dean-faculty-results"],
+    enabled: isDean,
+    queryFn: async () => {
+      const { data: u } = await supabase.auth.getUser();
+      if (!u?.user) return null;
+      const { data: roles } = await supabase.from("user_roles").select("faculty_id").eq("user_id", u.user.id).in("role", ["dean", "vice_dean"]).is("revoked_at", null);
+      return roles?.[0]?.faculty_id ?? null;
+    },
+  });
+
+  const effectiveFacultyId = isDean ? (myFacultyId || "") : facultyId;
+
   const { data: groups = [] } = useQuery({
-    queryKey: ["groups-results", facultyId],
+    queryKey: ["groups-results", effectiveFacultyId],
+    enabled: !isDean || !!myFacultyId,
     queryFn: async () => {
       let q = supabase.from("groups")
         .select("id, name, code, faculty_id")
         .is("deleted_at", null).eq("is_active", true).order("name");
-      if (facultyId !== "all") q = q.eq("faculty_id", facultyId);
+      if (effectiveFacultyId && effectiveFacultyId !== "all") q = q.eq("faculty_id", effectiveFacultyId);
       const { data } = await q;
       return data ?? [];
     },
@@ -121,21 +137,29 @@ export default function ResultsPage() {
 
   /* ── Overview data (admin only, always fetched) ── */
   const { data: ovData, isLoading: ovLoading } = useQuery({
-    queryKey: ["results-overview", selectedSemId],
-    enabled: !!selectedSemId && isAdmin,
+    queryKey: ["results-overview", selectedSemId, effectiveFacultyId],
+    enabled: !!selectedSemId && isAdmin && (!isDean || !!myFacultyId),
     queryFn: async () => {
-      const { data: results } = await supabase
+      let q = supabase
         .from("final_results")
-        .select("student_id, subject_id, final_score, letter_grade, updated_at")
+        .select("student_id, subject_id, final_score, letter_grade, updated_at, student:students!inner(faculty_id)")
         .eq("semester_id", selectedSemId!);
+
+      if (effectiveFacultyId && effectiveFacultyId !== "all") {
+        q = q.eq("student.faculty_id", effectiveFacultyId);
+      }
+
+      const { data: results } = await q;
 
       if (!results?.length) return null;
 
       const stuIds = [...new Set(results.map((r: any) => r.student_id))];
-      const { data: students } = await supabase
+      const { data: students, error: stuError } = await supabase
         .from("students")
-        .select("id, group_id, student_id_number, profile:profiles(first_name, last_name, avatar_url)")
+        .select("id, group_id, student_id_number, profile:profiles!students_profile_fkey(first_name, last_name, avatar_url)")
         .in("id", stuIds);
+
+      if (stuError) console.error("Students fetch error:", stuError);
 
       const grpIds = [...new Set((students ?? []).map((s: any) => s.group_id).filter(Boolean))] as string[];
       const { data: grps } = await supabase
@@ -276,10 +300,12 @@ export default function ResultsPage() {
     queryKey: ["results-matrix", groupId, selectedSemId],
     enabled: !!groupId && !!selectedSemId,
     queryFn: async () => {
-      const { data: students } = await supabase
+      const { data: students, error: stuError2 } = await supabase
         .from("students")
-        .select("id, student_id_number, profile:profiles(user_id, first_name, last_name, avatar_url)")
+        .select("id, student_id_number, profile:profiles!students_profile_fkey(user_id, first_name, last_name, avatar_url)")
         .eq("group_id", groupId).is("deleted_at", null);
+
+      if (stuError2) console.error("Matrix students error:", stuError2);
 
       if (!students?.length) return { students: [], subjects: [], matrix: [] };
 
@@ -904,7 +930,7 @@ export default function ResultsPage() {
               </div>
             </div>
             <div style={{ flex:1 }} />
-            {isAdmin && (
+            {isSuperAdmin && (
               <Select value={facultyId} onValueChange={v=>{setFacultyId(v);setGroupId("");setSelectedIds(new Set());}}>
                 <SelectTrigger className="h-8 rounded-xl text-[12px] font-semibold" style={{ minWidth:140, background:"hsl(var(--background))", border:"1px solid hsl(var(--border))" }}>
                   <SelectValue placeholder="Факултет" />
