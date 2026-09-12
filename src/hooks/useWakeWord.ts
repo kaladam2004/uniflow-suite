@@ -158,6 +158,7 @@ export function useWakeWord({
   const startingRef = useRef(false);
   const restartTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const commandTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const settleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const awaitingCommandRef = useRef(false);
   const backoffRef = useRef(300);
   const lastTriggerRef = useRef(0);
@@ -186,6 +187,13 @@ export function useWakeWord({
     if (commandTimerRef.current) {
       clearTimeout(commandTimerRef.current);
       commandTimerRef.current = null;
+    }
+  }, []);
+
+  const clearSettleTimer = useCallback(() => {
+    if (settleTimerRef.current) {
+      clearTimeout(settleTimerRef.current);
+      settleTimerRef.current = null;
     }
   }, []);
 
@@ -235,13 +243,20 @@ export function useWakeWord({
     }
 
     recognition.continuous = true;
-    recognition.interimResults = false;
+    // Interim (non-final) results are on: with continuous + final-only,
+    // Chrome only fires a result once it detects a pause, which in
+    // practice was slow and often never finalized the wake word and the
+    // command as the single browser session's testing found. Reacting to
+    // the growing interim transcript — debounced by a short settle timer
+    // below rather than the engine's own silence-based endpointing — cut
+    // the delay drastically and no longer depends on the engine ever
+    // splitting speech into two separate "final" segments.
+    recognition.interimResults = true;
     recognition.maxAlternatives = 3;
-    // Tajik (the language wake words/commands are actually spoken in) —
-    // was hardcoded to 'ru-RU', which mismatches Tajik-only phonemes
-    // (ғ, қ, ҳ, ҷ, ӣ, ӯ) that don't exist in Russian and made real
-    // Tajik commands transcribe poorly.
-    recognition.lang = 'tg-TJ';
+    // Chrome's Web Speech API has no Tajik acoustic model; 'tg-TJ' was
+    // tried and measured worse in real use than Russian (closest
+    // phonetic match for Cyrillic Tajik speech) — reverted.
+    recognition.lang = 'ru-RU';
 
     recognition.onstart = () => {
       startingRef.current = false;
@@ -252,56 +267,65 @@ export function useWakeWord({
       }
     };
 
+    const SETTLE_MS = 500;
+
+    const act = (utterance: WakeUtterance) => {
+      const now = Date.now();
+      if (now - lastTriggerRef.current < 2000) return;
+      lastTriggerRef.current = now;
+      awaitingCommandRef.current = false;
+      clearCommandTimer();
+      if (utterance.type === 'command') {
+        onCommandRef.current?.(utterance.text);
+      } else {
+        onWakeWordRef.current();
+      }
+    };
+
     recognition.onresult = (event: any) => {
-      for (let i = event.resultIndex; i < event.results.length; i++) {
-        const result = event.results[i];
-        if (result?.isFinal === false) continue;
-        for (let a = 0; a < result.length; a++) {
-          const transcript = String(result[a]?.transcript ?? '');
-          if (!transcript) continue;
+      // Only the most recent result matters: with interimResults on, each
+      // result index keeps refining in place until the engine finalizes it.
+      const last = event.results[event.results.length - 1];
+      const transcript = String(last?.[0]?.transcript ?? '').trim();
+      if (!transcript) return;
 
-          // SpeechRecognition often finalizes "Hey UMS" and the command as
-          // separate results. Once armed, the next final segment is the command.
-          if (awaitingCommandRef.current) {
-            const repeatedWake = classifyUtterance(transcript, wakeWordsRef.current);
-            if (!repeatedWake) {
-              awaitingCommandRef.current = false;
-              clearCommandTimer();
-              lastTriggerRef.current = Date.now();
-              onCommandRef.current?.(transcript.trim());
-              return;
-            }
-          }
+      clearSettleTimer();
 
-          const utterance = classifyUtterance(transcript, wakeWordsRef.current);
-          if (utterance) {
-            const now = Date.now();
-            if (now - lastTriggerRef.current < 2000) return;
-            if (utterance.type === 'command' && !utterance.text) {
-              awaitingCommandRef.current = true;
-              clearCommandTimer();
-              commandTimerRef.current = setTimeout(() => {
-                commandTimerRef.current = null;
-                if (!awaitingCommandRef.current || unmountedRef.current) return;
-                awaitingCommandRef.current = false;
-                onCommandRef.current?.('');
-              }, 6000);
-              // Continue: the command may already be the next result in this event.
-              break;
-            }
-            awaitingCommandRef.current = false;
-            clearCommandTimer();
-            lastTriggerRef.current = now;
-            if (utterance.type === 'command') {
-              onCommandRef.current?.(utterance.text);
-            } else {
-              onWakeWordRef.current();
-            }
+      const react = () => {
+        settleTimerRef.current = null;
+
+        if (awaitingCommandRef.current) {
+          const repeatedWake = classifyUtterance(transcript, wakeWordsRef.current);
+          if (!repeatedWake) {
+            act({ type: 'command', text: transcript });
             return;
           }
         }
-      }
 
+        const utterance = classifyUtterance(transcript, wakeWordsRef.current);
+        if (!utterance) return;
+
+        if (utterance.type === 'command' && !utterance.text) {
+          // Bare wake word — arm a short window for a separate follow-up
+          // utterance ("Hey UMS" … pause … "<command>").
+          awaitingCommandRef.current = true;
+          clearCommandTimer();
+          commandTimerRef.current = setTimeout(() => {
+            commandTimerRef.current = null;
+            if (!awaitingCommandRef.current || unmountedRef.current) return;
+            awaitingCommandRef.current = false;
+            onCommandRef.current?.('');
+          }, 6000);
+          return;
+        }
+        act(utterance);
+      };
+
+      // Final results react immediately; interim ones wait for the
+      // transcript to stop changing for SETTLE_MS so a still-growing
+      // sentence ("Ҳей UMS, саҳифаи ...") isn't cut off mid-word.
+      if (last?.isFinal) react();
+      else settleTimerRef.current = setTimeout(react, SETTLE_MS);
     };
 
     recognition.onerror = (event: any) => {
@@ -314,11 +338,6 @@ export function useWakeWord({
         setError('Рухсати микрофон лозим аст');
         onDeniedRef.current?.();
         return;
-      }
-      // Some engines don't ship a Tajik acoustic model — fall back to
-      // Russian (closest available) rather than staying silently broken.
-      if (code === 'language-not-supported' && recognition.lang !== 'ru-RU') {
-        recognition.lang = 'ru-RU';
       }
       if (code === 'aborted') return;
       // no-speech / network / audio-capture → recoverable, onend will restart
@@ -343,6 +362,7 @@ export function useWakeWord({
       shouldListenRef.current = false;
       clearRestartTimer();
       clearCommandTimer();
+      clearSettleTimer();
       awaitingCommandRef.current = false;
       try {
         recognition.onstart = null;
@@ -372,6 +392,7 @@ export function useWakeWord({
     shouldListenRef.current = false;
     clearRestartTimer();
     clearCommandTimer();
+    clearSettleTimer();
     awaitingCommandRef.current = false;
     setIsListening(false);
     try {
@@ -379,7 +400,7 @@ export function useWakeWord({
     } catch {
       /* ignore */
     }
-  }, [clearCommandTimer, clearRestartTimer]);
+  }, [clearCommandTimer, clearRestartTimer, clearSettleTimer]);
 
   const toggleListening = useCallback(() => {
     if (shouldListenRef.current) stopListening();
