@@ -1360,8 +1360,11 @@
     "statAvailable": "Тестҳои дастрас",
     "statAttempts": "Кӯшишҳои гузаронидашуда",
     "statAvgScore": "Миёнаи натиҷа",
-    "lifeTestTitle": "LifeTest",
-    "comingSoon": "Ба зудӣ"
+    "lifeTestTitle": "Дарси зинда",
+    "liveJoinTitle": "Ба дарси зинда ҳамроҳ шавед",
+    "liveJoinDesc": "Рамзи 6-аломатиро, ки омӯзгоратон додааст, ворид кунед",
+    "liveJoinBtn": "Ҳамроҳ шудан",
+    "liveCodeInvalid": "Рамз нодуруст аст"
   },
   "hodReports": {
     "eyebrow": "Таҳлилоти кафедра",

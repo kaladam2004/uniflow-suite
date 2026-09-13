@@ -5,9 +5,10 @@ import { Button } from "@/components/ui/button";
 import {
   Loader2, ArrowLeft, Send, Sparkles, CheckCircle2, HelpCircle, Clock,
   Target, Globe, ListChecks, ToggleLeft, Type as TypeIcon, Shuffle,
-  Lightbulb, FileQuestion, Check, X,
+  Lightbulb, FileQuestion, Check, X, Radio,
 } from "lucide-react";
 import { toast } from "sonner";
+import { logAudit } from "@/lib/auditLog";
 
 const TYPE_LABELS: Record<string, string> = {
   mcq: "MCQ",
@@ -74,6 +75,19 @@ export default function TeacherQuizDetailPage() {
     onSuccess: () => {
       toast.success("Тест нашр шуд");
       qc.invalidateQueries({ queryKey: ["quiz-set", id] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const startLiveMut = useMutation({
+    mutationFn: async () => {
+      const { data, error } = await (supabase as any).rpc("start_live_session", { p_quiz_set_id: id! });
+      if (error) throw error;
+      return data as any;
+    },
+    onSuccess: (session) => {
+      logAudit({ action: "create", resource_type: "live_sessions", resource_id: session.id, details: { quiz_set_id: id, session_code: session.session_code } });
+      navigate(`${basePath}/quizzes/${id}/live/${session.id}`);
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -166,12 +180,24 @@ export default function TeacherQuizDetailPage() {
             </Button>
           )}
           {quiz.status === "published" && (
-            <span
-              className="inline-flex items-center gap-1.5 text-[12px] font-semibold px-3 py-1.5 rounded-xl flex-shrink-0"
-              style={{ background: "hsl(160 70% 36% / 0.12)", color: "hsl(160 68% 30%)" }}
-            >
-              <CheckCircle2 className="h-3.5 w-3.5" />Нашршуда
-            </span>
+            <>
+              <span
+                className="inline-flex items-center gap-1.5 text-[12px] font-semibold px-3 py-1.5 rounded-xl flex-shrink-0"
+                style={{ background: "hsl(160 70% 36% / 0.12)", color: "hsl(160 68% 30%)" }}
+              >
+                <CheckCircle2 className="h-3.5 w-3.5" />Нашршуда
+              </span>
+              <Button
+                size="sm"
+                onClick={() => startLiveMut.mutate()}
+                disabled={startLiveMut.isPending}
+                className="h-9 px-4 gap-1.5 text-[12.5px] rounded-xl"
+                style={{ background: "hsl(350 80% 55%)", color: "#fff" }}
+              >
+                {startLiveMut.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Radio className="h-3.5 w-3.5" />}
+                Дарси зинда сар кунед
+              </Button>
+            </>
           )}
         </div>
       </div>

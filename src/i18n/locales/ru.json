@@ -1360,8 +1360,11 @@
     "statAvailable": "Доступно тестов",
     "statAttempts": "Пройдено попыток",
     "statAvgScore": "Средний результат",
-    "lifeTestTitle": "LifeTest",
-    "comingSoon": "Скоро"
+    "lifeTestTitle": "Живой урок",
+    "liveJoinTitle": "Присоединиться к живому уроку",
+    "liveJoinDesc": "Введите 6-значный код от преподавателя",
+    "liveJoinBtn": "Присоединиться",
+    "liveCodeInvalid": "Неверный код"
   },
   "hodReports": {
     "eyebrow": "Аналитика кафедры",

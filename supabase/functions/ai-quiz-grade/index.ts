@@ -6,6 +6,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { logAiOperation } from "../_shared/aiLog.ts";
 import { getConfiguredModel, isProviderDisabled } from "../_shared/aiConfig.ts";
 import { getGeminiApiKey, callGeminiChat } from "../_shared/geminiClient.ts";
+import { gradeDeterministic } from "../_shared/quizGrading.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -162,41 +163,9 @@ Deno.serve(async (req) => {
       const ans = answerByQ.get(q.id);
       const studentPayload = (ans?.answer_payload ?? {}) as Record<string, unknown>;
 
-      if (q.question_type === "mcq") {
-        const correctIdx = (q.payload as any)?.correct_index;
-        const sel = (studentPayload as any)?.selected_index;
-        const ok = typeof sel === "number" && sel === correctIdx;
-        const awarded = ok ? points : 0;
-        if (ok) totalScore += points;
-        if (ans) {
-          updates.push({ id: ans.id, is_correct: ok, awarded_points: awarded, ai_feedback: null });
-        }
-      } else if (q.question_type === "true_false") {
-        const correctBool = (q.payload as any)?.correct_bool;
-        const sel = (studentPayload as any)?.selected_bool;
-        const ok = typeof sel === "boolean" && sel === correctBool;
-        const awarded = ok ? points : 0;
-        if (ok) totalScore += points;
-        if (ans) {
-          updates.push({ id: ans.id, is_correct: ok, awarded_points: awarded, ai_feedback: null });
-        }
-      } else if (q.question_type === "drag_drop") {
-        const mode = (q.payload as any)?.mode;
-        let ok = false;
-        if (mode === "matching") {
-          const correctPairs = ((q.payload as any)?.pairs ?? []) as Array<{ left: string; right: string }>;
-          const sPairs = ((studentPayload as any)?.pairs ?? []) as Array<{ left: string; right: string }>;
-          if (correctPairs.length === sPairs.length && correctPairs.length > 0) {
-            const map = new Map(sPairs.map((p) => [p.left, p.right]));
-            ok = correctPairs.every((p) => map.get(p.left) === p.right);
-          }
-        } else if (mode === "ordering") {
-          const correct = ((q.payload as any)?.correct_order ?? []) as string[];
-          const sOrder = ((studentPayload as any)?.order ?? []) as string[];
-          ok = correct.length > 0 &&
-            correct.length === sOrder.length &&
-            correct.every((v, i) => v === sOrder[i]);
-        }
+      if (q.question_type === "mcq" || q.question_type === "true_false" || q.question_type === "drag_drop") {
+        const { isCorrect } = gradeDeterministic(q.question_type, q.payload ?? {}, studentPayload);
+        const ok = !!isCorrect;
         const awarded = ok ? points : 0;
         if (ok) totalScore += points;
         if (ans) {
@@ -206,17 +175,15 @@ Deno.serve(async (req) => {
         const expected = ((q.payload as any)?.expected_answers ?? []) as string[];
         const cs = !!(q.payload as any)?.case_sensitive;
         const studentText = String((studentPayload as any)?.text ?? "").trim();
+        const { isCorrect } = gradeDeterministic(q.question_type, q.payload ?? {}, studentPayload);
 
-        // Quick exact match first
-        const norm = (s: string) => (cs ? s : s.toLowerCase()).trim();
-        const exactOk = expected.some((e) => norm(e) === norm(studentText)) && studentText.length > 0;
-        if (exactOk) {
+        if (isCorrect === true) {
           totalScore += points;
           if (ans) updates.push({ id: ans.id, is_correct: true, awarded_points: points, ai_feedback: "Exact match" });
         } else if (studentText.length === 0) {
           if (ans) updates.push({ id: ans.id, is_correct: false, awarded_points: 0, ai_feedback: "No answer provided" });
         } else {
-          // Defer to AI
+          // No exact match — defer to AI
           shortBatch.push({
             questionId: q.id,
             answerId: ans?.id ?? null,

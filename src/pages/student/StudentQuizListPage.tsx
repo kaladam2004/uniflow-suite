@@ -1,14 +1,40 @@
-import { Link } from "react-router-dom";
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { Sparkles, Clock, FileText, Play, RotateCcw, ListChecks, Trophy, Percent, Lock } from "lucide-react";
+import { Sparkles, Clock, FileText, Play, RotateCcw, ListChecks, Trophy, Percent, Radio, Loader2 } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
 
 export default function StudentQuizListPage() {
   const { t } = useTranslation();
   const { user } = useAuth();
+  const navigate = useNavigate();
+  const [joinOpen, setJoinOpen] = useState(false);
+  const [joinCode, setJoinCode] = useState("");
+  const [joining, setJoining] = useState(false);
+
+  const handleJoin = async () => {
+    const code = joinCode.trim().toUpperCase();
+    if (code.length !== 6) { toast.error(t('studentQuiz.liveCodeInvalid')); return; }
+    setJoining(true);
+    try {
+      const { data, error } = await (supabase as any).rpc("join_live_session", { p_code: code });
+      if (error) throw error;
+      const sessionId = (data as any)?.session?.id;
+      if (!sessionId) throw new Error(t('studentQuiz.liveCodeInvalid'));
+      setJoinOpen(false);
+      setJoinCode("");
+      navigate(`/student/quizzes/live/${sessionId}`);
+    } catch (e: any) {
+      toast.error(e.message ?? t('studentQuiz.liveCodeInvalid'));
+    } finally {
+      setJoining(false);
+    }
+  };
 
   const { data, isLoading } = useQuery({
     queryKey: ["student-available-quizzes", user?.id],
@@ -78,19 +104,44 @@ export default function StudentQuizListPage() {
           </div>
         </div>
 
-        {/* LifeTest — placeholder per explicit product decision, not a real integration yet */}
-        <div
-          className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-[12px] font-bold opacity-50 cursor-not-allowed select-none"
-          style={{ background: "hsl(var(--nx-overlay))", color: "hsl(var(--nx-t3))", border: "1px solid hsl(var(--nx-line))" }}
-          title={t('studentQuiz.comingSoon')}
+        <button
+          onClick={() => setJoinOpen(true)}
+          className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-[12px] font-bold text-white transition-transform hover:scale-[1.02]"
+          style={{ background: "var(--gradient-primary)", boxShadow: "0 4px 14px hsl(262 83% 58% / 0.3)" }}
         >
-          <Lock className="h-3.5 w-3.5" />
+          <Radio className="h-3.5 w-3.5" />
           {t('studentQuiz.lifeTestTitle')}
-          <span className="nx-badge nx-badge-amber" style={{ padding: "1px 6px", fontSize: "9px" }}>
-            {t('studentQuiz.comingSoon')}
-          </span>
-        </div>
+        </button>
       </div>
+
+      <Dialog open={joinOpen} onOpenChange={(o) => { setJoinOpen(o); if (!o) setJoinCode(""); }}>
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="text-[15px]">{t('studentQuiz.liveJoinTitle')}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3 pt-1">
+            <p className="text-[12px]" style={{ color: "hsl(var(--nx-t3))" }}>{t('studentQuiz.liveJoinDesc')}</p>
+            <input
+              autoFocus
+              value={joinCode}
+              onChange={(e) => setJoinCode(e.target.value.toUpperCase().slice(0, 6))}
+              onKeyDown={(e) => { if (e.key === "Enter" && joinCode.length === 6) handleJoin(); }}
+              placeholder="ABCXYZ"
+              maxLength={6}
+              className="w-full text-center text-[26px] font-black tracking-[0.35em] uppercase rounded-xl py-3 bg-transparent"
+              style={{ border: "1px solid hsl(var(--nx-line))", color: "hsl(var(--nx-t1))" }}
+            />
+            <button
+              onClick={handleJoin}
+              disabled={joinCode.length !== 6 || joining}
+              className="nx-btn-primary w-full justify-center disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              {joining ? <Loader2 className="h-4 w-4 animate-spin" /> : <Radio className="h-4 w-4" />}
+              {t('studentQuiz.liveJoinBtn')}
+            </button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* Stats */}
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
