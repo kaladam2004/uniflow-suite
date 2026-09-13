@@ -313,7 +313,7 @@ export default function TeacherDashboard() {
                 <h4 className="text-[14px] font-bold">{t('dashboard.teacherResults')}</h4>
               </div>
               <p className="text-[12px] text-white/60 leading-relaxed">{t('dashboard.teacherResultsDesc')}</p>
-              <Button variant="outline" className="w-full border-white/15 hover:bg-white/10 text-white font-black text-[12px] h-9 rounded-xl" onClick={() => navigate("/teacher/results")}>
+              <Button className="w-full bg-white text-slate-900 hover:bg-white/90 font-black text-[12px] h-9 rounded-xl" onClick={() => navigate("/teacher/results")}>
                 {t('dashboard.viewResults')}
               </Button>
             </div>
