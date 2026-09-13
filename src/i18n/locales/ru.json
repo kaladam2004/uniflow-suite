@@ -2183,6 +2183,8 @@
     "activeStudents": "Активные студенты",
     "pendingContractsLabel": "Ожидают утверждения",
     "contractApprovalBtn": "Утверждение договоров",
+    "approveContractsBtn": "Утвердить договоры",
+    "pendingApproval": "В ожидании",
     "studentsAtRiskBtn": "Студенты в зоне риска",
     "needsDecision": "Требует вашего решения",
     "pendingContracts": "Договоры в ожидании",
