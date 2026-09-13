@@ -170,9 +170,9 @@ export default function Login() {
       </form>
 
       {/* === Link to About Page (Showcase Center) === */}
-      <div className="mt-8">
-        <Link 
-          to="/about" 
+      <div className="mt-8 space-y-2">
+        <Link
+          to="/about"
           className="flex items-center justify-center gap-2 w-full p-3.5 bg-gradient-to-r from-indigo-500/10 via-purple-500/10 to-emerald-500/10 border border-indigo-500/20 rounded-xl hover:bg-indigo-500/20 transition-colors group"
         >
           <Sparkles className="h-5 w-5 text-indigo-500 group-hover:animate-pulse" />
@@ -181,6 +181,19 @@ export default function Login() {
           </span>
           <ChevronRight className="h-4 w-4 text-indigo-500 ml-auto group-hover:translate-x-1 transition-transform" />
         </Link>
+
+        <a
+          href="https://edms-umber.vercel.app"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex items-center justify-center gap-2 w-full p-3.5 bg-gradient-to-r from-blue-500/10 via-cyan-500/10 to-teal-500/10 border border-blue-500/20 rounded-xl hover:bg-blue-500/20 transition-colors group"
+        >
+          <FileText className="h-5 w-5 text-blue-500 group-hover:animate-pulse" />
+          <span className="font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-500 to-teal-600">
+            Бахши Ҳуҷҷатгузорӣ
+          </span>
+          <ChevronRight className="h-4 w-4 text-blue-500 ml-auto group-hover:translate-x-1 transition-transform" />
+        </a>
       </div>
 
       {/* === Quick Login Demo Panel === */}

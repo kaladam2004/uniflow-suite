@@ -12,6 +12,7 @@ import {
   FileText, Home, Landmark, UserCog, Mic, MessageSquareText, Wand2,
   Target, ShieldCheck, TrendingUp, Map, Cpu, Server, Database as DbIcon,
   GripVertical, Loader2, CalendarDays, UserPlus, UserCheck,
+  PenTool, Search, Bell, ClipboardList, QrCode,
 } from "lucide-react";
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -207,6 +208,24 @@ const ROLE_GROUPS: { key: Role["group"]; label: string }[] = [
   { key: "lead", label: "Роҳбарият" },
   { key: "academic", label: "Таълим" },
   { key: "service", label: "Хидматрасонӣ" },
+];
+
+const EDMS_WORKFLOW: FlowNode[] = [
+  { label: "Лоиҳа" }, { label: "Баррасӣ" }, { label: "Тасдиқ" }, { label: "Имзо" },
+  { label: "Бақайдгирӣ" }, { label: "Иҷро" }, { label: "Бойгонӣ" },
+];
+
+type EdmsFeature = { name: string; icon: React.ElementType; desc: string };
+const EDMS_FEATURES: EdmsFeature[] = [
+  { name: "Гардиши расмии ҳуҷҷат", icon: Workflow, desc: "Ҳар навъи ҳуҷҷат занҷири худро дорад (баррасӣ → тасдиқ → имзо → бақайдгирӣ), ки бо RPC-и транзаксионӣ дар сервер маҷбурӣ иҷро мешавад — на бо тугмаи фронтенд." },
+  { name: "Имзои электронии рақамӣ", icon: PenTool, desc: "ECDSA P-256 тавассути WebCrypto дар браузер — калиди хусусӣ ҳеҷ гоҳ аз дастгоҳи корбар содир намешавад." },
+  { name: "32+ нақши ташкилӣ", icon: Users, desc: "Аз Ректор ва Муовинони ректор то Декан, Мудири кафедра, Бақайдгир, Архивар, Корманди оддӣ — ҳар нақш танҳо ҳуҷҷатҳои ба худаш тааллуқдоштаро мебинад." },
+  { name: "Амнияти сатҳи қатор", icon: Shield, desc: "Row Level Security-и Postgres дар ҳар ҷадвал — дастрасӣ на танҳо аз рӯи нақш, балки аз рӯи воҳиди ташкилӣ ва мансубияти ҳуҷҷат муайян мешавад." },
+  { name: "Ҷустуҷӯи пурраи матн", icon: Search, desc: "Ҷустуҷӯи серверии full-text бо филтр аз рӯи навъ, ҳолат ва муҳлат — дар болои ҳуҷҷатҳое, ки корбар воқеан ҳуқуқи дидан дорад." },
+  { name: "Огоҳиномаи воқеии вақт", icon: Bell, desc: "Огоҳиномаҳо тавассути Realtime ва почтаи электронӣ — фавран пас аз ҳар қадами гардиши кор." },
+  { name: "Аудити пурра", icon: ShieldCheck, desc: "Ҳар амал (сохтан, баррасӣ, имзо, бақайдгирӣ) дар таърихи ҳуҷҷат сабт мешавад — кӣ, кай ва бо кадом натиҷа." },
+  { name: "Дархостҳои донишҷӯён", icon: ClipboardList, desc: "Транскрипт, маълумотнома, рухсатӣ — аз дархост то баррасии Декан/Муовини декан дар як ҷараён." },
+  { name: "Тасдиқи ҷамъиятӣ бе логин", icon: QrCode, desc: "Ҳар ҳуҷҷати имзошуда линки санҷиши ҷамъиятӣ дорад — тасдиқи ҳаққонияти он бе ворид шудан ба система." },
 ];
 
 type AiFeature = {
@@ -568,6 +587,26 @@ const AboutPage = () => {
               </TabsContent>
             ))}
           </Tabs>
+        </section>
+
+        {/* EDMS MODULE */}
+        <section className="mb-16">
+          <SectionHeader eyebrow="Модули нав · SMART UMS" title="Низоми ягонаи электронии ҳуҷҷатгузорӣ ва гардиши корҳо" icon={FileText}
+            desc="Бахши идоракунии расмии ҳуҷҷатҳо дар дохили экосистемаи SMART UMS — аз таҳияи лоиҳа то бойгонигардонӣ, бо имзои электронии рақамӣ, аудити пурра ва занҷири тасдиқ мутобиқи сохтори ташкилии донишгоҳ." />
+          <div className="p-4 sm:p-6 rounded-2xl bg-card border border-border mb-4 overflow-x-auto">
+            <FlowPipeline nodes={EDMS_WORKFLOW} />
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {EDMS_FEATURES.map((f) => (
+              <div key={f.name} className="p-4 rounded-2xl bg-card border border-border">
+                <div className="flex items-center gap-2.5 mb-2">
+                  <div className="p-1.5 rounded-lg bg-primary/10 text-primary flex-shrink-0"><f.icon className="h-4 w-4" /></div>
+                  <h3 className="font-bold text-foreground text-sm">{f.name}</h3>
+                </div>
+                <p className="text-xs text-muted-foreground leading-relaxed">{f.desc}</p>
+              </div>
+            ))}
+          </div>
         </section>
 
         {/* AI/ML CENTER */}
