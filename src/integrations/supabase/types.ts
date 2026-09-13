@@ -3801,6 +3801,165 @@ export type Database = {
         }
         Relationships: []
       }
+      live_session_answers: {
+        Row: {
+          answer_payload: Json
+          answered_at: string
+          id: string
+          is_correct: boolean
+          participant_id: string
+          points_earned: number
+          question_id: string
+          question_index: number
+          response_time_ms: number | null
+          session_id: string
+        }
+        Insert: {
+          answer_payload?: Json
+          answered_at?: string
+          id?: string
+          is_correct?: boolean
+          participant_id: string
+          points_earned?: number
+          question_id: string
+          question_index: number
+          response_time_ms?: number | null
+          session_id: string
+        }
+        Update: {
+          answer_payload?: Json
+          answered_at?: string
+          id?: string
+          is_correct?: boolean
+          participant_id?: string
+          points_earned?: number
+          question_id?: string
+          question_index?: number
+          response_time_ms?: number | null
+          session_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "live_session_answers_participant_id_fkey"
+            columns: ["participant_id"]
+            isOneToOne: false
+            referencedRelation: "live_session_participants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "live_session_answers_question_id_fkey"
+            columns: ["question_id"]
+            isOneToOne: false
+            referencedRelation: "quiz_set_questions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "live_session_answers_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "live_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      live_session_participants: {
+        Row: {
+          correct_count: number
+          display_name: string
+          id: string
+          joined_at: string
+          kicked: boolean
+          score: number
+          session_id: string
+          student_id: string
+        }
+        Insert: {
+          correct_count?: number
+          display_name: string
+          id?: string
+          joined_at?: string
+          kicked?: boolean
+          score?: number
+          session_id: string
+          student_id: string
+        }
+        Update: {
+          correct_count?: number
+          display_name?: string
+          id?: string
+          joined_at?: string
+          kicked?: boolean
+          score?: number
+          session_id?: string
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "live_session_participants_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "live_sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "live_session_participants_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      live_sessions: {
+        Row: {
+          created_at: string
+          current_question_index: number
+          current_question_started_at: string | null
+          finished_at: string | null
+          id: string
+          quiz_set_id: string
+          session_code: string
+          status: Database["public"]["Enums"]["live_session_status"]
+          teacher_id: string
+          time_per_question_sec: number
+          total_questions: number
+        }
+        Insert: {
+          created_at?: string
+          current_question_index?: number
+          current_question_started_at?: string | null
+          finished_at?: string | null
+          id?: string
+          quiz_set_id: string
+          session_code: string
+          status?: Database["public"]["Enums"]["live_session_status"]
+          teacher_id: string
+          time_per_question_sec?: number
+          total_questions?: number
+        }
+        Update: {
+          created_at?: string
+          current_question_index?: number
+          current_question_started_at?: string | null
+          finished_at?: string | null
+          id?: string
+          quiz_set_id?: string
+          session_code?: string
+          status?: Database["public"]["Enums"]["live_session_status"]
+          teacher_id?: string
+          time_per_question_sec?: number
+          total_questions?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "live_sessions_quiz_set_id_fkey"
+            columns: ["quiz_set_id"]
+            isOneToOne: false
+            referencedRelation: "quiz_sets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       login_history: {
         Row: {
           actor_email: string | null
@@ -7435,6 +7594,32 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      advance_live_session: {
+        Args: {
+          p_index: number
+          p_session_id: string
+          p_status: Database["public"]["Enums"]["live_session_status"]
+        }
+        Returns: {
+          created_at: string
+          current_question_index: number
+          current_question_started_at: string | null
+          finished_at: string | null
+          id: string
+          quiz_set_id: string
+          session_code: string
+          status: Database["public"]["Enums"]["live_session_status"]
+          teacher_id: string
+          time_per_question_sec: number
+          total_questions: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "live_sessions"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       approve_schedule_version: {
         Args: { p_version_id: string }
         Returns: Json
@@ -7856,6 +8041,32 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      finish_live_session: {
+        Args: { p_session_id: string }
+        Returns: {
+          created_at: string
+          current_question_index: number
+          current_question_started_at: string | null
+          finished_at: string | null
+          id: string
+          quiz_set_id: string
+          session_code: string
+          status: Database["public"]["Enums"]["live_session_status"]
+          teacher_id: string
+          time_per_question_sec: number
+          total_questions: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "live_sessions"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      get_live_question_public: {
+        Args: { p_session_id: string }
+        Returns: Json
+      }
       group_curator_user_id: { Args: { _group_id: string }; Returns: string }
       has_any_role: {
         Args: {
@@ -7871,7 +8082,27 @@ export type Database = {
         }
         Returns: boolean
       }
+      increment_live_participant_score: {
+        Args: { p_correct: boolean; p_participant_id: string; p_points: number }
+        Returns: {
+          correct_count: number
+          display_name: string
+          id: string
+          joined_at: string
+          kicked: boolean
+          score: number
+          session_id: string
+          student_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "live_session_participants"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       is_dorm_staff: { Args: { _user_id: string }; Returns: boolean }
+      join_live_session: { Args: { p_code: string }; Returns: Json }
       log_chat_message: {
         Args: {
           p_language?: Database["public"]["Enums"]["chat_language"]
@@ -7973,6 +8204,28 @@ export type Database = {
         }
         Returns: Json
       }
+      start_live_session: {
+        Args: { p_quiz_set_id: string }
+        Returns: {
+          created_at: string
+          current_question_index: number
+          current_question_started_at: string | null
+          finished_at: string | null
+          id: string
+          quiz_set_id: string
+          session_code: string
+          status: Database["public"]["Enums"]["live_session_status"]
+          teacher_id: string
+          time_per_question_sec: number
+          total_questions: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "live_sessions"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       submit_schedule_version_for_approval: {
         Args: { p_version_id: string }
         Returns: Json
@@ -8059,6 +8312,7 @@ export type Database = {
       funding_type: "budget" | "contract" | "grant"
       grade_kind: "oral" | "written" | "homework" | "control" | "lab" | "srs"
       homework_status: "draft" | "published" | "closed"
+      live_session_status: "waiting" | "question" | "results" | "finished"
       notification_status: "unread" | "read" | "archived"
       order_status: "draft" | "issued" | "archived" | "executed"
       order_type:
@@ -8342,6 +8596,7 @@ export const Constants = {
       funding_type: ["budget", "contract", "grant"],
       grade_kind: ["oral", "written", "homework", "control", "lab", "srs"],
       homework_status: ["draft", "published", "closed"],
+      live_session_status: ["waiting", "question", "results", "finished"],
       notification_status: ["unread", "read", "archived"],
       order_status: ["draft", "issued", "archived", "executed"],
       order_type: [
