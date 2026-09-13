@@ -15,7 +15,7 @@ export const STUDENT_NAV: SmartSidebarItem[] = [
 
   { to: "/student/exams", label: "Имтиҳонҳо", labelRu: "Экзамены", icon: GanttChartSquare, group: "Натиҷаҳо", groupRu: "Результаты" },
   { to: "/student/ratings", label: "Рейтинг", labelRu: "Рейтинг", icon: TrendingUp, group: "Натиҷаҳо", groupRu: "Результаты" },
-  { to: "/student/quizzes", label: "AI Тестҳо", labelRu: "AI Тесты", icon: Sparkles, group: "Натиҷаҳо", groupRu: "Результаты" },
+  { to: "/student/quizzes", label: "Тестҳо", labelRu: "Тесты", icon: Sparkles, group: "Натиҷаҳо", groupRu: "Результаты" },
   { to: "/student/transcript", label: "Транскрипт", labelRu: "Транскрипт", icon: ScrollText, group: "Натиҷаҳо", groupRu: "Результаты" },
 
   { to: "/student/contracts", label: "Шартнома", labelRu: "Договор", icon: FileCheck, group: "Хидматҳо", groupRu: "Сервисы" },
