@@ -261,11 +261,11 @@ const STATUS_META: Record<AiFeature["status"], { label: string; variant: "succes
 };
 
 const AI_FEATURES: AiFeature[] = [
-  { name: "AI Ассистент", icon: MessageSquareText, tech: "Gemini / GROQ + маълумоти воқеии DB дар prompt (нақш-мушаххас)", purpose: "Ёрии контекстӣ барои ҳар нақш", input: "Савол + маълумоти воқеии корбар", output: "Ҷавоби чат", status: "wrapper" },
-  { name: "RAG / Китобхона", icon: BookOpen, tech: "Gemini embeddings (RETRIEVAL_QUERY/DOCUMENT) → pgvector HNSW + ҷустуҷӯи калидвожа якҷоя, RRF-fusion → санҷиши иқтибос", purpose: "Ҷустуҷӯи семантикии hybrid бо иқтибоси кафолатнок", input: "Саволи донишҷӯ/омӯзгор (тоҷикӣ/русӣ)", output: "Ҷавоб бо иқтибоси рақамдор [1][2] — рақамҳои сохта = 0", status: "rag" },
-  { name: "Тавлиди тест (Quiz Generation)", icon: Wand2, tech: "PDF → матн → Gemini/GROQ prompt (JSON-и сохторёфта)", purpose: "Сохтани тест аз файли силлабус", input: "Файли PDF/матн", output: "Саволҳо (MCQ/TF/кӯтоҳ/drag-drop)", status: "wrapper" },
+  { name: "AI Ассистент", icon: MessageSquareText, tech: "LLM-и абрӣ (бо fallback) + маълумоти воқеии DB дар prompt (нақш-мушаххас)", purpose: "Ёрии контекстӣ барои ҳар нақш", input: "Савол + маълумоти воқеии корбар", output: "Ҷавоби чат", status: "wrapper" },
+  { name: "RAG / Китобхона", icon: BookOpen, tech: "Embedding-и семантикӣ (LLM-и абрӣ) → pgvector HNSW + ҷустуҷӯи калидвожа якҷоя, RRF-fusion → санҷиши иқтибос", purpose: "Ҷустуҷӯи семантикии hybrid бо иқтибоси кафолатнок", input: "Саволи донишҷӯ/омӯзгор (тоҷикӣ/русӣ)", output: "Ҷавоб бо иқтибоси рақамдор [1][2] — рақамҳои сохта = 0", status: "rag" },
+  { name: "Тавлиди тест (Quiz Generation)", icon: Wand2, tech: "PDF → матн → LLM prompt (JSON-и сохторёфта)", purpose: "Сохтани тест аз файли силлабус", input: "Файли PDF/матн", output: "Саволҳо (MCQ/TF/кӯтоҳ/drag-drop)", status: "wrapper" },
   { name: "Санҷиши тест (Quiz Grading)", icon: CheckCircle2, tech: "Муқоисаи дақиқи детерминистӣ барои MCQ/TF/drag-drop; AI танҳо барои ҷавоби кӯтоҳи номуайян", purpose: "Баҳодиҳии худкор", input: "Ҷавоби донишҷӯ", output: "Балл (пурра/қисман/сифр)", status: "algo" },
-  { name: "Силлабуси AI", icon: FileText, tech: "Ҳамон стеки RAG + тавлиди 2-марҳилавии Gemini", purpose: "Тавлиди силлабус аз рӯи китобҳои интихобшуда", input: "Мавзӯъ + китобҳои интихобшуда", output: "Силлабуси сохторёфта", status: "rag" },
+  { name: "Силлабуси AI", icon: FileText, tech: "Ҳамон стеки RAG + тавлиди 2-марҳилавии LLM", purpose: "Тавлиди силлабус аз рӯи китобҳои интихобшуда", input: "Мавзӯъ + китобҳои интихобшуда", output: "Силлабуси сохторёфта", status: "rag" },
   { name: "Таҳлили ҷадвал (AI Schedule)", icon: Clock, tech: "Greedy CSP + Backtracking → Simulated Annealing (функсияи арзиши воқеӣ)", purpose: "Тавлид ва оптимизатсияи ҷадвали дарсӣ бе ихтилоф", input: "Сарбор, маҳдудиятҳо, толорҳо", output: "Ҷадвали беихтилоф", status: "algo" },
   { name: "Муҳаррири interactive-и ҷадвал", icon: GripVertical, tech: "Drag-and-drop (@dnd-kit) + RPC-и транзаксионӣ (SECURITY DEFINER): санҷиши дастрасӣ/сарбор/утоқ/такрор → сабт → огоҳинома → аудит, ҳама дар як транзаксия", purpose: "Ҷобаҷогузории дасти дарс бо санҷиши воқеии вақти воқеӣ", input: "Кашолакунии корт ба рӯз/вақти нав", output: "Auto-save агар дуруст бошад, auto-revert агар ихтилоф бошад", status: "algo" },
   { name: "Хатари таҳсилии донишҷӯ", icon: TrendingUp, tech: "Logistic Regression-и воқеан омӯзонидашуда (852 донишҷӯ, 5-fold CV, ROC-AUC 0.786)", purpose: "Пешгӯии хатари партофтани таҳсил", input: "Иштирок, вазифаи хонагӣ, курс, семестрҳо", output: "Балли хатар + сабаб", status: "ml" },
@@ -280,26 +280,34 @@ type TechGroup = { key: string; label: string; icon: React.ElementType; items: T
 const TECH_STACK: TechGroup[] = [
   {
     key: "frontend", label: "Frontend", icon: Layers, items: [
-      { name: "React 18 + TypeScript", note: "" }, { name: "Vite", note: "" }, { name: "Tailwind CSS + shadcn/ui", note: "" },
-      { name: "TanStack Query", note: "" }, { name: "React Router", note: "" }, { name: "react-i18next", note: "тоҷикӣ/русӣ" },
+      { name: "React 18 + TypeScript", note: "интерфейс" }, { name: "Vite", note: "bundler" }, { name: "Tailwind CSS + shadcn/ui", note: "услуб" },
+      { name: "TanStack Query", note: "кэши маълумот" }, { name: "TanStack Start / Router", note: "маршрутгузорӣ" }, { name: "React Router", note: "маршрутгузорӣ" },
+      { name: "TipTap", note: "муҳаррири ҳамкорӣ" }, { name: "react-i18next", note: "тоҷикӣ/русӣ" },
     ]
   },
   {
     key: "backend", label: "Backend / Инфрасохтор", icon: Server, items: [
-      { name: "Supabase (PostgreSQL)", note: "" }, { name: "Row Level Security", note: "RLS дар ҳар ҷадвал" }, { name: "Edge Functions", note: "Deno" },
-      { name: "PostgREST", note: "" }, { name: "Supabase Auth", note: "" }, { name: "Supabase Storage", note: "" },
+      { name: "Supabase (PostgreSQL)", note: "маълумотгоҳ" }, { name: "Row Level Security", note: "RLS дар ҳар ҷадвал" }, { name: "Edge Functions", note: "Deno" },
+      { name: "PostgREST", note: "REST худкор" }, { name: "Supabase Auth", note: "аутентификатсия" }, { name: "Supabase Storage", note: "нигоҳдории файл" },
+      { name: "FastAPI", note: "Python 3.12 · dlib, OpenCV, face_recognition" }, { name: "WebSocket", note: "стриминги зинда" },
+      { name: "AES-256-GCM", note: "рамзгузории истироҳат" }, { name: "WebCrypto ECDSA P-256", note: "имзои рақамӣ" },
     ]
   },
   {
     key: "ai", label: "AI / Маълумот", icon: BrainCircuit, items: [
-      { name: "Google Gemini API", note: "" }, { name: "GROQ (Llama)", note: "fallback" }, { name: "pgvector (HNSW)", note: "RAG" },
-      { name: "scikit-learn", note: "Logistic Regression" }, { name: "Web Speech API", note: "" },
+      { name: "LLM API (абрӣ)", note: "бо fallback-и худкор" }, { name: "pgvector (HNSW)", note: "RAG" },
+      { name: "scikit-learn", note: "Logistic Regression" }, { name: "Web Speech API", note: "овоз ба матн" },
+      { name: "OpenCV", note: "коркарди тасвир" }, { name: "dlib / face_recognition", note: "эмбеддинги 128-D" },
+      { name: "RRF-fusion", note: "омезиши ҷустуҷӯ" }, { name: "PostgreSQL full-text search", note: "tsvector" },
+      { name: "K-fold cross-validation", note: "санҷиши модел" },
     ]
   },
   {
     key: "algo", label: "Алгоритмҳо", icon: Cpu, items: [
-      { name: "CSP (Greedy + Backtracking)", note: "" }, { name: "Simulated Annealing", note: "" }, { name: "Haversine geodistance", note: "" },
-      { name: "Google OR-Tools CP-SAT", note: "иловагӣ, пешфарз хомӯш" },
+      { name: "CSP (Greedy + Backtracking)", note: "ҷадвалбандӣ" }, { name: "Simulated Annealing", note: "оптимизатсия" }, { name: "Haversine geodistance", note: "масофаи GPS" },
+      { name: "Google OR-Tools CP-SAT", note: "иловагӣ, пешфарз хомӯш" }, { name: "IoU spatial tracking", note: "пешгирии такрор" },
+      { name: "Euclidean distance", note: "муқоисаи чеҳра" }, { name: "Levenshtein distance", note: "муқоисаи садо" },
+      { name: "CLAHE", note: "беҳбудии тасвир" }, { name: "Laplacian variance", note: "ошкорсозии норавшанӣ" },
     ]
   },
 ];
@@ -326,9 +334,21 @@ const CAPABILITIES: Capability[] = [
 ];
 
 const ROADMAP: { now: string[]; next: string[]; future: string[] } = {
-  now: ["15 нақш, 300+ маршрут", "ML-и хатари таҳсил", "CSP + Simulated Annealing", "RAG-и hybrid бо иқтибоси кафолатнок", "Муҳаррири interactive-и ҷадвал"],
-  next: ["Фаъол кардани CP-SAT", "Огоҳинома барои 4 нақши боқимонда", "Ислоҳи номи /registrar/schedule"],
-  future: ["Системаи ягонаи дархостҳо", "Васеъ кардани баҳодиҳии AI"],
+  now: [
+    "SMART UMS — платформаи ягонаи академӣ",
+    "Низоми ягонаи электронии ҳуҷҷатгузорӣ ва гардиши корҳо",
+    "Назорати зеҳнӣ — мушоҳида ва шинохти биометрӣ",
+    "Меъмории AI-native дар ҳар се маҳсул",
+  ],
+  next: [
+    "Синхронизатсия бо eDonish (маълумоти хонандагон)",
+    "API-и бонкӣ — шартнома, пардохт, хизматрасонӣ",
+    "Экспорти худкор ба Google Sheets — бухгалтерӣ ва ҳисобот",
+  ],
+  future: [
+    "Барномаҳои native — iOS, Android, Desktop",
+    "AI автономӣ — худомӯзии модел ва идоракунии мустақили система",
+  ],
 };
 
 const JOURNEYS: { title: string; steps: string[] }[] = [
@@ -413,9 +433,7 @@ const AboutPage = () => {
       <header className="sticky top-0 z-50 border-b border-border bg-background/80 backdrop-blur-xl">
         <div className="container mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
           <div className="flex items-center gap-2 sm:gap-3">
-            <div className="h-8 w-8 rounded-lg flex items-center justify-center flex-shrink-0" style={{ backgroundImage: "var(--gradient-primary)" }}>
-              <Network className="h-4 w-4 text-white" />
-            </div>
+            <img src="/logoUMS.jpg" alt="SMART UMS" className="h-8 w-8 rounded-lg object-cover flex-shrink-0 ring-1 ring-border" />
             <span className="font-bold tracking-tight">Smart UMS</span>
           </div>
           <div className="flex items-center gap-2 sm:gap-4">
@@ -435,20 +453,30 @@ const AboutPage = () => {
           
           <div className="text-center max-w-5xl mx-auto relative z-10">
             <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
-              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/5 border border-primary/20 text-primary text-xs sm:text-sm font-medium mb-6 shadow-sm backdrop-blur-md">
-                <Sparkles className="h-4 w-4 text-amber-500" /> 
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/5 border border-primary/20 text-primary text-xs sm:text-sm font-medium mb-5 shadow-sm backdrop-blur-md">
+                <Sparkles className="h-4 w-4 text-amber-500" />
                 <span className="opacity-90">Системаи ягонаи идоракунии донишгоҳ</span>
               </div>
-              
-              <h1 className="text-5xl sm:text-6xl md:text-[5rem] font-extrabold tracking-tight mb-6 leading-[1.05]">
-                Ояндаи таълим бо <br className="hidden sm:block" />
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary via-blue-500 to-indigo-600 drop-shadow-sm">Smart UMS</span>
+
+              <h1 className="text-6xl sm:text-7xl md:text-[6.5rem] font-black tracking-tight mb-3 leading-[0.95]" style={{ perspective: "800px" }}>
+                <span
+                  className="inline-block text-transparent bg-clip-text bg-[length:250%_100%]"
+                  style={{
+                    backgroundImage: "linear-gradient(100deg, hsl(var(--primary)) 0%, hsl(var(--primary)) 38%, hsl(var(--secondary)) 47%, white 50%, hsl(var(--secondary)) 53%, hsl(230 80% 55%) 62%, hsl(var(--primary)) 100%)",
+                    animation: "premium-shimmer 3.5s ease-in-out infinite",
+                    filter: "drop-shadow(2px 3px 0 hsl(var(--primary) / 0.22)) drop-shadow(4px 7px 0 hsl(var(--primary) / 0.14)) drop-shadow(0 18px 32px hsl(var(--primary) / 0.35))",
+                    transform: "rotateX(6deg)",
+                    transformStyle: "preserve-3d",
+                  }}
+                >
+                  SMART UMS
+                </span>
               </h1>
-              
+              <p className="text-xl sm:text-2xl font-bold text-foreground/85 mb-5 tracking-tight">Ояндаи таълим ҳамин ҷост</p>
+
               <p className="text-lg sm:text-xl text-muted-foreground/90 leading-relaxed mb-8 max-w-2xl mx-auto font-medium">
-                15 нақш, 300+ маршрут, оптимизатсияи воқеии ҷадвал ва модели омӯзонидашудаи ML — экосистемаи мукаммал барои донишгоҳ.
+                SMART UMS маҷмӯи сеганаи маҳсулоти воқеист: низоми идоракунии академии донишгоҳ, Низоми ягонаи электронии ҳуҷҷатгузорӣ ва гардиши корҳо, ва низоми зеҳнии назорати амниятӣ — ҳама дар як платформаи ягона, бо 15 нақш, 300+ маршрут ва моделҳои воқеии AI/ML дар истифодаи ҳаррӯза.
               </p>
-              
 
             </motion.div>
           </div>
@@ -763,8 +791,19 @@ const AboutPage = () => {
 
         {/* DEMO / QUICK ACCESS */}
         <section className="mb-6">
-          <div className="p-6 sm:p-10 rounded-3xl border border-border text-center" style={{ backgroundImage: "var(--gradient-hero)" }}>
-            <div className="bg-background/90 rounded-2xl p-6 sm:p-8">
+          <div
+            className="relative p-6 sm:p-10 rounded-3xl overflow-hidden text-center"
+            style={{ backgroundImage: "linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(var(--secondary)) 100%)" }}
+          >
+            <div
+              className="absolute inset-0 opacity-25 pointer-events-none"
+              style={{ backgroundImage: "radial-gradient(circle at 25% 15%, white 0%, transparent 55%)" }}
+            />
+            <div className="relative bg-background/95 rounded-2xl p-6 sm:p-8 shadow-xl">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-semibold mb-4">
+                <Sparkles className="h-3.5 w-3.5" style={{ color: "hsl(var(--secondary))" }} />
+                Демо
+              </div>
               <h2 className="text-2xl sm:text-3xl font-bold text-foreground mb-3">Системаро худатон санҷед</h2>
               <p className="text-sm sm:text-base text-muted-foreground mb-8 max-w-2xl mx-auto">Бо як пахш ба ҳар нақш ворид шавед — интерфейс мутобиқи иҷозати ҳамон нақш тағйир меёбад.</p>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-4xl mx-auto">
@@ -773,10 +812,12 @@ const AboutPage = () => {
                     key={d.label}
                     disabled={loadingEmail !== null}
                     onClick={() => void quickLogin(d)}
-                    className="flex flex-col items-center justify-center gap-2 p-4 rounded-xl bg-card border border-border hover:border-primary/50 hover:bg-accent transition-all text-foreground/80 hover:text-foreground disabled:opacity-50"
+                    className="group flex flex-col items-center justify-center gap-2.5 p-5 rounded-2xl bg-card border border-border hover:border-primary/40 hover:shadow-lg hover:-translate-y-0.5 transition-all disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:shadow-none"
                   >
-                    {loadingEmail === d.email ? <Loader2 className="h-5 w-5 animate-spin text-primary" /> : <d.icon className="h-5 w-5" />}
-                    <span className="text-xs font-semibold text-center leading-tight">{d.label}</span>
+                    <div className="p-2.5 rounded-xl bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
+                      {loadingEmail === d.email ? <Loader2 className="h-5 w-5 animate-spin" /> : <d.icon className="h-5 w-5" />}
+                    </div>
+                    <span className="text-xs font-semibold text-center leading-tight text-foreground/90">{d.label}</span>
                   </button>
                 ))}
               </div>
