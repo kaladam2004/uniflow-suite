@@ -12,7 +12,8 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
+import { fetchCurriculumHours } from "@/lib/curriculumHours";
 import { toast } from "sonner";
 import { Skeleton } from "@/components/ui/skeleton";
 import { initials } from "@/lib/utils";
@@ -56,6 +57,26 @@ export default function HodTeachersPage() {
     lab_hours: "0",
     seminar_hours: "0"
   });
+
+  // Auto-fill lecture/seminar/lab hours from the group's real curriculum
+  // link the moment all three are picked — matches /hod/loads. Without
+  // this, HODs were left to type hours from memory (or leave them at the
+  // "0" default), which made the assignment invisible to the AI scheduler.
+  useEffect(() => {
+    if (!assignForm.subject_id || !assignForm.group_id || !assignForm.semester_id) return;
+    let cancelled = false;
+    fetchCurriculumHours(assignForm.group_id, assignForm.semester_id, assignForm.subject_id).then(hours => {
+      if (cancelled || !hours) return;
+      setAssignForm(p => ({
+        ...p,
+        lecture_hours: String(hours.lecture_hours),
+        seminar_hours: String(hours.seminar_hours),
+        lab_hours: String(hours.lab_hours),
+        hours_per_week: String(hours.lecture_hours + hours.seminar_hours + hours.lab_hours),
+      }));
+    });
+    return () => { cancelled = true; };
+  }, [assignForm.subject_id, assignForm.group_id, assignForm.semester_id]);
   const [saving, setSaving] = useState(false);
   const [addSaving, setAddSaving] = useState(false);
   const [assignSaving, setAssignSaving] = useState(false);
@@ -298,7 +319,7 @@ export default function HodTeachersPage() {
       qc.invalidateQueries({ queryKey: ["hod-loads-count-premium"] });
       setAssignOpen(false);
     } catch (e: any) {
-      toast.error(e.message || "Хатогӣ рух дод");
+      toast.error(e?.code === "23505" ? "Ин муаллим аллакай ба ҳамин фан/гурӯҳ/семестр таъин шудааст" : (e.message || "Хатогӣ рух дод"));
     } finally {
       setAssignSaving(false);
     }

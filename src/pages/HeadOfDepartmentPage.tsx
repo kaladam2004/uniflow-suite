@@ -19,6 +19,7 @@ import {
 import { toast } from "sonner";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useNavigate } from "react-router-dom";
+import { fetchCurriculumHours } from "@/lib/curriculumHours";
 
 export default function HeadOfDepartmentPage() {
   const { t } = useTranslation();
@@ -196,12 +197,24 @@ export default function HeadOfDepartmentPage() {
 
   const assignLoad = useMutation({
     mutationFn: async () => {
+      // Granular hours resolved from the group's real curriculum link
+      // (never guessed) — the AI scheduler and readiness dashboard read
+      // only lecture_hours/seminar_hours/lab_hours, never hours_per_week,
+      // so a load without these is invisible to the scheduler. Falls back
+      // to 0 (with a heads-up toast) only when the group isn't
+      // curriculum-linked for this semester — same as /hod/loads.
+      const hours = await fetchCurriculumHours(form.group_id, form.semester_id, form.subject_id);
+      if (!hours) toast.info(t('hodLoadsPage.curriculumNotLinked'));
+      const lecture_hours = hours?.lecture_hours ?? 0;
+      const seminar_hours = hours?.seminar_hours ?? 0;
+      const lab_hours = hours?.lab_hours ?? 0;
       const { error } = await supabase.from("teacher_loads").insert({
         teacher_id: form.teacher_id,
         subject_id: form.subject_id,
         group_id: form.group_id,
         semester_id: form.semester_id,
-        hours_per_week: Number(form.hours_per_week) || 2,
+        lecture_hours, seminar_hours, lab_hours,
+        hours_per_week: (lecture_hours + seminar_hours + lab_hours) || Number(form.hours_per_week) || 2,
         assigned_by: user!.id,
       });
       if (error) throw error;
@@ -212,7 +225,7 @@ export default function HeadOfDepartmentPage() {
       setForm({ teacher_id: "", subject_id: "", group_id: "", semester_id: "", hours_per_week: "2" });
       toast.success(t('hodPortal.toastAssigned'));
     },
-    onError: (e: any) => toast.error(e.message),
+    onError: (e: any) => toast.error(e?.code === "23505" ? t('hodLoadsPage.duplicateError') : e.message),
   });
 
   const removeLoad = useMutation({
