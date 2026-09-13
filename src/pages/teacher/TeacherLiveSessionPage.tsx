@@ -5,8 +5,9 @@ import { Button } from "@/components/ui/button";
 import { logAudit } from "@/lib/auditLog";
 import {
   ArrowLeft, Loader2, Users, Play, ArrowRight, Flag, Crown, Radio,
-  CheckCircle2, Trophy,
+  CheckCircle2, Trophy, Clock,
 } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
 export default function TeacherLiveSessionPage() {
@@ -18,6 +19,7 @@ export default function TeacherLiveSessionPage() {
   const [participants, setParticipants] = useState<any[]>([]);
   const [answers, setAnswers] = useState<any[]>([]);
   const [busy, setBusy] = useState(false);
+  const [timeLeft, setTimeLeft] = useState<number | null>(null);
 
   useEffect(() => {
     if (!sessionId) return;
@@ -83,6 +85,28 @@ export default function TeacherLiveSessionPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentAnswers.length, activeParticipants.length, session?.status]);
 
+  // Countdown derived from the server timestamp, matching the student side —
+  // shown on the teacher's own screen (often projected) so the class can see
+  // how much time is left without the teacher having to announce it.
+  useEffect(() => {
+    if (session?.status !== "question" || !session?.current_question_started_at) { setTimeLeft(null); return; }
+    const startMs = new Date(session.current_question_started_at).getTime();
+    const limitMs = (session.time_per_question_sec ?? 30) * 1000;
+    const tick = () => setTimeLeft(Math.max(0, Math.ceil((startMs + limitMs - Date.now()) / 1000)));
+    tick();
+    const id = setInterval(tick, 250);
+    return () => clearInterval(id);
+  }, [session?.status, session?.current_question_started_at, session?.time_per_question_sec]);
+
+  // Auto-advance to results once time actually runs out — previously the
+  // question only ever ended when every participant had answered, so a
+  // single student who never answers could stall the whole class forever.
+  useEffect(() => {
+    if (session?.status !== "question" || timeLeft !== 0) return;
+    advance(session.current_question_index, "results");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [timeLeft, session?.status]);
+
   const advance = async (index: number, status: "question" | "results" | "waiting") => {
     if (!sessionId || busy) return;
     setBusy(true);
@@ -135,10 +159,10 @@ export default function TeacherLiveSessionPage() {
           <ArrowLeft className="h-3.5 w-3.5" /> Бозгашт
         </Link>
         <span
-          className="inline-flex items-center gap-2 text-[13px] font-black px-4 py-2 rounded-xl tracking-[0.2em]"
-          style={{ background: "hsl(350 80% 55% / 0.12)", color: "hsl(350 70% 45%)" }}
+          className="inline-flex items-center gap-2 text-[20px] font-black px-5 py-2.5 rounded-xl tracking-[0.2em]"
+          style={{ background: "hsl(0 84% 55% / 0.1)", color: "hsl(0 84% 45%)" }}
         >
-          <Radio className="h-4 w-4" />{session.session_code}
+          <Radio className="h-5 w-5" />{session.session_code}
         </span>
       </div>
 
@@ -149,8 +173,11 @@ export default function TeacherLiveSessionPage() {
           </div>
           <div>
             <p className="text-[22px] font-black tracking-tight" style={{ color: "hsl(var(--foreground))" }}>{participants.length} донишҷӯ ҳамроҳ шуд</p>
-            <p className="text-[12.5px] mt-1" style={{ color: "hsl(var(--muted-foreground))" }}>Рамз ба донишҷӯён диҳед: <b>{session.session_code}</b></p>
+            <p className="text-[12.5px] mt-1" style={{ color: "hsl(var(--muted-foreground))" }}>Рамзи пайвастшавӣ — ба донишҷӯён диҳед:</p>
           </div>
+          <p className="text-[64px] leading-none font-black tracking-[0.3em]" style={{ color: "hsl(0 84% 50%)" }}>
+            {session.session_code}
+          </p>
           <div className="flex flex-wrap justify-center gap-2">
             {participants.map((p) => (
               <span key={p.id} className="text-[12px] font-semibold px-3 py-1.5 rounded-xl" style={{ background: "hsl(var(--muted))", color: "hsl(var(--foreground))" }}>{p.display_name}</span>
@@ -171,15 +198,36 @@ export default function TeacherLiveSessionPage() {
                 <span className="text-[11px] font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>
                   Савол {session.current_question_index + 1} аз {questions.length}
                 </span>
-                <span className="text-[12px] font-bold" style={{ color: "hsl(var(--foreground))" }}>
-                  {currentAnswers.length}/{activeParticipants.length} ҷавоб доданд
-                </span>
+                <div className="flex items-center gap-2">
+                  {session.status === "question" && timeLeft !== null && (
+                    <span
+                      className={cn("inline-flex items-center gap-1 text-[13px] font-black px-2.5 py-1 rounded-lg")}
+                      style={{ background: timeLeft <= 5 ? "hsl(0 84% 55% / 0.12)" : "hsl(var(--muted))", color: timeLeft <= 5 ? "hsl(0 84% 45%)" : "hsl(var(--foreground))" }}
+                    >
+                      <Clock className="h-3.5 w-3.5" />{timeLeft}с
+                    </span>
+                  )}
+                  <span className="text-[12px] font-bold" style={{ color: "hsl(var(--foreground))" }}>
+                    {currentAnswers.length}/{activeParticipants.length} ҷавоб доданд
+                  </span>
+                </div>
               </div>
               <p className="text-[16px] font-bold leading-relaxed" style={{ color: "hsl(var(--foreground))" }}>{currentQuestion.question_text}</p>
 
+              {/* While the question is live (often on a projector), no per-option
+                  counts/percentages are shown — that would hand the room a live
+                  hint toward whichever option is leading. The breakdown, and
+                  which option was correct, only appears once results are shown. */}
               {(currentQuestion.question_type === "mcq" || currentQuestion.question_type === "true_false") && (
                 <div className="mt-4 space-y-2">
                   {(currentQuestion.question_type === "mcq" ? currentQuestion.payload?.options ?? [] : ["Дуруст", "Нодуруст"]).map((label: string, i: number) => {
+                    if (session.status !== "results") {
+                      return (
+                        <div key={i} className="px-3 py-2.5 rounded-xl text-[13px] font-semibold" style={{ border: "1px solid hsl(var(--border))", color: "hsl(var(--foreground))" }}>
+                          {label}
+                        </div>
+                      );
+                    }
                     const isCorrect = currentQuestion.question_type === "mcq"
                       ? i === currentQuestion.payload?.correct_index
                       : (i === 0) === currentQuestion.payload?.correct_bool;
@@ -187,16 +235,15 @@ export default function TeacherLiveSessionPage() {
                       currentQuestion.question_type === "mcq" ? a.answer_payload?.selected_index === i : a.answer_payload?.selected_bool === (i === 0)
                     ).length;
                     const pct = currentAnswers.length ? Math.round((count / currentAnswers.length) * 100) : 0;
-                    const revealed = session.status === "results";
                     return (
                       <div key={i} className="rounded-xl overflow-hidden relative" style={{ border: "1px solid hsl(var(--border))" }}>
                         <div
                           className="absolute inset-y-0 left-0 transition-all duration-500"
-                          style={{ width: `${pct}%`, background: revealed && isCorrect ? "hsl(160 70% 36% / 0.25)" : "hsl(var(--muted))" }}
+                          style={{ width: `${pct}%`, background: isCorrect ? "hsl(160 70% 36% / 0.25)" : "hsl(var(--muted))" }}
                         />
                         <div className="relative flex items-center justify-between px-3 py-2.5 text-[13px] font-semibold" style={{ color: "hsl(var(--foreground))" }}>
                           <span className="flex items-center gap-1.5">
-                            {revealed && isCorrect && <CheckCircle2 className="h-3.5 w-3.5" style={{ color: "hsl(160 68% 30%)" }} />}
+                            {isCorrect && <CheckCircle2 className="h-3.5 w-3.5" style={{ color: "hsl(160 68% 30%)" }} />}
                             {label}
                           </span>
                           <span>{count} · {pct}%</span>
@@ -206,7 +253,7 @@ export default function TeacherLiveSessionPage() {
                   })}
                 </div>
               )}
-              {(currentQuestion.question_type === "short_answer" || currentQuestion.question_type === "drag_drop") && (
+              {(currentQuestion.question_type === "short_answer" || currentQuestion.question_type === "drag_drop") && session.status === "results" && (
                 <p className="mt-4 text-[12px]" style={{ color: "hsl(var(--muted-foreground))" }}>
                   {currentAnswers.filter((a) => a.is_correct).length} аз {currentAnswers.length} дуруст ҷавоб доданд
                 </p>

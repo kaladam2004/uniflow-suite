@@ -150,7 +150,12 @@ export default function StudentLiveSessionPage() {
         <Link to="/student/quizzes" className="flex items-center gap-2 text-[12px] font-semibold" style={{ color: "hsl(var(--nx-t3))" }}>
           <ArrowLeft className="h-4 w-4" />Баргардон
         </Link>
-        <span className="nx-badge nx-badge-indigo gap-1"><Radio className="h-3 w-3" />{session.session_code}</span>
+        <span
+          className="inline-flex items-center gap-1.5 text-[15px] font-black px-3.5 py-1.5 rounded-xl tracking-[0.15em]"
+          style={{ background: "hsl(0 84% 55% / 0.1)", color: "hsl(0 84% 45%)" }}
+        >
+          <Radio className="h-4 w-4" />{session.session_code}
+        </span>
       </div>
 
       {phase === "waiting" && (
