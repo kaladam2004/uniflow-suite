@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Plus, FileText, Sparkles, Clock, Trash2,
-  ArrowUpRight, Target, BrainCircuit, PlayCircle, Edit3, ListChecks,
+  ArrowUpRight, Target, BrainCircuit, PlayCircle, Edit3, ListChecks, History,
 } from "lucide-react";
 import { toast } from "sonner";
 import { formatDistanceToNow } from "date-fns";
@@ -102,9 +102,16 @@ export default function TeacherQuizListPage() {
             Аз маводҳои таълимии худ (PDF) бо ёрии зеҳни сунъӣ тестҳои худкор омода кунед
           </p>
         </div>
-        <Button onClick={() => navigate(newQuizPath)} className="h-9 px-4 gap-1.5 text-[12.5px] rounded-xl">
-          <Plus className="h-3.5 w-3.5" /> Санҷиши нав
-        </Button>
+        <div className="flex items-center gap-2">
+          {!isTestCenter && (
+            <Button variant="outline" onClick={() => navigate("/teacher/quizzes/live-history")} className="h-9 px-4 gap-1.5 text-[12.5px] rounded-xl">
+              <History className="h-3.5 w-3.5" /> Таърихи дарсҳои зинда
+            </Button>
+          )}
+          <Button onClick={() => navigate(newQuizPath)} className="h-9 px-4 gap-1.5 text-[12.5px] rounded-xl">
+            <Plus className="h-3.5 w-3.5" /> Санҷиши нав
+          </Button>
+        </div>
       </div>
 
       {/* Summary */}
