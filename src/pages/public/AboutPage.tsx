@@ -13,6 +13,7 @@ import {
   Target, ShieldCheck, TrendingUp, Map, Cpu, Server, Database as DbIcon,
   GripVertical, Loader2, CalendarDays, UserPlus, UserCheck,
   PenTool, Search, Bell, ClipboardList, QrCode,
+  Camera, ScanFace, Lock, Route, FileSpreadsheet, Radar, Eye,
 } from "lucide-react";
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -226,6 +227,24 @@ const EDMS_FEATURES: EdmsFeature[] = [
   { name: "Аудити пурра", icon: ShieldCheck, desc: "Ҳар амал (сохтан, баррасӣ, имзо, бақайдгирӣ) дар таърихи ҳуҷҷат сабт мешавад — кӣ, кай ва бо кадом натиҷа." },
   { name: "Дархостҳои донишҷӯён", icon: ClipboardList, desc: "Транскрипт, маълумотнома, рухсатӣ — аз дархост то баррасии Декан/Муовини декан дар як ҷараён." },
   { name: "Тасдиқи ҷамъиятӣ бе логин", icon: QrCode, desc: "Ҳар ҳуҷҷати имзошуда линки санҷиши ҷамъиятӣ дорад — тасдиқи ҳаққонияти он бе ворид шудан ба система." },
+];
+
+const SURVEILLANCE_PIPELINE: FlowNode[] = [
+  { label: "Камера (RTSP/ONVIF)" }, { label: "Ошкорсозии чеҳра" }, { label: "Эмбеддинги 128-D" },
+  { label: "Муқоиса" }, { label: "Пайгирии фазоӣ" }, { label: "Сабт ва огоҳинома" },
+];
+
+type SurveillanceFeature = { name: string; icon: React.ElementType; desc: string };
+const SURVEILLANCE_FEATURES: SurveillanceFeature[] = [
+  { name: "Шинохти чеҳра дар вақти воқеӣ", icon: ScanFace, desc: "Ошкорсозии HOG-и dlib + эмбеддинги 128-ченака, муқоиса бо масофаи Евклид — то 6 камера ҳамзамон." },
+  { name: "Идоракунии бисёркамера", icon: Camera, desc: "RTSP, ONVIF, HTTP MJPEG, WebRTC — пайвастшавии худкор бо backoff, назорати FPS/латентӣ/сифат барои ҳар камера." },
+  { name: "Скани зеҳнии шабака", icon: Radar, desc: "5 марҳила: скани порт (150 воркер параллел) → пробаи ONVIF → фингерпринти бренд (Dahua/Hikvision/Uniview/Axis...) → санҷиши воқеии стрим → сабти худкор." },
+  { name: "Рамзгузории биометрӣ", icon: Lock, desc: "AES-256-GCM бо nonce-и тасодуфӣ барои ҳар сабт, калид дар файли дастнорас (600, танҳо соҳиб) — на XOR-и содда." },
+  { name: "RBAC ва аудити пурра", icon: Shield, desc: "Рамзи корбар scrypt-ҳешшуда, токени сессия тасодуфӣ (на статикӣ), назорати иҷозат дар ҳар дархост, қулфи ҳисоб пас аз кӯшишҳои нокоми зиёд." },
+  { name: "Маркази SOC (Dashboard)", icon: MonitorPlay, desc: "Grid-и видеои зинда тавассути WebSocket (~15 fps), overlay-и HUD, лентаи рӯйдод бо огоҳии садоӣ барои шахси ношинос." },
+  { name: "Пайгирии байникамера", icon: Route, desc: "Нақшаи ҳаракати шахс байни камераҳо (transition mapping) — кай ва аз кадом камера ба кадоме гузашт." },
+  { name: "Ҳисобот ва экспорт", icon: FileSpreadsheet, desc: "Экспорти Excel-и рӯйдодҳои ошкорсозӣ, гузаришҳо ва журнали аудит барои таҳлили минбаъда." },
+  { name: "Ошкорсозии қаллобӣ (Liveness)", icon: Eye, desc: "Санҷиши зиндагии чеҳра дар вақти воқеӣ — акси чоп ё экрани телефон ҳамчун 'SPOOF DETECTED' ишора мешавад, на ҳамчун шахси воқеӣ." },
 ];
 
 type AiFeature = {
@@ -573,9 +592,9 @@ const AboutPage = () => {
                       </div>
                       <div className="flex flex-wrap gap-1.5 mb-2.5">
                         {r.routes.map((route) => (
-                          <Link key={route.to} to={route.to!} className="px-2 py-1 rounded-md bg-accent/60 text-accent-foreground text-xs hover:bg-primary/10 hover:text-primary transition-colors">
+                          <span key={route.to} className="px-2 py-1 rounded-md bg-accent/60 text-accent-foreground text-xs">
                             {route.label}
-                          </Link>
+                          </span>
                         ))}
                       </div>
                       <div className="flex flex-wrap gap-1.5">
@@ -598,6 +617,26 @@ const AboutPage = () => {
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {EDMS_FEATURES.map((f) => (
+              <div key={f.name} className="p-4 rounded-2xl bg-card border border-border">
+                <div className="flex items-center gap-2.5 mb-2">
+                  <div className="p-1.5 rounded-lg bg-primary/10 text-primary flex-shrink-0"><f.icon className="h-4 w-4" /></div>
+                  <h3 className="font-bold text-foreground text-sm">{f.name}</h3>
+                </div>
+                <p className="text-xs text-muted-foreground leading-relaxed">{f.desc}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* SURVEILLANCE MODULE */}
+        <section className="mb-16">
+          <SectionHeader eyebrow="Модули нав · SMART UMS" title="Низоми зеҳнии назорати амниятӣ" icon={ScanFace}
+            desc="Бахши мушоҳидаи видеоӣ ва шинохти чеҳра дар дохили экосистемаи SMART UMS — назорати воридшавӣ, ошкорсозии шахси ношинос ва пайгирии ҳаракат дар байни камераҳо, бо рамзгузории AES-256-GCM ва аудити пурра." />
+          <div className="p-4 sm:p-6 rounded-2xl bg-card border border-border mb-4 overflow-x-auto">
+            <FlowPipeline nodes={SURVEILLANCE_PIPELINE} />
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {SURVEILLANCE_FEATURES.map((f) => (
               <div key={f.name} className="p-4 rounded-2xl bg-card border border-border">
                 <div className="flex items-center gap-2.5 mb-2">
                   <div className="p-1.5 rounded-lg bg-primary/10 text-primary flex-shrink-0"><f.icon className="h-4 w-4" /></div>
