@@ -692,25 +692,53 @@ PRESENTATION:
 async function chatWithLLM(messages: any[], tools: any[], model: string) {
   if (!GROQ_API_KEY) throw new Error("GROQ_API_KEY not configured");
   if (await isProviderDisabled(adminSb, "groq")) throw new Error("AI провайдер муваққатан хомӯш карда шудааст.");
-  const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      "Authorization": `Bearer ${GROQ_API_KEY}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      model,
-      messages,
-      tools,
-      tool_choice: "auto",
-      temperature: 0.15,
-    }),
-  });
-  if (r.status === 429) throw Object.assign(new Error("Дархостҳо аз ҳад зиёданд. Лутфан пас аз чанд дақиқа кӯшиш кунед."), { httpStatus: 429 });
-  if (r.status === 402) throw Object.assign(new Error("Ҳисоби GROQ тамом шуд. Маъмури система бояд онро пур кунад."), { httpStatus: 402 });
-  if (!r.ok) throw new Error(`AI provider error: ${r.status} ${await r.text()}`);
-  return await r.json();
+
+  // Provider rate limits (429) and transient 5xx are retried with bounded
+  // backoff — a single burst of questions used to surface to the user as
+  // "Дархостҳо аз ҳад зиёданд" even though the limit clears in seconds.
+  let lastStatus = 0;
+  let lastText = "";
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${GROQ_API_KEY}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model,
+        messages,
+        tools,
+        tool_choice: "auto",
+        temperature: 0.15,
+      }),
+    });
+    if (r.ok) return await r.json();
+
+    lastStatus = r.status;
+    lastText = await r.text();
+    if (r.status === 402) {
+      throw Object.assign(new Error("Ҳисоби AI тамом шуд. Маъмури система бояд онро пур кунад."), { httpStatus: 402 });
+    }
+    if (r.status === 429 || r.status >= 500) {
+      const retryAfter = Number(r.headers.get("retry-after"));
+      const waitMs = Number.isFinite(retryAfter) && retryAfter > 0
+        ? Math.min(retryAfter * 1000, 8000)
+        : 800 * Math.pow(2, attempt) + Math.random() * 300;
+      if (attempt < 2) {
+        await new Promise((res) => setTimeout(res, waitMs));
+        continue;
+      }
+      throw Object.assign(
+        new Error("Хизмати AI ҳоло серкор аст. Лутфан пас аз якчанд сония такрор кунед."),
+        { httpStatus: 429 },
+      );
+    }
+    break;
+  }
+  throw new Error(`AI provider error: ${lastStatus} ${lastText}`);
 }
+
 
 function normalizeMessages(body: any, question: string) {
   const history = Array.isArray(body.history) ? body.history : Array.isArray(body.messages) ? body.messages.slice(0, -1) : [];
