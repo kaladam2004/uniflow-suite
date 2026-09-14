@@ -66,14 +66,31 @@ const ROLE_LABEL: Record<AppRole, string> = {
   student: "Донишҷӯ",
 };
 
+// Optional properties are declared nullable: tool-calling models routinely
+// emit `null` for parameters they want to leave empty, and a strict
+// `"type": "string"` schema makes the provider reject the whole call with
+// a 400 (tool_use_failed) instead of running the tool.
+const nullable = (properties: Record<string, unknown>, required: string[]) => {
+  const out: Record<string, unknown> = {};
+  for (const [key, raw] of Object.entries(properties)) {
+    const spec = { ...(raw as Record<string, unknown>) };
+    if (!required.includes(key) && typeof spec.type === "string") {
+      spec.type = [spec.type as string, "null"];
+    }
+    out[key] = spec;
+  }
+  return out;
+};
+
 const T = (name: string, description: string, properties: Record<string, unknown> = {}, required: string[] = []) => ({
   type: "function",
   function: {
     name,
     description,
-    parameters: { type: "object", properties, required },
+    parameters: { type: "object", properties: nullable(properties, required), required },
   },
 });
+
 
 const TOOLS = [
   T("get_my_scope", "List the current role, visible groups, subjects, students, and scope IDs. Always use this first when the user did not provide exact IDs.", {}),
