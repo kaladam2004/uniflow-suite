@@ -66,14 +66,31 @@ const ROLE_LABEL: Record<AppRole, string> = {
   student: "Донишҷӯ",
 };
 
+// Optional properties are declared nullable: tool-calling models routinely
+// emit `null` for parameters they want to leave empty, and a strict
+// `"type": "string"` schema makes the provider reject the whole call with
+// a 400 (tool_use_failed) instead of running the tool.
+const nullable = (properties: Record<string, unknown>, required: string[]) => {
+  const out: Record<string, unknown> = {};
+  for (const [key, raw] of Object.entries(properties)) {
+    const spec = { ...(raw as Record<string, unknown>) };
+    if (!required.includes(key) && typeof spec.type === "string") {
+      spec.type = [spec.type as string, "null"];
+    }
+    out[key] = spec;
+  }
+  return out;
+};
+
 const T = (name: string, description: string, properties: Record<string, unknown> = {}, required: string[] = []) => ({
   type: "function",
   function: {
     name,
     description,
-    parameters: { type: "object", properties, required },
+    parameters: { type: "object", properties: nullable(properties, required), required },
   },
 });
+
 
 const TOOLS = [
   T("get_my_scope", "List the current role, visible groups, subjects, students, and scope IDs. Always use this first when the user did not provide exact IDs.", {}),
@@ -675,25 +692,53 @@ PRESENTATION:
 async function chatWithLLM(messages: any[], tools: any[], model: string) {
   if (!GROQ_API_KEY) throw new Error("GROQ_API_KEY not configured");
   if (await isProviderDisabled(adminSb, "groq")) throw new Error("AI провайдер муваққатан хомӯш карда шудааст.");
-  const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      "Authorization": `Bearer ${GROQ_API_KEY}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      model,
-      messages,
-      tools,
-      tool_choice: "auto",
-      temperature: 0.15,
-    }),
-  });
-  if (r.status === 429) throw Object.assign(new Error("Дархостҳо аз ҳад зиёданд. Лутфан пас аз чанд дақиқа кӯшиш кунед."), { httpStatus: 429 });
-  if (r.status === 402) throw Object.assign(new Error("Ҳисоби GROQ тамом шуд. Маъмури система бояд онро пур кунад."), { httpStatus: 402 });
-  if (!r.ok) throw new Error(`AI provider error: ${r.status} ${await r.text()}`);
-  return await r.json();
+
+  // Provider rate limits (429) and transient 5xx are retried with bounded
+  // backoff — a single burst of questions used to surface to the user as
+  // "Дархостҳо аз ҳад зиёданд" even though the limit clears in seconds.
+  let lastStatus = 0;
+  let lastText = "";
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${GROQ_API_KEY}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model,
+        messages,
+        tools,
+        tool_choice: "auto",
+        temperature: 0.15,
+      }),
+    });
+    if (r.ok) return await r.json();
+
+    lastStatus = r.status;
+    lastText = await r.text();
+    if (r.status === 402) {
+      throw Object.assign(new Error("Ҳисоби AI тамом шуд. Маъмури система бояд онро пур кунад."), { httpStatus: 402 });
+    }
+    if (r.status === 429 || r.status >= 500) {
+      const retryAfter = Number(r.headers.get("retry-after"));
+      const waitMs = Number.isFinite(retryAfter) && retryAfter > 0
+        ? Math.min(retryAfter * 1000, 8000)
+        : 800 * Math.pow(2, attempt) + Math.random() * 300;
+      if (attempt < 2) {
+        await new Promise((res) => setTimeout(res, waitMs));
+        continue;
+      }
+      throw Object.assign(
+        new Error("Хизмати AI ҳоло серкор аст. Лутфан пас аз якчанд сония такрор кунед."),
+        { httpStatus: 429 },
+      );
+    }
+    break;
+  }
+  throw new Error(`AI provider error: ${lastStatus} ${lastText}`);
 }
+
 
 function normalizeMessages(body: any, question: string) {
   const history = Array.isArray(body.history) ? body.history : Array.isArray(body.messages) ? body.messages.slice(0, -1) : [];
@@ -780,6 +825,11 @@ Deno.serve(async (req) => {
         } else {
           let args: any = {};
           try { args = JSON.parse(call.function?.arguments ?? "{}"); } catch { args = {}; }
+          // Models send `null` for "leave this empty" — executors expect the key absent.
+          if (args && typeof args === "object") {
+            for (const k of Object.keys(args)) if (args[k] === null) delete args[k];
+          }
+
           try { result = await EXECUTORS[fnName](userClient, args, ctx); }
           catch (e: any) { result = { error: "tool_error", message: e?.message ?? "tool failed" }; }
           toolLog.push({ name: fnName, args, result });

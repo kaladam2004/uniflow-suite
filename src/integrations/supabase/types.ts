@@ -8102,6 +8102,14 @@ export type Database = {
         }
       }
       is_dorm_staff: { Args: { _user_id: string }; Returns: boolean }
+      is_live_session_participant: {
+        Args: { p_session_id: string; p_user_id: string }
+        Returns: boolean
+      }
+      is_live_session_teacher: {
+        Args: { p_session_id: string; p_user_id: string }
+        Returns: boolean
+      }
       join_live_session: { Args: { p_code: string }; Returns: Json }
       log_chat_message: {
         Args: {
