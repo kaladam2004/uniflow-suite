@@ -825,6 +825,11 @@ Deno.serve(async (req) => {
         } else {
           let args: any = {};
           try { args = JSON.parse(call.function?.arguments ?? "{}"); } catch { args = {}; }
+          // Models send `null` for "leave this empty" — executors expect the key absent.
+          if (args && typeof args === "object") {
+            for (const k of Object.keys(args)) if (args[k] === null) delete args[k];
+          }
+
           try { result = await EXECUTORS[fnName](userClient, args, ctx); }
           catch (e: any) { result = { error: "tool_error", message: e?.message ?? "tool failed" }; }
           toolLog.push({ name: fnName, args, result });
