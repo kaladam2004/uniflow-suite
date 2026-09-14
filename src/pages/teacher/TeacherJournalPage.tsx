@@ -4,7 +4,7 @@ import { format, startOfMonth, endOfMonth, eachDayOfInterval, addMonths, subMont
 import {
   ChevronLeft, ChevronRight, MessageSquare, Check, X,
   Clock, AlertCircle, CheckCircle2, Loader2, Info, Calendar,
-  Edit3, Trash2, Lock, Save
+  Edit3, Trash2, Lock, Save, BookOpen
 } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -66,6 +66,7 @@ export default function TeacherJournalPage() {
   const [savedKey, setSavedKey]     = useState<string | null>(null);
   const [focus, setFocus]           = useState<CellRef | null>(null);
   const [openComment, setOpenComment] = useState<string | null>(null);
+  const [openTopicPicker, setOpenTopicPicker] = useState<string | null>(null);
   const [userSearch, setUserSearch] = useState("");
   const [isSaving, setIsSaving]     = useState(false);
   const commentInputRef = useRef<HTMLTextAreaElement>(null);
@@ -124,29 +125,41 @@ export default function TeacherJournalPage() {
   }, [scheduleLessons, monthDate]);
   const dateKeys = lessonDates.map((d) => format(d, "yyyy-MM-dd"));
 
-  /* ── Students ── */
+  /* ── Students ──
+   * get_group_roster() authorizes once (teacher/dean/curator/etc. via
+   * current_user_can_view_curator_group) and reads students+profiles as
+   * SECURITY DEFINER, instead of the old students-then-profiles?in=(...)
+   * pair — the latter hit profiles_select_refined's 10-branch RLS policy
+   * once per student and timed out (57014) for a full class. */
   const { data: students = [] } = useQuery({
     queryKey: ["tj-students", groupId],
     enabled: !!groupId,
     queryFn: async () => {
-      const { data: studs } = await supabase
-        .from("students").select("id, user_id, student_id_number")
-        .eq("group_id", groupId).is("deleted_at", null);
-      const ids = (studs ?? []).map((s) => s.user_id);
-      if (!ids.length) return [];
-      const { data: profs } = await supabase
-        .from("profiles").select("user_id, first_name, last_name, avatar_url").in("user_id", ids);
-      return (studs ?? [])
-        .map((s) => {
-          const p = profs?.find((p) => p.user_id === s.user_id);
-          return { 
-            ...s, 
-            first_name: p?.first_name ?? "", 
-            last_name: p?.last_name ?? "",
-            avatar_url: p?.avatar_url
-          };
-        })
-        .sort((a, b) => (a.last_name ?? "").localeCompare(b.last_name ?? ""));
+      const { data, error } = await (supabase as any)
+        .rpc("get_group_roster", { p_group_id: groupId });
+      if (error) throw error;
+      return ((data ?? []) as any[]).map((s) => ({
+        ...s,
+        first_name: s.first_name ?? "",
+        last_name: s.last_name ?? "",
+      }));
+    },
+  });
+
+  /* ── Syllabus topics (for the "pick instead of typing" option) ── */
+  const { data: syllabusTopics = [] } = useQuery({
+    queryKey: ["tj-syllabus-topics", loadId],
+    enabled: !!loadId,
+    queryFn: async () => {
+      const { data: syll } = await supabase
+        .from("syllabi").select("id").eq("teacher_load_id", loadId).maybeSingle();
+      if (!syll) return [];
+      const { data } = await supabase
+        .from("syllabus_topics")
+        .select("id, week_number, topic_tg, lesson_kind")
+        .eq("syllabus_id", syll.id)
+        .order("sort_order", { ascending: true });
+      return data ?? [];
     },
   });
 
@@ -448,13 +461,59 @@ export default function TeacherJournalPage() {
                        
                        <div className="mt-2">
                          {isToday(k) ? (
-                           <textarea
-                             placeholder="Мавзӯъ..."
-                             className="w-full text-[10px] font-medium rounded p-1.5 outline-none focus:ring-2 focus:ring-primary/20 resize-none h-12"
-                             style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", color: "hsl(var(--foreground))" }}
-                             value={topics[k] || ""}
-                             onChange={(e) => setTopics(p => ({ ...p, [k]: e.target.value }))}
-                           />
+                           <div className="relative">
+                             <textarea
+                               placeholder="Мавзӯъ... (ё аз силлабус интихоб кунед)"
+                               className="w-full text-[10px] font-medium rounded p-1.5 pr-6 outline-none focus:ring-2 focus:ring-primary/20 resize-none h-12"
+                               style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", color: "hsl(var(--foreground))" }}
+                               value={topics[k] || ""}
+                               onChange={(e) => setTopics(p => ({ ...p, [k]: e.target.value }))}
+                             />
+                             {syllabusTopics.length > 0 && (
+                               <Popover
+                                 open={openTopicPicker === k}
+                                 onOpenChange={(o) => setOpenTopicPicker(o ? k : null)}
+                               >
+                                 <PopoverTrigger asChild>
+                                   <button
+                                     type="button"
+                                     title="Аз силлабус интихоб кунед"
+                                     className="absolute top-1 right-1 p-0.5 rounded hover:bg-[hsl(var(--accent))] transition-colors"
+                                     style={{ color: "hsl(var(--primary))" }}
+                                     onClick={(e) => e.stopPropagation()}
+                                   >
+                                     <BookOpen className="w-3 h-3" />
+                                   </button>
+                                 </PopoverTrigger>
+                                 <PopoverContent
+                                   className="p-1.5 w-72 rounded-lg shadow-xl max-h-64 overflow-y-auto"
+                                   style={{ borderColor: "hsl(var(--border))" }}
+                                   align="start"
+                                 >
+                                   <p className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider" style={{ color: "hsl(var(--muted-foreground))" }}>
+                                     Мавзӯъҳои силлабус
+                                   </p>
+                                   {syllabusTopics.map((t: any) => (
+                                     <button
+                                       key={t.id}
+                                       type="button"
+                                       className="w-full text-left px-2 py-1.5 rounded text-[11px] hover:bg-[hsl(var(--accent))] transition-colors"
+                                       style={{ color: "hsl(var(--foreground))" }}
+                                       onClick={() => {
+                                         setTopics(p => ({ ...p, [k]: t.topic_tg }));
+                                         setOpenTopicPicker(null);
+                                       }}
+                                     >
+                                       <span className="font-semibold" style={{ color: "hsl(var(--primary))" }}>
+                                         Ҳафтаи {t.week_number}:
+                                       </span>{" "}
+                                       {t.topic_tg}
+                                     </button>
+                                   ))}
+                                 </PopoverContent>
+                               </Popover>
+                             )}
+                           </div>
                          ) : (
                            <div className="flex items-center justify-center gap-1 opacity-60">
                              <p className="text-[9px] italic line-clamp-1" style={{ color: "hsl(var(--muted-foreground))" }}>

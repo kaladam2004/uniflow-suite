@@ -193,13 +193,12 @@ function InsightCard({
 
 function UserDetailPanel({
   user, faculties, departments, groups, currentUserId, canManageRoles,
-  onClose, onStatusChange, onRoleRevoke, onRoleAssign, onForcePassword,
+  onStatusChange, onRoleRevoke, onRoleAssign, onForcePassword,
 }: {
   user: UserRow;
   faculties: FacultyRow[]; departments: DeptRow[]; groups: GroupRow[];
   currentUserId?: string;
   canManageRoles: boolean;
-  onClose: () => void;
   onStatusChange: () => void;
   onRoleRevoke: (entry: RoleEntry) => void;
   onRoleAssign: (u: UserRow) => void;
@@ -216,7 +215,7 @@ function UserDetailPanel({
     <div className="flex flex-col h-full">
       {/* Header */}
       <div
-        className="flex items-start justify-between gap-3 px-6 py-5 flex-shrink-0"
+        className="flex items-start gap-3 px-6 py-5 pr-12 flex-shrink-0"
         style={{ borderBottom: "1px solid hsl(var(--border))" }}
       >
         <div className="flex items-center gap-4">
@@ -243,13 +242,6 @@ function UserDetailPanel({
             </p>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          className="h-7 w-7 rounded-lg flex items-center justify-center hover:bg-[hsl(var(--accent))] transition-colors flex-shrink-0"
-        >
-          <X className="h-4 w-4" style={{ color: "hsl(var(--muted-foreground))" }} />
-        </button>
       </div>
 
       {/* Body */}
@@ -854,7 +846,6 @@ export default function UsersPage() {
               faculties={faculties} departments={departments} groups={groups}
               currentUserId={currentUser?.id}
               canManageRoles={canManageRoles}
-              onClose={() => setDetailOpen(false)}
               onStatusChange={() => toggleStatus(detailUser)}
               onRoleRevoke={(entry) => revokeRole(entry, detailUser.user_id)}
               onRoleAssign={(u) => { setDetailOpen(false); openAssign(u); }}

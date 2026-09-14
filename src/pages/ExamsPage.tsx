@@ -49,8 +49,16 @@ const PAGE_SIZE = 20;
 export default function ExamsPage() {
   const { t, i18n } = useTranslation();
   const labels    = useEnumLabels();
-  const { user, hasAnyRole } = useAuth();
+  const { user, hasAnyRole, activeRole } = useAuth();
   const canManage = hasAnyRole(["super_admin", "exam_manager", "dean", "vice_dean", "registrar"]);
+  // /teacher/exams shares this same component with /super-admin/exams and
+  // /rector/exams (no dedicated teacher page, unlike dean/HOD/academic-
+  // council). RLS already scopes `exams` correctly (examiner_id = self OR
+  // current_user_can_view_curator_group), but the UI showed every semester
+  // ever and every subject/group in the university in the filter dropdowns
+  // regardless — technically safe, but reads as "the whole university" to
+  // a teacher who just wants their own courses.
+  const isTeacherView = activeRole === "teacher";
 
   /* ── Reference data ── */
   const [exams,      setExams]      = useState<Exam[]>([]);
@@ -60,6 +68,8 @@ export default function ExamsPage() {
   const [classrooms, setClassrooms] = useState<Classroom[]>([]);
   const [teachers,   setTeachers]   = useState<Teacher[]>([]);
   const [loading,    setLoading]    = useState(true);
+  const [teacherGroupIds,   setTeacherGroupIds]   = useState<Set<string> | null>(null);
+  const [teacherSubjectIds, setTeacherSubjectIds] = useState<Set<string> | null>(null);
 
   /* ── Create / Edit dialog ── */
   const [open,    setOpen]    = useState(false);
@@ -87,29 +97,36 @@ export default function ExamsPage() {
   const [sortDir,        setSortDir]        = useState<"asc" | "desc">("desc");
   const [page,           setPage]           = useState(1);
   const [selectedIds,    setSelectedIds]    = useState<Set<string>>(new Set());
-  const [showFilters,    setShowFilters]    = useState(false);
+  // Teachers should land on an already-scoped view instead of an empty-
+  // looking "0 active filters" panel they have to open and set themselves.
+  const [showFilters,    setShowFilters]    = useState(isTeacherView);
 
   /* ── Load ── */
   const load = useCallback(async () => {
     setLoading(true);
-    const [e, g, sub, sem, cl, prof, ur] = await Promise.all([
+    const [e, g, sub, sem, cl, teacherDir, tl] = await Promise.all([
       supabase.from("exams").select("*").order("exam_date", { ascending: false }),
       supabase.from("groups").select("id, name").is("deleted_at", null).order("name"),
       supabase.from("subjects").select("id, code, name_tg, name_ru").is("deleted_at", null).order("code"),
       supabase.from("semesters").select("id, type, is_current").order("start_date", { ascending: false }),
       supabase.from("classrooms").select("id, building, number").is("deleted_at", null).order("building"),
-      supabase.from("profiles").select("user_id, first_name, last_name").is("deleted_at", null),
-      supabase.from("user_roles").select("user_id").in("role", ["teacher", "head_of_department"]).is("revoked_at", null),
+      // Was profiles?deleted_at=is.null (every profile in the university)
+      // filtered client-side against a separate user_roles fetch — hit the
+      // same profiles_select_refined per-row RLS timeout as the journal
+      // roster bug. get_teacher_directory() authorizes once instead.
+      (supabase as any).rpc("get_teacher_directory"),
+      user ? supabase.from("teacher_loads").select("group_id, subject_id").eq("teacher_id", user.id).is("deleted_at", null) : Promise.resolve({ data: [] as any[] }),
     ]);
     setExams((e.data ?? []) as Exam[]);
     setGroups((g.data ?? []) as Group[]);
     setSubjects((sub.data ?? []) as Subject[]);
     setSemesters((sem.data ?? []) as Semester[]);
+    setTeacherGroupIds(new Set((tl.data ?? []).map((l: any) => l.group_id)));
+    setTeacherSubjectIds(new Set((tl.data ?? []).map((l: any) => l.subject_id)));
     setClassrooms((cl.data ?? []) as Classroom[]);
-    const teacherIds = new Set((ur.data ?? []).map((r: any) => r.user_id));
-    setTeachers(((prof.data ?? []) as Teacher[]).filter(p => teacherIds.has(p.user_id)));
+    setTeachers((teacherDir.data ?? []) as Teacher[]);
     setLoading(false);
-  }, []);
+  }, [user]);
   useEffect(() => { void load(); }, [load]);
 
   /* ── Helpers ── */
@@ -151,6 +168,17 @@ export default function ExamsPage() {
   ];
 
   /* ── Filtered + sorted ── */
+  // Current + the one immediately before it, by start_date — for a teacher's
+  // default view. `semesters` is already ordered start_date desc.
+  const recentSemesterIds = useMemo(() => {
+    const curIdx = semesters.findIndex(s => s.is_current);
+    const anchor = curIdx >= 0 ? curIdx : 0;
+    return new Set(semesters.slice(anchor, anchor + 2).map(s => s.id));
+  }, [semesters]);
+
+  const visibleGroups   = useMemo(() => teacherGroupIds   ? groups.filter(g => teacherGroupIds.has(g.id))     : groups,   [groups, teacherGroupIds]);
+  const visibleSubjects = useMemo(() => teacherSubjectIds ? subjects.filter(s => teacherSubjectIds.has(s.id)) : subjects, [subjects, teacherSubjectIds]);
+
   const processed = useMemo(() => {
     const now = new Date();
     let r = exams.filter(e => {
@@ -158,7 +186,13 @@ export default function ExamsPage() {
       if (tab === "upcoming"  && new Date(e.exam_date) <= now) return false;
       if (tab === "draft"     && e.is_published) return false;
       if (tab === "conflicts" && !conflictIds.has(e.id)) return false;
-      if (filterSemester !== "all" && e.semester_id  !== filterSemester) return false;
+      // A teacher who hasn't touched the semester filter (still "all") gets
+      // the current+previous semester by default rather than every semester
+      // the university has ever had — same intent as "Ҳама" for everyone
+      // else, just scoped to what's actually relevant to them.
+      if (isTeacherView && filterSemester === "all") {
+        if (!recentSemesterIds.has(e.semester_id)) return false;
+      } else if (filterSemester !== "all" && e.semester_id !== filterSemester) return false;
       if (filterSubject  !== "all" && e.subject_id   !== filterSubject)  return false;
       if (filterGroup    !== "all" && e.group_id     !== filterGroup)     return false;
       if (filterSession  !== "all" && e.session      !== filterSession)   return false;
@@ -181,7 +215,7 @@ export default function ExamsPage() {
       return sortDir === "asc" ? va - vb : vb - va;
     });
     return r;
-  }, [exams, tab, filterSemester, filterSubject, filterGroup, filterSession, filterTeacher, filterDateFrom, filterDateTo, search, sortField, sortDir, conflictIds, i18n.language]);
+  }, [exams, tab, filterSemester, filterSubject, filterGroup, filterSession, filterTeacher, filterDateFrom, filterDateTo, search, sortField, sortDir, conflictIds, i18n.language, isTeacherView, recentSemesterIds]);
 
   const totalPages    = Math.max(1, Math.ceil(processed.length / PAGE_SIZE));
   const paginated     = processed.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
@@ -456,16 +490,16 @@ export default function ExamsPage() {
         <div className="flex-shrink-0 px-4 md:px-7 py-4 flex items-center gap-3 flex-wrap"
           style={{ background: "hsl(var(--card)/0.6)", borderBottom: "1px solid hsl(var(--border))" }}>
           <FilterSelect label="Семестр"  value={filterSemester} onChange={v => { setFilterSemester(v); setPage(1); }}>
-            <SelectItem value="all" className="text-xs">Ҳама семестрҳо</SelectItem>
+            <SelectItem value="all" className="text-xs">{isTeacherView ? "Семестри ҷорӣ ва гузашта" : "Ҳама семестрҳо"}</SelectItem>
             {semesters.map(s => <SelectItem key={s.id} value={s.id} className="text-xs">{labels.semesterType(s.type as any)}{s.is_current ? " ★" : ""}</SelectItem>)}
           </FilterSelect>
           <FilterSelect label="Фан" value={filterSubject} onChange={v => { setFilterSubject(v); setPage(1); }}>
-            <SelectItem value="all" className="text-xs">Ҳама фанҳо</SelectItem>
-            {subjects.map(s => <SelectItem key={s.id} value={s.id} className="text-xs">{s.code} — {i18n.language === "ru" ? s.name_ru : s.name_tg}</SelectItem>)}
+            <SelectItem value="all" className="text-xs">{isTeacherView ? "Ҳама фанҳои ман" : "Ҳама фанҳо"}</SelectItem>
+            {visibleSubjects.map(s => <SelectItem key={s.id} value={s.id} className="text-xs">{s.code} — {i18n.language === "ru" ? s.name_ru : s.name_tg}</SelectItem>)}
           </FilterSelect>
           <FilterSelect label="Гурӯҳ" value={filterGroup} onChange={v => { setFilterGroup(v); setPage(1); }}>
-            <SelectItem value="all" className="text-xs">Ҳама гурӯҳҳо</SelectItem>
-            {groups.map(g => <SelectItem key={g.id} value={g.id} className="text-xs">{g.name}</SelectItem>)}
+            <SelectItem value="all" className="text-xs">{isTeacherView ? "Ҳама гурӯҳҳои ман" : "Ҳама гурӯҳҳо"}</SelectItem>
+            {visibleGroups.map(g => <SelectItem key={g.id} value={g.id} className="text-xs">{g.name}</SelectItem>)}
           </FilterSelect>
           <FilterSelect label="Навъ" value={filterSession} onChange={v => { setFilterSession(v); setPage(1); }}>
             <SelectItem value="all" className="text-xs">Ҳама навъҳо</SelectItem>

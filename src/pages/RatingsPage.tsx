@@ -48,10 +48,14 @@ function sInit(fn?: string | null, ln?: string | null) {
 
 /* ══════════════════════════════════════════════════════════════════════ */
 export default function RatingsPage() {
-  const { user, hasAnyRole } = useAuth();
-  const isTeacherOnly = hasAnyRole(["teacher"]) && !hasAnyRole(["super_admin","dean","vice_dean","head_of_department","rector"]);
-
-  if (isTeacherOnly) return <TeacherScoreEntry />;
+  const { activeRole } = useAuth();
+  // Was hasAnyRole(["teacher"]) && !hasAnyRole([admin roles]) — checked every
+  // role the account has EVER been granted, so a teacher who also happens to
+  // hold e.g. head_of_department fell through to the university-wide Academic
+  // Performance Center (all faculties/groups/subjects) even while navigating
+  // under /teacher/ratings. What actually determines which workspace belongs
+  // here is which role they're currently acting as, not the full set they hold.
+  if (activeRole === "teacher") return <TeacherScoreEntry />;
   return <AcademicPerformanceCenter />;
 }
 
@@ -700,7 +704,6 @@ function TeacherScoreEntry() {
   const { user, hasAnyRole } = useAuth();
   const { t } = useTranslation();
   const canLock = hasAnyRole(["super_admin","dean","vice_dean","head_of_department"]);
-  const isTeacherOnly = hasAnyRole(["teacher"]) && !hasAnyRole(["super_admin","dean","vice_dean","head_of_department","rector"]);
 
   const [groups,    setGroups]    = useState<any[]>([]);
   const [subjects,  setSubjects]  = useState<any[]>([]);
@@ -730,7 +733,7 @@ function TeacherScoreEntry() {
       setSemesters(sems);
       const cur = sems.find((x: any) => x.is_current)?.id ?? sems[0]?.id ?? "";
       setSemesterId(cur);
-      if (isTeacherOnly && user) {
+      if (user) {
         const { data: loads } = await supabase.from("teacher_loads").select("group_id, subject_id").eq("teacher_id", user.id).is("deleted_at", null);
         setTeacherGroupIds(new Set((loads ?? []).map((l: any) => l.group_id)));
         setTeacherSubjectIds(new Set((loads ?? []).map((l: any) => l.subject_id)));
@@ -746,8 +749,8 @@ function TeacherScoreEntry() {
     })();
   }, [semesterId, kind]);
 
-  const visibleGroups   = useMemo(() => isTeacherOnly && teacherGroupIds   ? groups.filter(g => teacherGroupIds.has(g.id))   : groups,   [groups, isTeacherOnly, teacherGroupIds]);
-  const visibleSubjects = useMemo(() => isTeacherOnly && teacherSubjectIds ? subjects.filter(s => teacherSubjectIds.has(s.id)) : subjects, [subjects, isTeacherOnly, teacherSubjectIds]);
+  const visibleGroups   = useMemo(() => teacherGroupIds   ? groups.filter(g => teacherGroupIds.has(g.id))   : groups,   [groups, teacherGroupIds]);
+  const visibleSubjects = useMemo(() => teacherSubjectIds ? subjects.filter(s => teacherSubjectIds.has(s.id)) : subjects, [subjects, teacherSubjectIds]);
 
   const loadData = async () => {
     if (!groupId || !subjectId || !semesterId) return;
