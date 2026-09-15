@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
 import { useAudioRecorder } from "@/hooks/useAudioRecorder";
+import { ensureFreshSession, SESSION_EXPIRED_MESSAGE } from "@/lib/aiChat";
 
 interface Msg { role: "user" | "assistant"; content: string }
 
@@ -41,9 +42,11 @@ export default function AIAssistantPage() {
     setInput("");
     setLoading(true);
     try {
+      if (!(await ensureFreshSession(supabase))) throw new Error(SESSION_EXPIRED_MESSAGE);
       const { data, error } = await supabase.functions.invoke("ai-assistant", { body: { messages: next } });
       if (error) {
         const ctx = (error as { context?: Response }).context;
+        if (ctx?.status === 401) throw new Error(SESSION_EXPIRED_MESSAGE);
         let msg = error.message;
         try {
           const body = ctx && typeof ctx.json === "function" ? await ctx.clone().json() : null;
