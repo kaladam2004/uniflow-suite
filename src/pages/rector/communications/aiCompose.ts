@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { invokeAIAssistant } from "@/lib/aiChat";
 
 /**
  * aiCompose — даъвати воқеии ҳамон edge function-и "ai-assistant", ки
@@ -14,7 +15,7 @@ async function callAi(prompt: string, timeoutMs = 12000): Promise<string | null>
   const timeout = new Promise<null>(resolve => setTimeout(() => resolve(null), timeoutMs));
   try {
     const reply = await Promise.race([
-      supabase.functions.invoke("ai-assistant", { body: { messages: [{ role: "user", content: prompt }] } }).then(r => r.data?.reply ?? null),
+      invokeAIAssistant(supabase, { messages: [{ role: "user", content: prompt }] }),
       timeout,
     ]);
     return typeof reply === "string" && reply.trim() ? reply.trim() : null;
