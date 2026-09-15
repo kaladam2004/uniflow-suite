@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
 import { useAudioRecorder } from "@/hooks/useAudioRecorder";
+import { ensureFreshSession, SESSION_EXPIRED_MESSAGE } from "@/lib/aiChat";
 
 interface Msg { role: "user" | "assistant"; content: string }
 
