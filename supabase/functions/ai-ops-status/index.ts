@@ -15,7 +15,7 @@ const corsHeaders = {
 const PROVIDERS = [
   { key: "lovable", envVars: ["LOVABLE_API_KEY"] },
   { key: "groq", envVars: ["GROQ_API_KEY"] },
-  { key: "gemini", envVars: ["GEMINI_API_KEY", "GOOGLE_API_KEY"] },
+  { key: "gemini", envVars: ["Gemini_API_Key", "GEMINI_API_KEY", "GOOGLE_API_KEY"] },
 ] as const;
 
 function json(body: unknown, status = 200) {
