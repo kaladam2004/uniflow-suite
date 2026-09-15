@@ -16,6 +16,7 @@ import { toast } from "sonner";
 import { useConfirm } from "@/components/smart";
 import { initials } from "@/lib/utils";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { invokeAIAssistant } from "@/lib/aiChat";
 
 const a = (col: string, o: string) => col.replace(")", ` / ${o})`);
 
@@ -213,10 +214,8 @@ export default function AnnouncementsPage() {
     setAiOutput("");
     try {
       const prompt = `Ту дастёри нависандаи эълонҳои расмии донишгоҳ ҳастӣ. Бо забони тоҷикӣ як "${aiType}"-и оҳанги "${aiTone}" барои аудиторияи "${aiAud}" дар бораи мавзӯи зерин бинавис: "${aiTopic}". Танҳо матни эълонро бинавис (бе унвон, бе шарҳи иловагӣ, бе тавзеҳ дар бораи худи фармон).`;
-      const { data, error } = await supabase.functions.invoke("ai-assistant", { body: { messages: [{ role: "user", content: prompt }] } });
-      if (error) throw error;
-      const reply = (data as any)?.reply;
-      if (typeof reply === "string" && reply.trim()) setAiOutput(reply.trim());
+      const reply = await invokeAIAssistant(supabase, { messages: [{ role: "user", content: prompt }] });
+      if (reply) setAiOutput(reply);
       else throw new Error("AI ҷавоб надод");
     } catch (e:any) {
       toast.error(e.message || "Хатогии AI");
