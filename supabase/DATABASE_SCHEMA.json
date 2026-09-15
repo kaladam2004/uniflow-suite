@@ -13668,6 +13668,7 @@
     ]
   },
   "function_names": [
+    "_calculate_student_risk_ml_core",
     "advance_live_session",
     "approve_schedule_version",
     "calculate_student_risk",
@@ -13704,7 +13705,9 @@
     "dorm_submit_application",
     "dorm_transfer_resident",
     "finish_live_session",
+    "get_group_roster",
     "get_live_question_public",
+    "get_teacher_directory",
     "group_curator_user_id",
     "has_any_role",
     "has_role",
