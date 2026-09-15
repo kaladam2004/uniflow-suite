@@ -7594,6 +7594,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      _calculate_student_risk_ml_core: {
+        Args: { p_semester_id: string; p_student_id: string }
+        Returns: Database["public"]["Enums"]["risk_level"]
+      }
       advance_live_session: {
         Args: {
           p_index: number
@@ -8063,9 +8067,28 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      get_group_roster: {
+        Args: { p_group_id: string }
+        Returns: {
+          avatar_url: string
+          first_name: string
+          id: string
+          last_name: string
+          student_id_number: string
+          user_id: string
+        }[]
+      }
       get_live_question_public: {
         Args: { p_session_id: string }
         Returns: Json
+      }
+      get_teacher_directory: {
+        Args: never
+        Returns: {
+          first_name: string
+          last_name: string
+          user_id: string
+        }[]
       }
       group_curator_user_id: { Args: { _group_id: string }; Returns: string }
       has_any_role: {
