@@ -1,5 +1,5 @@
 import { useEffect, useState, useMemo, useCallback, useRef } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useSearchParams, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -475,8 +475,19 @@ export default function UsersPage() {
   const assignableRoles = useMemo(() => getAssignableRoles(myRoleAssignments.map(r => r.role)), [myRoleAssignments]);
   const { confirm, dialog }   = useConfirm();
   const [searchParams]        = useSearchParams();
+  const navigate              = useNavigate();
   const facultySlug           = searchParams.get("faculty");
   const searchRef             = useRef<HTMLInputElement>(null);
+
+  const handleOpenProfile = (u: UserRow) => {
+    if (u.roles.includes('student')) {
+      navigate(`/shared/students/${u.user_id}`);
+    } else if (u.roles.includes('teacher')) {
+      navigate(`/shared/teachers/${u.user_id}`);
+    } else {
+      openDetail(u);
+    }
+  };
 
   // ── Data ────────────────────────────────────────────────────────────────
   const [users,       setUsers]       = useState<UserRow[]>([]);
@@ -1169,7 +1180,7 @@ export default function UsersPage() {
                         <DropdownMenuContent align="end" className="w-52 rounded-xl p-1.5">
                           <DropdownMenuLabel className="text-[10px] font-bold uppercase tracking-wider px-2 py-1.5"
                             style={{ color: "hsl(var(--muted-foreground))" }}>Амалҳо</DropdownMenuLabel>
-                          <DropdownMenuItem onClick={(e) => { e.stopPropagation(); openDetail(u); }}
+                          <DropdownMenuItem onClick={(e) => { e.stopPropagation(); handleOpenProfile(u); }}
                             className="rounded-lg gap-2.5 text-[12.5px] cursor-pointer py-2">
                             <ChevronRight className="h-4 w-4" /> Кушодани профил
                           </DropdownMenuItem>
