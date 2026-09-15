@@ -8,7 +8,7 @@
 import { useState } from "react";
 import {
   LayoutDashboard, Cpu, Bot, MessagesSquare, ShieldCheck,
-  BookOpen, BarChart3, Activity, ShieldAlert, ClipboardList,
+  BookOpen, BarChart3, Activity, ShieldAlert, ClipboardList, Plug,
 } from "lucide-react";
 import { OverviewTab } from "./components/OverviewTab";
 import { ProvidersTab } from "./components/ProvidersTab";
@@ -20,8 +20,9 @@ import { AnalyticsTab } from "./components/AnalyticsTab";
 import { MonitoringTab } from "./components/MonitoringTab";
 import { SafetyTab } from "./components/SafetyTab";
 import { AuditTab } from "./components/AuditTab";
+import { IntegrationsTab } from "./components/IntegrationsTab";
 
-type TabKey = "overview" | "providers" | "agents" | "prompts" | "permissions" | "knowledge" | "analytics" | "monitoring" | "safety" | "audit";
+type TabKey = "overview" | "providers" | "agents" | "prompts" | "permissions" | "knowledge" | "analytics" | "monitoring" | "safety" | "audit" | "integrations";
 
 const TABS: { key: TabKey; label: string; icon: React.ElementType }[] = [
   { key: "overview",    label: "Обзор",                 icon: LayoutDashboard },
@@ -30,6 +31,7 @@ const TABS: { key: TabKey; label: string; icon: React.ElementType }[] = [
   { key: "prompts",     label: "Prompt-ҳо",              icon: MessagesSquare },
   { key: "permissions", label: "Иҷозатҳо",               icon: ShieldCheck },
   { key: "knowledge",   label: "Дониш ва RAG",           icon: BookOpen },
+  { key: "integrations", label: "Пайвастшавӣ",           icon: Plug },
   { key: "analytics",   label: "Аналитика",              icon: BarChart3 },
   { key: "monitoring",  label: "Мониторинг",             icon: Activity },
   { key: "safety",      label: "Бехатарӣ",               icon: ShieldAlert },
@@ -68,6 +70,7 @@ export default function AIOperationsCenterPage() {
         {tab === "prompts" && <PromptsTab />}
         {tab === "permissions" && <PermissionsTab />}
         {tab === "knowledge" && <KnowledgeTab />}
+        {tab === "integrations" && <IntegrationsTab />}
         {tab === "analytics" && <AnalyticsTab />}
         {tab === "monitoring" && <MonitoringTab />}
         {tab === "safety" && <SafetyTab />}

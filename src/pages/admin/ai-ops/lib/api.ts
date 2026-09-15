@@ -136,6 +136,51 @@ export async function setProviderDisabled(provider: string, disabled: boolean): 
   if (error) throw error;
 }
 
+// ── integration connectors (demo) — same system_settings pattern as the
+//    provider kill switch above; no dedicated table needed for a demo. ──
+export interface IntegrationConnectorState {
+  enabled: boolean;
+  lastSyncedAt: string | null;
+  recordsSynced: number | null;
+}
+const INTEGRATION_KEY = (connectorKey: string) => `integration_connector_${connectorKey}`;
+
+export async function fetchIntegrationState(connectorKey: string): Promise<IntegrationConnectorState> {
+  const { data } = await fromTable("system_settings").select("value").eq("key", INTEGRATION_KEY(connectorKey)).maybeSingle();
+  const v = data?.value as Partial<IntegrationConnectorState> | undefined;
+  return { enabled: v?.enabled === true, lastSyncedAt: v?.lastSyncedAt ?? null, recordsSynced: v?.recordsSynced ?? null };
+}
+
+export async function setIntegrationEnabled(connectorKey: string, enabled: boolean, label: string): Promise<void> {
+  const { data: { user } } = await supabase.auth.getUser();
+  const current = await fetchIntegrationState(connectorKey);
+  const { error } = await fromTable("system_settings").upsert({
+    key: INTEGRATION_KEY(connectorKey),
+    value: { ...current, enabled },
+    description: `Ҳолати демо-пайвасти ${label}`,
+    updated_by: user?.id ?? null, updated_at: new Date().toISOString(),
+  }, { onConflict: "key" });
+  if (error) throw error;
+}
+
+export async function recordIntegrationDemoSync(connectorKey: string, label: string): Promise<IntegrationConnectorState> {
+  const { data: { user } } = await supabase.auth.getUser();
+  const current = await fetchIntegrationState(connectorKey);
+  const next: IntegrationConnectorState = {
+    enabled: true,
+    lastSyncedAt: new Date().toISOString(),
+    recordsSynced: 20 + Math.floor(Math.random() * 180),
+  };
+  const { error } = await fromTable("system_settings").upsert({
+    key: INTEGRATION_KEY(connectorKey),
+    value: next,
+    description: `Ҳолати демо-пайвасти ${label}`,
+    updated_by: user?.id ?? null, updated_at: new Date().toISOString(),
+  }, { onConflict: "key" });
+  if (error) throw error;
+  return next;
+}
+
 // ── chat_knowledge_base ──────────────────────────────────────────────────
 export interface KnowledgeBaseRow {
   id: string;

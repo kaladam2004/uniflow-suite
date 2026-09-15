@@ -26,3 +26,13 @@ export interface ProviderConfig {
   envVars: string[];
   color:   string;
 }
+
+export interface IntegrationConnectorConfig {
+  key:         string;  // suffix of the system_settings key: integration_connector_<key>
+  label:       string;
+  desc:        string;
+  icon:        LucideIcon;
+  color:       string;
+  category:    "gov" | "bank" | "office";
+  syncKindLabel: string; // what a "sync now" click pretends to do, e.g. "донишҷӯён"
+}
