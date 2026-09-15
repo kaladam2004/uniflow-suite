@@ -25,6 +25,27 @@ export async function ensureFreshSession(supabase: SupabaseClient): Promise<bool
 export const SESSION_EXPIRED_MESSAGE =
   "Сессияи шумо ба охир расид. Лутфан дубора ворид шавед.";
 
+/**
+ * Single entry point for every `ai-assistant` call: refreshes a stale access
+ * token first (the usual cause of `401 Unauthorized`) and throws a readable
+ * message when the user really is signed out.
+ */
+export async function invokeAIAssistant(
+  supabase: SupabaseClient,
+  body: Record<string, unknown>,
+): Promise<string | null> {
+  if (!(await ensureFreshSession(supabase))) throw new Error(SESSION_EXPIRED_MESSAGE);
+  const { data, error } = await supabase.functions.invoke("ai-assistant", { body });
+  if (error) {
+    const status = (error as { context?: Response })?.context?.status;
+    if (status === 401) throw new Error(SESSION_EXPIRED_MESSAGE);
+    throw new Error(await readFunctionError(error));
+  }
+  const reply = (data as { reply?: string; answer?: string } | null)?.reply
+    ?? (data as { answer?: string } | null)?.answer;
+  return typeof reply === "string" && reply.trim() ? reply.trim() : null;
+}
+
 /** Extract the human-readable message an edge function returned with a non-2xx status. */
 async function readFunctionError(error: unknown): Promise<string> {
   const ctx = (error as { context?: Response })?.context;
