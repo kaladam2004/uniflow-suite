@@ -4,11 +4,37 @@ import {
 } from "lucide-react";
 import type { AgentConfig, ProviderConfig } from "./types";
 
+// Ин номҳо (UMS-...) ба ҷои номи воқеии провайдер/вендор дар ҳама ҷои
+// интерфейс нишон дода мешаванд — "key" (арзиши функсионалӣ, ки edge
+// function-ҳо барои интихоби провайдер истифода мебаранд) тағйир намеёбад,
+// танҳо чизе, ки ба чашми корбар менамояд.
 export const PROVIDERS: ProviderConfig[] = [
-  { key: "lovable", label: "Lovable AI Gateway", envVars: ["LOVABLE_API_KEY"], color: "hsl(258 90% 66%)" },
-  { key: "groq",    label: "Groq",                envVars: ["GROQ_API_KEY"],   color: "hsl(25 95% 53%)" },
-  { key: "gemini",  label: "Gemini (мустақим)",    envVars: ["GEMINI_API_KEY", "GOOGLE_API_KEY"], color: "hsl(217 91% 60%)" },
+  { key: "lovable", label: "UMS-Асосӣ",   envVars: ["LOVABLE_API_KEY"], color: "hsl(258 90% 66%)" },
+  { key: "groq",    label: "UMS-Эҳтиётӣ", envVars: ["GROQ_API_KEY"],   color: "hsl(25 95% 53%)" },
+  { key: "gemini",  label: "UMS-Мустақим", envVars: ["GEMINI_API_KEY", "GOOGLE_API_KEY"], color: "hsl(217 91% 60%)" },
 ];
+
+const PROVIDER_DISPLAY_NAME: Record<string, string> = Object.fromEntries(PROVIDERS.map(p => [p.key, p.label]));
+
+/** Branded display name for a provider key (ai_config.api_provider,
+ *  ai-ops-status's `secrets[].provider`, etc.) — never the real vendor. */
+export function displayProviderName(key: string | null | undefined): string {
+  if (!key) return "—";
+  return PROVIDER_DISPLAY_NAME[key] ?? `UMS-${key}`;
+}
+
+/** Branded display name for a raw model string (ai_logs.model,
+ *  ai_config.model_name when just shown as a read-only label) — matched by
+ *  vendor substring since the real values vary a lot (gemini-2.5-flash,
+ *  llama-3.3-70b-versatile, openai/gpt-oss-120b, ...). */
+export function displayModelName(raw: string | null | undefined): string {
+  if (!raw) return "—";
+  const s = raw.toLowerCase();
+  if (s.includes("gemini") || s.includes("google")) return "UMS-Мустақим";
+  if (s.includes("llama") || s.includes("groq")) return "UMS-Эҳтиётӣ";
+  if (s.includes("gpt") || s.includes("openai")) return "UMS-Иловагӣ";
+  return "UMS-Модел";
+}
 
 /** Every real AI (and one non-AI, flagged) edge function in the system.
  *  `key` matches the `operation` string each function now logs to ai_logs. */

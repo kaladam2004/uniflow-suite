@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { CheckCircle2, XCircle, Clock } from "lucide-react";
-import { findAgent } from "../registry/agents";
+import { findAgent, displayModelName } from "../registry/agents";
 import { fetchRecentAiLogs, fetchCacheStats, type AiLogRow } from "../lib/api";
 import { StatCard, SectionCard, Loading, Empty, fmtDate } from "./shared";
 
@@ -33,7 +33,7 @@ export function MonitoringTab() {
                 <div key={l.id} className="flex items-center gap-2 text-xs px-2 py-1.5 rounded-lg" style={{ background: "hsl(var(--muted))" }}>
                   {l.status === "success" ? <CheckCircle2 size={11} style={{ color: "hsl(160 84% 39%)", flexShrink: 0 }} /> : <XCircle size={11} style={{ color: "hsl(347 89% 61%)", flexShrink: 0 }} />}
                   <span className="flex-1 truncate" style={{ color: "hsl(var(--foreground))" }}>{agent?.label ?? l.operation}</span>
-                  {l.model && <span className="font-mono" style={{ color: "hsl(var(--muted-foreground))", fontSize: 10 }}>{l.model}</span>}
+                  {l.model && <span className="font-mono" style={{ color: "hsl(var(--muted-foreground))", fontSize: 10 }}>{displayModelName(l.model)}</span>}
                   {l.error_msg && <span style={{ color: "hsl(347 89% 61%)", fontSize: 10 }}>{l.error_msg}</span>}
                   <span className="flex items-center gap-0.5" style={{ color: "hsl(var(--muted-foreground))" }}><Clock size={9} />{l.duration_ms ?? "—"}мс</span>
                   <span style={{ color: "hsl(var(--muted-foreground))", fontSize: 10 }}>{fmtDate(l.created_at)}</span>

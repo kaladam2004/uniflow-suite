@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Shield, Gauge, Database as DatabaseIcon } from "lucide-react";
-import { AGENTS } from "../registry/agents";
+import { AGENTS, displayProviderName } from "../registry/agents";
 import { fetchAiLogsSince, summarize, type AiLogsSummary } from "../lib/api";
 import { Loading, Badge } from "./shared";
 
@@ -47,8 +47,8 @@ export function AgentsTab() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-3">
                   <div>
-                    <p className="text-xs font-semibold mb-1 flex items-center gap-1" style={{ color: "hsl(var(--muted-foreground))" }}><Gauge size={10} />Моделҳо (тартиби fallback)</p>
-                    {a.models.length ? a.models.map(m => <p key={m} className="text-xs font-mono" style={{ color: "hsl(var(--foreground))" }}>{m}</p>) : <p className="text-xs" style={{ color: "hsl(var(--muted-foreground))" }}>—</p>}
+                    <p className="text-xs font-semibold mb-1 flex items-center gap-1" style={{ color: "hsl(var(--muted-foreground))" }}><Gauge size={10} />Хизматрасонҳо (тартиби fallback)</p>
+                    {a.providers.length ? a.providers.map(p => <p key={p} className="text-xs font-mono" style={{ color: "hsl(var(--foreground))" }}>{displayProviderName(p)}</p>) : <p className="text-xs" style={{ color: "hsl(var(--muted-foreground))" }}>—</p>}
                   </div>
                   <div>
                     <p className="text-xs font-semibold mb-1 flex items-center gap-1" style={{ color: "hsl(var(--muted-foreground))" }}><Shield size={10} />Нақшҳои иҷозатдор</p>

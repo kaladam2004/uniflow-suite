@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Activity, Zap, AlertTriangle, Clock, Database, RefreshCw } from "lucide-react";
-import { AGENTS } from "../registry/agents";
+import { AGENTS, displayProviderName } from "../registry/agents";
 import { fetchTodaySummary, fetchOpsStatus, type AiLogsSummary, type OpsStatusResult } from "../lib/api";
 import { StatCard, SectionCard, Loading, Badge } from "./shared";
 
@@ -57,7 +57,7 @@ export function OverviewTab() {
           <div className="flex gap-2 flex-wrap">
             {opsStatus.secrets.map(s => (
               <Badge key={s.provider} color={s.configured ? "hsl(160 84% 39%)" : "hsl(347 89% 61%)"}>
-                {s.provider}: {s.configured ? "танзимшуда" : "танзим нашуда"}
+                {displayProviderName(s.provider)}: {s.configured ? "танзимшуда" : "танзим нашуда"}
               </Badge>
             ))}
           </div>

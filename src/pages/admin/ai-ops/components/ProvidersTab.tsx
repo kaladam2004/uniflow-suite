@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { toast } from "sonner";
 import { Loader2, Save, Power, Zap, CheckCircle2, XCircle } from "lucide-react";
-import { PROVIDERS } from "../registry/agents";
+import { PROVIDERS, displayProviderName } from "../registry/agents";
 import {
   fetchAiConfig, updateAiConfig, fetchProviderDisabled, setProviderDisabled,
   fetchOpsStatus, logOpsAudit, type AiConfigRow,
@@ -43,7 +43,7 @@ export function ProvidersTab() {
         model_name: row.model_name, temperature: row.temperature, max_tokens: row.max_tokens, is_active: row.is_active,
       });
       await logOpsAudit("ai_config_updated", row.id, { provider: row.api_provider, model: row.model_name });
-      toast.success(`Танзимоти ${row.api_provider} захира шуд`);
+      toast.success(`Танзимоти ${displayProviderName(row.api_provider)} захира шуд`);
     } catch (err) {
       toast.error(`Хато: ${err instanceof Error ? err.message : "Номаълум"}`);
     } finally {
@@ -57,7 +57,7 @@ export function ProvidersTab() {
       await setProviderDisabled(provider, next);
       setDisabled(d => ({ ...d, [provider]: next }));
       await logOpsAudit(next ? "ai_provider_disabled" : "ai_provider_enabled", null, { provider });
-      toast.success(next ? `${provider} хомӯш карда шуд` : `${provider} фаъол карда шуд`);
+      toast.success(next ? `${displayProviderName(provider)} хомӯш карда шуд` : `${displayProviderName(provider)} фаъол карда шуд`);
     } catch (err) {
       toast.error(`Хато: ${err instanceof Error ? err.message : "Номаълум"}`);
     }
@@ -120,7 +120,7 @@ export function ProvidersTab() {
           {rows.map(row => (
             <div key={row.id} className="rounded-lg border p-3 space-y-2" style={{ borderColor: "hsl(var(--border))" }}>
               <div className="flex items-center justify-between">
-                <span className="text-sm font-semibold" style={{ color: "hsl(var(--foreground))" }}>{row.api_provider}</span>
+                <span className="text-sm font-semibold" style={{ color: "hsl(var(--foreground))" }}>{displayProviderName(row.api_provider)}</span>
                 <label className="flex items-center gap-1.5 text-xs" style={{ color: "hsl(var(--muted-foreground))" }}>
                   <input type="checkbox" checked={row.is_active} onChange={e => setRows(rs => rs.map(r => r.id === row.id ? { ...r, is_active: e.target.checked } : r))} />
                   фаъол
