@@ -760,8 +760,13 @@ Deno.serve(async (req) => {
     const authHeader = req.headers.get("Authorization") ?? "";
     if (!authHeader.startsWith("Bearer ")) return json({ error: "Unauthorized" }, 401);
 
+    const accessToken = authHeader.slice(7).trim();
+    if (!accessToken) return json({ error: "Unauthorized" }, 401);
+
     const userClient = createClient(SUPABASE_URL, ANON_KEY, { global: { headers: { Authorization: authHeader } } });
-    const { data: authData, error: authError } = await userClient.auth.getUser();
+    // Validate the exact token supplied by the caller. Passing it explicitly
+    // avoids relying on the auth client's local session state inside Deno.
+    const { data: authData, error: authError } = await userClient.auth.getUser(accessToken);
     if (authError || !authData?.user?.id) return json({ error: "Unauthorized" }, 401);
     currentUserId = authData.user.id;
     currentUserEmail = authData.user.email;

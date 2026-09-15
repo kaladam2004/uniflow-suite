@@ -48,7 +48,8 @@ export function useAuthorityDelegations() {
 
   const createDelegation = useMutation({
     mutationFn: async (payload: { delegate_user_id: string; delegate_role: string; faculty_id: string | null; department_id: string | null; scope_type: string; valid_until: string | null }) => {
-      const { error } = await fromTable("authority_delegations").insert({ ...payload, granted_by: user!.id, is_active: true });
+      if (!user?.id) throw new Error("Сессияи шумо ба охир расид. Лутфан дубора ворид шавед.");
+      const { error } = await fromTable("authority_delegations").insert({ ...payload, granted_by: user.id, is_active: true });
       if (error) throw error;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["gov-delegations"] }),

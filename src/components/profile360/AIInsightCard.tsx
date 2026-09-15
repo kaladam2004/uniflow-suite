@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Sparkles } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { invokeAIAssistant } from "@/lib/aiChat";
 
 interface QuickInsight { text: string; tone: "good" | "warning" | "critical" | "neutral" }
 const TONE_DOT: Record<QuickInsight["tone"], string> = {
@@ -21,7 +22,7 @@ export function AIInsightCard({ prompt, insights, gradientFrom, gradientTo }: {
     setLoading(true);
     const timeout = new Promise<null>(resolve => setTimeout(() => resolve(null), 9000));
     Promise.race([
-      supabase.functions.invoke("ai-assistant", { body: { messages: [{ role: "user", content: prompt }] } }).then(r => r.data?.reply ?? null),
+      invokeAIAssistant(supabase, { messages: [{ role: "user", content: prompt }] }),
       timeout,
     ]).then(reply => { if (typeof reply === "string" && reply.trim()) setNarrative(reply.trim()); })
       .catch(() => {})

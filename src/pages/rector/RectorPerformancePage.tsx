@@ -18,6 +18,7 @@ import { FinancePillar, computeFinanceHealth } from "./performance/FinancePillar
 import { GovernancePillar, computeGovernanceHealth } from "./performance/GovernancePillar";
 import { RiskPillar, computeRiskHealth } from "./performance/RiskPillar";
 import { PILLARS, PillarKey, SEMESTER_LABEL, PRIMARY } from "./performance/types";
+import { invokeAIAssistant } from "@/lib/aiChat";
 
 /* ══════════════════════════════════════════════════════════════════════
    University Performance Command Center — /rector/performance
@@ -60,7 +61,7 @@ export default function RectorPerformancePage() {
     const prompt = `Ту ёрдамчии таҳлилии ректори донишгоҳ ҳастӣ. Мавзӯъ: "${pillarDef.label}". Нишондиҳандаи асосӣ: ${h.headline}. Ҳолат: ${h.sub}. Бе даъвати ягон tool, танҳо дар асоси ин маълумот 2-3 ҷумлаи кӯтоҳи хулосавӣ бо забони тоҷикӣ бинавис — арзёбӣ ва як тавсияи амалӣ барои ректор. Бе сарлавҳа, бе рӯйхат, танҳо матни равон:`;
     const timeout = new Promise<null>(resolve => setTimeout(() => resolve(null), 9000));
     Promise.race([
-      supabase.functions.invoke("ai-assistant", { body: { messages: [{ role: "user", content: prompt }] } }).then(r => r.data?.reply ?? null),
+      invokeAIAssistant(supabase, { messages: [{ role: "user", content: prompt }] }).catch(() => null),
       timeout,
     ]).then(reply => {
       // Агар корбар пеш аз баргаштани ҷавоб pillar/семестрро иваз карда бошад, ин ҷавоби кӯҳнашударо сарфи назар мекунем
