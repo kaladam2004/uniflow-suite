@@ -49,10 +49,12 @@ export async function sendAIMessage(
   const body = mode === "general"
     ? { message, role: userRole, history, mode }
     : { question: message, role: userRole, history };
+  if (!(await ensureFreshSession(supabase))) throw new Error(SESSION_EXPIRED_MESSAGE);
   const { data, error } = await supabase.functions.invoke(functionName, { body });
 
   if (error) {
     const status = (error as { context?: Response })?.context?.status;
+    if (status === 401) throw new Error(SESSION_EXPIRED_MESSAGE);
     // 402 (credits exhausted) and 429 (rate limit) are expected, non-bug
     // conditions — surface them to the user but don't report as runtime errors.
     if (status === 402 || status === 429) {
