@@ -5,22 +5,64 @@ export interface ChatHistoryItem {
   content: string;
 }
 
+let sessionRecovery: Promise<string | null> | null = null;
+
+async function clearInvalidSession(supabase: SupabaseClient): Promise<null> {
+  try {
+    await supabase.auth.signOut({ scope: "local" });
+  } catch {
+    // The local auth state may already have been removed by the auth client.
+  }
+  return null;
+}
+
+async function recoverSession(supabase: SupabaseClient): Promise<string | null> {
+  if (sessionRecovery) return sessionRecovery;
+
+  sessionRecovery = (async () => {
+    try {
+      const { data, error } = await supabase.auth.refreshSession();
+      if (error || !data.session?.access_token) return clearInvalidSession(supabase);
+
+      const token = data.session.access_token;
+      const { data: verified, error: verifyError } = await supabase.auth.getUser(token);
+      if (verifyError || !verified.user) return clearInvalidSession(supabase);
+      return token;
+    } catch {
+      return clearInvalidSession(supabase);
+    }
+  })().finally(() => {
+    sessionRecovery = null;
+  });
+
+  return sessionRecovery;
+}
+
 /**
  * Make sure a valid (non-expired) access token exists before calling an AI
  * edge function. A stale token is the usual cause of `401 Unauthorized`.
  * Returns false when the user really is signed out.
  */
 export async function ensureFreshSession(supabase: SupabaseClient): Promise<boolean> {
-  const { data, error } = await supabase.auth.getSession();
-  if (error) return false;
-  const session = data.session;
-  if (!session) return false;
-  const expiresAt = (session.expires_at ?? 0) * 1000;
-  if (expiresAt && expiresAt - Date.now() < 60_000) {
-    const { data: refreshed, error: refreshError } = await supabase.auth.refreshSession();
-    return !refreshError && !!refreshed.session?.access_token;
+  try {
+    const { data, error } = await supabase.auth.getSession();
+    if (error || !data.session?.access_token) return false;
+
+    const session = data.session;
+    const expiresAt = (session.expires_at ?? 0) * 1000;
+    if (expiresAt && expiresAt - Date.now() < 60_000) {
+      return !!(await recoverSession(supabase));
+    }
+
+    // getSession only reads the locally cached token. Verify it with Auth so a
+    // revoked/deleted session cannot reach an Edge Function and produce 401.
+    const { data: verified, error: verifyError } = await supabase.auth.getUser(session.access_token);
+    if (!verifyError && verified.user) return true;
+    return !!(await recoverSession(supabase));
+  } catch {
+    await clearInvalidSession(supabase);
+    return false;
   }
-  return !!session.access_token;
 }
 
 export const SESSION_EXPIRED_MESSAGE =
@@ -28,8 +70,7 @@ export const SESSION_EXPIRED_MESSAGE =
 
 async function getAccessToken(supabase: SupabaseClient, forceRefresh = false): Promise<string | null> {
   if (forceRefresh) {
-    const { data, error } = await supabase.auth.refreshSession();
-    return error ? null : data.session?.access_token ?? null;
+    return recoverSession(supabase);
   }
 
   if (!(await ensureFreshSession(supabase))) return null;
@@ -57,6 +98,10 @@ async function invokeAuthenticated(
       body,
       headers: { Authorization: `Bearer ${token}` },
     });
+    if ((result.error as { context?: Response } | null)?.context?.status === 401) {
+      await clearInvalidSession(supabase);
+      throw new Error(SESSION_EXPIRED_MESSAGE);
+    }
   }
 
   return result;
