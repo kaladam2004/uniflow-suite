@@ -34,7 +34,9 @@ export function useAudioRecorder(): UseAudioRecorderResult {
         }
       };
 
-      mediaRecorder.start(1000); // 1-second chunks
+      // Record one self-contained file. Timeslice fragments can be headerless
+      // on some browsers and are rejected as corrupted audio upstream.
+      mediaRecorder.start();
       setIsRecording(true);
       setRecordingTime(0);
 

@@ -7,6 +7,7 @@ import ReactMarkdown from 'react-markdown';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import { useAudioRecorder } from '@/hooks/useAudioRecorder';
+import { transcribeVoice } from '@/lib/voiceTranscription';
 
 interface Msg {
   role: 'user' | 'bot';
@@ -158,13 +159,9 @@ export const MultilingualChat: React.FC<MultilingualChatProps> = ({
       if (result) {
         setIsTranscribing(true);
         try {
-          const res = await supabase.functions.invoke('voice-to-text', {
-            body: { audioBase64: result.base64, mimeType: result.mimeType }
-          });
-          if (res.error) throw res.error;
-          const data = res.data;
-          if (data && data.text) {
-            setInput((prev) => (prev ? prev + ' ' + data.text : data.text));
+          const text = await transcribeVoice(supabase, result);
+          if (text) {
+            setInput((prev) => (prev ? prev + ' ' + text : text));
           } else {
             toast.info("Овоз шунида нашуд ё нофаҳмо буд");
           }

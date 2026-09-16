@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
 import { useAudioRecorder } from "@/hooks/useAudioRecorder";
 import { invokeAIAssistant } from "@/lib/aiChat";
+import { transcribeVoice } from "@/lib/voiceTranscription";
 
 interface Msg { role: "user" | "assistant"; content: string }
 
@@ -58,13 +59,9 @@ export default function AIAssistantPage() {
       if (result) {
         setIsTranscribing(true);
         try {
-          const res = await supabase.functions.invoke("voice-to-text", {
-            body: { audioBase64: result.base64, mimeType: result.mimeType }
-          });
-          if (res.error) throw res.error;
-          const data = res.data;
-          if (data && data.text) {
-            setInput((prev) => (prev ? prev + " " + data.text : data.text));
+          const text = await transcribeVoice(supabase, result);
+          if (text) {
+            setInput((prev) => (prev ? prev + " " + text : text));
           } else {
             toast.info("Овоз шунида нашуд ё нофаҳмо буд");
           }
