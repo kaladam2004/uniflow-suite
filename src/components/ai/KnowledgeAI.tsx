@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Send, Trash2, Sparkles, GraduationCap, CalendarDays, ClipboardList, TrendingUp, BookOpen, Users, FileText, BarChart3, Mic, Square, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { useAudioRecorder } from "@/hooks/useAudioRecorder";
+import { transcribeVoice } from "@/lib/voiceTranscription";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { sendAIMessage, type ChatHistoryItem } from "@/lib/aiChat";
@@ -137,15 +138,9 @@ export function KnowledgeAI({ embedded = false }: KnowledgeAIProps) {
       if (recorded) {
         setIsTranscribing(true);
         try {
-          const { data, error } = await supabase.functions.invoke('voice-to-text', {
-            body: { audioBase64: recorded.base64, audioData: recorded.base64, mimeType: recorded.mimeType },
-          });
-
-
-          if (error) throw error;
-          
-          if (data?.text) {
-            setInput(prev => (prev + " " + data.text).trim());
+          const text = await transcribeVoice(supabase, recorded);
+          if (text) {
+            setInput(prev => (prev + " " + text).trim());
           } else {
             toast.info("Овоз шунида нашуд ё нофаҳмо буд");
           }
