@@ -65,7 +65,7 @@ async function transcribeWithDirectGemini(
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), DIRECT_TRANSCRIPTION_TIMEOUT_MS);
   try {
-    const model = Deno.env.get("VOICE_TRANSCRIPTION_MODEL") ?? "gemini-2.0-flash";
+    const model = Deno.env.get("VOICE_TRANSCRIPTION_MODEL") ?? "gemini-3.7-flash";
     const response = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
       {
