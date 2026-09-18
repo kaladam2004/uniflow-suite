@@ -5,6 +5,8 @@ import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 const MAX_AUDIO_BYTES = 14 * 1024 * 1024;
 const ALLOWED_AUDIO_TYPES = new Set(["audio/webm", "audio/mp4", "audio/mpeg", "audio/mp3", "audio/wav", "audio/x-wav"]);
 const RETRYABLE_STATUSES = new Set([429, 500, 502, 503, 504]);
+const GATEWAY_BLOCKED_STATUSES = new Set([402, 403]);
+const DIRECT_TRANSCRIPTION_TIMEOUT_MS = 45_000;
 
 function jsonResponse(body: Record<string, unknown>, status: number): Response {
   return new Response(JSON.stringify(body), {
@@ -46,6 +48,80 @@ async function upstreamError(response: Response): Promise<string> {
   } catch {
     return raw;
   }
+}
+
+function directGeminiKey(): string | undefined {
+  return Deno.env.get("Gemini2_API_Key") ??
+    Deno.env.get("Gemini_API_Key") ??
+    Deno.env.get("GEMINI_API_KEY") ??
+    Deno.env.get("GOOGLE_API_KEY");
+}
+
+async function transcribeWithDirectGemini(
+  apiKey: string,
+  audioBase64: string,
+  mimeType: string,
+): Promise<{ ok: boolean; text?: string; status?: number; error?: string }> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), DIRECT_TRANSCRIPTION_TIMEOUT_MS);
+  try {
+    const model = Deno.env.get("VOICE_TRANSCRIPTION_MODEL") ?? "gemini-3.7-flash";
+    const response = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
+        body: JSON.stringify({
+          contents: [{
+            role: "user",
+            parts: [
+              { text: "Ин сабти овозиро дақиқ ба матн табдил деҳ. Забонро худкор муайян кун. Танҳо матни гуфташударо баргардон, бе шарҳ." },
+              { inlineData: { mimeType, data: audioBase64 } },
+            ],
+          }],
+          generationConfig: { temperature: 0, maxOutputTokens: 4096 },
+        }),
+      },
+    );
+    if (!response.ok) {
+      return { ok: false, status: response.status, error: await response.text().catch(() => "") };
+    }
+    const result = await response.json();
+    const text = result?.candidates?.[0]?.content?.parts
+      ?.map((part: { text?: string }) => part.text ?? "")
+      .join("")
+      .trim();
+    return text
+      ? { ok: true, text }
+      : { ok: false, status: 422, error: "Овоз шунида нашуд ё нофаҳмо буд." };
+  } catch (error: unknown) {
+    const message = error instanceof DOMException && error.name === "AbortError"
+      ? "Вақти табдили овоз ба охир расид. Лутфан сабти кӯтоҳтар фиристед."
+      : error instanceof Error ? error.message : "Хидмати овоз дастрас нест.";
+    return { ok: false, status: 503, error: message };
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+function transcriptStream(text: string): Response {
+  const encoder = new TextEncoder();
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(encoder.encode(`data: ${JSON.stringify({ type: "transcript.text.done", text })}\n\n`));
+      controller.close();
+    },
+  });
+  return new Response(body, {
+    status: 200,
+    headers: {
+      ...corsHeaders,
+      "Content-Type": "text/event-stream; charset=utf-8",
+      "Cache-Control": "no-cache, no-transform",
+      "X-Accel-Buffering": "no",
+    },
+  });
 }
 
 serve(async (req) => {
@@ -105,6 +181,18 @@ serve(async (req) => {
     }
 
     if (!upstream) return jsonResponse({ error: "Хидмати табдили овоз дастрас нест." }, 503);
+    if (!upstream.ok && GATEWAY_BLOCKED_STATUSES.has(upstream.status)) {
+      const directKey = directGeminiKey();
+      if (directKey) {
+        await upstream.body?.cancel();
+        const direct = await transcribeWithDirectGemini(directKey, audioBase64, mimeType);
+        if (direct.ok && direct.text) return transcriptStream(direct.text);
+        return jsonResponse(
+          { error: direct.error || "Хидмати табдили овоз муваққатан дастрас нест." },
+          direct.status ?? 503,
+        );
+      }
+    }
     if (!upstream.ok) {
       const message = await upstreamError(upstream);
       return jsonResponse({ error: message || "Хидмати табдили овоз муваққатан дастрас нест." }, upstream.status);
