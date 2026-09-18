@@ -160,8 +160,19 @@ serve(async (req) => {
     if (audio.byteLength < 2048) return jsonResponse({ error: "Сабт холӣ ё хеле кӯтоҳ аст. Лутфан аз нав сабт кунед." }, 400);
     if (audio.byteLength > MAX_AUDIO_BYTES) return jsonResponse({ error: "Сабти овоз аз ҳад калон аст. Онро ба қисмҳои кӯтоҳтар ҷудо кунед." }, 413);
 
+    // Primary path: direct Gemini (stable, independent of Lovable AI credit limits).
+    // Fallback: Lovable AI Gateway transcription.
+    const directKey = directGeminiKey();
+    if (directKey) {
+      const direct = await transcribeWithDirectGemini(directKey, audioBase64, mimeType);
+      if (direct.ok && direct.text) return transcriptStream(direct.text);
+      console.warn(`voice-to-text: direct Gemini failed [${direct.status ?? "?"}]: ${direct.error ?? ""}`);
+    }
+
     const key = Deno.env.get("LOVABLE_API_KEY");
-    if (!key) return jsonResponse({ error: "Хидмати овоз танзим нашудааст." }, 500);
+    if (!key) {
+      return jsonResponse({ error: "Хидмати овоз муваққатан дастрас нест. Лутфан каме дигар кӯшиш кунед." }, 503);
+    }
 
     let upstream: Response | null = null;
     for (let attempt = 0; attempt < 3; attempt += 1) {
@@ -182,16 +193,8 @@ serve(async (req) => {
 
     if (!upstream) return jsonResponse({ error: "Хидмати табдили овоз дастрас нест." }, 503);
     if (!upstream.ok && GATEWAY_BLOCKED_STATUSES.has(upstream.status)) {
-      const directKey = directGeminiKey();
-      if (directKey) {
-        await upstream.body?.cancel();
-        const direct = await transcribeWithDirectGemini(directKey, audioBase64, mimeType);
-        if (direct.ok && direct.text) return transcriptStream(direct.text);
-        return jsonResponse(
-          { error: direct.error || "Хидмати табдили овоз муваққатан дастрас нест." },
-          direct.status ?? 503,
-        );
-      }
+      await upstream.body?.cancel();
+      return jsonResponse({ error: "Хидмати овоз муваққатан дастрас нест. Лутфан каме дигар кӯшиш кунед." }, 503);
     }
     if (!upstream.ok) {
       const message = await upstreamError(upstream);
