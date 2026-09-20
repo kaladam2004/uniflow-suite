@@ -6,7 +6,7 @@ const MAX_AUDIO_BYTES = 14 * 1024 * 1024;
 const ALLOWED_AUDIO_TYPES = new Set(["audio/webm", "audio/mp4", "audio/mpeg", "audio/mp3", "audio/wav", "audio/x-wav"]);
 const RETRYABLE_STATUSES = new Set([429, 500, 502, 503, 504]);
 const GATEWAY_BLOCKED_STATUSES = new Set([402, 403]);
-const DIRECT_TRANSCRIPTION_TIMEOUT_MS = 45_000;
+const DIRECT_TRANSCRIPTION_TIMEOUT_MS = 25_000;
 
 function jsonResponse(body: Record<string, unknown>, status: number): Response {
   return new Response(JSON.stringify(body), {
