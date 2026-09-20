@@ -50,22 +50,36 @@ async function upstreamError(response: Response): Promise<string> {
   }
 }
 
-function directGeminiKey(): string | undefined {
-  return Deno.env.get("Gemini2_API_Key") ??
-    Deno.env.get("Gemini_API_Key") ??
-    Deno.env.get("GEMINI_API_KEY") ??
-    Deno.env.get("GOOGLE_API_KEY");
+function directGeminiKeys(): string[] {
+  const keys = [
+    Deno.env.get("Gemini2_API_Key"),
+    Deno.env.get("Gemini_API_Key"),
+    Deno.env.get("GEMINI_API_KEY"),
+    Deno.env.get("GOOGLE_API_KEY"),
+  ].filter((value): value is string => typeof value === "string" && value.trim().length > 0);
+  return [...new Set(keys)];
+}
+
+function directGeminiModels(): string[] {
+  const configured = Deno.env.get("VOICE_TRANSCRIPTION_MODEL");
+  const models = [
+    configured,
+    "gemini-flash-latest",
+    "gemini-3.6-flash",
+    "gemini-2.5-flash",
+  ].filter((value): value is string => typeof value === "string" && value.trim().length > 0);
+  return [...new Set(models)];
 }
 
 async function transcribeWithDirectGemini(
   apiKey: string,
+  model: string,
   audioBase64: string,
   mimeType: string,
 ): Promise<{ ok: boolean; text?: string; status?: number; error?: string }> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), DIRECT_TRANSCRIPTION_TIMEOUT_MS);
   try {
-    const model = Deno.env.get("VOICE_TRANSCRIPTION_MODEL") ?? "gemini-3.6-flash";
     const response = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
       {
