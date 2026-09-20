@@ -174,13 +174,27 @@ serve(async (req) => {
     if (audio.byteLength < 2048) return jsonResponse({ error: "Сабт холӣ ё хеле кӯтоҳ аст. Лутфан аз нав сабт кунед." }, 400);
     if (audio.byteLength > MAX_AUDIO_BYTES) return jsonResponse({ error: "Сабти овоз аз ҳад калон аст. Онро ба қисмҳои кӯтоҳтар ҷудо кунед." }, 413);
 
-    // Primary path: direct Gemini (stable, independent of Lovable AI credit limits).
-    // Fallback: Lovable AI Gateway transcription.
-    const directKey = directGeminiKey();
-    if (directKey) {
-      const direct = await transcribeWithDirectGemini(directKey, audioBase64, mimeType);
-      if (direct.ok && direct.text) return transcriptStream(direct.text);
-      console.warn(`voice-to-text: direct Gemini failed [${direct.status ?? "?"}]: ${direct.error ?? ""}`);
+    // Primary path: direct Gemini with every configured key/model, so a single
+    // overloaded model (503) or an exhausted key never fails the recording.
+    const keys = directGeminiKeys();
+    const models = directGeminiModels();
+    const deadline = Date.now() + 110_000;
+    let lastDirectError = "";
+
+    outer: for (const model of models) {
+      for (const apiKey of keys) {
+        for (let attempt = 0; attempt < 2; attempt += 1) {
+          if (Date.now() > deadline) break outer;
+          const direct = await transcribeWithDirectGemini(apiKey, model, audioBase64, mimeType);
+          if (direct.ok && direct.text) return transcriptStream(direct.text);
+          lastDirectError = `[${model}/${direct.status ?? "?"}] ${direct.error ?? ""}`;
+          console.warn(`voice-to-text: direct Gemini failed ${lastDirectError}`);
+          if (direct.status === 422) return jsonResponse({ error: "Овоз шунида нашуд ё нофаҳмо буд." }, 422);
+          const retryable = direct.status === 429 || (direct.status ?? 0) >= 500;
+          if (!retryable) break;
+          await new Promise((resolve) => setTimeout(resolve, 900 * (attempt + 1)));
+        }
+      }
     }
 
     const key = Deno.env.get("LOVABLE_API_KEY");
