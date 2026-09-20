@@ -6,7 +6,7 @@ const MAX_AUDIO_BYTES = 14 * 1024 * 1024;
 const ALLOWED_AUDIO_TYPES = new Set(["audio/webm", "audio/mp4", "audio/mpeg", "audio/mp3", "audio/wav", "audio/x-wav"]);
 const RETRYABLE_STATUSES = new Set([429, 500, 502, 503, 504]);
 const GATEWAY_BLOCKED_STATUSES = new Set([402, 403]);
-const DIRECT_TRANSCRIPTION_TIMEOUT_MS = 45_000;
+const DIRECT_TRANSCRIPTION_TIMEOUT_MS = 25_000;
 
 function jsonResponse(body: Record<string, unknown>, status: number): Response {
   return new Response(JSON.stringify(body), {
@@ -50,22 +50,36 @@ async function upstreamError(response: Response): Promise<string> {
   }
 }
 
-function directGeminiKey(): string | undefined {
-  return Deno.env.get("Gemini2_API_Key") ??
-    Deno.env.get("Gemini_API_Key") ??
-    Deno.env.get("GEMINI_API_KEY") ??
-    Deno.env.get("GOOGLE_API_KEY");
+function directGeminiKeys(): string[] {
+  const keys = [
+    Deno.env.get("Gemini2_API_Key"),
+    Deno.env.get("Gemini_API_Key"),
+    Deno.env.get("GEMINI_API_KEY"),
+    Deno.env.get("GOOGLE_API_KEY"),
+  ].filter((value): value is string => typeof value === "string" && value.trim().length > 0);
+  return [...new Set(keys)];
+}
+
+function directGeminiModels(): string[] {
+  const configured = Deno.env.get("VOICE_TRANSCRIPTION_MODEL");
+  const models = [
+    configured,
+    "gemini-flash-latest",
+    "gemini-3.6-flash",
+    "gemini-2.5-flash",
+  ].filter((value): value is string => typeof value === "string" && value.trim().length > 0);
+  return [...new Set(models)];
 }
 
 async function transcribeWithDirectGemini(
   apiKey: string,
+  model: string,
   audioBase64: string,
   mimeType: string,
 ): Promise<{ ok: boolean; text?: string; status?: number; error?: string }> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), DIRECT_TRANSCRIPTION_TIMEOUT_MS);
   try {
-    const model = Deno.env.get("VOICE_TRANSCRIPTION_MODEL") ?? "gemini-3.6-flash";
     const response = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
       {
@@ -160,13 +174,27 @@ serve(async (req) => {
     if (audio.byteLength < 2048) return jsonResponse({ error: "Сабт холӣ ё хеле кӯтоҳ аст. Лутфан аз нав сабт кунед." }, 400);
     if (audio.byteLength > MAX_AUDIO_BYTES) return jsonResponse({ error: "Сабти овоз аз ҳад калон аст. Онро ба қисмҳои кӯтоҳтар ҷудо кунед." }, 413);
 
-    // Primary path: direct Gemini (stable, independent of Lovable AI credit limits).
-    // Fallback: Lovable AI Gateway transcription.
-    const directKey = directGeminiKey();
-    if (directKey) {
-      const direct = await transcribeWithDirectGemini(directKey, audioBase64, mimeType);
-      if (direct.ok && direct.text) return transcriptStream(direct.text);
-      console.warn(`voice-to-text: direct Gemini failed [${direct.status ?? "?"}]: ${direct.error ?? ""}`);
+    // Primary path: direct Gemini with every configured key/model, so a single
+    // overloaded model (503) or an exhausted key never fails the recording.
+    const keys = directGeminiKeys();
+    const models = directGeminiModels();
+    const deadline = Date.now() + 110_000;
+    let lastDirectError = "";
+
+    outer: for (const model of models) {
+      for (const apiKey of keys) {
+        for (let attempt = 0; attempt < 2; attempt += 1) {
+          if (Date.now() > deadline) break outer;
+          const direct = await transcribeWithDirectGemini(apiKey, model, audioBase64, mimeType);
+          if (direct.ok && direct.text) return transcriptStream(direct.text);
+          lastDirectError = `[${model}/${direct.status ?? "?"}] ${direct.error ?? ""}`;
+          console.warn(`voice-to-text: direct Gemini failed ${lastDirectError}`);
+          if (direct.status === 422) return jsonResponse({ error: "Овоз шунида нашуд ё нофаҳмо буд." }, 422);
+          const retryable = direct.status === 429 || (direct.status ?? 0) >= 500;
+          if (!retryable) break;
+          await new Promise((resolve) => setTimeout(resolve, 900 * (attempt + 1)));
+        }
+      }
     }
 
     const key = Deno.env.get("LOVABLE_API_KEY");
