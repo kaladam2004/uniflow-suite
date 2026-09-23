@@ -247,7 +247,9 @@ serve(async (req) => {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (e) {
-    return new Response(JSON.stringify({ error: (e as Error).message, stack: (e as Error).stack }), {
+    // Internal detail stays in the server log only.
+    console.error("seed-demo error:", e);
+    return new Response(JSON.stringify({ error: "Амалиёт иҷро нашуд" }), {
       status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }
