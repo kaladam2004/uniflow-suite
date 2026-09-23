@@ -90,7 +90,31 @@ serve(async (req) => {
     if (!allowed) return new Response(JSON.stringify({ error: "Forbidden" }), { status: 403, headers: { ...headers, "Content-Type": "application/json" } });
 
     const body = (await req.json()) as CreateStudentBody;
+
+    // Scope binding: a dean may only enrol students into their own faculty,
+    // and the group/department must really belong to that faculty.
+    const isGlobal = (roleCheck ?? []).some((r: any) => ["super_admin", "rector", "registrar"].includes(r.role));
+    if (!isGlobal) {
+      const allowedFaculties = new Set((roleCheck ?? []).filter((r: any) => r.faculty_id).map((r: any) => r.faculty_id as string));
+      if (!body.faculty_id || !allowedFaculties.has(body.faculty_id)) {
+        return new Response(JSON.stringify({ error: "Шумо танҳо дар доираи факултети худ донишҷӯ сохта метавонед" }), { status: 403, headers: { ...headers, "Content-Type": "application/json" } });
+      }
+    }
+    if (body.group_id) {
+      const { data: grp } = await admin.from("groups").select("faculty_id").eq("id", body.group_id).maybeSingle();
+      if (!grp || (body.faculty_id && grp.faculty_id !== body.faculty_id)) {
+        return new Response(JSON.stringify({ error: "Гурӯҳ ба ин факултет тааллуқ надорад" }), { status: 400, headers: { ...headers, "Content-Type": "application/json" } });
+      }
+    }
+    if (body.department_id) {
+      const { data: dep } = await admin.from("departments").select("faculty_id").eq("id", body.department_id).maybeSingle();
+      if (!dep || (body.faculty_id && dep.faculty_id !== body.faculty_id)) {
+        return new Response(JSON.stringify({ error: "Кафедра ба ин факултет тааллуқ надорад" }), { status: 400, headers: { ...headers, "Content-Type": "application/json" } });
+      }
+    }
+
     const tempPassword = generateTempPassword();
+
 
     // Create auth user
     const { data: created, error: createErr } = await admin.auth.admin.createUser({
