@@ -100,7 +100,7 @@ serve(async (req) => {
       doc_type,
       file_path: path,
       original_filename: filename ?? null,
-      mime_type: mime_type ?? null,
+      mime_type: realMime,
       status: "pending",
     };
     const { error: rowErr } = existingDoc
