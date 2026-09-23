@@ -11,7 +11,8 @@ const corsHeaders = {
 const FACULTY_ID = "11111111-1111-1111-1111-111111111111";
 const DEPT_INF = "22222222-2222-2222-2222-222222222221";
 const DEPT_SYS = "22222222-2222-2222-2222-222222222222";
-const PASSWORD = "Smart2026";
+// Never hardcode a shared credential: the seed password comes from a secret.
+const PASSWORD = Deno.env.get("SEED_USERS_PASSWORD") ?? "";
 
 // FIQ / FFL / FTX had no dean or vice_dean at all (found during the AY
 // 2026-2027 / Semester 1 readiness audit) — every other faculty-scoped
