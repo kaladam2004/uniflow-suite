@@ -113,6 +113,42 @@ serve(async (req) => {
       return new Response(JSON.stringify({ error: "Майдонҳои ҳатмиро пур кунед" }), { status: 400, headers: { ...headers, "Content-Type": "application/json" } });
     }
 
+    // 3b. Scope binding — a faculty-scoped caller (dean, vice_dean,
+    // head_of_department, curator) may only create users inside their OWN
+    // faculty/department. Without this a dean could staff another faculty.
+    const GLOBAL_ROLES = ["super_admin", "rector", "academic_council", "registrar"];
+    const isGlobal = userRoles.some((r) => GLOBAL_ROLES.includes(r));
+    if (!isGlobal) {
+      const scopedRows = (roleCheck ?? []).filter((r) => r.faculty_id);
+      const allowedFaculties = new Set(scopedRows.map((r) => r.faculty_id as string));
+      const allowedDepartments = new Set(
+        scopedRows.filter((r) => r.department_id).map((r) => r.department_id as string),
+      );
+      const isHodOnly = userRoles.includes("head_of_department") && !userRoles.includes("dean") && !userRoles.includes("vice_dean");
+
+      if (!body.faculty_id || !allowedFaculties.has(body.faculty_id)) {
+        return new Response(JSON.stringify({ error: "Шумо танҳо дар доираи факултети худ корбар сохта метавонед" }), { status: 403, headers: { ...headers, "Content-Type": "application/json" } });
+      }
+      if (isHodOnly && (!body.department_id || !allowedDepartments.has(body.department_id))) {
+        return new Response(JSON.stringify({ error: "Шумо танҳо дар доираи кафедраи худ корбар сохта метавонед" }), { status: 403, headers: { ...headers, "Content-Type": "application/json" } });
+      }
+      // The department and group must really belong to the allowed faculty.
+      if (body.department_id) {
+        const { data: dep } = await admin.from("departments").select("faculty_id").eq("id", body.department_id).maybeSingle();
+        if (!dep || !allowedFaculties.has(dep.faculty_id)) {
+          return new Response(JSON.stringify({ error: "Кафедра ба факултети шумо тааллуқ надорад" }), { status: 403, headers: { ...headers, "Content-Type": "application/json" } });
+        }
+      }
+      if (body.group_id) {
+        const { data: grp } = await admin.from("groups").select("faculty_id").eq("id", body.group_id).maybeSingle();
+        if (!grp || !allowedFaculties.has(grp.faculty_id)) {
+          return new Response(JSON.stringify({ error: "Гурӯҳ ба факултети шумо тааллуқ надорад" }), { status: 403, headers: { ...headers, "Content-Type": "application/json" } });
+        }
+      }
+    }
+
+
+
     const tempPassword = generateTempPassword();
 
     // 4. Create Auth User
