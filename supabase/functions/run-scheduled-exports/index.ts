@@ -26,7 +26,10 @@ function csvOf(rows: Record<string, unknown>[]): string {
   const keys = Object.keys(rows[0]);
   const esc = (v: unknown) => {
     if (v === null || v === undefined) return "";
-    const s = typeof v === "object" ? JSON.stringify(v) : String(v);
+    let s = typeof v === "object" ? JSON.stringify(v) : String(v);
+    // Neutralise spreadsheet formulas: a leading =, +, -, @, tab or CR makes
+    // Excel/Sheets execute the cell when the export is opened.
+    if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
     return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   return [keys.join(","), ...rows.map(r => keys.map(k => esc((r as Record<string, unknown>)[k])).join(","))].join("\n");
