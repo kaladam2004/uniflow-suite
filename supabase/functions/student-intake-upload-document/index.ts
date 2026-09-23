@@ -74,10 +74,20 @@ serve(async (req) => {
     }
     if (bytes.length > MAX_BYTES) return json({ error: "Файл хеле калон аст (ҳадди аксар 8MB)" }, 413);
 
-    const safeName = (filename ?? "file").replace(/[^a-zA-Z0-9._-]/g, "_");
+    // Trust the bytes, not the caller's claimed type.
+    const realMime = detectMime(bytes);
+    if (!realMime || !ALLOWED_MIME.includes(realMime as typeof ALLOWED_MIME[number])) {
+      return json({ error: "Танҳо файлҳои JPG, PNG, WEBP ё PDF қабул мешаванд" }, 415);
+    }
+    if (mime_type && mime_type !== realMime) {
+      return json({ error: "Навъи файл бо мазмуни он мувофиқат намекунад" }, 415);
+    }
+
+    const baseName = (filename ?? "file").replace(/[^a-zA-Z0-9._-]/g, "_").replace(/\.+/g, ".").slice(-60);
+    const safeName = `${baseName.replace(/\.[^.]*$/, "") || "file"}.${EXT_BY_MIME[realMime]}`;
     const path = `intake/${intake.id}/${doc_type}_${Date.now()}_${safeName}`;
     const { error: upErr } = await admin.storage.from("student-documents").upload(path, bytes, {
-      contentType: mime_type || "application/octet-stream",
+      contentType: realMime,
       upsert: false,
     });
     if (upErr) return json({ error: upErr.message }, 400);
