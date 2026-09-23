@@ -11,7 +11,8 @@ const corsHeaders = {
 const FACULTY_ID = "11111111-1111-1111-1111-111111111111";
 const DEPT_INF = "22222222-2222-2222-2222-222222222221";
 const DEPT_SYS = "22222222-2222-2222-2222-222222222222";
-const PASSWORD = "Smart2026";
+// Never hardcode a shared credential: the seed password comes from a secret.
+const PASSWORD = Deno.env.get("SEED_USERS_PASSWORD") ?? "";
 
 // FIQ / FFL / FTX had no dean or vice_dean at all (found during the AY
 // 2026-2027 / Semester 1 readiness audit) — every other faculty-scoped
@@ -94,6 +95,28 @@ Deno.serve(async (req) => {
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     { auth: { persistSession: false } }
   );
+
+  // SECURITY: seeding creates confirmed accounts and grants privileged roles,
+  // so the caller must be signed in and hold super_admin.
+  const authHeader = req.headers.get("Authorization") ?? "";
+  const jsonRes = (b: unknown, s: number) =>
+    new Response(JSON.stringify(b), { status: s, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+  if (!authHeader) return jsonRes({ error: "Unauthorized" }, 401);
+  const callerClient = createClient(
+    Deno.env.get("SUPABASE_URL")!,
+    Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ?? Deno.env.get("SUPABASE_ANON_KEY")!,
+    { global: { headers: { Authorization: authHeader } } },
+  );
+  const { data: { user: caller }, error: callerErr } = await callerClient.auth.getUser();
+  if (callerErr || !caller) return jsonRes({ error: "Unauthorized" }, 401);
+  const { data: callerRoles } = await supabase
+    .from("user_roles").select("role").eq("user_id", caller.id).is("revoked_at", null);
+  if (!(callerRoles ?? []).some((r) => r.role === "super_admin")) {
+    return jsonRes({ error: "Forbidden" }, 403);
+  }
+  if (!PASSWORD) return jsonRes({ error: "SEED_USERS_PASSWORD секрет танзим нашудааст" }, 400);
+
+
 
   const log: string[] = [];
   const errors: string[] = [];

@@ -45,13 +45,33 @@ serve(async (req) => {
     if (authErr || !user) return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: { ...headers, "Content-Type": "application/json" } });
 
     const admin = createClient(SUPABASE_URL, SUPABASE_SERVICE);
-    const { data: roles } = await admin.from("user_roles").select("role").eq("user_id", user.id).is("revoked_at", null);
+    const { data: roles } = await admin.from("user_roles").select("role, faculty_id").eq("user_id", user.id).is("revoked_at", null);
     const allowed = (roles ?? []).some((r: any) => ["super_admin", "rector", "registrar", "dean"].includes(r.role));
     if (!allowed) return new Response(JSON.stringify({ error: "Forbidden" }), { status: 403, headers: { ...headers, "Content-Type": "application/json" } });
 
     const body = (await req.json()) as Body;
     if (!body.group_id || !body.faculty_id || !body.course || !body.admission_year) {
       return new Response(JSON.stringify({ error: "group_id, faculty_id, course, admission_year лозиманд" }), { status: 400, headers: { ...headers, "Content-Type": "application/json" } });
+    }
+
+    // Scope binding: a dean may only invite students into their own faculty,
+    // and the chosen group/department must really belong to that faculty.
+    const isGlobal = (roles ?? []).some((r: any) => ["super_admin", "rector", "registrar"].includes(r.role));
+    if (!isGlobal) {
+      const allowedFaculties = new Set((roles ?? []).filter((r: any) => r.faculty_id).map((r: any) => r.faculty_id as string));
+      if (!allowedFaculties.has(body.faculty_id)) {
+        return new Response(JSON.stringify({ error: "Шумо танҳо дар доираи факултети худ амал карда метавонед" }), { status: 403, headers: { ...headers, "Content-Type": "application/json" } });
+      }
+    }
+    const { data: grp } = await admin.from("groups").select("faculty_id, department_id").eq("id", body.group_id).maybeSingle();
+    if (!grp || grp.faculty_id !== body.faculty_id) {
+      return new Response(JSON.stringify({ error: "Гурӯҳ ба ин факултет тааллуқ надорад" }), { status: 400, headers: { ...headers, "Content-Type": "application/json" } });
+    }
+    if (body.department_id) {
+      const { data: dep } = await admin.from("departments").select("faculty_id").eq("id", body.department_id).maybeSingle();
+      if (!dep || dep.faculty_id !== body.faculty_id) {
+        return new Response(JSON.stringify({ error: "Кафедра ба ин факултет тааллуқ надорад" }), { status: 400, headers: { ...headers, "Content-Type": "application/json" } });
+      }
     }
 
     // Real generator (none existed before this feature): S{admission_year}{4-digit sequence within that year}.

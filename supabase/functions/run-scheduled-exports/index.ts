@@ -8,8 +8,9 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
-// Must match the literal embedded in supabase/migrations/20260708000002_data_exchange_infra.sql
-const CRON_SECRET_FALLBACK = "smartums-de-cron-8f2a1c94";
+// The cron secret lives only in the CRON_SECRET project secret — never as a
+// literal in the source tree.
+
 
 function nextRunFor(frequency: string): string {
   const d = new Date();
@@ -25,7 +26,10 @@ function csvOf(rows: Record<string, unknown>[]): string {
   const keys = Object.keys(rows[0]);
   const esc = (v: unknown) => {
     if (v === null || v === undefined) return "";
-    const s = typeof v === "object" ? JSON.stringify(v) : String(v);
+    let s = typeof v === "object" ? JSON.stringify(v) : String(v);
+    // Neutralise spreadsheet formulas: a leading =, +, -, @, tab or CR makes
+    // Excel/Sheets execute the cell when the export is opened.
+    if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
     return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   return [keys.join(","), ...rows.map(r => keys.map(k => esc((r as Record<string, unknown>)[k])).join(","))].join("\n");
@@ -35,8 +39,8 @@ serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 
   const secretHeader = req.headers.get("x-cron-secret");
-  const expected = Deno.env.get("CRON_SECRET") ?? CRON_SECRET_FALLBACK;
-  if (secretHeader !== expected) {
+  const expected = Deno.env.get("CRON_SECRET");
+  if (!expected || !secretHeader || secretHeader !== expected) {
     return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
   }
 

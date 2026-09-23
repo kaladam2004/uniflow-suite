@@ -18,12 +18,35 @@ const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: 
 const DOC_TYPES = ["passport", "certificate", "photo", "residence_certificate", "graduation_certificate", "health_form38"];
 const MAX_BYTES = 8 * 1024 * 1024; // 8MB decoded
 
+// Only real scans/photos of documents are accepted, and the claimed MIME type
+// must match the file's actual signature — otherwise an executable or script
+// could be stored under a document content type.
+const ALLOWED_MIME = ["image/jpeg", "image/png", "image/webp", "application/pdf"] as const;
+
 function base64ToBytes(b64: string): Uint8Array {
   const bin = atob(b64.includes(",") ? b64.split(",")[1] : b64);
   const bytes = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
   return bytes;
 }
+
+function detectMime(b: Uint8Array): string | null {
+  if (b.length >= 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return "image/jpeg";
+  if (b.length >= 8 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return "image/png";
+  if (b.length >= 5 && b[0] === 0x25 && b[1] === 0x50 && b[2] === 0x44 && b[3] === 0x46) return "application/pdf";
+  if (
+    b.length >= 12 && b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 &&
+    b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50
+  ) return "image/webp";
+  return null;
+}
+
+const EXT_BY_MIME: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+  "application/pdf": "pdf",
+};
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
@@ -51,10 +74,20 @@ serve(async (req) => {
     }
     if (bytes.length > MAX_BYTES) return json({ error: "Файл хеле калон аст (ҳадди аксар 8MB)" }, 413);
 
-    const safeName = (filename ?? "file").replace(/[^a-zA-Z0-9._-]/g, "_");
+    // Trust the bytes, not the caller's claimed type.
+    const realMime = detectMime(bytes);
+    if (!realMime || !ALLOWED_MIME.includes(realMime as typeof ALLOWED_MIME[number])) {
+      return json({ error: "Танҳо файлҳои JPG, PNG, WEBP ё PDF қабул мешаванд" }, 415);
+    }
+    if (mime_type && mime_type !== realMime) {
+      return json({ error: "Навъи файл бо мазмуни он мувофиқат намекунад" }, 415);
+    }
+
+    const baseName = (filename ?? "file").replace(/[^a-zA-Z0-9._-]/g, "_").replace(/\.+/g, ".").slice(-60);
+    const safeName = `${baseName.replace(/\.[^.]*$/, "") || "file"}.${EXT_BY_MIME[realMime]}`;
     const path = `intake/${intake.id}/${doc_type}_${Date.now()}_${safeName}`;
     const { error: upErr } = await admin.storage.from("student-documents").upload(path, bytes, {
-      contentType: mime_type || "application/octet-stream",
+      contentType: realMime,
       upsert: false,
     });
     if (upErr) return json({ error: upErr.message }, 400);
@@ -67,7 +100,7 @@ serve(async (req) => {
       doc_type,
       file_path: path,
       original_filename: filename ?? null,
-      mime_type: mime_type ?? null,
+      mime_type: realMime,
       status: "pending",
     };
     const { error: rowErr } = existingDoc

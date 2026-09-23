@@ -24,34 +24,32 @@ serve(async (req) => {
 
     const admin = createClient(SUPABASE_URL, SERVICE_KEY);
 
-    // Bootstrap mode: if no roles exist yet, anyone can seed.
-    // Otherwise, caller must be super_admin.
-    const { count: roleCount } = await admin
-      .from("user_roles").select("*", { count: "exact", head: true }).is("revoked_at", null);
-    const bootstrap = (roleCount ?? 0) === 0;
-
-    let callerUid: string | null = null;
-    if (!bootstrap) {
-      const authHeader = req.headers.get("Authorization") ?? "";
-      const userClient = createClient(SUPABASE_URL, ANON_KEY, {
-        global: { headers: { Authorization: authHeader } },
+    // Seeding is always a privileged action: the caller must be signed in and
+    // hold super_admin. There is no anonymous bootstrap branch — that allowed
+    // anyone to mint a super_admin account.
+    const authHeader = req.headers.get("Authorization") ?? "";
+    if (!authHeader) {
+      return new Response(JSON.stringify({ error: "Unauthorized" }), {
+        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
-      const { data: { user }, error: authErr } = await userClient.auth.getUser();
-      if (authErr || !user) {
-        return new Response(JSON.stringify({ error: "Unauthorized" }), {
-          status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
-      const { data: roleCheck } = await admin
-        .from("user_roles").select("role").eq("user_id", user.id).is("revoked_at", null);
-      const isSuperAdmin = (roleCheck ?? []).some((r) => r.role === "super_admin");
-      if (!isSuperAdmin) {
-        return new Response(JSON.stringify({ error: "Only super_admin can seed demo data" }), {
-          status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
-      callerUid = user.id;
     }
+    const userClient = createClient(SUPABASE_URL, ANON_KEY, {
+      global: { headers: { Authorization: authHeader } },
+    });
+    const { data: { user }, error: authErr } = await userClient.auth.getUser();
+    if (authErr || !user) {
+      return new Response(JSON.stringify({ error: "Unauthorized" }), {
+        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    const { data: roleCheck } = await admin
+      .from("user_roles").select("role").eq("user_id", user.id).is("revoked_at", null);
+    if (!(roleCheck ?? []).some((r) => r.role === "super_admin")) {
+      return new Response(JSON.stringify({ error: "Only super_admin can seed demo data" }), {
+        status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    const callerUid: string = user.id;
 
     const log: string[] = [];
     const credentials: Array<{ role: string; email: string; password: string }> = [];
@@ -249,7 +247,9 @@ serve(async (req) => {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (e) {
-    return new Response(JSON.stringify({ error: (e as Error).message, stack: (e as Error).stack }), {
+    // Internal detail stays in the server log only.
+    console.error("seed-demo error:", e);
+    return new Response(JSON.stringify({ error: "Амалиёт иҷро нашуд" }), {
       status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }
