@@ -442,45 +442,56 @@ export default function ResultsPage() {
 
   /* ── Print results ── */
   const printResults = () => {
+    // Every value below can originate from user-entered data (group names,
+    // student names, subject codes), so it is HTML-escaped before it is
+    // written into the print document.
+    const esc = (v: unknown) =>
+      String(v ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+
     const semLabel = semesterId === "current"
       ? "Семестри ҷорӣ"
       : labels.semesterType((semesters as any[]).find((s: any) => s.id === semesterId)?.type as any) ?? "—";
 
     const kpiHTML = stats?.kpi ? `
       <div class="kpi-row">
-        <div class="kpi-item"><div class="val">${stats.kpi.total}</div><div class="lbl">Ҳамагӣ</div></div>
-        <div class="kpi-item"><div class="val">${stats.kpi.classAvg.toFixed(1)}</div><div class="lbl">Миёна</div></div>
-        <div class="kpi-item passed"><div class="val">${stats.kpi.passed}</div><div class="lbl">Қабул</div></div>
-        <div class="kpi-item failed"><div class="val">${stats.kpi.failed}</div><div class="lbl">Нагузашт</div></div>
-        <div class="kpi-item top"><div class="val">${stats.kpi.top}</div><div class="lbl">Аъло (≥90)</div></div>
+        <div class="kpi-item"><div class="val">${esc(stats.kpi.total)}</div><div class="lbl">Ҳамагӣ</div></div>
+        <div class="kpi-item"><div class="val">${esc(stats.kpi.classAvg.toFixed(1))}</div><div class="lbl">Миёна</div></div>
+        <div class="kpi-item passed"><div class="val">${esc(stats.kpi.passed)}</div><div class="lbl">Қабул</div></div>
+        <div class="kpi-item failed"><div class="val">${esc(stats.kpi.failed)}</div><div class="lbl">Нагузашт</div></div>
+        <div class="kpi-item top"><div class="val">${esc(stats.kpi.top)}</div><div class="lbl">Аъло (≥90)</div></div>
       </div>` : "";
 
     let matHTML = "";
     if (rd?.matrix?.length && groupId) {
       const subs = rd.subjects as any[];
       matHTML = `
-        <h2 style="margin:20px 0 8px;font-size:14px">Гурӯҳ: ${selGrpName}</h2>
+        <h2 style="margin:20px 0 8px;font-size:14px">Гурӯҳ: ${esc(selGrpName)}</h2>
         <table>
           <thead><tr>
             <th>#</th><th>Донишҷӯ</th><th>ID</th>
-            ${subs.map((s: any) => `<th>${s.code}</th>`).join("")}
+            ${subs.map((s: any) => `<th>${esc(s.code)}</th>`).join("")}
             <th>Миёна</th><th>Баҳо</th>
           </tr></thead>
           <tbody>
             ${(rd.matrix as any[]).map((m: any, i: number) => {
               const p   = m.student.profile as any;
               const g   = scoreGrade(m.final_avg);
-              return `<tr class="grade-${g}${m.has_f ? " fail-row" : ""}">
+              return `<tr class="grade-${esc(g)}${m.has_f ? " fail-row" : ""}">
                 <td>${i + 1}</td>
-                <td>${p?.last_name ?? ""} ${p?.first_name ?? ""}</td>
-                <td class="mono">${m.student.student_id_number ?? ""}</td>
+                <td>${esc(p?.last_name ?? "")} ${esc(p?.first_name ?? "")}</td>
+                <td class="mono">${esc(m.student.student_id_number ?? "")}</td>
                 ${subs.map((s: any) => {
                   const r = m.results[s.id];
                   const lg = r?.letter_grade ?? "";
-                  return `<td class="grade-${lg}">${r ? `${r.final_score?.toFixed(1) ?? "—"} / <b>${lg || "—"}</b>` : "—"}</td>`;
+                  return `<td class="grade-${esc(lg)}">${r ? `${esc(r.final_score?.toFixed(1) ?? "—")} / <b>${esc(lg || "—")}</b>` : "—"}</td>`;
                 }).join("")}
-                <td class="avg-cell grade-${g}">${m.final_avg > 0 ? m.final_avg.toFixed(1) : "—"}</td>
-                <td class="grade-${g}"><b>${g}</b></td>
+                <td class="avg-cell grade-${esc(g)}">${m.final_avg > 0 ? esc(m.final_avg.toFixed(1)) : "—"}</td>
+                <td class="grade-${esc(g)}"><b>${esc(g)}</b></td>
               </tr>`;
             }).join("")}
           </tbody>
@@ -492,7 +503,7 @@ export default function ResultsPage() {
           <thead><tr><th>#</th><th>Факултет</th><th>Донишҷӯён</th><th>Миёна</th><th>Қабул</th><th>Нагузашт</th></tr></thead>
           <tbody>
             ${stats.facRank.map((f: any, i: number) => `
-              <tr><td>${i+1}</td><td>${f.name}</td><td>${f.total}</td><td><b>${f.avg.toFixed(1)}</b></td><td style="color:#1a6e32">${f.passed}</td><td style="color:#b00">${f.failed}</td></tr>
+              <tr><td>${i+1}</td><td>${esc(f.name)}</td><td>${esc(f.total)}</td><td><b>${esc(f.avg.toFixed(1))}</b></td><td style="color:#1a6e32">${esc(f.passed)}</td><td style="color:#b00">${esc(f.failed)}</td></tr>
             `).join("")}
           </tbody>
         </table>`;
@@ -502,7 +513,7 @@ export default function ResultsPage() {
     if (!w) { toast.error("Браузер popup-ро манъ кардааст"); return; }
     w.document.write(`<!DOCTYPE html><html><head>
       <meta charset="utf-8">
-      <title>Натиҷаҳо · ${selGrpName || "Умумӣ"} · ${semLabel}</title>
+      <title>Натиҷаҳо · ${esc(selGrpName || "Умумӣ")} · ${esc(semLabel)}</title>
       <style>
         *{margin:0;padding:0;box-sizing:border-box}
         body{font-family:'Segoe UI',Arial,sans-serif;font-size:11px;color:#111;padding:20px}
@@ -525,7 +536,7 @@ export default function ResultsPage() {
       </style>
     </head><body>
       <h1>Final Results Control Center</h1>
-      <p class="meta">${selGrpName || "Ҳамаи гурӯҳҳо"} · ${semLabel} · ${new Date().toLocaleDateString("ru-RU")}</p>
+      <p class="meta">${esc(selGrpName || "Ҳамаи гурӯҳҳо")} · ${esc(semLabel)} · ${new Date().toLocaleDateString("ru-RU")}</p>
       ${kpiHTML}
       ${matHTML}
       <script>window.onload=()=>setTimeout(()=>window.print(),400)</script>
