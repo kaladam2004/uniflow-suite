@@ -3,6 +3,7 @@
 // in its own menu, and returns which of those routes to open (plus optional
 // filters). It can never invent a route: the answer is validated against the
 // allowed list before it is returned.
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { getGeminiApiKey, callGeminiChat } from "../_shared/geminiClient.ts";
 
 const corsHeaders = {

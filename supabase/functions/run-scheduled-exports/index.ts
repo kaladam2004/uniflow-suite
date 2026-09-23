@@ -8,8 +8,9 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
-// Must match the literal embedded in supabase/migrations/20260708000002_data_exchange_infra.sql
-const CRON_SECRET_FALLBACK = "smartums-de-cron-8f2a1c94";
+// The cron secret lives only in the CRON_SECRET project secret — never as a
+// literal in the source tree.
+
 
 function nextRunFor(frequency: string): string {
   const d = new Date();
