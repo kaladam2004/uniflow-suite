@@ -39,8 +39,8 @@ serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 
   const secretHeader = req.headers.get("x-cron-secret");
-  const expected = Deno.env.get("CRON_SECRET") ?? CRON_SECRET_FALLBACK;
-  if (secretHeader !== expected) {
+  const expected = Deno.env.get("CRON_SECRET");
+  if (!expected || !secretHeader || secretHeader !== expected) {
     return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
   }
 
