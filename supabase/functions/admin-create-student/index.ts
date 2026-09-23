@@ -81,7 +81,7 @@ serve(async (req) => {
     const admin = createClient(SUPABASE_URL, SERVICE_KEY);
     const { data: roleCheck } = await admin
       .from("user_roles")
-      .select("role")
+      .select("role, faculty_id")
       .eq("user_id", user.id)
       .is("revoked_at", null);
     const allowed = (roleCheck ?? []).some((r) =>
