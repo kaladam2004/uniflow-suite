@@ -23,7 +23,7 @@ CREATE SCHEMA IF NOT EXISTS storage;
 CREATE SCHEMA IF NOT EXISTS net;
 CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA extensions;
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp" WITH SCHEMA extensions;
-ALTER DATABASE postgres SET search_path = public, extensions;
+DO $$ BEGIN EXECUTE format('ALTER DATABASE %I SET search_path = public, extensions', current_database()); END $$;
 SET search_path = public, extensions;
 
 CREATE TABLE IF NOT EXISTS auth.users (
