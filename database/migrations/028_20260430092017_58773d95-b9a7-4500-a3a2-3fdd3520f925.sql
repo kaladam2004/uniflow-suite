@@ -1,0 +1,1 @@
+ALTER TYPE quiz_question_type ADD VALUE IF NOT EXISTS 'true_false';

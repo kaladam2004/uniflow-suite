@@ -1,0 +1,273 @@
+# SMART UMS — Database rebuild roadmap
+
+## Open tasks
+- [ ] Resume the backend, then run `database/scripts/dump_live_schema.sh` to capture the exact live baseline (blocker: backend paused).
+- [ ] Resolve the 37 failing migrations listed below against that live baseline (no guessing without it).
+
+## Migration sequence (PASS/FAIL = local replay from empty database)
+
+- Migration 001 — `20260419155144_5daef787-3488-433f-a517-9c957db235ff.sql` — PASS
+- Migration 002 — `20260419160653_2af00206-bda7-4484-af6f-576e99446d91.sql` — PASS
+- Migration 003 — `20260419160717_752b68fe-5522-4874-b1c0-8ac325a8bf6f.sql` — PASS
+- Migration 004 — `20260419162252_a06a0561-b193-4409-ad53-6630b82899d2.sql` — PASS
+- Migration 005 — `20260420000001_part1_profiles_and_core_business.sql` — PASS
+- Migration 006 — `20260420000002_part2_library_dorm_tests_archive.sql` — PASS
+- Migration 007 — `20260420000003_rls_hardening.sql` — PASS
+- Migration 008 — `20260420000004_completion_logic.sql` — PASS
+- Migration 009 — `20260420000005_metadata_rls_refinement.sql` — PASS
+- Migration 010 — `20260420000006_triple_core_upgrade.sql` — PASS
+- Migration 011 — `20260420122129_ad63b663-4083-4695-896e-982f56320e05.sql` — FAIL
+- Migration 012 — `20260420122238_5f5b27e4-7acd-4fed-b626-424a044b009a.sql` — FAIL
+- Migration 013 — `20260420122401_d9bf080a-ca95-4141-8204-62eea30f01d7.sql` — FAIL
+- Migration 014 — `20260420123009_74216a08-7cd2-4d4a-94c3-90e0f2c5a063.sql` — PASS
+- Migration 015 — `20260420144429_be9149ea-f9fb-4c03-a847-c380eecce800.sql` — PASS
+- Migration 016 — `20260422000001_ai_chat_multilingual_system.sql` — FAIL
+- Migration 017 — `20260422000002_ai_config_and_knowledge_base.sql` — FAIL
+- Migration 018 — `20260422184256_053c8d75-42a6-4bd2-b665-ddc8f9c3b644.sql` — PASS
+- Migration 019 — `20260423000001_check_upload_payment_system.sql` — PASS
+- Migration 020 — `20260423000002_complete_teacher_seed.sql` — PASS
+- Migration 021 — `20260423000003_fix_teacher_seeding.sql` — FAIL
+- Migration 022 — `20260424000001_update_syllabus_rls.sql` — PASS
+- Migration 023 — `20260427153838_821c3b8e-3469-404a-a0dc-079d594ccb52.sql` — PASS
+- Migration 024 — `20260427163042_7a27c903-be10-46a2-8c7d-d326fc8e4437.sql` — PASS
+- Migration 025 — `20260428100000_innovation_overhaul.sql` — FAIL
+- Migration 026 — `20260429134910_ab97d25f-7f81-42e8-ad94-767b2a5677c9.sql` — PASS
+- Migration 027 — `20260430091422_09f6c1d4-7d8b-4ee4-81bd-dc5eec2277f7.sql` — PASS
+- Migration 028 — `20260430092017_58773d95-b9a7-4500-a3a2-3fdd3520f925.sql` — PASS
+- Migration 029 — `20260430171355_20865fcf-279c-4a0a-917b-8f8f5947a107.sql` — FAIL
+- Migration 030 — `20260430171641_51456535-9ec6-47b6-ad46-8d25535c2cd5.sql` — FAIL
+- Migration 031 — `20260430172357_bd32343e-fa25-458a-861b-86574869f5b5.sql` — PASS
+- Migration 032 — `20260501143623_ee359ffe-6d04-4c78-a6ef-2d87d15ad9a0.sql` — PASS
+- Migration 033 — `20260501154217_47f25422-f507-4219-a569-2081736194ff.sql` — PASS
+- Migration 034 — `20260501_fix_schedule_rls.sql` — PASS
+- Migration 035 — `20260503194140_3b363e6f-25ba-4f9b-ad69-4f9ed4cd0b73.sql` — PASS
+- Migration 036 — `20260503195049_b2e3af70-0e36-4e4d-9c60-0668c4577be9.sql` — PASS
+- Migration 037 — `20260503200454_905f7776-bda8-4782-9583-09c9e3d58164.sql` — PASS
+- Migration 038 — `20260503201017_b3239890-72fd-47f3-b830-686399f86aff.sql` — PASS
+- Migration 039 — `20260504000001_fix_curator_schedule_rls.sql` — PASS
+- Migration 040 — `20260504050253_644bd6f8-eca7-48c9-ad70-efb36cd1b589.sql` — FAIL
+- Migration 041 — `20260504051650_55386fb2-853b-45bc-88a6-0d649ef4b390.sql` — FAIL
+- Migration 042 — `20260504060000_book_files_storage_rls.sql` — PASS
+- Migration 043 — `20260504151500_dormitory_workflow_hardening.sql` — PASS
+- Migration 044 — `20260504162000_dormitory_enrichment.sql` — PASS
+- Migration 045 — `20260504180500_exam_workflow_retake_fix.sql` — PASS
+- Migration 046 — `20260510000001_quiz_pipeline_hardening.sql` — PASS
+- Migration 047 — `20260511004112_2eb356eb-ca80-44a1-9424-e96da2a771b3.sql` — PASS
+- Migration 048 — `20260512000001_fix_hod_profile_search_rls.sql` — PASS
+- Migration 049 — `20260512000002_fix_profiles_select_for_hod_dean.sql` — PASS
+- Migration 050 — `20260512123716_957a801f-020a-4d45-92f2-bb416fef2981.sql` — PASS
+- Migration 051 — `20260512124613_a27f36fe-03bb-41ec-925d-624163646ec0.sql` — PASS
+- Migration 052 — `20260514140556_867d2734-0d9d-4f99-9a09-e4c2b2b5965a.sql` — FAIL
+- Migration 053 — `20260521032454_5f0325ca-40d6-43f9-a54e-a318f074cfaa.sql` — PASS
+- Migration 054 — `20260624000001_save_schedule_transaction.sql` — PASS
+- Migration 055 — `20260630000001_role_permissions.sql` — PASS
+- Migration 056 — `20260707000002_security_center_tables.sql` — PASS
+- Migration 057 — `20260707000003_calendar_events.sql` — PASS
+- Migration 058 — `20260708000001_data_exchange_new_modules.sql` — PASS
+- Migration 059 — `20260708000002_data_exchange_infra.sql` — FAIL
+- Migration 060 — `20260708000003_ai_ops_center.sql` — FAIL
+- Migration 061 — `20260708000004_ai_prompt_seed.sql` — FAIL
+- Migration 062 — `20260708000005_system_control_center.sql` — PASS
+- Migration 063 — `20260709000001_rector_faculties_readonly.sql` — PASS
+- Migration 064 — `20260709000002_profile_readonly_and_documents.sql` — PASS
+- Migration 065 — `20260713000001_student_orders_demo_seed.sql` — FAIL
+- Migration 066 — `20260713000002_audit_logs_insert_policy.sql` — PASS
+- Migration 067 — `20260714000001_strategic_targets.sql` — PASS
+- Migration 068 — `20260714000002_communication_center.sql` — PASS
+- Migration 069 — `20260714000003_rector_governance.sql` — PASS
+- Migration 070 — `20260715000001_rector_assets_readonly.sql` — PASS
+- Migration 071 — `20260715000002_rector_library_readonly_access.sql` — PASS
+- Migration 072 — `20260715000003_strategic_targets_department_scope.sql` — PASS
+- Migration 073 — `20260715000004_complaints_module.sql` — PASS
+- Migration 074 — `20260715000005_discipline_cases.sql` — PASS
+- Migration 075 — `20260715000006_authority_delegations.sql` — PASS
+- Migration 076 — `20260715000007_ai_logs_rector_library_select.sql` — PASS
+- Migration 077 — `20260715000008_dorm_application_history.sql` — PASS
+- Migration 078 — `20260715000009_complaint_attachments_storage.sql` — PASS
+- Migration 079 — `20260715000010_complaints_sla_and_due_date.sql` — PASS
+- Migration 080 — `20260715000011_complaint_replies.sql` — PASS
+- Migration 081 — `20260715000012_classrooms_condition_and_equipment.sql` — PASS
+- Migration 082 — `20260716000001_security_demo_data_guard.sql` — PASS
+- Migration 083 — `20260716000002_profiles_select_consolidation.sql` — PASS
+- Migration 084 — `20260824125325_curator_student_contact_update.sql` — PASS
+- Migration 085 — `20260824133636_student_documents_curator_registrar_access.sql` — PASS
+- Migration 086 — `20260824134500_group_curator_lookup_fn.sql` — PASS
+- Migration 087 — `20260824135909_curator_documents_read_access.sql` — PASS
+- Migration 088 — `20260829203432_dorm_gender_policy_enforcement.sql` — PASS
+- Migration 089 — `20260830000001_check_submissions_registrar_dean_access.sql` — PASS
+- Migration 090 — `20260831060000_exam_command_center_schema.sql` — PASS
+- Migration 091 — `20260831060100_exam_results_proctor_visibility.sql` — PASS
+- Migration 092 — `20260903120000_ai_audit_phase1_cleanup.sql` — FAIL
+- Migration 093 — `20260904040444_c98349d5-a0b1-4fa8-9758-8f1d327cb0a8.sql` — FAIL
+- Migration 094 — `20260905085932_31f741f2-7bf2-405c-b9e5-fac0ee236a50.sql` — PASS
+- Migration 095 — `20260905090000_scheduling_rules_and_curriculum_link.sql` — FAIL
+- Migration 096 — `20260905090131_6748092c-84cd-4940-b2d1-e61f13adff80.sql` — PASS
+- Migration 097 — `20260905090456_d34915d6-a41e-44ed-a1b9-7cdc80012ae9.sql` — PASS
+- Migration 098 — `20260905090736_f278ac82-9791-4ac6-b7a1-6c22ddbf97c2.sql` — FAIL
+- Migration 099 — `20260905091113_e54360e8-3cdf-45ff-b5f9-eaa0b9bb2dc2.sql` — PASS
+- Migration 100 — `20260905130000_schedule_optimizer_runs.sql` — FAIL
+- Migration 101 — `20260905150000_schedule_version_workflow.sql` — FAIL
+- Migration 102 — `20260905160000_phase2_hardening_fixes.sql` — PASS
+- Migration 103 — `20260905170000_optimizer_runs_engine_column.sql` — PASS
+- Migration 104 — `20260905180000_schedule_change_requests.sql` — PASS
+- Migration 105 — `20260905190000_time_slots_dean_write.sql` — PASS
+- Migration 106 — `20260906090000_semester1_2026_group_curriculum_link.sql` — FAIL
+- Migration 107 — `20260906100000_notify_on_schedule_publish.sql` — PASS
+- Migration 108 — `20260906185801_89899cbe-6fef-40b9-b168-51247f34a63b.sql` — PASS
+- Migration 109 — `20260907064225_b08b1583-be1f-4925-ad3d-4b52800fc304.sql` — PASS
+- Migration 110 — `20260907064327_5e594dbd-094e-4802-862e-5e981876ddc4.sql` — PASS
+- Migration 111 — `20260907065437_5b750352-d24f-4827-b779-55f3315727f3.sql` — PASS
+- Migration 112 — `20260907065650_d55ff49b-018c-4e37-8a66-0fca796e7300.sql` — PASS
+- Migration 113 — `20260907065812_62c520a0-c3fe-4f57-a16c-b998d52047fb.sql` — FAIL
+- Migration 114 — `20260907070058_e667f693-a08e-4050-af6f-0b479962987e.sql` — FAIL
+- Migration 115 — `20260907071234_a771579b-0317-40b8-8e12-dd85cde1adc9.sql` — PASS
+- Migration 116 — `20260907090000_notify_on_save_schedule_transaction.sql` — PASS
+- Migration 117 — `20260907093000_cs201_real_students_TEMPLATE.sql` — FAIL
+- Migration 118 — `20260907120000_admissions_workflow.sql` — PASS
+- Migration 119 — `20260907122523_d9213a6b-1cac-4abd-9073-68406d5a12c1.sql` — FAIL
+- Migration 120 — `20260907130000_syllabus_rls_reassert.sql` — PASS
+- Migration 121 — `20260907140000_audit_logs_insert_reassert.sql` — PASS
+- Migration 122 — `20260907150000_teacher1_syllabus_content.sql` — FAIL
+- Migration 123 — `20260907160000_ml_student_risk_model.sql` — PASS
+- Migration 124 — `20260907170000_fix_groq_deprecated_model.sql` — FAIL
+- Migration 125 — `20260908000000_student1_current_semester_seed.sql` — FAIL
+- Migration 126 — `20260908010000_student1_full_year_history.sql` — PASS
+- Migration 127 — `20260908020000_student1_complaints_seed.sql` — FAIL
+- Migration 128 — `20260908030000_student1_teacher_loads_fix.sql` — PASS
+- Migration 129 — `20260908040000_teacher_loads_student_select_rls.sql` — FAIL
+- Migration 130 — `20260909000000_student1_current_semester_attendance.sql` — PASS
+- Migration 131 — `20260909010000_student1_fix_future_lesson_instances.sql` — PASS
+- Migration 132 — `20260909020000_profiles_select_parent_children.sql` — FAIL
+- Migration 133 — `20260909030000_fix_ml_risk_cross_student_leak.sql` — PASS
+- Migration 134 — `20260909040000_grade_lock_immutability.sql` — PASS
+- Migration 135 — `20260909050000_attendance_semester_fix_all_groups.sql` — PASS
+- Migration 136 — `20260909060000_groups_shift_column.sql` — PASS
+- Migration 137 — `20260909070000_remove_security_center_fake_data.sql` — PASS
+- Migration 138 — `20260909080000_enable_realtime_audit_logs.sql` — PASS
+- Migration 139 — `20260909090000_ml_risk_recompute_cron.sql` — PASS
+- Migration 140 — `20260909100000_teacher_availability_from_real_schedule.sql` — FAIL
+- Migration 141 — `20260909145015_072a55d7-7e51-4dd0-b214-1c95154b67ec.sql` — PASS
+- Migration 142 — `20260909145204_b67a2560-1b10-45b3-9448-14505bbd9f68.sql` — PASS
+- Migration 143 — `20260909150225_6e54ee6b-7c65-4ff8-9351-7c49d177ac2d.sql` — PASS
+- Migration 144 — `20260909160000_auto_archive_on_student_status_change.sql` — FAIL
+- Migration 145 — `20260909170000_student_extended_profile.sql` — PASS
+- Migration 146 — `20260910000000_student_intake_requests.sql` — PASS
+- Migration 147 — `20260910095648_allow_admin_update_profiles.sql` — PASS
+- Migration 148 — `20260910100000_intake_document_upload.sql` — PASS
+- Migration 149 — `20260910104131_c4605845-6cde-415f-a5eb-8412039b2d13.sql` — FAIL
+- Migration 150 — `20260910120000_rag_language_filter_and_backfill.sql` — FAIL
+- Migration 151 — `20260910130000_move_schedule_lesson_rpc.sql` — PASS
+- Migration 152 — `20260910130643_e53110d1-7f02-44c0-8200-f8e7b302046c.sql` — PASS
+- Migration 153 — `20260911100000_syllabus_file_upload.sql` — PASS
+- Migration 154 — `20260913010000_live_quiz_sessions.sql` — PASS
+- Migration 155 — `20260913020000_fix_live_sessions_rls_recursion.sql` — PASS
+- Migration 156 — `20260914233152_ml_risk_out_of_distribution_guard.sql` — PASS
+- Migration 157 — `20260915002145_fix_teacher_loads_missing_index.sql` — PASS
+- Migration 158 — `20260915004827_group_roster_rpc.sql` — PASS
+- Migration 159 — `20260915014632_teacher_directory_rpc.sql` — PASS
+- Final — compare with live snapshot (see database/REPLAY_REPORT.md)
+
+## Function/RPC sequence
+
+- Function/RPC 001 — `audit_user_role_change`
+- Function/RPC 002 — `current_user_is_super_admin`
+- Function/RPC 003 — `handle_new_user`
+- Function/RPC 004 — `has_any_role`
+- Function/RPC 005 — `has_role`
+- Function/RPC 006 — `update_updated_at_column`
+- Function/RPC 007 — `trg_exam_result_recompute`
+- Function/RPC 008 — `trg_rating_recompute`
+- Function/RPC 009 — `compute_letter_grade`
+- Function/RPC 010 — `compute_numeric_grade`
+- Function/RPC 011 — `compute_verbal_label`
+- Function/RPC 012 — `trg_contract_status_history`
+- Function/RPC 013 — `student_exam_eligible`
+- Function/RPC 014 — `trg_notify_contract_change`
+- Function/RPC 015 — `trg_order_execute_student_status`
+- Function/RPC 016 — `handle_student_order_execution`
+- Function/RPC 017 — `protect_finalized_grades`
+- Function/RPC 018 — `score_to_point`
+- Function/RPC 019 — `sync_student_gpa`
+- Function/RPC 020 — `calculate_student_risk`
+- Function/RPC 021 — `sync_ledger_to_contract`
+- Function/RPC 022 — `sync_homework_submission_ids`
+- Function/RPC 023 — `create_chat_session`
+- Function/RPC 024 — `detect_message_language`
+- Function/RPC 025 — `log_chat_message`
+- Function/RPC 026 — `update_chat_session_timestamp`
+- Function/RPC 027 — `update_message_count`
+- Function/RPC 028 — `set_schedule_version_active`
+- Function/RPC 029 — `create_ledger_entry_on_check_approval`
+- Function/RPC 030 — `log_check_approval_history`
+- Function/RPC 031 — `update_contract_status_on_check_approval`
+- Function/RPC 032 — `_seed_ensure_teacher`
+- Function/RPC 033 — `recompute_final_result`
+- Function/RPC 034 — `curator_group_ids`
+- Function/RPC 035 — `current_user_is_dean_of_faculty`
+- Function/RPC 036 — `current_user_can_manage_curator_group`
+- Function/RPC 037 — `user_can_view_group_schedule`
+- Function/RPC 038 — `current_user_can_view_schedule_teacher`
+- Function/RPC 039 — `dorm_record_payment`
+- Function/RPC 040 — `trg_sync_dormitory_room_counts`
+- Function/RPC 041 — `current_user_dept_ids`
+- Function/RPC 042 — `current_user_faculty_ids`
+- Function/RPC 043 — `current_user_has_global_view`
+- Function/RPC 044 — `current_user_can_view_curator_student`
+- Function/RPC 045 — `get_system_health_stats`
+- Function/RPC 046 — `log_dorm_application_status_change`
+- Function/RPC 047 — `set_complaint_due_date`
+- Function/RPC 048 — `generate_security_demo_data`
+- Function/RPC 049 — `group_curator_user_id`
+- Function/RPC 050 — `check_exam_conflicts`
+- Function/RPC 051 — `check_proctor_conflicts`
+- Function/RPC 052 — `handle_exam_result`
+- Function/RPC 053 — `data_import_commit`
+- Function/RPC 054 — `data_import_rollback`
+- Function/RPC 055 — `publish_scheduled_announcements`
+- Function/RPC 056 — `reject_schedule_version`
+- Function/RPC 057 — `submit_schedule_version_for_approval`
+- Function/RPC 058 — `approve_schedule_version`
+- Function/RPC 059 — `clear_curriculum_semester_on_unlink`
+- Function/RPC 060 — `create_schedule_version_draft`
+- Function/RPC 061 — `guard_schedule_version_status_transition`
+- Function/RPC 062 — `review_schedule_change_request`
+- Function/RPC 063 — `touch_schedule_change_requests_updated_at`
+- Function/RPC 064 — `publish_schedule_version`
+- Function/RPC 065 — `dorm_cancel_application`
+- Function/RPC 066 — `dorm_check_in`
+- Function/RPC 067 — `dorm_evict_resident`
+- Function/RPC 068 — `dorm_notify_student`
+- Function/RPC 069 — `dorm_review_application`
+- Function/RPC 070 — `dorm_submit_application`
+- Function/RPC 071 — `dorm_transfer_resident`
+- Function/RPC 072 — `trg_dorm_application_history`
+- Function/RPC 073 — `is_dorm_staff`
+- Function/RPC 074 — `user_can_view_student`
+- Function/RPC 075 — `can_view_profile_fast`
+- Function/RPC 076 — `current_user_can_view_curator_group`
+- Function/RPC 077 — `dorm_allocate_from_waitlist`
+- Function/RPC 078 — `save_schedule_transaction`
+- Function/RPC 079 — `set_applicant_status`
+- Function/RPC 080 — `guard_locked_exam_result_immutable`
+- Function/RPC 081 — `guard_locked_exam_result_no_delete`
+- Function/RPC 082 — `guard_locked_rating_immutable`
+- Function/RPC 083 — `guard_locked_rating_no_delete`
+- Function/RPC 084 — `dorm_activate_priority_policy`
+- Function/RPC 085 — `dorm_record_review_decision`
+- Function/RPC 086 — `dorm_save_priority_policy`
+- Function/RPC 087 — `auto_archive_on_student_status_change`
+- Function/RPC 088 — `match_book_chunks`
+- Function/RPC 089 — `search_book_chunks_text`
+- Function/RPC 090 — `move_schedule_lesson`
+- Function/RPC 091 — `advance_live_session`
+- Function/RPC 092 — `finish_live_session`
+- Function/RPC 093 — `get_live_question_public`
+- Function/RPC 094 — `increment_live_participant_score`
+- Function/RPC 095 — `join_live_session`
+- Function/RPC 096 — `start_live_session`
+- Function/RPC 097 — `is_live_session_participant`
+- Function/RPC 098 — `is_live_session_teacher`
+- Function/RPC 099 — `_calculate_student_risk_ml_core`
+- Function/RPC 100 — `calculate_student_risk_ml`
+- Function/RPC 101 — `get_group_roster`
+- Function/RPC 102 — `get_teacher_directory`
