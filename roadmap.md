@@ -1,6 +1,7 @@
 # SMART UMS — Database rebuild roadmap
 
 ## Open tasks
+- [ ] Complete and verify existing Python backend code only; preserve frontend and hosted backend. Audit runtime, authentication, unfinished services, and deployment; record unverified dependencies honestly.
 - [ ] Resume the backend, then run `database/scripts/dump_live_schema.sh` to capture the exact live baseline (blocker: backend paused).
 - [ ] Resolve the 37 failing migrations listed below against that live baseline (no guessing without it).
 
